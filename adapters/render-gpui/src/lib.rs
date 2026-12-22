@@ -17,6 +17,7 @@ use gpui::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
+use shared::paint_units::ElementUnits;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -42,6 +43,7 @@ mod text_limits;
 mod text_shadow;
 mod top_layer;
 mod transform;
+mod vector_image;
 mod viewer_scroll;
 mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
@@ -55,9 +57,16 @@ pub fn run_application(start: impl FnOnce(&mut App) + 'static) {
     let platform: Rc<dyn gpui::Platform> = Rc::new(gpui_platform_web::WebPlatform::new(false));
     let fonts = platform.text_system();
     gpui::Application::with_platform(platform).run(move |cx| {
-        text_shadow::install(cx, fonts);
+        register_text_system(cx, fonts);
         start(cx);
     });
+}
+
+/// Hand over the platform text system that shapes the text of the app's windows. Line gaps,
+/// ink skipping, shadows and strokes read the fonts from it, so an app that is not started
+/// with [`run_application`] calls this before it lays out or paints a model.
+pub fn register_text_system(cx: &mut App, fonts: std::sync::Arc<dyn gpui::PlatformTextSystem>) {
+    text_shadow::install(cx, fonts);
 }
 
 pub mod viewer;
@@ -485,7 +494,10 @@ fn resolve_style_value(
         "transforms" => Ok(RValue::Transforms(value.clone())),
         // A motion path is a paint-transform input that layout turns into the box
         // matrix; it is kept as JSON like a transform list.
-        "clipShape" if property == "offsetPath" => Ok(RValue::Transforms(value.clone())),
+        // So is a clip shape, which the painter measures against the laid out box.
+        "clipShape" if property == "offsetPath" || property == "clipShape" => {
+            Ok(RValue::Transforms(value.clone()))
+        }
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
@@ -547,6 +559,17 @@ fn compute_style(
     tokens: &BTreeMap<String, Value>,
     env: &RenderEnv,
 ) -> ComputedStyle {
+    compute_style_in(node, parent_values, tokens, env, ElementUnits::Unknown)
+}
+
+/// [`compute_style`] with the lengths layout resolved for the element.
+fn compute_style_in(
+    node: &Value,
+    parent_values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    units: ElementUnits<'_>,
+) -> ComputedStyle {
     let mut values = BTreeMap::new();
     for (property, value) in parent_values {
         if is_inherited(property) {
@@ -597,8 +620,10 @@ fn compute_style(
             shadow = Some(*declaration);
             continue;
         }
+        let value = declaration.get("value").unwrap_or(&Value::Null);
+        let value = decoration::font_thickness(property, value).unwrap_or(value);
         match resolve_style_value(
-            declaration.get("value").unwrap_or(&Value::Null),
+            &units.settle(property, value, tokens),
             property,
             parent_values,
             tokens,
@@ -615,8 +640,9 @@ fn compute_style(
         }
     }
     if let Some(shadow) = shadow {
+        let value = shadow.get("value").unwrap_or(&Value::Null);
         match resolve_style_value(
-            shadow.get("value").unwrap_or(&Value::Null),
+            &units.settle("textShadow", value, tokens),
             "textShadow",
             parent_values,
             tokens,
@@ -685,7 +711,9 @@ const INHERITED_PROPERTIES: &[&str] = &[
 
 /// Whether a child without its own value uses its parent's.
 fn is_inherited(property: &str) -> bool {
-    INHERITED_PROPERTIES.contains(&property) || simple_inherited(property)
+    INHERITED_PROPERTIES.contains(&property)
+        || shared::vector_values::INHERITED.contains(&property)
+        || simple_inherited(property)
 }
 
 fn simple_inherited(property: &str) -> bool {
@@ -1196,16 +1224,21 @@ fn fill_insets_for_box(
     box_kind: &str,
     horizontal: bool,
 ) -> (f32, f32) {
-    let length_px = |name: &str| match values.get(name) {
-        Some(RValue::Length(LengthValue::Px(px))) => *px,
-        _ => 0.0,
+    let length_px = |name: &str| values.get(name).and_then(px_length_value).unwrap_or(0.0);
+    // A side without a width of its own has the width of all four.
+    let border = |name: &str| {
+        if values.contains_key(name) {
+            length_px(name)
+        } else {
+            length_px("borderWidth")
+        }
     };
-    let border_start = length_px(if horizontal {
+    let border_start = border(if horizontal {
         "borderLeftWidth"
     } else {
         "borderTopWidth"
     });
-    let border_end = length_px(if horizontal {
+    let border_end = border(if horizontal {
         "borderRightWidth"
     } else {
         "borderBottomWidth"
@@ -1220,19 +1253,7 @@ fn fill_insets_for_box(
     } else {
         "paddingBottom"
     });
-    let uniform_border = length_px("borderWidth");
-    let (border_start, border_end) = (
-        if border_start == 0.0 {
-            uniform_border
-        } else {
-            border_start
-        },
-        if border_end == 0.0 {
-            uniform_border
-        } else {
-            border_end
-        },
-    );
+
     match box_kind {
         "paddingBox" => (border_start, border_end),
         "contentBox" => (border_start + padding_start, border_end + padding_end),
@@ -3532,6 +3553,10 @@ fn svg_declaration(
     while value["kind"] == "token" {
         value = value.get("resolved")?;
     }
+    // The rasterizer inherits from the elements above, attributes included.
+    if value["kind"] == "keyword" && value["value"] == "inherit" {
+        return Some(dui_layout::SvgStyle::Inert);
+    }
     let value = dui_core::source_model::StyleValue::deserialize(value).ok()?;
     dui_layout::svg_style(tag, property, &value, |length| {
         dui_layout::paint_length_px(
@@ -3545,6 +3570,34 @@ fn svg_declaration(
             Some(font_size),
         )
     })
+}
+
+/// The SVG attribute a style becomes on this element.
+fn svg_attribute_of(node: &Value, property: &str) -> Option<&'static str> {
+    use dui_core::source_model::{StyleProperty, StyleValue};
+    use serde::Deserialize;
+    let property = StyleProperty::deserialize(serde::de::value::StrDeserializer::<
+        serde::de::value::Error,
+    >::new(property))
+    .ok()?;
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    // A paint takes `none`, a length `auto` and the others a number.
+    [
+        StyleValue::Keyword {
+            value: "none".into(),
+        },
+        StyleValue::Keyword {
+            value: "auto".into(),
+        },
+        StyleValue::Number { value: 0.0 },
+    ]
+    .iter()
+    .find_map(
+        |value| match dui_layout::svg_style(tag, property, value, |_| None)? {
+            dui_layout::SvgStyle::Attribute(name, _) => Some(name),
+            dui_layout::SvgStyle::Inert | dui_layout::SvgStyle::Unsupported(_) => None,
+        },
+    )
 }
 
 /// Winning declarations of a vector element in this environment, with the font size its
@@ -3758,6 +3811,13 @@ fn serialize_svg_node(
         // The box that holds the drawing already paints the root's opacity.
         if depth == 0 && declaration["property"] == "opacity" {
             attrs.remove("opacity");
+            continue;
+        }
+        if declaration["value"]["value"] == "inherit"
+            && let Some(property) = declaration["property"].as_str()
+            && let Some(name) = svg_attribute_of(node, property)
+        {
+            attrs.remove(name);
             continue;
         }
         if let Some(dui_layout::SvgStyle::Attribute(name, text)) =
@@ -4573,15 +4633,21 @@ fn collect_report_node(
         node.get("kind").and_then(Value::as_str),
         Some("element" | "layer")
     ) {
-        let computed = compute_style(node, parent_values, tokens, env);
+        // Layout resolves the units of fonts and query containers for the shared painter.
+        let units = if shared {
+            ElementUnits::Nominal
+        } else {
+            ElementUnits::Unknown
+        };
+        let computed = compute_style_in(node, parent_values, tokens, env, units);
         if shared && let Some(item) = shared::content_limits::issue(node) {
             report.push(item);
         }
-        for item in computed.issues {
+        for item in &computed.issues {
             if shared && shared::font_values::layout_resolves(node, &item.property) {
                 continue;
             }
-            report.push(item);
+            report.push(item.clone());
         }
         report_list_marker(node, &computed.values, tokens, env, report);
         if shared && shared::animated_progress(node, &computed.values) {
@@ -4594,8 +4660,29 @@ fn collect_report_node(
         }
         // The shared painter draws some features directly, outside Div's style API.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
+        let in_drawing = in_svg;
         let in_svg = in_svg || node["tag"] == "svg";
+        let vector = (shared && in_svg).then(|| {
+            let style =
+                shared::vector_values::style(node, &computed, tokens, env, units, !in_drawing);
+            serde_json::json!({"tag": node["tag"], "style": style})
+        });
         for item in unrenderable {
+            if shared && in_drawing && item.property == "transform" {
+                let moved = computed.declared.contains("transform")
+                    && matches!(
+                        computed.values.get("transform"),
+                        Some(RValue::Transforms(_))
+                    );
+                if moved {
+                    report.push(RenderIssue {
+                        reason: "a CSS transform on a shape inside an SVG drawing is not drawn"
+                            .to_owned(),
+                        ..item
+                    });
+                }
+                continue;
+            }
             // Group effects the shared painter draws itself, or explains why it cannot.
             match shared
                 .then(|| effects::support(node, &computed.values, &item.property, env))
@@ -4625,18 +4712,33 @@ fn collect_report_node(
                 }
                 None => {}
             }
-            // The element that declares an inherited style reports it once.
-            let repeated = simple_inherited(&item.property)
+            // The element that declares an inherited style reports it once. A vector style
+            // from outside a drawing does nothing before it reaches the drawing.
+            let vector_style = shared::vector_values::INHERITED.contains(&item.property.as_str());
+            let repeated = (simple_inherited(&item.property) || vector_style)
+                && !(vector_style && in_svg && !in_drawing)
                 && !computed.declared.contains(item.property.as_str());
             if !(repeated
                 || shared && shared::paints_property(&computed.values, &item.property)
-                || vector_style_handled(node, &item.property, in_svg, env))
+                || vector_style_handled(
+                    vector.as_ref().unwrap_or(node),
+                    &item.property,
+                    in_svg,
+                    env,
+                ))
             {
                 report.push(item);
             }
         }
+        if shared
+            && shared::control_text::is_password(node)
+            && computed.declared.contains("textMask")
+            && matches!(computed.values.get("textMask"), Some(RValue::Keyword(mask)) if mask == "none")
+        {
+            report.push(unsupported("textMask", text_limits::PASSWORD));
+        }
         // Paint transforms of ancestors reach this element's paint too.
-        let outer = shared.then(|| shared::enter_transform(&computed.values, report));
+        let outer = shared.then(|| shared::enter_transform(&computed.values, env, report));
         for child in drawn_children(node) {
             collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
         }
@@ -6634,6 +6736,81 @@ mod tests {
         assert!(
             unrenderable_properties(&report).contains(&"letterSpacing".to_owned()),
             "a real spacing must survive beside initials: {report:?}"
+        );
+    }
+
+    #[test]
+    fn text_styles_the_layout_applies_are_not_false_unrenderable() {
+        let px = |value: i32| json!({"kind": "length", "value": value, "unit": "px"});
+        let model = proven_model(json!([
+            decl("bidiMode", keyword_value("isolate")),
+            decl("firstBaselineOffset", px(30)),
+            decl("lastBaselineOffset", px(20)),
+            decl("tabSize", px(20)),
+            decl("textIndent", px(20)),
+            decl("truncationPosition", keyword_value("middle")),
+            decl("whiteSpace", keyword_value("pre")),
+            decl("writingDirection", keyword_value("rtl")),
+        ]));
+        let shared = analyze_model(&model, &env());
+        assert!(unrenderable_properties(&shared).is_empty(), "{shared:?}");
+
+        let model = proven_model(json!([decl("bidiMode", keyword_value("isolate-override"))]));
+        let shared = analyze_model(&model, &env());
+        assert_eq!(unrenderable_properties(&shared), ["bidiMode"]);
+        assert!(shared.unrenderable[0].reason.contains("natural order"));
+    }
+
+    #[test]
+    fn a_line_thickness_from_the_font_is_resolved_by_the_painter() {
+        let thickness = |keyword: &str| {
+            json!({
+                "kind": "unresolved", "text": keyword, "reason": "requires font metrics",
+                "refinement": {"kind": "keyword", "value": keyword}
+            })
+        };
+        for keyword in ["auto", "from-font"] {
+            let model = proven_model(json!([
+                decl("textDecorationLine", keyword_value("underline")),
+                decl("textDecorationThickness", thickness(keyword)),
+            ]));
+            let shared = analyze_model(&model, &env());
+            assert!(
+                shared.unresolved.is_empty() && shared.unrenderable.is_empty(),
+                "{shared:?}"
+            );
+        }
+        // Another unresolved thickness stays one.
+        let model = proven_model(json!([
+            decl("textDecorationLine", keyword_value("underline")),
+            decl(
+                "textDecorationThickness",
+                json!({
+                    "kind": "unresolved", "text": "var(--x)", "reason": "unknown variable"
+                })
+            ),
+        ]));
+        assert_eq!(analyze_model(&model, &env()).unresolved.len(), 1);
+    }
+
+    #[test]
+    fn a_password_that_should_show_in_clear_is_reported() {
+        let mask = json!([decl("textMask", keyword_value("none"))]);
+        let mut model = proven_model(mask);
+        let shared = analyze_model(&model, &env());
+        assert!(unrenderable_properties(&shared).is_empty(), "{shared:?}");
+        let root = &mut model["components"][0]["root"];
+        root["tag"] = json!("input");
+        root["props"] = json!({"type": {"kind": "literal", "value": "password"}});
+        root["children"] = json!([]);
+        let shared = analyze_model(&model, &env());
+        assert!(
+            shared
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "textMask"
+                    && item.reason.ends_with(text_limits::PASSWORD)),
+            "{shared:?}"
         );
     }
 

@@ -4,6 +4,7 @@
 > 2026-12-22：英文版 §5 新增了锚点定位（`anchor()`、`anchor-size()`、`placementArea`、`anchorCenter`、`placementFallbacks`）的说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了静止画面的初始滚动位置（`scrollOffset`、`scrollShift`）以及该位置下 sticky 盒的说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了决定定位盒包含块的共用函数（`containsPositioned`）以及放在祖先内的 `fixed` 盒的说明。本译文尚未同步。
+> 2026-12-23：英文版更新了以下说明：行数限制的省略号作为 `textLines` 片段输出、包裹块的行内盒的片段（`inlineFragments`）、按钮内容垂直居中、行内表格的基线、根盒的方向与外边距合并，以及按 `verticalAlign` 排列行。本译文尚未同步。
 > 2026-12-22：英文版 §5 重写了表格说明：单元格合并、间距、列宽分配、行高、垂直对齐、合并边框（`collapsedBorders`）、标题（`decorationArea`）以及缺失表格盒的补充。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了边框宽度取整、最小与最大尺寸的 `min-content`、`max-content`、`fit` 测量、`overlay` 子项共享单元格、`flexBasis: content`、`gridColumnMinimum` 的全部长度形式，以及没有 display 值的表格标签默认值的说明。本译文尚未同步。
 > 2026-12-22：英文版新增了网格容器间隙区域 `gaps` 的输出。本译文尚未同步。

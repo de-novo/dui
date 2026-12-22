@@ -4,6 +4,7 @@
 > 2026-12-22：英文版新增了 `anchorName`、`anchorScope`、`placementAnchor`、`placementArea`、`placementFallbacks`、`placementFallbackOrder` 属性、`anchor` 计算节点，以及 `alignSelf` 与 `justifySelf` 的 `anchorCenter` 取值。本译文尚未同步。
 > 2026-12-22：英文版新增了 `initialScrollTarget`、`initialScrollPosition`、`scrollSnapType`、`scrollSnapAlign`、`scrollPadding*`、`scrollMargin*`、`scrollMarkerGroup` 属性。本译文尚未同步。
 > 2026-12-22：英文版新增了 `willChange` 属性。本译文尚未同步。
+> 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
 > 2026-12-22：英文版的 `display` 取值新增 `inline-table`、`table-column` 和 `table-column-group`，并说明表格布局适用于包含合并单元格在内的所有结构。本译文尚未同步。
 > 2026-12-22：英文版更新了 `min-width: fit-content` 的说明：近似布局现在会测量内容来应用该值。本译文尚未同步。
 > 2026-12-22：英文版样式表新增了 CSS Motion Path 属性（`offsetPath`、`offsetDistance`、`offsetRotateMode`、`offsetRotateAngle`、`offsetAnchorX/Y`、`offsetPositionX/Y`）、`path` 与 `ray` 裁剪形状，以及变换列表中的 `offset` 标记运算。本译文尚未同步。

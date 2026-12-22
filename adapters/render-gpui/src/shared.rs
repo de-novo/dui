@@ -5,15 +5,17 @@
 //! `textLines` fragments exactly at their given viewport coordinates. It performs no
 //! re-layout, re-wrapping or re-alignment of its own.
 
+use crate::decoration::DecoratingBox;
 use crate::paint_order::{Chain, Effect, Painted, Step, Styles};
+use crate::vector_image::Vector;
 use crate::{
-    ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style, hsla, literal_prop,
+    ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style_in, hsla, literal_prop,
     resolve_style_value, selected_option_text, serialized_inline_svg,
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_layout::{
-    BorderSide, BoxNode, BoxTree, EdgeSizes, LayoutInput, TextLineFragment, TextMeasure,
-    TextMeasurer, TextStyle, layout_model,
+    BorderSide, BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment,
+    TextMeasure, TextMeasurer, TextStyle, layout_model_with_units,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -30,10 +32,16 @@ use std::rc::Rc;
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
 
+use paint_units::ElementUnits;
+
 mod border_image;
 mod box_extras;
 mod box_shadow;
+#[cfg(test)]
+mod box_tests;
+mod clip_path;
 pub(crate) mod content_limits;
+pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
 pub(crate) mod font_values;
@@ -42,17 +50,21 @@ mod generic_family;
 mod image_content;
 mod line_pattern;
 mod line_style;
+pub(crate) mod paint_units;
+mod text_font;
+
+pub(crate) mod vector_values;
 
 #[cfg(target_family = "wasm")]
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
 const PLATFORM_SANS_FAMILY: &str = ".SystemUIFont";
-/// The generic `sans-serif` family. Chrome's default on macOS is Helvetica, while
-/// `system-ui` is the platform UI font.
+/// The generic `sans-serif` family: Chrome draws it in Arial, while `system-ui` is the
+/// platform UI font.
 #[cfg(target_family = "wasm")]
 const GENERIC_SANS_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
-const GENERIC_SANS_FAMILY: &str = "Helvetica";
+const GENERIC_SANS_FAMILY: &str = "Arial";
 #[cfg(target_family = "wasm")]
 const PLATFORM_MONO_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
@@ -62,7 +74,7 @@ const PLATFORM_SERIF_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
 const PLATFORM_SERIF_FAMILY: &str = "Times New Roman";
 
-fn shared_family_names(stack: &str) -> Vec<String> {
+fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
     let stack = &generic_family::chrome_family_stack(stack);
     let mut families = Vec::new();
     for raw in stack.split(',') {
@@ -86,7 +98,15 @@ fn shared_family_names(stack: &str) -> Vec<String> {
             families.push(mapped);
         }
     }
-    if families.is_empty() {
+    // A browser ends every list with its standard font.
+    if web {
+        if !families
+            .iter()
+            .any(|family| family == text_font::STANDARD_FAMILY)
+        {
+            families.push(text_font::STANDARD_FAMILY.to_owned());
+        }
+    } else if families.is_empty() {
         families.push(GENERIC_SANS_FAMILY.to_owned());
     }
     families
@@ -109,8 +129,14 @@ const PLATFORM_TEXT_FALLBACKS: &[&str] = &[
     "Times New Roman",
 ];
 
-fn shared_text_families(stack: &str) -> Vec<String> {
-    let mut families = shared_family_names(stack);
+fn shared_text_families(stack: &str, web: bool) -> Vec<String> {
+    let mut families = shared_family_names(stack, web);
+    // CSS Fonts 4 §5.3: after the list the browser asks the system for a font that has the
+    // character and suits the first one, such as a Korean serif next to Times. The font
+    // system does the same for text it is given in the first font.
+    if web && cfg!(not(target_family = "wasm")) {
+        return families;
+    }
     for fallback in PLATFORM_TEXT_FALLBACKS {
         if !families.iter().any(|family| family == fallback) {
             families.push((*fallback).to_owned());
@@ -161,13 +187,6 @@ thread_local! {
 }
 
 fn family_is_available(text_system: &WindowTextSystem, family: &str) -> bool {
-    // The platform UI font has a virtual name that the font list does not contain.
-    // GPUI resolves a missing family to its fallback, so the UI font is available when it
-    // resolves to another font than a family that does not exist.
-    if family == PLATFORM_SANS_FAMILY && family.starts_with('.') {
-        let font = |name: &str| text_system.resolve_font(&exact_gpui_font(name, 400.0, false));
-        return font(family) != font("dui missing family probe");
-    }
     FONT_FAMILY_NAMES.with(|slot| {
         let names = {
             let mut slot = slot.borrow_mut();
@@ -182,7 +201,7 @@ fn family_is_available(text_system: &WindowTextSystem, family: &str) -> bool {
             slot.as_ref().cloned()
         };
         names.is_some_and(|names| names.contains(&family.to_ascii_lowercase()))
-    })
+    }) || text_font::resolves(text_system, family)
 }
 
 fn font_supports_char(
@@ -236,11 +255,12 @@ fn fallback_text_runs(
     weight: f64,
     italic: bool,
     variant_numeric: Option<&str>,
+    web: bool,
 ) -> Vec<TextRun> {
     if text.is_empty() {
         return Vec::new();
     }
-    let families = shared_text_families(family);
+    let families = shared_text_families(family, web);
     let available_families: Vec<String> = families
         .iter()
         .filter(|candidate| family_is_available(text_system, candidate))
@@ -284,7 +304,7 @@ fn fallback_text_runs(
         .map(|(family, piece)| {
             let font = cascading_gpui_font(
                 &family,
-                weight,
+                text_font::matched_weight(text_system, &family, weight, italic),
                 italic,
                 &available_families,
                 variant_numeric,
@@ -294,7 +314,12 @@ fn fallback_text_runs(
         .collect()
 }
 
-fn styled_runs(system: &WindowTextSystem, text: &str, style: &TextStyle) -> Vec<TextRun> {
+fn styled_runs(
+    system: &WindowTextSystem,
+    text: &str,
+    style: &TextStyle,
+    web: bool,
+) -> Vec<TextRun> {
     let font = &style.font;
     let mut runs = fallback_text_runs(
         system,
@@ -303,6 +328,7 @@ fn styled_runs(system: &WindowTextSystem, text: &str, style: &TextStyle) -> Vec<
         font.weight,
         font.italic,
         font.variant_numeric.as_deref(),
+        web,
     );
     if !font.features.is_empty() {
         let features = FontFeatures(Arc::new(
@@ -408,6 +434,8 @@ fn text_run(font: Font, len: usize) -> TextRun {
 pub(crate) struct GpuiTextMeasurer {
     text_system: Rc<WindowTextSystem>,
     coverage: GlyphCoverage,
+    /// The model comes from web sources: see [`text_font::is_web`].
+    web: bool,
 }
 
 /// The text of one line without its preserved line breaks. They end a line and draw
@@ -421,13 +449,16 @@ fn line_glyphs(text: &str) -> Cow<'_, str> {
 }
 
 impl GpuiTextMeasurer {
-    fn new(text_system: Rc<WindowTextSystem>, coverage: GlyphCoverage) -> Self {
+    fn new(text_system: Rc<WindowTextSystem>, coverage: GlyphCoverage, web: bool) -> Self {
         Self {
             text_system,
             coverage,
+            web,
         }
     }
 
+    /// The width of a piece of text and the room its lines need over and under the baseline
+    /// with `line-height: normal`.
     fn shape(&self, text: &str, style: &TextStyle) -> (f64, f64, f64) {
         if text.is_empty() {
             return (0.0, 0.0, 0.0);
@@ -435,12 +466,12 @@ impl GpuiTextMeasurer {
         let glyphs = line_glyphs(text);
         if glyphs.is_empty() {
             // A line break alone has the font's metrics and no advance.
-            let (_, ascent, descent) = self.shape(" ", style);
-            return (0.0, ascent, descent);
+            let (_, over, under) = self.shape(" ", style);
+            return (0.0, over, under);
         }
         let text = glyphs.as_ref();
         let size = style.font.size.max(0.0) as f32;
-        let runs = styled_runs(&self.text_system, text, style);
+        let runs = styled_runs(&self.text_system, text, style, self.web);
         let line =
             self.text_system
                 .shape_line(SharedString::from(text.to_owned()), px(size), &runs, None);
@@ -452,11 +483,9 @@ impl GpuiTextMeasurer {
             style.font.letter_spacing,
             style.font.word_spacing,
         );
-        (
-            width,
-            f32::from(line.ascent) as f64,
-            f32::from(line.descent) as f64,
-        )
+        let (over, under) =
+            text_font::line_extent(&self.text_system, &line, &runs, style, self.web);
+        (width, over, under)
     }
 }
 
@@ -486,50 +515,15 @@ fn normalized_text(text: &str, white_space: &str) -> String {
     output
 }
 
-impl GpuiTextMeasurer {
-    /// The first available font's line gap, rounded on its own. On macOS Chrome rounds the
-    /// ascent, descent and line gap separately and adds them for `line-height: normal`.
-    /// Without the platform's font tables the gap is unknown and stays zero.
-    fn line_gap(&self, style: &TextStyle) -> f64 {
-        let Some(fonts) = crate::text_shadow::installed_fonts() else {
-            return 0.0;
-        };
-        let Some(run) = styled_runs(&self.text_system, "x", style)
-            .into_iter()
-            .next()
-        else {
-            return 0.0;
-        };
-        let metrics = fonts.font_metrics(self.text_system.resolve_font(&run.font));
-        if metrics.units_per_em == 0 {
-            return 0.0;
-        }
-        let gap = f64::from(metrics.line_gap) / f64::from(metrics.units_per_em)
-            * style.font.size.max(0.0);
-        if gap.is_finite() { gap.max(0.0) } else { 0.0 }
-    }
-}
-
-/// `line-height: normal` from a font's ascent, descent and line gap, each rounded to a
-/// whole pixel before they are added, as Chrome does on macOS.
-fn normal_line_height(ascent: f64, descent: f64, gap: f64) -> f64 {
-    ascent.round() + descent.round() + gap.round()
-}
-
 impl TextMeasurer for GpuiTextMeasurer {
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
-        let (_, ascent, descent) = self.shape(text, style);
-        (ascent + descent > 0.0).then_some((ascent.round(), descent.round()))
+        let (_, over, under) = self.shape(text, style);
+        (over + under > 0.0).then_some((over, under))
     }
 
     fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
-        // A Latin letter stays in the first font of the list.
-        let missing = self.coverage.missing.get();
-        let total = self.coverage.total.get();
-        let (_, ascent, descent) = self.shape("x", style);
-        self.coverage.missing.set(missing);
-        self.coverage.total.set(total);
-        (ascent + descent > 0.0).then_some((ascent, descent))
+        let font = text_font::first_metrics(&self.text_system, style, self.web);
+        (font.ascent + font.descent > 0.0).then_some((font.ascent, font.descent))
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> dui_layout::FontMetrics {
@@ -537,7 +531,7 @@ impl TextMeasurer for GpuiTextMeasurer {
         // give them (CSS Values §6.1.1 `cap` and `ex`), and the advances of its `0` and `水`.
         // A font without the glyph uses 0.5em for `ch` and 1em for `ic`.
         let size = px(style.font.size.max(0.0) as f32);
-        let first = styled_runs(&self.text_system, "x", style)
+        let first = styled_runs(&self.text_system, "x", style, self.web)
             .first()
             .map(|run| self.text_system.resolve_font(&run.font));
         let metric = |value: Pixels| Some(f64::from(f32::from(value))).filter(|value| *value > 0.0);
@@ -551,9 +545,13 @@ impl TextMeasurer for GpuiTextMeasurer {
         let zero_advance = Some(advance('0', em * 0.5));
         let water_advance = Some(advance('水', em));
         dui_layout::FontMetrics {
-            normal_line_height: self
-                .first_available_font_metrics(style)
-                .map(|(ascent, descent)| normal_line_height(ascent, descent, self.line_gap(style))),
+            normal_line_height: Some(text_font::first_line_extent(
+                &self.text_system,
+                style,
+                self.web,
+            ))
+            .map(|(over, under)| over + under)
+            .filter(|height| *height > 0.0),
             cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
             x_height: first.and_then(|id| metric(self.text_system.x_height(id, size))),
             zero_advance,
@@ -575,15 +573,10 @@ impl TextMeasurer for GpuiTextMeasurer {
             };
         }
         let size = style.font.size.max(0.0);
-        let gap = if style.line_height.is_none() {
-            self.line_gap(style)
-        } else {
-            0.0
-        };
         let line_height_of = |ascent: f64, descent: f64| -> f64 {
             match style.line_height {
                 None => {
-                    let normal = normal_line_height(ascent, descent, gap);
+                    let normal = ascent + descent;
                     if normal > 0.0 {
                         normal
                     } else {
@@ -669,6 +662,16 @@ pub struct SharedLayout {
     pub coverage: GlyphCoverage,
     pub probe_missing: usize,
     pub missing_by_probe: BTreeMap<&'static str, usize>,
+    /// What the font, line and container units of each element are worth.
+    units: Rc<LengthUnitsById>,
+}
+
+impl SharedLayout {
+    /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
+    /// knows the lengths in units of fonts, lines and query containers.
+    pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
+        paint_context(model, env, Some(&self.tree.component), self.units.clone())
+    }
 }
 
 /// Run the shared layout engine with GPUI measurement. Fixed Hangul, CJK and emoji
@@ -686,7 +689,8 @@ pub fn layout_shared(
         .or_else(|| source.components.first().map(|entry| entry.id.clone()))
         .ok_or_else(|| "model has no components".to_owned())?;
     let coverage = GlyphCoverage::default();
-    let mut measurer = GpuiTextMeasurer::new(text_system, coverage.clone());
+    let mut measurer =
+        GpuiTextMeasurer::new(text_system, coverage.clone(), text_font::is_web(model));
     let mut missing_by_probe = BTreeMap::new();
     for probe in ["한국어", "中文漢字", "😀"] {
         let style = TextStyle {
@@ -719,9 +723,11 @@ pub fn layout_shared(
         zoom: None,
         color_scheme: Some(env.color_scheme.clone()),
     };
-    let tree = layout_model(&source, &input, &mut measurer).map_err(|error| error.to_string())?;
+    let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
+        .map_err(|error| error.to_string())?;
     Ok(SharedLayout {
         tree,
+        units: Rc::new(units),
         coverage,
         probe_missing,
         missing_by_probe,
@@ -877,8 +883,11 @@ pub struct SharedPaintContext {
     /// The element that holds each element and text node.
     parents: BTreeMap<String, String>,
     /// The boxes whose decoration lines cross each text node, outermost first.
-    decorations: BTreeMap<String, Vec<Rc<Values>>>,
+    decorations: BTreeMap<String, Vec<Rc<DecoratingBox>>>,
+    /// The model comes from web sources: see [`text_font::is_web`].
+    web: bool,
     pub(crate) nodes: BTreeMap<String, Value>,
+    units: Rc<LengthUnitsById>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
 }
@@ -887,8 +896,8 @@ pub struct SharedPaintContext {
 // Cloning every ancestor's children here retains overlapping copies of the tree.
 fn paint_node(node: &Value) -> Value {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    if is_control_tag(tag) || matches!(tag, "svg" | "img") {
-        // Controls read option/descendant text and SVG painting walks its children.
+    if is_control_tag(tag) || is_image(node) {
+        // Controls read option/descendant text.
         return node.clone();
     }
     Value::Object(
@@ -897,6 +906,19 @@ fn paint_node(node: &Value) -> Value {
             .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
             .collect(),
     )
+}
+
+/// Whether the node shows an image instead of its children: an image element, or a node of
+/// another platform with the role of an image and a source.
+fn is_image(node: &Value) -> bool {
+    match node.get("tag").and_then(Value::as_str) {
+        Some("svg" | "img") => true,
+        Some(_) | None => {
+            node.get("role").and_then(Value::as_str) == Some("image")
+                && (crate::string_prop(node, "assetSrc").is_some()
+                    || crate::string_prop(node, "src").is_some())
+        }
+    }
 }
 
 fn collect_parents(child: &Value, parent: &str, context: &mut SharedPaintContext) {
@@ -919,7 +941,7 @@ fn collect_shared_styles(
     node: &Value,
     parent_opacity: f32,
     parent_values: &BTreeMap<String, crate::RValue>,
-    decorations: &[Rc<Values>],
+    decorations: &[Rc<DecoratingBox>],
     tokens: &BTreeMap<String, Value>,
     env: &RenderEnv,
     context: &mut SharedPaintContext,
@@ -927,7 +949,15 @@ fn collect_shared_styles(
     let kind = node.get("kind").and_then(Value::as_str).unwrap_or_default();
     match kind {
         "element" | "layer" => {
-            let mut computed: ComputedStyle = compute_style(node, parent_values, tokens, env);
+            let units = context.units.clone();
+            let own_units = |node: &Value| {
+                node.get("id")
+                    .and_then(Value::as_str)
+                    .and_then(|id| units.get(id))
+                    .map_or(ElementUnits::Unknown, ElementUnits::Layout)
+            };
+            let mut computed: ComputedStyle =
+                compute_style_in(node, parent_values, tokens, env, own_units(node));
             apply_ua_defaults(node, &mut computed);
             if !computed.values.contains_key("visibility")
                 && let Some(visibility) = parent_values.get("visibility")
@@ -936,27 +966,7 @@ fn collect_shared_styles(
                     .values
                     .insert("visibility".into(), visibility.clone());
             }
-            let clips = node
-                .get("style")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .rev()
-                .find(|d| {
-                    d.get("property").and_then(Value::as_str) == Some("clipShape")
-                        && crate::condition_applies(d.get("when"), env)
-                })
-                .and_then(|d| {
-                    serde_json::from_value::<sm::StyleValue>(d.get("value")?.clone()).ok()
-                })
-                .and_then(|v| {
-                    if let sm::StyleValue::ClipShape { clips } = v {
-                        Some(clips)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap_or_default();
+            let clips = clip_path::clips(&computed.values).unwrap_or_default();
             let opacity = if clips.iter().any(always_empty) {
                 0.
             } else {
@@ -972,7 +982,13 @@ fn collect_shared_styles(
                 context
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
-                context.nodes.insert(id.to_owned(), paint_node(node));
+                // SVG painting walks the children of the drawing.
+                let entry = if node["tag"] == "svg" {
+                    vector_values::drawing(node, parent_values, tokens, env, &own_units, true)
+                } else {
+                    paint_node(node)
+                };
+                context.nodes.insert(id.to_owned(), entry);
                 if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
                     match resolve_style_value(
                         color,
@@ -997,6 +1013,7 @@ fn collect_shared_styles(
             }
             let decorations = crate::decoration::propagate(
                 decorations,
+                node.get("id").and_then(Value::as_str).unwrap_or_default(),
                 &computed.values,
                 node.get("tag")
                     .and_then(Value::as_str)
@@ -1060,6 +1077,15 @@ pub fn shared_component_paint_context(
     env: &RenderEnv,
     component: Option<&str>,
 ) -> Option<SharedPaintContext> {
+    paint_context(model, env, component, Rc::default())
+}
+
+fn paint_context(
+    model: &Value,
+    env: &RenderEnv,
+    component: Option<&str>,
+    units: Rc<LengthUnitsById>,
+) -> Option<SharedPaintContext> {
     let tokens = crate::collect_tokens(model);
     let inherited = crate::document_inherited_values(model, &tokens, env);
     let root = model
@@ -1071,7 +1097,11 @@ pub fn shared_component_paint_context(
                 .find(|entry| component.is_none_or(|id| entry["id"] == id))
         })
         .and_then(|component| component.get("root"))?;
-    let mut context = SharedPaintContext::default();
+    let mut context = SharedPaintContext {
+        web: text_font::is_web(model),
+        units,
+        ..Default::default()
+    };
     collect_shared_styles(root, 1., &inherited, &[], &tokens, env, &mut context);
     Some(context)
 }
@@ -1203,17 +1233,21 @@ pub(super) fn elliptical_radii(
     )
 }
 
-fn circular_radii(radii: EllipticalRadii) -> Option<Corners<Pixels>> {
+/// The radii as GPUI's rounded rectangles take them: circles of at most half the shorter
+/// side. `None` for other corners, which are drawn as paths.
+fn circular_radii(rect: Rect, radii: EllipticalRadii) -> Option<Corners<Pixels>> {
+    let most = f32::from(rect.size.width.min(rect.size.height)) / 2. + 1e-3;
     let corners = [
         radii.top_left,
         radii.top_right,
         radii.bottom_right,
         radii.bottom_left,
     ];
-    if corners
-        .iter()
-        .all(|radius| radius.horizontal == radius.vertical && corner_shape::round(*radius))
-    {
+    if corners.iter().all(|radius| {
+        radius.horizontal == radius.vertical
+            && radius.horizontal <= most
+            && corner_shape::round(*radius)
+    }) {
         Some(Corners {
             top_left: px(radii.top_left.horizontal),
             top_right: px(radii.top_right.horizontal),
@@ -1498,21 +1532,51 @@ fn paint_fill(
     opacity: f32,
     window: &mut Window,
 ) {
-    let rect = frame(node);
-    let radii = elliptical_radii(values, rect);
+    let bounds = frame(node);
     if let Some(color) =
         color_value(values, "backgroundColor").or_else(|| color_value(values, "background"))
     {
+        let clip = keyword(values, "backgroundClip").unwrap_or("border-box");
+        let (rect, radii) = background_area(values, bounds, clip);
         let ink = with_opacity(hsla(color), opacity);
-        if let Some(circular) = circular_radii(radii) {
+        if let Some(circular) = circular_radii(rect, radii) {
             crate::transform::fill_rect(window, rect, circular, ink);
         } else if let Some(path) = rounded_rectangle_path(rect, radii) {
             window.paint_path(path, ink);
         }
     }
     if let Some(crate::RValue::FillLayers(layers)) = values.get("fillLayers") {
-        crate::fill_layers::paint(opacity, rect, layers, values, env, window);
+        crate::fill_layers::paint(opacity, bounds, layers, values, env, window);
+    } else if let Some(dots) = crate::fill_layers::dot_pattern(values) {
+        crate::fill_layers::paint(opacity, bounds, &dots, values, env, window);
     }
+}
+
+/// The part of a box that a background clipped to one of its boxes covers. The inner boxes
+/// have the inner corners (CSS Backgrounds 3 §3.7, §4.2). `kind` is a CSS keyword or the
+/// model's name of the box.
+pub(super) fn background_area(values: &Values, rect: Rect, kind: &str) -> (Rect, EllipticalRadii) {
+    let kind = match kind {
+        "padding-box" => "paddingBox",
+        "content-box" => "contentBox",
+        other => other,
+    };
+    let (left, right) = crate::fill_insets_for_box(values, kind, true);
+    let (top, bottom) = crate::fill_insets_for_box(values, kind, false);
+    let radii = elliptical_radii(values, rect);
+    if (left, right, top, bottom) == (0., 0., 0., 0.) {
+        return (rect, radii);
+    }
+    let widths = Edges {
+        top: px(top),
+        right: px(right),
+        bottom: px(bottom),
+        left: px(left),
+    };
+    let (mut inner, radii) = inset(rect, radii, widths);
+    inner.size.width = inner.size.width.max(px(0.));
+    inner.size.height = inner.size.height.max(px(0.));
+    (inner, radii)
 }
 
 type Values = BTreeMap<String, crate::RValue>;
@@ -1588,7 +1652,11 @@ thread_local! {
 
 /// Report what the transforms of an element and its ancestors do to paint that has no exact
 /// form under them, then enter its subtree. Returns the state to restore.
-pub(super) fn enter_transform(values: &Values, report: &mut crate::RenderReport) -> Placed {
+pub(super) fn enter_transform(
+    values: &Values,
+    env: &RenderEnv,
+    report: &mut crate::RenderReport,
+) -> Placed {
     let outer = PLACED.with(std::cell::Cell::get);
     let mut placed = outer.transformed(values);
     let clips = ["overflowX", "overflowY", "overflow"]
@@ -1612,6 +1680,11 @@ pub(super) fn enter_transform(values: &Values, report: &mut crate::RenderReport)
                 "stroked lines are cut at the bounding box of a rotated clip, not at its edges",
             ));
         }
+    }
+    if placed.warped
+        && let Some(reason) = clip_path::warped(values, env)
+    {
+        report.push(crate::unsupported("clipShape", reason));
     }
     if placed.warped && clips {
         for name in corner_shape::PROPERTIES {
@@ -1650,6 +1723,8 @@ pub(super) fn support(
         "borderImage" => Some(border_image::support(values, Some(env))),
         "glyphSmoothing" => crate::glyph_smoothing::support(),
         _ => gap_rule::support(values, property)
+            .or_else(|| clip_path::support(values, property, env))
+            .or_else(|| crate::fill_layers::support(values, property))
             .or_else(|| image_content::support(values, property))
             .or_else(|| box_extras::support(values, property))
             .or_else(|| font_values::support(values, property)),
@@ -1680,6 +1755,14 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         // Layout orders the planes of a shared 3D context back to front, or reports the
         // intersecting ones, which keep tree order.
         "transformDepthMode" => true,
+        // Percentages count from the border box (CSS Backgrounds 3 §4.1).
+        "borderRadius"
+        | "borderTopLeftRadius"
+        | "borderTopRightRadius"
+        | "borderBottomRightRadius"
+        | "borderBottomLeftRadius" => {
+            matches!(values.get(property), Some(crate::RValue::Length(_)))
+        }
         "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(
             values.get(property),
@@ -1764,6 +1847,20 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "textBoxEdge" => {
             !keyword(values, property).is_some_and(|edge| edge.contains("ideographic"))
         }
+        // The text lines hold these too. What layout cannot place it reports on the box.
+        "firstBaselineOffset"
+        | "lastBaselineOffset"
+        | "tabSize"
+        | "maxLines"
+        | "blockEllipsis"
+        | "baselineSource"
+        | "textIndent"
+        | "truncationPosition"
+        | "whiteSpace"
+        | "writingDirection" => true,
+        "bidiMode" => {
+            !keyword(values, property).is_some_and(|mode| mode.contains("override"))
+        }
         // Soft hyphens are placed; automatic hyphenation needs a dictionary.
         "hyphenation" => matches!(keyword(values, property), Some("none" | "manual")),
         "textJustify" => matches!(
@@ -1815,15 +1912,15 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
     }
 }
 
-fn stroke_color(values: &Values, name: &str, fallback: &str) -> u32 {
-    let property = if values.contains_key(name) {
-        name
-    } else {
-        fallback
-    };
-    color_value(values, property)
+fn stroke_color(values: &Values, name: &str) -> u32 {
+    color_value(values, name)
         .or_else(|| color_value(values, "color"))
         .unwrap_or(0x000000ff)
+}
+
+/// Whether the box casts a shadow or has one inside.
+pub(super) fn casts_shadow(values: &Values) -> bool {
+    box_shadow::casts(values)
 }
 
 /// Whether any side draws a border line of a nonzero width.
@@ -1847,8 +1944,35 @@ pub(super) fn has_border(values: &Values) -> bool {
 
 /// Whether the box draws an outline of a nonzero width.
 pub(super) fn has_outline(values: &Values) -> bool {
-    keyword(values, "outlineStyle").is_some_and(line_style::draws)
-        && length_px_value(values, "outlineWidth").is_none_or(|width| width > 0.0)
+    keyword(values, "outlineStyle").is_some_and(line_style::draws) && outline_width(values, 1.) > 0.
+}
+
+/// The used width of an outline: `medium` without a width of its own, and whole pixels from
+/// one pixel on, as border widths are (CSS UI 4 §3.2, CSS Backgrounds 3 §3.3). `scale` is
+/// the painted size of one CSS px.
+fn outline_width(values: &Values, scale: f32) -> f32 {
+    let width = match values.get("outlineWidth") {
+        Some(crate::RValue::Keyword(name)) if name == "thin" => 1.,
+        Some(crate::RValue::Keyword(name)) if name == "thick" => 5.,
+        Some(value) => crate::px_length_value(value).map_or(3., |width| width / scale),
+        None => 3.,
+    };
+    let width = if width > 0. && width.is_finite() {
+        width.floor().max(1.)
+    } else {
+        0.
+    };
+    width * scale
+}
+
+/// The color a border side declares, or `None` for `currentcolor`.
+fn border_color(values: &Values, side: &str) -> Option<u32> {
+    let property = if values.contains_key(side) {
+        side
+    } else {
+        "borderColor"
+    };
+    color_value(values, property)
 }
 
 fn border_sides(values: &Values, widths: Edges<Pixels>) -> [Stroke<'_>; 4] {
@@ -1863,7 +1987,13 @@ fn border_sides(values: &Values, widths: Edges<Pixels>) -> [Stroke<'_>; 4] {
                 px(0.)
             },
             style,
-            color: stroke_color(values, color, "borderColor"),
+            color: match (style, border_color(values, color)) {
+                (_, Some(color)) => color,
+                // Browsers draw the three-dimensional borders of a box without a border
+                // color of its own in a light gray instead of `currentcolor`.
+                ("inset" | "outset" | "groove" | "ridge", None) => 0xeeeeeeff,
+                (_, None) => color_value(values, "color").unwrap_or(0x000000ff),
+            },
         }
     };
     [
@@ -1878,12 +2008,13 @@ fn outline(
     values: &Values,
     rect: Rect,
     radii: EllipticalRadii,
+    scale: f32,
 ) -> Option<(Rect, EllipticalRadii, Stroke<'_>)> {
     let style = keyword(values, "outlineStyle")?;
     if !line_style::draws(style) {
         return None;
     }
-    let width = length_px_value(values, "outlineWidth")?;
+    let width = outline_width(values, scale);
     if width <= 0. {
         return None;
     }
@@ -1910,7 +2041,7 @@ fn outline(
         Stroke {
             style,
             width: px(width),
-            color: stroke_color(values, "outlineColor", "color"),
+            color: stroke_color(values, "outlineColor"),
         },
     ))
 }
@@ -1991,7 +2122,7 @@ fn paint_ring(
             .all(|s| s.width == px(0.) || (s.style == first.style && s.color == first.color))
     {
         let ink = with_opacity(hsla(first.color), opacity);
-        if let Some(circular) = circular_radii(radii) {
+        if let Some(circular) = circular_radii(rect, radii) {
             let mut quad = quad(rect, circular, Hsla::transparent_black());
             quad.border_widths = widths;
             quad.border_color = ink;
@@ -2128,52 +2259,21 @@ fn paint_border(node: &BoxNode, values: &Values, opacity: f32, window: &mut Wind
     );
 }
 
-fn rasterize_svg(svg: &str, target_width: f32) -> Option<Arc<gpui::RenderImage>> {
-    let tree = resvg::usvg::Tree::from_str(svg, &crate::svg_options(svg)).ok()?;
-    let svg_width = tree.size().width();
-    if svg_width <= 0.0 {
-        return None;
-    }
-    // Rasterize into the backing-pixel width of the destination box so the image stays
-    // sharp on Retina captures; the sprite is then painted into the exact logical rect.
-    let scale = ((target_width * 2.0) / svg_width).clamp(0.01, 64.0);
-    let width = (svg_width * scale).ceil().max(1.0) as u32;
-    let height = (tree.size().height() * scale).ceil().max(1.0) as u32;
-    if width > 4096 || height > 4096 {
-        return None;
-    }
-    let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height)?;
-    let transform = resvg::tiny_skia::Transform::from_scale(scale, scale);
-    resvg::render(&tree, transform, &mut pixmap.as_mut());
-    let mut buffer = image::ImageBuffer::<image::Rgba<u8>, Vec<u8>>::from_raw(
-        pixmap.width(),
-        pixmap.height(),
-        pixmap.take(),
-    )?;
-    // tiny-skia pixmaps are premultiplied RGBA; convert to the straight-alpha BGRA byte
-    // order the sprite atlas expects.
-    for pixel in buffer.as_chunks_mut::<4>().0 {
-        let alpha = pixel[3] as u32;
-        if alpha > 0 && alpha < 255 {
-            for channel in pixel.iter_mut().take(3) {
-                *channel = ((*channel as u32 * 255 + alpha / 2) / alpha).min(255) as u8;
-            }
-        }
-        pixel.swap(0, 2);
-    }
-    Some(Arc::new(gpui::RenderImage::new(
-        smallvec::SmallVec::from_elem(image::Frame::new(buffer), 1),
-    )))
-}
-
 type Image = Arc<gpui::RenderImage>;
+
+/// The columns and rows of a drawing, and the bits of its unit and opacity.
+type DrawnSize = (u32, u32, u32, u32);
 
 #[derive(Default)]
 struct Images {
     assets: BTreeMap<String, Arc<[u8]>>,
     decoded: BTreeMap<(String, u32), Option<Image>>,
+    /// SVG files of content images, by source.
+    vectors: BTreeMap<String, Option<Rc<Vector>>>,
+    /// Those files at the last size each was drawn at.
+    drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
     // Keep only the last zoom level of each inline SVG.
-    svg: BTreeMap<String, (f32, f32, Option<Image>)>,
+    svg: BTreeMap<String, (DrawnSize, Option<Image>)>,
 }
 
 impl SharedPaintContext {
@@ -2360,6 +2460,73 @@ impl SharedPaintContext {
         let mut images = self.images.borrow_mut();
         images.assets.insert(key, bytes);
         images.decoded.clear();
+        images.vectors.clear();
+        images.drawn.clear();
+    }
+
+    /// The bytes of a content image: preloaded, in a data URL, or in the project.
+    fn image_bytes(&self, node: &Value, env: &RenderEnv, images: &Images) -> Option<Arc<[u8]>> {
+        let asset = crate::string_prop(node, "assetSrc");
+        let src = crate::string_prop(node, "src");
+        asset
+            .iter()
+            .chain(src.iter())
+            .find_map(|key| images.assets.get(key).cloned())
+            .or_else(|| data_bytes(src.as_deref()?))
+            .or_else(|| {
+                if self.archive_only {
+                    None
+                } else {
+                    file_bytes(node, env)
+                }
+            })
+            .filter(|bytes| bytes.len() <= MAX_IMAGE_BYTES)
+    }
+
+    /// A content image that is an SVG file, with the name it is cached under.
+    fn vector_image(&self, node: &Value, env: &RenderEnv) -> Option<(String, Rc<Vector>)> {
+        let key = crate::string_prop(node, "assetSrc").or(crate::string_prop(node, "src"))?;
+        let mut images = self.images.borrow_mut();
+        let vector = match images.vectors.get(&key) {
+            Some(vector) => vector.clone(),
+            None => {
+                let vector = self
+                    .image_bytes(node, env, &images)
+                    .and_then(|bytes| Vector::read(&bytes))
+                    .map(Rc::new);
+                images.vectors.insert(key.clone(), vector.clone());
+                vector
+            }
+        };
+        vector.map(|vector| (key, vector))
+    }
+
+    /// An SVG content image with `columns` by `rows` device pixels and its adjustments.
+    fn vector_pixels(
+        &self,
+        (key, vector): (String, Rc<Vector>),
+        (columns, rows): (u32, u32),
+        opacity: f32,
+        adjust: image_content::Adjust,
+    ) -> Option<Image> {
+        let mut images = self.images.borrow_mut();
+        let key = (format!("{key}\u{0}{}", adjust.key()), opacity.to_bits());
+        if let Some((width, height, image)) = images.drawn.get(&key)
+            && (*width, *height) == (columns, rows)
+        {
+            return image.clone();
+        }
+        // A quarter turn swaps the sides after the drawing is made.
+        let (width, height) = adjust.upright((columns, rows));
+        let image = vector
+            .pixels(width, height)
+            .and_then(|pixels| image::RgbaImage::from_raw(width, height, pixels))
+            .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
+            .and_then(|image| crate::image_with_opacity(image, opacity));
+        if let Some((_, _, Some(old))) = images.drawn.insert(key, (columns, rows, image.clone())) {
+            crate::raster::discard(old);
+        }
+        image
     }
 
     #[cfg(test)]
@@ -2383,33 +2550,10 @@ impl SharedPaintContext {
         if let Some(cached) = images.decoded.get(&cache_key) {
             return cached.clone();
         }
-        let loaded = asset
-            .iter()
-            .chain(src.iter())
-            .find_map(|k| images.assets.get(k).cloned())
-            .or_else(|| data_bytes(src.as_deref()?))
-            .or_else(|| {
-                if self.archive_only {
-                    None
-                } else {
-                    file_bytes(node, env)
-                }
-            })
-            .filter(|bytes| bytes.len() <= MAX_IMAGE_BYTES)
-            .and_then(|bytes| {
-                if asset.as_deref().is_some_and(|name| name.ends_with(".svg")) {
-                    let svg = std::str::from_utf8(&bytes).ok()?;
-                    let width = node["props"]["intrinsicWidth"]["value"].as_f64()? as f32;
-                    if !width.is_finite() || width <= 0. || width > 4096. {
-                        return None;
-                    }
-                    // The shared rasterizer produces two backing pixels per logical pixel.
-                    rasterize_svg(svg, width / 2.).and_then(|image| adjusted(image, adjust))
-                } else {
-                    crate::decode_raster(&bytes, adjust.exif)
-                        .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
-                }
-            })
+        let loaded = self
+            .image_bytes(node, env, &images)
+            .and_then(|bytes| crate::decode_raster(&bytes, adjust.exif))
+            .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
             .and_then(|image| crate::image_with_opacity(image, opacity));
         images.decoded.insert(cache_key, loaded.clone());
         loaded
@@ -2419,43 +2563,30 @@ impl SharedPaintContext {
         &self,
         node: &Value,
         env: &RenderEnv,
-        width: f32,
+        (columns, rows, unit): (u32, u32, f32),
         color: Option<u32>,
         opacity: f32,
     ) -> Option<Image> {
         let mut images = self.images.borrow_mut();
         let id = node.get("id")?.as_str()?;
-        if let Some((w, a, image)) = images.svg.get(id)
-            && (*w, *a) == (width, opacity)
+        let size = (columns, rows, unit.to_bits(), opacity.to_bits());
+        if let Some((drawn, image)) = images.svg.get(id)
+            && *drawn == size
         {
             return image.clone();
         }
         let loaded = serialized_inline_svg(node, color, env)
             .ok()
-            .and_then(|svg| rasterize_svg(&svg, width))
+            .and_then(|svg| Vector::read(svg.as_bytes())?.drawing(columns, rows, unit))
             .and_then(|image| crate::image_with_opacity(image, opacity));
-        images
-            .svg
-            .insert(id.into(), (width, opacity, loaded.clone()));
+        if let Some((_, Some(old))) = images.svg.insert(id.into(), (size, loaded.clone())) {
+            crate::raster::discard(old);
+        }
         loaded
     }
 }
 
 const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
-
-/// A rasterized image with the content adjustments other than Exif applied.
-fn adjusted(image: Image, adjust: image_content::Adjust) -> Option<Image> {
-    if adjust == image_content::FROM_IMAGE {
-        return Some(image);
-    }
-    let size = image.size(0);
-    let pixels = image::RgbaImage::from_raw(
-        size.width.0 as u32,
-        size.height.0 as u32,
-        image.as_bytes(0)?.to_vec(),
-    )?;
-    Some(crate::render_image(image_content::apply(pixels, adjust)))
-}
 
 fn data_bytes(src: &str) -> Option<Arc<[u8]>> {
     let url = data_url::DataUrl::process(src).ok()?;
@@ -2544,32 +2675,67 @@ fn paint_image_node(
         return;
     }
     let (image, draw) = if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
+        // A browser puts the drawing on whole device pixels and scales it to them.
+        let device = window.scale_factor();
+        let snapped = if crate::transform::active() {
+            area
+        } else {
+            snap(area, device)
+        };
+        if snapped.is_empty() {
+            return;
+        }
+        let stretch = device * crate::transform::raster_stretch(area);
+        let side = |length: Pixels| crate::raster::svg_side(f32::from(length), stretch);
         let Some(image) = painter.context.svg(
             model_node,
             painter.env,
-            f32::from(area.size.width) * crate::transform::raster_stretch(area),
+            (
+                side(snapped.size.width),
+                side(snapped.size.height),
+                stretch * painter.scale,
+            ),
             color_value(values, "color"),
             opacity,
         ) else {
             return;
         };
-        (image, area)
+        (image, snapped)
     } else {
         let adjust = image_content::adjust(values);
-        let Some(image) = painter
-            .context
-            .adjusted_image(model_node, painter.env, opacity, adjust)
-        else {
+        let vector = painter.context.vector_image(model_node, painter.env);
+        let decoded = match &vector {
+            Some(_) => None,
+            None => painter
+                .context
+                .adjusted_image(model_node, painter.env, opacity, adjust),
+        };
+        let unscaled = (
+            f32::from(area.size.width) / painter.scale,
+            f32::from(area.size.height) / painter.scale,
+        );
+        let natural = match (&vector, &decoded) {
+            (Some((_, vector)), _) => {
+                adjust.upright(vector.natural().default_size(adjust.upright(unscaled)))
+            }
+            (None, Some(image)) => {
+                let pixels = image.size(0);
+                (pixels.width.0 as f32, pixels.height.0 as f32)
+            }
+            (None, None) => return,
+        };
+        let Some(draw) = fitted_rect(area, natural, values, painter.env, painter.scale) else {
             return;
         };
-        let pixels = image.size(0);
-        let Some(draw) = fitted_rect(
-            area,
-            (pixels.width.0 as f32, pixels.height.0 as f32),
-            values,
-            painter.env,
-            painter.scale,
-        ) else {
+        let image = decoded.or_else(|| {
+            let device = window.scale_factor() * crate::transform::raster_stretch(draw);
+            let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
+            let size = (side(draw.size.width), side(draw.size.height));
+            painter
+                .context
+                .vector_pixels(vector?, size, opacity, adjust)
+        });
+        let Some(image) = image else {
             return;
         };
         (image, draw)
@@ -2577,7 +2743,7 @@ fn paint_image_node(
     // GPUI rounds the visible intersection. For a letterboxed image, round
     // only the content box, never the interior edges of the image itself.
     if area.intersect(&draw) == area
-        && let Some(corners) = circular_radii(radii)
+        && let Some(corners) = circular_radii(area, radii)
     {
         crate::transform::with_mask(window, area, &mut |window| {
             let image = crate::color_filter::image(image.clone());
@@ -2589,6 +2755,18 @@ fn paint_image_node(
             crate::transform::image(window, area, draw, Corners::default(), image);
         });
     }
+}
+
+/// The rectangle with its edges on the nearest device pixels.
+fn snap(rect: Rect, device: f32) -> Rect {
+    let edge = |at: Pixels| px((f32::from(at) * device).round() / device);
+    Bounds::from_corners(
+        contour_point(f32::from(edge(rect.left())), f32::from(edge(rect.top()))),
+        contour_point(
+            f32::from(edge(rect.right())),
+            f32::from(edge(rect.bottom())),
+        ),
+    )
 }
 
 fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<gpui::Path> {
@@ -2654,6 +2832,26 @@ fn paint_marker_symbol(
     }
 }
 
+/// The text of a fragment in the order and with the characters the font system must draw.
+/// A right-to-left fragment without a letter of that direction, such as a bracket on its own,
+/// looks left-to-right to it: the characters are put in visual order here and those with a
+/// mirrored form take it (Unicode Bidirectional Algorithm, rule L4).
+fn shown_text(fragment: &dui_layout::TextLineFragment) -> Cow<'_, str> {
+    use unicode_bidi::{BidiClass, bidi_class};
+    let text = line_glyphs(&fragment.text);
+    let reads_itself = |ch| matches!(bidi_class(ch), BidiClass::R | BidiClass::AL);
+    if !fragment.right_to_left || text.chars().any(reads_itself) {
+        return text;
+    }
+    Cow::Owned(
+        text.graphemes(true)
+            .rev()
+            .flat_map(str::chars)
+            .map(|ch| unicode_bidi_mirroring::get_mirrored(ch).unwrap_or(ch))
+            .collect(),
+    )
+}
+
 impl SharedPainter<'_> {
     fn paint_fragment(
         &self,
@@ -2663,8 +2861,21 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        self.paint_text(node, fragment, None, opacity, window, cx);
+    }
+
+    /// Paint one line of text. `own_color` replaces the text color of the style.
+    fn paint_text(
+        &self,
+        node: &BoxNode,
+        fragment: &dui_layout::TextLineFragment,
+        own_color: Option<u32>,
+        opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         let context = self.context;
-        let text = line_glyphs(&fragment.text);
+        let text = shown_text(fragment);
         if text.is_empty() {
             return;
         }
@@ -2680,14 +2891,11 @@ impl SharedPainter<'_> {
             return;
         }
         let color = if fragment.list_marker {
-            context
-                .marker_color_overrides
-                .get(owner_id)
-                .copied()
-                .or_else(|| color_value(owner, "color"))
+            context.marker_color_overrides.get(owner_id).copied()
         } else {
-            color_value(owner, "color")
+            own_color
         }
+        .or_else(|| color_value(owner, "color"))
         .or_else(|| color_value(fallback, "color"))
         .unwrap_or(0x000000ff);
         let ink = with_opacity(hsla(color), opacity);
@@ -2699,9 +2907,11 @@ impl SharedPainter<'_> {
         }
         let paint =
             |color: Option<u32>| color.map_or(ink, |color| with_opacity(hsla(color), opacity));
-        let mut runs = styled_runs(window.text_system(), &text, &fragment.style);
+        // The browser's own color of a placeholder is a fill color too.
+        let fill = color_value(owner, "textFillColor").filter(|_| own_color.is_none());
+        let mut runs = styled_runs(window.text_system(), &text, &fragment.style, context.web);
         for run in &mut runs {
-            run.color = paint(color_value(owner, "textFillColor"));
+            run.color = paint(fill);
         }
         let size = fragment.style.font.size.max(0.0) as f32;
         let mut line = window.text_system().shape_line(
@@ -2713,6 +2923,7 @@ impl SharedPainter<'_> {
         self.coverage.count_line(&line);
         let spacing = fragment.style.font.letter_spacing;
         let word_spacing = fragment.style.font.word_spacing;
+        let plain = (*line).clone();
         if spacing != 0.0 || word_spacing != 0.0 {
             *line = Arc::new(tracked_layout(&line, &text, spacing, word_spacing));
         }
@@ -2726,19 +2937,11 @@ impl SharedPainter<'_> {
             px((node.x + fragment.x) as f32),
             px((node.y + fragment.baseline) as f32 - f32::from(ascent)),
         );
-        let frame = crate::decoration::TextFrame {
-            ascent: ascent.into(),
-            descent: descent.into(),
-            font_size: size,
-            width: line.width.into(),
-            scale: self.scale,
-            device: window.scale_factor(),
-            starts: true,
-            ends: true,
-        };
         // Text without a node of its own, such as a field's value, uses its box's lines.
-        let own = [Rc::new(owner.clone())];
-        let boxes: &[Rc<Values>] = if fragment.list_marker {
+        let own;
+        // Chrome leaves out the decoration of a tab, which is the last character here.
+        let solid = text.trim_end_matches('\t');
+        let boxes: &[Rc<DecoratingBox>] = if fragment.list_marker || solid.is_empty() {
             &[]
         } else if context
             .nodes
@@ -2747,30 +2950,36 @@ impl SharedPainter<'_> {
         {
             context.decorations.get(owner_id).map_or(&[], Vec::as_slice)
         } else {
+            own = crate::decoration::propagate(&[], owner_id, owner, false);
             &own
         };
-        // Insets apply where the decorating box starts and ends: at its first and last
-        // fragment among all the text it decorates, not at each text node's own edges.
+        let device = window.scale_factor();
+        let width = if solid.len() < text.len() {
+            f32::from(line.x_for_index(solid.len()))
+        } else {
+            f32::from(line.width)
+        };
         let mut lines = boxes
             .iter()
-            .filter_map(|values| {
-                let (starts, ends) = if Rc::ptr_eq(values, &own[0]) {
-                    (true, true)
-                } else {
-                    box_edges(&node.text_lines, fragment, |other| {
-                        other
-                            .node_id
-                            .as_ref()
-                            .and_then(|id| context.decorations.get(id))
-                            .is_some_and(|boxes| boxes.iter().any(|each| Rc::ptr_eq(each, values)))
-                    })
-                };
+            .filter_map(|decorating| {
+                let place = self.decorating_line(node, fragment, decorating);
+                let system = window.text_system();
                 let frame = crate::decoration::TextFrame {
-                    starts,
-                    ends,
-                    ..frame
+                    face: text_font::face(system, &place.style, context.web, device),
+                    baseline: f32::from(ascent) + (place.baseline - fragment.baseline) as f32,
+                    top: f32::from(ascent)
+                        - text_font::face(system, &fragment.style, context.web, device).ascent,
+                    width,
+                    scale: self.scale,
+                    device,
+                    reach: place.reach.unwrap_or(crate::decoration::Reach {
+                        left: 0.0,
+                        right: width,
+                        first: true,
+                        last: true,
+                    }),
                 };
-                crate::decoration::Lines::new(values, frame)
+                crate::decoration::Lines::new(&decorating.values, frame)
             })
             .collect::<Vec<_>>();
         if let Some(fonts) = crate::text_shadow::platform_fonts(cx) {
@@ -2778,9 +2987,9 @@ impl SharedPainter<'_> {
                 lines.skip_ink(|top, bottom, skip, clearance| {
                     crate::skip_ink::gaps(
                         &line,
-                        &fragment.text,
+                        &text,
                         fonts.as_ref(),
-                        frame.device,
+                        device,
                         top,
                         bottom,
                         skip,
@@ -2803,14 +3012,7 @@ impl SharedPainter<'_> {
         for lines in &lines {
             lines.paint(origin, false, &paint, window);
         }
-        crate::transform::line(
-            &line,
-            origin,
-            ascent + descent,
-            paint(color_value(owner, "textFillColor")),
-            window,
-            cx,
-        );
+        crate::transform::line(&line, origin, ascent + descent, paint(fill), window, cx);
         if let Some(crate::RValue::Length(crate::LengthValue::Px(width))) =
             owner.get("textStrokeWidth")
         {
@@ -2834,6 +3036,7 @@ impl SharedPainter<'_> {
             self.paint_emphasis(
                 &marks,
                 fragment,
+                &plain,
                 &line,
                 origin,
                 paint(marks.color),
@@ -2843,12 +3046,61 @@ impl SharedPainter<'_> {
         }
     }
 
+    /// Where the line of a decorating box is beside a fragment: the font and the baseline of
+    /// the box itself, and where its text starts and ends on this line.
+    fn decorating_line(
+        &self,
+        node: &BoxNode,
+        fragment: &dui_layout::TextLineFragment,
+        decorating: &Rc<DecoratingBox>,
+    ) -> DecoratingLine {
+        let context = self.context;
+        let holds = |other: &dui_layout::TextLineFragment| {
+            other
+                .node_id
+                .as_ref()
+                .is_some_and(|id| context.parents.get(id) == Some(&decorating.id))
+        };
+        let direct = |line: Option<usize>| {
+            node.text_lines
+                .iter()
+                .find(|other| holds(other) && line.is_none_or(|line| other.line == line))
+        };
+        let style = if holds(fragment) || fragment.node_id.as_ref() == Some(&decorating.id) {
+            fragment.style.clone()
+        } else if let Some(other) = direct(None) {
+            other.style.clone()
+        } else {
+            let mut style = text_font::style_of(&decorating.values);
+            style.font.size *= f64::from(self.scale);
+            style
+        };
+        let decorated = |other: &dui_layout::TextLineFragment| {
+            other
+                .node_id
+                .as_ref()
+                .and_then(|id| context.decorations.get(id))
+                .is_some_and(|boxes| boxes.iter().any(|each| Rc::ptr_eq(each, decorating)))
+        };
+        DecoratingLine {
+            style,
+            // A box without text of its own on this line keeps to the text it decorates.
+            baseline: if holds(fragment) {
+                fragment.baseline
+            } else {
+                direct(Some(fragment.line)).map_or(fragment.baseline, |other| other.baseline)
+            },
+            reach: decorated(fragment).then(|| box_reach(&node.text_lines, fragment, decorated)),
+        }
+    }
+
     /// Paint one emphasis mark over or under each marked character of the fragment.
     #[allow(clippy::too_many_arguments)]
     fn paint_emphasis(
         &self,
         marks: &crate::emphasis::Marks,
         fragment: &dui_layout::TextLineFragment,
+        plain: &gpui::LineLayout,
         line: &gpui::ShapedLine,
         origin: Point<Pixels>,
         ink: Hsla,
@@ -2858,7 +3110,7 @@ impl SharedPainter<'_> {
         let size = fragment.style.font.size.max(0.0) as f32 / 2.0;
         let mut style = fragment.style.clone();
         style.font.features.clear();
-        let mut runs = styled_runs(window.text_system(), &marks.mark, &style);
+        let mut runs = styled_runs(window.text_system(), &marks.mark, &style, self.context.web);
         for run in &mut runs {
             run.color = ink;
         }
@@ -2878,9 +3130,9 @@ impl SharedPainter<'_> {
             marks.under,
         );
         let top = px(mark_baseline) - mark.ascent;
-        for (start, end) in crate::emphasis::units(&fragment.text) {
-            let middle = (line.x_for_index(start) + line.x_for_index(end)) / 2.0;
-            let at = point(origin.x + middle - mark.width / 2.0, top);
+        for middle in crate::emphasis::centers(plain, line, &fragment.text, fragment.right_to_left)
+        {
+            let at = point(origin.x + px(middle) - mark.width / 2.0, top);
             crate::transform::line(&mark, at, height, ink, window, cx);
         }
     }
@@ -2907,42 +3159,6 @@ impl SharedPainter<'_> {
     }
 }
 
-/// The text a form control shows, and whether it is the control's own text rather than its
-/// placeholder. Only the control's own text is secret under `textMask`.
-fn control_display_text(node: &Value) -> Option<(String, bool)> {
-    // The content of a value bar is for browsers that do not know the element.
-    if control_value::is_bar(node) {
-        return None;
-    }
-    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    match tag {
-        "input" | "textarea" => {
-            let value = literal_prop(node, "value").and_then(|value| match value {
-                Value::String(text) => Some(text),
-                Value::Number(number) => Some(number.to_string()),
-                Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
-            });
-            value.map(|text| (text, true)).or_else(|| {
-                literal_prop(node, "placeholder").and_then(|value| match value {
-                    Value::String(text) => Some((text, false)),
-                    Value::Null
-                    | Value::Bool(_)
-                    | Value::Number(_)
-                    | Value::Array(_)
-                    | Value::Object(_) => None,
-                })
-            })
-        }
-        "select" => selected_option_text(node)
-            .and_then(Result::ok)
-            .map(|text| (text, true)),
-        _ => crate::descendant_text(node)
-            .ok()
-            .filter(|text| !text.is_empty())
-            .map(|text| (text, true)),
-    }
-}
-
 /// Whether a node is a progress bar without a value in its native look, which moves.
 pub(crate) fn animated_progress(node: &Value, values: &Values) -> bool {
     node.get("tag").and_then(Value::as_str) == Some("progress")
@@ -2950,32 +3166,39 @@ pub(crate) fn animated_progress(node: &Value, values: &Values) -> bool {
         && node.pointer("/props/value").is_none()
 }
 
-/// Whether `fragment` is the first and the last of the fragments a decorating box crosses,
-/// in line and inline order.
-fn box_edges(
+/// The part of a decorating box on the line of one fragment.
+struct DecoratingLine {
+    style: TextStyle,
+    baseline: f64,
+    /// `None` for text that is not in the tree, which the box decorates alone.
+    reach: Option<crate::decoration::Reach>,
+}
+
+/// Where the fragments a decorating box crosses start and end on the line of `fragment`, and
+/// whether that line is the first or the last one of the box.
+fn box_reach(
     fragments: &[dui_layout::TextLineFragment],
     fragment: &dui_layout::TextLineFragment,
     decorated: impl Fn(&dui_layout::TextLineFragment) -> bool,
-) -> (bool, bool) {
-    let at = (fragment.line, fragment.x);
-    let before = fragments
-        .iter()
-        .any(|other| decorated(other) && (other.line, other.x) < at);
-    let after = fragments
-        .iter()
-        .any(|other| decorated(other) && (other.line, other.x) > at);
-    (!before, !after)
-}
-
-/// The control text as painted: the control's own text masked by `textMask`, the
-/// placeholder as written.
-fn shown_control_text(node: &Value, values: &BTreeMap<String, crate::RValue>) -> Option<String> {
-    let (text, own) = control_display_text(node)?;
-    let text = match keyword(values, "textMask") {
-        Some(mask) if own => dui_layout::mask_text(&text, mask),
-        Some(_) | None => text,
+) -> crate::decoration::Reach {
+    let mut reach = crate::decoration::Reach {
+        left: 0.0,
+        right: fragment.width as f32,
+        first: true,
+        last: true,
     };
-    (!text.is_empty()).then_some(text)
+    for other in fragments.iter().filter(|other| decorated(other)) {
+        match other.line.cmp(&fragment.line) {
+            std::cmp::Ordering::Less => reach.first = false,
+            std::cmp::Ordering::Greater => reach.last = false,
+            std::cmp::Ordering::Equal => {
+                let start = other.x - fragment.x;
+                reach.left = reach.left.min(start as f32);
+                reach.right = reach.right.max((start + other.width) as f32);
+            }
+        }
+    }
+    reach
 }
 
 fn select_is_closed(node: &Value) -> bool {
@@ -3047,70 +3270,6 @@ fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window
             );
         }
         _ => {}
-    }
-}
-
-impl SharedPainter<'_> {
-    fn paint_control_text(
-        &self,
-        node: &BoxNode,
-        text: String,
-        values: &BTreeMap<String, crate::RValue>,
-        opacity: f32,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let text = crate::apply_css_text_transform(
-            &text,
-            keyword(values, "textTransform").unwrap_or("none"),
-        );
-        let weight = number(values, "fontWeight").unwrap_or(400.0);
-        let italic = keyword(values, "fontStyle") == Some("italic");
-        let size = length_px_value(values, "fontSize").unwrap_or(13.0);
-        let color = color_value(values, "color").unwrap_or(0x000000ff);
-        let ink = with_opacity(hsla(color), opacity);
-        let mut runs = fallback_text_runs(
-            window.text_system(),
-            &text,
-            "system-ui",
-            weight,
-            italic,
-            None,
-        );
-        for run in &mut runs {
-            run.color = ink;
-        }
-        let line = window
-            .text_system()
-            .shape_line(SharedString::from(text), px(size), &runs, None);
-        self.coverage.count_line(&line);
-        let rect = frame(node);
-        let line_height = line.ascent + line.descent;
-        let spare = f32::from(rect.size.height) - f32::from(line_height);
-        let inset = length_px_value(values, "paddingStart")
-            .or_else(|| length_px_value(values, "paddingLeft"))
-            .unwrap_or(0.0)
-            + length_px_value(values, "borderLeftWidth")
-                .or_else(|| length_px_value(values, "borderWidth"))
-                .unwrap_or(0.0);
-        let end_inset = length_px_value(values, "paddingEnd")
-            .or_else(|| length_px_value(values, "paddingRight"))
-            .unwrap_or(0.0)
-            + length_px_value(values, "borderRightWidth")
-                .or_else(|| length_px_value(values, "borderWidth"))
-                .unwrap_or(0.0);
-        let available = (f32::from(rect.size.width) - inset - end_inset).max(0.0);
-        let text_width = f32::from(line.width);
-        let x_offset = match keyword(values, "textAlign") {
-            Some("center") => (available - text_width).max(0.0) / 2.0,
-            Some("right") | Some("end") => (available - text_width).max(0.0),
-            _ => 0.0,
-        };
-        let y = rect.origin.y + px(spare.max(0.0) / 2.0);
-        let origin = point(rect.origin.x + px(inset + x_offset), y);
-        self.shadows(values, color, opacity, Default::default())
-            .paint(&line, origin, window, cx);
-        crate::transform::line(&line, origin, line_height, ink, window, cx);
     }
 }
 
@@ -3225,83 +3384,6 @@ fn always_empty(clip: &sm::ClipShapeClip) -> bool {
     }
 }
 
-fn rectangular_clip(clip: &sm::ClipShapeClip, node: &BoxNode, scale: f32) -> Option<Rect> {
-    use sm::{ClipShape, ClipShapeRectEdge, ClipShapeReferenceBox as Reference};
-    let mut area = frame(node);
-    match clip.reference_box.unwrap_or(Reference::BorderBox) {
-        Reference::BorderBox => {}
-        Reference::PaddingBox | Reference::ContentBox => {
-            area = inset(area, Default::default(), edges(node.border)).0;
-            if clip.reference_box == Some(Reference::ContentBox) {
-                area = inset(area, Default::default(), edges(node.padding)).0;
-            }
-        }
-        Reference::MarginBox | Reference::FillBox | Reference::StrokeBox | Reference::ViewBox => {
-            return None;
-        }
-    }
-    let w = f32::from(area.size.width);
-    let h = f32::from(area.size.height);
-    let length = |l: &sm::Length, basis: f32| {
-        if l.unit == sm::LengthUnit::Percent {
-            Some(l.value as f32 * basis / 100.)
-        } else if l.unit == sm::LengthUnit::Px {
-            Some(l.value as f32 * scale)
-        } else {
-            None
-        }
-    };
-    let edge = |e: &ClipShapeRectEdge, basis, auto| match e {
-        ClipShapeRectEdge::Auto(_) => Some(auto),
-        ClipShapeRectEdge::Length(l) => length(l, basis),
-    };
-    let (x, y, right, bottom) = match &clip.shape {
-        ClipShape::Inset(shape) => {
-            let i = &shape.inset;
-            if i.round.is_some() {
-                return None;
-            }
-            (
-                length(&i.left, w)?,
-                length(&i.top, h)?,
-                w - length(&i.right, w)?,
-                h - length(&i.bottom, h)?,
-            )
-        }
-        ClipShape::Rect(shape) => {
-            let r = &shape.rect;
-            if r.round.is_some() {
-                return None;
-            }
-            (
-                edge(&r.left, w, 0.)?,
-                edge(&r.top, h, 0.)?,
-                edge(&r.right, w, w)?,
-                edge(&r.bottom, h, h)?,
-            )
-        }
-        ClipShape::Xywh(shape) => {
-            let r = &shape.xywh;
-            if r.round.is_some() {
-                return None;
-            }
-            let x = length(&r.x, w)?;
-            let y = length(&r.y, h)?;
-            (x, y, x + length(&r.width, w)?, y + length(&r.height, h)?)
-        }
-        ClipShape::Box(_)
-        | ClipShape::Circle(_)
-        | ClipShape::Ellipse(_)
-        | ClipShape::Polygon(_)
-        | ClipShape::Path(_)
-        | ClipShape::Ray(_) => return None,
-    };
-    Some(Bounds {
-        origin: area.origin + point(px(x), px(y)),
-        size: size(px((right - x).max(0.)), px((bottom - y).max(0.))),
-    })
-}
-
 /// The clip edge of a box with `clip` overflow.
 fn clip_edge(node: &BoxNode, values: &Values) -> (Rect, EllipticalRadii) {
     let rect = frame(node);
@@ -3350,8 +3432,12 @@ fn overflow_clip(node: &BoxNode, values: &Values, parent: Rect) -> Option<(Rect,
             Some("auto" | "hidden")
         );
     let mode = |axis| keyword(values, axis).or_else(|| keyword(values, "overflow"));
-    let clips =
-        |axis| contained || matches!(mode(axis), Some("hidden" | "clip" | "scroll" | "auto"));
+    // A box that scrolls along one axis cannot show what overflows the other: `visible` and
+    // `clip` compute to `auto` and `hidden` there (CSS Overflow 3 §3.1).
+    let scrolls = ["overflowX", "overflowY"]
+        .iter()
+        .any(|axis| matches!(mode(axis), Some("hidden" | "scroll" | "auto")));
+    let clips = |axis| contained || scrolls || mode(axis) == Some("clip");
     let (x, y) = (clips("overflowX"), clips("overflowY"));
     if !x && !y {
         return None;
@@ -3359,13 +3445,10 @@ fn overflow_clip(node: &BoxNode, values: &Values, parent: Rect) -> Option<(Rect,
     let rect = frame(node);
     // `overflowClipBox` and `overflowClipMargin` move the edge only for `clip`
     // (CSS Overflow 4 §overflow-clip-margin), never for a scrollable box.
-    let movable = !["overflowX", "overflowY"]
-        .iter()
-        .any(|axis| matches!(mode(axis), Some("hidden" | "scroll" | "auto")));
-    let (mut area, radii) = if movable {
-        clip_edge(node, values)
-    } else {
+    let (mut area, radii) = if scrolls {
         inset(rect, elliptical_radii(values, rect), edges(node.border))
+    } else {
+        clip_edge(node, values)
     };
     if !x {
         area.origin.x = parent.origin.x;
@@ -3484,6 +3567,30 @@ fn inline_box_part(node: &BoxNode, index: usize) -> (BoxNode, Rect) {
     (part, visible)
 }
 
+/// Gives a box the border and padding widths layout used. Layout resolves percentages and
+/// font-relative lengths, snaps border widths and drops those of a side without a style.
+fn use_edges(values: &mut Values, node: &BoxNode) {
+    let (border, padding) = (node.border, node.padding);
+    for (name, width) in [
+        ("borderTopWidth", border.top),
+        ("borderRightWidth", border.right),
+        ("borderBottomWidth", border.bottom),
+        ("borderLeftWidth", border.left),
+        ("paddingTop", padding.top),
+        ("paddingBottom", padding.bottom),
+        ("paddingStart", padding.left),
+        ("paddingEnd", padding.right),
+    ] {
+        let shorthand = name.starts_with("border") && values.contains_key("borderWidth");
+        if width != 0. || shorthand || values.contains_key(name) {
+            values.insert(
+                name.to_owned(),
+                crate::RValue::Length(crate::LengthValue::Px(width as f32)),
+            );
+        }
+    }
+}
+
 /// The box that carries the background and borders of `node`: without the captions of a table.
 fn decorated_box(node: &BoxNode) -> Cow<'_, BoxNode> {
     let Some(area) = node.decoration_area else {
@@ -3554,8 +3661,8 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
     }
 
     fn is_leaf(&self, node: &'a BoxNode) -> bool {
-        // The SVG image already includes its entire subtree, including text runs.
-        self.tag(node) == "svg"
+        // An SVG image already includes its entire subtree, including text runs.
+        self.is_image(node)
             || self
                 .context
                 .nodes
@@ -3600,6 +3707,10 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
+    fn is_image(&self, node: &BoxNode) -> bool {
+        self.context.nodes.get(&node.id).is_some_and(is_image)
+    }
+
     fn tag(&self, node: &BoxNode) -> &'a str {
         self.context
             .nodes
@@ -3640,7 +3751,7 @@ impl<'a> SharedPainter<'a> {
                     if of.opacity <= 0.0 {
                         continue;
                     }
-                    if matches!(self.tag(of.node), "svg" | "img") {
+                    if self.is_image(of.node) {
                         self.within(clips, window, &mut |window| self.paint_image(of, window));
                     }
                     if self.has_content(of.node) {
@@ -3659,6 +3770,15 @@ impl<'a> SharedPainter<'a> {
                     }
                 }
                 Step::Outline(of, clips) => {
+                    if of.opacity > 0.0
+                        && self
+                            .style(of.node)
+                            .is_some_and(|values| values.contains_key("resizeHandle"))
+                    {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_resize_handle(of, window)
+                        });
+                    }
                     if of.opacity > 0.0
                         && self
                             .style(of.node)
@@ -3767,18 +3887,15 @@ impl<'a> SharedPainter<'a> {
             }
             None => self.paint_steps(steps, window, cx),
         };
-        let clip = self
-            .context
-            .clips
-            .get(&node.id)
-            .into_iter()
-            .flatten()
-            .filter_map(|clip| rectangular_clip(clip, node, self.scale))
-            .reduce(|a, b| a.intersect(&b));
-        match clip {
-            Some(area) => with_clip(window, area, Default::default(), filtered),
-            None => filtered(window),
-        }
+        let Some(clips) = self.context.clips.get(&node.id) else {
+            return filtered(window);
+        };
+        let values = self.values(node);
+        let areas: Vec<_> = clips
+            .iter()
+            .filter_map(|clip| clip_path::area(clip, node, &values, self.env, self.scale))
+            .collect();
+        clip_path::with_all(window, &areas, &mut filtered);
     }
 
     /// Draw the shadow, background and borders of an inline box, one line at a time. The box
@@ -3798,9 +3915,7 @@ impl<'a> SharedPainter<'a> {
             let rect = frame(&part);
             let paint = |window: &mut Window| {
                 let radii = elliptical_radii(&values, rect);
-                let shadows = keyword(&values, "boxShadow")
-                    .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
-                    .unwrap_or_default();
+                let shadows = box_shadow::layers(&values, self.scale, opacity);
                 box_shadow::paint_outer(window, rect, radii, &shadows);
                 paint_fill(&part, &values, self.env, opacity, window);
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
@@ -3940,6 +4055,9 @@ impl<'a> SharedPainter<'a> {
                 }
             }
         }
+        if paints_own_style(node) {
+            use_edges(&mut values, node);
+        }
         let values = Rc::new(values);
         self.scaled
             .borrow_mut()
@@ -3980,7 +4098,7 @@ impl<'a> SharedPainter<'a> {
             return;
         }
         // Avoid submitting off-band boxes when a rounded clip has multiple bands.
-        if !values.contains_key("boxShadow")
+        if !box_shadow::casts(values)
             && !values.contains_key("filter")
             && !values.contains_key("borderImage")
             && !rect.intersects(&crate::transform::local_mask(window))
@@ -3991,9 +4109,7 @@ impl<'a> SharedPainter<'a> {
             return;
         }
         let radii = elliptical_radii(values, rect);
-        let shadows = keyword(values, "boxShadow")
-            .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
-            .unwrap_or_default();
+        let shadows = box_shadow::layers(values, self.scale, opacity);
         box_shadow::paint_outer(window, rect, radii, &shadows);
         // A value bar is painted between the background and an inset shadow.
         let bar = self
@@ -4016,7 +4132,7 @@ impl<'a> SharedPainter<'a> {
             || !node.text_lines.is_empty()
             || !node.inline_ellipses.is_empty()
             || bar.is_some()
-            || matches!(self.tag(node), "svg" | "img");
+            || self.is_image(node);
         if !crate::effects::paint_background(
             node, values, self.env, opacity, self.scale, content, window,
         ) {
@@ -4030,6 +4146,13 @@ impl<'a> SharedPainter<'a> {
         }
         // Gap decorations are painted just above the border (CSS Gaps 1).
         gap_rule::paint(node, values, (opacity, self.scale), window);
+    }
+
+    fn paint_resize_handle(&self, of: &Painted<'a>, window: &mut Window) {
+        let values = self.values(of.node);
+        if !hidden(&values) {
+            box_extras::paint_resize_handle(of.node, &values, (of.opacity, self.scale), window);
+        }
     }
 
     fn paint_image(&self, of: &Painted<'a>, window: &mut Window) {
@@ -4046,6 +4169,8 @@ impl<'a> SharedPainter<'a> {
         if self
             .style(node)
             .is_some_and(|values| keyword(values, "contentVisibility") == Some("hidden"))
+            // An image is shown instead of the text and children.
+            || self.is_image(node)
         {
             return false;
         }
@@ -4059,7 +4184,7 @@ impl<'a> SharedPainter<'a> {
                 .context
                 .nodes
                 .get(&node.id)
-                .is_some_and(|entry| control_display_text(entry).is_some())
+                .is_some_and(|entry| control_text::shown(entry).is_some())
     }
 
     /// The inline boxes of a block container, outer ones first.
@@ -4141,6 +4266,7 @@ impl<'a> SharedPainter<'a> {
                 text: "…".into(),
                 node_id: None,
                 list_marker: false,
+                right_to_left: false,
                 marker_symbol: None,
                 x: anchor.x,
                 y: anchor.y,
@@ -4158,9 +4284,8 @@ impl<'a> SharedPainter<'a> {
             && control
             && !hidden(&values)
             && let Some(entry) = self.context.nodes.get(&node.id)
-            && let Some(text) = shown_control_text(entry, &values)
         {
-            self.paint_control_text(node, text, &values, opacity, window, cx);
+            self.paint_control_text(node, entry, &values, opacity, window, cx);
         }
     }
 
@@ -4174,7 +4299,7 @@ impl<'a> SharedPainter<'a> {
             return;
         }
         if let Some((outer, radii, stroke)) =
-            outline(&values, rect, elliptical_radii(&values, rect))
+            outline(&values, rect, elliptical_radii(&values, rect), self.scale)
         {
             paint_ring(outer, radii, [stroke; 4], of.opacity, window);
         }
@@ -4233,35 +4358,28 @@ mod tests {
                 assert!(paints_property(&values, property), "{property}");
             }
             let mut report = crate::RenderReport::default();
-            leave_transform(enter_transform(&values, &mut report));
+            leave_transform(enter_transform(&values, &RenderEnv::default(), &mut report));
             assert!(report.unrenderable.is_empty());
         }
     }
 
     #[test]
     #[cfg(not(target_family = "wasm"))]
-    fn system_ui_is_the_platform_ui_font_and_sans_serif_is_helvetica() {
-        // Chrome on macOS draws `system-ui` in the platform UI font and the generic
-        // `sans-serif` in Helvetica.
-        assert_eq!(shared_family_names("system-ui"), [".SystemUIFont"]);
+    fn generic_families_are_the_fonts_chrome_draws() {
+        // Chrome draws `system-ui` in the platform UI font, the generic `sans-serif` in
+        // Arial, and text without an installed family in Times New Roman.
+        assert_eq!(shared_family_names("system-ui", false), [".SystemUIFont"]);
         assert_eq!(
-            shared_family_names("-apple-system, sans-serif"),
-            [".SystemUIFont", "Helvetica"]
+            shared_family_names("-apple-system, system-ui, sans-serif", false),
+            [".SystemUIFont", "Arial"]
         );
-        assert_eq!(shared_family_names(""), ["Helvetica"]);
-    }
-
-    #[test]
-    fn normal_line_height_rounds_ascent_descent_and_line_gap_apart() {
-        // Arial's hhea metrics per pixel of font size, and Chrome's recorded normal line
-        // heights in crates/dui-layout/tests/fixtures/list-markers/chrome-reference.json.
-        let arial = |size: f64| {
-            let per = size / 16.0;
-            normal_line_height(14.484375 * per, 3.390625 * per, 0.5234375 * per)
-        };
-        assert_eq!(arial(16.0), 18.0);
-        assert_eq!(arial(32.0), 37.0);
-        assert_eq!(arial(13.0), 15.0);
+        assert_eq!(shared_family_names("", false), ["Arial"]);
+        assert_eq!(
+            shared_family_names("Nonexistent", true),
+            ["Nonexistent", "Times New Roman"]
+        );
+        assert_eq!(shared_family_names("", true), ["Times New Roman"]);
+        assert_eq!(shared_family_names("serif", true), ["Times New Roman"]);
     }
 
     #[test]
@@ -4283,37 +4401,50 @@ mod tests {
             part("baz", 1, 0.0),
         ];
         let all = |_: &dui_layout::TextLineFragment| true;
-        assert_eq!(box_edges(&parts, &parts[0], all), (true, false));
-        assert_eq!(box_edges(&parts, &parts[1], all), (false, false));
-        assert_eq!(box_edges(&parts, &parts[2], all), (false, true));
+        let reach = |left, right, first, last| crate::decoration::Reach {
+            left,
+            right,
+            first,
+            last,
+        };
+        assert_eq!(
+            box_reach(&parts, &parts[0], all),
+            reach(0.0, 30.0, true, false)
+        );
+        assert_eq!(
+            box_reach(&parts, &parts[1], all),
+            reach(-20.0, 10.0, true, false)
+        );
+        assert_eq!(
+            box_reach(&parts, &parts[2], all),
+            reach(0.0, 10.0, false, true)
+        );
         // The bold box alone decorates only its own text.
         let bold = |other: &dui_layout::TextLineFragment| other.text == "bar";
-        assert_eq!(box_edges(&parts, &parts[1], bold), (true, true));
+        assert_eq!(
+            box_reach(&parts, &parts[1], bold),
+            reach(0.0, 10.0, true, true)
+        );
     }
 
     #[test]
-    fn a_masked_control_value_is_painted_as_marks_and_its_placeholder_as_written() {
-        let control = |props: serde_json::Value| serde_json::json!({"kind": "element", "tag": "input", "props": props});
-        let literal = |value: &str| serde_json::json!({"kind": "literal", "value": value});
-        let masked: BTreeMap<String, crate::RValue> = [(
-            "textMask".to_owned(),
-            crate::RValue::Keyword("disc".to_owned()),
-        )]
-        .into();
-        let value = control(serde_json::json!({"value": literal("hunter2")}));
-        assert_eq!(
-            shown_control_text(&value, &masked).as_deref(),
-            Some("\u{2022}".repeat(7).as_str())
-        );
-        assert_eq!(
-            shown_control_text(&value, &BTreeMap::new()).as_deref(),
-            Some("hunter2")
-        );
-        let placeholder = control(serde_json::json!({"placeholder": literal("Password")}));
-        assert_eq!(
-            shown_control_text(&placeholder, &masked).as_deref(),
-            Some("Password")
-        );
+    fn a_right_to_left_bracket_on_its_own_is_mirrored() {
+        let part = |text: &str, right_to_left: bool| -> dui_layout::TextLineFragment {
+            serde_json::from_value(serde_json::json!({
+                "line": 0, "text": text, "x": 0.0, "y": 0.0, "width": 10.0, "height": 10.0,
+                "baseline": 8.0, "rightToLeft": right_to_left,
+                "style": {"font": {"family": "Arial", "size": 10.0, "weight": 400.0,
+                    "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal",
+                    "overflowWrap": "normal"}
+            }))
+            .unwrap()
+        };
+        // `<div dir=rtl>(123) שלום</div>`: Chrome shows `שלום (123)`.
+        assert_eq!(shown_text(&part("(", true)), ")");
+        assert_eq!(shown_text(&part(") ", true)), " (");
+        assert_eq!(shown_text(&part("(", false)), "(");
+        // The font system mirrors a bracket beside a letter itself.
+        assert_eq!(shown_text(&part("(שלום", true)), "(שלום");
     }
 
     #[test]
@@ -4352,9 +4483,9 @@ mod tests {
                 crate::RValue::Keyword("wavy".into()),
             );
             let mut report = crate::RenderReport::default();
-            let outer = enter_transform(&parent, &mut report);
+            let outer = enter_transform(&parent, &RenderEnv::default(), &mut report);
             assert!(report.unrenderable.is_empty());
-            let inner = enter_transform(&child, &mut report);
+            let inner = enter_transform(&child, &RenderEnv::default(), &mut report);
             leave_transform(inner);
             leave_transform(outer);
             assert_eq!(PLACED.with(std::cell::Cell::get), Placed::default());
@@ -4461,7 +4592,7 @@ mod tests {
                 curve: None,
             }
         );
-        assert_eq!(circular_radii(radii), None);
+        assert_eq!(circular_radii(rect(400., 300.), radii), None);
     }
 
     #[test]
@@ -4582,6 +4713,17 @@ mod tests {
             border_sides(&values, Edges::all(px(1.)))[3].color,
             0x112233ff
         );
+        // Chrome, `border-left: 3px groove; color: #123456` draws the shades of `#eee`.
+        values.insert("borderLeftStyle".into(), Keyword("groove".into()));
+        assert_eq!(
+            border_sides(&values, Edges::all(px(1.)))[3].color,
+            0xeeeeeeff
+        );
+        values.insert("borderLeftColor".into(), Color(0x123456ff));
+        assert_eq!(
+            border_sides(&values, Edges::all(px(1.)))[3].color,
+            0x123456ff
+        );
     }
 
     #[test]
@@ -4595,7 +4737,7 @@ mod tests {
             values.insert("outlineStyle".into(), Keyword(style.into()));
             for offset in [-5., 0., 4.] {
                 values.insert("outlineOffset".into(), Length(Px(offset)));
-                let (outer, r, s) = outline(&values, base, radii).expect("ring");
+                let (outer, r, s) = outline(&values, base, radii, 1.).expect("ring");
                 assert_eq!(outer.dilate(-s.width), base.dilate(px(offset)));
                 assert_eq!(r.top_left.horizontal, 9. + offset);
                 assert_eq!(
@@ -4609,7 +4751,7 @@ mod tests {
             }
         }
         values.insert("outlineStyle".into(), Keyword("none".into()));
-        assert!(outline(&values, base, radii).is_none());
+        assert!(outline(&values, base, radii, 1.).is_none());
     }
 
     #[test]
@@ -4752,7 +4894,9 @@ mod tests {
             let svg = format!(
                 r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32"><text x="1" y="22" font-family="Absent, serif">{label}</text></svg>"#
             );
-            let image = rasterize_svg(&svg, 32.).expect("visible SVG text");
+            let image = Vector::read(svg.as_bytes())
+                .and_then(|svg| svg.drawing(64, 32, 1.))
+                .expect("visible SVG text");
             assert!(
                 image
                     .as_bytes(0)
@@ -4775,7 +4919,10 @@ mod tests {
         let node = json!({"props":{"assetSrc":{"kind":"literal","value":"asset-icon.svg"},"intrinsicWidth":{"kind":"literal","value":2}}});
         let svg=br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"><rect width="1" height="1" fill="red"/><image href="file:///private" x="1" width="1" height="1"/></svg>"#;
         context.insert_image_asset("asset-icon.svg".into(), Arc::from(&svg[..]));
-        let image = context.image(&node, &env, 1.).expect("SVG");
+        let vector = context.vector_image(&node, &env).expect("SVG");
+        let image = context
+            .vector_pixels(vector, (2, 1), 1., image_content::FROM_IMAGE)
+            .expect("pixels");
         assert_eq!(image.as_bytes(0), Some(&[0, 0, 255, 255, 0, 0, 0, 0][..]));
     }
 
@@ -4849,6 +4996,7 @@ mod tests {
             assert_eq!(corner_inset(r.top_left, 0.), 9.);
             assert_eq!(corner_inset(r.top_left, 7.), 0.);
         }
+        values.insert("overflowX".into(), Keyword("clip".into()));
         values.insert("overflowY".into(), Keyword("visible".into()));
         let (area, r) = overflow_clip(&node, &values, parent).expect("x clip");
         assert_eq!(area.origin, contour_point(11., 0.));
@@ -4885,21 +5033,13 @@ mod tests {
     }
 
     #[test]
-    fn clip_edges_use_their_own_axis_and_legacy_rect_offsets() {
-        let node:BoxNode = serde_json::from_value(json!({"id":"a","kind":"element","x":10,"y":20,"width":100,"height":50,
-            "border":{"left":1,"right":2,"top":3,"bottom":4},"padding":{"left":5,"right":5,"top":5,"bottom":5}})).expect("box");
-        let percent = json!({"value":10,"unit":"percent"});
-        let clip:sm::ClipShapeClip=serde_json::from_value(json!({"shape":{"inset":{"left":percent,"right":percent,"top":percent,"bottom":percent}}})).expect("inset");
-        let area = rectangular_clip(&clip, &node, 1.).expect("area");
-        assert_eq!(area.origin, point(px(20.), px(25.)));
-        assert_eq!(area.size, size(px(80.), px(40.)));
+    fn a_rect_clip_without_a_width_hides_a_flattened_owner() {
         let zero = json!({"value":0,"unit":"px"});
         let clip: sm::ClipShapeClip = serde_json::from_value(
             json!({"shape":{"rect":{"left":zero,"right":zero,"top":"auto","bottom":"auto"}}}),
         )
         .expect("rect");
         assert!(always_empty(&clip));
-        assert!(rectangular_clip(&clip, &node, 1.).expect("area").is_empty());
     }
 
     #[test]

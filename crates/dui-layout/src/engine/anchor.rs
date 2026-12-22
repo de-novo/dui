@@ -1307,9 +1307,10 @@ fn release_static_positions(
         let vertical = still(|style| (style.inset.top, style.inset.bottom));
         if !horizontal && !vertical {
             builder.inline_static.remove(&id);
-            builder.records[index]
-                .unresolved
-                .retain(|entry| entry != INLINE_STATIC_POSITION_UNKNOWN);
+            builder.records[index].unresolved.retain(|entry| {
+                entry != INLINE_STATIC_POSITION_UNKNOWN.left
+                    && entry != INLINE_STATIC_POSITION_UNKNOWN.top
+            });
         }
     }
     Ok(())

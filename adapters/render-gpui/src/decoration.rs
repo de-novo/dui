@@ -52,28 +52,67 @@ struct Line {
     gaps: Vec<(f32, f32)>,
 }
 
-/// The measurements that place decoration lines, in painted pixels.
+/// The first available font of a decorating box, in painted pixels. CSS Text Decoration 4
+/// §2.2: a line keeps one position and thickness across all the text it decorates, so they
+/// come from the box that has the line and not from the text below it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Face {
+    pub size: f32,
+    pub ascent: f32,
+    /// How far the em box of the font reaches below the baseline.
+    pub em_bottom: f32,
+    /// How far below the baseline the font puts its underline, and how thick it is.
+    pub underline: Option<(f32, f32)>,
+}
+
+/// Where the text of a decorating box starts and ends on the line of a fragment, from the
+/// start of the fragment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Reach {
+    pub left: f32,
+    pub right: f32,
+    /// The line is the first one of the decorating box, so the start inset applies.
+    pub first: bool,
+    /// The line is the last one of the decorating box, so the end inset applies.
+    pub last: bool,
+}
+
+/// The measurements that place decoration lines, in painted pixels. Heights count from the
+/// top of the painted text line.
 #[derive(Clone, Copy, Debug)]
 pub struct TextFrame {
-    pub ascent: f32,
-    pub descent: f32,
-    pub font_size: f32,
+    pub face: Face,
+    /// The baseline of the decorating box.
+    pub baseline: f32,
+    /// The top of the fragment's own content area.
+    pub top: f32,
     pub width: f32,
     /// Painted pixels in one model pixel.
     pub scale: f32,
     /// Device pixels in one painted pixel.
     pub device: f32,
-    /// The fragment starts its decorating box, so the start inset applies.
-    pub starts: bool,
-    /// The fragment ends its decorating box, so the end inset applies.
-    pub ends: bool,
+    pub reach: Reach,
+}
+
+/// A box whose decoration lines cross the text of its descendants.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DecoratingBox {
+    pub id: String,
+    pub values: Values,
 }
 
 /// The decoration lines that one box draws across a text fragment.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lines {
     lines: Vec<Line>,
+    /// The baseline of the decorating box, from the top of the line.
+    baseline: f32,
+    /// The painted thickness of whole lines, in whole device pixels.
     thickness: f32,
+    /// The thickness of a dotted, dashed or wavy stroke, which keeps its fraction.
+    stroke: f32,
+    /// How far the lines stay clear of glyph ink.
+    clearance: f32,
     /// Where the lines start after the start inset, from the text start.
     left: f32,
     /// The drawn length of the lines.
@@ -85,6 +124,10 @@ pub struct Lines {
 /// The styles that describe a box's decoration lines.
 const STYLES: &[&str] = &[
     "color",
+    "fontFamily",
+    "fontSize",
+    "fontStyle",
+    "fontWeight",
     "lineThroughColor",
     "lineThroughStyle",
     "textDecorationColor",
@@ -96,6 +139,7 @@ const STYLES: &[&str] = &[
     "textDecorationThickness",
     "textUnderlineOffset",
     "textUnderlinePosition",
+    "writingDirection",
 ];
 
 fn keyword<'a>(values: &'a Values, name: &str) -> Option<&'a str> {
@@ -115,7 +159,7 @@ fn color(values: &Values, name: &str) -> Option<u32> {
 fn length(values: &Values, name: &str, frame: TextFrame) -> Option<f32> {
     match values.get(name) {
         Some(RValue::Length(LengthValue::Px(value))) => Some(value * frame.scale),
-        Some(RValue::Length(LengthValue::Fraction(part))) => Some(part * frame.font_size),
+        Some(RValue::Length(LengthValue::Fraction(part))) => Some(part * frame.face.size),
         _ => None,
     }
 }
@@ -123,7 +167,12 @@ fn length(values: &Values, name: &str, frame: TextFrame) -> Option<f32> {
 /// The boxes whose lines cross the text inside a box, outermost first. CSS Text Decoration 3
 /// §2: a decoration also crosses the text of descendants, but not of a box that is laid out
 /// as one unit in its line, floats, or is positioned outside the flow.
-pub fn propagate(outer: &[Rc<Values>], values: &Values, control: bool) -> Vec<Rc<Values>> {
+pub fn propagate(
+    outer: &[Rc<DecoratingBox>],
+    id: &str,
+    values: &Values,
+    control: bool,
+) -> Vec<Rc<DecoratingBox>> {
     let apart = control
         || keyword(values, "display").is_some_and(|display| {
             matches!(
@@ -139,9 +188,26 @@ pub fn propagate(outer: &[Rc<Values>], values: &Values, control: bool) -> Vec<Rc
             .iter()
             .filter_map(|name| values.get(*name).map(|v| ((*name).to_owned(), v.clone())))
             .collect();
-        boxes.push(Rc::new(own));
+        boxes.push(Rc::new(DecoratingBox {
+            id: id.to_owned(),
+            values: own,
+        }));
     }
     boxes
+}
+
+/// The keyword of a line thickness that the model leaves open because it needs font metrics.
+/// This painter has them.
+pub fn font_thickness<'v>(
+    property: &str,
+    value: &'v serde_json::Value,
+) -> Option<&'v serde_json::Value> {
+    if property != "textDecorationThickness" || value["kind"] != "unresolved" {
+        return None;
+    }
+    let known = value.get("refinement")?;
+    let keyword = known.get("value")?.as_str()?;
+    (known["kind"] == "keyword" && matches!(keyword, "auto" | "from-font")).then_some(known)
 }
 
 /// Whether this module draws the detail `property` with its value.
@@ -152,7 +218,7 @@ pub fn paints(values: &Values, property: &str) -> bool {
             .is_some_and(|style| style == "auto" || Pattern::parse(style).is_some()),
         "textDecorationThickness" => {
             matches!(values.get(property), Some(RValue::Length(_)))
-                || keyword(values, property) == Some("auto")
+                || matches!(keyword(values, property), Some("auto" | "from-font"))
         }
         "lineThroughColor" => true,
         "textUnderlineOffset" => {
@@ -160,8 +226,7 @@ pub fn paints(values: &Values, property: &str) -> bool {
                 || keyword(values, property) == Some("auto")
         }
         // The side only matters in vertical lines.
-        "textUnderlinePosition" => keyword(values, property)
-            .is_some_and(|position| !position.split(' ').any(|word| word == "from-font")),
+        "textUnderlinePosition" => keyword(values, property).is_some(),
         "textDecorationSkipInk" => keyword(values, property).and_then(Skip::parse).is_some(),
         // `auto` lets the user agent pick an inset, which CSS does not define yet.
         "textDecorationInsetStart" | "textDecorationInsetEnd" => matches!(
@@ -172,17 +237,49 @@ pub fn paints(values: &Values, property: &str) -> bool {
     }
 }
 
-/// The dash gap closest to `gap` that ends the line with a whole dash.
+/// The whole pixels from `start` to `end` and the pixels at the ends with the part of them
+/// that is covered.
+fn covered(start: f32, end: f32) -> Vec<(f32, f32, f32)> {
+    let near = |value: f32| {
+        let whole = value.round();
+        if (value - whole).abs() < 0.02 {
+            whole
+        } else {
+            value
+        }
+    };
+    let (start, end) = (near(start), near(end));
+    let (first, last) = (start.ceil(), end.floor());
+    if first > last {
+        return vec![(last, first, end - start)];
+    }
+    let mut parts = Vec::new();
+    if first > start {
+        parts.push((first - 1.0, first, first - start));
+    }
+    if last > first {
+        parts.push((first, last, 1.0));
+    }
+    if end > last {
+        parts.push((last, last + 1.0, end - last));
+    }
+    parts
+}
+
+/// The gap closest to `gap` with which a line ends in a whole dash, for a line with room
+/// for two dashes.
 fn fitted_gap(width: f32, dash: f32, gap: f32) -> f32 {
     let fewer = ((width + gap) / (dash + gap)).floor();
     let gap_for = |count: f32| (width - count * dash) / (count - 1.0);
-    let (wide, tight) = (gap_for(fewer), gap_for(fewer + 1.0));
-    if fewer < 1.0 {
-        gap
-    } else if fewer > 1.0 && (tight <= 0.0 || (wide - gap).abs() < (tight - gap).abs()) {
+    let tight = gap_for(fewer + 1.0);
+    if fewer <= 1.0 {
+        return tight.max(0.0);
+    }
+    let wide = gap_for(fewer);
+    if tight <= 0.0 || (wide - gap).abs() < (tight - gap).abs() {
         wide
     } else {
-        tight.max(gap / 2.0)
+        tight
     }
 }
 
@@ -199,21 +296,35 @@ impl Lines {
         // Whole device pixels keep both edges of a line sharp.
         let device = frame.device.max(0.01);
         let snap = |value: f32| (value * device).round() / device;
-        let thickness = match length(values, "textDecorationThickness", frame) {
+        let face = frame.face;
+        let auto = (face.size / 10.0).max(frame.scale);
+        let from_font = || {
+            let (_, thickness) = face.underline?;
+            let asked = keyword(values, "textDecorationThickness") == Some("from-font");
+            (asked && thickness > 0.0).then_some(thickness)
+        };
+        // A given thickness is rounded. An automatic one or the font's own keeps its
+        // fraction for the place of the line and loses it where the line is drawn.
+        let exact = match length(values, "textDecorationThickness", frame) {
             Some(given) => snap(given),
-            None => {
-                (frame.font_size / 10.0)
-                    .max(frame.scale)
-                    .mul_add(device, 0.01)
-                    .floor()
-                    / device
-            }
+            None => from_font().unwrap_or(auto),
         }
         .max(1.0 / device);
+        let thickness = (exact * device + 0.01).floor() / device;
         let offset = length(values, "textUnderlineOffset", frame);
         let second = thickness + 1.0 / device;
         let mut lines = Vec::new();
         let mut line = |over, top: f32, second, pattern, color| {
+            let top = match pattern {
+                Pattern::Solid | Pattern::Double | Pattern::Wavy => top,
+                Pattern::Dotted | Pattern::Dashed => {
+                    // The middle of a broken stroke lies on a whole device pixel, or for an
+                    // odd thickness on the middle of one.
+                    let middle = (top + exact / 2.0 - frame.baseline) * device;
+                    let half = ((exact * device).round() / 2.0).floor();
+                    frame.baseline + ((middle + 0.01).floor() - half) / device
+                }
+            };
             lines.push(Line {
                 over,
                 top,
@@ -224,19 +335,28 @@ impl Lines {
             });
         };
         if has("underline") {
-            let under = keyword(values, "textUnderlinePosition")
-                .is_some_and(|position| position.split(' ').any(|word| word == "under"));
-            let top = if under {
-                // The bottom of an em box with the font's own proportions.
-                let content = (frame.ascent + frame.descent).max(f32::EPSILON);
-                frame.ascent + frame.descent * frame.font_size / content + offset.unwrap_or(0.0)
-            } else {
-                frame.ascent + offset.unwrap_or(thickness / 2.0)
+            let position = |wanted: &str| {
+                keyword(values, "textUnderlinePosition")
+                    .is_some_and(|position| position.split(' ').any(|word| word == wanted))
             };
+            let below = if position("under") {
+                // Under the em box, with half a device pixel to it.
+                face.em_bottom + 0.5 / device + offset.unwrap_or(0.0)
+            } else if let Some((below, _)) = face.underline.filter(|_| position("from-font")) {
+                below + offset.unwrap_or(0.0)
+            } else {
+                // Half the thickness away from the baseline, in whole device pixels.
+                offset.unwrap_or_else(|| (exact * device / 2.0 - 0.01).ceil() / device)
+            };
+            let top = frame.baseline + snap(below);
             line(false, top, second, pattern, base);
         }
         if has("overline") {
-            line(false, -thickness, -second, pattern, base);
+            let height = match pattern {
+                Pattern::Wavy => exact,
+                Pattern::Solid | Pattern::Double | Pattern::Dotted | Pattern::Dashed => thickness,
+            };
+            line(false, frame.top - height, -second, pattern, base);
         }
         if has("line-through") {
             let pattern = keyword(values, "lineThroughStyle")
@@ -246,25 +366,48 @@ impl Lines {
                 Some("currentcolor") => color(values, "color"),
                 _ => color(values, "lineThroughColor").or(base),
             };
-            let top = frame.ascent * 2.0 / 3.0 - thickness / 2.0;
+            // At two thirds of the ascent of the decorating box, from the top of the text.
+            let top = frame.top + face.ascent * 2.0 / 3.0 - exact / 2.0;
             line(true, top, second, pattern, ink);
         }
         // CSS Text Decoration 4 §2.5: a positive inset shortens the line at the start or end
-        // of its decorating box, a negative one lengthens it.
+        // of its decorating box, a negative one lengthens it. Text between those ends keeps
+        // its own part of what is left.
+        let reach = frame.reach;
         let inset = |name: &str, applies: bool| match values.get(name) {
             Some(RValue::Length(LengthValue::Px(value))) if applies => value * frame.scale,
             _ => 0.0,
         };
-        let left = inset("textDecorationInsetStart", frame.starts);
-        let right = inset("textDecorationInsetEnd", frame.ends);
+        let start = inset("textDecorationInsetStart", reach.first);
+        let end = inset("textDecorationInsetEnd", reach.last);
+        let (before, after) = if keyword(values, "writingDirection") == Some("rtl") {
+            (end, start)
+        } else {
+            (start, end)
+        };
+        let near = |a: f32, b: f32| (a - b).abs() < 0.05 * frame.scale;
+        let left = if near(reach.left, 0.0) {
+            before
+        } else {
+            (reach.left + before).max(0.0)
+        };
+        let right = if near(reach.right, frame.width) {
+            frame.width - after
+        } else {
+            (reach.right - after).min(frame.width)
+        };
         let skip = keyword(values, "textDecorationSkipInk")
             .and_then(Skip::parse)
             .unwrap_or(Skip::Auto);
         (!lines.is_empty()).then_some(Self {
             lines,
+            baseline: frame.baseline,
             thickness,
+            stroke: exact,
+            // Chrome stops growing the distance at 13 device pixels.
+            clearance: exact.min(13.0 / device),
             left,
-            width: (frame.width - left - right).max(0.0),
+            width: (right - left).max(0.0),
             device,
             skip,
         })
@@ -278,14 +421,19 @@ impl Lines {
             return;
         }
         // The spec asks for a small distance on either side of the glyph outline.
-        let clearance = self.thickness.max(1.0 / self.device);
+        let clearance = self.clearance;
         for index in 0..self.lines.len() {
             if self.lines[index].over {
                 continue;
             }
-            let (low, high) = self.extent(&self.lines[index]);
-            let top = self.lines[index].top;
-            let gaps = ink(top + low, top + high, self.skip, clearance);
+            // Chrome looks for ink where the stroke is drawn, in whole device pixels from the
+            // baseline, and lets glyphs reach a little into it.
+            let line = &self.lines[index];
+            let (low, high) = self.extent(line);
+            let below = ((line.top - self.baseline) * self.device).round() / self.device;
+            let top = self.baseline + below;
+            let slack = self.slack(line.pattern, high - low);
+            let gaps = ink(top + low + slack, top + high - slack, self.skip, clearance);
             self.lines[index].gaps = gaps
                 .into_iter()
                 .map(|(start, end)| (start - self.left, end - self.left))
@@ -293,20 +441,37 @@ impl Lines {
         }
     }
 
+    /// How far a glyph may reach into a stroke of this height without a gap: a quarter of
+    /// it and at most half a device pixel. A broken line of an odd width lies on the middle
+    /// of a pixel, and has none.
+    fn slack(&self, pattern: Pattern, height: f32) -> f32 {
+        let odd = (self.unit() * self.device).round() as i32 % 2 == 1;
+        if odd && matches!(pattern, Pattern::Dotted | Pattern::Dashed) {
+            0.0
+        } else {
+            (height / 4.0).min(0.5 / self.device)
+        }
+    }
+
     /// The top and bottom of the painted stroke, from the top of the line.
     fn extent(&self, line: &Line) -> (f32, f32) {
         let thickness = self.thickness;
         match line.pattern {
-            Pattern::Solid | Pattern::Dotted | Pattern::Dashed => (0.0, thickness),
+            Pattern::Solid => (0.0, thickness),
+            Pattern::Dotted | Pattern::Dashed => (0.0, self.unit()),
             Pattern::Double => (
                 line.second.min(0.0),
                 (line.second + thickness).max(thickness),
             ),
             Pattern::Wavy => {
                 // The curve swings at most 0.29 control point distances from its middle.
-                let reach = self.wave().1 * 0.29 + thickness / 2.0;
+                let reach = self.wave().1 * 0.29 + self.stroke / 2.0;
                 let middle = self.wave_middle(line);
-                (middle - reach, middle + reach)
+                // The whole device pixels around the curve.
+                (
+                    ((middle - reach) * self.device).floor() / self.device,
+                    ((middle + reach) * self.device).ceil() / self.device,
+                )
             }
         }
     }
@@ -320,12 +485,22 @@ impl Lines {
         window: &mut Window,
     ) {
         let origin = origin + point(px(self.left), px(0.0));
+        // The ends beside glyph ink are sharp, like the long edges of a line.
+        let sharp = |along: f32| {
+            let start = f32::from(origin.x);
+            ((start + along) * self.device).round() / self.device - start
+        };
         for line in self.lines.iter().filter(|line| line.over == over) {
             let color = ink(line.color);
             let top = f32::from(origin.y) + line.top;
             let top = (top * self.device).round() / self.device;
             let at = |top: f32| point(origin.x, px(top));
-            let spans = kept(0.0, self.width, &line.gaps);
+            let gaps: Vec<_> = line
+                .gaps
+                .iter()
+                .map(|&(start, end)| (sharp(start), sharp(end)))
+                .collect();
+            let spans = kept(0.0, self.width, &gaps);
             match line.pattern {
                 Pattern::Solid => self.solid(at(top), &spans, color, window),
                 Pattern::Double => {
@@ -335,7 +510,7 @@ impl Lines {
                 Pattern::Dotted | Pattern::Dashed | Pattern::Wavy => {
                     // A wave is a whole number of periods long. Cut it where the text ends,
                     // and where it skips glyph ink.
-                    let reach = px(self.wave().1 + self.thickness * 3.0);
+                    let reach = px(self.wave().1 + self.stroke * 3.0);
                     for &(start, end) in &spans {
                         let bounds = Bounds {
                             origin: at(top) + point(px(start), -reach),
@@ -354,32 +529,69 @@ impl Lines {
         }
     }
 
+    /// A pixel that a line ends in gets the part of its color that the line covers.
     fn solid(&self, origin: Point<Pixels>, spans: &[(f32, f32)], color: Hsla, window: &mut Window) {
+        let left = f32::from(origin.x) * self.device;
         for &(start, end) in spans {
-            let bounds = Bounds {
-                origin: origin + point(px(start), px(0.0)),
-                size: size(px(end - start), px(self.thickness)),
-            };
-            crate::transform::fill_rect(window, bounds, gpui::Corners::default(), color);
+            for (from, to, part) in covered(left + start * self.device, left + end * self.device) {
+                let bounds = Bounds {
+                    origin: point(px(from / self.device), origin.y),
+                    size: size(px((to - from) / self.device), px(self.thickness)),
+                };
+                let color = color.opacity(part);
+                crate::transform::fill_rect(window, bounds, gpui::Corners::default(), color);
+            }
         }
     }
 
-    /// The dash and gap of a broken line, and whether its marks are round.
-    fn dashes(&self, pattern: Pattern) -> (f32, f32, bool) {
-        let thickness = self.thickness;
-        let thick = thickness * self.device >= 3.0;
-        let (dash, gap) = match (pattern == Pattern::Dotted, thick) {
+    /// The thickness that sizes and places the dashes of a line: whole device pixels.
+    fn unit(&self) -> f32 {
+        (self.stroke * self.device).round().max(1.0) / self.device
+    }
+
+    /// Where a dotted or dashed line starts and ends when its box is `from` away: both ends
+    /// move back to whole device pixels.
+    fn whole_ends(&self, from: f32) -> (f32, f32) {
+        let whole = |value: f32| (value * self.device + 0.01).floor() / self.device;
+        (whole(from), whole(from + self.width))
+    }
+
+    /// The dash and gap of a broken line, and whether its marks are round. No specification
+    /// gives them. Chrome draws dots up to 3 device pixels thick as squares with even gaps,
+    /// and fits the gaps of dashes and round dots to the length of the line.
+    fn dashes(&self, pattern: Pattern, width: f32) -> (f32, f32, bool) {
+        let thickness = self.unit();
+        let dotted = pattern == Pattern::Dotted;
+        let device = thickness * self.device;
+        if dotted && device > 3.01 {
+            let gap = if width < thickness * 2.0 {
+                width.max(thickness)
+            } else {
+                fitted_gap(width, thickness, thickness)
+            };
+            return (thickness, gap, true);
+        }
+        let (dash, gap) = match (dotted, device > 2.99) {
             (true, _) => (thickness, thickness),
             (false, true) => (thickness * 2.0, thickness),
             (false, false) => (thickness * 3.0, thickness * 2.0),
         };
-        let gap = fitted_gap(self.width, dash, gap);
-        (dash, gap, pattern == Pattern::Dotted && thick)
+        let two = dash * 2.0 + gap;
+        if width <= dash * 2.0 {
+            // No room for a gap between two dashes.
+            (width.max(dash), gap, false)
+        } else if width <= two {
+            (dash * width / two, gap * width / two, false)
+        } else if dotted {
+            (dash, gap, false)
+        } else {
+            (dash, fitted_gap(width, dash, gap), false)
+        }
     }
 
     /// Half the length of a wave and its control point distance.
     fn wave(&self) -> (f32, f32) {
-        let thickness = self.thickness * self.device;
+        let thickness = self.stroke * self.device;
         let step = (2.0 * thickness + 0.5).round() + 0.5;
         let swing = (3.0 * thickness + 0.5).round() + 0.5;
         (step / self.device, swing / self.device)
@@ -393,16 +605,16 @@ impl Lines {
     }
 
     fn path(&self, origin: Point<Pixels>, line: &Line) -> PathBuilder {
-        let thickness = self.thickness;
-        let mut path = PathBuilder::stroke(px(thickness));
-        let middle = origin.y + px(thickness / 2.0);
-        let end = origin.x + px(self.width);
+        let mut path = PathBuilder::stroke(px(self.stroke));
+        let middle = origin.y + px(self.unit() / 2.0);
         match line.pattern {
             Pattern::Wavy => {
                 let (step, swing) = self.wave();
                 let (step, swing) = (px(step), px(swing));
                 let middle = origin.y + px(self.wave_middle(line));
-                let mut x = origin.x;
+                let end = origin.x + px(self.width);
+                // One wave more at the start, so that its slanted end stays out of sight.
+                let mut x = origin.x - step * 2.0;
                 path.move_to(point(x, middle));
                 while x < end {
                     let next = x + step * 2.0;
@@ -415,8 +627,9 @@ impl Lines {
                 }
             }
             Pattern::Dotted | Pattern::Dashed | Pattern::Solid | Pattern::Double => {
-                let (dash, gap, round) = self.dashes(line.pattern);
-                let mut start = origin.x;
+                let (start, end) = self.whole_ends(origin.x.into());
+                let (mut start, end) = (px(start), px(end));
+                let (dash, gap, round) = self.dashes(line.pattern, (end - start).into());
                 if round {
                     // A dash without a length and with round ends is a dot.
                     if let gpui::PathStyle::Stroke(options) = &mut path.style {
@@ -468,7 +681,11 @@ impl Lines {
     /// The device pixel rectangles of one line, from the start of the lines, without gaps.
     fn line_marks(&self, line: &Line) -> Vec<(i32, i32, i32, i32)> {
         let device = |value: f32| (value * self.device).round() as i32;
-        let (width, thickness) = (device(self.width), device(self.thickness).max(1));
+        let width = device(self.width);
+        let thickness = match line.pattern {
+            Pattern::Solid | Pattern::Double => device(self.thickness).max(1),
+            Pattern::Dotted | Pattern::Dashed | Pattern::Wavy => device(self.unit()),
+        };
         let mut marks = Vec::new();
         {
             let top = device(line.top);
@@ -479,7 +696,7 @@ impl Lines {
                     marks.push((0, top + device(line.second), width, thickness));
                 }
                 Pattern::Dashed | Pattern::Dotted => {
-                    let (dash, gap, round) = self.dashes(line.pattern);
+                    let (dash, gap, round) = self.dashes(line.pattern, self.whole_ends(0.0).1);
                     let mut start = 0.0;
                     while start < self.width {
                         let left = device(start);
@@ -500,7 +717,7 @@ impl Lines {
                 }
                 Pattern::Wavy => {
                     let (step, swing) = self.wave();
-                    let drop = self.wave_middle(line) - self.thickness / 2.0;
+                    let drop = self.wave_middle(line) - self.unit() / 2.0;
                     for left in 0..width {
                         let at = (left as f32 + 0.5) / self.device / (step * 2.0);
                         let y = drop + swing * wave_height(at.fract());
@@ -533,15 +750,27 @@ fn wave_height(at: f32) -> f32 {
 mod tests {
     use super::*;
 
+    /// Arial at 16px, whose em box and underline come from its own font tables.
+    const FACE: Face = Face {
+        size: 16.0,
+        ascent: 14.0,
+        em_bottom: 3.588,
+        underline: Some((1.695, 1.172)),
+    };
+
     const FRAME: TextFrame = TextFrame {
-        ascent: 12.0,
-        descent: 4.0,
-        font_size: 16.0,
+        face: FACE,
+        baseline: 14.0,
+        top: 0.0,
         width: 50.0,
         scale: 1.0,
         device: 2.0,
-        starts: true,
-        ends: true,
+        reach: Reach {
+            left: 0.0,
+            right: 50.0,
+            first: true,
+            last: true,
+        },
     };
 
     fn values(styles: &[(&str, RValue)]) -> Values {
@@ -570,8 +799,106 @@ mod tests {
         assert_eq!(lines(&[("textDecorationLine", word("none"))]), None);
         let drawn = lines(&[("textDecorationLine", word("underline overline"))]).unwrap();
         assert_eq!(drawn.thickness, 1.5);
-        assert_eq!(drawn.lines[0].top, 12.75);
+        assert_eq!(drawn.lines[0].top, 15.0);
         assert_eq!(drawn.lines[1].top, -1.5);
+    }
+
+    #[test]
+    fn automatic_lines_are_where_chrome_draws_them() {
+        // Chrome at one device pixel per CSS pixel, Arial: size, rounded ascent, then the top
+        // from the baseline and the thickness of the underline, the overline and the strike.
+        for (size, ascent, under, over, strike) in [
+            (10.0, 9.0, (1.0, 1.0), -10.0, -3.0),
+            (16.0, 14.0, (1.0, 1.0), -15.0, -5.0),
+            (20.0, 18.0, (1.0, 2.0), -20.0, -7.0),
+            (24.0, 22.0, (2.0, 2.0), -24.0, -9.0),
+            (29.0, 26.0, (2.0, 2.0), -28.0, -10.0),
+            (48.0, 43.0, (3.0, 4.0), -47.0, -17.0),
+            (64.0, 58.0, (4.0, 6.0), -64.0, -23.0),
+        ] {
+            let mut frame = FRAME;
+            frame.device = 1.0;
+            frame.baseline = ascent;
+            frame.face = Face {
+                size,
+                ascent,
+                ..FACE
+            };
+            let styles = values(&[(
+                "textDecorationLine",
+                word("underline overline line-through"),
+            )]);
+            let drawn = Lines::new(&styles, frame).unwrap();
+            // Painting rounds the top, a half up.
+            let tops: Vec<_> = drawn
+                .lines
+                .iter()
+                .map(|line| (line.top - ascent + 100.5).floor() - 100.0)
+                .collect();
+            assert_eq!(tops, [under.0, over, strike], "{size}");
+            assert_eq!(drawn.thickness, under.1, "{size}");
+        }
+    }
+
+    #[test]
+    fn lines_from_the_font_and_under_the_em_box_match_chrome() {
+        // Arial's em box ends at 0.22425em and its underline is at 0.10596em, 0.07324em thick.
+        let top = |size: f32, position: &str, offset: f32| {
+            let mut frame = FRAME;
+            frame.device = 1.0;
+            frame.baseline = 0.0;
+            frame.face = Face {
+                size,
+                ascent: 0.0,
+                em_bottom: 0.22425 * size,
+                underline: Some((0.10596 * size, 0.07324 * size)),
+            };
+            let styles = values(&[
+                ("textDecorationLine", word("underline")),
+                ("textUnderlinePosition", word(position)),
+                ("textDecorationThickness", word("from-font")),
+                ("textUnderlineOffset", pixels(offset)),
+            ]);
+            let drawn = Lines::new(&styles, frame).unwrap();
+            ((drawn.lines[0].top + 0.5).floor(), drawn.thickness)
+        };
+        for (size, under, font, thickness) in [
+            (10.0, 3.0, 1.0, 1.0),
+            (16.0, 4.0, 2.0, 1.0),
+            (20.0, 5.0, 2.0, 1.0),
+            (29.0, 7.0, 3.0, 2.0),
+            (48.0, 11.0, 5.0, 3.0),
+            (64.0, 15.0, 7.0, 4.0),
+        ] {
+            assert_eq!(top(size, "under", 0.0), (under, thickness), "{size}");
+            assert_eq!(top(size, "from-font", 0.0), (font, thickness), "{size}");
+        }
+        assert_eq!(top(16.0, "under", 2.5).0, 7.0);
+        assert_eq!(top(20.0, "under", 2.5).0, 7.0);
+        assert_eq!(top(29.0, "under", 2.5).0, 10.0);
+    }
+
+    #[test]
+    fn a_line_stays_in_place_across_text_of_another_size() {
+        // Chrome: `<u style="font-size:20px">aaaa<span style="font-size:40px">` keeps the
+        // underline of the 20px box under the larger text, puts the overline over that text,
+        // and the strike at the height it has in the 20px box, from the top of that text.
+        let mut frame = FRAME;
+        frame.device = 1.0;
+        frame.baseline = 64.0;
+        frame.top = 28.0;
+        frame.face = Face {
+            size: 20.0,
+            ascent: 18.0,
+            ..FACE
+        };
+        let styles = values(&[(
+            "textDecorationLine",
+            word("underline overline line-through"),
+        )]);
+        let drawn = Lines::new(&styles, frame).unwrap();
+        let tops: Vec<_> = drawn.lines.iter().map(|line| line.top).collect();
+        assert_eq!(tops, [65.0, 26.0, 39.0]);
     }
 
     #[test]
@@ -579,10 +906,11 @@ mod tests {
         let offset = ("textUnderlineOffset", pixels(3.0));
         let line = ("textDecorationLine", word("underline"));
         let drawn = lines(&[line.clone(), offset.clone()]).unwrap();
-        assert_eq!(drawn.lines[0].top, 15.0);
+        assert_eq!(drawn.lines[0].top, 17.0);
         let under = ("textUnderlinePosition", word("under"));
         let drawn = lines(&[line, offset, under]).unwrap();
-        assert_eq!(drawn.lines[0].top, 19.0);
+        // The em box ends 3.588 below the baseline, and the line is on whole device pixels.
+        assert_eq!(drawn.lines[0].top, 21.0);
     }
 
     #[test]
@@ -594,7 +922,7 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(drawn.thickness, 4.0);
-        assert_eq!(drawn.lines[0].top, 6.0);
+        assert_eq!(drawn.lines[0].top, 14.0 * 2.0 / 3.0 - 2.0);
     }
 
     #[test]
@@ -617,6 +945,7 @@ mod tests {
         let drawn = |style: &str, thickness: f32| {
             let mut frame = FRAME;
             frame.width = 99.96;
+            frame.reach.right = 99.96;
             let styles = [
                 ("textDecorationLine", word("underline")),
                 ("textDecorationStyle", word(style)),
@@ -624,19 +953,57 @@ mod tests {
             ];
             Lines::new(&values(&styles), frame).unwrap()
         };
-        // Chrome repeats these marks every 20.99, 15.33, 5.1 and 2 pixels.
+        // At two device pixels per pixel the line is 99.5 long. Chrome repeats these marks
+        // every 20.875, 15.25, 5.08 and 2 pixels.
         for (style, thickness, dash, period, round) in [
-            ("dashed", 8.0, 16.0, 20.99, false),
-            ("dotted", 8.0, 8.0, 15.327, true),
-            ("dashed", 1.0, 3.0, 5.103, false),
+            ("dashed", 8.0, 16.0, 20.875, false),
+            ("dotted", 8.0, 8.0, 15.25, true),
+            ("dashed", 1.0, 3.0, 5.079, false),
             ("dotted", 1.0, 1.0, 2.0, false),
         ] {
             let lines = drawn(style, thickness);
-            let (length, gap, dots) = lines.dashes(lines.lines[0].pattern);
+            let (length, gap, dots) = lines.dashes(lines.lines[0].pattern, lines.whole_ends(0.0).1);
             assert_eq!((length, dots), (dash, round), "{style} {thickness}");
             assert!(
-                (length + gap - period).abs() < 0.03,
+                (length + gap - period).abs() < 0.005,
                 "{style} {thickness}: {gap}"
+            );
+        }
+        // One device pixel per pixel: how long the dashes are, how far apart and which are
+        // round. A line without room for a gap is one dash, and one without room for a
+        // whole second dash shrinks both.
+        for (style, thickness, width, dash, gap, round) in [
+            ("dotted", 2.0, 40.0, 2.0, 2.0, false),
+            ("dotted", 2.0, 42.5, 2.0, 2.0, false),
+            ("dotted", 3.0, 40.0, 3.0, 3.0, false),
+            ("dotted", 3.0, 7.0, 7.0 / 3.0, 7.0 / 3.0, false),
+            ("dotted", 4.0, 7.0, 4.0, 7.0, true),
+            ("dotted", 4.0, 9.0, 4.0, 1.0, true),
+            ("dotted", 4.0, 14.0, 4.0, 6.0, true),
+            ("dotted", 4.0, 40.0, 4.0, 3.2, true),
+            ("dashed", 1.0, 7.0, 2.625, 1.75, false),
+            ("dashed", 1.0, 41.0, 3.0, 1.75, false),
+            ("dashed", 2.0, 10.0, 10.0, 4.0, false),
+            ("dashed", 2.0, 14.0, 5.25, 3.5, false),
+            ("dashed", 2.0, 20.0, 6.0, 1.0, false),
+            ("dashed", 3.0, 40.0, 6.0, 2.5, false),
+            ("dashed", 4.0, 45.0, 8.0, 4.333, false),
+        ] {
+            let mut frame = FRAME;
+            frame.device = 1.0;
+            frame.width = width;
+            frame.reach.right = width;
+            let styles = [
+                ("textDecorationLine", word("underline")),
+                ("textDecorationStyle", word(style)),
+                ("textDecorationThickness", pixels(thickness)),
+            ];
+            let lines = Lines::new(&values(&styles), frame).unwrap();
+            let (length, space, dots) =
+                lines.dashes(lines.lines[0].pattern, lines.whole_ends(0.0).1);
+            assert!(
+                (length - dash).abs() < 0.001 && (space - gap).abs() < 0.001 && dots == round,
+                "{style} {thickness} {width}: {length} {space} {dots}"
             );
         }
         // Chrome repeats a wave every 5.5 and 33.5 pixels.
@@ -659,7 +1026,7 @@ mod tests {
             ("textDecorationThickness", pixels(2.0)),
         ])
         .unwrap();
-        assert_eq!(drawn.marks(), [(0, 26, 100, 4), (0, 31, 100, 4)]);
+        assert_eq!(drawn.marks(), [(0, 30, 100, 4), (0, 35, 100, 4)]);
         let wave = lines(&[
             ("textDecorationLine", word("underline")),
             ("textDecorationStyle", word("wavy")),
@@ -680,17 +1047,51 @@ mod tests {
         ];
         let drawn = lines(&styles).unwrap();
         assert_eq!((drawn.left, drawn.width), (5.0, 47.0));
-        assert_eq!(drawn.marks(), [(10, 25, 94, 2)]);
-        // A fragment in the middle of its box keeps its full length.
+        assert_eq!(drawn.marks(), [(10, 29, 94, 2)]);
+        // A line in the middle of its box keeps its full length.
         let mut frame = FRAME;
-        frame.starts = false;
-        frame.ends = false;
+        frame.reach.first = false;
+        frame.reach.last = false;
         let middle = Lines::new(&values(&styles), frame).unwrap();
         assert_eq!((middle.left, middle.width), (0.0, 50.0));
+        // Chrome: `text-decoration-inset: 30px 10px`, Arial 40px. The line of
+        // `<u>a<b>bbb</b></u>` runs from 30 to 85, though the first text ends at 22.25.
+        let nested = |left: f32, right: f32| {
+            let mut frame = FRAME;
+            frame.width = right - left;
+            frame.reach = Reach {
+                left: -left,
+                right: 95.0 - left,
+                first: true,
+                last: true,
+            };
+            let styles = values(&[
+                ("textDecorationLine", word("underline")),
+                ("textDecorationInsetStart", pixels(30.0)),
+                ("textDecorationInsetEnd", pixels(10.0)),
+            ]);
+            let drawn = Lines::new(&styles, frame).unwrap();
+            (left + drawn.left, drawn.width)
+        };
+        assert_eq!(nested(0.0, 22.25), (30.0, 0.0));
+        assert_eq!(nested(22.25, 95.0), (30.0, 55.0));
+        // In a right-to-left box the start is on the right: `שלום אב` from 165 to 300 has its
+        // line from 175 to 270.
+        let mut frame = FRAME;
+        frame.width = 135.0;
+        frame.reach.right = 135.0;
+        let styles = values(&[
+            ("textDecorationLine", word("underline")),
+            ("writingDirection", word("rtl")),
+            ("textDecorationInsetStart", pixels(30.0)),
+            ("textDecorationInsetEnd", pixels(10.0)),
+        ]);
+        let drawn = Lines::new(&styles, frame).unwrap();
+        assert_eq!((drawn.left, drawn.width), (10.0, 95.0));
         // `auto` has no defined length yet, so it is not drawn as an inset.
         let auto = values(&[("textDecorationInsetStart", word("auto"))]);
         assert!(!paints(&auto, "textDecorationInsetStart"));
-        assert!(paints(&values(&styles), "textDecorationInsetStart"));
+        assert!(paints(&styles, "textDecorationInsetStart"));
     }
 
     #[test]
@@ -706,13 +1107,21 @@ mod tests {
             asked.borrow_mut().push((top, bottom, skip, clearance));
             vec![(10.0, 14.0)]
         });
-        // One band for the underline, from its top to its thickness.
-        assert_eq!(*asked.borrow(), [(12.5, 13.5, Skip::Auto, 1.0)]);
+        // At 32 device pixels Chrome skips by the thickness, and by at most 13 of them.
+        let thick = lines(&[
+            ("textDecorationLine", word("underline")),
+            ("textDecorationThickness", pixels(20.0)),
+        ])
+        .unwrap();
+        assert_eq!(thick.clearance, 6.5);
+        // One band for the underline, from its top to its thickness less what glyphs may
+        // reach into it.
+        assert_eq!(*asked.borrow(), [(14.75, 15.25, Skip::Auto, 1.0)]);
         // The gap is moved to the start of the inset line, 2px in.
         assert_eq!(drawn.lines[0].gaps, [(8.0, 12.0)]);
         assert!(drawn.lines[1].gaps.is_empty());
-        let underline: Vec<_> = drawn.marks().into_iter().filter(|m| m.1 == 25).collect();
-        assert_eq!(underline, [(4, 25, 16, 2), (28, 25, 72, 2)]);
+        let underline: Vec<_> = drawn.marks().into_iter().filter(|m| m.1 == 29).collect();
+        assert_eq!(underline, [(4, 29, 16, 2), (28, 29, 72, 2)]);
         let mut none = lines(&[
             ("textDecorationLine", word("underline")),
             ("textDecorationSkipInk", word("none")),
@@ -722,22 +1131,93 @@ mod tests {
     }
 
     #[test]
+    fn a_line_covers_a_part_of_the_pixels_it_ends_in() {
+        assert_eq!(covered(1.0, 4.0), [(1.0, 4.0, 1.0)]);
+        assert_eq!(
+            covered(0.75, 4.5),
+            [(0.0, 1.0, 0.25), (1.0, 4.0, 1.0), (4.0, 5.0, 0.5)]
+        );
+        assert_eq!(covered(2.25, 2.75), [(2.0, 3.0, 0.5)]);
+    }
+
+    #[test]
+    fn broken_lines_and_skipped_ink_follow_chrome() {
+        // Chrome at one device pixel per CSS pixel, Arial: size, rounded ascent, then the top
+        // from the baseline of the dashes of an underline, an overline and a strike, and the
+        // band searched for ink.
+        for (size, ascent, tops, unit, band) in [
+            (13.0, 12.0, [1.0, -13.0, -4.0], 1.0, (1.0, 2.0)),
+            (16.0, 14.0, [0.0, -16.0, -6.0], 2.0, (0.5, 1.5)),
+            (24.0, 22.0, [2.0, -24.0, -9.0], 2.0, (2.5, 3.5)),
+            (28.0, 25.0, [2.0, -27.0, -10.0], 3.0, (2.0, 5.0)),
+            (48.0, 43.0, [3.0, -47.0, -17.0], 5.0, (3.0, 8.0)),
+        ] {
+            let mut frame = FRAME;
+            frame.device = 1.0;
+            frame.baseline = 0.0;
+            frame.top = -ascent;
+            frame.face = Face {
+                size,
+                ascent,
+                ..FACE
+            };
+            let styles = values(&[
+                (
+                    "textDecorationLine",
+                    word("underline overline line-through"),
+                ),
+                ("textDecorationStyle", word("dashed")),
+            ]);
+            let mut drawn = Lines::new(&styles, frame).unwrap();
+            let found: Vec<_> = drawn.lines.iter().map(|line| line.top).collect();
+            assert_eq!(found, tops, "{size}");
+            assert_eq!((drawn.unit(), drawn.stroke), (unit, size / 10.0), "{size}");
+            let asked = std::cell::RefCell::new(Vec::new());
+            drawn.skip_ink(|top, bottom, _, _| {
+                asked.borrow_mut().push((top, bottom));
+                Vec::new()
+            });
+            assert_eq!(asked.borrow()[0], band, "{size}");
+        }
+        // A wave of 3px reaches half a pixel over its line, one of 2px stays in it.
+        for (thickness, top) in [(2.0, 1.5), (3.0, 0.5)] {
+            let mut frame = FRAME;
+            frame.device = 1.0;
+            frame.baseline = 0.0;
+            let styles = values(&[
+                ("textDecorationLine", word("underline")),
+                ("textDecorationStyle", word("wavy")),
+                ("textDecorationThickness", pixels(thickness)),
+                ("textUnderlineOffset", pixels(1.0)),
+            ]);
+            let mut drawn = Lines::new(&styles, frame).unwrap();
+            let asked = std::cell::Cell::new(0.0);
+            drawn.skip_ink(|top, _, _, _| {
+                asked.set(top);
+                Vec::new()
+            });
+            assert_eq!(asked.get(), top, "{thickness}");
+        }
+    }
+
+    #[test]
     fn decorations_cross_descendants_but_not_boxes_laid_out_as_a_unit() {
         let line = values(&[("textDecorationLine", word("underline"))]);
-        let outer = propagate(&[], &line, false);
+        let outer = propagate(&[], "u", &line, false);
+        assert_eq!(outer[0].id, "u");
         let plain = values(&[]);
-        assert_eq!(propagate(&outer, &plain, false).len(), 1);
-        assert_eq!(propagate(&outer, &line, false).len(), 2);
+        assert_eq!(propagate(&outer, "b", &plain, false).len(), 1);
+        assert_eq!(propagate(&outer, "b", &line, false).len(), 2);
         // `none` on a descendant does not remove its ancestor's line.
         let none = values(&[("textDecorationLine", word("none"))]);
-        assert_eq!(propagate(&outer, &none, false).len(), 1);
+        assert_eq!(propagate(&outer, "b", &none, false).len(), 1);
         for apart in [
             ("display", word("inline-block")),
             ("float", word("left")),
             ("position", word("absolute")),
         ] {
-            assert!(propagate(&outer, &values(&[apart]), false).is_empty());
+            assert!(propagate(&outer, "b", &values(&[apart]), false).is_empty());
         }
-        assert!(propagate(&outer, &plain, true).is_empty());
+        assert!(propagate(&outer, "b", &plain, true).is_empty());
     }
 }

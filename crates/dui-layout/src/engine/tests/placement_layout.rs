@@ -1921,3 +1921,37 @@ fn a_top_layer_box_is_placed_against_the_viewport() {
     // Outside the top layer the same box centers in the transformed parent.
     assert_eq!(rect("in"), (180.0, 105.0, 40.0, 30.0));
 }
+
+#[test]
+fn boxes_against_the_viewport_ignore_a_margin_that_moved_the_root() {
+    // Chrome 159: a root moved down 20px by its child's joined top margin; `position: fixed`
+    // and `position: absolute` boxes with `top: 10px` and no positioned ancestor are at 10.
+    let placed = |id: &str, position: &str| {
+        styled(
+            element(id, "div", Vec::new()),
+            vec![
+                (P::Position, keyword(position)),
+                (P::Top, px(10.0)),
+                (P::Width, px(30.0)),
+                (P::Height, px(20.0)),
+            ],
+        )
+    };
+    let parent = styled(
+        element(
+            "t",
+            "div",
+            children(vec![placed("f", "fixed"), placed("a", "absolute")]),
+        ),
+        vec![(P::MarginTop, px(20.0)), (P::Height, px(200.0))],
+    );
+    let tree = layout_test_tree(element("root", "div", children(vec![parent])));
+    let at = |id: &str| {
+        let node = box_by_id(&tree, id);
+        (node.x, node.y)
+    };
+    assert_eq!(at("root"), (0.0, 20.0));
+    assert_eq!(at("t"), (0.0, 20.0));
+    assert_eq!(at("f"), (0.0, 10.0));
+    assert_eq!(at("a"), (0.0, 10.0));
+}
