@@ -804,6 +804,8 @@ pub const WILL_CHANGE: &[&[&str]] = &[
     &["backdrop-filter"],
     &["contain"],
     &["position"],
+    &["view-transition-name"],
+    &["-webkit-box-reflect"],
     &["opacity"],
     &["isolation"],
     &["mix-blend-mode"],

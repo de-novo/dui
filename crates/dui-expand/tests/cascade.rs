@@ -9642,6 +9642,10 @@ fn user_agent_dialog_rules_follow_the_observed_modal_state() {
     assert_eq!(keyword(1, P::TopLayer).as_deref(), Some("auto"));
     assert_eq!(keyword(2, P::Position).as_deref(), Some("fixed"));
     assert_eq!(keyword(2, P::TopLayer).as_deref(), Some("auto"));
+    // Inside a `visibility: hidden` parent Chrome 159 shows only the modal dialog.
+    assert_eq!(keyword(1, P::Visibility).as_deref(), Some("visible"));
+    assert_ne!(keyword(0, P::Visibility).as_deref(), Some("visible"));
+    assert_ne!(keyword(2, P::Visibility).as_deref(), Some("visible"));
     let sm::Node::Element(modal) = &root.children[1] else {
         panic!("modal");
     };

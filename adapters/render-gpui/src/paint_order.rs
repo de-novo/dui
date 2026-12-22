@@ -146,11 +146,14 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
     );
     let effect = styles.effect(node);
     // CSS Will Change 1 §2.1: an entry whose non-initial value makes a stacking context makes
-    // one now. `position` and `z-index` alone do not.
+    // one now. Chrome 159 also makes one for `position`, and for `z-index` on a positioned box
+    // or a flex or grid item.
     let anticipated = keyword(values, "willChange").is_some_and(|entries| {
-        entries
-            .split(' ')
-            .any(|entry| !matches!(entry, "auto" | "position" | "z-index"))
+        entries.split(' ').any(|entry| match entry {
+            "auto" => false,
+            "z-index" => positioned || item,
+            _ => true,
+        })
     });
     // Layout and paint use one answer for the boxes that hold positioned descendants
     // (`dui_layout::containing_block`).
@@ -463,14 +466,9 @@ fn top_layer<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Entry<'a>>
         for child in &node.children {
             let place = placement(styles, child, false);
             if place.top_layer {
-                // Only the box's own opacity: the groups of its ancestors do not hold it.
-                let opacity = styles
-                    .style(child)
-                    .and_then(|values| match values.get("opacity") {
-                        Some(RValue::Number(opacity)) => Some(*opacity as f32),
-                        _ => None,
-                    })
-                    .unwrap_or(1.0);
+                // Only the box's own opacity: the groups of its ancestors do not hold it, and
+                // the shared styles leave them out of a top-layer box's opacity.
+                let opacity = styles.opacity(child).unwrap_or(1.0);
                 out.push(Entry {
                     of: Painted {
                         node: child,
@@ -803,6 +801,47 @@ mod tests {
         assert_eq!(
             order(tree("transform")),
             "root (holder[root] holder fixed )"
+        );
+    }
+
+    #[test]
+    fn expected_position_and_z_index_make_stacking_contexts_as_chrome_does() {
+        // Chrome 159, `elementFromPoint` over a red 50px box holding a `z-index: -1` absolute
+        // child: with `will-change: position` on a static box, and with `will-change: z-index`
+        // on a relative box, the child is on top; with `will-change: z-index` on a static
+        // block or `auto` the box's background is.
+        let tree = |style: Value| {
+            json!(["root", {}, [
+                ["holder", style, [
+                    ["under", {"position": "absolute", "zIndex": -1.0}, []]
+                ]]
+            ]])
+        };
+        // With a stacking context the child paints after the box's background.
+        let inside = "root holder under";
+        assert_eq!(order(tree(json!({"willChange": "position"}))), inside);
+        assert_eq!(
+            order(tree(
+                json!({"willChange": "z-index", "position": "relative"})
+            )),
+            inside
+        );
+        assert_eq!(
+            order(tree(json!({"willChange": "z-index"}))),
+            "root under holder"
+        );
+        assert_eq!(
+            order(tree(json!({"willChange": "auto"}))),
+            "root under holder"
+        );
+        // A flex item with `will-change: z-index` makes one too.
+        assert_eq!(
+            order(json!(["root", {"display": "flex"}, [
+                ["holder", {"willChange": "z-index"}, [
+                    ["under", {"position": "absolute", "zIndex": -1.0}, []]
+                ]]
+            ]])),
+            "root holder under"
         );
     }
 

@@ -37,9 +37,12 @@ dialog {
   background-color: Canvas;
   color: CanvasText;
 }
+/* Chrome 159 also makes a modal dialog visible inside a hidden ancestor; `show()` and
+   popovers do not. */
 dialog:modal {
   position: fixed;
   overflow: auto;
+  visibility: visible;
   inset-block: 0;
   max-width: calc(100% - 6px - 2em);
   max-height: calc(100% - 6px - 2em);

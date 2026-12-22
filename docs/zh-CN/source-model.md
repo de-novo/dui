@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了 `dialog:modal` 的 `visibility: visible`，以及 `willChange` 的别名（`-webkit-*`、`offset`、`mask-image` 等）和 `view-transition-name`、`-webkit-box-reflect` 条目。本译文尚未同步。
 > 2026-12-22：英文版新增了 `topLayer` 属性、`dialog` 的用户代理样式、`:modal` 以及执行记录的 `data-dui-dialog-modal` 的说明。本译文尚未同步。
 > 2026-12-22：英文版新增了 `anchorName`、`anchorScope`、`placementAnchor`、`placementArea`、`placementFallbacks`、`placementFallbackOrder` 属性、`anchor` 计算节点，以及 `alignSelf` 与 `justifySelf` 的 `anchorCenter` 取值。本译文尚未同步。
 > 2026-12-22：英文版新增了 `initialScrollTarget`、`initialScrollPosition`、`scrollSnapType`、`scrollSnapAlign`、`scrollPadding*`、`scrollMargin*`、`scrollMarkerGroup` 属性。本译文尚未同步。

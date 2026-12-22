@@ -1003,6 +1003,7 @@ fn will_change(raw: &str) -> Option<V> {
             }
             return None;
         }
+        let entry = will_change_alias(entry);
         if let Some(index) = groups.iter().position(|group| group.contains(&entry)) {
             chosen[index] = true;
         }
@@ -1017,6 +1018,28 @@ fn will_change(raw: &str) -> Option<V> {
     } else {
         kept.join(" ")
     })
+}
+
+/// Prefixed and shorthand names that Chrome 159 treats as the property they set: on a static
+/// box each makes the same containing block or stacking context as the name it maps to.
+/// `-webkit-backdrop-filter`, `mask-border`, `offset-distance` and the other mask and offset
+/// longhands make neither there, so they are not mapped and are dropped.
+fn will_change_alias(entry: &str) -> &str {
+    match entry {
+        "-webkit-transform" => "transform",
+        "-webkit-transform-style" => "transform-style",
+        "-webkit-perspective" => "perspective",
+        "-webkit-filter" => "filter",
+        "offset" | "offset-position" => "offset-path",
+        "mask-image"
+        | "-webkit-mask"
+        | "-webkit-mask-image"
+        | "-webkit-mask-box-image"
+        | "-webkit-mask-box-image-source" => "mask",
+        "-webkit-clip-path" => "clip-path",
+        "-webkit-opacity" => "opacity",
+        other => other,
+    }
 }
 
 /// CSS Scroll Snap 1 §5.1: `none | [ x | y | block | inline | both ] [ mandatory |
@@ -1365,6 +1388,25 @@ mod tests {
             ("scroll-position, contents", "auto"),
             ("left, position", "position"),
             ("backdrop-filter", "backdrop-filter"),
+            // Chrome 159 aliases: each acts as the property it maps to.
+            ("-webkit-transform", "transform"),
+            ("-webkit-transform-style", "transform-style"),
+            ("-webkit-perspective", "perspective"),
+            ("-webkit-filter", "filter"),
+            ("offset", "offset-path"),
+            ("offset-position", "offset-path"),
+            ("mask-image, -webkit-mask", "mask"),
+            ("-webkit-mask-image", "mask"),
+            ("-webkit-mask-box-image-source", "mask"),
+            ("-webkit-clip-path", "clip-path"),
+            ("-webkit-opacity", "opacity"),
+            ("view-transition-name", "view-transition-name"),
+            ("-webkit-box-reflect", "-webkit-box-reflect"),
+            // These make neither a containing block nor a stacking context in Chrome 159.
+            (
+                "-webkit-backdrop-filter, mask-border, offset-distance",
+                "auto",
+            ),
         ] {
             assert_eq!(value("will-change", raw), keyword(expected), "{raw}");
         }
