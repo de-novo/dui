@@ -1,4 +1,9 @@
 # dui 源码模型
+> 2026-12-23：英文版 §5 新增 `caretColor`、`caretShape`、`caretWidth`、`caretHeight`、`caretCornerRadius`、`selectionHighlightHeight`、`selectionHighlightWidth`、`tickMarks`、`tickMarkSide` 与 `outlineStyle: auto`，并说明把 `role` 读作同义 HTML 元素、用插槽初始值判定 `when.expr` 的规则。本译文尚未同步。
+> 2026-12-23：英文版 §5 新增图标（`symbol`）与粒子（`particles`）一节。本译文尚未同步。
+> 2026-12-23：英文版新增平台控件一节，说明元素的 `control` 字段、外观表（`rules/controls/<look>.v1.json`）的结构与条件、取值写法，以及把控件展开为普通盒子的规则。本译文尚未同步。
+> 2026-12-23：英文版 §9 新增绘制某一时刻画面的方法（`dui expand --at-time`、`--from-state`、`--start`、`--progress`）、状态变化时节点的配对规则、`animations` 的 `startMs` 与 `keyframes`，以及脚本效果（`Element.animate()`）。本译文尚未同步。
+> 2026-12-23：英文版新增动效的统一模型（`animations`：时间线、关键帧、曲线、盒子变化）、按时间计算取值的采样器说明（§9），以及 `builtCssCascade.keyframes[].frames`。本译文尚未同步。
 > 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
 > 2026-12-22：英文版的 `display` 取值新增 `inline-table`、`table-column` 和 `table-column-group`，并说明表格布局适用于包含合并单元格在内的所有结构。本译文尚未同步。
 > 2026-12-22：英文版更新了 `min-width: fit-content` 的说明：近似布局现在会测量内容来应用该值。本译文尚未同步。
@@ -16,7 +21,7 @@
 > 2026-12-22：英文版新增了 `borderImage` 属性、九宫格值 `nineSlice` 和边框图像的平台映射一节，并将 GPUI 轮廓映射更新为绘制所有线型。本译文尚未同步。
 > 2026-12-22：英文版的分层填充一节新增了渐变的角方向、显式半径、中点提示、插值色彩空间，以及各个 `background-*` 属性的合成规则和 GPUI 对 `space`/`round` 重复的支持。本译文尚未同步。
 > 2026-12-22: 对 Web 模型，`dui expand --all-screens` 默认尝试离线无浏览器执行。`--no-execute` 选择静态展开，单屏检查仍需 `--execute` 才执行。静态回退只显示固定原因类别，不公开原始错误。
-> 2026-12-22: 英文版已将 Chromium 支持数据更新为 `chromium-support-v1.2026-12-22`，并添加了 `(color:lab(0% 0 0))` 的实测结果。
+> 2026-12-22: 英文版已将 Chromium 支持数据更新为 `chromium-support-v1.2026-12-23`，并添加了 `(color:lab(0% 0 0))` 的实测结果。
 > 2026-12-21: 英文版新增静态 CSS 的 `defaultHost` 规则，仅在确认所有覆盖属性均未定义或为假时使用。
 > 2026-12-21: 英文版新增静态模型的 `selectionDisplay` 规则，区分选中项文本和空选择的占位文本。
 > 2026-12-21: 英文版新增透明的 `forceMountProvider` 角色，传递强制挂载设置，同时保留所有子节点。

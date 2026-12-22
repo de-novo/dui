@@ -149,7 +149,6 @@ fn main() {
         .map(|path| BoundsRecorder::writing_to(path.clone()));
     let bounds_out = args.bounds_out.clone();
     let component = args.component.clone();
-    let unresolved_count = report.unresolved.len();
     dui_render_gpui::run_application(move |cx| {
         cx.on_action(quit);
         cx.set_menus(vec![
@@ -166,6 +165,8 @@ fn main() {
         // the window has actually painted the shaped lines.
         let report = Rc::new(RefCell::new(report));
         let paint_report = report.clone();
+        let layout_report = report.clone();
+        let layout_report_out = report_out.clone();
         cx.set_global(dui_render_gpui::ShadowFailureHandler(Box::new(
             move |reason| {
                 let mut report = paint_report.borrow_mut();
@@ -233,6 +234,12 @@ fn main() {
                                     }
                                 }
                                 let background = canvas_background(&model, &effective_env);
+                                let mut report = layout_report.borrow_mut();
+                                dui_render_gpui::report_layout(&mut report, &layout.tree);
+                                if let Some(path) = layout_report_out.as_ref() {
+                                    write_report(path, &report);
+                                }
+                                drop(report);
                                 shared = Some(SharedState {
                                     layout,
                                     context,
@@ -262,6 +269,7 @@ fn main() {
         cx.spawn(async move |cx| match opening.await {
             Ok(handle) => {
                 let unrenderable_count = report.borrow().unrenderable.len();
+                let unresolved_count = report.borrow().unresolved.len();
                 let outcome = outcome.borrow();
                 let layout_mode = outcome.mode;
                 let coverage_missing = outcome.missing;

@@ -1,6 +1,6 @@
 //! Truncation at the start or in the middle of a line (Android `ellipsize`, SwiftUI
-//! `truncationMode`): the ellipsis replaces the beginning, or the middle, of a line of text
-//! that overflows its box, and the text that stays keeps its own advances.
+//! `truncationMode`): the ellipsis replaces the beginning, or the middle, of a line that
+//! overflows its box. The last line of a line clamp stands for all the text after it.
 
 use super::*;
 
@@ -23,88 +23,241 @@ impl Position {
     }
 }
 
-pub(super) const MIXED_CONTENT: &str = "truncationPosition: start and middle truncation of a line with more than one text run is not laid out yet";
+/// The ellipsis and the style and line box of the block that shows it.
+pub(super) struct Ellipsis<'a> {
+    pub measure: TextMeasure,
+    pub style: &'a TextStyle,
+    pub strut: InlineStrut,
+}
 
-/// The visible fragments of a left-to-right line of one text fragment truncated at
-/// `position`, with the ellipsis fragment among them, or `None` when the line fits.
-pub(super) fn truncate_single_run(
+impl Ellipsis<'_> {
+    fn token(&self, paragraph: u8) -> InlineToken {
+        InlineToken {
+            joined: false,
+            tail: false,
+            atomic: None,
+            tab: None,
+            segments: vec![InlineSegment {
+                item: None,
+                node_id: None,
+                list_marker: false,
+                text: "\u{2026}".to_owned(),
+                width: self.measure.width,
+                height: self.measure.height,
+                ascent: self.measure.ascent,
+                layout_ascent: self.strut.ascent,
+                layout_descent: self.strut.descent,
+                style: self.style.clone(),
+                break_widths: Vec::new(),
+                bidi: bidi::Levels {
+                    own: paragraph,
+                    paragraph,
+                    ..Default::default()
+                },
+                place: Default::default(),
+                glyph: Default::default(),
+            }],
+            width: self.measure.width,
+            line_height: self.strut.line_height(),
+            space: false,
+            preserved_space: false,
+            pretty: false,
+            balance: false,
+            fit: None,
+            unsupported_word_break: false,
+            unhyphenated: false,
+            keeps: 0.0,
+            hard_break: false,
+            replaced: None,
+            hyphen: None,
+        }
+    }
+}
+
+/// The tokens with an ellipsis in every one of `parts` that does not fit its line. `None`
+/// when all of them fit, and for an ellipsis at the end, which does not move the text.
+pub(super) fn truncate(
     position: Position,
-    fragment: &TextLineFragment,
-    line: &InlineLine,
-    available: f64,
-    ellipsis: TextMeasure,
-    ellipsis_style: &TextStyle,
+    tokens: &[InlineToken],
+    parts: &[Part],
+    ellipsis: &Ellipsis<'_>,
     measurer: &mut dyn TextMeasurer,
-) -> Option<Vec<TextLineFragment>> {
-    let left = line.x;
-    if fragment.x + fragment.width <= left + available + INLINE_TRUNCATION_EPSILON {
+) -> Option<Vec<InlineToken>> {
+    if position == Position::End {
         return None;
     }
-    let room = (available - ellipsis.width).max(0.0);
-    let bounds = grapheme_boundaries(&fragment.text);
-    let width = |text: &str, measurer: &mut dyn TextMeasurer| {
-        measurer.measure(text, &fragment.style, None).width
-    };
-    // The longest head and tail that fit in their share of the room.
-    let head_room = match position {
-        Position::Middle => room / 2.0,
-        Position::Start | Position::End => 0.0,
-    };
-    let mut head = 0usize;
-    let mut head_width = 0.0;
-    if head_room > 0.0 {
-        for end in bounds.iter().copied().skip(1) {
-            let measured = width(&fragment.text[..end], measurer);
-            if measured > head_room + INLINE_TRUNCATION_EPSILON {
+    let mut out = Vec::new();
+    let mut done = 0;
+    for part in parts {
+        let cut = &tokens[part.tokens.clone()];
+        let natural: f64 = cut.iter().map(|token| token.width).sum();
+        let breaks = cut.iter().any(|token| token.hard_break);
+        if natural <= part.available + INLINE_TRUNCATION_EPSILON && !breaks {
+            continue;
+        }
+        let room = (part.available - ellipsis.measure.width).max(0.0);
+        let head_room = match position {
+            Position::Middle => room / 2.0,
+            Position::Start | Position::End => 0.0,
+        };
+        let (head, used) = kept(cut.iter(), head_room, false, measurer);
+        let (mut tail, _) = kept(cut.iter().rev(), room - used, true, measurer);
+        tail.reverse();
+        let paragraph = cut
+            .iter()
+            .flat_map(|token| &token.segments)
+            .next()
+            .map_or(0, |segment| segment.bidi.paragraph);
+        out.extend_from_slice(&tokens[done..part.tokens.start]);
+        out.extend(head);
+        out.push(ellipsis.token(paragraph));
+        out.extend(tail);
+        done = part.tokens.end;
+    }
+    if done == 0 {
+        return None;
+    }
+    out.extend_from_slice(&tokens[done..]);
+    Some(out)
+}
+
+/// The tokens a line shows, or would show if it did not end, and the width it has for them.
+#[derive(Clone, Debug)]
+pub(super) struct Part {
+    pub tokens: std::ops::Range<usize>,
+    pub available: f64,
+}
+
+/// What each line that can be truncated has to show: all the text of the last line of a
+/// line clamp, and the own text of the other lines when `overflow` says that a line that is
+/// too long is truncated.
+pub(super) fn parts(
+    tokens: &[InlineToken],
+    lines: &[InlineLine],
+    width: f64,
+    clamp: Option<usize>,
+    overflow: bool,
+) -> Vec<Part> {
+    let mut parts = Vec::new();
+    for (index, line) in lines.iter().enumerate() {
+        let of_line = || line.entries.iter().filter_map(|entry| entry.token);
+        let clamped = clamp == Some(index);
+        if !clamped && !(overflow && clamp.is_none_or(|last| index < last)) {
+            continue;
+        }
+        let Some(first) = of_line().min() else {
+            continue;
+        };
+        let end = if clamped {
+            tokens.len()
+        } else {
+            of_line().max().map_or(first, |last| last + 1)
+        };
+        // Nothing shows the spaces at the end of a line.
+        let end = tokens[..end]
+            .iter()
+            .rposition(|token| !token.collapsible_space() && !token.stays() && !token.hard_break)
+            .map_or(first, |last| last + 1);
+        parts.push(Part {
+            tokens: first..end.max(first),
+            available: if line.available_width.is_finite() {
+                line.available_width
+            } else {
+                width
+            },
+        });
+    }
+    parts
+}
+
+/// The longest run of tokens from one end that fits `room`, in the order they are given,
+/// and its width.
+fn kept<'a>(
+    tokens: impl Iterator<Item = &'a InlineToken>,
+    room: f64,
+    from_end: bool,
+    measurer: &mut dyn TextMeasurer,
+) -> (Vec<InlineToken>, f64) {
+    let mut out = Vec::new();
+    let mut used = 0.0;
+    for token in tokens {
+        if token.hard_break {
+            break;
+        }
+        if used + token.width <= room + INLINE_TRUNCATION_EPSILON {
+            used += token.width;
+            out.push(token.clone());
+            continue;
+        }
+        if token.atomic.is_none() && token.tab.is_none() && token.replaced.is_none() {
+            let part = part_of(token, room - used, from_end, measurer);
+            if part.width > 0.0 {
+                used += part.width;
+                out.push(part);
+            }
+        }
+        break;
+    }
+    (out, used)
+}
+
+/// The start or the end of a word that fits `room`.
+fn part_of(
+    token: &InlineToken,
+    room: f64,
+    from_end: bool,
+    measurer: &mut dyn TextMeasurer,
+) -> InlineToken {
+    let mut left = room;
+    let mut segments = Vec::new();
+    let mut order: Vec<_> = token.segments.iter().collect();
+    if from_end {
+        order.reverse();
+    }
+    for segment in order {
+        if segment.width <= left + INLINE_TRUNCATION_EPSILON {
+            left -= segment.width;
+            segments.push(segment.clone());
+            continue;
+        }
+        let style = TextStyle {
+            white_space: "pre".to_owned(),
+            ..segment.style.clone()
+        };
+        let mut bounds = grapheme_boundaries(&segment.text);
+        if from_end {
+            bounds.reverse();
+        }
+        let mut best = None;
+        for at in bounds.into_iter().skip(1) {
+            let (text, after) = if from_end {
+                (&segment.text[at..], segment.glyph.after)
+            } else {
+                (&segment.text[..at], 0.0)
+            };
+            let width = measurer.measure(text, &style, None).width + after;
+            if width > left + INLINE_TRUNCATION_EPSILON {
                 break;
             }
-            (head, head_width) = (end, measured);
+            best = Some((text.to_owned(), width));
         }
-    }
-    let tail_room = room - head_width;
-    let mut tail = fragment.text.len();
-    let mut tail_width = 0.0;
-    for start in bounds.iter().copied().rev().skip(1) {
-        if start < head {
-            break;
+        if let Some((text, width)) = best {
+            segments.push(InlineSegment {
+                text,
+                width,
+                break_widths: Vec::new(),
+                ..segment.clone()
+            });
         }
-        let measured = width(&fragment.text[start..], measurer);
-        if measured > tail_room + INLINE_TRUNCATION_EPSILON {
-            break;
-        }
-        (tail, tail_width) = (start, measured);
+        break;
     }
-    let mut out = Vec::new();
-    let mut x = left;
-    if head > 0 {
-        let mut part = fragment.clone();
-        part.text = fragment.text[..head].to_owned();
-        part.x = x;
-        part.width = head_width;
-        x += head_width;
-        out.push(part);
+    if from_end {
+        segments.reverse();
     }
-    out.push(TextLineFragment {
-        line: fragment.line,
-        text: "…".to_owned(),
-        node_id: None,
-        x,
-        y: line.y,
-        width: ellipsis.width,
-        height: line.line_height,
-        baseline: line.y + line.baseline,
-        style: ellipsis_style.clone(),
-        list_marker: false,
-        right_to_left: false,
-        marker_symbol: None,
-    });
-    x += ellipsis.width;
-    if tail < fragment.text.len() {
-        let mut part = fragment.clone();
-        part.text = fragment.text[tail..].to_owned();
-        part.x = x;
-        part.width = tail_width;
-        out.push(part);
+    InlineToken {
+        width: segments.iter().map(|segment| segment.width).sum(),
+        segments,
+        hyphen: None,
+        ..token.clone()
     }
-    Some(out)
 }

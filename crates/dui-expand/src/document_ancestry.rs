@@ -186,6 +186,7 @@ pub(crate) fn apply_document_ancestry_proofs(
         .iter()
         .map(|edge| edge.from.as_str())
         .chain(model.motion.iter().map(|motion| motion.target.as_str()))
+        .chain(model.animations.iter().map(|animation| animation.target.as_str()))
         .collect();
     let files: BTreeMap<&str, &str> = model
         .files

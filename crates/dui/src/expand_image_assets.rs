@@ -10,6 +10,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+mod natural_size;
+
 const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES: u64 = 32 * 1024 * 1024;
 
@@ -32,6 +34,8 @@ struct Materializer {
     total: u64,
     written: BTreeSet<(PathBuf, String)>,
     written_names: BTreeSet<String>,
+    /// The SVG images of this run, for their natural sizes.
+    svg_bytes: BTreeMap<String, Vec<u8>>,
 }
 
 /// Share one bounded image budget across the executed screens in a viewport.
@@ -52,6 +56,7 @@ impl ExecutedImages {
             total: 0,
             written: BTreeSet::new(),
             written_names: BTreeSet::new(),
+        svg_bytes: BTreeMap::new(),
         })
     }
 
@@ -415,7 +420,26 @@ fn literal_expr(value: Value) -> Value {
     serde_json::json!({"kind":"literal","value":value})
 }
 
+/// Marks an image whose file the project does not have, so that the browser's own picture of
+/// a broken image and the alternative text stand for it.
+pub const BROKEN_IMAGE_PROP: &str = "imageBroken";
+
+/// Whether an `<input>` is a button with a picture.
+fn is_image_input(props: &serde_json::Map<String, Value>, input: bool) -> bool {
+    input
+        && props
+            .get("type")
+            .and_then(literal_string)
+            .is_some_and(|kind| kind.eq_ignore_ascii_case("image"))
+}
+
 impl Materializer {
+    /// Whether an address inside the project leads to nothing. An address elsewhere may exist.
+    fn is_missing(&self, src: &str) -> bool {
+        let head = src.split(['/', '?', '#']).next().unwrap_or_default();
+        self.project.is_some() && !src.is_empty() && !src.starts_with("//") && !head.contains(':')
+    }
+
     fn account_digest(&mut self, digest: &str, bytes: u64) -> Option<()> {
         if self.by_digest.contains(digest) {
             return Some(());
@@ -513,6 +537,9 @@ impl Materializer {
         let dimensions = self.validate_image(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
         self.write_asset(&self.project_destinations.clone(), &asset, &bytes)?;
+        if extension == "svg" {
+            self.svg_bytes.insert(asset.clone(), bytes);
+        }
         Some((asset, dimensions))
     }
 
@@ -672,6 +699,21 @@ fn materialize_node(
 ) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
         let is_img = node.get("tag").and_then(Value::as_str) == Some("img");
+        let is_input = node.get("tag").and_then(Value::as_str) == Some("input");
+        // A video that does not play shows its poster.
+        let is_poster = node.get("tag").and_then(Value::as_str) == Some("video")
+            && node.pointer("/props/poster").is_some();
+        let address = if is_poster { "poster" } else { "src" };
+        // A page of a static site names its images from its own folder.
+        let page = node
+            .pointer("/location/file")
+            .and_then(Value::as_str)
+            .filter(|file| {
+                Path::new(file)
+                    .extension()
+                    .is_some_and(|extension| extension == "html" || extension == "htm")
+            })
+            .map(|file| file.rsplit_once('/').map_or("", |(folder, _)| folder).to_owned());
         if let Some(props) = node.get_mut("props").and_then(Value::as_object_mut) {
             let archived = props
                 .get("assetSrc")
@@ -686,7 +728,7 @@ fn materialize_node(
                 } else {
                     props.remove("assetSrc");
                 }
-            } else if is_img
+            } else if (is_img || is_input || is_poster)
                 && let Some((asset, dimensions)) = props
                     .get(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP)
                     .and_then(literal_string)
@@ -697,15 +739,35 @@ fn materialize_node(
                         {
                             return None;
                         }
-                        let src = props.get("src").and_then(literal_string)?.to_owned();
-                        materializer.materialize(&src)
+                        let src = props.get(address).and_then(literal_string)?.to_owned();
+                        page.as_ref()
+                            .filter(|folder| !folder.is_empty() && !src.starts_with('/'))
+                            .and_then(|folder| materializer.materialize(&format!("{folder}/{src}")))
+                            .or_else(|| materializer.materialize(&src))
                     })
             {
-                props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
                 if let Some(size) = dimensions {
                     set_natural_size(props, size);
+                } else if let Some(bytes) = materializer.svg_bytes.get(&asset) {
+                    natural_size::set_svg_size(props, bytes);
                 }
+                props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
                 outcome.linked += 1;
+            } else if (is_img || is_image_input(props, is_input))
+                && page.is_some()
+                && !["src", "srcSet", "srcset"].iter().any(|name| props.contains_key(*name))
+            {
+                props.insert(BROKEN_IMAGE_PROP.into(), literal_expr(Value::Bool(true)));
+            } else if (is_img || is_input || is_poster)
+                && let Some(url) = props
+                    .get(address)
+                    .and_then(literal_string)
+                    .map(str::to_owned)
+            {
+                natural_size::set_data_url_size(props, &url);
+                if !is_poster && page.is_some() && materializer.is_missing(&url) {
+                    props.insert(BROKEN_IMAGE_PROP.into(), literal_expr(Value::Bool(true)));
+                }
             }
         }
         if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
@@ -762,6 +824,7 @@ pub fn annotate_intrinsic_dimensions(model: &mut SourceModel, model_path: &Path)
         total: 0,
         written: BTreeSet::new(),
         written_names: BTreeSet::new(),
+        svg_bytes: BTreeMap::new(),
     };
     let mut outcome = MaterializeOutcome::default();
     for component in &mut model.components {
@@ -779,10 +842,14 @@ fn annotate_node(
 ) {
     if let Node::Element(element) = node {
         annotate_image_styles(element, materializer);
-        if (element.tag == "img" || element.props.contains_key("assetSrc"))
+        if (matches!(element.tag.as_str(), "img" | "input" | "video")
+            || element.props.contains_key("assetSrc"))
             && let Ok(props) = serde_json::to_value(&element.props)
         {
-            let mut image = serde_json::json!({"kind":"element", "tag":element.tag, "props":props});
+            let mut image = serde_json::json!({
+                "kind": "element", "tag": element.tag, "props": props,
+                "location": {"file": element.location.file},
+            });
             materialize_node(&mut image, materializer, outcome);
             if let Ok(updated) = serde_json::from_value(image["props"].take()) {
                 element.props = updated;
@@ -820,6 +887,7 @@ fn materialize_expanded_model_with_destinations(
         total: 0,
         written: BTreeSet::new(),
         written_names: BTreeSet::new(),
+        svg_bytes: BTreeMap::new(),
     };
     document.visit_assets(|node| materialize_node(node, &mut materializer, &mut outcome));
     outcome.copied = materializer.written_names.len();

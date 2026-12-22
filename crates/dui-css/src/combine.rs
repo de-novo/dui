@@ -180,6 +180,13 @@ pub fn finish_concatenated_cascade(
                 .copied()
                 .unwrap_or(keyframes.source_order);
         }
+        for declaration in keyframes
+            .frames
+            .iter_mut()
+            .flat_map(|frame| &mut frame.declarations)
+        {
+            remap(&mut declaration.from.location);
+        }
         remap(&mut keyframes.location);
     }
     let mut ids = BTreeMap::new();

@@ -148,6 +148,49 @@ pub(crate) fn paint_backgrounds(
     }
 }
 
+/// Draws a line of one color from its plain coverage: without the smoothing the platform adds
+/// to its text, or with hard edges. Returns `false` when it cannot.
+pub(crate) fn paint_unsmoothed(
+    line: &ShapedLine,
+    hard: bool,
+    origin: Point<Pixels>,
+    color: u32,
+    window: &mut Window,
+    cx: &App,
+) -> bool {
+    let colored = |run: &gpui::ShapedRun| run.glyphs.iter().any(|glyph| glyph.is_emoji);
+    if line.runs.iter().any(colored) {
+        return false;
+    }
+    let device = window.scale_factor();
+    let key = format!("plain:{hard}|{color:08x}|{}", line_key(line, origin, device));
+    raster::paint_cached(key, window, || {
+        let left = f32::from(origin.x) * device;
+        let baseline = ((f32::from(origin.y) + f32::from(line.ascent)) * device).round();
+        // Hard-edged glyphs only start at whole pixels.
+        let start = if hard { 0.0 } else { left - left.floor() };
+        let (mask, x, y) = crate::text_shadow::coverage_from(line, device, start, cx)?;
+        let ink = raster::color_pixel(color);
+        let ascent = (f32::from(line.ascent) * device).round();
+        Some(Raster {
+            left: if hard { left.round() } else { left.floor() } as i32 + x,
+            top: (baseline - ascent) as i32 + y,
+            width: mask.width() as i32,
+            height: mask.height() as i32,
+            scale: device,
+            pixels: mask
+                .pixels()
+                .map(|pixel| {
+                    let coverage = f32::from(pixel.0[0]) / 255.0;
+                    let coverage = if hard { coverage.round() } else { coverage };
+                    ink.map(|part| part * coverage)
+                })
+                .collect(),
+        })
+    })
+    .is_some()
+}
+
 const SUPERSAMPLE: i32 = 4;
 
 /// The squared distance to the nearest set cell along one row or column

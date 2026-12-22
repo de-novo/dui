@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import test from "node:test";
+import Ajv2020 from "ajv/dist/2020.js";
+import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mjs";
+import { androidLayout } from "./android.mjs";
+import { convertElement } from "./convert.mjs";
+
+const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
+const schema = read("schemas/source-model.v1.schema.json");
+const bindings = read("rules/controls/bindings.v1.json");
+const looks = Object.fromEntries(
+  readdirSync(new URL("../../rules/controls/", import.meta.url))
+    .filter((name) => !name.startsWith("bindings"))
+    .map((name) => read("rules/controls/" + name))
+    .map((table) => [table.look, table]),
+);
+const ajv = new Ajv2020({ strict: false });
+ajv.addSchema(schema);
+const isNode = ajv.getSchema(schema.$id + "#/$defs/node");
+const location = { file: "A.kt", line: 1, column: 1, start: 0, end: 20 };
+const compose = (type, args = {}, more = {}) => ({ platform: "compose", type, arguments: args, location, ...more });
+const tree = (root) => {
+  const node = controlTree(root, convertElement);
+  assert.ok(isNode(node), ajv.errorsText(isNode.errors));
+  return node;
+};
+
+test("a widget with its arguments becomes a control", () => {
+  assert.deepEqual(tree(compose("Switch", { checked: true, enabled: false })), {
+    kind: "element",
+    id: "root",
+    tag: "Switch",
+    location,
+    control: { kind: "switch", look: "material3", state: ["disabled", "checked"] },
+  });
+});
+
+test("the label and icon of a widget go to their slots, its content does not", () => {
+  const node = tree(
+    compose("NavigationBarItem", { selected: true, label: "Home", icon: { type: "Icon" } }, { children: ["More"] }),
+  );
+  assert.deepEqual(node.control, {
+    kind: "tab-bar-item",
+    look: "material3",
+    state: ["selected"],
+    slots: { icon: ["root.0"], label: ["root.1"] },
+  });
+  assert.deepEqual(node.children.map(({ id, kind }) => [id, kind]), [
+    ["root.0", "element"],
+    ["root.1", "text"],
+    ["root.2", "text"],
+  ]);
+  assert.equal(node.children[0].control.kind, "icon");
+});
+
+test("one class can be several controls", () => {
+  const kind = (platform, type, args) => readControl({ platform, type, arguments: args }).control;
+  // SwiftUI: "A progress view can show both determinate and indeterminate progress."
+  assert.equal(kind("ios", "ProgressView", {}).kind, "progress-ring");
+  assert.deepEqual(kind("ios", "ProgressView", { value: 3, total: 5 }), {
+    kind: "progress-bar",
+    look: "cupertino",
+    numbers: { maximum: 5, value: 3 },
+  });
+  // GTK: a check button in a group is a radio button.
+  assert.equal(kind("gtk", "GtkCheckButton", { active: true }).kind, "checkbox");
+  assert.equal(kind("gtk", "GtkCheckButton", { group: "other" }).kind, "radio-button");
+  assert.equal(kind("ios", "Picker", { pickerStyle: "wheel" }).kind, "picker-wheel");
+});
+
+test("Flutter widgets take the look of their library", () => {
+  const read = (type, args) => readControl({ platform: "flutter", type, arguments: args }).control;
+  assert.deepEqual(read("material.Switch", { value: true, onChanged: null }), {
+    kind: "switch",
+    look: "material3",
+    state: ["disabled", "checked"],
+  });
+  assert.equal(read("cupertino.CupertinoSwitch", { value: false }).look, "cupertino");
+  assert.deepEqual(read("material.Checkbox", { value: null }).state, ["mixed"]);
+  assert.deepEqual(read("material.CircularProgressIndicator", {}).state, ["indeterminate"]);
+});
+
+test("an argument that is not understood is reported, not dropped", () => {
+  const node = tree(compose("Switch", { checked: "isOn", sparkle: 3 }));
+  assert.equal(node.control.state, undefined);
+  assert.deepEqual(
+    node.unresolvedStyle.map(({ reason }) => reason),
+    [
+      "The argument checked of Switch is not a known part of the control",
+      "The argument sparkle of Switch is not a known part of the control",
+    ],
+  );
+});
+
+test("the style facts of a widget stay its own declarations", () => {
+  const path = "androidx.compose.ui.draw.AlphaKt.alpha";
+  const node = tree(compose("Switch", {}, { facts: [{ platform: "Compose", path, value: 0.5, from: { syntax: "modifier", text: "alpha(0.5f)", location } }] }));
+  assert.equal(node.control.kind, "switch");
+  assert.deepEqual(node.style.map(({ property, value }) => [property, value.value]), [["opacity", 0.5]]);
+});
+
+test("the button texts of a WinUI dialog become buttons", () => {
+  const node = tree({
+    platform: "winui",
+    type: "ContentDialog",
+    location,
+    arguments: { Title: "Delete?", PrimaryButtonText: "Delete", CloseButtonText: "Cancel" },
+  });
+  assert.deepEqual(node.control.slots, { actions: ["root.0", "root.1"], title: ["root.2"] });
+  assert.deepEqual(node.children[0].control, { kind: "button", look: "winui", variant: "accent" });
+});
+
+test("an Android layout holds controls", () => {
+  const xml = `<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android">
+    <Switch android:checked="true" android:text="Wi-Fi"/>
+    <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:progress="40"/>
+    <CheckBox android:text="@string/remember"/></LinearLayout>`;
+  const elements = androidLayout("a.xml", xml);
+  assert.deepEqual(elements.map(({ control }) => control), [
+    undefined,
+    { kind: "switch", look: "android-views", state: ["checked"] },
+    { kind: "progress-bar", look: "android-views", numbers: { value: 40 } },
+    { kind: "checkbox", look: "android-views" },
+  ]);
+  assert.deepEqual(elements[1].controlTexts, { content: "Wi-Fi" });
+});
+
+test("a class that is no platform control stays without one", () => {
+  assert.equal(bindingFor("compose", "Column"), undefined);
+  assert.equal(readControl({ platform: "compose", type: "toString" }), undefined);
+  assert.equal(tree({ platform: "compose", type: "Column", location, children: ["a"] }).control, undefined);
+});
+
+test("every binding names a kind that its look draws, or one that is documented as open", () => {
+  const undrawn = new Set();
+  for (const [platform, table] of Object.entries(bindings.platforms))
+    for (const [name, binding] of Object.entries(table.classes)) {
+      const look = looks[binding.look ?? table.look];
+      assert.ok(look, `${platform} ${name} has a look`);
+      const control = look.controls[binding.kind];
+      if (!control) undrawn.add(`${look.look}/${binding.kind}`);
+    }
+  // The kinds without a published description are listed in the document, one row per look.
+  const document = readFileSync(new URL("../../docs/en/platform-inventory.md", import.meta.url), "utf8");
+  for (const name of undrawn) {
+    const [look, kind] = name.split("/");
+    const row = document.split("\n").find((line) => line.startsWith(`| \`${look}\` |`)) ?? "";
+    assert.ok(row.includes("`" + kind + "`"), `${name} is documented as open`);
+  }
+});

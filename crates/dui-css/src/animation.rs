@@ -80,7 +80,7 @@ pub enum AnimationTimings {
     Unknown,
 }
 
-fn css_words(raw: &str) -> Vec<&str> {
+pub(crate) fn css_words(raw: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = None;
     let mut depth = 0usize;
@@ -196,7 +196,7 @@ fn timing_function_keyword(lower: &str) -> bool {
     )
 }
 
-fn timing_function_token(lower: &str) -> bool {
+pub(crate) fn timing_function_token(lower: &str) -> bool {
     timing_function_keyword(lower)
         || lower.starts_with("cubic-bezier(")
         || lower.starts_with("steps(")

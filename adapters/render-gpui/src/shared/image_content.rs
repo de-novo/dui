@@ -67,6 +67,13 @@ pub(super) struct Adjust {
 }
 
 impl Adjust {
+    /// Takes out a tint that replaces every color of a picture, which one ink does as well.
+    pub(super) fn take_plain_tint(&mut self) -> Option<u32> {
+        let (color, _) = self.tint.filter(|(_, mode)| *mode == Mode::SourceIn)?;
+        self.tint = None;
+        Some(color)
+    }
+
     /// A cache key part that tells adjusted images apart.
     pub(super) fn key(&self) -> String {
         format!("{self:?}")

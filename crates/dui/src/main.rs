@@ -30,6 +30,7 @@ mod layout_reads;
 mod live;
 mod mcp;
 mod message_source;
+mod motion_frame;
 mod native_capture;
 mod native_map;
 mod nextjs;
@@ -41,6 +42,7 @@ mod replay;
 mod retry;
 mod route_inventory;
 mod screen_map;
+mod script_effects;
 mod server_contracts;
 mod session_state;
 mod snapshot_assets;
@@ -458,9 +460,14 @@ fn expand_command_with_os_language(
     let mut cli_language: Option<String> = None;
     let mut cli_resources: Vec<(String, dui_expand::ResourceAvailability)> = Vec::new();
     let mut execute = browserless_expand::ExecuteOptions::default();
+    let mut frame_request = motion_frame::Request::default();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
-        if arg == "--component" {
+        if motion_frame::Request::accepts(arg) {
+            frame_request
+                .set(arg, iter.next().map(std::ffi::OsString::as_os_str))
+                .map_err(|reason| failure(2, &reason))?;
+        } else if arg == "--component" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --component"));
             };
@@ -693,7 +700,7 @@ fn expand_command_with_os_language(
         } else {
             return Err(failure(
                 2,
-                "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--execute …]",
+                "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
             ));
         }
     }
@@ -711,6 +718,9 @@ fn expand_command_with_os_language(
     if omit_expansion_report && out_path.is_none() {
         return Err(failure(2, "--omit-expansion-report requires --out"));
     }
+    frame_request
+        .check(execute.enabled, out_path.is_some())
+        .map_err(|reason| failure(2, reason))?;
     if execute.asset_prefix.is_some() && !execute.enabled {
         return Err(failure(
             2,
@@ -848,6 +858,7 @@ fn expand_command_with_os_language(
         values.environment.resources.insert(resource, availability);
     }
     execute.media = media;
+    execute.keep_model = frame_request.is_set();
     let viewport = width.map(|width| dui_expand::Viewport {
         width,
         height,
@@ -892,8 +903,23 @@ fn expand_command_with_os_language(
         }));
     }
     let runtime_fonts = std::mem::take(&mut execution_preparation.runtime_fonts);
-    let prepared = match execution_preparation.expanded.take() {
+    let expanded = execution_preparation.expanded.take();
+    let mut frame_summary = None;
+    let prepared = match expanded.filter(|_| !frame_request.is_set()) {
         Some(prepared) => prepared,
+        None if frame_request.is_set() => {
+            let mut options = expand_options.clone();
+            options.settled_execution = execute.enabled && execution_preparation.failure.is_none();
+            let before = frame_request
+                .before(inputs_json.as_ref(), &options)
+                .map_err(|reason| failure(2, &reason))?;
+            let model = &execution_preparation.model;
+            let mut fonts = archive_text::FontSession::executing(model_path);
+            let frame = motion_frame::frame(&mut fonts, model, &options, before, &frame_request)
+                .map_err(|e| failure(3, &e.to_string()))?;
+            frame_summary = Some(frame.summary);
+            browserless_expand::PreparedExpansion::Expanded(Box::new(frame.expanded))
+        }
         None => {
             let mut fixed_point_fonts = archive_text::FontSession::executing(model_path);
             browserless_expand::PreparedExpansion::Expanded(Box::new(
@@ -1005,6 +1031,9 @@ fn expand_command_with_os_language(
         });
         if !omit_expansion_report {
             summary["report"] = expanded_report;
+        }
+        if let Some(frame) = frame_summary {
+            summary["frame"] = frame;
         }
         Ok(summary)
     } else {

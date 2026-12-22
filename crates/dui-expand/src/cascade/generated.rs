@@ -197,9 +197,24 @@ pub(super) fn insert_candidates(
 }
 
 fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
-    sm::Node::Element(sm::Element {
-        id: format!("{}::{}", host.id, ["before", "after"][slot]),
-        tag: TAGS[slot].to_owned(),
+    sm::Node::Element(plain_element(
+        format!("{}::{}", host.id, ["before", "after"][slot]),
+        TAGS[slot],
+        host.location.clone(),
+        Vec::new(),
+    ))
+}
+
+/// An element the document does not have, without attributes and styles.
+pub(crate) fn plain_element(
+    id: String,
+    tag: &str,
+    location: sm::Location,
+    children: Vec<sm::Node>,
+) -> sm::Element {
+    sm::Element {
+        id,
+        tag: tag.to_owned(),
         role: None,
         role_provenance: None,
         prop_sources: Vec::new(),
@@ -214,10 +229,13 @@ fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
         generated_boxes: None,
         marker: None,
         omitted_component_ancestors: Vec::new(),
-        children: Vec::new(),
+        control: None,
+        symbol: None,
+        particles: None,
+        children,
         shadow_root: None,
-        location: host.location.clone(),
-    })
+        location,
+    }
 }
 
 enum BoxContent {

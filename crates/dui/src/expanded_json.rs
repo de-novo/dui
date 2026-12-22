@@ -66,7 +66,13 @@ impl Tree {
             .map(Self::new)
             .collect::<serde_json::Result<_>>()?;
         let needs_assets = match &node {
-            Node::Element(e) => e.tag == "img" || e.props.contains_key("assetSrc"),
+            Node::Element(e) => {
+                // An image button and the poster of a video are images too.
+                e.tag == "img"
+                    || e.tag == "input" && e.props.contains_key("type")
+                    || e.tag == "video" && e.props.contains_key("poster")
+                    || e.props.contains_key("assetSrc")
+            }
             Node::Fragment(_) | Node::Text(_) => false,
             // Other variants keep their original child representation. Use
             // the same direct children traversal as a cached JSON result.

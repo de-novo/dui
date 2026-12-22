@@ -71,6 +71,11 @@ fn main() {
         root.join("adapters/browserless-execute/font-urange.mjs")
             .display()
     );
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/script-effects.mjs")
+            .display()
+    );
     let bundled = out_dir.join("browserless-worker.js");
     let status = Command::new(&esbuild)
         .arg(&worker)

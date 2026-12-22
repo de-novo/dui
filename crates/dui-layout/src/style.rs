@@ -134,6 +134,8 @@ pub struct ComputedStyle {
     pub inherited_display: Option<String>,
     /// Font-size and query-container facts that the cascade carries to descendants.
     pub font_state: FontState,
+    /// What the box is in a ruby. Its display is then `inline`.
+    pub(crate) ruby: Option<crate::engine::RubyRole>,
 }
 
 /// Whether an ancestor establishes a query container on one axis.
@@ -173,6 +175,10 @@ pub struct FontState {
     pub keyword: Option<usize>,
     /// The element has its own winning `fontSize` declaration.
     pub declared: bool,
+    /// The size the element's glyphs are drawn at under `fontSizeAdjust`. Only the glyphs
+    /// and the metrics of the font use it: `em`, percentages, number line heights and
+    /// children count from the computed size (measured in Chrome 159).
+    pub adjusted_size: Option<f64>,
     /// Query containers among this element's ancestors.
     pub containers: QueryContainers,
     /// Query containers among the ancestors of this element's children.
@@ -258,6 +264,7 @@ impl FontState {
         Self {
             keyword: parent.font_state.keyword,
             declared: false,
+            adjusted_size: None,
             containers,
             containers_below: containers,
             border_widths: [None; 4],
@@ -896,19 +903,14 @@ pub fn compute_style(
                 values.remove(&declaration.property);
                 unresolved_values.remove(&declaration.property);
             }
+            // A font size that is not known leaves the inherited one with its evidence.
             Ok(None) => {
-                if declaration.property == sm::StyleProperty::FontSize {
-                    font_size_evidence = None;
-                }
                 unresolved.push(format!(
                     "{}: no proven inherited value",
                     declaration.property_name()
                 ));
             }
             Err(reason) => {
-                if declaration.property == sm::StyleProperty::FontSize {
-                    font_size_evidence = None;
-                }
                 if matches!(
                     declaration.property,
                     sm::StyleProperty::WordBreak
@@ -953,6 +955,7 @@ pub fn compute_style(
         unresolved_values,
         inherited_display: None,
         font_state,
+        ruby: None,
     }
 }
 

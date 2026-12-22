@@ -3,11 +3,18 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import {
+  argumentNames,
   convertNativeStyles,
   inputWrites,
   ruleFor,
   unresolvedValue,
 } from "../../adapters/native-map/style-facts.mjs";
+import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { definingInput, expandBundles } from "../../adapters/native-map/native-inputs.mjs";
+import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
+import { resolveNamedValues } from "../../adapters/native-map/named-values.mjs";
+import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
+import { factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
 
 const schema = JSON.parse(
   readFileSync(new URL("../../schemas/source-model.v1.schema.json", import.meta.url), "utf8"),
@@ -225,9 +232,11 @@ function modifierBoxSizing(results, facts) {
   return [...results, { style: { property: "boxSizing", value, from }, index: size.index }];
 }
 
-export function convertElement(facts, sourceForGroup, { unordered = false } = {}) {
+// The facts of one element. Facts for a part of it, such as the icon of a button, or for a
+// runtime state are separate declaration lists: `parts` holds one entry per part and state,
+// in the order they first appear, and is absent when the facts set only the element itself.
+export function convertElement(facts, sourceForGroup, options = {}) {
   if (!Array.isArray(facts)) throw new Error("Expected an array of native style facts");
-  const output = { style: [], unresolvedStyle: [] };
   for (const fact of facts) {
     if (
       !fact ||
@@ -240,10 +249,72 @@ export function convertElement(facts, sourceForGroup, { unordered = false } = {}
       fact.from.location.end < fact.from.location.start
     )
       throw new Error("Invalid native source fact");
+    for (const key of ["on", "state"])
+      if (fact[key] !== undefined && (typeof fact[key] !== "string" || !fact[key]))
+        throw new Error("Invalid native source fact");
   }
-  let results = applyOverrides(convertNativeStyles(facts, sourceForGroup), unordered);
+  const groups = new Map([["[null,null]", []]]);
+  const declared = (fact) => withDeclared(fact, ruleFor(fact.platform + "/" + fact.path)?.declared);
+  // `values` holds the values of the app's theme, such as `ColorScheme.primary`.
+  const all = unstyled(expandBundles(resolveValues(resolveNamedValues(facts, options.values).map(declared))));
+  for (const fact of all) {
+    const key = JSON.stringify([fact.on ?? null, fact.state ?? null]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(fact);
+  }
+  const [output, ...parts] = [...groups].map(([key, group]) => {
+    const [on, state] = JSON.parse(key);
+    return {
+      ...(on ? { on } : {}),
+      ...(state ? { state } : {}),
+      ...convertTarget(group, sourceForGroup, options, enclosing(all, on, state)),
+    };
+  });
+  return parts.length ? { ...output, parts } : output;
+}
+
+// An input set on the element replaces the same input of its style resource.
+function unstyled(facts) {
+  const key = (fact) => JSON.stringify([fact.path, fact.on ?? null, fact.state ?? null]);
+  const set = new Set(facts.filter((fact) => !fact.styled).map(key));
+  return facts.filter((fact) => !fact.styled || !set.has(key(fact)));
+}
+
+// The facts of the element that a part belongs to and of the state-independent form.
+function enclosing(facts, on, state) {
+  const outer = (fact) =>
+    (fact.on === undefined || on === fact.on || !!on?.startsWith(fact.on + "/")) &&
+    (fact.state === undefined || fact.state === state) &&
+    !(on === (fact.on ?? null) && state === (fact.state ?? null));
+  return facts.filter(outer);
+}
+
+// Fits resolved SDK values to the arguments the entry reads. An entry with `inherit` takes
+// one argument from another fact, such as the bold weight of the element's own font.
+function prepareFact(fact, facts) {
+  const rule = ruleFor(fact.platform + "/" + fact.path);
+  let next = fitArguments(fact, argumentNames(rule));
+  if (rule?.inherit) {
+    const { field, inputs, member } = rule.inherit;
+    const source = facts.findLast((f) => inputs.includes(definingInput(f.platform + "/" + f.path)));
+    const value = source?.value?.[member] ?? source?.value?.[field];
+    if (value) next = { ...next, value: { ...(next.value ?? {}), [field]: value } };
+  }
+  const problem = factProblem(next);
+  return problem ? { ...next, problem } : next;
+}
+
+function convertTarget(facts, sourceForGroup, { unordered = false }, others) {
+  const output = { style: [], unresolvedStyle: [] };
+  // A `derived` input computes its value from other inputs of the element, such as a tint
+  // over the surface color, so it follows them whatever the declaration order.
+  const derived = (fact) => !!ruleFor(fact.platform + "/" + fact.path)?.derived;
+  facts = [...facts.filter((fact) => !derived(fact)), ...facts.filter(derived)];
+  facts = facts.map((fact) => prepareFact(fact, facts));
+  let results = applyOverrides(convertNativeStyles(facts, sourceForGroup, others), unordered);
+  if (!unordered) ({ results, facts } = arrangeModifiers(results, facts));
   results = modifierBoxSizing(results, facts);
-  results = unordered ? orderByPrecedence(results) : orderFacts(results, facts);
+  results = unordered ? orderByPrecedence(results) : orderFacts(composeModifiers(results), facts);
   for (const result of results) {
     for (const key of ["style", "unresolvedStyle"]) {
       const item = result[key];
@@ -255,5 +326,7 @@ export function convertElement(facts, sourceForGroup, { unordered = false } = {}
   return output;
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  console.log(JSON.stringify(convertElement(JSON.parse(readFileSync(0, "utf8")))));
+  // A list is the facts of one element; an object is a tree of widgets.
+  const input = JSON.parse(readFileSync(0, "utf8"));
+  console.log(JSON.stringify(Array.isArray(input) ? convertElement(input) : controlTree(input, convertElement)));
 }

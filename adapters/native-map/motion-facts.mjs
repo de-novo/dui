@@ -1,0 +1,203 @@
+// Motion facts of one native element as animations of the model (source model §9).
+//
+// A fact has `platform`, `from`, where the platform tells the way back from the way there
+// `backwards`, and one `motion`:
+// - `change`: values of `inputs`, or the `box` (`position`, `size` or `both`), move by
+//   `spec` when the application changes them;
+// - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`;
+// - `transition`: `transition` says how the element appears and goes away;
+// - `widget`: a widget of the platform animates its content by itself;
+// - `shared`: the element comes from the box of `matched` on another screen;
+// - `effect`: a view animation resource, such as `<alpha>` in a `<set>`.
+import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { boxChange, sharedElement } from "./motion-shared.mjs";
+import { changeTiming, timingOf } from "./motion-timing.mjs";
+import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
+import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
+
+/** The timing of an effect that is not inside a repetition holds its ends, unless the spec
+ * says otherwise. */
+function held(platform, timing) {
+  const { fill = motionTable(platform).fill, ...rest } = timing;
+  return fill && fill !== "none" ? { ...rest, fill } : rest;
+}
+
+const presence = (phase) => ({ kind: "presence", phase });
+
+function endpoints(values, frames = []) {
+  const inner = frames.filter(({ offset, value }) => value !== undefined || (offset > 0 && offset < 1));
+  const has = (offset) => inner.some((frame) => frame.offset === offset);
+  const start = frames.find((frame) => frame.offset === 0 && frame.value === undefined);
+  return [
+    ...(has(0) ? [] : [{ offset: 0, value: values?.from, ...(start?.easing ? { easing: start.easing } : {}) }]),
+    ...inner,
+    ...(has(1) ? [] : [{ offset: 1, value: values?.to }]),
+  ];
+}
+
+function change({ platform, inputs = [], box, spec, backwards }) {
+  const { timing, frames } = changeTiming(platform, spec, backwards);
+  if (frames) gap("Keyframes with values of their own need the input they are for");
+  const tracks = changedProperties(platform, inputs).map((property) => ({ property }));
+  const moved = { trigger: { kind: "change" }, timing: held(platform, timing) };
+  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, geometry: { changes: box } }] : [])];
+}
+
+// Core Animation can name the distance instead of one of the ends.
+function ends({ from, by, to } = {}) {
+  if (by === undefined) return { from, to };
+  if (from !== undefined) return { from, to: from + by };
+  if (to !== undefined) return { from: to - by, to };
+  return gap("The distance starts from a value that only the running application has");
+}
+
+function animate(fact, options) {
+  const { timing, frames } = timingOf(fact.platform, fact.spec);
+  const values = ends(fact.values);
+  if ([values.from, values.to].some(Number.isNaN)) gap("Only a number has a distance");
+  const tracks = tracksOf(fact, endpoints(values, frames), options);
+  return [{ trigger: fact.trigger, timing: held(fact.platform, timing), tracks }];
+}
+
+const contextOf = ({ platform, spec, unit }, options) => ({
+  platform,
+  unit,
+  timing: spec,
+  rtl: isRtl(options),
+  origin: options.transformOrigin,
+});
+
+// Effects of one phase with one timing are one animation.
+function presenceAnimations(platform, effects) {
+  return effects.map(({ phase, timing, ...effect }) => {
+    if (timing === undefined) gap("The transition has no animation of its own; the change that shows the content gives it");
+    return { trigger: presence(phase), timing: held(platform, timingOf(platform, timing).timing), ...effect };
+  });
+}
+
+const transition = (fact, options) => presenceAnimations(fact.platform, transitionEffects(fact.platform, fact.transition, contextOf(fact, options)));
+
+/** A rule's own calls with the arguments of the widget put in for `$name`. */
+function filled(value, values) {
+  if (typeof value === "string" && value.startsWith("$") && own(values, value.slice(1)) !== undefined) return filled(values[value.slice(1)], values);
+  if (Array.isArray(value)) return value.map((item) => filled(item, values));
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, filled(item, values)]));
+}
+
+const holding = (platform, animation) => ({ ...animation, timing: held(platform, animation.timing) });
+const isRtl = ({ direction }) => direction === "rtl";
+
+/** An element shared by two screens, with the transitions of its own content. */
+function shared(fact, options) {
+  const { platform } = fact;
+  const { rule, values, change: moved } = sharedElement(fact, isRtl(options), filled);
+  return [holding(platform, moved), ...phases(fact, rule, values, options)];
+}
+
+/** The animations of content that a rule shows and hides. */
+function phases(fact, rule, values, options) {
+  return ["enter", "exit"].filter((phase) => rule[phase]).flatMap((phase) => {
+    const value = typeof rule[phase] === "string" ? values[rule[phase]] : filled(rule[phase], values);
+    const effects = transitionEffects(fact.platform, value, contextOf(fact, options));
+    return presenceAnimations(fact.platform, effects.filter((effect) => effect.phase === phase));
+  });
+}
+
+function widget(fact, options) {
+  const { platform, type, arguments: given } = fact;
+  const rule = ruleOf(platform, "widgets", type);
+  if (!rule) gap("The widget has no motion rule", type);
+  if (typeof rule.open === "string") gap(rule.open, type);
+  if (rule.animates) {
+    const inputs = fact.inputs ?? gap("The arguments the widget animates are not known", type);
+    return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
+  }
+  const values = argumentsOf(rule, given);
+  const way = fact.backwards && rule.back ? rule.back : rule;
+  const found = phases(fact, way, values, options);
+  if (!way.resize) return found;
+  const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
+  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { rtl: isRtl(options) }))];
+}
+
+/** A number or percentage of an Android animation resource. */
+function resourceValue(value, what) {
+  if (typeof value !== "string") return value;
+  const share = value.match(/^(-?[\d.]+)%(p?)$/);
+  if (!share) return Number.isFinite(Number(value)) ? Number(value) : gap("A motion value is not known", what);
+  return share[2] ? gap("parentShare", what) : { fraction: Number(share[1]) / 100 };
+}
+
+function pivotOf(rule, given) {
+  if (!rule.pivot) return undefined;
+  // Without a pivot the point is the first corner of the view.
+  return rule.pivot.map((name) => {
+    const value = resourceValue(given[name] ?? 0, name);
+    return isRecord(value) ? value.fraction : value === 0 ? 0 : gap("pixelPivot", name);
+  });
+}
+
+function effectTracks(platform, name, rule, given, context) {
+  for (const need of rule.needs ?? []) if (given[need] === undefined) gap("A motion value is not known", need);
+  const read = (field) => {
+    const names = rule[field];
+    const value = (key) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key);
+    return Array.isArray(names) ? names.map(value) : value(names);
+  };
+  const frames = [{ offset: 0, value: read("from") }, { offset: 1, value: read("to") }];
+  const pivot = pivotOf(rule, given);
+  if (rule.part === "scale") return scaleTracks(platform, frames, pivot, context.origin);
+  if (rule.part === "rotate") return rotateTracks(platform, frames, pivot, context.origin);
+  if (rule.part) return [partTrack(platform, rule, frames, context.unit)];
+  return [{ property: rule.property, keyframes: frames.map(({ offset, value }) => ({ offset, value: { kind: "number", value: numberOf(platform, value, name) } })) }];
+}
+
+const TIMES = ["duration", "startOffset", "interpolator", "repeatCount", "repeatMode", "fillAfter", "fillBefore"];
+
+// A set gives its children the duration, the repeat mode and the fill it names, adds its
+// start offset, and shares its interpolator unless told otherwise.
+function childArguments(set, child) {
+  const merged = { ...child };
+  for (const name of ["duration", "repeatMode", "fillAfter", "fillBefore"]) if (set[name] !== undefined) merged[name] = set[name];
+  if (set.startOffset) merged.startOffset = set.startOffset + (child.startOffset ?? 0);
+  if (set.interpolator !== undefined && set.shareInterpolator !== false) merged.interpolator = set.interpolator;
+  return merged;
+}
+
+function effect(fact, options) {
+  const { platform, type, arguments: given = {}, children = [] } = fact;
+  const rule = ruleOf(platform, "effects", type) ?? gap("The effect is not known", type);
+  if (rule.open) gap(rule.open, type);
+  if (rule.group) return children.flatMap((child) => effect({ ...fact, children: undefined, ...child, arguments: childArguments(given, child.arguments ?? {}) }, options));
+  const times = Object.fromEntries(TIMES.filter((name) => given[name] !== undefined).map((name) => [name, given[name]]));
+  const { timing } = timingOf(platform, { type: "animation", arguments: times });
+  return [{ trigger: fact.trigger, timing, tracks: effectTracks(platform, type, rule, given, contextOf(fact, options)) }];
+}
+
+const KINDS = { change, animate, transition, widget, shared, effect };
+
+/** The animations of one element: `{ animations, unresolved }`. `options.convert` converts
+ * the style facts of one element, `target` is its node, `direction` its writing direction,
+ * `transformOrigin` its own origin as shares of its size, and `ownTransform` says that its
+ * style has a transform. */
+export function nativeMotion(facts, options) {
+  const animations = [];
+  const unresolved = [];
+  const settings = { transformOrigin: [0.5, 0.5], ...options };
+  for (const fact of facts) {
+    try {
+      const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
+      for (const animation of kind(fact, settings)) {
+        const { trigger, ...rest } = animation;
+        const id = `${options.target}/motion-${animations.length + 1}`;
+        animations.push({ id, target: options.target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: fact.from.location });
+      }
+    } catch (error) {
+      if (!(error instanceof MotionGap)) throw error;
+      unresolved.push({ ...fact.from, reason: error.message });
+    }
+  }
+  return { animations, unresolved };
+}
+

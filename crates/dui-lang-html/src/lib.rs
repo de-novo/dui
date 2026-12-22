@@ -534,6 +534,35 @@ fn inline_style_declarations(
                 emitted = true;
                 continue;
             }
+            // A property that holds several model values, written itself or reset by a
+            // shorthand such as `font`, keeps its place in the order of the declarations.
+            let written = if name == longhand.css_property {
+                Some(value.as_str())
+            } else if let m::StyleValue::Keyword { value } = &longhand.value {
+                Some(value.as_str())
+            } else {
+                None
+            };
+            if let Some(parts) =
+                written.and_then(|written| dui_css::simple::split(&longhand.css_property, written))
+            {
+                emitted = true;
+                style.extend(
+                    parts
+                        .into_iter()
+                        .map(|(property, value)| m::StyleDeclaration {
+                            important: importance,
+                            property,
+                            value,
+                            when: None,
+                            provenance: None,
+                            cascade: None,
+                            font_size_evidence: None,
+                            from: declaration.from.clone(),
+                        }),
+                );
+                continue;
+            }
             for property in model_properties(&longhand.css_property, &longhand.value) {
                 if shared_background
                     && dui_css::cascade::background_composed_model_property(property)
@@ -557,6 +586,12 @@ fn inline_style_declarations(
                     part
                 } else if dui_core::source_model::accepts_style_value(property, &longhand.value) {
                     longhand.value.clone()
+                } else if let Some(weight) = named_weight(property, &longhand.value) {
+                    weight
+                } else if let Some(value) =
+                    css_wide_value(&longhand.css_property, property, &longhand.value)
+                {
+                    value
                 } else {
                     m::StyleValue::Unresolved {
                         text: longhand_text(&longhand.value),
@@ -705,6 +740,43 @@ fn length_unit_text(unit: m::LengthUnit) -> &'static str {
         m::LengthUnit::Cqmax => "cqmax",
         m::LengthUnit::Pt => "pt",
     }
+}
+
+/// The number of the weight names the `font` shorthand writes (CSS Fonts 4 §2.2).
+fn named_weight(property: m::StyleProperty, value: &m::StyleValue) -> Option<m::StyleValue> {
+    let m::StyleValue::Keyword { value } = value else {
+        return None;
+    };
+    let value = match value.as_str() {
+        "normal" => 400.0,
+        "bold" => 700.0,
+        _ => return None,
+    };
+    (property == m::StyleProperty::FontWeight).then_some(m::StyleValue::Number { value })
+}
+
+/// `initial` as the initial value of the property's definition and `unset` as `inherit` or
+/// that initial value (CSS Cascade 5 §7.3), where the model has no keyword for them.
+fn css_wide_value(
+    css_property: &str,
+    property: m::StyleProperty,
+    value: &m::StyleValue,
+) -> Option<m::StyleValue> {
+    let m::StyleValue::Keyword { value } = value else {
+        return None;
+    };
+    let facts = dui_css::property_values::facts(css_property)?;
+    let value = match value.as_str() {
+        "unset" if facts.inherited == "yes" => m::StyleValue::Keyword {
+            value: "inherit".into(),
+        },
+        "initial" | "unset" => {
+            let value = dui_css::cascade::typed_value(css_property, &facts.initial);
+            named_weight(property, &value).unwrap_or(value)
+        }
+        _ => return None,
+    };
+    dui_core::source_model::accepts_style_value(property, &value).then_some(value)
 }
 
 fn model_properties(css_property: &str, value: &m::StyleValue) -> Vec<m::StyleProperty> {
@@ -979,6 +1051,9 @@ impl Build<'_> {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            control: None,
+            symbol: None,
+            particles: None,
             children,
             shadow_root: None,
             location: node.location.clone(),
@@ -1899,11 +1974,15 @@ fn document_style(
     }
 }
 
+/// The dialogs that are not on the page until something opens them. A dialog with `open` is
+/// shown in its place in the page (HTML, "the dialog element").
 fn collect_dialogs(dom: &Dom) -> Vec<usize> {
     dom.nodes
         .iter()
         .enumerate()
-        .filter_map(|(index, node)| (node.tag.as_deref() == Some("dialog")).then_some(index))
+        .filter(|(_, node)| node.tag.as_deref() == Some("dialog"))
+        .filter(|(_, node)| !node.attrs.contains_key("open"))
+        .map(|(index, _)| index)
         .collect()
 }
 
@@ -2478,6 +2557,7 @@ fn finish_documents(
         document_style,
         document_ancestry: Vec::new(),
         motion: vec![],
+        animations: vec![],
         item_schemas: vec![],
         session_reads: vec![],
         session_writes: vec![],
@@ -2920,6 +3000,60 @@ mod tests {
         assert_eq!(importance(m::StyleProperty::Color), Some(Some(true)));
         assert_eq!(importance(m::StyleProperty::Width), Some(Some(false)));
         assert_eq!(importance(m::StyleProperty::Opacity), Some(Some(true)));
+    }
+
+    #[test]
+    fn inline_font_writes_a_numeric_weight_and_resets_size_adjust_in_order() {
+        let location = m::Location {
+            file: "index.html".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        let last = |css: &str, property| {
+            let (style, unresolved, _) = inline_style_declarations(css, &location, &mut Vec::new());
+            assert!(unresolved.is_empty(), "{unresolved:#?}");
+            style
+                .iter()
+                .rfind(|declaration| declaration.property == property)
+                .map(|declaration| declaration.value.clone())
+        };
+        let none = m::StyleValue::Keyword {
+            value: "none".into(),
+        };
+        let css = "font-size-adjust:.6;font:bold 20px Arial";
+        assert_eq!(last(css, m::StyleProperty::FontSizeAdjust), Some(none));
+        assert_eq!(
+            last(css, m::StyleProperty::FontWeight),
+            Some(m::StyleValue::Number { value: 700.0 })
+        );
+        let css = "font:20px Arial;font-size-adjust:.6";
+        assert_eq!(
+            last(css, m::StyleProperty::FontSizeAdjust),
+            Some(m::StyleValue::Number { value: 0.6 })
+        );
+        assert_eq!(
+            last(css, m::StyleProperty::FontWeight),
+            Some(m::StyleValue::Number { value: 400.0 })
+        );
+        let keyword = |value: &str| {
+            Some(m::StyleValue::Keyword {
+                value: value.into(),
+            })
+        };
+        assert_eq!(
+            last("font:initial", m::StyleProperty::FontWeight),
+            Some(m::StyleValue::Number { value: 400.0 })
+        );
+        assert_eq!(
+            last("font:initial", m::StyleProperty::FontSize),
+            keyword("medium")
+        );
+        assert_eq!(
+            last("font-style:unset", m::StyleProperty::FontStyle),
+            keyword("inherit")
+        );
     }
 
     #[test]
@@ -3811,6 +3945,24 @@ html { color: black; }
         let json = extraction.model.to_json().expect("json");
         assert!(json.contains("\"table\""));
         assert!(json.contains("assetSrc"));
+    }
+
+    #[test]
+    fn an_open_dialog_is_shown_on_its_page_and_a_closed_one_is_a_screen_of_its_own() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            temp.path().join("index.html"),
+            r#"<!doctype html><title>Home</title><body><dialog id="shown" open>One</dialog><dialog id="hidden">Two</dialog></body>"#,
+        )
+        .expect("html");
+        let extraction =
+            extract_with_assets(temp.path(), Path::new("index.html")).expect("extract");
+        let model = &extraction.model;
+        let routes = model.screens.iter().filter_map(|s| s.route.as_deref());
+        assert_eq!(routes.collect::<Vec<_>>(), ["/", "/#overlay:hidden"]);
+        let page = serde_json::to_string(&model.components[0]).expect("json");
+        assert!(page.contains("One"));
+        assert!(!page.contains("Two"));
     }
 
     #[test]

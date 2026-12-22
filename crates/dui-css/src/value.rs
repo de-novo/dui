@@ -814,6 +814,44 @@ fn color_mix(s: &str) -> Option<(AbsoluteColor, String)> {
     Some((mixed, css))
 }
 
+/// The two colors of `light-dark()` (CSS Color 5 §light-dark), each a hexadecimal color, a
+/// system color or `currentcolor`. Which one applies depends on the color scheme of the
+/// element, so the declaration keeps both.
+pub fn light_dark(text: &str) -> Option<(String, String)> {
+    let text = text.trim();
+    let head = text.get(..11)?;
+    if !head.eq_ignore_ascii_case("light-dark(") {
+        return None;
+    }
+    let inner = text[11..].strip_suffix(')')?;
+    let mut depth = 0_usize;
+    let mut comma = None;
+    for (index, byte) in inner.bytes().enumerate() {
+        match byte {
+            b'(' => depth += 1,
+            b')' => depth = depth.checked_sub(1)?,
+            b',' if depth == 0 => {
+                if comma.replace(index).is_some() {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+    }
+    let comma = comma?;
+    let side = |text: &str| {
+        let text = text.trim();
+        if text.eq_ignore_ascii_case("currentcolor") {
+            return Some("currentcolor".to_owned());
+        }
+        match color(text) {
+            Some(V::Color { value, .. }) => Some(value),
+            _ => system_color_keyword(text),
+        }
+    };
+    Some((side(&inner[..comma])?, side(&inner[comma + 1..])?))
+}
+
 /// The canonical lowercase form of a CSS Color 4 system color keyword: the
 /// §6.2 keywords plus the deprecated §6.3 keywords user agents must keep
 /// supporting. The keyword itself is spec-defined; its used color is
@@ -842,6 +880,8 @@ pub fn system_color_keyword(s: &str) -> Option<String> {
             | "graytext"
             | "accentcolor"
             | "accentcolortext"
+            // Not in a specification. The style sheet of Chrome names its focus ring so.
+            | "-webkit-focus-ring-color"
             | "activeborder"
             | "activecaption"
             | "appworkspace"
@@ -872,6 +912,11 @@ pub fn system_color_keyword(s: &str) -> Option<String> {
 pub fn color(s: &str) -> Option<V> {
     let s = s.trim();
     let lower = s.to_ascii_lowercase();
+    if let Some((light, dark)) = light_dark(s) {
+        return Some(V::Keyword {
+            value: format!("light-dark({light}, {dark})"),
+        });
+    }
     if let Some((mixed, css)) = color_mix(&lower) {
         return Some(V::Color {
             value: hex_fallback(mixed),
@@ -2659,15 +2704,12 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::Unresolved { .. } => false,
     }
 }
-/// Percentages need a measured space advance, not a containing block.
+/// Percentages are of the font size (CSS Text 4 §7.2).
 pub fn word_spacing(raw: &str) -> Option<V> {
     if raw.trim().eq_ignore_ascii_case("normal") {
         return Some(V::Keyword {
             value: "normal".into(),
         });
-    }
-    if raw.contains('%') {
-        return None;
     }
     letter_spacing(raw)
 }
@@ -3208,6 +3250,22 @@ pub fn css_ident(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn light_dark_keeps_both_colors() {
+        // CSS Color 5 §light-dark: two colors, the second for the dark color scheme.
+        assert_eq!(
+            light_dark("light-dark(rgb(118,118,118), #858585)"),
+            Some(("#767676".to_owned(), "#858585".to_owned()))
+        );
+        assert_eq!(
+            light_dark("LIGHT-DARK( Canvas , currentColor )"),
+            Some(("canvas".to_owned(), "currentcolor".to_owned()))
+        );
+        for text in ["light-dark(red)", "light-dark(red, blue, red)", "light-dark(x, red)"] {
+            assert_eq!(light_dark(text), None, "{text}");
+        }
+    }
 
     #[test]
     fn flex_wrap_keeps_direction_and_balance_apart() {

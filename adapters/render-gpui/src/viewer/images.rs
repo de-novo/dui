@@ -28,7 +28,7 @@ fn digest(name: &str) -> Option<&str> {
             .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
         && matches!(
             ext,
-            "png" | "jpg" | "jpeg" | "gif" | "webp" | "avif" | "svg"
+            "png" | "jpg" | "jpeg" | "gif" | "webp" | "avif" | "svg" | "ttf" | "otf"
         ))
     .then_some(sha)
 }
@@ -42,6 +42,11 @@ fn collect(node: &Value, names: &mut BTreeSet<String>) {
         && digest(&name).is_some()
     {
         names.insert(name);
+    }
+    if let Some(font) = node["symbol"]["glyph"]["asset"].as_str()
+        && digest(font).is_some()
+    {
+        names.insert(font.to_owned());
     }
     for child in node["children"].as_array().into_iter().flatten() {
         collect(child, names)

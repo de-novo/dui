@@ -244,13 +244,21 @@ fn is_ray_word(word: &str) -> bool {
 
 /// `path( <string> )`. Chromium 161 rejects the fill rule of CSS Shapes 1 here.
 fn path_function(inner: &str) -> Option<m::ClipShape> {
+    path_shape(inner, None)
+}
+
+/// The shape of a quoted path.
+pub(crate) fn path_shape(
+    inner: &str,
+    fill_rule: Option<m::ClipShapeFillRule>,
+) -> Option<m::ClipShape> {
     let inner = inner.trim();
     let quote = inner.chars().next().filter(|c| matches!(c, '"' | '\''))?;
     let data = inner.strip_prefix(quote)?.strip_suffix(quote)?;
     Some(m::ClipShape::Path(m::ClipShapePath {
         path: m::ClipShapePathShape {
             segments: path_data(&crate::syntax::unescape_css(data))?,
-            fill_rule: None,
+            fill_rule,
         },
     }))
 }

@@ -8799,7 +8799,7 @@ fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
         r#"
 const sheet = document.createElement('style');
 sheet.textContent = [
-  '.autospace{width:50px;height:10px;text-autospace:ideograph-alpha}',
+  '.autospace{width:50px;height:10px;text-autospace:punctuation}',
   '.spacing-var{width:51px;height:10px;--amount:0px;border-spacing:var(--amount)}',
   '.indent-inherit{width:52px;height:10px;text-indent:inherit}',
   '.indent-unset{width:53px;height:10px;text-indent:unset}',
@@ -8864,7 +8864,7 @@ for (const probe of reads) void probe.offsetWidth;
         .as_array()
         .expect("measurement reads");
     assert_eq!(reads.len(), 13, "{reads:?}");
-    // The layout does not apply text-autospace yet, so it guards as an unknown property does.
+    // The layout does not separate punctuation, so it guards as an unknown property does.
     let (modeled, guarded) = reads.split_at(7);
     for (read, answer) in modeled.iter().zip(51..) {
         assert_eq!(read["api"], "offsetWidth");

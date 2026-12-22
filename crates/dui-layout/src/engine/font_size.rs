@@ -5,32 +5,12 @@ use super::{
     ComputedStyle, LayoutEnvironment, container_property_name, resolve_container_value,
     value_has_container_query, value_length_px,
 };
-use crate::measure::{FontMetrics, TextStyle};
+use crate::measure::FontMetrics;
 use crate::style::{ContainerUnitBases, QueryContainerAxis, QueryContainers, container_query_unit};
+use dui_core::font_size::{
+    self as rules, MEDIUM, RELATIVE_FACTOR, keyword_row, keyword_size, rescale,
+};
 use dui_core::source_model as sm;
-
-/// The absolute-size keywords in table order (CSS Fonts 4 §2.5).
-const KEYWORDS: [&str; 8] = [
-    "xx-small",
-    "x-small",
-    "small",
-    "medium",
-    "large",
-    "x-large",
-    "xx-large",
-    "xxx-large",
-];
-/// Row of `medium` in [`KEYWORDS`].
-pub(super) const MEDIUM: usize = 3;
-
-/// The reference engine's sizes for a 16px default font, measured in Chrome 159 with
-/// `getComputedStyle`. The proportional and fixed-pitch defaults have their own rows.
-const PROPORTIONAL_SIZES: [f64; 8] = [9.0, 10.0, 13.0, 16.0, 18.0, 24.0, 32.0, 48.0];
-/// The same keywords when the only family is the generic `monospace`, whose default size
-/// is 13px (HTML §15.3.4 leaves the fixed-pitch default to the user agent).
-const MONOSPACE_SIZES: [f64; 8] = [9.0, 10.0, 12.0, 13.0, 16.0, 20.0, 26.0, 39.0];
-/// `larger` and `smaller` multiply or divide the parent's size by this factor.
-const RELATIVE_FACTOR: f64 = 1.2;
 
 /// The parent font an element's font size is computed from.
 #[derive(Clone, Copy, Debug)]
@@ -49,35 +29,11 @@ pub(super) struct FontSize {
     pub keyword: Option<usize>,
 }
 
-/// The family list is exactly the generic `monospace`. Only then does the reference
-/// engine use its fixed-pitch default size; `monospace, monospace` and named fixed-pitch
-/// families keep the proportional default (measured in Chrome 159).
+/// Whether the element's only family is the generic `monospace`.
 pub(super) fn only_monospace(style: &ComputedStyle) -> bool {
     match style.values.get(&sm::StyleProperty::FontFamily) {
-        Some(sm::StyleValue::Keyword { value }) => value.trim().eq_ignore_ascii_case("monospace"),
+        Some(sm::StyleValue::Keyword { value }) => rules::only_monospace(value),
         _ => false,
-    }
-}
-
-fn keyword_size(row: usize, monospace: bool) -> Option<f64> {
-    let table = if monospace {
-        &MONOSPACE_SIZES
-    } else {
-        &PROPORTIONAL_SIZES
-    };
-    table.get(row).copied()
-}
-
-/// Rescale a size that derives from the default font size when the family changes
-/// between fixed-pitch and proportional. Chrome keeps sizes from absolute lengths and
-/// re-reads keyword sizes from the other table.
-fn rescale(px: f64, parent_monospace: bool, monospace: bool) -> f64 {
-    let fixed = MONOSPACE_SIZES[MEDIUM];
-    let proportional = PROPORTIONAL_SIZES[MEDIUM];
-    match (parent_monospace, monospace) {
-        (false, true) => px * fixed / proportional,
-        (true, false) => px * proportional / fixed,
-        (true, true) | (false, false) => px,
     }
 }
 
@@ -106,7 +62,7 @@ pub(super) fn inherited_size(parent: ParentFont, monospace: bool) -> FontSize {
 /// A keyword font size. `None` means the value is not a font-size keyword.
 pub(super) fn keyword(value: &str, parent: ParentFont, monospace: bool) -> Option<FontSize> {
     let lower = value.to_ascii_lowercase();
-    if let Some(row) = KEYWORDS.iter().position(|keyword| *keyword == lower) {
+    if let Some(row) = keyword_row(&lower) {
         return keyword_size(row, monospace).map(|px| FontSize {
             px,
             absolute: false,
@@ -177,7 +133,9 @@ pub(super) fn container_length(
     )
 }
 
-/// Units whose font-size value is relative to the parent's font (CSS Fonts 4 §2.5).
+/// Units whose font-size value keeps the provenance of the parent's size: Chrome rescales it
+/// when the family changes to or from the fixed-pitch one. The units of the root font count
+/// too, all but `rem`.
 fn parent_relative_unit(unit: sm::LengthUnit) -> bool {
     matches!(
         unit,
@@ -188,9 +146,16 @@ fn parent_relative_unit(unit: sm::LengthUnit) -> bool {
             | sm::LengthUnit::Cap
             | sm::LengthUnit::Ic
             | sm::LengthUnit::Lh
+            | sm::LengthUnit::Rlh
+            | sm::LengthUnit::Rex
+            | sm::LengthUnit::Rch
+            | sm::LengthUnit::Rcap
+            | sm::LengthUnit::Ric
     )
 }
 
+/// Whether a font size counts from the parent's size. Math does only when all of it is
+/// percentages; with any length in it Chrome takes the result as an absolute size.
 fn parent_relative_value(value: &sm::StyleValue) -> bool {
     match value {
         sm::StyleValue::Length { unit, .. } => parent_relative_unit(*unit),
@@ -200,11 +165,11 @@ fn parent_relative_value(value: &sm::StyleValue) -> bool {
             max,
         } => [min, preferred, max]
             .iter()
-            .any(|length| parent_relative_unit(length.unit)),
+            .all(|length| length.unit == sm::LengthUnit::Percent),
         sm::StyleValue::LengthExpression { expression } => {
-            let mut found = false;
-            expression.dimensions(&mut |_, unit| found |= parent_relative_unit(unit));
-            found
+            let mut percentages = true;
+            expression.dimensions(&mut |_, unit| percentages &= unit == sm::LengthUnit::Percent);
+            percentages
         }
         sm::StyleValue::Token { resolved, .. } => {
             resolved.as_deref().is_some_and(parent_relative_value)
@@ -340,19 +305,11 @@ pub(super) fn resolve_font_size(
     });
 }
 
-/// Freeze the font-dependent lengths that need the element's computed font size or a
-/// container-query base: percentages of `letter-spacing` and `word-spacing` are of the
-/// computed font size (CSS Text 4 §7.2, §7.3), and container-query units in the spacing
-/// and line-height properties use the small viewport when no ancestor is a query container.
-pub(super) fn freeze_font_lengths(
-    style: &mut ComputedStyle,
-    env: LayoutEnvironment,
-    probe: &TextStyle,
-) {
-    let font_size = probe.font.size;
-    let specified = style
-        .font_size_evidence
-        .map_or(font_size, |evidence| evidence.specified_px);
+/// Compute the container-query lengths of the spacing and line-height properties, or report
+/// why their base is not known. Percentages of `letter-spacing` and `word-spacing` stay: each
+/// element that inherits them counts them from its own font size (CSS Text 4 §7.2, §7.3).
+pub(super) fn freeze_font_lengths(style: &mut ComputedStyle, env: LayoutEnvironment) {
+    let (specified, _) = super::font_size_state_of(style, env, env.root_font_size);
     for property in [
         sm::StyleProperty::LetterSpacing,
         sm::StyleProperty::WordSpacing,
@@ -362,44 +319,62 @@ pub(super) fn freeze_font_lengths(
         let Some(value) = style.values.get(&property).cloned() else {
             continue;
         };
-        let px = match container_length(&value, env, specified, style.font_state.containers) {
-            Some(Ok(px)) => Some(px),
-            Some(Err(reason)) => {
+        let Some(length) = container_length(&value, env, specified, style.font_state.containers)
+        else {
+            continue;
+        };
+        match length {
+            Ok(px) if !has_percentage(&value) => {
+                style.values.insert(
+                    property,
+                    sm::StyleValue::Length {
+                        value: px,
+                        unit: sm::LengthUnit::Px,
+                    },
+                );
+            }
+            // `freeze_inherited_lengths` computes the container units beside a percentage.
+            Ok(_) => {}
+            Err(reason) => {
                 let name = container_property_name(property);
                 style.values.remove(&property);
                 push_unresolved(style, format!("{name}: {reason}"));
-                None
             }
-            None => match value {
-                sm::StyleValue::Length {
-                    value,
-                    unit: sm::LengthUnit::Percent,
-                } if matches!(
-                    property,
-                    sm::StyleProperty::LetterSpacing | sm::StyleProperty::WordSpacing
-                ) =>
-                {
-                    Some(value * font_size / 100.0)
-                }
-                _ => None,
-            },
-        };
-        if let Some(px) = px.filter(|px| px.is_finite()) {
-            style.values.insert(
-                property,
-                sm::StyleValue::Length {
-                    value: px,
-                    unit: sm::LengthUnit::Px,
-                },
-            );
         }
+    }
+}
+
+fn has_percentage(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Length { unit, .. } => *unit == sm::LengthUnit::Percent,
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => [min, preferred, max]
+            .iter()
+            .any(|length| length.unit == sm::LengthUnit::Percent),
+        sm::StyleValue::LengthExpression { expression } => {
+            let mut found = false;
+            expression.dimensions(&mut |_, unit| found |= unit == sm::LengthUnit::Percent);
+            found
+        }
+        _ => false,
     }
 }
 
 /// Whether the unit counts from the element, so that an inherited length has to be computed
 /// before a child with another font or container reads it.
 fn element_relative_unit(unit: sm::LengthUnit) -> bool {
-    parent_relative_unit(unit) && unit != sm::LengthUnit::Percent || container_query_unit(unit)
+    matches!(
+        unit,
+        sm::LengthUnit::Em
+            | sm::LengthUnit::Ch
+            | sm::LengthUnit::Ex
+            | sm::LengthUnit::Cap
+            | sm::LengthUnit::Ic
+            | sm::LengthUnit::Lh
+    ) || container_query_unit(unit)
 }
 
 /// The expression with its element-relative lengths in pixels. Percentages stay.
@@ -524,8 +499,8 @@ pub(super) fn freeze_inherited_lengths(style: &mut ComputedStyle, env: LayoutEnv
 
 /// Apply `fontSizeAdjust` (CSS Fonts 5 §2.6): the used font size becomes the base size
 /// times the adjust value divided by the first available font's own ratio of the chosen
-/// metric to its size. `from-font` computes to that ratio. The specified size, which `em`
-/// uses, is kept. Returns whether the used size changed.
+/// metric to its size. `from-font` computes to that ratio. The computed size stays: `em`,
+/// percentages and children count from it. Returns whether the used size changed.
 pub(super) fn apply_size_adjust(
     style: &mut ComputedStyle,
     metrics: FontMetrics,
@@ -545,14 +520,8 @@ pub(super) fn apply_size_adjust(
         "cap-height" => metrics.cap_height,
         "ch-width" => metrics.zero_advance,
         "ic-width" => metrics.water_advance,
-        _ => {
-            push_unresolved(
-                style,
-                "fontSizeAdjust: the text measurer gives no vertical ideographic advance for ic-height"
-                    .to_owned(),
-            );
-            return false;
-        }
+        "ic-height" => metrics.water_height,
+        _ => None,
     };
     let Some(ratio) = measure
         .filter(|_| probe_size > 0.0)
@@ -572,30 +541,21 @@ pub(super) fn apply_size_adjust(
         );
         return false;
     };
-    let evidence = style.font_size_evidence;
-    let base = evidence.map_or(probe_size, |evidence| evidence.specified_px);
+    let base = style
+        .font_size_evidence
+        .map_or(probe_size, |evidence| evidence.specified_px);
     let used = base * adjust / ratio;
     if !used.is_finite() || (used - probe_size).abs() <= 1e-9 {
         return false;
     }
-    style.values.insert(
-        sm::StyleProperty::FontSize,
-        sm::StyleValue::Length {
-            value: used,
-            unit: sm::LengthUnit::Px,
-        },
-    );
-    style.font_size_evidence = Some(sm::FontSizeEvidence {
-        specified_px: base,
-        computed_px: used,
-        absolutely_sized: evidence.is_some_and(|evidence| evidence.absolutely_sized),
-    });
+    style.font_state.adjusted_size = Some(used);
     true
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rules::{KEYWORDS, MONOSPACE_SIZES, PROPORTIONAL_SIZES};
 
     fn parent(
         specified: f64,

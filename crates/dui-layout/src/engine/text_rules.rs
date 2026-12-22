@@ -3,8 +3,8 @@
 
 use super::{
     ComputedStyle, INLINE_EDGE_OPEN, InlineChar, InlineItem, InlineLine, InlineLineEntry,
-    InlineSegment, InlineToken, LayoutEnvironment, keyword, specified_font_size_of,
-    value_length_px, wrapping_space,
+    InlineSegment, InlineToken, LayoutEnvironment, glyph_space, keyword, ruby,
+    specified_font_size_of, value_length_px, words, wrapping_space,
 };
 use crate::measure::{TextMeasurer, TextStyle};
 use dui_core::source_model as sm;
@@ -25,6 +25,8 @@ pub(super) struct TextRules {
     /// The share of extra line height placed above the glyphs. `None` splits it by the
     /// font's ascent and descent.
     pub leading_share: Option<f64>,
+    /// The line height is a number, which follows the font size.
+    pub relative_line_height: bool,
     /// CSS Text 3 §5.2 `word-break: keep-all`: no break between letters.
     pub keep_all: bool,
     /// Extra space between the line boxes of a block (`lineSpacing`).
@@ -33,6 +35,11 @@ pub(super) struct TextRules {
     pub paragraph_spacing: f64,
     /// The text has emphasis marks: `Some(true)` under it, `Some(false)` over it.
     pub emphasis: Option<bool>,
+    pub autospace: glyph_space::Autospace,
+    pub trim: glyph_space::SpacingTrim,
+    /// The text has a word that automatic hyphenation has no rules for.
+    pub unhyphenated: bool,
+    pub ruby: ruby::Rules,
 }
 
 impl Default for TextRules {
@@ -43,10 +50,15 @@ impl Default for TextRules {
             chinese_or_japanese: false,
             wave_dash: false,
             leading_share: Some(0.5),
+            relative_line_height: false,
             keep_all: false,
             line_spacing: 0.0,
             paragraph_spacing: 0.0,
             emphasis: None,
+            autospace: glyph_space::Autospace::default(),
+            trim: glyph_space::SpacingTrim::default(),
+            unhyphenated: false,
+            ruby: ruby::Rules::default(),
         }
     }
 }
@@ -66,11 +78,12 @@ pub(super) enum Strictness {
 impl TextRules {
     pub fn of(style: &ComputedStyle, env: LayoutEnvironment) -> Self {
         let font_size = specified_font_size_of(style, env, env.root_font_size);
+        // A percentage is of the font size, as for the line height.
         let spacing = |property| {
             style
                 .values
                 .get(&property)
-                .and_then(|value| value_length_px(value, env, font_size, 0.0))
+                .and_then(|value| value_length_px(value, env, font_size, font_size))
                 .filter(|value| value.is_finite() && *value >= 0.0)
                 .unwrap_or(0.0)
         };
@@ -102,6 +115,7 @@ impl TextRules {
             chinese_or_japanese,
             wave_dash,
             leading_share,
+            relative_line_height: super::inline_align::relative_line_height(style),
             keep_all: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("keep-all"),
             line_spacing: spacing(sm::StyleProperty::LineSpacing),
             paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing),
@@ -111,14 +125,18 @@ impl TextRules {
                     keyword(&style.values, sm::StyleProperty::TextEmphasisPosition)
                         .is_some_and(|position| position.starts_with("under"))
                 }),
+            autospace: glyph_space::Autospace::of(style),
+            trim: glyph_space::SpacingTrim::of(style),
+            unhyphenated: false,
+            ruby: ruby::Rules::of(style),
         }
     }
 }
 
 /// The room the emphasis marks of a piece of text need (CSS Text Decoration 3 §3.4): the
 /// marks are set at half the font size with their em box against the text's em box. The em
-/// box splits 1em in the ratio of the font's ascent to its descent; Chrome rounds the room
-/// to whole pixels.
+/// box splits 1em as the typographic metrics of the font say; Chrome rounds the room to whole
+/// pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Marks {
     /// The marks are under the text, not over it.
@@ -129,30 +147,37 @@ pub(super) struct Marks {
     /// reach into it.
     pub over: f64,
     pub below: f64,
+    /// They are the annotation of a ruby, which keeps off the marks of the other line too.
+    pub solid: bool,
 }
 
 impl Marks {
-    /// The marks of text of this size in a font with this ascent and descent.
-    pub fn of(under: bool, size: f64, font: (f64, f64)) -> Option<Self> {
-        let content = font.0 + font.1;
-        if !(content > 0.0 && size > 0.0) {
-            return None;
+    /// The marks of text with `scale` times this size.
+    pub fn at(self, scale: f64) -> Self {
+        Self {
+            room: self.room * scale,
+            over: self.over * scale,
+            below: self.below * scale,
+            ..self
         }
-        let over = size * font.0 / content;
-        let below = size - over;
-        Some(Self {
+    }
+
+    /// The marks of text of this size that reaches this far over and under its baseline.
+    pub fn of(under: bool, size: f64, (over, below): (f64, f64)) -> Self {
+        Self {
             under,
-            room: (if under { below } else { over } + size / 2.0).round(),
+            room: if under { below } else { over } + (size / 2.0).round(),
             over,
             below,
-        })
+            solid: false,
+        }
     }
 }
 
 /// Move lines apart so that the emphasis marks of each line fit. Chrome lets marks use the
 /// leading and the free part of the neighbouring line, but not the text there; the first
 /// and the last line of the block hold all of their marks themselves.
-pub(super) fn make_room_for_marks(lines: &mut [InlineLine], tokens: &[InlineToken]) {
+pub(super) fn make_room_for_marks(lines: &mut [InlineLine], tokens: &[InlineToken], above: f64) {
     /// Distances from the baseline of one line.
     #[derive(Clone, Copy)]
     struct Room {
@@ -160,6 +185,7 @@ pub(super) fn make_room_for_marks(lines: &mut [InlineLine], tokens: &[InlineToke
         under: f64,
         text_over: f64,
         text_under: f64,
+        solid: bool,
     }
     let room = |line: &InlineLine| {
         line.entries
@@ -172,19 +198,23 @@ pub(super) fn make_room_for_marks(lines: &mut [InlineLine], tokens: &[InlineToke
                 under: if marks.under { marks.room - rise } else { 0.0 },
                 text_over: marks.over + rise,
                 text_under: marks.below - rise,
+                solid: marks.solid,
             })
             .reduce(|a, b| Room {
                 over: a.over.max(b.over),
                 under: a.under.max(b.under),
                 text_over: a.text_over.max(b.text_over),
                 text_under: a.text_under.max(b.text_under),
+                solid: a.solid || b.solid,
             })
     };
     let rooms: Vec<_> = lines.iter().map(room).collect();
     let mut offset = 0.0;
     for index in 0..lines.len() {
         if index == 0 {
-            offset += rooms[0].map_or(0.0, |own| (own.over - lines[0].baseline).max(0.0));
+            offset += rooms[0].map_or(0.0, |own| {
+                (own.over - lines[0].baseline - above).round().max(0.0)
+            });
         } else if let Some(any) = rooms[index].or(rooms[index - 1]) {
             // A line without marks is taken to have the same font as the one beside it.
             let zero = Room {
@@ -196,7 +226,15 @@ pub(super) fn make_room_for_marks(lines: &mut [InlineLine], tokens: &[InlineToke
                 rooms[index - 1].unwrap_or(zero),
                 rooms[index].unwrap_or(zero),
             );
-            let needed = (own.over + above.text_under).max(above.under + own.text_over);
+            // The text beside the marks counts as far as its own line reaches.
+            let below = above
+                .text_under
+                .min(lines[index - 1].line_height - lines[index - 1].baseline);
+            let over = own.text_over.min(lines[index].baseline);
+            let mut needed = (own.over + below).max(above.under + over);
+            if own.solid || above.solid {
+                needed = needed.max(own.over + above.under);
+            }
             let [previous, line] = [index - 1, index].map(|at| lines[at].y + lines[at].baseline);
             // The line above has already moved by `offset`.
             offset += (needed.round() - (line - (previous - offset))).max(0.0);
@@ -204,7 +242,9 @@ pub(super) fn make_room_for_marks(lines: &mut [InlineLine], tokens: &[InlineToke
         lines[index].y += offset;
     }
     if let (Some(line), Some(Some(own))) = (lines.last_mut(), rooms.last()) {
-        line.trim_end -= (own.under - (line.line_height - line.baseline)).max(0.0);
+        line.trim_end -= (own.under - (line.line_height - line.baseline))
+            .round()
+            .max(0.0);
     }
 }
 
@@ -250,12 +290,36 @@ pub(super) fn masked_by(style: &ComputedStyle, text: String) -> String {
     }
 }
 
+/// What `glyphScaleX`, `glyphSkewX` and `fixedGlyphAdvance` do to the glyphs of the text.
+pub(super) fn glyph_shape(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<crate::measure::GlyphShape> {
+    let number = |property| match style.values.get(&property) {
+        Some(sm::StyleValue::Number { value }) if value.is_finite() => Some(*value),
+        Some(_) | None => None,
+    };
+    let shape = crate::measure::GlyphShape {
+        scale_x: number(sm::StyleProperty::GlyphScaleX)
+            .filter(|scale| *scale > 0.0)
+            .unwrap_or(1.0),
+        skew_x: number(sm::StyleProperty::GlyphSkewX).unwrap_or(0.0),
+        fixed_advance: style
+            .values
+            .get(&sm::StyleProperty::FixedGlyphAdvance)
+            .and_then(|value| value_length_px(value, env, font_size, font_size))
+            .filter(|advance| advance.is_finite() && *advance >= 0.0),
+        size: 1.0,
+    };
+    (shape != crate::measure::GlyphShape::default()).then_some(shape)
+}
+
 pub(super) const SOFT_HYPHEN: char = '\u{ad}';
 
 /// CSS Text 4 §6.1 `hyphens` and §6.2 `hyphenate-character`: the text shown at a break at
-/// a soft hyphen, or `None` when soft hyphens give no break. `auto` uses U+2010 HYPHEN, the
-/// character CSS recommends; automatic hyphenation of words without soft hyphens is not
-/// applied because no hyphenation dictionary is available.
+/// a soft hyphen or at an automatic one, or `None` when text is not hyphenated. `auto` uses
+/// U+2010 HYPHEN, the character CSS recommends.
 pub(super) fn soft_hyphen(style: &ComputedStyle) -> Option<Arc<str>> {
     if keyword(&style.values, sm::StyleProperty::Hyphenation) == Some("none") {
         return None;
@@ -490,35 +554,44 @@ pub(super) fn kern_spaces(tokens: &mut [InlineToken], measurer: &mut dyn TextMea
         known.push((ch, first, style.clone(), change));
         change
     };
-    for index in 0..tokens.len() {
-        let [space] = tokens[index].segments.as_slice() else {
-            continue;
-        };
+    // An edge without a width does not part the text beside it.
+    let segments: Vec<(usize, usize)> = tokens
+        .iter()
+        .enumerate()
+        .flat_map(|(index, token)| {
+            let apart = |segment: &InlineSegment| !segment.place.flat || segment.width != 0.0;
+            let segments = token.segments.iter().enumerate();
+            segments
+                .filter(move |(_, segment)| apart(segment))
+                .map(move |(at, _)| (index, at))
+        })
+        .collect();
+    for (at, (index, only)) in segments.iter().copied().enumerate() {
+        let space = &tokens[index].segments[only];
         if !tokens[index].space || tokens[index].tab.is_some() || space.text != " " {
             continue;
         }
-        let same = |segment: &&InlineSegment| segment.style == space.style;
-        let before = index
+        let beside = |at: usize| {
+            let (token, segment) = *segments.get(at)?;
+            Some(&tokens[token].segments[segment])
+                .filter(|segment| segment.style.font == space.style.font)
+        };
+        let before = at
             .checked_sub(1)
-            .and_then(|index| tokens[index].segments.last())
-            .filter(same)
+            .and_then(beside)
             .and_then(|segment| segment.text.chars().next_back())
             .filter(kerned)
             .map_or(0.0, |ch| kerning(ch, true, space));
-        let after = tokens
-            .get(index + 1)
-            .and_then(|token| token.segments.first())
-            .filter(same)
+        let after = beside(at + 1)
             .and_then(|segment| segment.text.chars().next())
             .filter(kerned)
             .map_or(0.0, |ch| kerning(ch, false, space));
-        for (token, change) in [(index.wrapping_sub(1), before), (index, after)] {
+        for (at, change) in [(at.wrapping_sub(1), before), (at, after)] {
             if change != 0.0
-                && let Some(token) = tokens.get_mut(token)
-                && let Some(segment) = token.segments.last_mut()
+                && let Some((token, segment)) = segments.get(at)
             {
-                segment.width += change;
-                token.width += change;
+                tokens[*token].segments[*segment].width += change;
+                tokens[*token].width += change;
             }
         }
     }
@@ -528,14 +601,16 @@ pub(super) fn kern_spaces(tokens: &mut [InlineToken], measurer: &mut dyn TextMea
 pub(super) const BREAK_HERE: char = '\u{fdd1}';
 
 /// Why words of some scripts are not broken.
-pub(super) const DICTIONARY_WORDS: &str = "wordBreak: words of a script without spaces between words, such as Thai, are found with a dictionary, which is not available";
+pub(super) const DICTIONARY_WORDS: &str = "wordBreak: words of this script without spaces between words are found with a word list, and there is none for it";
 
-/// Whether a word break inside this text needs a dictionary (UAX #14 class SA).
+fn complex(ch: char) -> bool {
+    class(ch) == BreakClass::ComplexContext
+}
+
+/// Whether a word break inside this text needs a word list dui does not have (UAX #14
+/// class SA).
 pub(super) fn needs_dictionary(text: &str) -> bool {
-    !text.is_ascii()
-        && text
-            .chars()
-            .any(|ch| class(ch) == BreakClass::ComplexContext)
+    words::unknown(text, complex)
 }
 
 /// Whether Chrome ends a line between two ASCII characters. It follows UAX #14, but keeps
@@ -633,6 +708,10 @@ impl Breaks {
         let mut forced = false;
         for (index, part) in chars.iter().enumerate() {
             let atomic = atomic_root(items, part.item);
+            // An annotation is set beside its base, not in the line.
+            if part.glyph.annotation {
+                continue;
+            }
             if atomic.is_some() && units.last().is_some_and(|last| last.atomic == atomic) {
                 continue;
             }
@@ -661,7 +740,12 @@ impl Breaks {
         let table_breaks = if text.is_ascii() {
             BTreeSet::new()
         } else {
-            offsets(&mut unicode_linebreak::linebreaks(&table).map(|(offset, _)| offset))
+            // Words of scripts without spaces come from word lists.
+            offsets(
+                &mut unicode_linebreak::linebreaks(&table)
+                    .map(|(offset, _)| offset)
+                    .chain(words::starts(&table, complex)),
+            )
         };
         // Typographic character units, for `line-break: anywhere`.
         let anywhere = |part: &InlineChar| part.rules.strictness == Strictness::Anywhere;
@@ -675,9 +759,11 @@ impl Breaks {
             let (before, after) = (&chars[left.index], &chars[right.index]);
             let separator =
                 |unit: &Unit, part: &InlineChar| unit.atomic.is_none() && wrapping_space(part.ch);
+            let paired = before.glyph.pair != 0 && before.glyph.pair == after.glyph.pair;
             let allowed = if right.forced {
                 true
-            } else if separator(left, before)
+            } else if paired
+                || separator(left, before)
                 || separator(right, after)
                 || !breaks.wraps_between(items, before.item, after.item)
             {
@@ -718,13 +804,16 @@ impl Breaks {
             };
             // A soft hyphen before the next character is a break too. Text that does not
             // wrap has none.
-            let allowed = allowed || before.hyphen_after.is_some() && left.atomic.is_none();
+            let allowed =
+                allowed || !paired && before.hyphen_after.is_some() && left.atomic.is_none();
             if allowed {
                 // The start edges of boxes stay with the content that follows them.
                 let mut index = right.index;
+                let ruby = after.glyph.pair;
                 while index > left.index + 1
                     && chars[index - 1].edge.is_some()
-                    && chars[index - 1].ch == INLINE_EDGE_OPEN
+                    && (chars[index - 1].ch == INLINE_EDGE_OPEN
+                        || ruby != 0 && chars[index - 1].glyph.pair == ruby)
                 {
                     index -= 1;
                 }
@@ -802,6 +891,8 @@ pub(super) struct BoxTrim {
     /// A distance from the last baseline to the bottom edge that replaces the bottom
     /// padding, with that padding.
     pub last_baseline: Option<(f64, f64)>,
+    /// Room over the first and under the last line for the tallest glyphs of the font.
+    pub padding: (f64, f64),
     /// The lines shown under a line clamp. The last of them is the one trimmed.
     pub limit: Option<usize>,
 }
@@ -815,8 +906,8 @@ pub(super) const BASELINE_OFFSET_BLOCK_CHILDREN: &str =
 impl BoxTrim {
     /// The trim of a block from its first available font. `text` is that font's ascent and
     /// descent as line layout rounds them, `cap` its cap height, `ex` its x-height and
-    /// `alphabetic` the baseline itself. Ideographic edges need the font's ideographic
-    /// baselines, which the measurer does not give, so they stay untrimmed.
+    /// `alphabetic` the baseline itself. `ideographic` is the edge of the em box; `ideographic-ink`
+    /// needs the ink of the font's ideographs and stays untrimmed.
     pub fn of(style: &ComputedStyle, text: &TextStyle, measurer: &mut dyn TextMeasurer) -> Self {
         let sides = keyword(&style.values, sm::StyleProperty::TextBoxTrim).unwrap_or("none");
         let (start, end) = match sides {
@@ -838,15 +929,18 @@ impl BoxTrim {
             .first_available_font_metrics(&natural)
             .map(|(ascent, descent)| (ascent.round(), descent.round()));
         let font = measurer.font_metrics(&natural);
+        let ideographic = ruby::em_box_descent(&natural, measurer);
         let over = match over {
             "text" => text_metrics.map(|(ascent, _)| ascent),
             "cap" => font.cap_height,
             "ex" => font.x_height,
+            "ideographic" => Some(natural.font.size - ideographic),
             _ => None,
         };
         let under = match under {
             "text" => text_metrics.map(|(_, descent)| descent),
             "alphabetic" => Some(0.0),
+            "ideographic" => Some(ideographic),
             _ => None,
         };
         Self {
@@ -894,6 +988,26 @@ impl BoxTrim {
         Ok(self)
     }
 
+    /// The trim where the first and the last line have text of these scales.
+    pub fn by(self, first: f64, last: f64) -> Self {
+        Self {
+            start: self.start.map(|over| over * first),
+            end: self.end.map(|under| under * last),
+            padding: (self.padding.0 * first, self.padding.1 * last),
+            ..self
+        }
+    }
+
+    /// Take the edges in the font size of the first and the last line.
+    pub fn scale(&mut self, lines: &[InlineLine]) {
+        let scale = |line: Option<&InlineLine>| {
+            line.and_then(|line| line.fitted.as_ref())
+                .map_or(1.0, |fitted| fitted.scale)
+        };
+        let end = self.limit.unwrap_or(lines.len()).min(lines.len());
+        *self = self.by(scale(lines.first()), scale(lines[..end].last()));
+    }
+
     /// Remove the space above the first line's over edge and below the last line's under
     /// edge.
     pub fn apply(self, lines: &mut [InlineLine]) {
@@ -915,6 +1029,11 @@ impl BoxTrim {
         if let (Some(under), Some(last)) = (self.end, lines[..end].last_mut()) {
             last.trim_end = last.line_height - (last.baseline + under).max(0.0);
         }
+        let (over, under) = self.padding;
+        for line in lines.iter_mut() {
+            line.y += over;
+        }
+        lines[end - 1].trim_end -= under;
         if let (Some((offset, padding)), Some(first)) = (self.first_baseline, lines.first()) {
             let shift = (offset - (first.y + first.baseline)).max(0.0) - padding;
             for line in lines.iter_mut() {
@@ -927,6 +1046,39 @@ impl BoxTrim {
             last.trim_end -= (offset - below).max(0.0) - padding;
         }
     }
+}
+
+/// Why the room for the tallest glyphs of a font is not laid out.
+pub(super) const FONT_EXTENTS: &str =
+    "fontExtentPadding: the font does not say how far its tallest glyphs reach";
+
+/// How much further than the ascent and descent the tallest glyphs of the font reach:
+/// Android `includeFontPadding` starts the first line at `FontMetrics.top` and ends the last
+/// one at `FontMetrics.bottom`. Android has all four in whole pixels, these two rounded
+/// outwards.
+pub(super) fn font_padding(
+    style: &ComputedStyle,
+    text: &TextStyle,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<(f64, f64), &'static str> {
+    if keyword(&style.values, sm::StyleProperty::FontExtentPadding) != Some("font-extents") {
+        return Ok((0.0, 0.0));
+    }
+    let natural = TextStyle {
+        line_height: None,
+        ..text.clone()
+    };
+    let (ascent, descent) = measurer
+        .first_available_font_metrics(&natural)
+        .ok_or(FONT_EXTENTS)?;
+    let (top, bottom) = measurer
+        .font_metrics(&natural)
+        .glyph_extent
+        .ok_or(FONT_EXTENTS)?;
+    Ok((
+        top.ceil() - ascent.round(),
+        bottom.ceil() - descent.round(),
+    ))
 }
 
 /// Whether a box of this `display` is a block container whose own lines `textBoxTrim`
@@ -1222,6 +1374,13 @@ mod tests {
             ),
         ]));
         assert_eq!((spaced.line_spacing, spaced.paragraph_spacing), (4.0, 8.0));
+        // CSS 2.1 §10.8.1 gives a percentage of the line height the font size as its base.
+        let percent = sm::StyleValue::Length {
+            value: 25.0,
+            unit: sm::LengthUnit::Percent,
+        };
+        let spaced = of(&style(&[(sm::StyleProperty::LineSpacing, percent)]));
+        assert_eq!(spaced.line_spacing, 4.0);
     }
 
     #[test]

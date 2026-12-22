@@ -128,7 +128,130 @@ const CORNERS: &[&str] = &[
     "corner-bottom-left-shape",
 ];
 
+/// CSS Borders 4 `corner-*`: `<radius> || <corner-shape>` for the named corners. The radii come
+/// first in the target list, then the shapes, both in the corner order of the value.
+const CORNER_SETS: &[(&str, &[&str])] = &[
+    (
+        "corner",
+        &[
+            "border-top-left-radius",
+            "border-top-right-radius",
+            "border-bottom-right-radius",
+            "border-bottom-left-radius",
+            "corner-top-left-shape",
+            "corner-top-right-shape",
+            "corner-bottom-right-shape",
+            "corner-bottom-left-shape",
+        ],
+    ),
+    (
+        "corner-top",
+        &[
+            "border-top-left-radius",
+            "border-top-right-radius",
+            "corner-top-left-shape",
+            "corner-top-right-shape",
+        ],
+    ),
+    (
+        "corner-bottom",
+        &[
+            "border-bottom-left-radius",
+            "border-bottom-right-radius",
+            "corner-bottom-left-shape",
+            "corner-bottom-right-shape",
+        ],
+    ),
+    (
+        "corner-left",
+        &[
+            "border-top-left-radius",
+            "border-bottom-left-radius",
+            "corner-top-left-shape",
+            "corner-bottom-left-shape",
+        ],
+    ),
+    (
+        "corner-right",
+        &[
+            "border-top-right-radius",
+            "border-bottom-right-radius",
+            "corner-top-right-shape",
+            "corner-bottom-right-shape",
+        ],
+    ),
+    (
+        "corner-block-start",
+        &[
+            "border-start-start-radius",
+            "border-start-end-radius",
+            "corner-start-start-shape",
+            "corner-start-end-shape",
+        ],
+    ),
+    (
+        "corner-block-end",
+        &[
+            "border-end-start-radius",
+            "border-end-end-radius",
+            "corner-end-start-shape",
+            "corner-end-end-shape",
+        ],
+    ),
+    (
+        "corner-inline-start",
+        &[
+            "border-start-start-radius",
+            "border-end-start-radius",
+            "corner-start-start-shape",
+            "corner-end-start-shape",
+        ],
+    ),
+    (
+        "corner-inline-end",
+        &[
+            "border-start-end-radius",
+            "border-end-end-radius",
+            "corner-start-end-shape",
+            "corner-end-end-shape",
+        ],
+    ),
+    (
+        "corner-top-left",
+        &["border-top-left-radius", "corner-top-left-shape"],
+    ),
+    (
+        "corner-top-right",
+        &["border-top-right-radius", "corner-top-right-shape"],
+    ),
+    (
+        "corner-bottom-right",
+        &["border-bottom-right-radius", "corner-bottom-right-shape"],
+    ),
+    (
+        "corner-bottom-left",
+        &["border-bottom-left-radius", "corner-bottom-left-shape"],
+    ),
+    (
+        "corner-start-start",
+        &["border-start-start-radius", "corner-start-start-shape"],
+    ),
+    (
+        "corner-start-end",
+        &["border-start-end-radius", "corner-start-end-shape"],
+    ),
+    (
+        "corner-end-start",
+        &["border-end-start-radius", "corner-end-start-shape"],
+    ),
+    (
+        "corner-end-end",
+        &["border-end-end-radius", "corner-end-end-shape"],
+    ),
+];
+
 const OTHER: &[(&str, &[&str])] = &[
+    ("caret", &["caret-color", "caret-shape"]),
     ("column-rule", COLUMN_RULE),
     ("row-rule", ROW_RULE),
     (
@@ -227,6 +350,7 @@ pub fn targets(name: &str) -> Option<&'static [&'static str]> {
     if let Some((_, targets)) = REPEATED
         .iter()
         .chain(OTHER)
+        .chain(CORNER_SETS)
         .find(|(shorthand, _)| *shorthand == name)
     {
         return Some(targets);
@@ -257,6 +381,9 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
         let same = vec![value; targets.len()];
         return Some(all(&same));
     }
+    if CORNER_SETS.iter().any(|(shorthand, _)| *shorthand == name) {
+        return corner_set(targets, value);
+    }
     match name {
         // A list has one divider per gap. Its commas and repeats never parse as one.
         "column-rule" | "row-rule" | "rule" => {
@@ -279,6 +406,23 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             Some(all(&values))
         }
         "rule-inset-cap" | "rule-inset-junction" => Some(all(&pair(value)?.repeat(2))),
+        // CSS UI 4 §5.5: the parts in any order. The blinking is not in a picture at rest.
+        "caret" => {
+            let (mut color, mut shape, mut animation) = (None, None, None);
+            for word in words {
+                let part = match word.to_ascii_lowercase().as_str() {
+                    // Each part has its own `auto`, and it is the initial value of each.
+                    "auto" => continue,
+                    "bar" | "block" | "underscore" => &mut shape,
+                    "manual" => &mut animation,
+                    _ => &mut color,
+                };
+                if part.replace(word.to_owned()).is_some() {
+                    return None;
+                }
+            }
+            Some(targets.iter().copied().zip([color, shape]).collect())
+        }
         "contain-intrinsic-size" => {
             let mut sizes: Vec<String> = Vec::new();
             let mut words = words.into_iter();
@@ -344,6 +488,69 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
         }
         _ => Some(all(&pair(value)?)),
     }
+}
+
+/// Splits `<radius>{1,n} [ / <radius>{1,n} ]? || <corner-shape>{1,n}` for `n` corners. Chrome
+/// for Testing 161 resets an omitted part, and reads two radii of a single corner as its
+/// horizontal and vertical radius.
+fn corner_set(targets: &[&'static str], value: &str) -> Option<Vec<Part>> {
+    let count = targets.len() / 2;
+    let spaced = value.replace('/', " / ");
+    let words = css_words(&spaced);
+    let first = words.iter().position(|word| !is_corner_shape(word));
+    let (shapes, radii): (Vec<&str>, Vec<&str>) = words
+        .iter()
+        .copied()
+        .partition(|word| is_corner_shape(word));
+    // The radii are one run of words, before or after the shapes.
+    if let Some(start) = first
+        && words[start..start + radii.len()]
+            .iter()
+            .any(|word| is_corner_shape(word))
+    {
+        return None;
+    }
+    let (horizontal, vertical) = match radii.iter().position(|word| *word == "/") {
+        Some(at) => (&radii[..at], Some(repeated(&radii[at + 1..], count)?)),
+        None if count == 1 && radii.len() == 2 => (&radii[..1], Some(vec![radii[1]])),
+        None => (radii.as_slice(), None),
+    };
+    let mut parts: Vec<Option<String>> = vec![None; targets.len()];
+    if !radii.is_empty() {
+        for (corner, radius) in repeated(horizontal, count)?.into_iter().enumerate() {
+            parts[corner] = Some(match &vertical {
+                Some(vertical) => format!("{radius} {}", vertical[corner]),
+                None => radius.to_owned(),
+            });
+        }
+    }
+    if !shapes.is_empty() {
+        for (corner, shape) in repeated(&shapes, count)?.into_iter().enumerate() {
+            parts[count + corner] = Some(shape.to_owned());
+        }
+    }
+    Some(targets.iter().copied().zip(parts).collect())
+}
+
+fn is_corner_shape(word: &str) -> bool {
+    let lower = word.to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        "round" | "scoop" | "bevel" | "notch" | "square" | "squircle"
+    ) || lower.starts_with("superellipse(")
+}
+
+/// One value for each of one, two or four corners, repeated as `border-radius` repeats them.
+fn repeated<'a>(words: &[&'a str], count: usize) -> Option<Vec<&'a str>> {
+    if words.is_empty() || words.len() > count || words.contains(&"/") {
+        return None;
+    }
+    (0..count)
+        .map(|corner| {
+            let opposite = corner.checked_sub(2).and_then(|index| words.get(index));
+            words.get(corner).or(opposite).or(words.first()).copied()
+        })
+        .collect()
 }
 
 fn pair(value: &str) -> Option<[&str; 2]> {
@@ -530,6 +737,25 @@ mod tests {
         }
     }
 
+    // CSS UI 4 §5.5.
+    #[test]
+    fn caret_splits_into_its_color_and_shape() {
+        let split = |value: &str| {
+            expand("caret", value).map(|parts| {
+                parts
+                    .into_iter()
+                    .map(|(_, part)| part.unwrap_or_else(|| "-".into()))
+                    .collect::<Vec<_>>()
+            })
+        };
+        let words = |a: &str, b: &str| Some(vec![a.to_owned(), b.to_owned()]);
+        assert_eq!(split("red"), words("red", "-"));
+        assert_eq!(split("block rgb(1 2 3)"), words("rgb(1 2 3)", "block"));
+        assert_eq!(split("auto underscore manual"), words("-", "underscore"));
+        assert_eq!(split("auto"), words("-", "-"));
+        assert_eq!(split("bar block"), None);
+    }
+
     // Specified values of Chromium 161.
     #[test]
     fn offset_splits_as_the_browser_does() {
@@ -663,6 +889,79 @@ mod tests {
             [
                 "corner-start-start-shape: bevel",
                 "corner-end-start-shape: scoop"
+            ]
+        );
+    }
+
+    /// The longhands that Chrome for Testing 161.0.8219.4 lists for each declaration.
+    #[test]
+    fn corner_shorthands_write_radii_and_shapes() {
+        assert_eq!(
+            parts("corner", "10px 20px / 5px bevel round"),
+            [
+                "border-top-left-radius: 10px 5px",
+                "border-top-right-radius: 20px 5px",
+                "border-bottom-right-radius: 10px 5px",
+                "border-bottom-left-radius: 20px 5px",
+                "corner-top-left-shape: bevel",
+                "corner-top-right-shape: round",
+                "corner-bottom-right-shape: bevel",
+                "corner-bottom-left-shape: round"
+            ]
+        );
+        assert_eq!(
+            parts("corner-top-left", "squircle 10px 20px"),
+            [
+                "border-top-left-radius: 10px 20px",
+                "corner-top-left-shape: squircle"
+            ]
+        );
+        assert_eq!(
+            parts("corner-top", "10px"),
+            [
+                "border-top-left-radius: 10px",
+                "border-top-right-radius: 10px",
+                "corner-top-left-shape: initial",
+                "corner-top-right-shape: initial"
+            ]
+        );
+        assert_eq!(
+            parts("corner-inline-end", "4px 8px bevel round"),
+            [
+                "border-start-end-radius: 4px",
+                "border-end-end-radius: 8px",
+                "corner-start-end-shape: bevel",
+                "corner-end-end-shape: round"
+            ]
+        );
+        for (name, value) in [
+            ("corner", "10px bevel 20px"),
+            ("corner-top", "1px 2px 3px"),
+            ("corner", "/ 2px"),
+        ] {
+            assert!(expand(name, value).is_none(), "{name}: {value}");
+        }
+    }
+
+    #[test]
+    fn a_compiled_corner_rule_reaches_the_cascade() {
+        let css = ".card{corner-top:8px bevel}.tag{corner-block-gap:1px}".to_owned();
+        let file = crate::StylesheetFile::parse("dist/site.css", css).expect("stylesheet");
+        let table = crate::cascade::parse_file(&file).model;
+        let written: Vec<_> = table
+            .rules
+            .iter()
+            .flat_map(|rule| &rule.declarations)
+            .flat_map(|declaration| &declaration.longhands)
+            .map(|longhand| longhand.css_property.as_str())
+            .collect();
+        assert_eq!(
+            written,
+            [
+                "border-top-left-radius",
+                "border-top-right-radius",
+                "corner-top-left-shape",
+                "corner-top-right-shape"
             ]
         );
     }

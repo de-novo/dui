@@ -1,4 +1,9 @@
 # dui 소스 모델
+> 2026-12-23: 영어판 §5에 `caretColor`, `caretShape`, `caretWidth`, `caretHeight`, `caretCornerRadius`, `selectionHighlightHeight`, `selectionHighlightWidth`, `tickMarks`, `tickMarkSide`와 `outlineStyle: auto`가 추가되었고, `role`을 같은 뜻의 HTML 요소로 읽는 규칙과 `when.expr`를 슬롯 초깃값으로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §5에 아이콘(`symbol`)과 파티클(`particles`) 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 플랫폼 컨트롤 절이 추가되었다. 요소의 `control` 필드, 룩 표(`rules/controls/<look>.v1.json`)의 구성과 조건·값 표기, 컨트롤을 일반 상자로 펼치는 규칙을 설명한다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §9에 한 시각의 화면을 그리는 방법(`dui expand --at-time`, `--from-state`, `--start`, `--progress`), 상태 변화에서 노드를 짝짓는 규칙, `animations`의 `startMs`와 `keyframes`, 스크립트 효과(`Element.animate()`)가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 움직임의 통합 모델(`animations`: 타임라인, 키프레임, 곡선, 상자 변화)과 시각별 값을 계산하는 샘플러 설명(§9), `builtCssCascade.keyframes[].frames`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
@@ -16,7 +21,7 @@
 > 2026-12-22: 영어판에 `borderImage` 속성과 9분할 값 `nineSlice`, 테두리 이미지 플랫폼 매핑 절이 추가되었고, GPUI 외곽선 매핑이 모든 선 스타일을 그리도록 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 레이어드 채우기 절에 그라데이션의 모서리 방향, 명시적 반지름, 중간점 힌트, 보간 색 공간과 `background-*` 개별 속성의 합성 규칙, GPUI의 `space`/`round` 반복 지원이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 웹 모델에서 `dui expand --all-screens`는 기본적으로 오프라인 브라우저리스 실행을 시도한다. `--no-execute`는 정적 확장을 선택하며 단일 화면은 `--execute`로 실행한다. 정적 대체 사유는 원문 없이 고정된 범주로 표시한다.
-> 2026-12-22: 영어판의 Chromium 지원 데이터가 `chromium-support-v1.2026-12-22`로 갱신되었으며 `(color:lab(0% 0 0))` 측정 결과가 추가되었다.
+> 2026-12-22: 영어판의 Chromium 지원 데이터가 `chromium-support-v1.2026-12-23`로 갱신되었으며 `(color:lab(0% 0 0))` 측정 결과가 추가되었다.
 > 2026-12-21: 영어판에 모든 재정의 속성이 없거나 거짓임이 확인된 경우에만 적용하는 정적 CSS의 `defaultHost` 규칙이 추가되었다.
 > 2026-12-21: 영어판에 선택한 항목의 텍스트와 빈 선택의 자리표시자를 구분하는 정적 모델의 `selectionDisplay` 규칙이 추가되었다.
 > 2026-12-21: 영어판에 자식을 조건 없이 유지하고 마운트 설정을 전달하는 투명한 `forceMountProvider` 역할이 추가되었다.

@@ -15,7 +15,10 @@
 //! The bar starts on the right in a right-to-left element. A progress bar without a value
 //! is indeterminate: its native look is an animation, so only the track is drawn.
 
-use super::{Rect, Values, control_part_color, edges, frame, keyword, literal_prop, with_opacity};
+use super::{
+    Rect, Values, control_part_color, edges, frame, keyword, literal_prop, native_controls,
+    with_opacity,
+};
 use crate::{RenderEnv, hsla};
 use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Edges, Window, point, px, size};
@@ -208,7 +211,7 @@ fn filled(area: Rect, fraction: f32, right_to_left: bool) -> Rect {
 }
 
 /// The middle half of `area`.
-fn half_height(area: Rect) -> Rect {
+pub(super) fn half_height(area: Rect) -> Rect {
     let height = area.size.height * 0.5;
     Bounds {
         origin: point(area.origin.x, area.origin.y + height * 0.5),
@@ -221,14 +224,15 @@ pub(super) fn paint(
     node: &BoxNode,
     entry: &Value,
     values: &Values,
-    env: &RenderEnv,
+    (env, dark): (&RenderEnv, bool),
     opacity: f32,
     window: &mut Window,
 ) {
     let right_to_left = keyword(values, "writingDirection") == Some("rtl");
     let reading = reading(entry);
     if native(entry, values) {
-        paint_native(frame(node), reading, right_to_left, values, opacity, window);
+        let place = (frame(node), right_to_left);
+        paint_native(place, reading, dark, values, opacity, window);
         return;
     }
     let border = edges(node.border);
@@ -299,53 +303,95 @@ fn paint_gloss(
 
 /// The native look: a pill with a thin border.
 fn paint_native(
-    area: Rect,
+    (area, right_to_left): (Rect, bool),
     reading: Reading,
-    right_to_left: bool,
+    dark: bool,
     values: &Values,
     opacity: f32,
     window: &mut Window,
 ) {
+    let accent = match reading {
+        Reading::Indeterminate | Reading::Progress(_) => control_part_color(values, "accentColor"),
+        Reading::Meter(..) => None,
+    };
+    let palette = native_controls::palette(dark, false, accent);
     let (fraction, color, border) = match reading {
-        Reading::Indeterminate => (0.0, 0, 0x76767680),
-        Reading::Progress(fraction) => (
-            fraction,
-            control_part_color(values, "accentColor").unwrap_or(0x0075ffff),
-            0x76767680,
-        ),
+        Reading::Indeterminate => (0.0, palette.accent, palette.track_border),
+        Reading::Progress(fraction) => (fraction, palette.accent, palette.track_border),
         Reading::Meter(fraction, region) => {
-            let color = match region {
-                Region::Optimum => 0x107c10ff,
-                Region::Fair => 0xffb900ff,
-                Region::Poor => 0xd83b01ff,
+            let color = match (region, dark) {
+                (Region::Optimum, false) => 0x107c10ff,
+                (Region::Fair, false) => 0xffb900ff,
+                (Region::Poor, false) => 0xd83b01ff,
+                (Region::Optimum, true) => 0x74b374ff,
+                (Region::Fair, true) => 0xf2c812ff,
+                (Region::Poor, true) => 0xe98f6dff,
             };
-            (fraction, color, 0xcbcbcbff)
+            let border = if dark {
+                palette.track_border
+            } else {
+                0xcbcbcbff
+            };
+            (fraction, color, border)
         }
     };
-    let track = half_height(area);
+    let mut track = half_height(area);
+    if matches!(reading, Reading::Meter(..)) {
+        // The bar of a meter is a box of its own and stands on whole pixels.
+        let (top, bottom) = (track.top().round(), track.bottom().round());
+        track.origin.y = top;
+        track.size.height = bottom - top;
+    }
     if track.is_empty() {
         return;
     }
     let radius = track.size.height.min(track.size.width) * 0.5;
-    let track_color = control_part_color(values, "controlTrackColor").unwrap_or(0xefefefff);
+    let track_color = control_part_color(values, "controlTrackColor").unwrap_or(palette.track);
     let ink = |color: u32| with_opacity(hsla(color), opacity);
-    crate::transform::fill_rect(window, track, Corners::all(radius), ink(track_color));
-    if fraction > 0.0 {
+    let whole = [track.origin.y, track.size.height]
+        .into_iter()
+        .all(|length| f32::from(length).fract() == 0.0);
+    let pill = |area: Rect| native_controls::rounded(area, radius);
+    if whole {
+        crate::transform::fill_rect(window, track, Corners::all(radius), ink(track_color));
+    } else {
+        // A quad stands on whole device pixels; Chrome leaves half covered rows here.
+        super::fill_polygons(&[pill(track)], ink(track_color), window);
+    }
+    let part = match reading {
+        Reading::Indeterminate => {
+            // The part that goes to and fro, where it is when it starts.
+            Some(pill(filled(track, MOVING_PART, right_to_left)))
+        }
+        Reading::Progress(_) | Reading::Meter(..) => {
+            (fraction > 0.0).then(|| pill_part(track, filled(track, fraction, right_to_left)))
+        }
+    };
+    if let Some(part) = part {
+        super::fill_polygons(&[part], ink(color), window);
+    }
+    if whole {
+        let mut ring = super::quad(track, Corners::all(radius), gpui::Hsla::transparent_black());
+        ring.border_widths = Edges::all(px(1.0));
+        ring.border_color = ink(border);
+        crate::transform::paint_quad(window, ring, None);
+    } else {
+        let inside = track.extend(Edges::all(px(-1.0)));
+        let inside = native_controls::rounded(inside, radius - px(1.0));
         super::fill_polygons(
-            &[pill_part(track, filled(track, fraction, right_to_left))],
-            ink(color),
+            &[pill(track), native_controls::hole(inside)],
+            ink(border),
             window,
         );
     }
-    let mut ring = super::quad(track, Corners::all(radius), gpui::Hsla::transparent_black());
-    ring.border_widths = Edges::all(px(1.0));
-    ring.border_color = ink(border);
-    crate::transform::paint_quad(window, ring, None);
 }
+
+/// The share of the track the moving part of a bar without a value takes in Chrome.
+const MOVING_PART: f32 = 0.2;
 
 /// The outline of the pill `track` inside the columns of `part`: only the ends of the track
 /// are round, the end of the value is straight.
-fn pill_part(track: Rect, part: Rect) -> Vec<gpui::Point<gpui::Pixels>> {
+pub(super) fn pill_part(track: Rect, part: Rect) -> Vec<gpui::Point<gpui::Pixels>> {
     let radius = f32::from(track.size.height.min(track.size.width)) * 0.5;
     let corner = super::EllipticalRadius {
         horizontal: radius,

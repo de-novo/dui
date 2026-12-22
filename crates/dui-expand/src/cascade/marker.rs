@@ -1556,6 +1556,9 @@ const HIRAGANA_IROHA: &str = "いろはにほへとちりぬるをわかよた�
 const KATAKANA: &str = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヰヱヲン";
 const KATAKANA_IROHA: &str = "イロハニホヘトチリヌルヲワカヨタレソツネナラムウヰノオクヤマケフコエテアサキユメミシヱヒモセス";
 
+/// The Ethiopic syllables in the order of the `ha` list (Ready-made Counter Styles §ethiopic).
+const ETHIOPIC_HALEHAME: &str = "ሀለሐመሠረሰቀበተኀነአከወዐዘየደገጠጰጸፀፈፐ";
+
 #[derive(Clone, Copy)]
 enum CounterSystem {
     Cyclic {
@@ -1570,6 +1573,8 @@ enum CounterSystem {
     Additive {
         symbols: &'static [(i64, &'static str)],
     },
+    Words(super::counter_words::Words),
+    Ethiopic,
 }
 
 #[derive(Clone, Copy)]
@@ -1678,7 +1683,34 @@ fn predefined_counter_style(name: &str) -> Option<PredefinedCounterStyle> {
         suffix: ". ",
         pad: None,
     };
+    if let Some((words, suffix)) = super::counter_words::words(name) {
+        return Some(PredefinedCounterStyle {
+            system: CounterSystem::Words(words),
+            minimum: None,
+            maximum: None,
+            suffix,
+            pad: None,
+        });
+    }
+    let cyclic = |symbol| PredefinedCounterStyle {
+        system: CounterSystem::Cyclic { symbol },
+        minimum: None,
+        maximum: None,
+        suffix: " ",
+        pad: None,
+    };
     let style = match name {
+        "disclosure-open" => cyclic("\u{25be}"),
+        "disclosure-closed" => cyclic("\u{25b8}"),
+        "ethiopic-numeric" => PredefinedCounterStyle {
+            system: CounterSystem::Ethiopic,
+            suffix: "/ ",
+            ..alphabetic_style("")
+        },
+        "ethiopic-halehame" => PredefinedCounterStyle {
+            suffix: "\u{1366}",
+            ..alphabetic_style(ETHIOPIC_HALEHAME)
+        },
         "decimal" => numeric_style(DECIMAL_DIGITS),
         "decimal-leading-zero" => PredefinedCounterStyle {
             pad: Some((2, "0")),
@@ -1774,6 +1806,11 @@ pub(super) fn counter_representation(name: &str, value: i64) -> Option<String> {
     } else {
         match style.system {
             CounterSystem::Cyclic { symbol } => symbol.to_owned(),
+            CounterSystem::Words(words) => words
+                .write(value)
+                .unwrap_or_else(|| numeric(value, CJK_DECIMAL_DIGITS, None)),
+            CounterSystem::Ethiopic => super::counter_words::ethiopic(value)
+                .unwrap_or_else(|| decimal_representation(value)),
             CounterSystem::Numeric { digits } => numeric(value, digits, style.pad),
             CounterSystem::Alphabetic { symbols } => {
                 alphabetic(value, symbols).unwrap_or_else(|| decimal_representation(value))
@@ -1841,6 +1878,12 @@ fn type_content(
     let value = value.unwrap_or_else(|| keyword("disc"));
     match value {
         sm::StyleValue::Keyword { value } if value == "none" => sm::ListMarkerContent::None,
+        sm::StyleValue::Keyword { value } if value.len() >= 2 && value.starts_with('"') => {
+            sm::ListMarkerContent::Text {
+                text: value[1..value.len() - 1].to_owned(),
+                counter_style: None,
+            }
+        }
         sm::StyleValue::Keyword { value } => {
             // Counter Styles 3 §2: names defined by the specification are ASCII
             // lowercased on parse wherever they are used as counter styles.

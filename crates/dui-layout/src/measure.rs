@@ -45,6 +45,53 @@ pub struct TextFont {
     /// dependent measurement unknown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub variant_numeric: Option<String>,
+    /// How the glyphs are stretched, slanted or spaced evenly. Absent draws them as the font
+    /// has them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyphs: Option<GlyphShape>,
+}
+
+/// What `glyphScaleX`, `glyphSkewX` and `fixedGlyphAdvance` do to every glyph.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GlyphShape {
+    /// The horizontal stretch of the glyphs and their advances.
+    pub scale_x: f64,
+    /// The shift toward the line end per unit of height above the baseline.
+    pub skew_x: f64,
+    /// One advance for every glyph, before letter spacing.
+    pub fixed_advance: Option<f64>,
+    /// The size of the glyphs, as a part of the font size: less than one for small capitals
+    /// the font does not have. The metrics of the line stay those of the font size.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub size: f64,
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+fn is_one(value: &f64) -> bool {
+    *value == 1.0
+}
+
+impl Default for GlyphShape {
+    fn default() -> Self {
+        Self {
+            scale_x: 1.0,
+            skew_x: 0.0,
+            fixed_advance: None,
+            size: 1.0,
+        }
+    }
+}
+
+impl GlyphShape {
+    /// The advance of a cluster of glyphs that the font gives `advance` at the size of the
+    /// glyphs.
+    pub fn advance(self, advance: f64) -> f64 {
+        self.fixed_advance.unwrap_or(advance * self.scale_x)
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -78,8 +125,17 @@ pub struct FontMetrics {
     pub cap_height: Option<f64>,
     /// Advance width of U+6C34 CJK UNIFIED IDEOGRAPH WATER (`ic`).
     pub water_advance: Option<f64>,
+    /// Advance of the same character in vertical text.
+    pub water_height: Option<f64>,
     /// The normal line height the measurer uses for this font.
     pub normal_line_height: Option<f64>,
+    /// The part of the em box below the baseline (CSS Inline 3 §A.1): the font's typographic
+    /// descent, scaled so that ascent and descent make one em. `None` when the measurer does
+    /// not read those metrics.
+    pub em_box_descent: Option<f64>,
+    /// How far the tallest and the deepest glyph of the font reach over and under the
+    /// baseline (OpenType `head` `yMax` and `yMin`).
+    pub glyph_extent: Option<(f64, f64)>,
 }
 
 pub trait TextMeasurer {
@@ -89,6 +145,24 @@ pub trait TextMeasurer {
         style: &TextStyle,
         available_width: Option<f64>,
     ) -> TextMeasure;
+
+    /// Whether the font draws a character in another way with an OpenType feature.
+    fn has_glyph_for(&mut self, _feature: &str, _ch: char, _style: &TextStyle) -> bool {
+        false
+    }
+
+    /// The left and right end of the ink of a character, as parts of its advance. `None` when
+    /// the measurer does not know the outlines.
+    fn glyph_extent(&mut self, _ch: char, _style: &TextStyle) -> Option<(f64, f64)> {
+        None
+    }
+
+    /// The places in a word, counted in characters, where the platform's own rules for this
+    /// language tag allow a hyphen. `None` when the measurer has no such rules; the shared
+    /// patterns decide then.
+    fn hyphenation(&mut self, _word: &str, _language: &str) -> Option<Vec<usize>> {
+        None
+    }
 
     /// Constant per-character advance for an entire ASCII word, when known.
     /// Contextual shapers keep the default so each prefix is measured in context.
@@ -118,6 +192,23 @@ pub trait TextMeasurer {
     /// Implementations leave metrics they cannot prove as `None`.
     fn font_metrics(&mut self, _style: &TextStyle) -> FontMetrics {
         FontMetrics::default()
+    }
+
+    /// The average and the largest width of a character of the first available font, by which
+    /// HTML §15.5.6 sizes a text field. `None` when the measurer does not know them.
+    fn field_character_widths(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
+        None
+    }
+
+    /// The width and height in ems of a picture that only the operating system has. `None`
+    /// when this platform does not have it.
+    fn symbol_extent(
+        &mut self,
+        _symbol: &dui_core::source_model::Symbol,
+        _weight: f64,
+        _variant: &str,
+    ) -> Option<(f64, f64)> {
+        None
     }
 
     /// Reason the platform measurer cannot prove the normal line height for
@@ -177,7 +268,11 @@ impl TextMeasurer for DeterministicTextMeasurer {
     fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
         word.bytes()
             .all(|b| b.is_ascii_graphic())
-            .then(|| self.grapheme_width('0', style.font.size.max(0.0)) + style.font.letter_spacing)
+            .then(|| {
+                let shape = style.font.glyphs.unwrap_or_default();
+                let advance = self.grapheme_width('0', style.font.size.max(0.0) * shape.size);
+                shape.advance(advance) + style.font.letter_spacing
+            })
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
@@ -187,7 +282,10 @@ impl TextMeasurer for DeterministicTextMeasurer {
             x_height: None,
             cap_height: None,
             water_advance: Some(size * self.wide_glyph_width_ratio),
+            water_height: Some(size),
             normal_line_height: Some((size * 1.2).max(size)),
+            em_box_descent: None,
+            glyph_extent: None,
         }
     }
 
@@ -205,12 +303,13 @@ impl TextMeasurer for DeterministicTextMeasurer {
         let family = style.font.family.split(',').next().unwrap_or("").trim();
         let fixed_pitch =
             family.eq_ignore_ascii_case("monospace") || family.eq_ignore_ascii_case("ui-monospace");
+        let shape = style.font.glyphs.unwrap_or_default();
         let width_of = |value: &str| -> f64 {
             value
                 .chars()
                 .map(|ch| {
                     let glyph = if fixed_pitch && ch == ' ' { '0' } else { ch };
-                    self.grapheme_width(glyph, size) + spacing
+                    shape.advance(self.grapheme_width(glyph, size * shape.size)) + spacing
                 })
                 .sum()
         };
@@ -357,6 +456,7 @@ mod tests {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                glyphs: None,
             },
             line_height: Some(line_height),
             white_space: "normal".to_owned(),

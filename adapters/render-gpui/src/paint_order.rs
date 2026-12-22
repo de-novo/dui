@@ -566,6 +566,8 @@ mod tests {
                 y: 0.0,
                 width: 1.0,
                 height: 1.0,
+                cut_left: false,
+                cut_right: false,
             }];
         }
         if out.id == "table" {

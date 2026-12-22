@@ -4943,6 +4943,7 @@ fn extract_in_context_impl<'a>(
         document_ancestry: Vec::new(),
         built_css_cascade: built.map(|sheet| sheet.cascade_model()),
         motion: vec![],
+        animations: vec![],
         item_schemas: vec![],
         session_reads: vec![],
         session_writes: vec![],

@@ -6,6 +6,8 @@ export type SceneDecl = {
   value: Json;
   when?: Json;
   source?: string;
+  /** The declaration is one of the browser's own style sheet. */
+  userAgent?: true;
 };
 
 export type SceneNode = {
@@ -18,6 +20,7 @@ export type SceneNode = {
   children?: SceneNode[];
   target?: boolean;
   cellTarget?: boolean;
+  symbol?: Json;
 };
 
 export type View = { width: number; height: number };
@@ -761,7 +764,8 @@ export function referenceCssFor(
       push(css, "border-spacing", borderSpacingCss(value, view));
       break;
     case "verticalAlign":
-      pushKeyword(css, "vertical-align", value);
+      if (keywordOf(value) === "baseline-middle") push(css, "vertical-align", "-webkit-baseline-middle");
+      else pushKeyword(css, "vertical-align", value);
       break;
     case "textTransform":
       pushKeyword(css, "text-transform", value);
@@ -1134,13 +1138,17 @@ function modelNode(node: SceneNode): Json {
     location: LOCATION,
   };
   if (node.role) out.role = node.role;
+  if (node.symbol) out.symbol = node.symbol;
   if (Object.keys(props).length) out.props = props;
   if (node.style?.length) {
     out.style = node.style.map((entry) => ({
       property: entry.property,
       value: entry.value,
       ...(entry.when ? { when: entry.when } : {}),
-      from: styleSource(entry.source ?? `${entry.property}: fixture`),
+      from: {
+        ...styleSource(entry.source ?? `${entry.property}: fixture`),
+        ...(entry.userAgent ? { syntax: "userAgent" } : {}),
+      },
     }));
   }
   if (children.length) out.children = children;

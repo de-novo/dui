@@ -1,5 +1,8 @@
 //! Additive built-CSS cascade data emission. This module only records evidence; it never
 //! decides the per-instance cascade.
+
+mod keyframes;
+
 use crate::declaration::declaration;
 use crate::legacy::LegacyValue;
 use crate::source::{Stylesheet, children};
@@ -966,6 +969,23 @@ fn pending_substitution_unexpanded_targets(name: &str) -> bool {
             | "column-rule-inset-end"
             | "column-rule-inset-junction"
             | "column-rule-inset-start"
+            | "corner"
+            | "corner-block-end"
+            | "corner-block-start"
+            | "corner-bottom"
+            | "corner-bottom-left"
+            | "corner-bottom-right"
+            | "corner-end-end"
+            | "corner-end-start"
+            | "corner-inline-end"
+            | "corner-inline-start"
+            | "corner-left"
+            | "corner-right"
+            | "corner-start-end"
+            | "corner-start-start"
+            | "corner-top"
+            | "corner-top-left"
+            | "corner-top-right"
             | "corner-block-end-shape"
             | "corner-block-start-shape"
             | "corner-bottom-shape"
@@ -1067,6 +1087,15 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
     let mut start_complete = true;
     let mut seen_start = false;
     let mut seen_end = false;
+    let Some(webkit_prefixed) = keyframes::webkit_prefixed(file.text(node)) else {
+        return;
+    };
+    let frames = keyframes::frames(file, &parts, state).filter(|_| {
+        context.containers.is_empty()
+            && context.limits.is_empty()
+            && context.parent_selector.is_none()
+            && !node.has_error()
+    });
     if let Some(list) = parts
         .iter()
         .find(|part| part.kind() == "keyframe_block_list")
@@ -1179,6 +1208,10 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
     }
     state.order += 1;
     state.out.model.keyframes.push(m::BuiltCssKeyframes {
+        frames: frames.unwrap_or_default(),
+        webkit_prefixed,
+        layer: context.layer.clone(),
+        when: context.when.clone(),
         name: keyframes_name_text(file.text(*name_node)),
         source_order: state.order,
         unconditional_start_translation: start.filter(|_| {
@@ -2769,6 +2802,19 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     {
         return value;
     }
+    if css_property == "vertical-align" && raw.eq_ignore_ascii_case("-webkit-baseline-middle") {
+        return m::StyleValue::Keyword {
+            value: "baseline-middle".into(),
+        };
+    }
+    if css_property == "list-style-type"
+        && let Some(text) = crate::syntax::decode_string_token(raw)
+    {
+        // A marker of its own text (CSS Lists 3 §3.4), in quotes as any text in a keyword.
+        return m::StyleValue::Keyword {
+            value: format!("\"{text}\""),
+        };
+    }
     // A logical corner shape has the grammar of the physical corner it competes with.
     let simple_property = crate::simple::logical_corner_shape(css_property).unwrap_or(css_property);
     if let Some((_, value)) = crate::simple::declaration(simple_property, raw) {
@@ -3621,7 +3667,7 @@ fn parse_outline_parts(raw: &str) -> Option<OutlineParts<'_>> {
             if width.replace(word).is_some() {
                 return None;
             }
-        } else if color_like(word) || lower == "-webkit-focus-ring-color" {
+        } else if color_like(word) {
             if color.replace(word).is_some() {
                 return None;
             }
@@ -3633,10 +3679,8 @@ fn parse_outline_parts(raw: &str) -> Option<OutlineParts<'_>> {
         if style.is_some() {
             return None;
         }
+        // Without a color the ring has the initial one, `currentcolor`, as in Chrome.
         style = Some(auto_word);
-        if color.is_none() {
-            color = Some(auto_word);
-        }
     }
     Some(OutlineParts {
         width,
@@ -4623,14 +4667,12 @@ pub fn expand_declaration(
         }
     };
     if let Some(targets) = shorthand_targets(name) {
-        // `font` resets `font-size-adjust` and `font-language-override` per CSS Fonts 4
-        // §3.1, but no part of the pipeline can consume those properties at any value:
-        // emitting their undecomposed entries only falsely degraded every element whose
-        // font shorthand cannot be expanded locally. A direct author declaration still
-        // surfaces through the ordinary unmodeled-evidence path.
-        let consumable = |property: &str| {
-            name != "font" || !matches!(property, "font-size-adjust" | "font-language-override")
-        };
+        // `font` resets `font-language-override` per CSS Fonts 4 §3.1, but no part of the
+        // pipeline can consume that property at any value: emitting its undecomposed entry
+        // only falsely degraded every element whose font shorthand cannot be expanded
+        // locally. A direct author declaration still surfaces through the ordinary
+        // unmodeled-evidence path.
+        let consumable = |property: &str| name != "font" || property != "font-language-override";
         let opaque = css_wide_keyword(value).is_none() && value.contains("var(");
         if let Some(keyword) = css_wide_keyword(value) {
             for property in targets.iter().copied().filter(|p| consumable(p)) {
@@ -4650,6 +4692,8 @@ pub fn expand_declaration(
             // CSS Backgrounds 3 §4.4: whatever the variable holds, `border` resets the border
             // image. A lone `var()` can still become a CSS-wide keyword, which would not.
             let resets_border_image = name == "border" && css_words(value).len() > 1;
+            // `font` resets `font-size-adjust` in the same way.
+            let resets_size_adjust = name == "font" && css_words(value).len() > 1;
             for property in targets.iter().copied().filter(|p| consumable(p)) {
                 if resets_border_image
                     && let Some((_, initial)) = crate::border_image::LONGHANDS
@@ -4657,6 +4701,10 @@ pub fn expand_declaration(
                         .find(|(longhand, _)| *longhand == property)
                 {
                     resets.push(longhand(property, initial));
+                    continue;
+                }
+                if resets_size_adjust && property == "font-size-adjust" {
+                    resets.push(longhand(property, "none"));
                     continue;
                 }
                 longhands.push(m::BuiltCssLonghand {
@@ -5187,13 +5235,13 @@ pub fn expand_declaration(
                 }
                 // CSS Fonts 4 §3.1 resets every font sub-property not written by the
                 // shorthand. The reset evidence stays for the properties this model
-                // consumes; font-size-adjust and font-language-override resets are
-                // not emitted because no part of the pipeline can consume those
-                // properties at any value: at their initial values the entries only
-                // falsely degraded every font-shorthand element as unmodeled, while
-                // a direct author declaration still surfaces through the ordinary
-                // unmodeled-evidence path.
+                // consumes; the font-language-override reset is not emitted because no
+                // part of the pipeline can consume that property at any value: at its
+                // initial value the entry only falsely degraded every font-shorthand
+                // element as unmodeled, while a direct author declaration still surfaces
+                // through the ordinary unmodeled-evidence path.
                 for (property, initial) in [
+                    ("font-size-adjust", "none"),
                     ("font-feature-settings", "normal"),
                     ("font-kerning", "auto"),
                     ("font-optical-sizing", "auto"),
@@ -5216,9 +5264,7 @@ pub fn expand_declaration(
                     &mut longhands,
                     &targets
                         .iter()
-                        .filter(|property| {
-                            !matches!(**property, "font-size-adjust" | "font-language-override")
-                        })
+                        .filter(|property| **property != "font-language-override")
                         .map(|v| (*v).to_owned())
                         .collect::<Vec<_>>(),
                 );
@@ -7000,16 +7046,12 @@ mod tests {
                 "{text}"
             );
         }
-        let mixed = expand_declaration(
-            "translate",
-            "calc(50% + 10px)",
-            false,
-            source("translate: calc(50% + 10px);"),
-        );
-        assert!(matches!(
-            &mixed.longhands[0].value,
-            m::StyleValue::Unresolved { reason, .. } if reason.contains("translate")
-        ));
+        let mixed = operations("translate", "calc(50% + 10px)");
+        let units = mixed.iter().map(|operation| match operation {
+            m::TransformOperation::Translate(part) => part.translate.x.unit,
+            other => panic!("{other:?}"),
+        });
+        assert!(units.eq([m::LengthUnit::Percent, m::LengthUnit::Px]));
     }
 
     // Computed longhands of Chromium 161.
@@ -7725,7 +7767,7 @@ mod tests {
             source("font:small-caps condensed bold 12px Inter;"),
         );
         assert_eq!(parsed.longhands.len(), 7, "{parsed:#?}");
-        assert_eq!(parsed.omitted_longhand_resets.len(), 10, "{parsed:#?}");
+        assert_eq!(parsed.omitted_longhand_resets.len(), 11, "{parsed:#?}");
         let width = parsed
             .longhands
             .iter()
@@ -9147,48 +9189,42 @@ mod tests {
     }
 
     #[test]
-    fn outline_shorthand_applies_the_auto_ambiguity_rule() {
-        for raw in ["auto", "1px auto", "auto 1px"] {
-            let declaration = expand_declaration("outline", raw, false, source("x: y;"));
-            for property in ["outline-style", "outline-color"] {
-                assert!(
-                    declaration.longhands.iter().any(|longhand| {
-                        longhand.css_property == property
-                            && matches!(
-                                &longhand.value,
-                                m::StyleValue::Unresolved { text, .. } if text == "auto"
-                            )
-                    }),
-                    "{raw} must write {property} as unresolved auto: {declaration:#?}"
-                );
-            }
-            assert_eq!(
-                declaration
-                    .longhands
-                    .iter()
-                    .filter(|longhand| longhand.css_property == "outline-width")
-                    .count(),
-                usize::from(raw != "auto"),
-                "{raw}: {declaration:#?}"
-            );
-        }
-
-        let colored = expand_declaration("outline", "auto red", false, source("x: y;"));
-        assert!(colored.longhands.iter().any(|longhand| {
-            longhand.css_property == "outline-style"
-                && matches!(
-                    &longhand.value,
-                    m::StyleValue::Unresolved { text, .. } if text == "auto"
-                )
-        }));
-        assert!(matches!(
-            colored
+    fn outline_auto_is_the_ring_style_and_leaves_the_color_alone() {
+        let value = |declaration: &m::BuiltCssDeclaration, property: &str| {
+            declaration
                 .longhands
                 .iter()
-                .find(|longhand| longhand.css_property == "outline-color")
-                .map(|longhand| &longhand.value),
+                .find(|longhand| longhand.css_property == property)
+                .map(|longhand| longhand.value.clone())
+        };
+        let auto = Some(m::StyleValue::Keyword {
+            value: "auto".into(),
+        });
+        // Chrome draws the ring of `outline: auto` in the color of the text.
+        for raw in ["auto", "1px auto", "auto 1px"] {
+            let declaration = expand_declaration("outline", raw, false, source("x: y;"));
+            assert_eq!(value(&declaration, "outline-style"), auto, "{raw}");
+            assert_eq!(value(&declaration, "outline-color"), None, "{raw}");
+            assert_eq!(
+                value(&declaration, "outline-width").is_some(),
+                raw != "auto",
+                "{raw}"
+            );
+        }
+        let colored = expand_declaration("outline", "auto red", false, source("x: y;"));
+        assert_eq!(value(&colored, "outline-style"), auto);
+        assert!(matches!(
+            value(&colored, "outline-color"),
             Some(m::StyleValue::Color { .. })
         ));
+        let ring = "auto 1px -webkit-focus-ring-color";
+        let ring = expand_declaration("outline", ring, false, source("x: y;"));
+        assert_eq!(
+            value(&ring, "outline-color"),
+            Some(m::StyleValue::Keyword {
+                value: "-webkit-focus-ring-color".into()
+            })
+        );
 
         for invalid in [
             "auto solid",
@@ -9210,18 +9246,12 @@ mod tests {
     #[test]
     fn outline_longhands_keep_platform_dependent_forms_precisely_unresolved() {
         for (property, raw, reason) in [
-            ("outline-style", "auto", "platform-dependent focus ring"),
             (
                 "outline-color",
                 "auto",
                 "platform accent color is not proven",
             ),
             ("outline-color", "invert", "retired"),
-            (
-                "outline-color",
-                "-webkit-focus-ring-color",
-                "platform focus-ring color is not proven",
-            ),
             ("outline-offset", "inset", "computes to the keyword itself"),
         ] {
             let value = typed_value(property, raw);

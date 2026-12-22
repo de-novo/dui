@@ -4,20 +4,24 @@
 //! stylesheet text and ordering evidence; output is deterministic model data.
 
 pub mod animation;
+pub mod animation_list;
 pub mod border_image;
 pub mod candidate;
 pub mod cascade;
 pub mod clip;
 mod colorspace;
+pub mod color_syntax;
 pub mod combine;
 pub mod content;
 mod declaration;
+pub mod easing;
 pub mod evaluation;
 pub mod fill;
 pub mod filter;
 pub mod fonts;
 mod gradient;
 pub mod grammar;
+mod keyframe_offsets;
 pub mod legacy;
 pub mod mask;
 pub mod math;
@@ -33,7 +37,10 @@ pub mod supports;
 mod svg_number;
 pub mod syntax;
 pub mod system_colors;
+pub mod time;
+pub mod timeline_range;
 mod transform;
+pub mod transition;
 pub mod ua;
 pub mod value;
 

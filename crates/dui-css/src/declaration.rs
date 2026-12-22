@@ -3,7 +3,7 @@
 use crate::value::{color, length, spacing, spacing_value};
 use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
 
-fn numeric_or_calc_length(raw: &str) -> Option<m::Length> {
+pub(crate) fn numeric_or_calc_length(raw: &str) -> Option<m::Length> {
     crate::value::numeric_length(raw)
         .or_else(|| crate::evaluation::calc_length(raw, &std::collections::BTreeMap::new()))
 }
@@ -595,23 +595,16 @@ fn outline_width_value(raw: &str) -> V {
     }
 }
 
-/// CSS Basic User Interface 4 §4.3. `auto` is a valid specified keyword, but it draws
-/// the platform-dependent focus ring, whose appearance the environment does not prove;
-/// `hidden` is not a legal outline style at all.
+/// CSS Basic User Interface 4 §4.3. `auto` is the focus ring of the browser; `hidden` is not a
+/// legal outline style at all.
 pub(crate) fn outline_style_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
         return V::Keyword { value: keyword };
     }
     let lower = raw.trim().to_ascii_lowercase();
-    if lower == "auto" {
-        return outline_unresolved(
-            raw,
-            "outline-style auto draws the platform-dependent focus ring whose appearance is not proven",
-        );
-    }
     if matches!(
         lower.as_str(),
-        "none" | "dotted" | "dashed" | "solid" | "double" | "groove" | "ridge" | "inset" | "outset"
+        "auto" | "none" | "dotted" | "dashed" | "solid" | "double" | "groove" | "ridge" | "inset" | "outset"
     ) {
         return V::Keyword { value: lower };
     }
@@ -639,9 +632,6 @@ pub(crate) fn outline_color_value(raw: &str) -> V {
             raw,
             "outline-color invert was retired from CSS Basic User Interface 4 and is unsupported",
         );
-    }
-    if lower == "-webkit-focus-ring-color" {
-        return outline_unresolved(raw, "the platform focus-ring color is not proven");
     }
     if lower == "currentcolor" {
         return V::Keyword {
@@ -2685,7 +2675,7 @@ mod tests {
     }
 
     #[test]
-    fn word_spacing_keeps_normal_signed_lengths_and_unresolved_percentages() {
+    fn word_spacing_keeps_normal_signed_lengths_and_percentages() {
         for raw in ["normal", "NORMAL"] {
             assert!(
                 matches!(declaration("word-spacing",raw), Some((props,V::Keyword {value})) if props == [P::WordSpacing] && value == "normal")
@@ -2696,11 +2686,16 @@ mod tests {
                 matches!(declaration("word-spacing",raw), Some((props,V::Length {value,unit:m::LengthUnit::Px})) if props == [P::WordSpacing] && value == expected)
             );
         }
-        for raw in ["30%", "calc(1px + 5%)", "invalid"] {
-            assert!(
-                matches!(declaration("word-spacing",raw), Some((props,V::Unresolved {..})) if props == [P::WordSpacing])
-            );
-        }
+        // CSS Text 4 §7.2: percentages are of the font size.
+        assert!(
+            matches!(declaration("word-spacing","30%"), Some((props,V::Length {value,unit:m::LengthUnit::Percent})) if props == [P::WordSpacing] && value == 30.)
+        );
+        assert!(
+            matches!(declaration("word-spacing","calc(1px + 5%)"), Some((props,V::LengthExpression {..})) if props == [P::WordSpacing])
+        );
+        assert!(
+            matches!(declaration("word-spacing","invalid"), Some((props,V::Unresolved {..})) if props == [P::WordSpacing])
+        );
     }
 
     #[test]

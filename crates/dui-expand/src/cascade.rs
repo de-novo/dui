@@ -3,14 +3,18 @@
 mod border_image;
 mod composed;
 mod counters;
+mod font_size;
 mod generated;
 mod grid_areas;
+mod counter_words;
+mod html_hints;
 pub(crate) mod inline;
 mod line_clamp;
 mod marker;
 mod mask;
 
 use crate::Viewport;
+pub(crate) use generated::plain_element;
 use dui_core::source_model::{self as sm, accepts_style_value};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -105,7 +109,7 @@ pub(crate) enum Tri {
 }
 
 impl Tri {
-    fn and(self, other: Self) -> Self {
+    pub(crate) fn and(self, other: Self) -> Self {
         match (self, other) {
             (Self::No, _) | (_, Self::No) => Self::No,
             (Self::Yes, Self::Yes) => Self::Yes,
@@ -624,8 +628,23 @@ fn inline_animation_declarations(element: &sm::Element) -> Vec<(String, String, 
     out
 }
 
+/// The inline values an element hands down that decide how others are read: its custom
+/// properties, and `direction` and `color-scheme` under their CSS names.
 fn inline_custom_properties(element: &sm::Element) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
+    for declaration in &element.style {
+        let name = match declaration.property {
+            sm::StyleProperty::WritingDirection => "direction",
+            sm::StyleProperty::ColorScheme => "color-scheme",
+            _ => continue,
+        };
+        if declaration.from.syntax == sm::StyleSyntax::Inline
+            && declaration.when.is_none()
+            && let sm::StyleValue::Keyword { value } = &declaration.value
+        {
+            out.insert(name.to_owned(), value.clone());
+        }
+    }
     let Some(expr) = element.props.get("style") else {
         return out;
     };
@@ -1052,10 +1071,48 @@ fn html_align_text_align(tag: &str, raw: &str) -> Option<(String, bool)> {
 /// A known `align` value becomes its `text-align`; an attribute whose value is unknown is
 /// an unresolved winner; an attribute that may be absent adds nothing, like SVG
 /// presentation attributes.
-fn html_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
+fn html_presentation_rule(elements: &[ElementRecord], at: usize) -> Option<sm::BuiltCssRule> {
+    let element = &elements[at];
     if element.svg_namespace || element.opaque_component {
         return None;
     }
+    let mut declarations: Vec<_> = html_hints::declarations(elements, at)
+        .into_iter()
+        .map(|(property, value)| presentation_declaration(element, property, Some(&value)))
+        .collect();
+    declarations.extend(html_align_declaration(element));
+    if declarations.is_empty() {
+        return None;
+    }
+    // A document element that no source writes has no place of its own, so the first written
+    // element stands for the document it is in.
+    let written = |element: &ElementRecord| {
+        let location = element.location.as_ref();
+        location.filter(|location| !location.file.is_empty()).cloned()
+    };
+    if written(element).is_none()
+        && let Some(location) = elements.iter().find_map(written)
+    {
+        for declaration in &mut declarations {
+            declaration.from.location = location.clone();
+        }
+    }
+    Some(sm::BuiltCssRule {
+        id: "html:presentational-hints".into(),
+        selector: String::new(),
+        selector_ast: sm::CssSelectorAst::default(),
+        specificity: [0, 0, 0],
+        layer: None,
+        source_order: 0,
+        important: false,
+        when: Vec::new(),
+        containers: Vec::new(),
+        match_limits: Vec::new(),
+        declarations,
+    })
+}
+
+fn html_align_declaration(element: &ElementRecord) -> Option<sm::BuiltCssDeclaration> {
     let css_property = inherited_property_css(sm::StyleProperty::TextAlign)?;
     let declaration = if let Some(raw) = element.attrs.get(HTML_ALIGN_ATTRIBUTE) {
         let (value, block_aligning) = html_align_text_align(&element.tag, raw)?;
@@ -1082,19 +1139,7 @@ fn html_presentation_rule(element: &ElementRecord) -> Option<sm::BuiltCssRule> {
     } else {
         return None;
     };
-    Some(sm::BuiltCssRule {
-        id: "html:presentational-hints".into(),
-        selector: String::new(),
-        selector_ast: sm::CssSelectorAst::default(),
-        specificity: [0, 0, 0],
-        layer: None,
-        source_order: 0,
-        important: false,
-        when: Vec::new(),
-        containers: Vec::new(),
-        match_limits: Vec::new(),
-        declarations: vec![declaration],
-    })
+    Some(declaration)
 }
 
 /// Every presentational hint input of one element, for cascade decision caching.
@@ -1105,6 +1150,14 @@ fn presentation_attribute_signature(element: &ElementRecord) -> BTreeMap<String,
             .map(|(property, value)| (property.to_owned(), value.map(str::to_owned)))
             .collect();
     if !element.svg_namespace && !element.opaque_component {
+        // Some hints come from the attributes of the table around a cell.
+        let hints = element.presentation_rule.iter();
+        for declaration in hints.flat_map(|rule| &rule.declarations) {
+            signature.insert(
+                format!("css:{}", declaration.css_property),
+                Some(declaration.from.text.clone()),
+            );
+        }
         if let Some(raw) = element.attrs.get(HTML_ALIGN_ATTRIBUTE) {
             signature.insert(
                 HTML_ALIGN_ATTRIBUTE.to_owned(),
@@ -1152,6 +1205,12 @@ fn presentation_properties(element: &ElementRecord) -> BTreeSet<sm::StylePropert
             && html_align_text_align(&element.tag, "").is_some()
         {
             out.insert(sm::StyleProperty::TextAlign);
+        }
+        let hints = element.presentation_rule.iter();
+        for declaration in hints.flat_map(|rule| &rule.declarations) {
+            for longhand in &declaration.longhands {
+                out.extend(model_properties_for_css_property(&longhand.css_property));
+            }
         }
         return out;
     }
@@ -2059,7 +2118,10 @@ fn build_tree(
     mark_svg_namespace(&mut elements);
     let presentation_rules: Vec<_> = elements
         .iter()
-        .map(|element| svg_presentation_rule(element).or_else(|| html_presentation_rule(element)))
+        .enumerate()
+        .map(|(at, element)| {
+            svg_presentation_rule(element).or_else(|| html_presentation_rule(&elements, at))
+        })
         .collect();
     for (element, rule) in elements.iter_mut().zip(presentation_rules) {
         element.presentation_rule = rule.map(Rc::new);
@@ -2273,6 +2335,41 @@ fn disabled_state(element: &ElementRecord) -> Tri {
     attr_presence_state(element, "disabled")
 }
 
+/// Whether an element around a control disables it: a fieldset, except for what is in its
+/// first legend (HTML §4.10.19.5), or the option group of an option (§4.10.10).
+fn disabled_by_ancestor(tree: &ElementTree, index: usize) -> Tri {
+    let element = tree.element(index);
+    if element.tag == "option" {
+        return element
+            .parent
+            .map(|parent| tree.element(parent))
+            .filter(|parent| parent.tag == "optgroup")
+            .map_or(Tri::No, |parent| attr_presence_state(parent, "disabled"));
+    }
+    if !matches!(
+        element.tag.as_str(),
+        "button" | "input" | "select" | "textarea" | "fieldset"
+    ) {
+        return Tri::No;
+    }
+    let mut state = Tri::No;
+    let mut inside = index;
+    while let Some(ancestor) = tree.element(inside).parent {
+        let record = tree.element(ancestor);
+        if record.tag == "fieldset" {
+            let first_legend = record
+                .children
+                .iter()
+                .find(|child| tree.element(**child).tag == "legend");
+            if first_legend != Some(&inside) {
+                state = state.or(attr_presence_state(record, "disabled"));
+            }
+        }
+        inside = ancestor;
+    }
+    state
+}
+
 fn focusable_state(tree: &ElementTree, index: usize) -> Tri {
     let element = tree.element(index);
     let hidden_input = element.tag == "input"
@@ -2303,24 +2400,14 @@ fn focusable_state(tree: &ElementTree, index: usize) -> Tri {
         "summary" => Tri::Maybe,
         _ => attr_presence_state(element, "tabindex").or(contenteditable),
     };
-    let mut blocked = Tri::No;
+    let mut blocked = disabled_by_ancestor(tree, index);
     let mut current = Some(index);
     while let Some(ancestor) = current {
         let record = tree.element(ancestor);
         match attr_presence_state(record, "inert") {
             Tri::Yes => return Tri::No,
-            Tri::Maybe => blocked = Tri::Maybe,
+            Tri::Maybe => blocked = blocked.or(Tri::Maybe),
             Tri::No => {}
-        }
-        if ancestor != index
-            && matches!(
-                element.tag.as_str(),
-                "button" | "input" | "select" | "textarea"
-            )
-            && record.tag == "fieldset"
-            && attr_presence_state(record, "disabled") != Tri::No
-        {
-            blocked = Tri::Maybe;
         }
         current = record.parent;
     }
@@ -2792,10 +2879,8 @@ fn match_pseudo(
         "host" => Tri::No,
         "lang" => language_state(tree, index, pseudo.argument.as_deref()),
         "focus" => focus_state(tree, index),
-        "focus-visible" => match focus_state(tree, index) {
-            Tri::No => Tri::No,
-            _ => Tri::Maybe,
-        },
+        // An element that has the focus since the page was loaded shows it (Selectors 4 §9.3).
+        "focus-visible" => focus_state(tree, index),
         "focus-within" => subtree_autofocus_state(tree, index, depth + 1),
         "hover" | "active" | "target" | "visited" | "link" => Tri::No,
         "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => Tri::No,
@@ -2842,15 +2927,8 @@ fn match_pseudo(
             }
         }
         "disabled" | "enabled" => {
-            let disabled = attr_state(
-                element,
-                &sm::CssAttributeSelector {
-                    name: "disabled".into(),
-                    operator: None,
-                    value: None,
-                    case_insensitive: false,
-                },
-            );
+            let disabled = attr_presence_state(element, "disabled")
+                .or(disabled_by_ancestor(tree, index));
             let supported = matches!(
                 element.tag.as_str(),
                 "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
@@ -5461,7 +5539,7 @@ fn container_condition_state(
                     writing_mode_rule_ids,
                     true,
                 ) {
-                    WritingProof::LtrHorizontal => {}
+                    WritingProof::LtrHorizontal | WritingProof::RtlHorizontal => {}
                     WritingProof::Unsupported => {
                         return ContainerConditionEvidence::new(
                             Tri::Maybe,
@@ -5543,6 +5621,36 @@ fn container_condition_state(
     }
 }
 
+/// Whether the rule draws the focus ring of the browser and nothing says that this element has
+/// the focus. A page is shown without a focus unless it asks for one, so a script that may still
+/// change attributes is no reason to doubt every outline.
+fn is_unproven_focus_ring(rule: &sm::BuiltCssRule, tree: &ElementTree, element: usize) -> bool {
+    let compound = rule.selector_ast.compounds.last();
+    let focused = |compound: &sm::CssSelectorCompound| {
+        let mut names = compound.pseudo_classes.iter().map(|pseudo| &pseudo.name);
+        names.any(|name| name == "focus-visible")
+    };
+    rule_is_user_agent(rule)
+        && compound.is_some_and(focused)
+        && focus_state(tree, element) != Tri::Yes
+}
+
+/// Whether the selector names a pseudo-class of another browser. An unknown pseudo-class makes
+/// the whole rule invalid (Selectors 4 §3.9), so Chrome ignores it.
+fn is_for_another_browser(rule: &sm::BuiltCssRule) -> bool {
+    let mut names = rule
+        .selector_ast
+        .compounds
+        .iter()
+        .flat_map(|compound| &compound.pseudo_classes)
+        .map(|pseudo| pseudo.name.as_str());
+    names.any(|name| {
+        ["-moz-", "-ms-", "-o-"]
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+    })
+}
+
 fn rule_state_uncached(
     rule: &sm::BuiltCssRule,
     rule_index: usize,
@@ -5552,7 +5660,11 @@ fn rule_state_uncached(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> (Tri, Vec<String>) {
-    let mut state = if dui_css::rule_targets_pseudo_element(rule) {
+    let mut state = if dui_css::rule_targets_pseudo_element(rule)
+        || crate::motion::is_starting_style(rule)
+        || is_unproven_focus_ring(rule, tree, element)
+        || is_for_another_browser(rule)
+    {
         Tri::No
     } else {
         match_complex(
@@ -5723,6 +5835,7 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         Some(WritingProof::LtrHorizontal) => 1,
         Some(WritingProof::Unsupported) => 2,
         Some(WritingProof::Unknown) => 3,
+        Some(WritingProof::RtlHorizontal) => 4,
     };
     hash_bytes(
         &mut hash,
@@ -6096,7 +6209,7 @@ enum CascadeRollback {
     Layer { user_agent: bool, position: i64 },
 }
 
-fn cascade_layer_order_position(table: &sm::BuiltCssCascade, layer: Option<&str>) -> Option<i64> {
+pub(crate) fn cascade_layer_order_position(table: &sm::BuiltCssCascade, layer: Option<&str>) -> Option<i64> {
     match layer {
         Some(name) => table
             .layers
@@ -6201,6 +6314,8 @@ thread_local! {
     static CANDIDATE_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
         const { RefCell::new(BTreeMap::new()) };
     static CANDIDATE_RULE_INDEX_CACHE: RefCell<CandidateRuleIndexCache> =
+        const { RefCell::new(BTreeMap::new()) };
+    static USED_COLOR_SCHEMES: RefCell<BTreeMap<(usize, usize, usize), Option<sm::ColorScheme>>> =
         const { RefCell::new(BTreeMap::new()) };
     static WRITING_PROOF_CACHE: RefCell<BTreeMap<(usize, usize, usize, bool), WritingProof>> =
         const { RefCell::new(BTreeMap::new()) };
@@ -6771,6 +6886,24 @@ fn inherited_keyword(
     let properties = singleton(property);
     let mut current = element;
     for _ in 0..tree.elements.len() {
+        if let Some(value) = tree
+            .element(current)
+            .inline_custom_properties
+            .get(property)
+        {
+            match value.as_str() {
+                "inherit" | "unset" => {
+                    let Some(parent) = tree.element(current).parent else {
+                        return InheritedKeyword::Initial;
+                    };
+                    current = parent;
+                    continue;
+                }
+                "initial" => return InheritedKeyword::Initial,
+                "revert" | "revert-layer" => return InheritedKeyword::Unknown,
+                _ => return InheritedKeyword::Value(value.clone()),
+            }
+        }
         match decide_simple(
             ElementCascadeCtx {
                 table,
@@ -6811,6 +6944,7 @@ fn inherited_keyword(
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum WritingProof {
     LtrHorizontal,
+    RtlHorizontal,
     Unsupported,
     Unknown,
 }
@@ -6823,9 +6957,9 @@ fn dir_attribute_proof(tree: &ElementTree, element: usize) -> Option<WritingProo
             return Some(WritingProof::Unknown);
         }
         if let Some(dir) = record.attrs.get("dir") {
-            return match dir.as_str() {
+            return match dir.to_ascii_lowercase().as_str() {
                 "ltr" => None,
-                "rtl" => Some(WritingProof::Unsupported),
+                "rtl" => Some(WritingProof::RtlHorizontal),
                 _ => Some(WritingProof::Unknown),
             };
         }
@@ -6940,9 +7074,13 @@ fn writing_proof_uncached(
         viewport,
         color_scheme,
     } = ctx;
-    if let Some(proof) = dir_attribute_proof(tree, element) {
-        return proof;
-    }
+    // HTML §15.3.6: `dir` is a style-sheet declaration of the browser, so an author
+    // `direction` still replaces it. Without the browser's sheet the attribute decides.
+    let attribute = match dir_attribute_proof(tree, element) {
+        Some(WritingProof::RtlHorizontal) => WritingProof::RtlHorizontal,
+        Some(proof) => return proof,
+        None => WritingProof::LtrHorizontal,
+    };
     // The strict container variant additionally distrusts open attribute evidence,
     // possible inline writing overrides and inherited unmodeled aliases such as
     // -webkit-writing-mode. Container query width evaluation needs that conservatism:
@@ -6954,15 +7092,28 @@ fn writing_proof_uncached(
     } else {
         inherited_keyword
     };
-    let direction = resolve(
-        table,
-        direction_rule_ids,
-        tree,
-        element,
-        "direction",
-        viewport,
-        color_scheme,
-    );
+    let author_rule_ids: BTreeSet<_> = direction_rule_ids
+        .iter()
+        .filter(|id| !id.starts_with("ua-"))
+        .cloned()
+        .collect();
+    let direction = |rule_ids| {
+        resolve(
+            table,
+            rule_ids,
+            tree,
+            element,
+            "direction",
+            viewport,
+            color_scheme,
+        )
+    };
+    let direction = match direction(direction_rule_ids) {
+        // An element whose attributes are not all known may match the browser's `[dir]`
+        // rules. The attribute itself was read above, so only the rules of the page count.
+        InheritedKeyword::Unknown if !strict => direction(author_rule_ids),
+        found => found,
+    };
     let writing_mode = resolve(
         table,
         writing_mode_rule_ids,
@@ -6982,8 +7133,9 @@ fn writing_proof_uncached(
         return WritingProof::Unsupported;
     }
     match direction {
-        InheritedKeyword::Initial => WritingProof::LtrHorizontal,
+        InheritedKeyword::Initial => attribute,
         InheritedKeyword::Value(value) if value == "ltr" => WritingProof::LtrHorizontal,
+        InheritedKeyword::Value(value) if value == "rtl" => WritingProof::RtlHorizontal,
         InheritedKeyword::Value(_) => WritingProof::Unsupported,
         InheritedKeyword::Unknown => WritingProof::Unknown,
     }
@@ -8054,6 +8206,7 @@ fn clear_custom_value_cache(preserve_cross_round_decisions: bool, preserve_tree_
     CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().clear());
     CANDIDATE_RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
     WRITING_PROOF_CACHE.with(|cache| cache.borrow_mut().clear());
+    USED_COLOR_SCHEMES.with(|cache| cache.borrow_mut().clear());
     if !preserve_tree_caches {
         ELEMENT_CONTEXT_CACHE.with(|cache| cache.borrow_mut().clear());
     }
@@ -9939,10 +10092,19 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
             P::ShadowSpread,
             P::ShadowColor,
         ],
-        // A logical corner shape is decided as the physical corner it competes with.
+        // A logical corner is decided as the physical corner it competes with, which is the
+        // one on the other side in a right-to-left box.
+        "border-start-start-radius" | "border-start-end-radius" => {
+            vec![P::BorderTopLeftRadius, P::BorderTopRightRadius]
+        }
+        "border-end-start-radius" | "border-end-end-radius" => {
+            vec![P::BorderBottomLeftRadius, P::BorderBottomRightRadius]
+        }
         _ if let Some(physical) = dui_css::simple::logical_corner_shape(css_property) => {
             model_property_for_css_property(physical)
                 .into_iter()
+                .flat_map(|property| [Some(property), mirrored_side(property)])
+                .flatten()
                 .collect()
         }
         _ => model_property_for_css_property(css_property)
@@ -9977,7 +10139,36 @@ fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StylePr
             }
         }
     }
+    let mirrored = out
+        .iter()
+        .copied()
+        .filter_map(mirrored_side)
+        .collect::<Vec<_>>();
+    out.extend(mirrored);
     out
+}
+
+/// The property that a right-to-left box decides from the same declarations.
+fn mirrored_side(property: sm::StyleProperty) -> Option<sm::StyleProperty> {
+    use sm::StyleProperty as P;
+    [
+        (P::PaddingStart, P::PaddingEnd),
+        (P::MarginStart, P::MarginEnd),
+        (P::Left, P::Right),
+        (P::BorderLeftWidth, P::BorderRightWidth),
+        (P::BorderLeftColor, P::BorderRightColor),
+        (P::BorderLeftStyle, P::BorderRightStyle),
+        (P::BorderTopLeftRadius, P::BorderTopRightRadius),
+        (P::BorderBottomLeftRadius, P::BorderBottomRightRadius),
+        (P::CornerTopLeftShape, P::CornerTopRightShape),
+        (P::CornerBottomLeftShape, P::CornerBottomRightShape),
+    ]
+    .into_iter()
+    .find_map(|(one, other)| match property {
+        property if property == one => Some(other),
+        property if property == other => Some(one),
+        _ => None,
+    })
 }
 
 fn inferred_candidate_rule_ids_uncached(
@@ -10111,18 +10302,16 @@ fn current_color_value(
                 // A system color keyword resolves through the measured UA profile
                 // before the generic acceptance check sees it.
                 sm::StyleValue::Keyword { ref value }
-                    if effective_system_color_scheme(color_scheme, viewport).is_some()
-                        && system_color_value(
-                            value,
-                            effective_system_color_scheme(color_scheme, viewport),
-                        )
-                        .is_some() =>
+                    if let Some(scheme) = used_color_scheme(ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: index,
+                        viewport,
+                        color_scheme,
+                    }) && let Some(color) = system_color_value(value, Some(scheme)) =>
                 {
-                    return system_color_value(
-                        value,
-                        effective_system_color_scheme(color_scheme, viewport),
-                    )
-                    .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
+                    return Some(color)
+                        .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
                 }
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
                     return Some(value);
@@ -10143,10 +10332,23 @@ fn current_color_value(
             Decision::Unresolved { .. } => return None,
         }
     }
-    Some(sm::StyleValue::Color {
-        value: "#000000".into(),
-        css: None,
-    })
+    // CSS Color 4 §6.1: the initial color is `CanvasText` in the scheme of the root.
+    let root = tree
+        .by_id
+        .values()
+        .copied()
+        .find(|index| tree.element(*index).tag == "html");
+    let scheme = match root {
+        Some(element) => used_color_scheme(ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        }),
+        None => color_scheme,
+    };
+    system_color_value("canvastext", scheme)
 }
 
 fn derive_grid_span_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
@@ -10212,6 +10414,61 @@ fn effective_system_color_scheme(
     document_scheme.or_else(|| viewport.and_then(|viewport| viewport.media.prefers_color_scheme))
 }
 
+/// The color scheme an element uses (CSS Color Adjustment 1 §2.2): its own or inherited
+/// `color-scheme`, and the light one of the browser where nothing names a scheme. The
+/// proven scheme of the document and the preference answer for a tree without its root.
+fn used_color_scheme(ctx: ElementCascadeCtx<'_>) -> Option<sm::ColorScheme> {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
+    let key = (tree.evaluation_scope, tree.table_identity, element);
+    if let Some(cached) = USED_COLOR_SCHEMES.with(|cache| cache.borrow().get(&key).copied()) {
+        return cached;
+    }
+    let fallback = effective_system_color_scheme(color_scheme, viewport);
+    let rules = exact_rule_ids(table, tree.table_identity, "color-scheme")
+        .iter()
+        .cloned()
+        .collect();
+    let used = match inherited_keyword(
+        table,
+        rules,
+        tree,
+        element,
+        "color-scheme",
+        viewport,
+        color_scheme,
+    ) {
+        InheritedKeyword::Value(value) => {
+            let named = |name: &str| value.split_ascii_whitespace().any(|part| part == name);
+            match (named("light"), named("dark")) {
+                (true, true) => fallback.or(Some(sm::ColorScheme::Light)),
+                (false, true) => Some(sm::ColorScheme::Dark),
+                (true, false) | (false, false) => Some(sm::ColorScheme::Light),
+            }
+        }
+        // `normal` is the light scheme whatever the user prefers, once the root is known.
+        InheritedKeyword::Initial
+            if tree
+                .by_id
+                .values()
+                .any(|index| tree.element(*index).tag == "html") =>
+        {
+            color_scheme.or(Some(sm::ColorScheme::Light))
+        }
+        InheritedKeyword::Initial => fallback.or(Some(sm::ColorScheme::Light)),
+        InheritedKeyword::Unknown => fallback,
+    };
+    USED_COLOR_SCHEMES.with(|cache| {
+        cache.borrow_mut().insert(key, used);
+    });
+    used
+}
+
 /// CSS Color 4 §6.2 system colors compute against the element's used color scheme.
 /// The values are user-agent-defined, so they come from the measured Chromium profile
 /// in dui-css, never from guessed constants.
@@ -10220,6 +10477,25 @@ fn system_color_value(
     color_scheme: Option<sm::ColorScheme>,
 ) -> Option<sm::StyleValue> {
     let dark = color_scheme == Some(sm::ColorScheme::Dark);
+    let own = dui_css::value::light_dark(keyword);
+    let keyword = match &own {
+        Some((light, dark_color)) => {
+            let side = if dark { dark_color } else { light };
+            if side.starts_with('#') {
+                return Some(sm::StyleValue::Color {
+                    value: side.clone(),
+                    css: None,
+                });
+            }
+            if side == "currentcolor" {
+                return Some(sm::StyleValue::Keyword {
+                    value: side.clone(),
+                });
+            }
+            side.as_str()
+        }
+        None => keyword,
+    };
     dui_css::system_colors::chromium_system_color(keyword, dark).map(|hex| sm::StyleValue::Color {
         value: hex.into(),
         css: None,
@@ -10229,10 +10505,19 @@ fn system_color_value(
 fn resolve_system_color(
     decision: Decision,
     property: sm::StyleProperty,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
-    let Some(color_scheme) = effective_system_color_scheme(color_scheme, viewport) else {
+    let system = matches!(
+        &decision,
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { .. },
+            ..
+        }
+    );
+    if !system {
+        return decision;
+    }
+    let Some(color_scheme) = used_color_scheme(ctx) else {
         return decision;
     };
     use sm::StyleProperty as P;
@@ -10249,6 +10534,9 @@ fn resolve_system_color(
             | P::DotColor
             | P::ShadowColor
             | P::TextDecorationColor
+            | P::AccentColor
+            | P::ControlThumbColor
+            | P::ControlTrackColor
     ) {
         return decision;
     }
@@ -10281,11 +10569,11 @@ fn resolve_system_color(
     }
 }
 
-/// CSS Basic User Interface 4 §4.4: when outline-style is not `auto`, `outline-color:
-/// auto` computes to currentColor. The style decision is independent evidence on the
-/// same element; only a proven concrete line style (including the initial `none` when
-/// no declaration competes) proves the branch. Every other outcome keeps the precise
-/// unresolved auto value.
+/// CSS Basic User Interface 4 §4.4: `outline-color: auto` computes to currentColor, and
+/// Chrome draws the ring of `outline-style: auto` with it too. The style decision is
+/// independent evidence on the same element; only a proven style (including the initial
+/// `none` when no declaration competes) proves the branch. Every other outcome keeps the
+/// precise unresolved auto value.
 fn resolve_outline_color_auto(
     decision: Decision,
     table: &sm::BuiltCssCascade,
@@ -10337,13 +10625,15 @@ fn resolve_outline_color_auto(
             },
         )
     };
-    let proven_non_auto = match &style_decision {
+    let proven_style = match &style_decision {
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
             ..
         } => matches!(
             value.to_ascii_lowercase().as_str(),
-            "none"
+            // Chrome draws the ring of `auto` in the color of the text too.
+            "auto"
+                | "none"
                 | "dotted"
                 | "dashed"
                 | "solid"
@@ -10353,12 +10643,11 @@ fn resolve_outline_color_auto(
                 | "inset"
                 | "outset"
         ),
-        // No competing outline-style declaration leaves the initial `none`, which is a
-        // concrete non-auto line style.
+        // No competing outline-style declaration leaves the initial `none`.
         Decision::Absent => true,
         _ => false,
     };
-    if !proven_non_auto {
+    if !proven_style {
         return decision;
     }
     let Decision::Winner {
@@ -10386,6 +10675,41 @@ fn resolve_outline_color_auto(
             }
         }
     }
+}
+
+/// Whether a border side is a three-dimensional line outside a table. Browsers shade such a
+/// line from a light gray when its color is `currentcolor` (measured in Chrome).
+fn bevelled_side(property: sm::StyleProperty, ctx: ElementCascadeCtx<'_>) -> bool {
+    use sm::StyleProperty as P;
+    let css_property = match property {
+        P::BorderColor | P::BorderTopColor => "border-top-style",
+        P::BorderRightColor => "border-right-style",
+        P::BorderBottomColor => "border-bottom-style",
+        P::BorderLeftColor => "border-left-style",
+        _ => return false,
+    };
+    if matches!(
+        ctx.tree.element(ctx.element).tag.as_str(),
+        "table" | "td" | "th"
+    ) {
+        return false;
+    }
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
+    let decided = decide_simple(
+        ctx,
+        &rule_ids,
+        &singleton(css_property),
+        None,
+        None,
+        Some(rule_ids.identity),
+    );
+    matches!(
+        decided,
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } if matches!(value.as_str(), "groove" | "ridge" | "inset" | "outset")
+    )
 }
 
 fn resolve_current_color(
@@ -10434,9 +10758,25 @@ fn resolve_current_color(
                 } else {
                     Some(element)
                 };
-                let color = start.and_then(|start| {
-                    current_color_value(table, tree, start, viewport, color_scheme)
-                });
+                let color = if bevelled_side(
+                    property,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                    },
+                ) {
+                    Some(sm::StyleValue::Color {
+                        value: "#eeeeee".into(),
+                        css: None,
+                    })
+                } else {
+                    start.and_then(|start| {
+                        current_color_value(table, tree, start, viewport, color_scheme)
+                    })
+                };
                 if let Some(color) = color {
                     Decision::Winner {
                         value: color,
@@ -11292,7 +11632,7 @@ fn unresolved_css_wide_decision(reason: String, from: sm::StyleSource) -> Decisi
     }
 }
 
-fn css_initial_value(css_property: &str, keyword: &str) -> Result<sm::StyleValue, String> {
+pub(crate) fn css_initial_value(css_property: &str, keyword: &str) -> Result<sm::StyleValue, String> {
     let Some(initial) = dui_css::property_values::initial_value_text(css_property) else {
         return Err(format!(
             "CSS-wide keyword {keyword} requires the spec initial value for `{css_property}`, but the property-values table does not record one"
@@ -13073,7 +13413,7 @@ fn transform_family_property(css_property: &str) -> bool {
     matches!(css_property, "transform" | "translate" | "scale" | "rotate")
 }
 
-fn shorthand_or_logical_overlap(left: &str, right: &str) -> bool {
+pub(crate) fn shorthand_or_logical_overlap(left: &str, right: &str) -> bool {
     if left == right {
         return true;
     }
@@ -13406,6 +13746,66 @@ fn union_model_rejection_reason(
     }
 }
 
+/// The declarations that decide a property in a right-to-left horizontal box, where the
+/// inline start is the right edge (CSS Writing Modes 4 §6). `None` where the direction
+/// does not change the answer.
+fn right_to_left_competitors(
+    property: sm::StyleProperty,
+    css_property: &str,
+) -> Option<BTreeSet<String>> {
+    use sm::StyleProperty as P;
+    // The model names inner and outer spacing by the logical side, everything else by the
+    // physical one, whatever spelling the reference uses.
+    let own = match property {
+        P::PaddingStart | P::PaddingEnd | P::MarginStart | P::MarginEnd | P::Left | P::Right => {
+            style_css_property(property)?.to_owned()
+        }
+        _ => ["border-inline-start-", "border-inline-end-"]
+            .into_iter()
+            .zip(["border-left-", "border-right-"])
+            .find_map(|(logical, physical)| {
+                css_property
+                    .strip_prefix(logical)
+                    .map(|part| format!("{physical}{part}"))
+            })
+            .unwrap_or_else(|| match css_property {
+                "border-start-start-radius" => "border-top-left-radius".into(),
+                "border-start-end-radius" => "border-top-right-radius".into(),
+                "border-end-start-radius" => "border-bottom-left-radius".into(),
+                "border-end-end-radius" => "border-bottom-right-radius".into(),
+                other => dui_css::simple::logical_corner_shape(other)
+                    .unwrap_or(other)
+                    .into(),
+            }),
+    };
+    let mirrored = match own.as_str() {
+        "padding-inline-start" => "padding-right".to_owned(),
+        "padding-inline-end" => "padding-left".to_owned(),
+        "margin-inline-start" => "margin-right".to_owned(),
+        "margin-inline-end" => "margin-left".to_owned(),
+        "left" => "inset-inline-end".to_owned(),
+        "right" => "inset-inline-start".to_owned(),
+        "border-top-left-radius" => "border-start-end-radius".to_owned(),
+        "border-top-right-radius" => "border-start-start-radius".to_owned(),
+        "border-bottom-left-radius" => "border-end-end-radius".to_owned(),
+        "border-bottom-right-radius" => "border-end-start-radius".to_owned(),
+        "corner-top-left-shape" => "corner-start-end-shape".to_owned(),
+        "corner-top-right-shape" => "corner-start-start-shape".to_owned(),
+        "corner-bottom-left-shape" => "corner-end-end-shape".to_owned(),
+        "corner-bottom-right-shape" => "corner-end-start-shape".to_owned(),
+        other => {
+            if let Some(part) = other.strip_prefix("border-left-") {
+                format!("border-inline-end-{part}")
+            } else if let Some(part) = other.strip_prefix("border-right-") {
+                format!("border-inline-start-{part}")
+            } else {
+                return None;
+            }
+        }
+    };
+    Some(BTreeSet::from([own, mirrored]))
+}
+
 fn decide_declaration_uncached(
     ctx: ElementCascadeCtx<'_>,
     direction_rule_ids: BTreeSet<String>,
@@ -13479,6 +13879,25 @@ fn decide_declaration_uncached(
                 properties = competitors.clone();
                 extra_rule_ids = None;
             }
+            WritingProof::RtlHorizontal => {
+                match right_to_left_competitors(property, &reference.css_property) {
+                    Some(mirrored) => {
+                        extra_rule_ids = Some(
+                            mirrored
+                                .iter()
+                                .flat_map(|name| {
+                                    exact_rule_ids(table, tree.table_identity, name)
+                                        .iter()
+                                        .cloned()
+                                        .collect::<Vec<_>>()
+                                })
+                                .collect(),
+                        );
+                        properties = Rc::new(mirrored);
+                    }
+                    None => properties = competitors.clone(),
+                }
+            }
             WritingProof::Unknown | WritingProof::Unsupported if size_proof_unneeded => {
                 properties = competitors.clone();
             }
@@ -13533,6 +13952,9 @@ fn decide_declaration_uncached(
                     false,
                 ) {
                     WritingProof::LtrHorizontal => competitors,
+                    WritingProof::RtlHorizontal => right_to_left_competitors(property, part)
+                        .map(Rc::new)
+                        .unwrap_or(competitors),
                     WritingProof::Unsupported => {
                         let reason = "logical and physical built-CSS property mapping requires a proven horizontal-tb ltr writing mode".to_owned();
                         return unresolved_decision(reason.clone(), vec![reason]);
@@ -13676,7 +14098,17 @@ fn decide_declaration_uncached(
     let decision = initial_grid_template_none_decision(decision, property);
     let decision = project_shared_css_declaration(decision, property, viewport);
     let decision = derive_grid_span_decision(decision, property);
-    let decision = resolve_system_color(decision, property, viewport, color_scheme);
+    let decision = resolve_system_color(
+        decision,
+        property,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
+    );
     let decision = resolve_current_color(
         decision,
         property,
@@ -13699,7 +14131,17 @@ fn decide_declaration_uncached(
     // Scalar colors derived out of composite winners (shadow layers) surface only
     // after the derive steps, so the color-keyword resolutions run once more for
     // them. Both passes are idempotent: resolved colors no longer match the keywords.
-    let decision = resolve_system_color(decision, property, viewport, color_scheme);
+    let decision = resolve_system_color(
+        decision,
+        property,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
+    );
     let decision = resolve_current_color(
         decision,
         property,
@@ -14150,6 +14592,11 @@ fn collect_decisions(node: &sm::Node, ctx: &mut CollectDecisionsCtx<'_>) {
             // (translate/rotate/scale, clip-path/clip): the reference property alone
             // cannot prove that no contributing rule exists.
             if rule_ids.is_empty()
+                && mirrored_side(property)
+                    .and_then(style_css_property)
+                    .is_none_or(|name| {
+                        inferred_candidate_rule_ids(table, tree.table_identity, name).is_empty()
+                    })
                 && property != sm::StyleProperty::Transform
                 && property != sm::StyleProperty::ClipShape
                 && !element_presentation_properties.contains(&property)
@@ -14651,7 +15098,9 @@ fn collect_unmodeled_decisions(
                     if from.syntax != sm::StyleSyntax::UserAgent =>
                 {
                     let effect = dui_css::property_effects::classify(css_property);
-                    let substituted_value = if animation_timing_declaration_property(css_property) {
+                    let substituted_value = if animation_timing_declaration_property(css_property)
+                        || crate::motion::is_list_property(css_property)
+                    {
                         substituted_animation_value(
                             &from.text,
                             table,
@@ -15692,6 +16141,10 @@ struct FontSizeState {
     /// Chromium's absolute-size provenance bit. Only non-absolute nonzero sizes are
     /// eligible for the smart logical minimum.
     absolutely_sized: bool,
+    /// The row of the keyword table the size comes from.
+    keyword: Option<usize>,
+    /// The only family of the element is the generic `monospace`, whose default is smaller.
+    monospace: bool,
 }
 
 impl FontSizeState {
@@ -15720,6 +16173,8 @@ impl FontSizeState {
             specified,
             computed,
             absolutely_sized,
+            keyword: None,
+            monospace: false,
         })
     }
 
@@ -15741,10 +16196,10 @@ struct InheritedFontContext {
 }
 
 const TYPED_INHERITED_PROPERTIES: [sm::StyleProperty; 37] = [
+    sm::StyleProperty::FontFamily,
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::ScrollbarColor,
-    sm::StyleProperty::FontFamily,
     sm::StyleProperty::FontStyle,
     sm::StyleProperty::FontWeight,
     sm::StyleProperty::LetterSpacing,
@@ -15780,8 +16235,9 @@ const TYPED_INHERITED_PROPERTIES: [sm::StyleProperty; 37] = [
     sm::StyleProperty::StrokeOpacity,
 ];
 
-/// Every inherited model property. Font size comes first because other inherited lengths
-/// are computed against it.
+/// Every inherited model property. The font family comes first because the default font size
+/// depends on it, and the font size next because other inherited lengths are computed
+/// against it.
 fn inherited_properties() -> impl Iterator<Item = sm::StyleProperty> {
     TYPED_INHERITED_PROPERTIES.into_iter().chain(
         sm::SIMPLE_STYLES
@@ -15791,7 +16247,7 @@ fn inherited_properties() -> impl Iterator<Item = sm::StyleProperty> {
     )
 }
 
-fn is_inherited_property(property: sm::StyleProperty) -> bool {
+pub(crate) fn is_inherited_property(property: sm::StyleProperty) -> bool {
     property.simple().map_or_else(
         || TYPED_INHERITED_PROPERTIES.contains(&property),
         |style| style.inherited,
@@ -16917,18 +17373,18 @@ fn font_size_length_absolutely_sized(
         | sm::LengthUnit::Ex
         | sm::LengthUnit::Cap
         | sm::LengthUnit::Ic
-        | sm::LengthUnit::Lh => parent_font_size
+        | sm::LengthUnit::Lh
+        | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric => parent_font_size
             .map(|parent| parent.absolutely_sized)
             .unwrap_or(false),
         sm::LengthUnit::Px
         | sm::LengthUnit::Dp
         | sm::LengthUnit::Pt
         | sm::LengthUnit::Rem
-        | sm::LengthUnit::Rlh
-        | sm::LengthUnit::Rex
-        | sm::LengthUnit::Rch
-        | sm::LengthUnit::Rcap
-        | sm::LengthUnit::Ric
         | sm::LengthUnit::Vw
         | sm::LengthUnit::Svw
         | sm::LengthUnit::Lvw
@@ -17011,12 +17467,27 @@ struct FontInheritanceEnv {
     base_initial_font_size: f64,
     viewport: Option<Viewport>,
     minimums: Option<sm::FontSizeMinimums>,
+    /// The only family of the element is the generic `monospace`.
+    monospace: bool,
+}
+
+/// Compute Chromium's dual font-size state for one winning declaration in the element's own
+/// font family.
+fn compute_font_size_inherited(
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+    parent_font_size: Option<FontSizeState>,
+    env: FontInheritanceEnv,
+    depth: usize,
+) -> (sm::StyleValue, Option<FontSizeState>) {
+    let computed = compute_proportional_font_size(value, from, parent_font_size, env, depth);
+    font_size::fit_declared(value, computed, parent_font_size, env)
 }
 
 /// Compute Chromium's dual font-size state for one winning declaration. `specified`
 /// remains the reference for descendant `em`, percentage font sizes, and relative
 /// keywords even when the inherited/`getComputedStyle` value is raised by a minimum.
-fn compute_font_size_inherited(
+fn compute_proportional_font_size(
     value: &sm::StyleValue,
     from: &sm::StyleSource,
     parent_font_size: Option<FontSizeState>,
@@ -17028,6 +17499,7 @@ fn compute_font_size_inherited(
         base_initial_font_size,
         viewport,
         minimums,
+        monospace: _,
     } = env;
     if depth > 8 {
         return (
@@ -17041,7 +17513,7 @@ fn compute_font_size_inherited(
     match value {
         sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
             Some(inner) => {
-                compute_font_size_inherited(inner, from, parent_font_size, env, depth + 1)
+                compute_proportional_font_size(inner, from, parent_font_size, env, depth + 1)
             }
             None => (value.clone(), None),
         },
@@ -17422,10 +17894,17 @@ fn compute_inherited_value(
         viewport,
         ..
     } = env;
+    // CSS Text 4 §7.2, §7.3: percentages of the spacing properties are inherited, and each
+    // element counts them from its own font size.
+    let spacing = matches!(
+        property,
+        sm::StyleProperty::LetterSpacing | sm::StyleProperty::WordSpacing
+    );
     if matches!(
         property,
         sm::StyleProperty::TextIndent | sm::StyleProperty::TextUnderlineOffset
-    ) {
+    ) || spacing && matches!(value, sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. })
+    {
         return compute_text_indent_inherited(
             property,
             value,
@@ -17705,7 +18184,7 @@ fn compute_inherited_value(
             // at the declaring element rather than compounding on inheritance.
             let context = ComputedMathContext {
                 em_px: reference_font_size.map(|font| font.specified),
-                percent_px: reference_font_size.map(|font| {
+                percent_px: reference_font_size.filter(|_| !spacing).map(|font| {
                     if property == sm::StyleProperty::LineHeight {
                         font.computed
                     } else {
@@ -17785,6 +18264,8 @@ fn value_compounds_on_inheritance(
         || matches!(
             property,
             sm::StyleProperty::TextIndent
+                | sm::StyleProperty::LetterSpacing
+                | sm::StyleProperty::WordSpacing
                 | sm::StyleProperty::TextDecorationThickness
                 | sm::StyleProperty::TextUnderlineOffset
                 | sm::StyleProperty::StrokeWidth
@@ -17967,7 +18448,9 @@ fn inherited_initial_source(css_property: &str, tree: &ElementTree) -> sm::Style
     let location = tree
         .elements
         .iter()
-        .find_map(|element| element.location.clone())
+        .filter_map(|element| element.location.as_ref())
+        .find(|location| !location.file.is_empty())
+        .cloned()
         .unwrap_or(sm::Location {
             file: dui_css::ua::HTML_USER_AGENT_PATH.into(),
             line: 1,
@@ -18050,7 +18533,13 @@ fn inherited_context(
     let root_default_font_size =
         initial_root_font_size(source_model, viewport, base_initial_font_size);
     let root_default_font_state = FontSizeState::new(root_default_font_size, false, font_minimums);
-    let initial_font_state = FontSizeState::new(base_initial_font_size, false, font_minimums);
+    let of_the_default = |state: FontSizeState| FontSizeState {
+        keyword: ((state.specified - 16.0).abs() <= 1e-9).then_some(dui_core::font_size::MEDIUM),
+        ..state
+    };
+    let root_default_font_state = root_default_font_state.map(of_the_default);
+    let initial_font_state =
+        FontSizeState::new(base_initial_font_size, false, font_minimums).map(of_the_default);
     // An applicable unknown author sheet may declare any inherited property on any
     // ancestor, so the initial value seeded at the root is not proven while one applies.
     let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
@@ -18195,6 +18684,24 @@ fn inherited_context(
             let Some(css_property) = inherited_property_css(property) else {
                 continue;
             };
+            let font_env = FontInheritanceEnv {
+                root_font_size: font_context.root_font_size,
+                base_initial_font_size: font_context.base_initial_font_size,
+                viewport,
+                minimums: font_minimums,
+                monospace: property == sm::StyleProperty::FontSize
+                    && font_size::only_monospace(&context),
+            };
+            // A family of the other default size changes a size that counts from it.
+            if property == sm::StyleProperty::FontSize
+                && context.contains_key(&property)
+                && let Some((value, state)) = font_size::refit_inherited(own_font_size, font_env)
+                && let Some((inherited, _)) = context.get_mut(&property)
+                && !matches!(inherited, sm::StyleValue::Unresolved { .. })
+            {
+                *inherited = value;
+                own_font_size = Some(state);
+            }
             let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
             let set = sm::BuiltCssCandidateSet {
                 id: "inherited-value-candidates".into(),
@@ -18227,6 +18734,14 @@ fn inherited_context(
                 },
             );
             let mut cascade_proven = false;
+            let mut decision = decision;
+            if let Decision::Winner { from, .. } = &mut decision
+                && (from.syntax == sm::StyleSyntax::UserAgent || from.location.file.is_empty())
+            {
+                // Neither the style sheet of the browser nor a document element that no
+                // source writes is in a file of the model.
+                from.location = inherited_initial_source(css_property, tree).location;
+            }
             match decision {
                 Decision::Absent => {
                     if user_agent_inherited_uncertainty(&ancestor_tag, property) {
@@ -18246,14 +18761,21 @@ fn inherited_context(
                     sm::StyleValue::Keyword { ref value }
                         if value.eq_ignore_ascii_case("initial") =>
                     {
-                        if let Some(initial) = initial_inherited_value(css_property, viewport) {
+                        let initial = initial_inherited_value(css_property, viewport);
+                        let initial_size = font_size::initial(font_env);
+                        if let Some(mut initial) = initial {
+                            if property == sm::StyleProperty::FontSize
+                                && let Some(state) = initial_size
+                            {
+                                initial = font_size::pixels(state);
+                            }
                             context.insert(property, (initial, from));
                             cascade_proven = true;
                         } else {
                             context.remove(&property);
                         }
                         if property == sm::StyleProperty::FontSize {
-                            own_font_size = initial_font_state;
+                            own_font_size = initial_size;
                         }
                     }
                     value if accepts_style_value(property, &value) => {
@@ -18261,12 +18783,6 @@ fn inherited_context(
                             parent_font_size
                         } else {
                             own_font_size
-                        };
-                        let font_env = FontInheritanceEnv {
-                            root_font_size: font_context.root_font_size,
-                            base_initial_font_size: font_context.base_initial_font_size,
-                            viewport,
-                            minimums: font_minimums,
                         };
                         let (computed, font_state) = if property == sm::StyleProperty::FontSize {
                             compute_font_size_inherited(
@@ -18290,8 +18806,10 @@ fn inherited_context(
                         if property == sm::StyleProperty::FontSize {
                             own_font_size = font_state;
                         }
+                        // The style sheet of the browser gives the page its first font. What
+                        // the page itself says about its document replaces it.
+                        cascade_proven = from.syntax != sm::StyleSyntax::UserAgent;
                         context.insert(property, (computed, from));
-                        cascade_proven = true;
                     }
                     _ => {
                         context.remove(&property);
@@ -18308,12 +18826,6 @@ fn inherited_context(
                     parent_font_size
                 } else {
                     own_font_size
-                };
-                let font_env = FontInheritanceEnv {
-                    root_font_size: font_context.root_font_size,
-                    base_initial_font_size: font_context.base_initial_font_size,
-                    viewport,
-                    minimums: font_minimums,
                 };
                 let (computed, font_state) = if property == sm::StyleProperty::FontSize {
                     compute_font_size_inherited(&proof, &from, reference_font_size, font_env, 0)
@@ -19516,11 +20028,13 @@ fn resolve_inherited_keywords_node(
             let mut child_unresolved_visibility = parent_unresolved_visibility.cloned();
             let tag_lower = element.tag.to_ascii_lowercase();
             let is_html = tag_lower == "html";
-            let initial_font_state = FontSizeState::new(
-                font_context.base_initial_font_size,
-                false,
-                font_context.font_minimums,
-            );
+            let initial_font_state = font_size::initial(FontInheritanceEnv {
+                root_font_size: font_context.root_font_size,
+                base_initial_font_size: font_context.base_initial_font_size,
+                viewport,
+                minimums: font_context.font_minimums,
+                monospace: false,
+            });
             for property in inherited_properties() {
                 if user_agent_inherited_uncertainty(&tag_lower, property) {
                     context.remove(&property);
@@ -19540,6 +20054,14 @@ fn resolve_inherited_keywords_node(
                 font_context.parent_font_size
             };
             for property in inherited_properties() {
+                let font_env = FontInheritanceEnv {
+                    root_font_size,
+                    base_initial_font_size: font_context.base_initial_font_size,
+                    viewport,
+                    minimums: font_context.font_minimums,
+                    monospace: property == sm::StyleProperty::FontSize
+                        && font_size::only_monospace(&context),
+                };
                 match inherited_specified_value(element, property, viewport, color_scheme) {
                     InheritedSpecified::Absent => {
                         // Inherited properties have the parent's computed value when no
@@ -19547,11 +20069,19 @@ fn resolve_inherited_keywords_node(
                         // defaulting). Materialize only a concretely proven parent value,
                         // or an unresolved value when a parent's relative length could not
                         // be resolved.
-                        if let Some((value, from)) = context.get(&property).cloned() {
-                            if property == sm::StyleProperty::FontSize
-                                && matches!(value, sm::StyleValue::Unresolved { .. })
-                            {
-                                own_font_size = None;
+                        if let Some((mut value, from)) = context.get(&property).cloned() {
+                            if font_size::computed_by_layout(property, &value) {
+                                continue;
+                            }
+                            if property == sm::StyleProperty::FontSize {
+                                if matches!(value, sm::StyleValue::Unresolved { .. }) {
+                                    own_font_size = None;
+                                } else if let Some((refitted, state)) =
+                                    font_size::refit_inherited(own_font_size, font_env)
+                                {
+                                    value = refitted;
+                                    own_font_size = Some(state);
+                                }
                             }
                             element.style.push(sm::StyleDeclaration {
                                 important: None,
@@ -19625,12 +20155,6 @@ fn resolve_inherited_keywords_node(
                         } else {
                             own_font_size
                         };
-                        let font_env = FontInheritanceEnv {
-                            root_font_size,
-                            base_initial_font_size: font_context.base_initial_font_size,
-                            viewport,
-                            minimums: font_context.font_minimums,
-                        };
                         let (computed, font_state) = if property == sm::StyleProperty::FontSize {
                             compute_font_size_inherited(
                                 &value,
@@ -19688,11 +20212,24 @@ fn resolve_inherited_keywords_node(
                         }
                     }
                     InheritedSpecified::InheritParent(index) => {
-                        if let Some((value, from)) = parent_context.get(&property).cloned() {
+                        if let Some((mut value, from)) = parent_context.get(&property).cloned() {
+                            if font_size::computed_by_layout(property, &value) {
+                                // Layout reads `inherit` from the parent's computed value.
+                                if property == sm::StyleProperty::FontSize {
+                                    own_font_size = None;
+                                }
+                                context.insert(property, (value, from));
+                                continue;
+                            }
                             if property == sm::StyleProperty::FontSize {
                                 own_font_size =
                                     if matches!(value, sm::StyleValue::Unresolved { .. }) {
                                         None
+                                    } else if let Some((refitted, state)) =
+                                        font_size::refit_inherited(parent_font_size, font_env)
+                                    {
+                                        value = refitted;
+                                        Some(state)
                                     } else {
                                         parent_font_size
                                     };
@@ -19701,7 +20238,7 @@ fn resolve_inherited_keywords_node(
                                 declaration.value = value.clone();
                                 if property == sm::StyleProperty::FontSize {
                                     declaration.font_size_evidence =
-                                        parent_font_size.map(FontSizeState::evidence);
+                                        own_font_size.map(FontSizeState::evidence);
                                 }
                             }
                             context.insert(property, (value, from));
@@ -19730,6 +20267,13 @@ fn resolve_inherited_keywords_node(
                         let initial = inherited_property_css(property).and_then(|css_property| {
                             initial_inherited_value(css_property, viewport)
                         });
+                        let initial_size = font_size::initial(font_env);
+                        let initial = match initial_size {
+                            Some(state) if property == sm::StyleProperty::FontSize => {
+                                initial.map(|_| font_size::pixels(state))
+                            }
+                            _ => initial,
+                        };
                         if let Some(value) = initial {
                             if let Some(declaration) = element.style.get_mut(index) {
                                 declaration.value = value.clone();
@@ -19742,10 +20286,10 @@ fn resolve_inherited_keywords_node(
                             context.remove(&property);
                         }
                         if property == sm::StyleProperty::FontSize {
-                            own_font_size = initial_font_state;
+                            own_font_size = initial_size;
                             if let Some(declaration) = element.style.get_mut(index) {
                                 declaration.font_size_evidence =
-                                    initial_font_state.map(FontSizeState::evidence);
+                                    initial_size.map(FontSizeState::evidence);
                             }
                         }
                     }
@@ -20400,8 +20944,12 @@ fn font_pair_key_value(text: &str) -> Option<(String, String)> {
 fn remember_font_inline_declaration(
     evidence: &mut FontInlineEvidence,
     seen: &mut BTreeSet<(String, String, bool)>,
-    declaration: FontInlineDeclarationEvidence,
+    mut declaration: FontInlineDeclarationEvidence,
 ) {
+    // The text of a declaration in a `style` attribute ends with its semicolon.
+    if let Some(value) = declaration.raw_value.trim_end().strip_suffix(';') {
+        declaration.raw_value = value.trim_end().to_owned();
+    }
     let key = (
         declaration.css_property.clone(),
         declaration.raw_value.clone(),
@@ -20897,11 +21445,11 @@ fn font_inline_contributions(
 ) -> Vec<FontInlineContribution> {
     let mut out = Vec::new();
     for declaration in &evidence.declarations {
+        // CSS Fonts 4 §6.11: `font-variant` sets its own longhands and resets nothing else.
         let writes = declaration.css_property == css_property
-            || matches!(
-                declaration.css_property.as_str(),
-                "all" | "font" | "font-variant"
-            );
+            || matches!(declaration.css_property.as_str(), "all" | "font")
+            || (declaration.css_property == "font-variant"
+                && css_property.starts_with("font-variant-"));
         if !writes {
             continue;
         }
@@ -24535,7 +25083,14 @@ mod cascade_determinism_tests {
                 && matches!(&d.value, V::Keyword {value} if value == "WhItE")),
             "{style:?}"
         );
-        for raw in ["CanvasText", "mysterycolor"] {
+        // A page is light unless it says otherwise.
+        let style = expanded_declaration_style(&[("color", "CanvasText", false)]);
+        assert!(
+            style.iter().any(|d| d.property == P::Color
+                && matches!(&d.value, V::Color {value, ..} if value == "#000000")),
+            "{style:?}"
+        );
+        for raw in ["mysterycolor"] {
             let style =
                 expanded_declaration_style(&[("color", "white", false), ("color", raw, false)]);
             assert!(

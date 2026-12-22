@@ -259,7 +259,7 @@
    "unresolved": 0
   },
   {
-   "name": "weights without published numbers, physical alignment and content shadows stay unresolved",
+   "name": "a weight modifier wins over the weight of the font; physical alignment and a border without a color stay unresolved",
    "facts": [
     {
      "input": "iOS/SwiftUICore.View.fontWeight(_:)",
@@ -291,8 +291,24 @@
      }
     }
    ],
-   "style": [],
-   "unresolved": 4
+   "style": [
+    {
+     "property": "fontWeight",
+     "value": {
+      "kind": "number",
+      "value": 600
+     }
+    },
+    {
+     "property": "fontSize",
+     "value": {
+      "kind": "length",
+      "value": 17,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 2
   },
   {
    "name": "continuous corners round every corner",

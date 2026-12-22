@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import matrix from "../../rules/support-matrix.v1.json" with { type: "json" };
+import { inputWrites } from "../../adapters/native-map/style-facts.mjs";
 import { convertElement } from "./convert.mjs";
 import { SAMPLES, samples } from "./native-samples.mjs";
 import { readFileSync, readdirSync } from "node:fs";
@@ -63,7 +64,7 @@ test("the registry names model properties once, sorted, with a reason for every 
   assert.deepEqual(inputs, [...inputs].sort());
   assert.equal(new Set(inputs).size, inputs.length);
   for (const entry of registry.entries) {
-    const properties = entry.writes ? entry.writes.map((w) => w.property) : [entry.property];
+    const properties = inputWrites(entry.input).map((w) => w.property);
     for (const property of properties) assert(known.has(property), entry.input + " " + property);
     if (entry.writes && entry.writes.length === 0) assert(entry.noEffect, entry.input);
   }
@@ -456,11 +457,11 @@ test("Android XML ranks shorthand attributes by documented precedence, not sourc
     ],
   });
   assert(text.unresolvedStyle.some((u) => u.text === 'a:layout_marginStart="1dp"'));
-  // An unresolved `padding` outranks paddingTop, and a non-uniform scale with rotation
-  // has no documented order.
+  // An unresolved `padding` outranks paddingTop. A view scales before it rotates, as
+  // `RenderProperties` documents, so a non-uniform scale is exact too.
   assert.equal(winner(gap, "paddingTop"), undefined);
-  assert.equal(winner(gap, "transform"), undefined);
-  assert.equal(gap.unresolvedStyle.length, 4);
+  assert.deepEqual(winner(gap, "transform").operations, [{ rotate: { degrees: 15 } }, { scale: { x: 2, y: 1 } }]);
+  assert.equal(gap.unresolvedStyle.length, 2);
 });
 
 const winnerOf = (element, property) =>
@@ -493,7 +494,7 @@ test("Android XML reports assessed gaps and accepts inert constants", () => {
   assert.deepEqual(gap.style, []);
   assert.deepEqual(
     gap.unresolvedStyle.map((u) => [u.text, u.reason]),
-    [['a:paddingLeft="16dp"', "Not converted: " + registry.reasons["physical-side"]]],
+    [['a:paddingLeft="16dp"', "It names a physical side, and the facts do not include the text direction"]],
   );
   // Line pitch is extra + multiplier × font height, and the model has no multiplier.
   assert.deepEqual(spacing.style, []);

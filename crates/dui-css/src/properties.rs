@@ -445,10 +445,18 @@ pub fn affected(name: &str) -> Vec<P> {
         return vec![prop];
     }
     if let Some(targets) = crate::simple_shorthand::targets(name) {
-        return targets
-            .iter()
-            .filter_map(|target| crate::simple::property(target))
-            .collect();
+        // A corner shorthand also writes radii, which are not simple styles.
+        let mut written = Vec::new();
+        for target in targets {
+            let properties = crate::simple::property(target)
+                .map_or_else(|| affected(target), |property| vec![property]);
+            for property in properties {
+                if !written.contains(&property) {
+                    written.push(property);
+                }
+            }
+        }
+        return written;
     }
     match name {
         "overflow" => vec![P::OverflowX],
@@ -508,7 +516,8 @@ pub fn affected(name: &str) -> Vec<P> {
         n if crate::border_image::longhand(n) => vec![P::BorderImage],
         n if n.starts_with("border-") && n.ends_with("-width") => vec![P::BorderWidth],
         n if n.starts_with("border-") && n.ends_with("-color") => vec![P::BorderColor],
-        n if n.starts_with("border-") && n.ends_with("-radius") => vec![P::BorderRadius],
+        // The writing mode decides which corner a logical radius reaches.
+        n if n.starts_with("border-") && n.ends_with("-radius") => affected("border-radius"),
         _ => vec![],
     }
 }
@@ -530,6 +539,25 @@ mod tests {
         assert_eq!(affected("border-image-width"), vec![P::BorderImage]);
         assert_eq!(affected("border-image"), vec![P::BorderImage]);
         assert!(affected("border-top-width").contains(&P::BorderTopWidth));
+    }
+
+    #[test]
+    fn corner_shorthands_affect_radii_and_shapes() {
+        assert_eq!(
+            affected("corner-top-left"),
+            vec![
+                P::BorderRadius,
+                P::BorderTopLeftRadius,
+                P::CornerTopLeftShape
+            ]
+        );
+        let logical = affected("corner-start-start");
+        assert!(logical.contains(&P::BorderRadius) && logical.contains(&P::CornerTopRightShape));
+        assert!(logical.contains(&P::BorderTopLeftRadius));
+        assert_eq!(
+            affected("border-start-start-radius"),
+            affected("border-radius")
+        );
     }
 
     #[test]

@@ -119,6 +119,8 @@ pub struct Lines {
     width: f32,
     device: f32,
     skip: Skip,
+    /// The lines leave out the spaces between words (`NSUnderlineStyle.byWord`).
+    words: bool,
 }
 
 /// The styles that describe a box's decoration lines.
@@ -135,6 +137,7 @@ const STYLES: &[&str] = &[
     "textDecorationInsetStart",
     "textDecorationLine",
     "textDecorationSkipInk",
+    "textDecorationSkipSpaces",
     "textDecorationStyle",
     "textDecorationThickness",
     "textUnderlineOffset",
@@ -227,6 +230,10 @@ pub fn paints(values: &Values, property: &str) -> bool {
         }
         // The side only matters in vertical lines.
         "textUnderlinePosition" => keyword(values, property).is_some(),
+        // Chrome has no value that skips only the spaces at the ends of a line.
+        "textDecorationSkipSpaces" => {
+            keyword(values, property).is_some_and(|spaces| matches!(spaces, "none" | "all"))
+        }
         "textDecorationSkipInk" => keyword(values, property).and_then(Skip::parse).is_some(),
         // `auto` lets the user agent pick an inset, which CSS does not define yet.
         "textDecorationInsetStart" | "textDecorationInsetEnd" => matches!(
@@ -410,6 +417,7 @@ impl Lines {
             width: (right - left).max(0.0),
             device,
             skip,
+            words: keyword(values, "textDecorationSkipSpaces") == Some("all"),
         })
     }
 
@@ -438,6 +446,26 @@ impl Lines {
                 .into_iter()
                 .map(|(start, end)| (start - self.left, end - self.left))
                 .collect();
+        }
+    }
+
+    /// Interrupt every line at the spaces of `text`, when it draws words only. `place` gives
+    /// the distance of a byte of the text from the text start.
+    pub fn skip_spaces(&mut self, text: &str, place: impl Fn(usize) -> f32) {
+        if !self.words {
+            return;
+        }
+        let spaces: Vec<_> = text
+            .char_indices()
+            .filter(|(_, ch)| ch.is_whitespace())
+            .map(|(at, ch)| {
+                let (start, end) = (place(at), place(at + ch.len_utf8()));
+                (start.min(end) - self.left, start.max(end) - self.left)
+            })
+            .collect();
+        for line in &mut self.lines {
+            line.gaps.extend(spaces.iter().copied());
+            line.gaps.sort_by(|a, b| a.0.total_cmp(&b.0));
         }
     }
 
@@ -938,6 +966,25 @@ mod tests {
         assert_eq!(drawn.lines[0].color, Some(0x000000ff));
         assert_eq!(drawn.lines[1].pattern, Pattern::Double);
         assert_eq!(drawn.lines[1].color, Some(0xff0000ff));
+    }
+
+    #[test]
+    fn a_line_can_leave_out_the_spaces_between_words() {
+        let gaps = |spaces: &str| {
+            let mut drawn = lines(&[
+                ("textDecorationLine", word("underline line-through")),
+                ("textDecorationSkipSpaces", word(spaces)),
+            ])
+            .unwrap();
+            drawn.skip_spaces("ab c", |at| at as f32 * 10.0);
+            drawn
+                .lines
+                .iter()
+                .map(|line| line.gaps.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(gaps("all"), [[(20.0, 30.0)], [(20.0, 30.0)]]);
+        assert_eq!(gaps("none"), [[], []]);
     }
 
     #[test]

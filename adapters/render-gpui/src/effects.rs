@@ -111,7 +111,7 @@ fn background_only(values: &Values, content: bool) -> bool {
 }
 
 /// The nodes drawn inside an element: its children and its generated boxes.
-fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
+pub(crate) fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
     let generated = node.get("generatedBoxes");
     node.get("children")
         .and_then(Value::as_array)
@@ -160,21 +160,18 @@ const BOX_PAINT: &[&str] = &[
     "outlineStyle",
 ];
 
+/// Whether the box itself has a style that paints.
+pub(crate) fn box_paint(node: &Value) -> bool {
+    let style = node.get("style").and_then(Value::as_array);
+    let property = |declaration: &Value| -> bool {
+        let name = declaration.get("property").and_then(Value::as_str);
+        name.is_some_and(|property| BOX_PAINT.contains(&property))
+    };
+    style.into_iter().flatten().any(property)
+}
+
 fn descendant_box_paint(node: &Value) -> bool {
-    drawn_children(node).any(|child| {
-        child
-            .get("style")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .any(|declaration| {
-                declaration
-                    .get("property")
-                    .and_then(Value::as_str)
-                    .is_some_and(|property| BOX_PAINT.contains(&property))
-            })
-            || descendant_box_paint(child)
-    })
+    drawn_children(node).any(|child| box_paint(child) || descendant_box_paint(child))
 }
 
 fn blend_modes(values: &Values) -> impl Iterator<Item = &str> {

@@ -37,6 +37,8 @@ pub enum ExecuteTimeSelection {
 
 #[derive(Clone, Debug, Default)]
 pub struct ExecuteOptions {
+    /// The caller expands the executed model itself, so a stored expansion does not do.
+    pub keep_model: bool,
     /// Preserve a default navigation as the result of its requested archive card.
     pub archive_navigation: bool,
     /// Media selections also apply to script when no static width was supplied.
@@ -2482,6 +2484,7 @@ fn convert_node(
                     literal(Value::String("timer".to_owned())),
                 );
             }
+            crate::script_effects::mark(node, &mut props);
             if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
                 && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
             {
@@ -8252,6 +8255,7 @@ fn bind_executed_styles(converted: &mut SourceModel, output: &Value, context: &P
         context.remote_records.as_ref(),
         &context.project_root,
     );
+    crate::script_effects::bind(converted, output);
     converted.executed_document =
         executed_document(output, &context.base_url, &context.artifact_root).map(|mut document| {
             document.remote_resources = crate::remote_resources::records_read_by_execution(
@@ -12954,7 +12958,7 @@ fn prepare_model_impl<'a>(
             )
         })
         .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
-    if let Some((key, path)) = executed_cache.as_ref()
+    if let Some((key, path)) = executed_cache.as_ref().filter(|_| !options.keep_model)
         && let Some(entry) = read_executed_cache(path, key)
     {
         if !build_after_edit(options.source_edit_ns, entry.dependencies.keys()) {
@@ -13144,7 +13148,7 @@ fn prepare_model_impl<'a>(
             )
         })
         .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
-    if let Some((key, path)) = executed_cache.as_ref()
+    if let Some((key, path)) = executed_cache.as_ref().filter(|_| !options.keep_model)
         && let Some(entry) = read_executed_cache(path, key)
     {
         if !build_after_edit(options.source_edit_ns, entry.dependencies.keys()) {

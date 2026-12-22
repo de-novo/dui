@@ -1773,7 +1773,7 @@ const b = document.body.animate([], 500);
 b.finish(); b.finish();
 b.finished.then(() => document.body.dataset.done = String(b.currentTime));
 const rejected = [];
-for (const timing of [-1,{iterations:Infinity,duration:1},{duration:10001},{pseudoElement:'::before'}]) {
+for (const timing of [-1,{duration:10001},{pseudoElement:'::before'}]) {
   try {document.body.animate([],timing);} catch(e) {rejected.push(e.name);}
 }
 document.body.dataset.unsupported = rejected.join(',');
@@ -1784,12 +1784,47 @@ document.body.dataset.unsupported = rejected.join(',');
             "data-error=\"AbortError\"",
             "data-cancel=\"idle\"",
             "data-done=\"500\"",
-            "TypeError,NotSupportedError,NotSupportedError,NotSupportedError",
+            "TypeError,NotSupportedError,NotSupportedError",
         ] {
             assert!(html.contains(marker), "{html}");
         }
         assert!(!html.contains("data-bad="));
         assert_eq!(result["scriptAnimationCount"], 2);
+        assert_eq!(result["settle"]["pendingTimers"], 0);
+    }
+
+    #[test]
+    fn effects_reach_the_output_with_their_start_and_target() {
+        let result = run_timer_fixture(
+            r#"
+document.body.innerHTML = '<i></i><b></b>';
+const [i, b] = document.body.children;
+i.animate({ opacity: [0, 1] }, { duration: 100, iterations: Infinity, easing: 'ease-in' });
+i.animate({ opacity: [1, 0] }, 50).cancel();
+setTimeout(() => {
+  const finished = b.animate([{ left: '1px' }], { duration: 400, fill: 'forwards' });
+  setTimeout(() => finished.finish(), 100);
+}, 300);
+let end = 'none';
+try { i.getAnimations()[0].finish(); } catch (error) { end = error.name; }
+document.body.dataset.end = end;
+"#,
+        );
+        let html = result["html"].as_str().expect("html");
+        assert!(html.contains("data-end=\"InvalidStateError\""), "{html}");
+        let effects = result["scriptEffects"].as_array().expect("effects");
+        let [endless, finished] = &effects[..] else {
+            panic!("the cancelled effect is gone: {effects:?}");
+        };
+        assert_eq!(endless["timing"]["iterations"], "infinite");
+        assert_eq!(endless["startMs"], 0);
+        // The end of the effect, 400 ms after its start, comes at 400 ms.
+        assert_eq!(finished["startMs"], 0);
+        let tree = result["tree"].to_string();
+        let names = [endless, finished].map(|effect| effect["name"].as_str().expect("a name"));
+        for name in names {
+            assert!(tree.contains(&format!("\"scriptEffects\":[\"{name}\"]")), "{tree}");
+        }
         assert_eq!(result["settle"]["pendingTimers"], 0);
     }
 
