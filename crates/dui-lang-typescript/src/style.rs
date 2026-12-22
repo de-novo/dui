@@ -127,6 +127,7 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     | V::FontFeatures { .. }
                     | V::FontVariationAxes { .. }
                     | V::DashPattern { .. }
+                    | V::NineSlice { .. }
                     | V::TextShadows { .. }
                     | V::BorderSpacing { .. }
                     | V::Position { .. }

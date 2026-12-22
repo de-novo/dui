@@ -24,6 +24,7 @@ pub(crate) fn fill_length(raw: &str) -> Option<m::Length> {
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
+        | V::NineSlice { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
@@ -171,6 +172,7 @@ fn parse_color(raw: &str) -> Option<String> {
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
+        | V::NineSlice { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }

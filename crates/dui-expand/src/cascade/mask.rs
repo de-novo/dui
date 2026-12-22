@@ -102,6 +102,7 @@ fn apply(geometry: Geometry, layers: &mut [sm::FillLayer], value: &sm::StyleValu
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Filters { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }

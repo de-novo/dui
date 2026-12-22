@@ -468,7 +468,23 @@ pub fn affected(name: &str) -> Vec<P> {
         "max-inline-size" | "max-block-size" => vec![P::MaxWidth, P::MaxHeight],
         "all" => direct().map(|(_, p)| p).collect(),
         // A border image's width is the size of its slices, not of the border.
-        "border-image-width" => vec![],
+        "border-image" => vec![P::BorderImage],
+        // A logical corner names a physical one only once the writing mode is known.
+        n if crate::simple::logical_corner_shape(n).is_some()
+            || crate::simple_shorthand::targets(n).is_some_and(|targets| {
+                targets
+                    .iter()
+                    .any(|t| crate::simple::logical_corner_shape(t).is_some())
+            }) =>
+        {
+            vec![
+                P::CornerTopLeftShape,
+                P::CornerTopRightShape,
+                P::CornerBottomRightShape,
+                P::CornerBottomLeftShape,
+            ]
+        }
+        n if crate::border_image::longhand(n) => vec![P::BorderImage],
         n if n.starts_with("border-") && n.ends_with("-width") => vec![P::BorderWidth],
         n if n.starts_with("border-") && n.ends_with("-color") => vec![P::BorderColor],
         n if n.starts_with("border-") && n.ends_with("-radius") => vec![P::BorderRadius],
@@ -490,7 +506,8 @@ mod tests {
 
     #[test]
     fn a_border_image_width_does_not_set_the_border_width() {
-        assert!(affected("border-image-width").is_empty());
+        assert_eq!(affected("border-image-width"), vec![P::BorderImage]);
+        assert_eq!(affected("border-image"), vec![P::BorderImage]);
         assert!(affected("border-top-width").contains(&P::BorderTopWidth));
     }
 

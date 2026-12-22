@@ -2523,6 +2523,7 @@
         "outlineStyle",
         "outlineWidth",
         "outlineOffset",
+        "borderImage",
         "fillRule",
         "clipFillRule",
         "gradientStopColor",
@@ -3228,6 +3229,9 @@
               }
             }
           }
+        },
+        {
+          "$ref": "#/$defs/nineSliceValue"
         },
         {
           "$ref": "#/$defs/fontFeaturesValue"
@@ -8433,6 +8437,100 @@
           "$ref": "#/$defs/expr"
         }
       }
+    },
+    "nineSliceValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "source",
+        "slice",
+        "width",
+        "outset",
+        "repeat"
+      ],
+      "properties": {
+        "kind": {
+          "const": "nineSlice"
+        },
+        "source": {
+          "$ref": "#/$defs/fillPaint"
+        },
+        "slice": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "fill": {
+          "type": "boolean"
+        },
+        "width": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "outset": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "repeat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            },
+            "y": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            }
+          }
+        }
+      }
+    },
+    "nineSliceEdges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "properties": {
+        "top": {
+          "$ref": "#/$defs/nineSliceAmount"
+        },
+        "right": {
+          "$ref": "#/$defs/nineSliceAmount"
+        },
+        "bottom": {
+          "$ref": "#/$defs/nineSliceAmount"
+        },
+        "left": {
+          "$ref": "#/$defs/nineSliceAmount"
+        }
+      }
+    },
+    "nineSliceAmount": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "$ref": "#/$defs/length"
+        },
+        {
+          "const": "auto"
+        }
+      ]
+    },
+    "nineSliceRepeat": {
+      "enum": [
+        "stretch",
+        "repeat",
+        "round",
+        "space"
+      ]
     },
     "textShadowsValue": {
       "type": "object",

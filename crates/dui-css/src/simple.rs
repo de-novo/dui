@@ -664,6 +664,24 @@ fn quoted_text(raw: &str) -> Option<V> {
     words(format!("\"{text}\""))
 }
 
+/// The logical corner-shape longhands of CSS Borders 4 and the physical corner each one
+/// names in a horizontal-tb, left-to-right box. The cascade lets a logical longhand
+/// compete with its physical corner only after it proves that writing mode.
+pub const LOGICAL_CORNER_SHAPES: [(&str, &str); 4] = [
+    ("corner-start-start-shape", "corner-top-left-shape"),
+    ("corner-start-end-shape", "corner-top-right-shape"),
+    ("corner-end-start-shape", "corner-bottom-left-shape"),
+    ("corner-end-end-shape", "corner-bottom-right-shape"),
+];
+
+/// The physical corner-shape longhand whose value grammar a logical one shares.
+pub fn logical_corner_shape(css_property: &str) -> Option<&'static str> {
+    LOGICAL_CORNER_SHAPES
+        .iter()
+        .find(|(logical, _)| *logical == css_property)
+        .map(|(_, physical)| *physical)
+}
+
 /// CSS Borders 4 `<corner-shape-value>`, where every name is a superellipse exponent.
 fn corner_shape(raw: &str) -> Option<V> {
     let lower = raw.to_ascii_lowercase();

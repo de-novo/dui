@@ -79,7 +79,10 @@ pub(crate) fn matrix(values: &Values, env: &RenderEnv) -> Option<Matrix> {
 
 /// Whether the box paints nothing but its own background.
 fn background_only(values: &Values, content: bool) -> bool {
-    if content || values.contains_key("boxShadow") {
+    if content
+        || values.contains_key("boxShadow")
+        || matches!(values.get("borderImage"), Some(RValue::NineSlice(_)))
+    {
         return false;
     }
     if keyword(values, "outlineStyle").is_some_and(|style| style != "none") {
@@ -137,6 +140,7 @@ const BOX_PAINT: &[&str] = &[
     "backgroundColor",
     "fillLayers",
     "boxShadow",
+    "borderImage",
     "borderWidth",
     "borderTopWidth",
     "borderRightWidth",
