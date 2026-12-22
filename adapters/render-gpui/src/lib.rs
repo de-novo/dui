@@ -3738,6 +3738,8 @@ fn serialize_svg_node(
             | "rect"
             | "g"
             | "defs"
+            | "filter"
+            | "feColorMatrix"
             | "clipPath"
             | "mask"
             | "linearGradient"
@@ -3808,6 +3810,37 @@ fn serialize_svg_node(
             }
         }
     }
+    // The executed DOM can set a presentation reference through CSSOM. Keep
+    // only literal, local SVG links. Never serialize an arbitrary style sheet
+    // or use unresolved declaration text as paint. Typed winners apply below.
+    if let Some(Value::Object(style)) = literal_prop(node, "style") {
+        for name in ["fill", "stroke", "clip-path", "mask", "filter"] {
+            let Some(value) = style.get(name).and_then(Value::as_str) else {
+                continue;
+            };
+            let Some(url) = value.trim().strip_prefix("url(") else {
+                continue;
+            };
+            let fragment = url.strip_suffix(')').map(str::trim).unwrap_or_default();
+            let id = fragment
+                .strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+                .or_else(|| {
+                    fragment
+                        .strip_prefix('\'')
+                        .and_then(|v| v.strip_suffix('\''))
+                })
+                .unwrap_or(fragment);
+            if !id.starts_with('#')
+                || id.len() == 1
+                || id.contains(['(', ')', '"', '\''])
+                || id.contains(char::is_whitespace)
+            {
+                return Err(format!("inline SVG {name} requires a local fragment"));
+            }
+            attrs.insert(name.into(), format!("url({id})"));
+        }
+    }
     for declaration in node["style"].as_array().into_iter().flatten() {
         if !condition_applies(declaration.get("when"), env) {
             continue;
@@ -3826,6 +3859,7 @@ fn serialize_svg_node(
                         );
                         continue;
                     }
+                    ("opacity", Some("number"), _) => "opacity",
                     ("fillOpacity", Some("number"), _) => "fill-opacity",
                     ("strokeOpacity", Some("number"), _) => "stroke-opacity",
                     _ => continue,
@@ -5930,6 +5964,47 @@ mod tests {
             &mut pixels.as_mut(),
         );
         assert!(pixels.pixels().iter().all(|p| p.alpha() == 0));
+    }
+
+    #[test]
+    fn inline_svg_local_paints_and_color_matrix_obey_references() {
+        let mut node = json!({"kind":"element","tag":"svg","props":{"width":{"kind":"literal","value":16},"height":{"kind":"literal","value":8}},"children":[
+            {"kind":"element","tag":"defs","children":[
+                {"kind":"element","tag":"filter","props":{"id":{"kind":"literal","value":"gray"}},"children":[
+                    {"kind":"element","tag":"feColorMatrix","props":{"in":{"kind":"literal","value":"SourceGraphic"},"type":{"kind":"literal","value":"saturate"},"values":{"kind":"literal","value":"0"}}}
+                ]},
+                {"kind":"element","tag":"clipPath","props":{"id":{"kind":"literal","value":"left"}},"children":[
+                    {"kind":"element","tag":"rect","props":{"width":{"kind":"literal","value":"8"},"height":{"kind":"literal","value":"8"}}}
+                ]},
+                {"kind":"element","tag":"linearGradient","props":{"id":{"kind":"literal","value":"red"}},"children":[
+                    {"kind":"element","tag":"stop","props":{"offset":{"kind":"literal","value":"0"},"stop-color":{"kind":"literal","value":"#ff0000"}}}
+                ]}
+            ]},
+            {"kind":"element","tag":"rect","props":{"width":{"kind":"literal","value":"16"},"height":{"kind":"literal","value":"8"},"style":{"kind":"literal","value":{"fill":"url(\"#red\")","clip-path":"url('#left')"}}},"style":[{"property":"opacity","value":{"kind":"number","value":0.6}}]}
+        ]});
+        let render = |node: &Value| {
+            let svg = serialized_inline_svg(node, None, &env()).expect("serialize");
+            let tree = usvg::Tree::from_str(&svg, &svg_options(&svg)).expect("parse");
+            let mut pixels = resvg::tiny_skia::Pixmap::new(16, 8).expect("pixmap");
+            resvg::render(
+                &tree,
+                resvg::tiny_skia::Transform::identity(),
+                &mut pixels.as_mut(),
+            );
+            assert_eq!(pixels.pixels()[76].alpha(), 0);
+            pixels.pixels()[68]
+        };
+        let red = render(&node);
+        assert!(red.red() > 140 && red.green() == 0 && red.alpha() < 160);
+        node["children"][1]["props"]["style"]["value"]["filter"] = json!("url(#gray)");
+        let gray = render(&node);
+        assert!(gray.red() > 0 && gray.red().abs_diff(gray.green()) <= 1);
+        node["children"][0]["children"][0]["children"][0]["tag"] = json!("feUnsupported");
+        assert!(serialized_inline_svg(&node, None, &env()).is_err());
+        node["children"][0]["children"][0]["children"][0]["tag"] = json!("feColorMatrix");
+        node["children"][1]["props"]["style"]["value"]["filter"] =
+            json!("url(https://example.org/other.svg#gray)");
+        assert!(serialized_inline_svg(&node, None, &env()).is_err());
     }
 
     #[test]
