@@ -296,6 +296,9 @@ struct Atom {
     /// for them.
     clone_bottom: f64,
     clone_bottom_all: f64,
+    /// A box kept whole only by `breakInside: avoid`, which Chrome 160 splits after all when
+    /// it does not fit in an empty column.
+    avoid_only: bool,
 }
 
 impl Atom {
@@ -314,6 +317,7 @@ impl Atom {
             clone_top_all: 0.0,
             clone_bottom: 0.0,
             clone_bottom_all: 0.0,
+            avoid_only: false,
         }
     }
 }
@@ -496,7 +500,9 @@ impl Flow {
             outer_clone
         };
         let kind = if avoid_inside || replaced || own_facts.scrolls || !flow_display {
-            self.push(Atom::new(top, bottom, false, None));
+            let mut atom = Atom::new(top, bottom, false, None);
+            atom.avoid_only = avoid_inside && !replaced && !own_facts.scrolls;
+            self.push(atom);
             SpanKind::Whole
         } else if !node.text_lines.is_empty() {
             self.push_lines(node, origin_y, facts)?;
@@ -871,6 +877,22 @@ pub(super) struct Plan {
     spec: Spec,
 }
 
+/// Chrome 160 splits a box kept whole by `breakInside: avoid` when it does not fit in an
+/// empty column; that split is not laid out yet.
+fn refuse_overflowing_avoid(flow: &Flow, rows: &[(f64, Vec<Column>)]) -> Result<(), String> {
+    let overflowing = rows
+        .iter()
+        .flat_map(|(_, columns)| columns)
+        .any(|column| column.overflow && flow.atoms[column.first].avoid_only);
+    if overflowing {
+        return Err(
+            "multicol unresolved: a breakInside: avoid box taller than its column is split by Chrome, which is not laid out yet"
+                .to_owned(),
+        );
+    }
+    Ok(())
+}
+
 fn place_set(
     flow: &Flow,
     range: (usize, usize),
@@ -933,6 +955,7 @@ fn place_set(
         let (columns, _) = fragment(flow, range, base, height, None);
         rows.push((row_height, columns));
     }
+    refuse_overflowing_avoid(flow, &rows)?;
     let mut y = top;
     let mut total = 0.0;
     for (row_index, (row_height, columns)) in rows.into_iter().enumerate() {

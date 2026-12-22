@@ -964,3 +964,33 @@ fn an_absolutely_positioned_box_in_the_lines_of_a_column_is_reported() {
         node.unresolved
     );
 }
+
+#[test]
+fn an_avoid_box_taller_than_its_column_is_reported() {
+    // Chrome 160 splits a 110px `break-inside: avoid` box over 60px columns after all
+    // (60 + 50); kept whole it would overflow the container.
+    let mut tall = sized("tall", 110.0);
+    tall.style
+        .push(declaration(P::BreakInside, keyword("avoid")));
+    let mut container = columns(2.0, vec![tall, lines_block("p", 2)]);
+    container.style.push(declaration(P::Height, px(60.0)));
+    let tree = layout_test_tree(container);
+    let node = box_by_id(&tree, "columns");
+    assert!(
+        node.unresolved
+            .iter()
+            .any(|reason| reason.contains("breakInside: avoid box taller")),
+        "{:?}",
+        node.unresolved
+    );
+    // One that fits is still kept whole.
+    let mut short = sized("short", 50.0);
+    short
+        .style
+        .push(declaration(P::BreakInside, keyword("avoid")));
+    let mut container = columns(2.0, vec![lines_block("a", 1), short]);
+    container.style.push(declaration(P::Height, px(60.0)));
+    let tree = layout_test_tree(container);
+    resolved(&tree);
+    assert_fragments(box_by_id(&tree, "short"), &[]);
+}
