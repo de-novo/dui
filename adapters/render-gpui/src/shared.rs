@@ -565,6 +565,22 @@ impl TextMeasurer for GpuiTextMeasurer {
         (font.ascent + font.descent > 0.0).then_some((font.ascent, font.descent))
     }
 
+    fn glyph_ink(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        // The glyph's outline bounds in the font that draws it (`typographic_bounds`).
+        let mut chars = text.chars();
+        let (Some(glyph), None) = (chars.next(), chars.next()) else {
+            return None;
+        };
+        let run = styled_runs(&self.text_system, text, style, self.web)
+            .into_iter()
+            .next()?;
+        let id = self.text_system.resolve_font(&run.font);
+        let size = px(style.font.size.max(0.0) as f32);
+        let bounds = self.text_system.typographic_bounds(id, size, glyph).ok()?;
+        let left = f64::from(f32::from(bounds.origin.x));
+        Some((left, left + f64::from(f32::from(bounds.size.width))))
+    }
+
     fn font_metrics(&mut self, style: &TextStyle) -> dui_layout::FontMetrics {
         // The cap height and x-height of the first available font, as the font tables
         // give them (CSS Values §6.1.1 `cap` and `ex`), and the advances of its `0` and `水`.
