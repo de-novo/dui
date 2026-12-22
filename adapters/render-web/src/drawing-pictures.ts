@@ -7,13 +7,7 @@ const move = (x: number, y: number): Segment => ({ kind: "move", x, y });
 const lineTo = (x: number, y: number): Segment => ({ kind: "line", x, y });
 const close: Segment = { kind: "close" };
 const rect = (x: number, y: number, w: number, h: number): Json => ({
-  segments: [
-    move(x, y),
-    lineTo(x + w, y),
-    lineTo(x + w, y + h),
-    lineTo(x, y + h),
-    close,
-  ],
+  segments: [move(x, y), lineTo(x + w, y), lineTo(x + w, y + h), lineTo(x, y + h), close],
 });
 const color = (value: string, opacity = 1, blend = "source-over"): Json => ({
   source: { kind: "color", color: value },
@@ -51,14 +45,7 @@ const text = (value: string, x: number, y: number, extra: Json = {}): Json => ({
   paint: color("#202060ff"),
   ...extra,
 });
-const arc = (
-  cx: number,
-  cy: number,
-  r: number,
-  start: number,
-  end: number,
-  ccw = false,
-) => ({
+const arc = (cx: number, cy: number, r: number, start: number, end: number, ccw = false) => ({
   kind: "arc",
   cx,
   cy,
@@ -135,15 +122,8 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
   [
     "arcs",
     [
-      fill(
-        { segments: [move(60, 60), arc(60, 60, 45, 0, 4)] },
-        color("#e08020ff"),
-      ),
-      stroke(
-        { segments: [arc(150, 60, 40, 0.5, 5.5, true)] },
-        color("#2050a0ff"),
-        line(6),
-      ),
+      fill({ segments: [move(60, 60), arc(60, 60, 45, 0, 4)] }, color("#e08020ff")),
+      stroke({ segments: [arc(150, 60, 40, 0.5, 5.5, true)] }, color("#2050a0ff"), line(6)),
       fill(
         {
           segments: [
@@ -280,6 +260,80 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       fill(rect(60, 40, 100, 60), color("#ffc040ff", 1, "multiply")),
     ],
   ],
+  // Porter-Duff operators: a circle, then a rectangle over its right part (Compositing and
+  // Blending 1 §9.1).
+  ...(
+    [
+      "source-in",
+      "source-out",
+      "destination-in",
+      "destination-out",
+      "destination-over",
+      "copy",
+    ] as const
+  ).map((blend): [string, Json[]] => [
+    `composite-${blend}`,
+    [
+      fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff")),
+      fill(rect(70, 30, 100, 60), color("#e04040c0", 1, blend)),
+    ],
+  ]),
+  [
+    "composite-destination-out-in-a-clip",
+    [
+      fill(rect(10, 10, 180, 100), color("#40a040ff")),
+      { op: "save" },
+      {
+        op: "clip",
+        path: { segments: [arc(100, 60, 40, 0, 6.2831853)] },
+        fillRule: "nonzero",
+      },
+      fill(rect(0, 40, 200, 40), color("#000000ff", 1, "destination-out")),
+      { op: "restore" },
+    ],
+  ],
+  [
+    "composite-tint-in-a-layer",
+    [
+      fill(rect(0, 0, 200, 120), color("#f0e0a0ff")),
+      { op: "beginLayer", opacity: 0.75, blend: "source-over" },
+      fill({ segments: [arc(100, 60, 40, 0, 6.2831853)] }, color("#3070e0ff")),
+      fill(rect(0, 0, 200, 120), color("#008000ff", 1, "source-in")),
+      { op: "endLayer" },
+    ],
+  ],
+  // Text the platform lays out: lines broken inside a width, aligned and anchored.
+  ...(
+    [
+      ["wrapped", { width: 150 }],
+      ["centered", { width: 150, align: "center" }],
+      ["anchored-at-its-center", { anchor: [0.5, 0.5], x: 100, y: 60 }],
+      ["clipped-to-its-height", { width: 150, height: 30 }],
+      ["at-most-two-lines", { width: 120, maxLines: 2 }],
+      ["with-a-line-height", { width: 150, lineHeight: 30 }],
+    ] as const
+  ).map(([name, box]): [string, Json[]] => [
+    `text-box-${name}`,
+    [
+      {
+        op: "textBox",
+        text: "Lines that the platform lays out\nafter a hard break",
+        x: 20,
+        y: 10,
+        anchor: [0, 0],
+        align: "start",
+        rightToLeft: false,
+        font: {
+          families: ["sans-serif"],
+          size: 16,
+          weight: 400,
+          italic: false,
+        },
+        paint: color("#202020ff"),
+        ...box,
+      },
+    ],
+  ]),
   [
     "image",
     [

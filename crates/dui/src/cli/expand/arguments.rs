@@ -3,6 +3,7 @@
 use crate::{
     browserless_expand::{ExecuteOptions, ExecuteTimeSelection, valid_asset_prefix},
     cli::options::{Arguments, Failure},
+    motion_frame,
     ports::failure,
 };
 use dui_core::source_model::{
@@ -28,6 +29,8 @@ pub(super) struct ExpandArguments<'a> {
     pub(super) language: Option<String>,
     pub(super) resources: Vec<(String, ResourceAvailability)>,
     pub(super) execute: ExecuteOptions,
+    /// The moment of the motion to stop at.
+    pub(super) frame: motion_frame::Request,
 }
 
 impl<'a> ExpandArguments<'a> {
@@ -45,12 +48,13 @@ impl<'a> ExpandArguments<'a> {
             if parsed.model.is_some() {
                 return Err(failure(
                     2,
-                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--execute …]",
+                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
                 ));
             }
             parsed.model = Some(Path::new(argument));
         }
         parsed.reject_conflicts()?;
+        parsed.execute.keep_model = parsed.frame.is_set();
         let model = parsed
             .model
             .ok_or_else(|| failure(2, "expand requires a schema-v1 model path"))?;
@@ -86,6 +90,10 @@ impl<'a> ExpandArguments<'a> {
                 .resources
                 .push(resource_availability(arguments.text(option)?)?),
             "--media-env" => select_media(&mut self.execute.media, arguments.text(option)?)?,
+            option if motion_frame::Request::accepts(option) => self
+                .frame
+                .set(option, arguments.text(option)?)
+                .map_err(|reason| failure(2, &reason))?,
             _ => return Ok(false),
         }
         Ok(true)
@@ -106,6 +114,9 @@ impl<'a> ExpandArguments<'a> {
         if self.omit_expansion_report && self.out.is_none() {
             return Err(failure(2, "--omit-expansion-report requires --out"));
         }
+        self.frame
+            .check(self.execute.enabled, self.out.is_some())
+            .map_err(|reason| failure(2, reason))?;
         if self.execute.asset_prefix.is_some() && !self.execute.enabled {
             return Err(failure(
                 2,

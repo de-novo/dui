@@ -4,9 +4,11 @@
 //! the content box, or the wrapped lines of a `<textarea>` from its top (HTML §15.5).
 
 use super::{
-    BTreeMap, SharedPainter, Value, Values, control_value, frame, keyword, line_glyphs,
-    literal_prop, selected_option_text, styled_runs, text_font, tracked_width, with_clip,
+    SharedPainter, TextInk, Value, Values, caret, control_value, frame, keyword, line_glyphs,
+    literal_prop, native_controls, selected_option_text, styled_runs, text_font, tracked_width,
+    with_clip,
 };
+use dui_layout::controls::{InputKind, default_button_label};
 use dui_layout::{BoxNode, TextLineFragment, TextStyle};
 use gpui::{App, Bounds, SharedString, Window, point, px, size};
 
@@ -19,6 +21,7 @@ pub(super) enum Shown {
 
 /// The color of `::placeholder` in the browser's own style sheet.
 const PLACEHOLDER_COLOR: u32 = 0x757575ff;
+const DARK_PLACEHOLDER_COLOR: u32 = 0x757575ff;
 
 fn input_type(node: &Value) -> String {
     literal_prop(node, "type")
@@ -39,6 +42,24 @@ fn text_prop(node: &Value, name: &str) -> Option<String> {
     })
 }
 
+/// Whether a line only holds the place of something else: the text of a text area, which the
+/// control draws, or an empty inline box, which stands in a line as an object character.
+pub(super) fn is_stand_in(line: &dui_layout::TextLineFragment) -> bool {
+    let Some(id) = line.node_id.as_deref() else {
+        return line.text == "\u{fffc}";
+    };
+    id.rsplit_once('/')
+        .is_some_and(|(control, _)| id == dui_layout::control_text_id(control))
+}
+
+/// Whether a control draws text that is not in a text node of its own.
+pub(crate) fn shows_text(node: &Value) -> bool {
+    matches!(
+        node.get("tag").and_then(Value::as_str),
+        Some("input" | "textarea" | "select")
+    ) && shown(node).is_some()
+}
+
 /// The text of a control before masking. The value the running page set comes first, as in
 /// the layout of the control, and a control without text shows its placeholder.
 pub(super) fn shown(node: &Value) -> Option<Shown> {
@@ -54,10 +75,21 @@ pub(super) fn shown(node: &Value) -> Option<Shown> {
             if tag == "input"
                 && matches!(
                     kind.as_str(),
-                    "checkbox" | "radio" | "range" | "color" | "file" | "image" | "hidden"
+                    "checkbox"
+                        | "radio"
+                        | "range"
+                        | "color"
+                        | "file"
+                        | "image"
+                        | "hidden"
+                        | "date"
+                        | "datetime-local"
+                        | "month"
+                        | "time"
+                        | "week"
                 )
             {
-                // The value of these is not shown as text.
+                // The value of these is not shown as written.
                 return None;
             }
             let value = text_prop(node, "data-dui-control-value")
@@ -67,20 +99,13 @@ pub(super) fn shown(node: &Value) -> Option<Shown> {
                         .then(|| crate::descendant_text(node).ok())
                         .flatten()
                 });
+            // A button without a value has the label of its type.
+            let value = value
+                .or_else(|| (tag == "input").then(|| default_button_label(Some(&kind)).to_owned()));
             value.and_then(own).or_else(|| {
                 // HTML §4.10.5.3.10: the types that have a placeholder.
-                let holds = tag == "textarea"
-                    || !matches!(
-                        kind.as_str(),
-                        "button"
-                            | "submit"
-                            | "reset"
-                            | "date"
-                            | "datetime-local"
-                            | "month"
-                            | "time"
-                            | "week"
-                    );
+                let holds =
+                    tag == "textarea" || !matches!(kind.as_str(), "button" | "submit" | "reset");
                 text_prop(node, "placeholder")
                     .filter(|text| holds && !text.is_empty())
                     .map(Shown::Placeholder)
@@ -118,6 +143,8 @@ pub(super) fn painted(node: &Value, values: &Values) -> Option<Shown> {
 /// and inside a word that does not fit (`white-space: pre-wrap; overflow-wrap: break-word`,
 /// the browser's style of a `<textarea>`). Spaces at the end of a line hang.
 fn wrapped(text: &str, limit: f64, width: impl Fn(&str) -> f64) -> Vec<String> {
+    // The box may have been made for this text, and its sides are single precision.
+    let limit = limit + 0.01;
     let mut lines = Vec::new();
     for hard in text.split('\n') {
         let hard = hard.strip_suffix('\r').unwrap_or(hard);
@@ -162,74 +189,20 @@ fn directed(text: &str, right_to_left: bool) -> Vec<(String, bool)> {
     pieces
 }
 
-impl SharedPainter<'_> {
-    pub(super) fn paint_control_text(
-        &self,
-        node: &BoxNode,
-        entry: &Value,
-        values: &BTreeMap<String, crate::RValue>,
-        opacity: f32,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let (text, color) = match painted(entry, values) {
-            Some(Shown::Value(text)) => (text, None),
-            Some(Shown::Placeholder(text)) => (text, Some(PLACEHOLDER_COLOR)),
-            None => return,
-        };
-        let text = crate::apply_css_text_transform(
-            &text,
-            keyword(values, "textTransform").unwrap_or("none"),
-        );
-        let style = text_font::style_of(values);
-        let web = self.context.web;
+/// How the text of a control is set: its font, and where a line has its baseline.
+pub(super) struct Setting {
+    system: std::rc::Rc<gpui::WindowTextSystem>,
+    web: bool,
+    pub style: TextStyle,
+    pub line_height: f64,
+    ascent: f64,
+    descent: f64,
+    leading: f64,
+}
+
+impl Setting {
+    pub fn new(window: &Window, web: bool, style: TextStyle) -> Self {
         let system = window.text_system().clone();
-        let content = Bounds {
-            origin: frame(node).origin
-                + point(
-                    px((node.border.left + node.padding.left) as f32),
-                    px((node.border.top + node.padding.top) as f32),
-                ),
-            size: size(
-                px((node.width
-                    - node.border.left
-                    - node.border.right
-                    - node.padding.left
-                    - node.padding.right)
-                    .max(0.0) as f32),
-                px((node.height
-                    - node.border.top
-                    - node.border.bottom
-                    - node.padding.top
-                    - node.padding.bottom)
-                    .max(0.0) as f32),
-            ),
-        };
-        let measure = |text: &str| {
-            let glyphs = line_glyphs(text);
-            if glyphs.is_empty() {
-                return 0.0;
-            }
-            let runs = styled_runs(&system, &glyphs, &style, web);
-            let line = system.shape_line(
-                SharedString::from(glyphs.to_string()),
-                px(style.font.size as f32),
-                &runs,
-                None,
-            );
-            let font = &style.font;
-            tracked_width(line.width, &glyphs, font.letter_spacing, font.word_spacing)
-        };
-        let (width, height) = (
-            f64::from(f32::from(content.size.width)),
-            f64::from(f32::from(content.size.height)),
-        );
-        let area = self.tag(node) == "textarea";
-        let lines = if area {
-            wrapped(&text, width, measure)
-        } else {
-            vec![line_glyphs(&text).into_owned()]
-        };
         let (over, under) = text_font::first_line_extent(&system, &style, web);
         let line_height = style.line_height.unwrap_or(over + under);
         let font = text_font::first_metrics(&system, &style, web);
@@ -238,7 +211,200 @@ impl SharedPainter<'_> {
             Some(line) => ((line - ascent - descent) / 2.0).floor(),
             None => over - ascent,
         };
-        let top = f64::from(f32::from(content.origin.y)) - node.y
+        Self {
+            system,
+            web,
+            style,
+            line_height,
+            ascent,
+            descent,
+            leading,
+        }
+    }
+
+    /// The same text with `line-height: normal`, which a button inside a control and the
+    /// options of a menu have whatever the page says.
+    pub fn normal(window: &Window, web: bool, mut style: TextStyle) -> Self {
+        style.line_height = None;
+        Self::new(window, web, style)
+    }
+
+    /// A line of an option: the ascent and the descent of the font, without its line gap.
+    pub fn option(window: &Window, web: bool, style: TextStyle) -> Self {
+        let mut setting = Self::normal(window, web, style);
+        let font = text_font::first_metrics(&setting.system, &setting.style, web);
+        setting.line_height = font.ascent.round() + font.descent.round();
+        setting.leading = 0.0;
+        setting
+    }
+
+    /// From the top of a line to its baseline.
+    pub fn baseline(&self) -> f64 {
+        self.leading + self.ascent
+    }
+
+    pub fn measure(&self, text: &str) -> f64 {
+        let glyphs = line_glyphs(text);
+        if glyphs.is_empty() {
+            return 0.0;
+        }
+        let runs = styled_runs(&self.system, &glyphs, &self.style, self.web);
+        let line = self.system.shape_line(
+            SharedString::from(glyphs.to_string()),
+            px(super::text_font::glyph_size(&self.style)),
+            &runs,
+            None,
+        );
+        let font = &self.style.font;
+        tracked_width(
+            line.width,
+            &glyphs,
+            font.letter_spacing,
+            font.word_spacing,
+            font.glyphs,
+        )
+    }
+}
+
+/// The width of the arrows of a number field in CSS pixels.
+const NUMBER_ARROWS: f32 = 11.0;
+
+/// The content box of a control on the card.
+pub(super) fn content_box(node: &BoxNode) -> super::Rect {
+    let (border, padding) = (node.border, node.padding);
+    Bounds {
+        origin: frame(node).origin
+            + point(
+                px((border.left + padding.left) as f32),
+                px((border.top + padding.top) as f32),
+            ),
+        size: size(
+            px(
+                (node.width - border.left - border.right - padding.left - padding.right).max(0.0)
+                    as f32,
+            ),
+            px(
+                (node.height - border.top - border.bottom - padding.top - padding.bottom).max(0.0)
+                    as f32,
+            ),
+        ),
+    }
+}
+
+/// A line of the text of a control and its place on the card.
+pub(super) struct Line<'t> {
+    pub text: &'t str,
+    pub x: f64,
+    pub y: f64,
+    pub right_to_left: bool,
+    /// The color, unless it is the one of the control.
+    pub color: Option<u32>,
+}
+
+impl SharedPainter<'_> {
+    pub(super) fn paint_control_line(
+        &self,
+        (node, opacity): (&BoxNode, f32),
+        setting: &Setting,
+        line: &Line,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let mut x = line.x - node.x;
+        let y = line.y - node.y;
+        for (text, right_to_left) in directed(line.text, line.right_to_left) {
+            let width = setting.measure(&text);
+            let fragment = TextLineFragment {
+                line: 0,
+                text,
+                node_id: Some(node.id.clone()),
+                list_marker: false,
+                right_to_left,
+                marker_symbol: None,
+                turn: None,
+                squeeze: None,
+                x,
+                y,
+                width,
+                height: setting.line_height,
+                baseline: y + setting.leading + setting.ascent,
+                style: TextStyle {
+                    white_space: "pre".to_owned(),
+                    ..setting.style.clone()
+                },
+            };
+            let ink = TextInk {
+                color: line.color,
+                backgrounds: &[],
+            };
+            self.paint_text(node, &fragment, ink, opacity, window, cx);
+            x += width;
+        }
+    }
+
+    pub(super) fn control_text_style(&self, values: &Values) -> TextStyle {
+        text_font::style_of(values)
+    }
+
+    pub(super) fn paint_control_text(
+        &self,
+        (node, opacity): (&BoxNode, f32),
+        entry: &Value,
+        values: &Values,
+        content: super::Rect,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let (text, color) = match painted(entry, values) {
+            Some(Shown::Value(text)) => (text, None),
+            Some(Shown::Placeholder(text)) => (text, Some(self.placeholder_color(&node.id))),
+            // An empty field still shows its cursor.
+            None if caret::shows(entry) => (String::new(), None),
+            None => return,
+        };
+        let text = crate::apply_css_text_transform(
+            &text,
+            keyword(values, "textTransform").unwrap_or("none"),
+        );
+        let mut content = content;
+        let number = matches!(
+            native_controls::kind(entry),
+            Some(native_controls::Kind::Input(InputKind::Number))
+        );
+        if number {
+            // The two arrows of a number field keep their room with any look, shown or not.
+            let arrows = px(NUMBER_ARROWS * self.css_pixel(&node.id)).min(content.size.width);
+            content.size.width -= arrows;
+            if keyword(values, "writingDirection") == Some("rtl") {
+                content.origin.x += arrows;
+            }
+        }
+        let area = self.tag(node) == "textarea";
+        let style = text_font::style_of(values);
+        let web = self.context.web;
+        let setting = match native_controls::kind(entry) {
+            Some(native_controls::Kind::Menu) => Setting::option(window, web, style),
+            Some(native_controls::Kind::Input(InputKind::Button)) => {
+                Setting::normal(window, web, style)
+            }
+            _ => Setting::new(window, web, style),
+        };
+        let (width, height) = (
+            f64::from(f32::from(content.size.width)),
+            f64::from(f32::from(content.size.height)),
+        );
+        let wraps = area && keyword(values, "whiteSpace").is_none_or(|wrap| wrap != "pre");
+        let lines = if wraps {
+            wrapped(&text, width, |text| setting.measure(text))
+        } else if area {
+            text.split('\n')
+                .map(|line| line.trim_end_matches('\r').to_owned())
+                .collect()
+        } else {
+            vec![line_glyphs(&text).into_owned()]
+        };
+        let line_height = setting.line_height;
+        let top = f64::from(f32::from(content.origin.y))
             + if area {
                 0.0
             } else {
@@ -247,54 +413,69 @@ impl SharedPainter<'_> {
         let rtl = keyword(values, "writingDirection") == Some("rtl");
         let mut paint = |window: &mut Window| {
             for (index, text) in lines.iter().enumerate() {
-                let y = top + index as f64 * line_height;
-                let taken = measure(text.trim_end());
-                let spare = (width - taken).max(0.0);
+                let taken = setting.measure(text.trim_end());
+                // Text that does not fit starts at the start of the field.
+                let spare = width - taken;
                 let x = match (keyword(values, "textAlign"), rtl) {
-                    (Some("center"), _) => spare / 2.0,
-                    (Some("right"), _) | (Some("end"), false) => spare,
-                    (Some("left"), _) | (Some("end"), true) => 0.0,
+                    (Some("center"), _) if spare > 0.0 => spare / 2.0,
+                    (Some("right"), _) | (Some("end"), false) if spare > 0.0 => spare,
+                    (Some("left"), _) | (Some("end"), true) if spare > 0.0 => 0.0,
                     (_, true) => spare,
                     (_, false) => 0.0,
                 };
-                let mut x = f64::from(f32::from(content.origin.x)) - node.x + x;
-                for (text, right_to_left) in directed(text, rtl) {
-                    let taken = measure(&text);
-                    let fragment = TextLineFragment {
-                        line: index,
-                        text,
-                        node_id: Some(node.id.clone()),
-                        list_marker: false,
-                        right_to_left,
-                        marker_symbol: None,
-                        turn: None,
-                        squeeze: None,
-                        x,
-                        y,
-                        width: taken,
-                        height: line_height,
-                        baseline: y + leading + ascent,
-                        style: TextStyle {
-                            white_space: "pre".to_owned(),
-                            ..style.clone()
-                        },
-                    };
-                    let ink = super::TextInk {
-                        color,
-                        ..super::TextInk::default()
-                    };
-                    self.paint_text(node, &fragment, ink, opacity, window, cx);
-                    x += taken;
+                let line = Line {
+                    text,
+                    x: f64::from(f32::from(content.origin.x)) + x,
+                    y: top + index as f64 * line_height,
+                    right_to_left: rtl,
+                    color,
+                };
+                let caret = (index == 0 && caret::shows(entry)).then(|| {
+                    let first = text.chars().next().map(String::from);
+                    caret::CaretLine {
+                        start: line.x + if rtl { taken } else { 0.0 },
+                        limit: f64::from(f32::from(content.right())),
+                        top: line.y + setting.leading,
+                        height: setting.ascent + setting.descent,
+                        character: setting.measure(first.as_deref().unwrap_or("0")),
+                    }
+                });
+                let under = caret::is_under_text(values);
+                if let Some(caret) = caret.filter(|_| under) {
+                    self.paint_caret(opacity, values, caret, window);
+                }
+                self.paint_control_line((node, opacity), &setting, &line, window, cx);
+                if let Some(caret) = caret.filter(|_| !under) {
+                    self.paint_caret(opacity, values, caret, window);
                 }
             }
         };
-        // A field shows the part of its text that fits, and never text over its padding.
+        // A field shows the part of its text that fits, and never text over its padding; a
+        // text area scrolls, so its text goes on to the border.
         let whole = frame(node);
-        let field = Bounds {
-            origin: point(content.origin.x, whole.origin.y),
-            size: size(content.size.width, whole.size.height),
+        let field = if area {
+            let edge = |width: f64| px(-(width as f32));
+            whole.extend(gpui::Edges {
+                top: edge(node.border.top),
+                right: edge(node.border.right + node.scrollbar.right),
+                bottom: edge(node.border.bottom + node.scrollbar.bottom),
+                left: edge(node.border.left + node.scrollbar.left),
+            })
+        } else {
+            Bounds {
+                origin: point(content.origin.x, whole.origin.y),
+                size: size(content.size.width, whole.size.height),
+            }
         };
         with_clip(window, field, Default::default(), &mut paint);
+    }
+
+    fn placeholder_color(&self, id: &str) -> u32 {
+        if self.dark(id) {
+            DARK_PLACEHOLDER_COLOR
+        } else {
+            PLACEHOLDER_COLOR
+        }
     }
 }
 

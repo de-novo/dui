@@ -343,7 +343,7 @@ pub(crate) fn serialize_svg_node(
         None
     };
     // After the wrapper took what it draws: the sibling shares the element's own attributes.
-    let fixed_stroke = inline_svg::fixed_stroke::split(tag, &mut attrs, dom_id.as_deref(), walk);
+    let fixed_stroke = inline_svg::stroke_apart::split(tag, &mut attrs, dom_id.as_deref(), walk);
     let linear_light = inline_svg::linear_light::inherit(&attrs, scope.linear_light);
     inline_svg::linear_light::record(tag, &attrs, walk);
     if let Some(moved) = &wrapper {
@@ -529,16 +529,24 @@ pub(crate) fn serialize_svg_with(
     walk.issues.extend(measured);
     walk.trims.clear();
     walk.box_requests.clear();
-    walk.fixed_strokes.clear();
+    walk.outline_requests.clear();
     Ok(())
 }
 
 pub(crate) fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
-    let text = match literal_prop(node, "viewBox")? {
-        Value::String(text) => text,
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_) => {
-            return None;
-        }
+    // A `vectorViewBox` style replaces the authored attribute.
+    let text = match inline_svg::styled_view_box(node) {
+        Some(text) => text,
+        None => match literal_prop(node, "viewBox")? {
+            Value::String(text) => text,
+            Value::Null
+            | Value::Bool(_)
+            | Value::Number(_)
+            | Value::Array(_)
+            | Value::Object(_) => {
+                return None;
+            }
+        },
     };
     let numbers = text
         .split(|character: char| character.is_whitespace() || character == ',')

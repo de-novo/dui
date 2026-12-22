@@ -120,7 +120,8 @@ fn a_line_starts_with_a_wave_dash_only_in_the_languages_chrome_does_it_in() {
 
 #[test]
 fn words_that_need_a_dictionary_are_reported() {
-    let tree = layout_test_tree(sized_text_root("root", "สวัสดีครับผม", 60.0));
+    // Tai Tham, which has no word list.
+    let tree = layout_test_tree(sized_text_root("root", "ᨲᩫ᩠ᩅᨾᩮᩬᩥᨦ", 60.0));
     let node = box_by_id(&tree, "root");
     assert!(
         node.unresolved
@@ -128,6 +129,43 @@ fn words_that_need_a_dictionary_are_reported() {
             .any(|reason| reason.starts_with("wordBreak:")),
         "{node:#?}"
     );
+}
+
+/// The lines of these texts in Chrome 161 in a block of `width: 1px`: every word alone.
+#[test]
+fn lines_end_between_the_words_of_scripts_without_spaces() {
+    let chrome: [&[&str]; 4] = [
+        &[
+            "ภาษา",
+            "ไทย",
+            "เป็น",
+            "ภาษา",
+            "ที่",
+            "มี",
+            "ระดับ",
+            "เสียง",
+            "ของ",
+            "คำ",
+            "แน่นอน",
+        ],
+        &["ភាសាខ្មែរ", "គឺជា", "ភាសាកំណើត", "របស់", "ជនជាតិ", "ខ្មែរ"],
+        &["ພາສາ", "ລາວ", "ເປັນ", "ພາສາ", "ທາງການ", "ຂອງ", "ສາທາລະນະລັດ"],
+        &[
+            "မြန်မာဘာသာ",
+            "စကား",
+            "သည်",
+            "မြန်မာနိုင်ငံ၏ရုံးသုံးဘာသာ",
+            "စကား",
+            "ဖြစ်သည်",
+        ],
+    ];
+    for words in chrome {
+        assert_eq!(lines_of(&words.concat(), 1.0, &[]), words);
+        // A line holds as many words as fit.
+        assert_eq!(lines_of(&words.concat(), 10_000.0, &[]), [words.concat()]);
+    }
+    // A Thai line may not end inside a word that is too wide, unlike with `break-all`.
+    assert_eq!(lines_of("สวัสดี", 1.0, &[]), ["สวัสดี"]);
 }
 
 #[test]
@@ -221,6 +259,7 @@ impl TextMeasurer for MetricMeasurer {
         FontMetrics {
             cap_height: Some(style.font.size * 0.7),
             x_height: Some(style.font.size * 0.5),
+            em_box_descent: Some(style.font.size / 10.0),
             ..self.0.font_metrics(style)
         }
     }
@@ -254,11 +293,19 @@ fn text_box_trim_removes_the_space_outside_the_chosen_edges() {
         layout(&[(P::TextBoxTrim, "start"), (P::TextBoxEdge, "ex text")]),
         (10.0, 24.0)
     );
-    // An ideographic edge needs baselines the measurer does not give.
+    // The em box ends 2px under the baseline.
     assert_eq!(
         layout(&[
             (P::TextBoxTrim, "both"),
             (P::TextBoxEdge, "ideographic ideographic")
+        ]),
+        (18.0, 20.0)
+    );
+    // The ink of the ideographs is not measured.
+    assert_eq!(
+        layout(&[
+            (P::TextBoxTrim, "both"),
+            (P::TextBoxEdge, "ideographic-ink ideographic-ink")
         ]),
         (26.0, 40.0)
     );
@@ -699,25 +746,22 @@ fn an_inline_block_breaks_after_a_hyphen_at_its_min_content_width() {
 
 #[test]
 fn emphasis_marks_grow_a_line_whose_leading_cannot_hold_them() {
-    // 20px text with a 16px ascent and 4px descent: the marks need 26px over the
-    // baseline, or 14px under it.
-    let layout = |line_height: f64, position: &str| {
-        let mut root = sized_text_root("root", "aa", 100.0);
-        root.style.extend([
-            declaration(P::FontSize, px(20.0)),
-            declaration(P::LineHeight, px(line_height)),
-            declaration(P::TextEmphasisMark, keyword("filled dot")),
-            declaration(P::TextEmphasisPosition, keyword(position)),
-        ]);
-        let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
-        let tree = layout_test_tree_with_measurer(root, &mut measurer);
-        let node = box_by_id(&tree, "root");
-        (node.height, node.text_lines[0].baseline)
-    };
-    assert_eq!(layout(30.0, "over right"), (35.0, 26.0));
-    assert_eq!(layout(30.0, "under right"), (35.0, 21.0));
-    assert_eq!(layout(40.0, "over right"), (40.0, 26.0));
-    assert_eq!(layout(40.0, "under right"), (40.0, 26.0));
+    // Chrome's height and baseline of one line of Arial with marks.
+    for (size, line_height, position, expected) in [
+        (20, 20, "over right", (29.0, 26.0)),
+        (20, 20, "under right", (31.0, 17.0)),
+        (20, 40, "over right", (40.0, 27.0)),
+        (20, 40, "under right", (41.0, 27.0)),
+        (48, 48, "over right", (70.0, 62.0)),
+        (48, 48, "under right", (74.0, 40.0)),
+    ] {
+        let tree = page(&format!(
+            "<div id='d' style='font-size:{size}px;line-height:{line_height}px;text-emphasis-style:filled dot;text-emphasis-position:{position}'>x</div>"
+        ));
+        let node = box_by_id(&tree, "d");
+        let got = (node.height, node.text_lines[0].baseline);
+        assert_eq!(got, expected, "{size}px/{line_height}px {position}");
+    }
 }
 
 #[test]
@@ -743,19 +787,147 @@ fn truncation_at_the_start_or_middle_keeps_the_end_or_both_ends() {
     assert_eq!(shown("end"), ["abcd", "…"]);
 }
 
+/// The visible text of `id`, each line from left to right.
+fn shown_lines(tree: &BoxTree, id: &str) -> Vec<String> {
+    let mut parts: Vec<(usize, f64, String)> = Vec::new();
+    let mut open = vec![box_by_id(tree, id)];
+    while let Some(node) = open.pop() {
+        assert!(node.unresolved.is_empty(), "{:?}", node.unresolved);
+        let own = node.text_lines.iter();
+        parts.extend(own.map(|part| (part.line, part.x, part.text.clone())));
+        open.extend(&node.children);
+    }
+    parts.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let mut lines = vec![String::new(); parts.last().map_or(0, |part| part.0 + 1)];
+    for (line, _, text) in parts {
+        lines[line] += &text;
+    }
+    lines
+}
+
 #[test]
-fn start_truncation_of_mixed_runs_is_reported() {
-    let bold = sm::Node::Element(element("b", "b", vec![text("bt", "efgh")]));
-    let mut node = inline_truncation_case("t", vec![text("tt", "abcd"), bold], "ellipsis");
+fn middle_truncation_fits_the_tail_in_half_the_room_first() {
+    // Android TextUtils.ellipsize, TruncateAt.MIDDLE: `right = len - breakText(len, false,
+    // avail / 2); avail -= measure(right, len); left = breakText(right, true, avail)`
+    // (android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/
+    // android/text/TextUtils.java). In a 58px line 42px stay: the tail fits 2 glyphs
+    // (16.64px) in 21px, and the head 3 glyphs in the 25.36px left.
+    let mut node = inline_truncation_case("t", vec![text("tt", "abcdefgh")], "ellipsis");
+    node.style[1] = declaration(P::Width, px(58.0));
     node.style
-        .push(declaration(P::TruncationPosition, keyword("start")));
+        .push(declaration(P::TruncationPosition, keyword("middle")));
     let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(node)]));
-    let node = box_by_id(&tree, "t");
-    assert!(
-        node.unresolved
-            .iter()
-            .any(|reason| reason.starts_with("truncationPosition:")),
-        "{node:#?}"
+    let mut parts: Vec<_> = box_by_id(&tree, "t")
+        .text_lines
+        .iter()
+        .map(|part| (part.x, part.text.clone()))
+        .collect();
+    parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let texts: Vec<_> = parts.into_iter().map(|(_, text)| text).collect();
+    assert_eq!(texts, ["abc", "…", "gh"]);
+}
+
+#[test]
+fn truncation_reaches_through_inline_boxes_and_right_to_left_lines() {
+    // An Arial digit is 9px at 16px and the ellipsis 16px.
+    let line = |styles: &str, content: &str| {
+        let tree = page(&format!(
+            "<div id='d' style='width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;{styles}'>{content}</div>"
+        ));
+        let node = box_by_id(&tree, "d");
+        let ends = node.text_lines.iter().map(|line| line.x + line.width);
+        assert!(ends.fold(0.0, f64::max) <= 62.1, "{:?}", node.text_lines);
+        (shown_lines(&tree, "d").remove(0), tree)
+    };
+    let mixed = "123<b id='b' style='padding-right:4px'>4567</b>890";
+    let (text, tree) = line("truncation-position:start", mixed);
+    // Five digits are 44.5px and the padding 4px.
+    assert_eq!(text, "\u{2026}67890".replace('6', ""));
+    // The box around the text that stays moves with it.
+    let bold = box_by_id(&tree, "b");
+    assert!((bold.x - 16.0).abs() < 0.1, "{bold:?}");
+    assert!((bold.width - 12.9).abs() < 0.1, "{bold:?}");
+    assert_eq!(line("truncation-position:middle", mixed).0, "123\u{2026}90");
+    // The start of right-to-left text is on its right.
+    let hebrew = "שששש שלום";
+    let start = line("direction:rtl;truncation-position:start", hebrew);
+    let first = &box_by_id(&start.1, "d").text_lines;
+    let ellipsis = first.iter().find(|part| part.text == "\u{2026}").unwrap();
+    assert!((ellipsis.x + 16.0 - 62.0).abs() < 0.1, "{first:?}");
+}
+
+/// `NSLineBreakMode.byTruncatingHead`: "the end fits in the container and the missing text
+/// at the beginning of the line is indicated by an ellipsis glyph", also in the last line
+/// of several.
+#[test]
+fn the_last_line_of_a_clamp_can_lose_its_start_or_middle() {
+    let clamped = |position: &str| {
+        let tree = page(&format!(
+            "<div id='d' style='width:62px;overflow:hidden;max-lines:2;block-ellipsis:ellipsis;truncation-position:{position}'>12345 12345 67890 12345</div>"
+        ));
+        assert_eq!(box_by_id(&tree, "d").height, 48.0);
+        shown_lines(&tree, "d")
+    };
+    assert_eq!(clamped("start"), ["12345", "\u{2026}12345"]);
+    assert_eq!(clamped("middle"), ["12345", "123\u{2026}45"]);
+}
+
+/// The factor of `NSParagraphStyle.tighteningFactorForTruncation` is 0.05.
+#[test]
+fn letters_move_closer_before_a_line_is_truncated() {
+    let line = |width: f64| {
+        let tree = page(&format!(
+            "<div id='d' style='width:{width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;truncation-tightening:allow'>1234567890</div>"
+        ));
+        let line = box_by_id(&tree, "d").text_lines[0].clone();
+        (line.text, line.width, line.style.font.letter_spacing)
+    };
+    // Ten digits are 88.984px wide.
+    assert_eq!(line(89.0), ("1234567890".to_owned(), 88.984375, 0.0));
+    let (text, width, spacing) = line(85.0);
+    assert_eq!(text, "1234567890");
+    assert!((width - 85.0).abs() < 1e-6 && (spacing + 0.3984375).abs() < 1e-6);
+    assert_eq!(line(84.0).0, "1234567");
+}
+
+/// Flutter `TextWidthBasis.longestLine`: "The width will be exactly enough to contain the
+/// longest line and no longer."
+#[test]
+fn text_can_be_as_wide_as_its_longest_line() {
+    let width = |basis: &str, outer: &str, display: &str| {
+        let tree = page(&format!(
+            "<div style='width:90px;{outer}'><div id='d' style='display:{display};text-width-basis:{basis}'>12345 1234567 123</div></div>"
+        ));
+        assert_eq!(shown_lines(&tree, "d"), ["12345", "1234567", "123"]);
+        box_by_id(&tree, "d").width
+    };
+    let column = "display:flex;flex-direction:column;align-items:start";
+    for (outer, display) in [(column, "block"), (column, "inline-block"), ("", "block")] {
+        assert_eq!(width("available", outer, display), 90.0);
+        let longest = width("longest-line", outer, display);
+        assert!((longest - 62.3).abs() < 0.1, "{outer} {display} {longest}");
+    }
+}
+
+/// Android `StaticLayout`: with font padding the first line starts at `FontMetrics.top` and
+/// the last one ends at `FontMetrics.bottom`.
+#[test]
+fn the_tallest_glyphs_of_the_font_make_room_over_and_under_a_block() {
+    let block = |styles: &str| {
+        let tree = page(&format!(
+            "<div id='d' style='font-size:20px;line-height:23px;{styles}'>x<br>x</div>"
+        ));
+        let node = box_by_id(&tree, "d");
+        assert!(node.unresolved.is_empty(), "{:?}", node.unresolved);
+        let lines = &node.text_lines;
+        (node.height, lines[0].baseline, lines[1].baseline)
+    };
+    assert_eq!(block(""), (46.0, 18.0, 41.0));
+    // `head` of Arial: `yMax` 2129 and `yMin` -665 of 2048, 21px and 7px at 20px, over an
+    // ascent of 18px and a descent of 4px.
+    assert_eq!(
+        block("font-extent-padding:font-extents"),
+        (52.0, 21.0, 44.0)
     );
 }
 
@@ -1192,6 +1364,7 @@ const ARIAL_ASCII: [u16; 95] = [
 
 impl TextMeasurer for Arial {
     fn measure(&mut self, text: &str, style: &TextStyle, _: Option<f64>) -> TextMeasure {
+        let half_width = style.font.features.iter().any(|part| part.tag == "halt");
         let units = |ch: char| match ch {
             ' '..='~' => ARIAL_ASCII[ch as usize - 32],
             'ש' => 1422,
@@ -1200,14 +1373,19 @@ impl TextMeasurer for Arial {
             'ם' => 1226,
             'ע' => 1084,
             '\u{2010}' => 682,
+            '「' | '」' | '（' | '）' | '、' | '。' if half_width => 1024,
             _ => 2048,
         };
         let size = style.font.size;
         // The bold face is wider; no test depends on by how much.
         let advances: f64 = text.chars().map(|ch| f64::from(units(ch))).sum();
-        // The one kerning pair the tests use.
-        let pairs = text.matches("A ").count() + text.matches(" A").count();
-        let width = (advances - 113.0 * pairs as f64) * size / 2048.0;
+        // The kerning pairs the tests use.
+        let kerning: f64 = [("A ", 113.0), (" A", 113.0), ("AV", 152.0), ("VA", 152.0)]
+            .into_iter()
+            .map(|(pair, by)| by * text.matches(pair).count() as f64)
+            .sum();
+        let spacing = style.font.letter_spacing * text.chars().count() as f64;
+        let width = (advances - kerning) * size / 2048.0 + spacing;
         let (ascent, descent) = ((size * 0.905273).round(), (size * 0.211914).round());
         TextMeasure {
             width,
@@ -1220,10 +1398,24 @@ impl TextMeasurer for Arial {
         Some((style.font.size * 0.905273, style.font.size * 0.211914))
     }
 
+    /// The places macOS gives for the English word the tests use.
+    fn hyphenation(&mut self, word: &str, language: &str) -> Option<Vec<usize>> {
+        (language == "en").then(|| match word {
+            "unquestionably" => vec![2, 6, 10],
+            _ => Vec::new(),
+        })
+    }
+
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
         FontMetrics {
             cap_height: Some(style.font.size * 0.716309),
             x_height: Some(style.font.size * 0.519043),
+            // `sTypoAscender` 1491 and `sTypoDescender` -431.
+            em_box_descent: Some(style.font.size * 431.0 / 1922.0),
+            glyph_extent: Some((
+                style.font.size * 2129.0 / 2048.0,
+                style.font.size * 665.0 / 2048.0,
+            )),
             ..FontMetrics::default()
         }
     }
@@ -1242,7 +1434,11 @@ fn css(name: &str, value: &str) -> Vec<sm::StyleDeclaration> {
         "contain" => &["containment"],
         "overflow" => &["overflowX", "overflowY"],
         "text-emphasis-style" => &["textEmphasisMark"],
+        "hyphens" => &["hyphenation"],
+        "hyphenate-limit-chars" => &["hyphenationLimits"],
         "text-overflow" => &["inlineTruncation"],
+        "text-fit-minimum" => &["textFitMinimumSize"],
+        "text-fit-maximum" => &["textFitMaximumSize"],
         _ => &[],
     };
     let camel = name
@@ -1258,7 +1454,10 @@ fn css(name: &str, value: &str) -> Vec<sm::StyleDeclaration> {
         _ if names.is_empty() => &own[..],
         _ => names,
     };
-    let value = value.strip_prefix("trim-").unwrap_or(value);
+    let value = match name {
+        "text-spacing-trim" => value,
+        _ => value.strip_prefix("trim-").unwrap_or(value),
+    };
     let number = |unit: &str| value.strip_suffix(unit)?.parse::<f64>().ok();
     let parsed = if value == "0" {
         px(0.0)
@@ -1308,6 +1507,10 @@ fn html(source: &mut &str, count: &mut usize) -> Vec<sm::Node> {
             _ => html(source, count),
         };
         let mut node = element(attribute("id").unwrap_or(&own), name, children);
+        if let Some(tag) = attribute("lang") {
+            let tag = keyword(&format!("\"{tag}\""));
+            node.style.push(declaration(P::ContentLanguage, tag));
+        }
         for (name, value) in attribute("style")
             .into_iter()
             .flat_map(|style| style.split(';'))
@@ -1920,4 +2123,592 @@ fn letters_are_kerned_with_the_spaces_beside_them() {
             ],
         ),
     ]);
+}
+
+/// Letters of one font are one run across inline boxes, unless an edge is between them.
+#[test]
+fn letters_are_kerned_across_inline_boxes_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "A<span id='s'>V</span>A<span id='t'>b</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [9.48, 3.0, 9.48, 17.0]),
+                ("t", [29.64, 3.0, 8.91, 17.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='padding-left:1px'>V</span><span id='t'>A</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [10.67, 3.0, 10.48, 17.0]),
+                ("t", [21.16, 3.0, 10.67, 17.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS 2.1 §10.8.1: an empty inline box has a strut, and it counts when its line has other
+/// content.
+#[test]
+fn an_empty_inline_box_grows_its_line_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "a<span id='s' style='font-size:40px'></span><span id='t'>b</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 33.0]),
+                ("s", [8.91, -10.0, 0.0, 44.0]),
+                ("t", [8.91, 12.0, 8.91, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:50px'>aaa <span style='font-size:40px'></span><span id='t'>bbb</span> ccc</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 81.0]),
+                ("a", [0.0, 0.0, 50.0, 81.0]),
+                ("t", [0.0, 36.0, 26.7, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a'><span style='line-height:60px'></span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 0.0]),
+                ("a", [0.0, 0.0, 600.0, 0.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS 2.1 §8.6: the edges of an inline box are at the ends of its text on the line, whatever
+/// the order of the text.
+#[test]
+fn inline_box_edges_follow_the_visual_order_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<div style='direction:rtl;width:300px'>שלום <span id='s' style='padding-left:2px;padding-right:9px'>עולם</span> <span id='t'>שלום</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [223.11, 3.0, 40.41, 17.0]),
+                ("t", [186.61, 3.0, 32.05, 17.0]),
+            ],
+        ),
+        (
+            "<div style='direction:rtl;width:70px'>שלום <span id='s' style='padding-left:2px;padding-right:9px'>עולם שלום</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("s", [31.59, 27.0, 38.41, 41.0]),
+            ],
+        ),
+        (
+            "<div style='width:300px'>abc <span id='s' style='padding-left:7px;padding-right:11px'>שלום abc עולם</span> <span id='t'>def</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [30.25, 3.0, 114.14, 17.0]),
+                ("t", [148.84, 3.0, 22.25, 17.0]),
+            ],
+        ),
+    ]);
+}
+
+/// A line clamp counts the lines of block children. Each block around the last line ends with
+/// it, and the boxes after it keep their places.
+#[test]
+fn a_line_clamp_ends_its_block_children_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<div id='a' style='width:100px;overflow:hidden;max-lines:2;block-ellipsis:ellipsis'><div id='b' style='padding-top:3px;padding-bottom:3px;margin-bottom:7px'>one two three four five six seven</div><div id='c'>eight nine</div></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 54.0]),
+                ("a", [0.0, 0.0, 100.0, 54.0]),
+                ("b", [0.0, 0.0, 100.0, 54.0]),
+                ("c", [0.0, 61.0, 100.0, 24.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:100px;overflow:hidden;max-lines:2;block-ellipsis:ellipsis'><div id='b' style='padding-top:3px;padding-bottom:3px'><div id='d' style='margin-bottom:5px'>one</div><div id='e' style='height:50px'>two</div><div>three</div></div><div id='c'>eight nine</div></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 85.0]),
+                ("a", [0.0, 0.0, 100.0, 85.0]),
+                ("b", [0.0, 0.0, 100.0, 85.0]),
+                ("d", [0.0, 3.0, 100.0, 24.0]),
+                ("e", [0.0, 32.0, 100.0, 50.0]),
+                ("c", [0.0, 85.0, 100.0, 24.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Text 4 §8 and §6.4: the space between ideographs and letters, half-width punctuation,
+/// and the places where a justified line expands. Hiragino Sans, whose ideographs are 1em wide.
+#[test]
+fn east_asian_spacing_is_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<div style='text-autospace:normal'><span id='s'>漢字</span><span id='t'>a1</span><span id='u'>漢</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [0.0, 3.0, 34.0, 17.0]),
+                ("t", [34.0, 3.0, 19.8, 17.0]),
+                ("u", [53.8, 3.0, 16.0, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='text-autospace:normal;width:50px'>漢字<span id='s'>ab</span>漢<span id='t'>字</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("a", [0.0, 0.0, 50.0, 72.0]),
+                ("s", [0.0, 27.0, 19.8, 17.0]),
+                ("t", [0.0, 51.0, 16.0, 17.0]),
+            ],
+        ),
+        (
+            "<div style='text-align:justify;width:70px'><span id='s'>漢</span>字漢<span id='t'>字</span><span id='u'>漢</span>字</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("s", [0.0, 3.0, 18.0, 17.0]),
+                ("t", [54.0, 3.0, 16.0, 17.0]),
+                ("u", [0.0, 27.0, 16.0, 17.0]),
+            ],
+        ),
+        (
+            "<div style='text-align:justify;width:70px;text-justify:inter-word'><span id='s'>漢</span> <span id='t'>字漢</span>字漢字</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("s", [0.0, 3.0, 16.0, 17.0]),
+                ("t", [22.0, 3.0, 32.0, 17.0]),
+            ],
+        ),
+        (
+            "<div style='text-align:justify;width:70px;text-justify:inter-character'><span id='s'>ab</span> cd <span id='t'>efg</span> <span id='u'>hi</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("s", [0.0, 3.0, 18.84, 17.0]),
+                ("t", [46.72, 3.0, 23.28, 17.0]),
+                ("u", [0.0, 27.0, 12.45, 17.0]),
+            ],
+        ),
+        (
+            "<div style='text-align:justify;width:70px'><span id='s'>漢字</span><span id='t'>ab</span> 漢字漢字</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("s", [0.0, 3.0, 52.2, 17.0]),
+                ("t", [52.2, 3.0, 17.8, 17.0]),
+            ],
+        ),
+        (
+            "<div>「<span id='s'>「漢」</span>」<span id='t'>（字）、</span>「<span id='u'>あ</span>」</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [16.0, 3.0, 32.0, 17.0]),
+                ("t", [64.0, 3.0, 48.0, 17.0]),
+                ("u", [120.0, 3.0, 16.0, 17.0]),
+            ],
+        ),
+        (
+            "<div style='text-spacing-trim:trim-start'>「<span id='s'>漢」字</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [8.0, 3.0, 48.0, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:48px'>漢字漢「<span id='s'>漢</span>字</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 48.0, 48.0]),
+                ("s", [16.0, 27.0, 16.0, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:48px;text-spacing-trim:space-first'>漢字漢「<span id='s'>漢</span>字</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 48.0, 48.0]),
+                ("s", [8.0, 27.0, 16.0, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:48px;text-spacing-trim:space-all'>漢字<span id='s'>漢</span>」「<span id='t'>字</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("a", [0.0, 0.0, 48.0, 72.0]),
+                ("s", [0.0, 27.0, 16.0, 17.0]),
+                ("t", [16.0, 51.0, 16.0, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:56px'>漢字漢<span id='s'>」</span><span id='t'>字</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 56.0, 48.0]),
+                ("s", [48.0, 3.0, 8.0, 17.0]),
+                ("t", [0.0, 27.0, 16.0, 17.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Text 4 §6.1 and §6.3: the parts of a word fill the line with a hyphen, unless the word
+/// is capitalized or the last one of the block, and `hyphenate-limit-chars` keeps some whole.
+#[test]
+fn words_are_hyphenated_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<div id='a' lang='en' style='hyphens:auto;width:90px'>for <span id='s'>unquestionably</span> <span id='t'>then</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("a", [0.0, 0.0, 90.0, 72.0]),
+                ("s", [0.0, 3.0, 80.95, 41.0]),
+                ("t", [0.0, 51.0, 31.14, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' lang='en' style='hyphens:auto;width:90px'>for unquestionably</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("a", [0.0, 0.0, 90.0, 72.0]),
+            ],
+        ),
+        (
+            "<div id='a' lang='en' style='hyphens:auto;width:90px'>for <span id='s'>unquestionably</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 90.0, 48.0]),
+                ("s", [0.0, 3.0, 80.95, 41.0]),
+            ],
+        ),
+        (
+            "<div id='a' lang='en' style='hyphens:auto;width:90px'>for <span id='s'>Unquestionably</span> then</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("a", [0.0, 0.0, 90.0, 72.0]),
+                ("s", [0.0, 27.0, 110.3, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' lang='en' style='hyphens:auto;width:60px'>for <span id='s'>unquestionably</span> then</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 96.0]),
+                ("a", [0.0, 0.0, 60.0, 96.0]),
+                ("s", [0.0, 3.0, 55.16, 65.0]),
+            ],
+        ),
+        (
+            "<div lang='en' style='hyphens:auto;width:60px'><div id='s' style='width:min-content'>unquestionably</div></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 96.0]),
+                ("s", [0.0, 0.0, 40.03, 96.0]),
+            ],
+        ),
+        (
+            "<div id='a' lang='en' style='hyphens:auto;hyphenate-limit-chars:auto auto 6;width:95px'><span id='s'>unquestionably</span> then</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 95.0, 48.0]),
+                ("s", [0.0, 3.0, 57.83, 41.0]),
+            ],
+        ),
+    ]);
+}
+
+/// A language whose rules dui may not carry is reported, not left whole in silence.
+#[test]
+fn a_language_without_hyphenation_rules_is_reported() {
+    let tree = page("<div id='a' lang='sv' style='hyphens:auto;width:50px'>kvalificerade</div>");
+    let reasons = &box_by_id(&tree, "a").unresolved;
+    assert_eq!(
+        reasons,
+        &[super::super::hyphenation::NO_PATTERNS.to_owned()]
+    );
+}
+
+#[test]
+fn small_capitals_the_font_lacks_are_smaller_capitals() {
+    let lines = |tags: &[&str], more: &[(P, sm::StyleValue)]| {
+        let mut root = sized_text_root("root", "Ab 1e\u{301}", 100.0);
+        root.style.push(declaration(
+            P::FontFeatures,
+            sm::StyleValue::FontFeatures {
+                settings: tags
+                    .iter()
+                    .map(|tag| sm::FontFeatureSetting {
+                        tag: (*tag).into(),
+                        value: 1,
+                    })
+                    .collect(),
+            },
+        ));
+        for (property, value) in more {
+            root.style.push(declaration(*property, value.clone()));
+        }
+        let tree = layout_test_tree(root);
+        box_by_id(&tree, "root")
+            .text_lines
+            .iter()
+            .map(|line| {
+                let size = line.style.font.glyphs.map_or(1.0, |shape| shape.size);
+                (line.text.clone(), size, line.style.font.size)
+            })
+            .collect::<Vec<_>>()
+    };
+    let part = |text: &str, size: f64| (text.to_owned(), size, 10.0);
+    // The pieces Chrome draws for Arial, which has no small capitals, at 70% of the size.
+    assert_eq!(
+        lines(&["smcp"], &[]),
+        [
+            part("A", 1.0),
+            part("B", 0.7),
+            part(" 1", 1.0),
+            part("E\u{301}", 0.7)
+        ]
+    );
+    assert_eq!(lines(&["c2sc", "smcp"], &[]), [part("AB 1E\u{301}", 0.7)]);
+    assert_eq!(
+        lines(&["unic"], &[]),
+        [
+            part("A", 0.7),
+            part("b", 1.0),
+            part(" 1", 0.7),
+            part("e\u{301}", 1.0)
+        ]
+    );
+    assert_eq!(
+        lines(&["smcp"], &[(P::FontSynthesisSmallCaps, keyword("none"))]),
+        [part("Ab 1e\u{301}", 1.0)]
+    );
+}
+
+/// CSS Ruby 1 §3 and §4: the annotation over or under its base, the room it needs and what
+/// it may hang over. Chrome's boxes; the annotation style is Chrome's `ruby > rt` rule.
+#[test]
+fn ruby_annotations_stand_over_their_base_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<ruby>word<rt id='t' style='font-size:8px;line-height:normal'>an</rt></ruby>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 29.0]),
+                ("t", [0.0, 0.0, 34.69, 9.0]),
+            ],
+        ),
+        (
+            "A<ruby id='r'>b<rt id='t' style='font-size:8px;line-height:normal'>longer annotation</rt></ruby>C",
+            &[
+                ("root", [0.0, 0.0, 600.0, 29.0]),
+                ("r", [10.67, 8.0, 53.81, 17.0]),
+                ("t", [6.67, 0.0, 61.83, 9.0]),
+            ],
+        ),
+        (
+            "A<ruby style='ruby-align:space-between'>b<rt style='font-size:8px;line-height:normal'><b id='t'>longer</b></rt></ruby><b id='s'>C</b>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 29.0]),
+                ("t", [10.67, 0.0, 22.25, 9.0]),
+                ("s", [32.92, 8.0, 11.56, 17.0]),
+            ],
+        ),
+        (
+            "A<ruby style='ruby-position:under'>long base words<rt id='t' style='font-size:8px;line-height:normal'>an</rt></ruby>C",
+            &[
+                ("root", [0.0, 0.0, 600.0, 29.0]),
+                ("t", [10.67, 20.0, 116.5, 9.0]),
+            ],
+        ),
+        // At the start of a line the annotation has nothing to hang over.
+        (
+            "<p style='width:60px;margin-top:0;margin-bottom:0'>AAAAA <ruby id='r'>b<rt id='t' style='font-size:8px;line-height:normal'>longer</rt></ruby> C</p>",
+            &[
+                ("r", [0.0, 28.0, 18.25, 17.0]),
+                ("t", [0.0, 20.0, 22.25, 9.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Display 3 §2.5: a box that generates nothing leaves nothing inside an inline box.
+#[test]
+fn text_of_a_hidden_box_inside_an_inline_box_takes_no_room() {
+    same_as_chrome(&[(
+        "A<span>b<i style='display:none'>hidden</i><b id='s'>c</b></span>",
+        &[
+            ("root", [0.0, 0.0, 600.0, 24.0]),
+            ("s", [19.58, 3.0, 8.0, 17.0]),
+        ],
+    )]);
+}
+
+/// CSS Text 5 `text-fit`: the scale of each line, and what it does not reach. Chrome's boxes
+/// of text in a block that is 100px or 200px wide.
+#[test]
+fn fitted_text_fills_its_line_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<div id='d' style='text-fit:grow;width:200px;font-size:20px'><b id='s'>short</b></div>",
+            &[
+                ("d", [0.0, 0.0, 200.0, 24.0]),
+                ("s", [0.0, -38.0, 200.0, 98.94]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;text-fit-maximum:150%;width:200px;font-size:20px'><b id='s'>short</b></div>",
+            &[
+                ("d", [0.0, 0.0, 200.0, 24.0]),
+                ("s", [0.0, -5.0, 66.7, 33.0]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:shrink;white-space:nowrap;width:100px;font-size:20px'><b id='s'>a longer line</b></div>",
+            &[
+                ("d", [0.0, 0.0, 100.0, 24.0]),
+                ("s", [0.0, 1.0, 100.0, 20.17]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:shrink;text-fit-minimum:50%;width:20px;font-size:20px'><b id='s'>shorter</b></div>",
+            &[
+                ("d", [0.0, 0.0, 20.0, 24.0]),
+                ("s", [0.0, 6.0, 31.13, 11.0]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;width:200px;font-size:20px'>a longer line that <b id='s'>wraps</b> to two <b id='t'>lines</b></div>",
+            &[
+                ("d", [0.0, 0.0, 200.0, 48.0]),
+                ("s", [0.0, 22.0, 67.13, 27.67]),
+                ("t", [148.23, 22.0, 51.75, 27.67]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow per-line;width:200px;font-size:20px'>a longer line that <b id='s'>wraps</b> to two <b id='t'>lines</b></div>",
+            &[
+                ("d", [0.0, 0.0, 200.0, 48.0]),
+                ("s", [0.0, 25.0, 53.36, 22.0]),
+                ("t", [117.84, 25.0, 41.14, 22.0]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow per-line-all;width:200px;font-size:20px'>a longer line that <b id='s'>wraps</b> to two <b id='t'>lines</b></div>",
+            &[
+                ("d", [0.0, 0.0, 200.0, 48.0]),
+                ("s", [0.0, 22.0, 67.13, 27.67]),
+                ("t", [148.23, 22.0, 51.75, 27.67]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;width:100px;font-size:20px;line-height:1.2'>sho<b id='s' style='vertical-align:super'>rt</b></div>",
+            &[
+                ("d", [0.0, 0.0, 100.0, 69.95]),
+                ("s", [72.52, 2.0, 27.47, 49.45]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;width:100px;font-size:20px'>sho<b id='s' style='vertical-align:middle'>rt</b></div>",
+            &[
+                ("d", [0.0, 0.0, 100.0, 34.28]),
+                ("s", [72.52, -2.72, 27.47, 49.45]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;width:100px;font-size:20px'>sho<b id='s' style='vertical-align:4px;padding-top:3px;padding-left:5px'>rt</b></div>",
+            &[
+                ("d", [0.0, 0.0, 100.0, 28.0]),
+                ("s", [68.89, -15.0, 31.09, 49.98]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;width:200px;font-size:20px;letter-spacing:5px'>shor<img id='i' style='width:10px;height:10px'></div>",
+            &[
+                ("d", [0.0, 0.0, 200.0, 41.64]),
+                ("i", [189.98, 31.64, 10.0, 10.0]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;width:200px;font-size:20px'>sh<img id='i' style='width:20px;height:20px'><b id='s'>t</b></div>",
+            &[
+                ("d", [0.0, 0.0, 200.0, 58.39]),
+                ("i", [142.47, 38.39, 20.0, 20.0]),
+                ("s", [162.47, -63.0, 37.52, 148.36]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;width:100px;font-size:20px;text-box-trim:trim-both;text-box-edge:cap alphabetic'><b id='s'>short</b></div>",
+            &[
+                ("d", [0.0, 0.0, 100.0, 32.22]),
+                ("s", [0.0, -8.25, 100.0, 49.45]),
+            ],
+        ),
+        (
+            "<div id='d' style='text-fit:grow;width:100px;font-size:20px'><b id='s' style='font-size:10px;line-height:1.2'>short</b></div>",
+            &[
+                ("d", [0.0, 0.0, 100.0, 54.45]),
+                ("s", [0.0, 2.48, 100.0, 49.45]),
+            ],
+        ),
+    ]);
+}
+
+/// Android `autoSizeTextType` and SwiftUI `minimumScaleFactor`: the largest size between two
+/// limits at which the text fits the width, the height and the number of lines of its box.
+#[test]
+fn automatic_text_size_is_the_largest_that_fits_the_box() {
+    // The Arial advances of "short" are 2.2236em, and a line is 1.25 times the size high.
+    let size = |style: &str, text: &str| {
+        let source = format!(
+            "<div id='d' style='text-fit:grow-shrink;line-height:1.25;font-size:20px;{style}'>{text}</div>"
+        );
+        let tree = page(&source);
+        let node = box_by_id(&tree, "d");
+        (node.text_lines[0].style.font.size, node.text_lines.len())
+    };
+    let limits = "text-fit-minimum:12px;text-fit-maximum:112px";
+    assert_eq!(
+        size(&format!("width:200px;height:200px;{limits}"), "short"),
+        (89.75, 1)
+    );
+    assert_eq!(
+        size(&format!("width:200px;height:50px;{limits}"), "short"),
+        (40.0, 1)
+    );
+    assert_eq!(
+        size(&format!("width:900px;height:900px;{limits}"), "short"),
+        (112.0, 1)
+    );
+    assert_eq!(
+        size(&format!("width:10px;height:900px;{limits}"), "short"),
+        (12.0, 1)
+    );
+    // Two lines at 40px are larger than one line of the whole width.
+    assert_eq!(
+        size(&format!("width:100px;height:100px;{limits}"), "short short"),
+        (40.0, 2)
+    );
+    // A label that only shrinks, to half its size at most, and stays on one line.
+    let label = "max-lines:1;text-fit-minimum:50%;text-fit-maximum:100%";
+    assert_eq!(
+        size(&format!("width:80px;{label}"), "short short"),
+        (16.75, 1)
+    );
+    assert_eq!(
+        size(&format!("width:200px;{label}"), "short short"),
+        (20.0, 1)
+    );
+}
+
+/// What stands over the first line of a block uses the free part of the line before it, in
+/// the block before too. A formatting context keeps it inside. Chrome's boxes.
+#[test]
+fn marks_over_a_first_line_use_the_free_space_of_the_block_before() {
+    let marks = "text-emphasis-style:filled dot";
+    for (line_height, before, own, height) in [
+        (20, "", "", 29.0),
+        (30, "", "", 30.0),
+        (30, "", ";overflow:hidden", 34.0),
+        (20, ";margin-bottom:3px", ";padding-top:2px", 29.0 - 3.0),
+    ] {
+        let font = format!("font-size:20px;line-height:{line_height}px");
+        let tree = page(&format!(
+            "<div style='{font}{before}'>x</div><div id='d' style='{font};{marks}{own}'>x</div>"
+        ));
+        let node = box_by_id(&tree, "d");
+        assert_eq!(node.height, height, "{line_height} {before} {own}");
+    }
 }

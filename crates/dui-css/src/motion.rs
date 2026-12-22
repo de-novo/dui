@@ -113,6 +113,25 @@ fn keyword(value: &str) -> V {
     }
 }
 
+/// `none | path(<string>)`: the SVG 2 `d` property (SVG 2 §9.2), a path in user units.
+pub fn path_property(raw: &str) -> Option<V> {
+    let raw = raw.trim();
+    if raw.eq_ignore_ascii_case("none") {
+        return Some(keyword("none"));
+    }
+    let open = raw.find('(')?;
+    if !raw[..open].trim().eq_ignore_ascii_case("path") {
+        return None;
+    }
+    let inner = raw.strip_suffix(')')?.get(open + 1..)?;
+    Some(V::ClipShape {
+        clips: vec![m::ClipShapeClip {
+            shape: path_function(inner)?,
+            reference_box: None,
+        }],
+    })
+}
+
 /// `none | <offset-path> || <coord-box>` (CSS Motion Path 1 §2.1).
 pub fn offset_path(raw: &str) -> Option<V> {
     let raw = raw.trim();
@@ -244,13 +263,21 @@ fn is_ray_word(word: &str) -> bool {
 
 /// `path( <string> )`. Chromium 161 rejects the fill rule of CSS Shapes 1 here.
 pub(crate) fn path_function(inner: &str) -> Option<m::ClipShape> {
+    path_shape(inner, None)
+}
+
+/// The shape of a quoted path.
+pub(crate) fn path_shape(
+    inner: &str,
+    fill_rule: Option<m::ClipShapeFillRule>,
+) -> Option<m::ClipShape> {
     let inner = inner.trim();
     let quote = inner.chars().next().filter(|c| matches!(c, '"' | '\''))?;
     let data = inner.strip_prefix(quote)?.strip_suffix(quote)?;
     Some(m::ClipShape::Path(m::ClipShapePath {
         path: m::ClipShapePathShape {
             segments: path_data(&crate::syntax::unescape_css(data))?,
-            fill_rule: None,
+            fill_rule,
         },
     }))
 }

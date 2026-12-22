@@ -8243,8 +8243,8 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
 
 /// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
 /// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
-/// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the block child, the
-/// unmodeled content visibility and the visible-overflow clamp stay unknown.
+/// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the unmodeled content
+/// visibility and the visible-overflow clamp stay unknown.
 #[test]
 fn legacy_clamp_answers_proven_clamps_from_layout() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -8293,10 +8293,10 @@ for (const [extra, content] of [
         .as_array()
         .expect("measurements");
     assert_eq!(reads.len(), 9);
-    for (index, answer) in [(0, 20), (1, 40), (2, 20), (3, 40), (8, 20)] {
+    for (index, answer) in [(0, 20), (1, 40), (2, 20), (3, 40), (5, 40), (8, 20)] {
         assert_eq!(reads[index]["answer"], answer, "{index}: {reads:?}");
     }
-    for read in &reads[4..8] {
+    for read in [&reads[4], &reads[6], &reads[7]] {
         assert_eq!(read["status"], "unknown", "{read}");
     }
 }
@@ -8799,7 +8799,7 @@ fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
         r#"
 const sheet = document.createElement('style');
 sheet.textContent = [
-  '.autospace{width:50px;height:10px;text-autospace:ideograph-alpha}',
+  '.autospace{width:50px;height:10px;text-autospace:punctuation}',
   '.spacing-var{width:51px;height:10px;--amount:0px;border-spacing:var(--amount)}',
   '.indent-inherit{width:52px;height:10px;text-indent:inherit}',
   '.indent-unset{width:53px;height:10px;text-indent:unset}',
@@ -8864,7 +8864,7 @@ for (const probe of reads) void probe.offsetWidth;
         .as_array()
         .expect("measurement reads");
     assert_eq!(reads.len(), 13, "{reads:?}");
-    // The layout does not apply text-autospace yet, so it guards as an unknown property does.
+    // The layout does not separate punctuation, so it guards as an unknown property does.
     let (modeled, guarded) = reads.split_at(7);
     for (read, answer) in modeled.iter().zip(51..) {
         assert_eq!(read["api"], "offsetWidth");
@@ -9557,8 +9557,7 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
 #[test]
 fn split_inline_proofs_ignore_paint_only_outline_uncertainty() {
     // Regression coverage for the corpus vector: once outlines are modeled, cascade
-    // uncertainty about them surfaces as unresolved values in element.style (Tailwind v4
-    // preflight carries `:-moz-focusring { outline: auto }` on every page). Paint-only
+    // uncertainty about them surfaces as unresolved values in element.style. Paint-only
     // evidence can never move or size a box (CSS Basic UI 4 section 5), so the split-inline
     // union proof must answer exactly as if the declaration were absent, while the same
     // uncertainty about a geometry-affecting property must still discard the proof.
@@ -9567,15 +9566,17 @@ fn split_inline_proofs_ignore_paint_only_outline_uncertainty() {
         // fragment's strut line: the inline is split around its block child exactly as in
         // a browser, and the union is the child rectangle shifted by that line.
         (".wrap{outline-style:auto}", "0,20,200,20"),
-        // The Tailwind preflight pattern: an undecided pseudo-class keeps the cascade
+        // An undecided pseudo-class keeps the cascade
         // winner unproven, but every longhand stays paint-only.
         (
-            ".wrap:-moz-focusring{outline-style:solid;outline-width:2px}",
+            ".wrap:fullscreen{outline-style:solid;outline-width:2px}",
             "0,20,200,20",
         ),
+        // Chrome ignores the rule of another browser (Selectors 4 section 3.9).
+        (".wrap:-moz-focusring{width:50px}", "0,20,200,20"),
         // Negative control: the same cascade uncertainty about a geometry-affecting
         // property must keep the read unproven.
-        (".wrap:-moz-focusring{width:50px}", "NaN,NaN,NaN,NaN"),
+        (".wrap:fullscreen{width:50px}", "NaN,NaN,NaN,NaN"),
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let script = format!(
@@ -9635,7 +9636,8 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "two words",
             true,
         ),
-        ("main { word-spacing:25% }", "two words", false),
+        // CSS Text 4 §7.2: a percentage is of the font size.
+        ("main { word-spacing:25% }", "two words", true),
         ("main { hyphens:manual }", "no soft hyphen", true),
         (
             "main { text-rendering:optimizeLegibility; word-spacing:normal }",
@@ -9650,7 +9652,7 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
         (
             "main { word-spacing:normal } span { word-spacing:25% }",
             "text run",
-            false,
+            true,
         ),
         (
             "main { hyphens:none } span { hyphens:auto }",
@@ -9682,11 +9684,12 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "reset image",
             true,
         ),
-        ("ul { list-style:inside disc }", "disc", false),
+        // A text marker is laid out in the line of the item, in the font of the text.
+        ("ul { list-style:inside disc }", "disc", true),
         (
             "ul { list-style:inside none } li::marker {content:'+'}",
             "generated",
-            false,
+            true,
         ),
         ("ul { list-style:none url(dot.png) }", "image", false),
         (
@@ -9697,12 +9700,12 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
         (
             "ul { list-style:none } li { list-style-type:decimal }",
             "number",
-            false,
+            true,
         ),
         (
             "ul { list-style:none } li::marker { content:'+' }",
             "generated",
-            false,
+            true,
         ),
     ] {
         let directory = tempfile::tempdir().expect("tempdir");
@@ -10223,6 +10226,12 @@ fn none_and_small_outside_image_markers_do_not_block_layout_reads() {
         ".list{list-style-image:url(image.png);list-style-type:none}",
         ".list{list-style:none url(small.svg)}",
         ".list{list-style:none url(image.png)}.item{display:block}",
+        // An inside image of a known size is laid out at the start of the first line.
+        ".list{list-style:inside none url(image.png)}",
+        // An image above the ascent of the font makes the first line taller.
+        ".list{list-style:none url(large.svg)}",
+        // Chrome 161: the font of the marker raises the line although it has no text.
+        ".list{list-style:none url(image.png)}.item::marker{font-size:32px}",
     ] {
         let (directory, _response, report) = execute_list_probe_fixture(css);
         assert_eq!(
@@ -10240,26 +10249,17 @@ fn none_and_small_outside_image_markers_do_not_block_layout_reads() {
     }
 }
 
-/// Inside markers participate in inline layout, missing or oversized images can push
-/// the first baseline down, `::marker` metric rules defeat the strut proof, and RTL
-/// overflow direction is outside the proven boundary: all stay unknown with a reason.
+/// The size of an image that does not load is not known, and the image may push the first
+/// baseline down: such markers stay unknown with a reason, inside and outside.
 #[test]
 fn unproven_image_markers_keep_layout_reads_unknown() {
     for (css, reason) in [
         (
-            ".list{list-style:inside none url(image.png)}",
+            ".list{list-style:inside none url(missing.png)}",
             "inside marker whose inline geometry is not modeled",
         ),
         (
             ".list{list-style:none url(missing.png)}",
-            "list-style-image marker geometry is not proven",
-        ),
-        (
-            ".list{list-style:none url(large.svg)}",
-            "list-style-image marker geometry is not proven",
-        ),
-        (
-            ".list{list-style:none url(image.png)}.item::marker{font-size:32px}",
             "list-style-image marker geometry is not proven",
         ),
     ] {
@@ -23770,33 +23770,43 @@ root.dataset.unknown=[root,sibling,child].map(n=>n.getBoundingClientRect().width
 
 #[test]
 fn content_sized_field_and_percentage_scrollport_share_column_space() {
+    // The known sizes are those of Chrome 161; the content height of the view stays unknown.
     let unknown = "NaN,NaN,NaN,NaN,NaN,NaN";
     let known = "56,280,164,164,NaN,NaN";
     for (field, change, sizing, extra, expected) in [
         ("", "", "", "", known),
         ("max-height:56px", "field.value='a\\nb\\nc'", "", "", known),
+        // Three lines of 20px and the padding.
         (
             "max-height:80px",
             "field.value='a\\nb\\nc'",
             "",
             "",
-            unknown,
+            "80,280,140,140,NaN,NaN",
         ),
-        ("", "field.value='Hi'", "", "", unknown),
+        // The text of the field sets its height. Chrome sets the text of a text area in 14px
+        // monospace, 30 characters in a line of 256px.
+        ("", "field.value='Hi'", "", "", known),
         ("", "field.textContent='a\\nb\\nc'", "", "", unknown),
         (
             "",
             "field.setAttribute('placeholder','more text '.repeat(12))",
             "",
             "",
-            unknown,
+            "100,280,120,120,NaN,NaN",
         ),
-        ("padding:20px 0", "", "", "", unknown),
-        ("width:50px", "", "", "", unknown),
-        ("width:auto", "", "", "", unknown),
-        ("font-size:36px;line-height:40px", "", "", "", unknown),
-        ("line-height:normal", "", "", "", unknown),
-        ("resize:both", "", "", "", unknown),
+        ("padding:20px 0", "", "", "", "60,280,160,160,NaN,NaN"),
+        ("width:50px", "", "", "", "140,280,80,80,NaN,NaN"),
+        ("width:auto", "", "", "", known),
+        (
+            "font-size:36px;line-height:40px",
+            "",
+            "",
+            "",
+            "100,280,120,120,NaN,NaN",
+        ),
+        ("line-height:normal", "", "", "", known),
+        ("resize:both", "", "", "", known),
         ("", "", "", "textarea::placeholder{font-size:40px}", unknown),
         ("", "", "flex-basis:auto", "", unknown),
         ("", "", "", ".view{min-height:auto}", unknown),
@@ -27567,13 +27577,13 @@ fn observer_pretty_inline_runs_distinguish_paint_and_metric_uncertainty() {
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
-        // An unsupported pseudo-class makes the declaration winner uncertain.
+        // An undecided pseudo-class makes the declaration winner uncertain.
         let script = format!(
             r#"
 const host=document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
 document.head.appendChild(document.createElement('style')).textContent=
-  'p {{text-wrap:pretty;line-height:1.5}} {tag}:-moz-focusring {{{declaration}}}';
+  'p {{text-wrap:pretty;line-height:1.5}} {tag}:fullscreen {{{declaration}}}';
 host.innerHTML='<section><p>First words <{tag}>middle words</{tag}> last words</p></section>';
 new IntersectionObserver(entries=>{{
   host.dataset.delivered=entries.map(e=>e.target.localName).join(',');

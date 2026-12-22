@@ -1424,6 +1424,7 @@ impl Card {
             context.insert_image_asset(name.clone(), bytes.clone());
         }
         let mut report = analyze_model(&model, &env);
+        crate::report_layout(&mut report, &layout.tree);
         crate::glyph_smoothing::report_in_shared_window(&model, &mut report);
         context.report_unloaded_images(&env, &mut report);
         layout.report_page_fonts(&mut report);

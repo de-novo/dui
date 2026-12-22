@@ -57,81 +57,98 @@ fn keyword_rule(
     }
 }
 
+/// A keyword property: the keywords GPUI draws, then the reasons for an unknown keyword
+/// and for a value that is not a keyword.
+type KeywordRule = (
+    &'static str,
+    &'static [&'static str],
+    &'static str,
+    &'static str,
+);
+
+/// Display and flex keywords, in the order they are reported; `wrap` comes last.
+const KEYWORD_RULES: [KeywordRule; 7] = [
+    (
+        "display",
+        &[
+            "block",
+            "flex",
+            "inline-flex",
+            "grid",
+            "inline-grid",
+            "none",
+        ],
+        "GPUI has no native inline or table display mode",
+        "expected a keyword",
+    ),
+    (
+        "direction",
+        &["row", "column", "row-reverse", "column-reverse", "overlay"],
+        "unknown layout direction",
+        "expected a keyword",
+    ),
+    (
+        "alignItems",
+        &["start", "center", "end", "stretch", "baseline"],
+        "unknown alignment keyword",
+        "unknown alignment keyword",
+    ),
+    (
+        "alignSelf",
+        &["auto", "start", "center", "end", "stretch", "baseline"],
+        "unknown self-alignment keyword",
+        "unknown self-alignment keyword",
+    ),
+    (
+        "alignContent",
+        &[
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "spaceBetween",
+            "spaceAround",
+            "spaceEvenly",
+        ],
+        "unknown content-alignment keyword",
+        "unknown content-alignment keyword",
+    ),
+    (
+        "justifyContent",
+        &[
+            "start",
+            "center",
+            "end",
+            "spaceBetween",
+            "spaceAround",
+            "spaceEvenly",
+        ],
+        "unknown justification keyword",
+        "unknown justification keyword",
+    ),
+    (
+        "wrap",
+        &["wrap", "wrap-reverse", "nowrap"],
+        "unknown flex wrap value",
+        "unknown flex wrap value",
+    ),
+];
+
 /// Display, flex and grid placement, overflow and positioning.
 fn layout(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
-    let rules: [(&'static str, &[&str], &str, &str); 7] = [
-        (
-            "display",
-            &[
-                "block",
-                "flex",
-                "inline-flex",
-                "grid",
-                "inline-grid",
-                "none",
-            ],
-            "GPUI has no native inline or table display mode",
-            "expected a keyword",
-        ),
-        (
-            "direction",
-            &["row", "column", "row-reverse", "column-reverse", "overlay"],
-            "unknown layout direction",
-            "expected a keyword",
-        ),
-        (
-            "alignItems",
-            &["start", "center", "end", "stretch", "baseline"],
-            "unknown alignment keyword",
-            "unknown alignment keyword",
-        ),
-        (
-            "alignSelf",
-            &["auto", "start", "center", "end", "stretch", "baseline"],
-            "unknown self-alignment keyword",
-            "unknown self-alignment keyword",
-        ),
-        (
-            "alignContent",
-            &[
-                "start",
-                "center",
-                "end",
-                "stretch",
-                "spaceBetween",
-                "spaceAround",
-                "spaceEvenly",
-            ],
-            "unknown content-alignment keyword",
-            "unknown content-alignment keyword",
-        ),
-        (
-            "justifyContent",
-            &[
-                "start",
-                "center",
-                "end",
-                "spaceBetween",
-                "spaceAround",
-                "spaceEvenly",
-            ],
-            "unknown justification keyword",
-            "unknown justification keyword",
-        ),
-        (
-            "wrap",
-            &["wrap", "wrap-reverse", "nowrap"],
-            "unknown flex wrap value",
-            "unknown flex wrap value",
-        ),
-    ];
-    for (property, known, unknown, expected) in rules.into_iter().take(6) {
+    for (property, known, unknown, expected) in KEYWORD_RULES.into_iter().take(6) {
         if let Some(value) = values.get(property) {
             used.insert(property);
             keyword_rule(issues, (property, value), known, (unknown, expected));
         }
     }
     inline_alignment(values, used, issues);
+    flex_items(values, used, issues);
+    positioning(values, used, issues);
+}
+
+/// How flex items grow, shrink, wrap and are ordered.
+fn flex_items(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
     for property in ["grow", "shrink"] {
         if let Some(RValue::Number(_)) = values.get(property) {
             used.insert(property);
@@ -139,7 +156,7 @@ fn layout(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<R
     }
     if let Some(value) = values.get("wrap") {
         used.insert("wrap");
-        let (property, known, unknown, expected) = rules[6];
+        let (property, known, unknown, expected) = KEYWORD_RULES[6];
         keyword_rule(issues, (property, value), known, (unknown, expected));
     }
     if let Some(value) = values.get("flexBasis") {
@@ -152,6 +169,10 @@ fn layout(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<R
         used.insert("order");
         issues.push(unsupported("order", "GPUI 0.2 Style has no order field"));
     }
+}
+
+/// Overflow, positioning, offsets and stacking order.
+fn positioning(values: &Values, used: &mut BTreeSet<&'static str>, issues: &mut Vec<RenderIssue>) {
     for property in ["overflowX", "overflowY"] {
         if let Some(value) = values.get(property) {
             used.insert(property);

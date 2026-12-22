@@ -13,6 +13,7 @@ use crate::{
     resolve_style_value, selected_option_text, serialized_inline_svg_in_box,
 };
 use dui_core::source_model::{self as sm, SourceModel};
+use dui_layout::drawing_text::DrawingTextLayouts;
 use dui_layout::{
     BorderSide, BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment,
     TextMeasure, TextMeasurer, TextStyle, layout_model_with_units,
@@ -37,25 +38,33 @@ use paint_units::ElementUnits;
 mod blur_style;
 mod border_image;
 mod box_extras;
-mod box_shadow;
+pub(crate) mod box_shadow;
 mod box_shape;
 #[cfg(test)]
 mod box_tests;
+mod broken_image;
+mod caret;
 mod clip_coverage;
 mod clip_path;
 pub(crate) mod content_limits;
+mod control_parts;
 pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
+mod draw_composite;
 pub(crate) mod drawing;
 mod elevation;
 mod first_line;
+mod focus_ring;
 pub(crate) mod font_values;
 mod foreground;
 mod fragment_parts;
+mod media_controls;
+pub use font_values::report_layout;
 mod gap_rule;
 mod gap_segments;
 mod generic_family;
+mod glyph_ink;
 mod group;
 mod image_content;
 mod image_loads;
@@ -67,9 +76,18 @@ mod line_pattern;
 mod line_rules;
 mod line_style;
 pub(crate) mod marker_image;
+mod native_controls;
+mod native_paint;
 pub(crate) mod paint_units;
+mod pixel_snapping;
 mod platform_effects;
+mod popover_arrow;
 mod projected_layer;
+mod symbol_image;
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use text_font::installed_fonts;
+mod scroll_indicators;
+mod shadow_edges;
 mod text_font;
 mod vertical_metrics;
 
@@ -443,8 +461,20 @@ fn styled_runs(
     runs
 }
 
-fn tracked_width(width: Pixels, text: &str, spacing: f64, word_spacing: f64) -> f64 {
-    let width = f64::from(f32::from(width));
+fn tracked_width(
+    width: Pixels,
+    text: &str,
+    spacing: f64,
+    word_spacing: f64,
+    shape: Option<dui_layout::GlyphShape>,
+) -> f64 {
+    let mut width = f64::from(f32::from(width));
+    if let Some(shape) = shape {
+        width = match shape.fixed_advance {
+            Some(advance) => advance * text.graphemes(true).count() as f64,
+            None => width * shape.scale_x,
+        };
+    }
     if spacing == 0.0 {
         return (width + dui_layout::word_spacing_advance(text, word_spacing)).max(0.0);
     }
@@ -454,6 +484,12 @@ fn tracked_width(width: Pixels, text: &str, spacing: f64, word_spacing: f64) -> 
     .max(0.0)
 }
 
+fn scale_fixed_advance(font: &mut dui_layout::TextFont, scale: f64) {
+    if let Some(shape) = &mut font.glyphs {
+        shape.fixed_advance = shape.fixed_advance.map(|advance| advance * scale);
+    }
+}
+
 // GPUI caches untracked layouts. Preserve their shaping and move whole clusters
 // in paint order, even when the shaper returns descending source indices.
 fn tracked_layout(
@@ -461,10 +497,14 @@ fn tracked_layout(
     text: &str,
     spacing: f64,
     word_spacing: f64,
+    shape: Option<dui_layout::GlyphShape>,
 ) -> gpui::LineLayout {
+    let shape = shape.unwrap_or_default();
     let starts: Vec<_> = text.grapheme_indices(true).collect();
     let mut previous: Option<usize> = None;
     let mut offset = 0.0;
+    // Where the font puts the cluster, and how many clusters are before it.
+    let (mut cluster_start, mut clusters) = (0.0, 0usize);
     let mut runs = layout.runs.clone();
     for run in &mut runs {
         let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
@@ -478,13 +518,22 @@ fn tracked_layout(
                     offset += dui_layout::word_spacing_advance(part, word_spacing);
                 }
             }
+            let at = f64::from(f32::from(glyph.position.x));
+            if previous != Some(cluster) {
+                clusters += usize::from(previous.is_some());
+                cluster_start = at;
+            }
             previous = Some(cluster);
-            glyph.position.x += px(offset as f32);
+            let at = match shape.fixed_advance {
+                Some(advance) => advance * clusters as f64 + (at - cluster_start) * shape.scale_x,
+                None => at * shape.scale_x,
+            };
+            glyph.position.x = px((at + offset) as f32);
         }
         run.glyphs = gpui::ShapedGlyphs::from_vec(glyphs);
     }
     gpui::LineLayout {
-        width: px(tracked_width(layout.width, text, spacing, word_spacing) as f32),
+        width: px(tracked_width(layout.width, text, spacing, word_spacing, Some(shape)) as f32),
         runs,
         font_size: layout.font_size,
         ascent: layout.ascent,
@@ -569,7 +618,7 @@ impl GpuiTextMeasurer {
             return (0.0, over, under);
         }
         let text = glyphs.as_ref();
-        let size = style.font.size.max(0.0) as f32;
+        let size = text_font::glyph_size(style);
         let runs = styled_runs(&self.text_system, text, style, self.web);
         let line =
             self.text_system
@@ -581,6 +630,7 @@ impl GpuiTextMeasurer {
             text,
             style.font.letter_spacing,
             style.font.word_spacing,
+            style.font.glyphs,
         );
         let (over, under) =
             text_font::line_extent(&self.text_system, &line, &runs, style, self.web);
@@ -615,6 +665,23 @@ fn normalized_text(text: &str, white_space: &str) -> String {
 }
 
 impl TextMeasurer for GpuiTextMeasurer {
+    fn symbol_extent(
+        &mut self,
+        symbol: &dui_core::source_model::Symbol,
+        weight: f64,
+        variant: &str,
+    ) -> Option<(f64, f64)> {
+        crate::symbol::system_extent(symbol, weight as f32, variant)
+    }
+
+    fn hyphenation(&mut self, word: &str, language: &str) -> Option<Vec<usize>> {
+        crate::hyphenation::places(word, language)
+    }
+
+    fn has_glyph_for(&mut self, feature: &str, ch: char, style: &TextStyle) -> bool {
+        text_font::has_glyph_for(&self.text_system, style, self.web, feature, ch)
+    }
+
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
         let (_, over, under) = self.shape(text, style);
         (over + under > 0.0).then_some((over, under))
@@ -626,19 +693,17 @@ impl TextMeasurer for GpuiTextMeasurer {
     }
 
     fn glyph_ink(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
-        // The glyph's outline bounds in the font that draws it (`typographic_bounds`).
         let mut chars = text.chars();
         let (Some(glyph), None) = (chars.next(), chars.next()) else {
             return None;
         };
-        let run = styled_runs(&self.text_system, text, style, self.web)
-            .into_iter()
-            .next()?;
-        let id = self.text_system.resolve_font(&run.font);
+        let runs = styled_runs(&self.text_system, text, style, self.web);
         let size = px(style.font.size.max(0.0) as f32);
-        let bounds = self.text_system.typographic_bounds(id, size, glyph).ok()?;
-        let left = f64::from(f32::from(bounds.origin.x));
-        Some((left, left + f64::from(f32::from(bounds.size.width))))
+        let line =
+            self.text_system
+                .shape_line(SharedString::from(text.to_owned()), size, &runs, None);
+        let (left, right) = text_font::glyph_ink(&self.text_system, &line, glyph)?;
+        Some((f32::from(left).into(), f32::from(right).into()))
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> dui_layout::FontMetrics {
@@ -659,6 +724,10 @@ impl TextMeasurer for GpuiTextMeasurer {
         };
         let zero_advance = Some(advance('0', em * 0.5));
         let water_advance = Some(advance('水', em));
+        let water_height = first.and_then(|id| match self.text_system.advance(id, size, '水') {
+            Ok(_) => vertical_metrics::upright_advance(&self.text_system, '水', style, self.web),
+            Err(_) => Some(em),
+        });
         dui_layout::FontMetrics {
             normal_line_height: Some(text_font::first_line_extent(
                 &self.text_system,
@@ -671,11 +740,18 @@ impl TextMeasurer for GpuiTextMeasurer {
             x_height: first.and_then(|id| metric(self.text_system.x_height(id, size))),
             zero_advance,
             water_advance,
+            water_height,
+            em_box_descent: text_font::em_box_descent(&self.text_system, style, self.web),
+            glyph_extent: text_font::glyph_extent(&self.text_system, style, self.web),
         }
     }
 
     fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
         vertical_metrics::upright_advance(&self.text_system, ch, style, self.web)
+    }
+
+    fn field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        text_font::field_character_widths(&self.text_system, style, self.web)
     }
 
     fn measure(
@@ -785,6 +861,8 @@ pub struct SharedLayout {
     units: Rc<LengthUnitsById>,
     /// The page's own fonts, alive while this layout is drawn.
     pub fonts: crate::page_fonts::PageFonts,
+    /// The text boxes of each element's drawing, broken into lines.
+    drawing_text: Rc<DrawingTextLayouts>,
 }
 
 impl SharedLayout {
@@ -792,9 +870,14 @@ impl SharedLayout {
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
         let model = self.fonts.page_model(model);
-        let mut context =
-            paint_context(&model, env, Some(&self.tree.component), self.units.clone())?;
+        let mut context = paint_context(
+            &model,
+            env,
+            Some(&self.tree.component),
+            (self.units.clone(), self.drawing_text.clone()),
+        )?;
         first_line::locate(&mut context, &self.tree.root);
+        native_paint::follow_containers(&self.tree.root, &mut context);
         Some(context)
     }
 
@@ -861,9 +944,16 @@ pub fn layout_shared(
     };
     let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
         .map_err(|error| error.to_string())?;
+    let drawing_text = source
+        .components
+        .iter()
+        .find(|entry| entry.id == tree.component)
+        .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
+        .unwrap_or_default();
     Ok(SharedLayout {
         tree,
         units: Rc::new(units),
+        drawing_text: Rc::new(drawing_text),
         coverage,
         probe_missing,
         missing_by_probe,
@@ -1025,6 +1115,8 @@ pub struct SharedPaintContext {
     web: bool,
     pub(crate) nodes: BTreeMap<String, Value>,
     units: Rc<LengthUnitsById>,
+    /// The text boxes of each element's drawing, as layout broke them into lines.
+    pub(crate) drawing_text: Rc<DrawingTextLayouts>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
     /// The `::first-line` colour of each element that has one (CSS Pseudo-Elements 4 §2.2),
@@ -1047,17 +1139,39 @@ pub struct SharedPaintContext {
 // Cloning every ancestor's children here retains overlapping copies of the tree.
 fn paint_node(node: &Value) -> Value {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    if is_control_tag(tag) || is_image(node) {
+    if tag == "video"
+        && let Some(poster) = node.pointer("/props/poster")
+    {
+        // The poster is the picture of a video that does not play.
+        let mut shown = node.clone();
+        shown["props"]["src"] = poster.clone();
+        return shown;
+    }
+    if is_control_tag(tag) || is_image(node) || media_controls::has_panel(node) {
         // Controls read option/descendant text.
         return node.clone();
     }
-    Value::Object(
-        // The marker carries the image of a `list-style-image` marker.
-        ["tag", "location", "marker"]
-            .into_iter()
-            .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
-            .collect(),
-    )
+    // The marker carries the image of a `list-style-image` marker.
+    let mut kept: serde_json::Map<_, _> = ["tag", "location", "marker", "particles"]
+        .into_iter()
+        .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
+        .collect();
+    if tag == "fieldset" {
+        // A disabled fieldset disables its controls, but not those of its first legend.
+        let legend = crate::drawn_children(node)
+            .find(|child| child.get("tag").and_then(Value::as_str) == Some("legend"));
+        kept.insert("legend".into(), json_id(legend));
+        if let Some(props) = node.get("props") {
+            kept.insert("props".into(), props.clone());
+        }
+    }
+    Value::Object(kept)
+}
+
+fn json_id(node: Option<&Value>) -> Value {
+    node.and_then(|node| node.get("id"))
+        .cloned()
+        .unwrap_or(Value::Null)
 }
 
 /// The `::first-line` colour of a fragment on the first line of `node`, unless an element
@@ -1089,11 +1203,15 @@ fn first_line_color(
 /// Whether the node shows an image instead of its children: an image element, or a node of
 /// another platform with the role of an image and a source.
 fn is_image(node: &Value) -> bool {
-    if drawing::has_drawing(node) {
+    if drawing::has_drawing(node) || node.get("symbol").is_some() {
         return true;
     }
     match node.get("tag").and_then(Value::as_str) {
         Some("svg" | "img") => true,
+        Some("video") => crate::string_prop(node, "poster").is_some_and(|url| !url.is_empty()),
+        Some("input") => {
+            crate::string_prop(node, "type").is_some_and(|kind| kind.eq_ignore_ascii_case("image"))
+        }
         Some(_) | None => {
             node.get("role").and_then(Value::as_str) == Some("image")
                 && (crate::string_prop(node, "assetSrc").is_some()
@@ -1163,6 +1281,7 @@ fn collect_shared_styles(
             let mut computed: ComputedStyle =
                 compute_style_in(node, parent_values, tokens, env, own_units(node));
             apply_ua_defaults(node, &mut computed);
+            broken_image::cut_words(node, &mut computed.values);
             if !computed.values.contains_key("visibility")
                 && let Some(visibility) = parent_values.get("visibility")
             {
@@ -1219,6 +1338,18 @@ fn collect_shared_styles(
                     paint_node(node)
                 };
                 context.nodes.insert(id.to_owned(), entry);
+                if node["tag"] == "fieldset" {
+                    let content = dui_layout::fieldset_content_id(id);
+                    let handed_down = computed
+                        .values
+                        .iter()
+                        .filter(|(name, _)| crate::is_inherited(name))
+                        .map(|(name, value)| (name.clone(), value.clone()))
+                        .collect();
+                    context.styles.insert(content.clone(), handed_down);
+                    context.opacities.insert(content.clone(), opacity);
+                    context.parents.insert(content, id.to_owned());
+                }
                 if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
                     match resolve_style_value(
                         color,
@@ -1321,15 +1452,17 @@ pub fn shared_component_paint_context(
     env: &RenderEnv,
     component: Option<&str>,
 ) -> Option<SharedPaintContext> {
-    paint_context(model, env, component, Rc::default())
+    paint_context(model, env, component, (Rc::default(), Rc::default()))
 }
 
 fn paint_context(
     model: &Value,
     env: &RenderEnv,
     component: Option<&str>,
-    units: Rc<LengthUnitsById>,
+    (units, drawing_text): (Rc<LengthUnitsById>, Rc<DrawingTextLayouts>),
 ) -> Option<SharedPaintContext> {
+    let settled = crate::settled::settled(model);
+    let model = settled.as_ref().unwrap_or(model);
     let tokens = crate::collect_tokens(model);
     let inherited = crate::document_inherited_values(model, &tokens, env);
     let root = model
@@ -1344,6 +1477,7 @@ fn paint_context(
     let mut context = SharedPaintContext {
         web: text_font::is_web(model),
         units,
+        drawing_text,
         ..Default::default()
     };
     collect_shared_styles(root, 1., &inherited, &[], &tokens, env, &mut context);
@@ -1715,43 +1849,18 @@ const CONTROL_BOX_PROPERTIES: &[&str] = &[
     "boxShadow",
 ];
 
-fn control_is_styled(node: &Value) -> bool {
-    node.get("style")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        // The user-agent sheet gives every control a border; the native look replaces it.
-        .filter(|declaration| {
-            declaration.pointer("/from/syntax").and_then(Value::as_str) != Some("userAgent")
-        })
-        .any(|declaration| {
-            let property = declaration
-                .get("property")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            CONTROL_BOX_PROPERTIES.contains(&property)
-        })
-}
-
 fn is_control_tag(tag: &str) -> bool {
     matches!(
         tag,
-        "button" | "input" | "select" | "textarea" | "meter" | "progress"
+        "button" | "input" | "select" | "textarea" | "meter" | "progress" | "datalist"
     )
 }
 
-/// Whether a form control keeps native-looking chrome: it must be a control element with
-/// no author box styling and an `appearance` that is absent, `auto` or a native keyword.
-/// Everything else is painted as a plain CSS box.
+/// Whether a form control keeps its native look. Everything else is painted as a plain CSS
+/// box.
 fn control_native_chrome(node: &Value, values: &BTreeMap<String, crate::RValue>) -> bool {
-    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    if !is_control_tag(tag) {
-        return false;
-    }
-    if control_is_styled(node) {
-        return false;
-    }
-    !matches!(keyword(values, "appearance"), Some("none"))
+    native_controls::native(node, values)
+        || control_value::is_bar(node) && control_value::native(node, values)
 }
 
 fn quad(rect: Bounds<Pixels>, radii: Corners<Pixels>, background: Hsla) -> gpui::PaintQuad {
@@ -1965,6 +2074,8 @@ pub(super) fn support(
             .or_else(|| image_slice::support(values, property))
             .or_else(|| foreground::support(values, property, env))
             .or_else(|| box_shape::support(values, property, env))
+            .or_else(|| symbol_image::support(property))
+            .or_else(|| native_paint::support(values, property))
             .or_else(|| box_extras::support(values, property))
             .or_else(|| blur_style::support(values, property))
             .or_else(|| platform_effects::support(values, property))
@@ -1976,6 +2087,9 @@ pub(super) fn support(
 }
 
 pub(super) fn paints_property(values: &Values, property: &str) -> bool {
+    if content_limits::follows(values, property) {
+        return true;
+    }
     match property {
         // Paint transforms: see `crate::transform`.
         "transform"
@@ -2031,15 +2145,23 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "replacedContentFit"
         | "replacedContentPosition" => true,
         "outlineStyle" => {
-            keyword(values, property).is_some_and(|s| s == "none" || line_style::draws(s))
+            keyword(values, property)
+                .is_some_and(|s| matches!(s, "none" | "auto") || line_style::draws(s))
         }
+        "caretColor" | "caretShape" | "caretWidth" | "caretHeight" | "caretCornerRadius" => true,
+        // No text is selected in the picture of a page.
+        "selectionHighlightHeight" | "selectionHighlightWidth" => true,
+        "tickMarks" | "tickMarkSide" => true,
         "boxShadow" => box_shadow::paints(values),
+        property if box_shadow::PARTS.contains(&property) => true,
         "borderImage" => border_image::paints(values),
         // The native chrome draws the progress and meter value in the accent colour and
         // their track in the track colour. `auto` keeps the chrome's own colours.
         "accentColor" | "controlTrackColor" => match values.get(property) {
             Some(crate::RValue::Color(_)) => true,
-            Some(crate::RValue::Keyword(keyword)) => keyword == "auto",
+            Some(crate::RValue::Keyword(keyword)) => {
+                matches!(keyword.as_str(), "auto" | "currentcolor")
+            }
             Some(_) => false,
             None => true,
         },
@@ -2047,6 +2169,11 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             corner_shape::paints(values, property)
         }
         "textFillColor" | "emptyCells" => true,
+        // See `glyph_outline` and `glyph_paint`.
+        "fontFeatures" | "fontSynthesisSmallCaps" | "fontSynthesisPosition" => true,
+        "fontSynthesisWeight" | "fontSynthesisStyle" | "glyphSmoothing" | "glyphScaleX"
+        | "glyphSkewX" | "fixedGlyphAdvance" => true,
+        "tallScriptGlyphVariant" => keyword(values, property) != Some("compact"),
         // dui-layout already placed the boxes and text lines these styles move.
         "borderCollapse"
         | "borderSpacing"
@@ -2082,12 +2209,25 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "placementFallbacks"
         | "placementFallbackOrder"
         | "textMask"
+        // Layout picks the hyphens and the line breaks of the language.
+        | "contentLanguage"
+        | "hyphenation"
         | "hyphenationCharacter"
+        | "hyphenationLimits"
         | "lineBreakStrictness"
+        | "rubyAlign"
+        | "textFit"
+        | "textFitMinimumSize"
+        | "textFitMaximumSize"
+        | "rubyOverhang"
+        | "fontExtentPadding"
+        | "textWidthBasis"
+        | "truncationTightening"
         | "leadingDistribution"
         | "lineSpacing"
         | "paragraphSpacing"
         | "textBoxTrim"
+        | "textSpacingTrim"
         // Fragmentation and float shapes: dui-layout splits the boxes and lines over the
         // columns and shortens the lines beside a float shape. What it cannot place is
         // reported as unresolved on the box.
@@ -2104,8 +2244,9 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         // dui-layout crops the natural size of an img and gives the view box to the image
         // painter; on other elements it reports the crop as unresolved.
         | "imageCrop" => true,
+        "rubyPosition" => keyword(values, property) != Some("inter-character"),
         "textBoxEdge" => {
-            !keyword(values, property).is_some_and(|edge| edge.contains("ideographic"))
+            !keyword(values, property).is_some_and(|edge| edge.contains("ideographic-ink"))
         }
         // The text lines hold these too. What layout cannot place it reports on the box.
         "firstBaselineOffset"
@@ -2127,12 +2268,16 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "bidiMode" => {
             !keyword(values, property).is_some_and(|mode| mode.contains("override"))
         }
-        // Soft hyphens are placed; automatic hyphenation needs a dictionary.
-        "hyphenation" => matches!(keyword(values, property), Some("none" | "manual")),
-        "textJustify" => matches!(
-            keyword(values, property),
-            Some("auto" | "none" | "inter-word")
-        ),
+        "textAutospace" => {
+            !keyword(values, property).is_some_and(|value| {
+                value
+                    .split(' ')
+                    .any(|part| matches!(part, "punctuation" | "replace"))
+            })
+        }
+        "textJustify" => {
+            !keyword(values, property).is_some_and(|value| value.contains("no-compress"))
+        }
         // dui-layout sizes contained boxes and reports the containment it cannot lay out.
         "containment" => true,
         // dui-layout trims the margins; the painter draws the boxes where they are.
@@ -2143,6 +2288,32 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "scrollMarkers" => true,
         // dui-layout extends the boxes into the safe area; the painter draws them there.
         "safeAreaInsets" => true,
+        // dui-layout solves the edge constraints and gives the boxes their frames.
+        "edgeConstraint" => true,
+        // dui-layout places a native popup on its side of the anchor.
+        "anchorPlacement" => true,
+        // dui-layout decides the popover arrow and the painter fills it.
+        "popoverArrowEdge" => true,
+        // dui-layout ends the lines of a wrapping container after the most items.
+        "maxItemsPerLine" => true,
+        // dui-layout keeps the first fitting child and hides the others.
+        "fittingAlternative" => true,
+        // dui-layout aligns the box by its alignment rectangle and the frame reaches past it.
+        "opticalInsetTop" | "opticalInsetBottom" | "opticalInsetStart" | "opticalInsetEnd" => {
+            true
+        }
+        // dui-layout marks the boxes and the painter puts their edges on device pixels.
+        "pixelSnapping" => true,
+        // dui-layout places bar items in their slots and reports those it cannot show.
+        "slotPlacement" => true,
+        // dui-layout places the classic scroll indicators and the painter fills them.
+        "scrollbarPlacement"
+        | "scrollbarInsetTop"
+        | "scrollbarInsetBottom"
+        | "scrollbarInsetStart"
+        | "scrollbarInsetEnd"
+        | "scrollbarColor"
+        | "scrollbarWidth" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
@@ -2268,7 +2439,9 @@ fn outline(
     if width <= 0. {
         return None;
     }
-    let expansion = width + length_px_value(values, "outlineOffset").unwrap_or(0.);
+    // Chrome drops the part of the offset below a whole pixel.
+    let offset = length_px_value(values, "outlineOffset").unwrap_or(0.);
+    let expansion = width + (offset / scale).trunc() * scale;
     let outer = rect.dilate(px(expansion));
     if outer.is_empty() {
         return None;
@@ -2397,6 +2570,7 @@ fn paint_ring(
         return;
     }
     let device = window.scale_factor();
+    let rect = snap(rect, device);
     let bands: [Vec<line_style::Band>; 4] = std::array::from_fn(|index| {
         let side = sides[index];
         if side.width <= px(0.) || line_style::patterned(side.style) {
@@ -2430,7 +2604,7 @@ fn paint_ring(
 }
 
 /// Fills closed contours by the even-odd rule, through the current transform.
-fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: &mut Window) {
+pub(super) fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: &mut Window) {
     if crate::transform::active() {
         let local: Vec<_> = contours
             .iter()
@@ -2537,6 +2711,8 @@ struct Images {
     vectors: BTreeMap<String, Option<Rc<Vector>>>,
     /// Those files at the last size each was drawn at.
     drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
+    /// Pictures of icon sets, likewise.
+    symbols: BTreeMap<String, ((u32, u32), Option<Image>)>,
     // Keep only the last zoom level of each inline SVG.
     svg: BTreeMap<String, (DrawnSize, Option<Image>)>,
     /// The visible texels of cropped images: see [`image_view_box`].
@@ -2731,6 +2907,7 @@ impl SharedPaintContext {
         images.vectors.clear();
         images.drawn.clear();
         images.parts.clear();
+        images.symbols.clear();
     }
 
     /// The bytes of a content image: preloaded, in a data URL, or in the project.
@@ -2947,6 +3124,16 @@ fn paint_image_node(
     opacity: f32,
     window: &mut Window,
 ) {
+    if native_paint::redacted(values) {
+        let (padding, radii) = inset(frame(node), EllipticalRadii::default(), edges(node.border));
+        let (area, _) = inset(padding, radii, edges(node.padding));
+        native_paint::paint_box(area, values, opacity, window);
+        return;
+    }
+    if model_node.get("symbol").is_some() {
+        symbol_image::paint(painter, node, model_node, values, opacity, window);
+        return;
+    }
     let rect = frame(node);
     let (padding, radii) = inset(rect, elliptical_radii(values, rect), edges(node.border));
     let (area, radii) = inset(padding, radii, edges(node.padding));
@@ -3083,6 +3270,13 @@ fn paint_image_node(
     }
 }
 
+/// The mark of content this renderer has no picture of. The report says what it is.
+fn paint_missing(rect: Rect, window: &mut Window) {
+    let mut marker = gpui::outline(rect, hsla(0xd97706ff), BorderStyle::Dashed);
+    marker.background = hsla(0xd9770622).into();
+    crate::transform::paint_quad(window, marker, Some(hsla(0xd9770622)));
+}
+
 /// The rectangle with its edges on the nearest device pixels.
 fn snap(rect: Rect, device: f32) -> Rect {
     let edge = |at: Pixels| px((f32::from(at) * device).round() / device);
@@ -3122,6 +3316,7 @@ fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<gpui::Pa
 fn paint_marker_symbol(
     node: &BoxNode,
     symbol: &dui_layout::ListMarkerSymbol,
+    right_to_left: bool,
     ink: Hsla,
     window: &mut Window,
 ) {
@@ -3153,6 +3348,18 @@ fn paint_marker_symbol(
             if let Some(path) = ellipse_path(inset, Some(stroke)) {
                 window.paint_path(path, ink);
             }
+        }
+        "disclosure-open" | "disclosure-closed" => {
+            // Counter Styles 3 §6.4 asks for a triangle; the shape is Chrome's.
+            let corners = match (symbol.kind.as_str(), right_to_left) {
+                ("disclosure-open", _) => [(0.0, 0.07), (0.5, 0.93), (1.0, 0.07)],
+                (_, false) => [(0.0, 0.0), (0.86, 0.5), (0.0, 1.0)],
+                (_, true) => [(1.0, 0.0), (0.14, 0.5), (1.0, 1.0)],
+            };
+            let corners = corners.map(|(x, y): (f32, f32)| {
+                rect.origin + point(rect.size.width * x, rect.size.height * y)
+            });
+            fill_polygons(&[corners.to_vec()], ink, window);
         }
         _ => {}
     }
@@ -3336,7 +3543,8 @@ impl SharedPainter<'_> {
             if symbol.kind == "image" {
                 marker_image::paint(node, symbol, (opacity, owner, self.env), window);
             } else {
-                paint_marker_symbol(node, symbol, ink, window);
+                let right_to_left = keyword(owner, "writingDirection") == Some("rtl");
+                paint_marker_symbol(node, symbol, right_to_left, ink, window);
             }
             return;
         }
@@ -3348,7 +3556,7 @@ impl SharedPainter<'_> {
         for run in &mut runs {
             run.color = paint(fill);
         }
-        let size = fragment.style.font.size.max(0.0) as f32;
+        let size = text_font::glyph_size(&fragment.style);
         let mut line = window.text_system().shape_line(
             SharedString::from(text.to_string()),
             px(size),
@@ -3359,19 +3567,33 @@ impl SharedPainter<'_> {
         let spacing = fragment.style.font.letter_spacing;
         let word_spacing = fragment.style.font.word_spacing;
         let plain = (*line).clone();
-        if spacing != 0.0 || word_spacing != 0.0 {
-            *line = Arc::new(tracked_layout(&line, &text, spacing, word_spacing));
+        let shape = fragment.style.font.glyphs;
+        if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {
+            *line = Arc::new(tracked_layout(&line, &text, spacing, word_spacing, shape));
         }
         // The fragment baseline is exact shared-layout output. Painting with a line height of
         // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
         // therefore honors the fragment baseline without any re-alignment.
         let ascent = line.ascent;
-        let descent = line.descent;
         let origin: Point<Pixels> = point(
             px((node.x + fragment.x) as f32),
             px((node.y + fragment.baseline) as f32 - f32::from(ascent)),
         );
+        if native_paint::redacted(owner) {
+            let fonts = window.text_system();
+            let capitals = runs.first().map_or(px(0.0), |run| {
+                fonts.cap_height(fonts.resolve_font(&run.font), px(size))
+            });
+            native_paint::paint_bar(
+                (f32::from(origin.x), (node.y + fragment.baseline) as f32),
+                f32::from(line.width),
+                f32::from(capitals),
+                ink,
+                window,
+            );
+            return;
+        }
         // Text without a node of its own, such as a field's value, uses its box's lines.
         let own;
         // Chrome leaves out the decoration of a tab, which is the last character here.
@@ -3433,6 +3655,9 @@ impl SharedPainter<'_> {
                 });
             }
         }
+        for lines in &mut lines {
+            lines.skip_spaces(&text, |at| f32::from(line.x_for_index(at)));
+        }
         crate::glyph_paint::paint_backgrounds(&line, origin, backgrounds, self.env, window, cx);
         if crate::color_filter::filtering()
             && line
@@ -3443,7 +3668,7 @@ impl SharedPainter<'_> {
             crate::raster::report("filter", crate::effects::EMOJI_REASON);
         }
         self.shadows(
-            owner,
+            (owner_id, owner),
             color,
             opacity,
             lines
@@ -3455,22 +3680,18 @@ impl SharedPainter<'_> {
         for lines in &lines {
             lines.paint(origin, false, &paint, window);
         }
-        let stroke = match owner.get("textStrokeWidth") {
-            Some(crate::RValue::Length(crate::LengthValue::Px(width))) => {
-                let stroke = color_value(owner, "textStrokeColor").unwrap_or(color);
-                let alpha = (f32::from(stroke as u8) * opacity.clamp(0., 1.)).round() as u32;
-                Some((width * self.scale, (stroke & 0xffffff00) | alpha))
-            }
-            _ => None,
-        };
-        crate::glyph_paint::fill_and_stroke(
-            &line,
-            (origin, ascent + descent),
-            paint(fill),
-            stroke.map(|stroke| (stroke, crate::effects::stroke_first(owner))),
-            window,
-            cx,
-        );
+        glyph_ink::GlyphInk {
+            line: &line,
+            runs: &runs,
+            style: &fragment.style,
+            owner,
+            origin,
+            opacity,
+            color,
+            fill: fill.unwrap_or(color),
+            scale: self.scale,
+        }
+        .paint(window, cx);
         for lines in &lines {
             lines.paint(origin, true, &paint, window);
         }
@@ -3566,24 +3787,31 @@ impl SharedPainter<'_> {
         );
         let height = mark.ascent + mark.descent;
         let baseline = f32::from(origin.y + line.ascent);
+        let system = window.text_system();
         let mark_baseline = crate::emphasis::mark_baseline(
             baseline,
-            line.ascent.into(),
-            line.descent.into(),
-            fragment.style.font.size.max(0.0) as f32,
+            text_font::em_extent(system, &fragment.style, self.context.web),
+            text_font::mark_extent(system, &mark, &fragment.style, size, self.context.web),
             marks.under,
         );
         let top = px(mark_baseline) - mark.ascent;
+        // The middle of the ink, not of the advance, is over the character.
+        let ink_middle = marks
+            .mark
+            .chars()
+            .next()
+            .and_then(|glyph| text_font::glyph_ink(system, &mark, glyph))
+            .map_or(mark.width / 2.0, |(left, right)| (left + right) / 2.0);
         for middle in crate::emphasis::centers(plain, line, &fragment.text, fragment.right_to_left)
         {
-            let at = point(origin.x + px(middle) - mark.width / 2.0, top);
+            let at = point(origin.x + px(middle) - ink_middle, top);
             crate::transform::line(&mark, at, height, ink, window, cx);
         }
     }
 
     fn shadows<'v>(
         &self,
-        values: &'v Values,
+        (id, values): (&str, &'v Values),
         ink: u32,
         opacity: f32,
         decorations: Vec<(i32, i32, i32, i32)>,
@@ -3595,7 +3823,7 @@ impl SharedPainter<'_> {
         };
         crate::text_shadow::Shadows {
             layers,
-            scale: self.scale,
+            scale: self.css_pixel(id),
             ink,
             opacity,
             decorations,
@@ -3663,58 +3891,10 @@ fn select_is_closed(node: &Value) -> bool {
 /// A control part colour, or `None` for `auto`, which keeps the painter's own chrome colour
 /// (CSS Basic User Interface 4 §6.1 `accent-color`).
 fn control_part_color(values: &Values, name: &str) -> Option<u32> {
-    color_value(values, name)
-}
-
-fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window: &mut Window) {
-    let rect = frame(node);
-    let tag = model_node
-        .get("tag")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let input_type = literal_prop(model_node, "type")
-        .and_then(|value| value.as_str().map(str::to_owned))
-        .unwrap_or_else(|| "text".to_owned());
-    let bordered = |background: u32, radius: f32| gpui::PaintQuad {
-        bounds: rect,
-        corner_radii: Corners::all(px(radius)),
-        background: hsla(background).opacity(opacity).into(),
-        border_widths: Edges::all(px(1.0)),
-        border_color: hsla(0x767676ff).opacity(opacity),
-        border_style: BorderStyle::Solid,
-    };
-    match tag {
-        "button" | "select" => {
-            crate::transform::paint_quad(
-                window,
-                bordered(0xefefefff, 3.0),
-                Some(hsla(0xefefefff).opacity(opacity)),
-            );
-        }
-        "input" if input_type == "checkbox" => {
-            crate::transform::paint_quad(
-                window,
-                bordered(0xffffffff, 2.5),
-                Some(hsla(0xffffffff).opacity(opacity)),
-            );
-        }
-        "input" if input_type == "radio" => {
-            let radius = f32::from(rect.size.width.min(rect.size.height)) / 2.0;
-            crate::transform::paint_quad(
-                window,
-                bordered(0xffffffff, radius),
-                Some(hsla(0xffffffff).opacity(opacity)),
-            );
-        }
-        "input" | "textarea" => {
-            crate::transform::paint_quad(
-                window,
-                bordered(0xffffffff, 2.5),
-                Some(hsla(0xffffffff).opacity(opacity)),
-            );
-        }
-        _ => {}
+    if keyword(values, name) == Some("currentcolor") {
+        return color_value(values, "color");
     }
+    color_value(values, name)
 }
 
 /// Project a completed tree into map space. Box positions are absolute but
@@ -3758,6 +3938,25 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         line.width *= scale;
         line.height *= scale;
     }
+    if let Some(indicators) = &mut node.scroll_indicators {
+        let bars = [&mut indicators.vertical, &mut indicators.horizontal];
+        let rects = bars
+            .into_iter()
+            .flatten()
+            .flat_map(|bar| std::iter::once(&mut bar.track).chain(bar.thumb.as_mut()))
+            .chain(indicators.corner.as_mut());
+        for rect in rects {
+            rect.x *= scale;
+            rect.y *= scale;
+            rect.width *= scale;
+            rect.height *= scale;
+        }
+    }
+    if let Some(arrow) = &mut node.popover_arrow {
+        arrow.center *= scale;
+        arrow.base *= scale;
+        arrow.height *= scale;
+    }
     if let Some(area) = &mut node.decoration_area {
         area.x *= scale;
         area.y *= scale;
@@ -3773,6 +3972,7 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         anchor.style.font.size *= scale;
         anchor.style.font.letter_spacing *= scale;
         anchor.style.font.word_spacing *= scale;
+        scale_fixed_advance(&mut anchor.style.font, scale);
     }
     for line in &mut node.text_lines {
         line.x *= scale;
@@ -3783,6 +3983,7 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         line.style.font.size *= scale;
         line.style.font.letter_spacing *= scale;
         line.style.font.word_spacing *= scale;
+        scale_fixed_advance(&mut line.style.font, scale);
         if let Some(marker) = &mut line.marker_symbol {
             marker.x *= scale;
             marker.y *= scale;
@@ -3808,6 +4009,7 @@ pub(crate) fn paint_card(
 ) {
     let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
+    pixel_snapping::apply(&mut root, f64::from(window.scale_factor()));
     SharedPainter::new(context, env, &layout.coverage, scale)
         .with_canvas(&root.id, background)
         .paint_tree(&root, window, cx);
@@ -4030,6 +4232,33 @@ fn decorated_box(node: &BoxNode) -> Cow<'_, BoxNode> {
     })
 }
 
+/// Paints the border of a box everywhere but under the legend of a fieldset (HTML §15.3.13).
+fn around_legend(node: &BoxNode, window: &mut Window, paint: &mut dyn FnMut(&mut Window)) {
+    let legend = node
+        .children
+        .first()
+        .filter(|child| {
+            node.tag.as_deref() == Some("fieldset")
+                && node.decoration_area.is_some()
+                && child.tag.as_deref() == Some("legend")
+        })
+        .map(frame);
+    let Some(legend) = legend else {
+        return paint(window);
+    };
+    let whole = frame(node);
+    let part =
+        |left, top, right| Bounds::from_corners(point(left, top), point(right, whole.bottom()));
+    for part in [
+        part(whole.left(), whole.top(), legend.left()),
+        part(legend.left(), legend.bottom(), legend.right()),
+        part(legend.right(), whole.top(), whole.right()),
+    ] {
+        if part.size.width > px(0.0) && part.size.height > px(0.0) {
+            with_clip(window, part, Default::default(), &mut *paint);
+        }
+    }
+}
 struct SharedPainter<'a> {
     scale: f32,
     context: &'a SharedPaintContext,
@@ -4162,7 +4391,9 @@ impl<'a> SharedPainter<'a> {
     }
 
     fn is_image(&self, node: &BoxNode) -> bool {
+        // The layout made an image without a picture into its words.
         self.context.nodes.get(&node.id).is_some_and(is_image)
+            && (node.tag.as_deref() != Some("span") || self.tag(node) == "span")
     }
 
     fn tag(&self, node: &BoxNode) -> &'a str {
@@ -4226,6 +4457,11 @@ impl<'a> SharedPainter<'a> {
                     }
                 }
                 Step::Outline(of, clips) => {
+                    if of.opacity > 0.0 && of.node.scroll_indicators.is_some() {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_scroll_indicators(of, window)
+                        });
+                    }
                     if of.opacity > 0.0
                         && self
                             .style(of.node)
@@ -4394,7 +4630,7 @@ impl<'a> SharedPainter<'a> {
             let rect = frame(&part);
             let paint = |window: &mut Window| {
                 let radii = elliptical_radii(&values, rect);
-                let shadows = box_shadow::layers(&values, self.scale, opacity);
+                let shadows = box_shadow::layers(&values, self.css_pixel(&node.id), opacity);
                 let style = blur_style::BlurStyle::of(&values);
                 box_shadow::paint_outer(window, (rect, radii), &shadows, style);
                 // A text-clipped background paints through the glyphs; see `paint_fragment`.
@@ -4411,8 +4647,12 @@ impl<'a> SharedPainter<'a> {
                 continue;
             }
             let mask = crate::transform::local_mask(window);
-            let clip =
-                fragment_parts::inline_clip((index, last), visible, mask, window.scale_factor());
+            let clip = fragment_parts::inline_clip(
+                &node.inline_fragments[index],
+                visible,
+                mask,
+                window.scale_factor(),
+            );
             with_clip(window, clip, Default::default(), paint);
         }
     }
@@ -4439,7 +4679,7 @@ impl<'a> SharedPainter<'a> {
             let content = !node.children.is_empty() || !node.text_lines.is_empty();
             with_clip(window, clip, Default::default(), |window| {
                 let radii = elliptical_radii(values, rect);
-                let shadows = box_shadow::layers(values, self.scale, opacity);
+                let shadows = box_shadow::layers(values, self.css_pixel(&node.id), opacity);
                 let style = blur_style::BlurStyle::of(values);
                 box_shadow::paint_outer(window, (rect, radii), &shadows, style);
                 if !crate::effects::paint_background(
@@ -4536,16 +4776,19 @@ impl<'a> SharedPainter<'a> {
             node.border.left,
         ]
         .map(|width| width as f32);
-        if !border_image::paint(
-            window,
-            frame(node),
-            border,
-            values,
-            self.env,
-            (opacity, self.scale),
-        ) {
-            paint_border(node, values, opacity, window);
-        }
+        let unit = self.css_pixel(&node.id);
+        around_legend(node, window, &mut |window| {
+            if !border_image::paint(
+                window,
+                frame(node),
+                border,
+                values,
+                self.env,
+                (opacity, unit),
+            ) {
+                paint_border(node, values, opacity, window);
+            }
+        });
     }
 
     /// The values of a box at the scale it is painted at.
@@ -4559,17 +4802,26 @@ impl<'a> SharedPainter<'a> {
             .get(&node.id)
             .cloned()
             .unwrap_or_default();
-        if self.scale != 1.0 {
+        let unit = self.css_pixel(&node.id);
+        if unit != 1.0 {
             for (name, value) in &mut values {
                 if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
-                    *length *= self.scale;
+                    *length *= unit;
                 } else {
-                    crate::fill_layers::scale_value(name, value, self.scale, self.env);
+                    crate::fill_layers::scale_value(name, value, unit, self.env);
                 }
             }
         }
         if paints_own_style(node) {
             use_edges(&mut values, node);
+        }
+        // A line without a color has the one of the text. Three-dimensional lines of other
+        // boxes are gray then, those of a table are not (measured in Chrome).
+        if matches!(node.tag.as_deref(), Some("table" | "td" | "th"))
+            && !values.contains_key("borderColor")
+        {
+            let color = color_value(&values, "color").unwrap_or(0x000000ff);
+            values.insert("borderColor".to_owned(), crate::RValue::Color(color));
         }
         let values = Rc::new(values);
         self.scaled
@@ -4603,9 +4855,7 @@ impl<'a> SharedPainter<'a> {
         let node = &*decorated_box(of.node);
         let rect = frame(node);
         if node.kind == "placeholder" {
-            let mut marker = gpui::outline(rect, hsla(0xd97706ff), BorderStyle::Dashed);
-            marker.background = hsla(0xd9770622).into();
-            crate::transform::paint_quad(window, marker, Some(hsla(0xd9770622)));
+            paint_missing(rect, window);
             return;
         }
         let values = self.values(node);
@@ -4633,7 +4883,7 @@ impl<'a> SharedPainter<'a> {
             return;
         }
         let radii = elliptical_radii(values, rect);
-        let shadows = box_shadow::layers(values, self.scale, opacity);
+        let shadows = box_shadow::layers(values, self.css_pixel(&node.id), opacity);
         let style = blur_style::BlurStyle::of(values);
         box_shadow::paint_outer(window, (rect, radii), &shadows, style);
         // A value bar is painted between the background and an inset shadow.
@@ -4643,14 +4893,15 @@ impl<'a> SharedPainter<'a> {
             .get(&node.id)
             .filter(|entry| control_value::is_bar(entry));
         if let Some(entry) = bar.filter(|entry| control_value::native(entry, values)) {
-            control_value::paint(node, entry, values, self.env, opacity, window);
+            let look = (self.env, self.dark(&node.id));
+            control_value::paint(node, entry, values, look, opacity, window);
             box_shadow::paint_inset(window, rect, radii, &shadows);
             return;
         }
         if bar.is_none()
             && let Some(entry) = self.native(node, values)
         {
-            paint_control_chrome(node, entry, opacity, window);
+            self.paint_native_control(node, entry, values, opacity, window);
             return;
         }
         let content = !node.children.is_empty()
@@ -4658,24 +4909,46 @@ impl<'a> SharedPainter<'a> {
             || !node.inline_ellipses.is_empty()
             || bar.is_some()
             || self.is_image(node);
-        if !crate::effects::paint_background(
-            node,
-            values,
-            self.env,
-            (opacity, self.scale),
-            content,
-            window,
-        ) {
-            paint_fill(node, values, self.env, opacity, window);
+        let mut fill = |window: &mut Window| {
+            if !crate::effects::paint_background(
+                node,
+                values,
+                self.env,
+                (opacity, self.scale),
+                content,
+                window,
+            ) {
+                paint_fill(node, values, self.env, opacity, window);
+            }
+        };
+        match self.cells_of_row(node, values) {
+            Some(cells) => {
+                for cell in cells {
+                    with_clip(window, cell, Default::default(), &mut fill);
+                }
+            }
+            None => fill(window),
         }
+        popover_arrow::paint(node, values, opacity, window);
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
         box_shadow::paint_inset(window, padding, padding_radii, &shadows);
         self.paint_border_lines(node, values, opacity, window);
         if let Some(entry) = bar {
-            control_value::paint(node, entry, values, self.env, opacity, window);
+            let look = (self.env, self.dark(&node.id));
+            control_value::paint(node, entry, values, look, opacity, window);
         }
         // Gap decorations are painted just above the border (CSS Gaps 1).
         gap_rule::paint(node, values, (opacity, self.scale), window);
+        if let Some(entry) = self.context.nodes.get(&node.id) {
+            native_paint::paint_particles(node, entry, self.scale, opacity, window);
+        }
+    }
+
+    fn paint_scroll_indicators(&self, of: &Painted<'a>, window: &mut Window) {
+        let values = self.values(of.node);
+        if !hidden(&values) {
+            scroll_indicators::paint(of.node, &values, of.opacity, window);
+        }
     }
 
     fn paint_resize_handle(&self, of: &Painted<'a>, window: &mut Window) {
@@ -4699,9 +4972,15 @@ impl<'a> SharedPainter<'a> {
         if self
             .style(node)
             .is_some_and(|values| keyword(values, "contentVisibility") == Some("hidden"))
-            // An image is shown instead of the text and children.
-            || self.is_image(node)
         {
+            return false;
+        }
+        let entry = self.context.nodes.get(&node.id);
+        if entry.is_some_and(media_controls::has_panel) || broken_image::shows(self, node) {
+            return true;
+        }
+        // An image is shown instead of the text and children.
+        if self.is_image(node) {
             return false;
         }
         !node.text_lines.is_empty()
@@ -4710,11 +4989,11 @@ impl<'a> SharedPainter<'a> {
                 .children
                 .iter()
                 .any(|child| !child.inline_fragments.is_empty())
-            || self
-                .context
-                .nodes
-                .get(&node.id)
-                .is_some_and(|entry| control_text::shown(entry).is_some())
+            || self.context.nodes.get(&node.id).is_some_and(|entry| {
+                control_text::shown(entry).is_some()
+                    || native_controls::has_parts(entry)
+                    || caret::shows(entry)
+            })
     }
 
     /// The inline boxes of a block container, outer ones first.
@@ -4755,6 +5034,9 @@ impl<'a> SharedPainter<'a> {
         cx: &mut App,
     ) {
         for fragment in &container.text_lines {
+            if control_text::is_stand_in(fragment) {
+                continue;
+            }
             let mask = crate::transform::local_mask(window);
             let baseline = px((container.y + fragment.baseline) as f32);
             let extent = px((fragment.height + fragment.style.font.size) as f32);
@@ -4809,15 +5091,24 @@ impl<'a> SharedPainter<'a> {
             };
             self.paint_fragment(node, &fragment, opacity, window, cx);
         }
+        self.paint_broken_image(node, opacity, window);
         let values = self.values(node);
+        if let Some(entry) = self.context.nodes.get(&node.id)
+            && media_controls::has_panel(entry)
+        {
+            if !hidden(&values) {
+                self.paint_media_controls((node, opacity), entry, &values, window, cx);
+            }
+            return;
+        }
         let control = matches!(self.tag(node), "input" | "textarea" | "select")
             || self.native(node, &values).is_some();
-        if node.text_lines.is_empty()
+        if node.text_lines.iter().all(control_text::is_stand_in)
             && control
             && !hidden(&values)
             && let Some(entry) = self.context.nodes.get(&node.id)
         {
-            self.paint_control_text(node, entry, &values, opacity, window, cx);
+            self.paint_control_content((node, opacity), entry, &values, window, cx);
         }
     }
 
@@ -4828,9 +5119,17 @@ impl<'a> SharedPainter<'a> {
         if hidden(&values) || box_extras::hidden_empty_cell(of.node, &values, self.context) {
             return;
         }
-        if let Some((outer, radii, stroke)) =
-            outline(&values, rect, elliptical_radii(&values, rect), self.scale)
-        {
+        if keyword(&values, "outlineStyle") == Some("auto") {
+            let shape = (&*values, rect, elliptical_radii(&values, rect));
+            self.paint_focus_ring(of.node, shape, of.opacity, window);
+            return;
+        }
+        if let Some((outer, radii, stroke)) = outline(
+            &values,
+            rect,
+            elliptical_radii(&values, rect),
+            self.css_pixel(&of.node.id),
+        ) {
             paint_ring(outer, radii, [stroke; 4], of.opacity, window);
         }
     }
@@ -4911,6 +5210,12 @@ mod tests {
             shared_family_names("Nonexistent", true),
             ["Nonexistent", "Times New Roman"]
         );
+        // Chrome 1260 knows none of these names and draws its standard font: 237.03px for
+        // "Hamburgefonstiv 0123 WMil" at 20px, as in Times New Roman.
+        for unknown in ["-apple-system", "ui-monospace", "ui-sans-serif", "SF Mono"] {
+            let families = shared_family_names(unknown, true);
+            assert_eq!(families, ["Times New Roman"], "{unknown}");
+        }
         assert_eq!(shared_family_names("", true), ["Times New Roman"]);
         assert_eq!(shared_family_names("serif", true), ["Times New Roman"]);
     }
@@ -5068,7 +5373,7 @@ mod tests {
             runs: vec![glyph_run(&[0, 1]), glyph_run(&[2, 3, 5])],
             ..Default::default()
         };
-        let tracked = tracked_layout(&layout, "a b\u{a0}c", 0., 3.);
+        let tracked = tracked_layout(&layout, "a b\u{a0}c", 0., 3., None);
         assert_eq!(tracked.width, px(36.));
         assert_eq!(tracked.runs[0].glyphs[1].position.x, px(0.));
         assert_eq!(tracked.runs[1].glyphs[0].position.x, px(3.));
@@ -5083,7 +5388,7 @@ mod tests {
             runs: vec![glyph_run(&[0, 1, 2]), glyph_run(&[3, 4, 5, 6, 7, 8])],
             ..Default::default()
         };
-        let tracked = tracked_layout(&layout, "123456789", -0.75, 0.);
+        let tracked = tracked_layout(&layout, "123456789", -0.75, 0., None);
         assert_eq!(tracked.width, px(133.25));
         assert_eq!(tracked.runs[1].glyphs[0].position.x, px(-2.25));
         assert_eq!(tracked.runs[1].glyphs[5].position.x, px(-6.));
@@ -5097,7 +5402,7 @@ mod tests {
             runs: vec![glyph_run(&[3, 0, 1])],
             ..Default::default()
         };
-        let tracked = tracked_layout(&layout, "a\u{301}b", 2., 0.);
+        let tracked = tracked_layout(&layout, "a\u{301}b", 2., 0., None);
         assert_eq!(tracked.width, px(24.));
         assert_eq!(tracked.runs[0].glyphs[0].position.x, px(0.));
         assert_eq!(tracked.runs[0].glyphs[1].position.x, px(2.));

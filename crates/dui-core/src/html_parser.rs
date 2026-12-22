@@ -704,6 +704,10 @@ impl Parser {
             return;
         }
         self.flush_text();
+        let (text, start) = self.without_first_newline(text, start, parent);
+        if text.is_empty() {
+            return;
+        }
         self.pending_text = Some(PendingText {
             parent,
             start,
@@ -945,6 +949,10 @@ impl Parser {
             "optgroup" => {
                 self.close_same_scope(&["option", "optgroup"], &["select", "template"], tag_start);
             }
+            // HTML §13.2.6.4.7: a rule in the list of a select stands between its options.
+            "hr" if self.stack.iter().any(|entry| entry.tag == "select") => {
+                self.close_same_scope(&["option", "optgroup"], &["select", "template"], tag_start);
+            }
             "rp" | "rt" => self.close_same_scope(&["rp", "rt"], &["ruby", "template"], tag_start),
             "col"
                 if self
@@ -1056,6 +1064,33 @@ impl Parser {
             // claiming browser-equivalent structure.
             self.note_error(at);
         }
+    }
+
+    /// HTML Standard §13.2.6.4.7: a line break right after the start tag of `pre`, `listing`
+    /// or `textarea` is not part of the document.
+    fn without_first_newline(
+        &self,
+        mut text: String,
+        start: usize,
+        parent: usize,
+    ) -> (String, usize) {
+        let node = &self.nodes[parent];
+        let skips = match &node.kind {
+            HtmlNodeKind::Element {
+                tag, start_tag_end, ..
+            } => *start_tag_end == start && matches!(tag.as_str(), "pre" | "listing" | "textarea"),
+            HtmlNodeKind::Document | HtmlNodeKind::Text { .. } => false,
+        };
+        if !skips {
+            return (text, start);
+        }
+        let skipped = if text.starts_with("\r\n") {
+            2
+        } else {
+            usize::from(text.starts_with(['\n', '\r']))
+        };
+        text.drain(..skipped);
+        (text, start + skipped)
     }
 
     fn process_character(&mut self, text: String, start: usize, end: usize) {
@@ -1207,9 +1242,15 @@ impl Parser {
                 });
                 self.tokenizer.set_state(HtmlTokenizerState::ScriptData);
             } else if is_rawtext_element(&tag) {
+                // The text of `xmp` is on the page.
+                let kind = if tag == "xmp" {
+                    RawCaptureKind::Rcdata
+                } else {
+                    RawCaptureKind::RawText
+                };
                 self.raw_capture = Some(RawCapture {
                     element: index,
-                    kind: RawCaptureKind::RawText,
+                    kind,
                     start: token_end,
                 });
                 self.tokenizer.set_state(HtmlTokenizerState::Rawtext);
@@ -1655,6 +1696,32 @@ pub fn parse_with_recovery(src: &str) -> (HtmlDocument, HtmlRecovery) {
 mod tests {
     use super::*;
 
+    // HTML §13.2.6.4.7: a rule in a select ends the open option and its group.
+    #[test]
+    fn a_rule_in_a_select_stands_between_its_options() {
+        let (doc, _) = parse_with_recovery(
+            "<body><select><optgroup label=A><option>One<hr><option>Two</select><p>x<hr>",
+        );
+        let child_tags = |tag: &str| {
+            let parent = doc.nodes.iter().find(|node| node.tag() == Some(tag));
+            let children = &parent.expect("parent").children;
+            let tags = children.iter().filter_map(|&at| doc.nodes[at].tag());
+            tags.collect::<Vec<_>>()
+        };
+        assert_eq!(child_tags("select"), ["optgroup", "hr", "option"]);
+        assert_eq!(child_tags("optgroup"), ["option"]);
+        assert_eq!(child_tags("body"), ["select", "p", "hr"]);
+    }
+
+    // HTML §13.2.6.4.7: only the end tag of an `<xmp>` ends its text.
+    #[test]
+    fn an_xmp_element_holds_text_only() {
+        let (doc, _) = parse_with_recovery("<body><xmp><b>x</b></xmp>");
+        let xmp = doc.nodes.iter().find(|node| node.tag() == Some("xmp"));
+        assert_eq!(xmp.expect("xmp").children.len(), 1);
+        assert!(doc.nodes.iter().all(|node| node.tag() != Some("b")));
+    }
+
     #[test]
     fn implicit_paragraph_end_preserves_script_order_without_inventing_a_start_tag() {
         let html = "<body><script>before()</script><p>A<div>B</div> or <div>C</div></p><p>D</p><script>after()</script></body>";
@@ -1694,6 +1761,30 @@ mod tests {
                 HtmlRecovery::Incomplete,
                 "{bad}"
             );
+        }
+    }
+
+    #[test]
+    fn a_line_break_after_the_start_tag_of_preformatted_text_is_dropped() {
+        // HTML Standard §13.2.6.4.7, start tag "pre", "listing" and "textarea".
+        for (html, text) in [
+            ("<pre>\none\n</pre>", "one\n"),
+            ("<pre>\n\none</pre>", "\none"),
+            ("<textarea>\none</textarea>", "one"),
+            ("<listing>\r\none</listing>", "one"),
+            ("<div>\none</div>", "\none"),
+        ] {
+            let document = parse(html);
+            let found = document
+                .nodes
+                .iter()
+                .find_map(|node| match &node.kind {
+                    HtmlNodeKind::Text { text } => Some((text.as_str(), node.start)),
+                    _ => None,
+                })
+                .expect("text");
+            assert_eq!(found.0, text, "{html}");
+            assert!(html[found.1..].starts_with(text), "{html}");
         }
     }
 

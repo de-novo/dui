@@ -4,7 +4,7 @@
 
 use dui_core::source_model::{StyleProperty, StyleValue, accepts_style_value};
 use serde_json::Value;
-use std::{fs, path::Path};
+use std::{collections::BTreeSet, fs, path::Path};
 
 /// Collects `[property, value]` pairs and `{property, value}` declarations found under
 /// any `style` array.
@@ -44,6 +44,7 @@ fn declarations<'a>(json: &'a Value, found: &mut Vec<(&'a Value, &'a Value)>) {
 fn recorded_native_conversions_are_model_values() {
     let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/native-styles");
     let mut checked = 0;
+    let mut rejected = BTreeSet::new();
     let mut files: Vec<_> = fs::read_dir(&directory)
         .expect("fixture directory")
         .map(|entry| entry.expect("fixture entry").path())
@@ -61,13 +62,15 @@ fn recorded_native_conversions_are_model_values() {
                 .unwrap_or_else(|error| panic!("{}: {property}: {error}", file.display()));
             let style: StyleValue = serde_json::from_value(value.clone())
                 .unwrap_or_else(|error| panic!("{}: {value}: {error}", file.display()));
-            assert!(
-                accepts_style_value(parsed, &style),
-                "{}: {property} does not accept {value}",
-                file.display()
-            );
+            if !accepts_style_value(parsed, &style) {
+                rejected.insert(format!(
+                    "{}: {property} does not accept {value}",
+                    file.display()
+                ));
+            }
             checked += 1;
         }
     }
+    assert!(rejected.is_empty(), "{rejected:#?}");
     assert!(checked > 100, "only {checked} declarations checked");
 }

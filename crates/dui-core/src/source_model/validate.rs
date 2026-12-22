@@ -2,6 +2,8 @@
 //! sorted, item reads stay inside their list, style values fit their property, and token
 //! aliases do not loop.
 
+mod animation;
+
 use super::{
     BuiltCssDeclaration, Component, Condition, DocumentAncestryProof, Edge, EdgeTarget, Expr,
     FontSource, GridTrack, Location, Match, Motion, MotionEasing, MotionTrigger, Node,
@@ -381,6 +383,7 @@ impl<'a> Check<'a> {
         self.sorted("/edges", &model.edges, |edge| &edge.id);
         self.sorted("/redirectEdges", &model.redirect_edges, |edge| &edge.id);
         self.sorted("/motion", &model.motion, |motion| &motion.id);
+        self.sorted("/animations", &model.animations, |animation| &animation.id);
         /// An HTTP(S) origin is `scheme://host[:port]` and nothing more: no userinfo,
         /// path, query or fragment. Checked by hand because the core carries no URL
         /// parser and an origin's shape is fixed.
@@ -589,6 +592,9 @@ impl<'a> Check<'a> {
 
         for (index, motion) in model.motion.iter().enumerate() {
             self.motion(&format!("/motion/{index}"), motion);
+        }
+        for (index, animation) in model.animations.iter().enumerate() {
+            self.animation(&format!("/animations/{index}"), animation);
         }
 
         if let Some(document) = &model.document_style {
@@ -2727,6 +2733,11 @@ impl<'a> Check<'a> {
         for id in &chain[parent_index + 1..child_index] {
             if self.model.edges.iter().any(|edge| edge.from == *id)
                 || self.model.motion.iter().any(|motion| motion.target == *id)
+                || self
+                    .model
+                    .animations
+                    .iter()
+                    .any(|animation| animation.target == *id)
             {
                 self.error(
                     format!("{pointer}/sourceInstancePath"),
@@ -3256,6 +3267,21 @@ impl<'a> Check<'a> {
                 }
                 if let Some(drawing) = &element.drawing {
                     self.drawing(&format!("{pointer}/drawing"), drawing);
+                }
+                if let Some(control) = &element.control {
+                    for (field, message) in super::control::problems(control, &element.children) {
+                        self.error(format!("{pointer}/control/{field}"), message);
+                    }
+                }
+                if let Some(particles) = &element.particles {
+                    for (field, message) in super::particles::problems(particles) {
+                        self.error(format!("{pointer}/particles/{field}"), message.to_owned());
+                    }
+                }
+                if let Some(symbol) = &element.symbol {
+                    for (field, message) in super::symbol::problems(symbol) {
+                        self.error(format!("{pointer}/symbol/{field}"), message.to_owned());
+                    }
                 }
                 for (index, omitted) in element.omitted_component_ancestors.iter().enumerate() {
                     let omitted_pointer = format!("{pointer}/omittedComponentAncestors/{index}");
@@ -4849,6 +4875,9 @@ impl FeatureScan {
         for (index, motion) in model.motion.iter().enumerate() {
             self.motion(&format!("/motion/{index}"), motion);
         }
+        for (index, animation) in model.animations.iter().enumerate() {
+            self.animation(&format!("/animations/{index}"), animation);
+        }
     }
 
     fn property_value(&mut self, property: StyleProperty, pointer: &str, value: &StyleValue) {
@@ -5260,6 +5289,18 @@ impl FeatureScan {
                 }
                 if element.drawing.is_some() {
                     self.mark(ReaderFeature::Drawing, &format!("{pointer}/drawing"));
+                }
+                if element.control.is_some() {
+                    self.mark(
+                        ReaderFeature::PlatformControl,
+                        &format!("{pointer}/control"),
+                    );
+                }
+                if element.symbol.is_some() {
+                    self.mark(ReaderFeature::Symbol, &format!("{pointer}/symbol"));
+                }
+                if element.particles.is_some() {
+                    self.mark(ReaderFeature::Particles, &format!("{pointer}/particles"));
                 }
                 if let Some(marker) = &element.marker {
                     self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
@@ -6249,6 +6290,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "text-bottom",
                 "sub",
                 "super",
+                "baseline-middle",
             ]),
         ),
         P::TextTransform => (
@@ -6297,7 +6339,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             Some(&[
-                "none", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
+                "auto", "none", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset",
+                "outset",
             ]),
         ),
         P::OutlineWidth => (true, false, false, Some(&[])),
@@ -6414,8 +6457,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                     || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
                 && (!matches!(property, P::OutlineWidth)
                     || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
-                && (!matches!(property, P::OutlineOffset | P::WordSpacing)
-                    || *unit != super::LengthUnit::Percent)
+                && (!matches!(property, P::OutlineOffset) || *unit != super::LengthUnit::Percent)
                 && (!matches!(property, P::StrokeWidth) || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Clamp {
@@ -6442,14 +6484,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                         && min.unit != super::LengthUnit::Percent
                         && preferred.unit != super::LengthUnit::Percent
                         && max.unit != super::LengthUnit::Percent))
-                && (!matches!(property, P::OutlineOffset | P::WordSpacing)
+                && (!matches!(property, P::OutlineOffset)
                     || (min.unit != super::LengthUnit::Percent
                         && preferred.unit != super::LengthUnit::Percent
                         && max.unit != super::LengthUnit::Percent))
         }
         StyleValue::LengthExpression { expression } => {
             length
-                && (!matches!(property, P::ColumnWidth | P::TabSize | P::WordSpacing)
+                && (!matches!(property, P::ColumnWidth | P::TabSize)
                     || !expression.contains_percentage())
         }
         StyleValue::BorderSpacing { .. } | StyleValue::TextShadows { .. } => false,
@@ -6616,7 +6658,8 @@ mod acceptance_tests {
     }
 
     #[test]
-    fn word_spacing_requires_a_length_without_a_percentage_basis() {
+    fn word_spacing_takes_a_length_or_a_part_of_the_font_size() {
+        // CSS Text 4 §8.1: a percentage counts from the used font size.
         use super::super::LengthUnit;
         let accepts_unit = |unit| {
             accepts(
@@ -6625,7 +6668,7 @@ mod acceptance_tests {
             )
         };
         assert!(accepts_unit(LengthUnit::Px));
-        assert!(!accepts_unit(LengthUnit::Percent));
+        assert!(accepts_unit(LengthUnit::Percent));
     }
 
     #[test]
@@ -6659,7 +6702,7 @@ mod acceptance_tests {
             &length(-2.0, LengthUnit::Px)
         ));
         assert!(accepts(StyleProperty::OutlineStyle, &keyword("inherit")));
-        assert!(!accepts(StyleProperty::OutlineStyle, &keyword("auto")));
+        assert!(accepts(StyleProperty::OutlineStyle, &keyword("auto")));
         assert!(!accepts(StyleProperty::OutlineColor, &keyword("auto")));
         assert!(!accepts(StyleProperty::OutlineColor, &keyword("invert")));
         assert!(!accepts(

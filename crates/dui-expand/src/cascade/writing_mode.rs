@@ -223,12 +223,15 @@ fn axis(logical: Logical) -> &'static str {
 /// `{prefix}-inline` shorthands (CSS Logical 1 §4.2-§4.5, CSS Scroll Snap 1 §6).
 const SPACING_PREFIXES: [&str; 4] = ["margin", "padding", "scroll-margin", "scroll-padding"];
 
+/// The part of a CSS property name after its family: `block-start` of
+/// `margin-block-start` in the family `margin`.
+fn member<'a>(css_property: &'a str, family: &str) -> Option<&'a str> {
+    css_property.strip_prefix(family)?.strip_prefix('-')
+}
+
 fn spacing(css_property: &str, mode: WritingMode, out: &mut BTreeSet<String>) -> bool {
     for prefix in SPACING_PREFIXES {
-        let Some(rest) = css_property
-            .strip_prefix(prefix)
-            .and_then(|rest| rest.strip_prefix('-'))
-        else {
+        let Some(rest) = member(css_property, prefix) else {
             continue;
         };
         let Some(side) = parse_side_name(rest) else {
@@ -248,8 +251,7 @@ fn spacing(css_property: &str, mode: WritingMode, out: &mut BTreeSet<String>) ->
     // CSS Logical 1 §4.4: the physical insets have no prefix.
     let side = match css_property {
         "top" | "right" | "bottom" | "left" => parse_side(css_property).map(SideName::Physical),
-        _ => css_property
-            .strip_prefix("inset-")
+        _ => member(css_property, "inset")
             .and_then(parse_logical)
             .map(SideName::Logical),
     };

@@ -49,7 +49,15 @@ impl CacheSlot {
         Some(Self { key, path })
     }
 
-    pub(super) fn read(&self) -> Option<ExecutedExpansionCacheEntry> {
+    /// The entry of this slot. A request that keeps the model it ran does not take one: an
+    /// entry holds only what came out of the model.
+    pub(super) fn read_for(
+        &self,
+        request: &PrepareModelRequest<'_>,
+    ) -> Option<ExecutedExpansionCacheEntry> {
+        if request.options.keep_model {
+            return None;
+        }
         read_executed_cache(&self.path, &self.key)
     }
 }

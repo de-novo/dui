@@ -77,6 +77,23 @@ pub(super) fn face_weight(
     weight
 }
 
+/// The number of the face Chrome picks in the macOS families whose Core Text weights are a
+/// step heavier than the ones Chrome goes by: it draws Hiragino Sans 400 with W4, which Core
+/// Text calls Medium. The other families agree; compared for every family macOS 26 installs.
+fn lighter_family(family: &str, weight: f32) -> Option<f32> {
+    let numbers = match family {
+        "Hiragino Sans" => [
+            100.0, 150.0, 400.0, 530.0, 600.0, 700.0, 780.0, 810.0, 810.0,
+        ],
+        "Heiti SC" | "Heiti TC" => [
+            400.0, 400.0, 400.0, 700.0, 700.0, 700.0, 700.0, 700.0, 700.0,
+        ],
+        _ => return None,
+    };
+    let step = (weight / 100.0).round().clamp(1.0, 9.0);
+    numbers.get(step as usize - 1).copied()
+}
+
 pub(super) fn matched_weight(
     system: &WindowTextSystem,
     family: &str,
@@ -88,8 +105,10 @@ pub(super) fn matched_weight(
     if let Some(known) = WEIGHTS.with(|known| known.borrow().get(&key).copied()) {
         return known.into();
     }
-    let matched = face_weight(weight, |weight| {
-        system.resolve_font(&exact_gpui_font(family, weight.into(), italic))
+    let matched = lighter_family(family, weight).unwrap_or_else(|| {
+        face_weight(weight, |weight| {
+            system.resolve_font(&exact_gpui_font(family, weight.into(), italic))
+        })
     });
     WEIGHTS.with(|known| known.borrow_mut().insert(key, matched));
     matched.into()
@@ -212,6 +231,117 @@ pub(super) fn first_line_extent(
     first_metrics(system, style, web).line()
 }
 
+/// Families without a usable average character width. Chrome gives a text field in one of
+/// them the width of its `0`; measured with every family macOS 26 installs.
+const NO_AVERAGE_WIDTH: [&str; 35] = [
+    "American Typewriter",
+    "Apple Braille",
+    "Apple LiGothic",
+    "Apple LiSung",
+    "Apple Symbols",
+    "AppleGothic",
+    "AppleMyungjo",
+    "Arial Hebrew",
+    "Chalkboard",
+    "Cochin",
+    "Corsiva Hebrew",
+    "Courier",
+    "Diwan Kufi",
+    "Diwan Thuluth",
+    "Euphemia UCAS",
+    "Farisi",
+    "Geneva",
+    "Gill Sans",
+    "Hei",
+    "Helvetica",
+    "Hoefler Text",
+    "InaiMathi",
+    "Kai",
+    "Lucida Grande",
+    "Marker Felt",
+    "Monaco",
+    "Mshtakan",
+    "New Peninim MT",
+    "Noto Sans Kannada",
+    "Osaka",
+    "Raanana",
+    "STHeiti",
+    "Symbol",
+    "Times",
+    "Waseem",
+];
+
+/// The average and the largest width of a character of the first available font, by which a
+/// text field is sized (HTML §15.5.6). Chrome on macOS takes the width of an `x`, at least
+/// its whole pixels, and the rounded ascent.
+pub(super) fn field_character_widths(
+    system: &WindowTextSystem,
+    style: &TextStyle,
+    web: bool,
+) -> Option<(f64, f64)> {
+    let run = styled_runs(system, "x", style, web).into_iter().next()?;
+    let id = system.resolve_font(&run.font);
+    let size = style.font.size.max(0.0);
+    let advance = |glyph: char| {
+        let advance = system.advance(id, px(size as f32), glyph).ok()?;
+        Some(f64::from(f32::from(advance.width))).filter(|width| *width > 0.0)
+    };
+    if NO_AVERAGE_WIDTH.contains(&run.font.family.as_ref()) {
+        return advance('0').map(|width| (width, width));
+    }
+    let average = advance('x')?;
+    let ascent = metrics(system, &run.font, size).ascent.round();
+    Some((average.max(average.round()), ascent))
+}
+
+/// The size at which the glyphs of a style are drawn.
+pub(super) fn glyph_size(style: &TextStyle) -> f32 {
+    let part = style.font.glyphs.map_or(1.0, |shape| shape.size);
+    (style.font.size * part).max(0.0) as f32
+}
+
+/// Whether an OpenType feature gives a character another glyph.
+pub(super) fn has_glyph_for(
+    system: &WindowTextSystem,
+    style: &TextStyle,
+    web: bool,
+    feature: &str,
+    character: char,
+) -> bool {
+    let text = character.to_string();
+    let glyphs = |style: &TextStyle| {
+        let runs = styled_runs(system, &text, style, web);
+        let line = system.shape_line(text.clone().into(), px(100.0), &runs, None);
+        line.runs
+            .iter()
+            .flat_map(|run| run.glyphs.iter().map(|glyph| glyph.id))
+            .collect::<Vec<_>>()
+    };
+    let mut asked = style.clone();
+    asked
+        .font
+        .features
+        .push(dui_core::source_model::FontFeatureSetting {
+            tag: feature.into(),
+            value: 1,
+        });
+    glyphs(style) != glyphs(&asked)
+}
+
+/// How far the ink of the only character of a line reaches from its pen position, to the left
+/// and to the right, in the font that draws it.
+pub(super) fn glyph_ink(
+    system: &WindowTextSystem,
+    line: &gpui::LineLayout,
+    glyph: char,
+) -> Option<(gpui::Pixels, gpui::Pixels)> {
+    let font = line.runs.first()?.font_id;
+    let ink = system
+        .typographic_bounds(font, line.font_size, glyph)
+        .ok()?;
+    Some((ink.left(), ink.right()))
+}
+
 fn joined(parts: impl Iterator<Item = Metrics>) -> (f64, f64) {
     parts
         .map(Metrics::line)
@@ -253,42 +383,144 @@ pub(super) fn face(
     }
 }
 
-/// The part of the em box below the baseline, from the typographic metrics of the font's
-/// `OS/2` table scaled to one em (CSS Inline 3 §A.1). GPUI does not give these metrics.
-pub(super) fn em_box(font: &Font) -> Option<f32> {
-    thread_local! {
-        static KNOWN: RefCell<BTreeMap<String, Option<f32>>> = const { RefCell::new(BTreeMap::new()) };
-    }
-    let key = format!("{}/{}/{:?}", font.family, font.weight.0, font.style);
-    if let Some(known) = KNOWN.with(|known| known.borrow().get(&key).copied()) {
-        return known;
-    }
-    let part = with_face_data(font, typographic_descent);
-    KNOWN.with(|known| known.borrow_mut().insert(key, part));
-    part
+/// The distance from the baseline to the bottom of the em box of the first available font.
+pub(super) fn em_box_descent(
+    system: &WindowTextSystem,
+    style: &TextStyle,
+    web: bool,
+) -> Option<f64> {
+    let run = styled_runs(system, "x", style, web).into_iter().next()?;
+    em_box(&run.font).map(|part| f64::from(part) * style.font.size.max(0.0))
 }
 
-/// Reads the data of the installed face of `font`, as a font file and the index of the face
-/// in it. GPUI gives no font tables.
+/// How far the tallest and the deepest glyph of the first available font reach over and
+/// under the baseline.
+pub(super) fn glyph_extent(
+    system: &WindowTextSystem,
+    style: &TextStyle,
+    web: bool,
+) -> Option<(f64, f64)> {
+    let run = styled_runs(system, "x", style, web).into_iter().next()?;
+    let size = style.font.size.max(0.0);
+    face_values(&run.font)
+        .glyphs
+        .map(|(over, under)| (f64::from(over) * size, f64::from(under) * size))
+}
+
+/// How far a text reaches over and under its baseline for what stands beside it: to its em
+/// box, less than a pixel further out. Chrome takes the whole pixels between the em box and
+/// the rounded ascent and descent off the text.
+pub(super) fn em_extent(system: &WindowTextSystem, style: &TextStyle, web: bool) -> (f32, f32) {
+    let font = first_metrics(system, style, web);
+    let size = style.font.size.max(0.0);
+    let content = font.ascent + font.descent;
+    let under = em_box_descent(system, style, web).unwrap_or(if content > 0.0 {
+        size * font.descent / content
+    } else {
+        0.0
+    });
+    let end = |edge: f64, em: f64| (edge.round() - (edge.round() - em).trunc()) as f32;
+    (end(font.ascent, size - under), end(font.descent, under))
+}
+
+/// The em box of a line in one font over and under its baseline, at `size`. A font that the
+/// font system found for the characters is known by its ascent and descent only.
+pub(super) fn mark_extent(
+    system: &WindowTextSystem,
+    line: &gpui::LineLayout,
+    style: &TextStyle,
+    size: f32,
+    web: bool,
+) -> (f32, f32) {
+    let own = styled_runs(system, "x", style, web).into_iter().next();
+    let own = own.filter(|run| {
+        line.runs
+            .iter()
+            .all(|part| part.font_id == system.resolve_font(&run.font))
+    });
+    let under = own.and_then(|run| em_box(&run.font)).unwrap_or_else(|| {
+        // The line of the font system also has the metrics of the font asked for.
+        let (over, under) =
+            line.runs
+                .first()
+                .map_or((line.ascent.into(), line.descent.into()), |run| {
+                    let font = raw_metrics(system, run.font_id, f64::from(size));
+                    (font.ascent as f32, font.descent as f32)
+                });
+        under / (over + under).max(f32::EPSILON)
+    });
+    (size * (1.0 - under), size * under)
+}
+
+/// The part of the em box below the baseline, from the typographic metrics of the font's
+/// `OS/2` table scaled to one em (CSS Inline 3 §A.1).
+pub(super) fn em_box(font: &Font) -> Option<f32> {
+    face_values(font).em_box
+}
+
+/// What GPUI does not tell about a font, as parts of its size.
+#[derive(Clone, Copy, Default)]
+struct FaceValues {
+    em_box: Option<f32>,
+    glyphs: Option<(f32, f32)>,
+}
+
+/// Names the face of a font among those read from their files.
+pub(super) fn face_key(font: &Font) -> String {
+    format!("{}/{}/{:?}", font.family, font.weight.0, font.style)
+}
+
+/// The values of a font, read from its file once.
+fn face_values(font: &Font) -> FaceValues {
+    thread_local! {
+        static KNOWN: RefCell<BTreeMap<String, FaceValues>> = const { RefCell::new(BTreeMap::new()) };
+    }
+    let key = face_key(font);
+    if let Some(values) = KNOWN.with(|known| known.borrow().get(&key).copied()) {
+        return values;
+    }
+    let values = with_face_data(font, |data, index| Some(read_values(data, index)));
+    let values = values.unwrap_or_default();
+    KNOWN.with(|known| known.borrow_mut().insert(key, values));
+    values
+}
+
+fn read_values(data: &[u8], index: u32) -> FaceValues {
+    FaceValues {
+        em_box: typographic_descent(data, index),
+        glyphs: ttf_parser::Face::parse(data, index).ok().map(|face| {
+            let (all, em) = (face.global_bounding_box(), f32::from(face.units_per_em()));
+            (f32::from(all.y_max) / em, -f32::from(all.y_min) / em)
+        }),
+    }
+}
+
+/// The fonts of the system, read once by [`crate::installed_fonts::database`].
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn installed_fonts() -> &'static usvg::fontdb::Database {
+    crate::installed_fonts::database()
+}
+
+/// Reads the file of an installed font: `read` gets its bytes and the index of the face in
+/// them. `None` when the font is not installed.
 #[cfg(not(target_family = "wasm"))]
 pub(super) fn with_face_data<T>(
     font: &Font,
     read: impl FnOnce(&[u8], u32) -> Option<T>,
 ) -> Option<T> {
     use usvg::fontdb::{Family, Query, Style, Weight};
-    let fonts = crate::installed_fonts::database();
-    fonts
-        .query(&Query {
-            families: &[Family::Name(&font.family)],
-            weight: Weight(font.weight.0 as u16),
-            stretch: Default::default(),
-            style: match font.style {
-                gpui::FontStyle::Normal => Style::Normal,
-                gpui::FontStyle::Italic => Style::Italic,
-                gpui::FontStyle::Oblique => Style::Oblique,
-            },
-        })
-        .and_then(|id| fonts.with_face_data(id, read)?)
+    let fonts = installed_fonts();
+    let id = fonts.query(&Query {
+        families: &[Family::Name(&font.family)],
+        weight: Weight(font.weight.0 as u16),
+        stretch: Default::default(),
+        style: match font.style {
+            gpui::FontStyle::Normal => Style::Normal,
+            gpui::FontStyle::Italic => Style::Italic,
+            gpui::FontStyle::Oblique => Style::Oblique,
+        },
+    })?;
+    fonts.with_face_data(id, read)?
 }
 
 #[cfg(target_family = "wasm")]
@@ -431,6 +663,15 @@ mod tests {
         // Chrome draws Arial 500 with the regular face.
         assert_eq!(face_weight(500.0, plain), 500.0);
         assert_eq!(face_weight(800.0, plain), 800.0);
+    }
+
+    #[test]
+    fn hiragino_sans_and_heiti_take_the_faces_chrome_takes() {
+        // W4 at 400, W3 at 300; Heiti has no regular face, and Chrome takes Medium.
+        assert_eq!(lighter_family("Hiragino Sans", 400.0), Some(530.0));
+        assert_eq!(lighter_family("Hiragino Sans", 300.0), Some(400.0));
+        assert_eq!(lighter_family("Heiti SC", 400.0), Some(700.0));
+        assert_eq!(lighter_family("Arial", 400.0), None);
     }
 
     #[test]

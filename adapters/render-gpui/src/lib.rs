@@ -18,9 +18,12 @@ mod effects;
 mod emphasis;
 mod fill_layers;
 mod font_files;
+mod glyph_outline;
 mod glyph_paint;
 pub mod glyph_smoothing;
 mod gradient;
+mod group_opacity;
+mod hyphenation;
 mod inline_svg;
 mod installed_fonts;
 mod nearest;
@@ -29,9 +32,12 @@ mod paint_order;
 mod placement_limits;
 mod placement_visibility;
 mod raster;
+mod settled;
 mod shared;
 mod skip_ink;
+mod squeezed;
 mod style_issues;
+mod symbol;
 mod text_limits;
 mod text_shadow;
 mod top_layer;
@@ -66,6 +72,7 @@ pub fn register_text_system(cx: &mut App, fonts: std::sync::Arc<dyn gpui::Platfo
 
 mod colour;
 mod computed_style;
+mod dark_page;
 mod document;
 mod dot_pattern;
 mod fill_geometry;
@@ -102,15 +109,15 @@ pub(crate) use paint_images::{
     decode_raster, fill_image_bytes, fill_paint_image, image_with_opacity, orient_paint_images,
     render_image,
 };
-pub use report::{LayoutBox, RenderIssue, RenderReport, analyze_for_layout, analyze_model};
+pub use report::{LayoutBox, RenderIssue, RenderReport, analyze_model};
 pub(crate) use report::{
     css_paint_noop, decoration_detail_relevant, issue, simple_style_shows_nothing, unsupported,
 };
 pub(crate) use shadow_list::parse_box_shadow;
 pub use shared::{
     GlyphCoverage, LayoutEvidenceBox, SharedLayout, SharedPaintContext, flatten_boxes,
-    flatten_layout_evidence, layout_shared, render_shared_tree, shared_component_paint_context,
-    shared_paint_context,
+    flatten_layout_evidence, layout_shared, render_shared_tree, report_layout,
+    shared_component_paint_context, shared_paint_context,
 };
 #[cfg(test)]
 pub(crate) use svg_files::serialized_inline_svg;

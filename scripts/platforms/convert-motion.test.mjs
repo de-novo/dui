@@ -1,0 +1,254 @@
+// Motion inputs of the platforms as animations of the model. Curves and springs are checked
+// at several times by crates/dui-core/tests/native_motion.rs with the same fixture.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { timingOf } from "../../adapters/native-map/motion-timing.mjs";
+import { convertMotion } from "./convert-motion.mjs";
+import { verdictOf } from "./motion-verdicts.mjs";
+
+const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
+const table = read("rules/input/motion.v1.json");
+
+const from = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
+const call = (type, given = {}) => ({ type, arguments: given });
+const percent = (value) => ({ value, unit: "percent" });
+const px = (value) => ({ value, unit: "px" });
+
+const motion = (fact, options) => convertMotion([{ from, ...fact }], { target: "card", ...options });
+function animations(fact, options) {
+  const { animations: found, unresolved } = motion(fact, options);
+  assert.deepEqual(unresolved, []);
+  return found;
+}
+function reason(fact, options) {
+  const { animations: found, unresolved } = motion(fact, options);
+  assert.deepEqual(found, []);
+  return unresolved[0].reason;
+}
+// The values of a track by offset.
+const values = ({ keyframes }) => keyframes.map(({ offset, value }) => [offset, value?.value ?? value?.operations]);
+
+const close = (actual, expected, path = "") => {
+  if (typeof expected === "number") return assert.ok(Math.abs(actual - expected) <= 1e-6 * Math.max(1, Math.abs(expected)), `${path}: ${actual}, not ${expected}`);
+  if (expected === null || typeof expected !== "object") return assert.equal(actual, expected, path);
+  assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort(), path);
+  for (const [key, value] of Object.entries(expected)) close(actual[key], value, path + "/" + key);
+};
+
+test("each spec has the timing the sampler is checked with", () => {
+  for (const { name, platform, spec, timing } of read("fixtures/native-motion/timings.json")) {
+    const actual = { ...timingOf(platform, spec).timing };
+    delete actual.fill;
+    close(actual, timing, name);
+  }
+});
+
+test("each fact has the animations the sampler is checked with", () => {
+  for (const { name, platform, facts, animations: expected } of read("fixtures/native-motion/frames.json")) {
+    const { animations: actual, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card" });
+    assert.deepEqual(unresolved, [], name);
+    close(actual, expected, name);
+  }
+});
+
+test("every curve and timing of the table converts or names a gap", () => {
+  const { gaps, platforms } = table;
+  const walk = (value) => {
+    if (!value || typeof value !== "object") return;
+    if (typeof value.open === "string") assert.ok(gaps[value.open], value.open);
+    Object.values(value).forEach(walk);
+  };
+  walk(platforms);
+  for (const { sources } of Object.values(platforms)) for (const url of Object.values(sources ?? {})) assert.match(url, /^https:/);
+});
+
+test("the verdict of an input follows the table, and the rest is listed with a reason", () => {
+  assert.equal(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.fadeIn").verdict, "converted");
+  assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.scaleIn-L8ZKh-E$default"), { verdict: "same-as", where: "androidx.compose.animation.EnterExitTransitionKt.scaleIn", note: "the same function under its compiled name" });
+  assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "open", where: "", note: table.gaps.noFormula });
+  assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "open");
+  assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
+  assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
+  const { platforms } = read("rules/input/motion-inputs.v1.json");
+  for (const rule of Object.values(platforms).flat()) {
+    assert.ok(["converted", "same-as", "needs-context", "open", "not-visual"].includes(rule.verdict));
+    assert.ok(rule.verdict === "converted" || rule.verdict === "same-as" ? rule.where : rule.note, rule.inputs[0]);
+  }
+});
+
+test("an implicit animation declares how its values change", () => {
+  const [fade] = animations({ platform: "Flutter", motion: "widget", type: "AnimatedOpacity", inputs: ["opacity"], arguments: { duration: 200, curve: "Curves.easeIn" } });
+  assert.deepEqual(fade.trigger, { kind: "change" });
+  assert.deepEqual(fade.tracks, [{ property: "opacity" }]);
+  assert.equal(fade.timing.durationMs, 200);
+  assert.equal(fade.timing.fill, "both");
+  const [layer] = animations({ platform: "iOS", motion: "change", inputs: ["UIKit.UIView.alpha", "UIKit.UIView.backgroundColor"], spec: call("UIView.animate", { withDuration: 0.3 }) });
+  assert.deepEqual(layer.tracks, [{ property: "opacity" }, { property: "background" }]);
+});
+
+test("keyframes keep their times, values and curves", () => {
+  // keyframes { durationMillis = 400; 0.2f at 100 using LinearEasing; 0.8f at 200 }
+  const spec = call("keyframes", { durationMillis: 400, at: [{ value: 0.2, at: 100, using: "FastOutSlowInEasing" }, { value: 0.8, at: 200 }] });
+  const [{ tracks }] = animations({ platform: "Compose", motion: "animate", input: "alpha", values: { from: 0, to: 1 }, spec });
+  assert.deepEqual(values(tracks[0]), [[0, 0], [0.25, 0.2], [0.5, 0.8], [1, 1]]);
+  assert.deepEqual(tracks[0].keyframes[1].easing, { kind: "cubicBezier", points: [0.4, 0, 0.2, 1] });
+  // CAKeyframeAnimation spreads values without times evenly, and a discrete one holds each.
+  const layer = (given) => animations({ platform: "iOS", motion: "animate", input: "opacity", spec: call("CAKeyframeAnimation", { duration: 1, ...given }) })[0];
+  assert.deepEqual(values(layer({ values: [0, 1, 0.5] }).tracks[0]), [[0, 0], [0.5, 1], [1, 0.5]]);
+  const held = layer({ values: [0, 1], calculationMode: "discrete" }).tracks[0];
+  assert.deepEqual(values(held), [[0, 0], [0.5, 1], [1, 1]]);
+  assert.equal(held.keyframes[0].easing.kind, "steps");
+  // UIKit's keyframes start from the value before them.
+  const spans = call("UIView.animateKeyframes", { withDuration: 1, keyframes: [{ relativeStartTime: 0, relativeDuration: 0.5, value: 0.2 }, { relativeStartTime: 0.75, relativeDuration: 0.25, value: 1 }] });
+  const [{ tracks: span }] = animations({ platform: "iOS", motion: "animate", input: "alpha", spec: spans });
+  assert.deepEqual(values(span[0]), [[0, undefined], [0.5, 0.2], [0.75, 0.2], [1, 1]]);
+  // SwiftUI keyframes say how long each takes.
+  const track = call("KeyframeTrack", { keyframes: [call("LinearKeyframe", { to: 1, duration: 0.3 }), call("MoveKeyframe", { to: 0.5 }), call("LinearKeyframe", { to: 0, duration: 0.1 })] });
+  const [linear] = animations({ platform: "iOS", motion: "animate", input: "opacity", values: { from: 0 }, spec: track });
+  assert.deepEqual(values(linear.tracks[0]), [[0, 0], [0.75, 1], [0.75, 0.5], [1, 0]]);
+  assert.equal(linear.timing.durationMs, 400);
+});
+
+test("one axis of a transform moves beside the others", () => {
+  const animate = (input, more) => animations({ platform: "Compose", motion: "animate", input, values: { from: 0, to: 10 }, unit: "px", spec: call("tween"), ...more })[0].tracks[0];
+  const x = animate("translationX");
+  assert.equal(x.part, "translate");
+  assert.deepEqual(values(x), [[0, [{ translate: { x: px(0), y: px(0) } }]], [1, [{ translate: { x: px(10), y: px(0) } }]]]);
+  assert.equal(x.keyframes[0].composition, "accumulate");
+  assert.deepEqual(values(animate("scaleY", { values: { from: 1, to: 2 } }))[1], [1, [{ scale: { x: 1, y: 2 } }]]);
+  const turn = { platform: "iOS", motion: "animate", input: "transform.rotation.z", values: { from: 0, to: Math.PI }, spec: call("CAMediaTiming", { duration: 1 }) };
+  assert.deepEqual(values(animations(turn)[0].tracks[0])[1], [1, [{ rotate: { degrees: 180 } }]]);
+  assert.equal(reason(turn, { ownTransform: true }), table.gaps.mixedTransform + ": transform.rotation.z");
+});
+
+test("Compose transitions start and end where the reference says", () => {
+  const transition = (value, options) => animations({ platform: "Compose", motion: "transition", transition: value }, options);
+  const [fade] = transition(call("fadeIn"));
+  assert.deepEqual(fade.trigger, { kind: "presence", phase: "enter" });
+  assert.equal(fade.timing.easing.stiffness, 400);
+  assert.deepEqual(values(fade.tracks[0]), [[0, 0], [1, undefined]]);
+  const [slide] = transition(call("slideInHorizontally", { animationSpec: call("tween") }));
+  assert.deepEqual(values(slide.tracks[0])[0], [0, [{ translate: { x: percent(-50), y: px(0) } }]]);
+  const [grow] = transition(call("expandVertically"));
+  assert.deepEqual(grow.geometry, { changes: "size", from: { width: 1, height: 0 }, anchor: { x: 0.5, y: 1 }, clip: true });
+  const [wide] = transition(call("shrinkHorizontally", { shrinkTowards: "Start" }), { direction: "rtl" });
+  assert.deepEqual(wide.geometry, { changes: "size", to: { width: 0, height: 1 }, anchor: { x: 1, y: 0.5 }, clip: true });
+  // A scale around a corner also moves the node: half its size at scale 0.
+  const [corner] = transition(call("scaleIn", { transformOrigin: { pivotFractionX: 0, pivotFractionY: 1 } }));
+  assert.deepEqual(values(corner.tracks[1])[0], [0, [{ translate: { x: percent(-50), y: percent(50) } }]]);
+  assert.equal(transition(call("plus", { transitions: [call("fadeIn"), call("scaleIn")] })).length, 2);
+  assert.equal(animations({ platform: "Compose", motion: "widget", type: "AnimatedVisibility", arguments: {} }).length, 4);
+  const cross = animations({ platform: "Compose", motion: "widget", type: "Crossfade", arguments: {} });
+  assert.deepEqual(cross.map(({ trigger, timing }) => [trigger.phase, timing.durationMs]), [["enter", 300], ["exit", 300]]);
+});
+
+test("SwiftUI transitions move by the node's own size", () => {
+  const transition = (value, options) => animations({ platform: "iOS", motion: "transition", transition: value, spec: "default" }, options);
+  const first = ({ tracks }) => tracks[0].keyframes.find(({ value }) => value).value.operations;
+  const [enter, exit] = transition("slide");
+  assert.deepEqual(first(enter), [{ translate: { x: percent(-100), y: percent(0) } }]);
+  assert.deepEqual(first(exit), [{ translate: { x: percent(100), y: percent(0) } }]);
+  assert.deepEqual(first(transition("slide", { direction: "rtl" })[0]), [{ translate: { x: percent(100), y: percent(0) } }]);
+  const push = transition(call("push", { edge: ".bottom" }));
+  assert.deepEqual(push.map(first), [[{ translate: { x: percent(0), y: percent(100) } }], [{ translate: { x: percent(0), y: percent(-100) } }]]);
+  assert.equal(push[0].tracks[1].property, "opacity");
+  const mixed = transition(call("asymmetric", { insertion: "opacity", removal: call("scale", { scale: 0.5 }) }));
+  assert.deepEqual(mixed.map(({ trigger, tracks }) => [trigger.phase, tracks[0].property]), [["enter", "opacity"], ["exit", "transform"]]);
+  const own = transition(call("animation", { transition: "opacity", animation: call("linear", { duration: 1 }) }));
+  assert.equal(own[0].timing.durationMs, 1000);
+  assert.match(reason({ platform: "iOS", motion: "transition", transition: "blurReplace", spec: "default" }), /without a number/);
+  assert.match(reason({ platform: "iOS", motion: "transition", transition: "opacity" }), /no animation of its own/);
+});
+
+test("UIKit fits a spring to a duration, or keeps the length of its own", () => {
+  const timing = (type, given) => timingOf("iOS", call(type, given)).timing;
+  const animator = (given) => timing("UIViewPropertyAnimator", { duration: 1, ...given });
+  // Read from the CASpringAnimation that UIKit of iOS 18 makes.
+  close(animator({ dampingRatio: 0.5 }), { easing: { kind: "spring", mass: 1, stiffness: 161.7195025042, damping: 12.7168983052 } });
+  close(animator({ timingParameters: call("UISpringTimingParameters", { dampingRatio: 0.5 }) }), animator({ dampingRatio: 0.5 }));
+  close(animator({ timingParameters: call("UISpringTimingParameters", { duration: 0.5, bounce: 0.3 }) }), { easing: { kind: "spring", mass: 1, stiffness: 157.9136704174, damping: 17.592918860 } });
+  close(animator({ timingParameters: call("UISpringTimingParameters") }), { easing: { kind: "spring", mass: 3, stiffness: 1000, damping: 500 } });
+  const cubic = call("UICubicTimingParameters", { controlPoint1: { x: 0.1, y: 0.2 }, controlPoint2: { x: 0.3, y: 1 } });
+  assert.deepEqual(animator({ timingParameters: cubic }), { durationMs: 1000, easing: { kind: "cubicBezier", points: [0.1, 0.2, 0.3, 1] } });
+  // Read from SwiftUI's Spring: a ratio above 1 is taken as 1.
+  close(timing("Spring", { settlingDuration: 0.5, dampingRatio: 1.5 }).easing, { kind: "spring", mass: 1, stiffness: 341.0236977, damping: 36.9336539 });
+  // The way there and back is one repetition, and three of them were read from the layer.
+  const inner = call("UIView.animate", { withDuration: 1 });
+  assert.equal(timing("UIView.modifyAnimations", { animation: inner, withRepeatCount: 3, autoreverses: true }).iterations, 6);
+  const repeat = timing("UIView.animate", { withDuration: 1, options: [".repeat", ".autoreverse", ".curveLinear"] });
+  assert.deepEqual(repeat, { durationMs: 1000, iterations: "infinite", direction: "alternate" });
+  assert.equal(timing("UIView.beginAnimations").durationMs, 200);
+  // A `Spring` is exact by itself and moves in steps inside `spring`.
+  assert.equal(timing("interpolatingSpring", { spring: "bouncy" }).easing.stepMs, undefined);
+  close(timing("spring", { spring: "bouncy" }), timing("bouncy"));
+});
+
+test("shared elements and moved items change their box", () => {
+  const shared = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more })[0];
+  const hero = shared("Flutter", "Hero", { tag: "a" });
+  assert.deepEqual(hero.geometry, { changes: "both", matched: "other" });
+  assert.deepEqual([hero.timing.durationMs, hero.timing.easing.points], [300, [0.4, 0, 0.2, 1]]);
+  assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1, properties: ".position" }, { spec: "smooth" }).geometry, { changes: "position", matched: "other" });
+  assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
+  assert.match(reason({ platform: "Compose", motion: "shared", type: "sharedElement", arguments: {}, matched: "other" }), /without a number/);
+  const item = animations({ platform: "Compose", motion: "widget", type: "animateItem", arguments: {} });
+  assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
+  const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });
+  assert.deepEqual([tile.geometry, tile.timing.durationMs], [{ changes: "size" }, 200]);
+});
+
+test("the way back has its own length and reads its curve from the end", () => {
+  const change = (spec, backwards) => ({ platform: "Flutter", motion: "change", box: "size", spec, backwards });
+  assert.match(reason(change(call("ExpansionTile"))), /does not say which one runs/);
+  const back = (spec) => animations(change(spec, true))[0].timing;
+  // easeIn from its end to its start is the curve turned around: it ends slowly.
+  assert.deepEqual(back(call("ExpansionTile")).easing, { kind: "flipped", easing: { kind: "cubicBezier", points: [0.42, 0, 1, 1] } });
+  assert.equal(back(call("RawTooltip")).durationMs, 75);
+  assert.deepEqual(back(call("PopupMenuButton")).easing, { kind: "flipped", easing: { kind: "interval", start: 0, end: 2 / 3, easing: { kind: "linear" } } });
+  // A hero returns along the curve it came by, unless it names another one.
+  const [hero] = animations({ platform: "Flutter", motion: "shared", type: "Hero", arguments: {}, matched: "other", backwards: true });
+  assert.deepEqual(hero.timing.easing, { kind: "cubicBezier", points: [0.4, 0, 0.2, 1] });
+  const [first, second] = animations({ platform: "Flutter", motion: "widget", type: "AnimatedCrossFade", arguments: { duration: 100, reverseDuration: 50, firstCurve: "Curves.easeIn" }, backwards: true });
+  assert.deepEqual([first.timing.durationMs, first.timing.easing.kind, second.timing.easing?.kind], [50, "flipped", "flipped"]);
+});
+
+test("Flutter widgets animate their content", () => {
+  const widget = (type, given) => animations({ platform: "Flutter", motion: "widget", type, arguments: given });
+  const image = widget("FadeInImage", {});
+  assert.deepEqual(image.map(({ trigger, timing }) => [trigger.phase, timing.delayMs ?? 0, timing.durationMs]), [["enter", 300, 700], ["exit", 0, 300]]);
+  const [, out] = widget("AnimatedSwitcher", { duration: 200, switchOutCurve: "Curves.easeIn" });
+  assert.equal(out.timing.durationMs, 200);
+  assert.equal(out.timing.easing.kind, "flipped");
+  const cross = widget("AnimatedCrossFade", { duration: 100 });
+  assert.deepEqual(cross[2].geometry, { changes: "size", anchor: { x: 0.5, y: 0 }, clip: true });
+});
+
+test("Android animation resources combine as sets", () => {
+  const effect = (type, given, children) => ({ platform: "Android", motion: "effect", type, arguments: given, children });
+  const set = effect("set", { duration: 300, interpolator: "@android:anim/linear_interpolator", startOffset: 50 }, [
+    { type: "alpha", arguments: { fromAlpha: 0, toAlpha: 1, startOffset: 10 } },
+    { type: "translate", arguments: { fromYDelta: "50%", toYDelta: 0 } },
+    { type: "rotate", arguments: { fromDegrees: 0, toDegrees: 90, pivotX: "0%", pivotY: "0%" } },
+  ]);
+  const [alpha, move, turn] = animations(set);
+  assert.deepEqual([alpha.timing.delayMs, alpha.timing.durationMs, alpha.timing.fill], [60, 300, "backwards"]);
+  assert.deepEqual(values(alpha.tracks[0]), [[0, 0], [1, 1]]);
+  assert.deepEqual(values(move.tracks[0])[0], [0, [{ translate: { x: px(0), y: percent(50) } }]]);
+  // The corner goes to the origin, turns there, and goes back.
+  const back = { translate: { x: percent(-50), y: percent(-50) } };
+  assert.deepEqual(turn.tracks[0].keyframes[1].value.operations, [{ translate: { x: percent(50), y: percent(50) } }, { rotate: { degrees: 90 } }, back]);
+  assert.equal(turn.tracks[0].keyframes[1].composition, "add");
+  assert.match(reason(effect("translate", { fromXDelta: "100%p", toXDelta: 0, interpolator: "@android:anim/linear_interpolator", duration: 100 })), /share of the parent/);
+  assert.match(reason(effect("alpha", { fromAlpha: 0, toAlpha: 1, duration: 100 })), /interpolator/);
+});
+
+test("what the documentation leaves open is a reason, not a guess", () => {
+  const spec = (platform, value) => reason({ platform, motion: "animate", input: platform === "WinUI" ? "Opacity" : "opacity", values: { from: 0, to: 1 }, spec: value });
+  assert.match(spec("Flutter", call("ImplicitlyAnimatedWidget", { duration: 100, curve: "Curves.bounceIn" })), /in words/);
+  assert.match(spec("WinUI", call("DoubleAnimation", {})), /automatic/);
+  assert.match(spec("iOS", call("UIView.animateWithDamping", { withDuration: 1, usingSpringWithDamping: 0.5, initialSpringVelocity: 3 })), /positive start speed/);
+  assert.match(spec("iOS", call("repeatForever", { animation: "bouncy" })), /one repetition of a spring/);
+  assert.match(spec("iOS", call("easeIn", { duration: 1, wobble: 2 })), /does not read an argument: wobble/);
+  assert.match(spec("iOS", "somethingElse"), /not known: somethingElse/);
+});

@@ -4,18 +4,21 @@ use super::{
     file_facts::{Signatures, is_component_file},
     translations::{FileTranslations, Translations},
 };
-use crate::canvas_camera;
-use crate::cascade_sets::cascade_candidate_sets_for;
-use crate::catalog_preview::CatalogDependency;
-use crate::component_body::{component_functions_with_defaults, component_root};
-use crate::dependencies::Dependencies;
-use crate::diagnostics::push_unique_diagnostics;
-use crate::fingerprints::{SemanticStyleFingerprint, semantic_fingerprint};
-use crate::phase_log::{log_extract_phase, log_render_file, timing_enabled};
-use crate::registry_package::RegistryPackages;
-use crate::render::Context;
-use crate::render_scope::RenderScope;
-use crate::syntax::{File, ParseCache, RenderedFile, RenderedPart};
+use crate::{
+    canvas_camera,
+    cascade_sets::cascade_candidate_sets_for,
+    catalog_preview::CatalogDependency,
+    component_body::{component_functions_with_defaults, component_root},
+    dependencies::Dependencies,
+    diagnostics::push_unique_diagnostics,
+    fingerprints::{SemanticStyleFingerprint, semantic_fingerprint},
+    parse_cache::{ParseCache, RenderedFile, RenderedPart},
+    phase_log::{log_extract_phase, log_render_file, timing_enabled},
+    registry_package::RegistryPackages,
+    render::Context,
+    render_scope::RenderScope,
+    syntax::File,
+};
 use dui_core::source_model as m;
 use std::{collections::BTreeMap, time::Instant};
 use tree_sitter::Node as Ast;

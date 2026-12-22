@@ -18,7 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { adapterRoot, option, repoRoot, run, useCachedChrome } from "./chrome-models.mjs";
+import { adapterRoot, option, repoRoot, run, preferCachedChrome } from "./chrome-models.mjs";
 import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 
@@ -74,7 +74,7 @@ async function drawInDui() {
 }
 
 async function drawInChrome() {
-  useCachedChrome();
+  preferCachedChrome();
   const { ChromeCdp } = await import(pathToFileURL(path.join(repoRoot, "adapters/render-web/dist/chrome.js")).href);
   const chrome = await ChromeCdp.launch();
   try {

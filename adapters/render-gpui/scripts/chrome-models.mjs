@@ -94,7 +94,7 @@ export const run = (command, args, options = {}) => new Promise((resolve, reject
 });
 
 /// Playwright's own Chrome, when the machine has no other.
-export function useCachedChrome() {
+export function preferCachedChrome() {
   if (process.env.DUI_CHROME) return;
   const cache = path.join(os.homedir(), "Library/Caches/ms-playwright");
   const shell = fs.existsSync(cache)
@@ -105,7 +105,7 @@ export function useCachedChrome() {
 
 /// Builds the web renderer and draws `list` with it in Chrome.
 export async function drawInChrome(list, ...flags) {
-  useCachedChrome();
+  preferCachedChrome();
   const build = spawnSync("npm", ["--prefix", "adapters/render-web", "run", "build"], { cwd: repoRoot, encoding: "utf8" });
   if (build.status !== 0) throw new Error(build.stdout + build.stderr);
   await run(process.execPath, [path.join(repoRoot, "adapters/render-web/dist/model-boxes.js"), list, ...flags]);

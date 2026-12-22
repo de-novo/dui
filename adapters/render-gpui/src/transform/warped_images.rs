@@ -387,6 +387,7 @@ pub(super) fn paint_warped<'a>(
     key.0.push(match sampling {
         Sampling::Supersampled => 0,
         Sampling::Composited => 1,
+        Sampling::Aliased => 2,
     });
     let (left, top) = (extent[0], extent[1]);
     let cached = CACHE.with(|cache| cache.borrow_mut().get(&key));

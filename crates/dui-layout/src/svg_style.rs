@@ -93,6 +93,11 @@ pub fn only_affects_vectors(property: P) -> bool {
             | P::PathMarkerStart
             | P::PathMarkerMid
             | P::PathMarkerEnd
+            | P::PathData
+            | P::VectorViewBox
+            | P::StrokeAlignment
+            | P::StrokeWaveAmplitude
+            | P::StrokeWaveLength
     )
 }
 
@@ -298,8 +303,123 @@ pub fn svg_style(
         P::PathTrimStart | P::PathTrimEnd => {
             Unsupported("the SVG rasterizer cannot trim an outline by length")
         }
+        P::PathData => on(&["path"], path_data(value)),
+        P::VectorViewBox => on(&["svg", "symbol", "marker", "pattern"], view_box(value)),
+        P::StrokeAlignment => stroke_alignment(value),
+        // The wave a stroke is drawn as has no SVG attribute; the serializer reads these
+        // two, in user units, and draws the wave itself.
+        P::StrokeWaveAmplitude if matches!(value, V::Length { value, .. } if *value == 0.0) => {
+            Inert
+        }
+        P::StrokeWaveLength if matches!(value, V::Length { value, .. } if *value == 0.0) => Inert,
+        P::StrokeWaveAmplitude => length("stroke-wave-amplitude"),
+        P::StrokeWaveLength => length("stroke-wave-length"),
         _ => return None,
     })
+}
+
+/// The `d` attribute of a path from one `path()` shape, or no outline for `none`.
+fn path_data(value: &V) -> SvgStyle {
+    match value {
+        V::ClipShape { clips } => match clips.as_slice() {
+            [
+                sm::ClipShapeClip {
+                    shape: sm::ClipShape::Path(path),
+                    reference_box: None,
+                },
+            ] => SvgStyle::Attribute("d", path_text(&path.path.segments)),
+            _ => SvgStyle::Unsupported("the path data is not one path"),
+        },
+        V::Keyword { value } if value == "none" => SvgStyle::Attribute("d", String::new()),
+        _ => SvgStyle::Unsupported("the path data is unresolved"),
+    }
+}
+
+/// SVG path data of absolute path segments (SVG 2 §9.3).
+pub fn path_text(segments: &[sm::PathSegment]) -> String {
+    use sm::PathSegment as S;
+    let parts: Vec<String> = segments
+        .iter()
+        .map(|segment| match segment {
+            S::Move { x, y } => format!("M{x} {y}"),
+            S::Line { x, y } => format!("L{x} {y}"),
+            S::Cubic {
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => format!("C{x1} {y1} {x2} {y2} {x} {y}"),
+            S::Quadratic { x1, y1, x, y } => format!("Q{x1} {y1} {x} {y}"),
+            S::Arc {
+                rx,
+                ry,
+                rotation,
+                large_arc,
+                sweep,
+                x,
+                y,
+            } => format!(
+                "A{rx} {ry} {rotation} {} {} {x} {y}",
+                u8::from(*large_arc),
+                u8::from(*sweep)
+            ),
+            S::Close => "Z".to_owned(),
+        })
+        .collect();
+    parts.join(" ")
+}
+
+/// The `viewBox` attribute from one rectangle in user units (SVG 2 §8.6).
+fn view_box(value: &V) -> SvgStyle {
+    let V::ClipShape { clips } = value else {
+        return match value {
+            V::Keyword { value } if value == "none" => SvgStyle::Inert,
+            _ => SvgStyle::Unsupported("the view box is unresolved"),
+        };
+    };
+    let [
+        sm::ClipShapeClip {
+            shape: sm::ClipShape::Xywh(rect),
+            reference_box: None,
+        },
+    ] = clips.as_slice()
+    else {
+        return SvgStyle::Unsupported("the view box is not one rectangle");
+    };
+    let rect = &rect.xywh;
+    let user = |length: &sm::Length| (length.unit == sm::LengthUnit::Px).then_some(length.value);
+    match (
+        user(&rect.x),
+        user(&rect.y),
+        user(&rect.width),
+        user(&rect.height),
+    ) {
+        (Some(x), Some(y), Some(width), Some(height)) => {
+            SvgStyle::Attribute("viewBox", format!("{x} {y} {width} {height}"))
+        }
+        _ => SvgStyle::Unsupported("the view box is not in user units"),
+    }
+}
+
+/// Where a stroke lies across its outline. The SVG Strokes draft spells the inside and
+/// outside `stroke-alignment: inner | outer`; the serializer draws them, since the
+/// rasterizer centers every stroke.
+fn stroke_alignment(value: &V) -> SvgStyle {
+    match value {
+        V::Number { value } if *value == 0.0 => SvgStyle::Inert,
+        V::Number { value } if *value == -1.0 => {
+            SvgStyle::Attribute("stroke-alignment", "inner".into())
+        }
+        V::Number { value } if *value == 1.0 => {
+            SvgStyle::Attribute("stroke-alignment", "outer".into())
+        }
+        V::Number { .. } => {
+            SvgStyle::Unsupported("a stroke between its outline and one side is not drawn")
+        }
+        _ => SvgStyle::Unsupported("the stroke alignment is unresolved"),
+    }
 }
 
 /// The typed transform inputs of one vector element.
@@ -757,6 +877,54 @@ mod tests {
         assert_eq!(
             style("svg", P::WritingDirection, keyword("rtl")),
             Some(SvgStyle::Attribute("direction", "rtl".into()))
+        );
+    }
+
+    #[test]
+    fn native_vector_concepts_become_attributes_the_serializer_draws() {
+        let number = |value: f64| V::Number { value };
+        assert_eq!(
+            style("rect", P::StrokeAlignment, number(-1.0)),
+            Some(SvgStyle::Attribute("stroke-alignment", "inner".into()))
+        );
+        assert_eq!(
+            style("rect", P::StrokeAlignment, number(0.0)),
+            Some(SvgStyle::Inert)
+        );
+        assert!(matches!(
+            style("rect", P::StrokeAlignment, number(0.5)),
+            Some(SvgStyle::Unsupported(_))
+        ));
+        let path = V::ClipShape {
+            clips: vec![sm::ClipShapeClip {
+                shape: sm::ClipShape::Path(sm::ClipShapePath {
+                    path: sm::ClipShapePathShape {
+                        segments: vec![
+                            sm::PathSegment::Move { x: 0.0, y: 0.0 },
+                            sm::PathSegment::Line { x: 4.0, y: 2.5 },
+                            sm::PathSegment::Close,
+                        ],
+                        fill_rule: None,
+                    },
+                }),
+                reference_box: None,
+            }],
+        };
+        assert_eq!(
+            style("path", P::PathData, path.clone()),
+            Some(SvgStyle::Attribute("d", "M0 0 L4 2.5 Z".into()))
+        );
+        assert_eq!(style("rect", P::PathData, path), Some(SvgStyle::Inert));
+        assert_eq!(
+            style(
+                "path",
+                P::StrokeWaveAmplitude,
+                V::Length {
+                    value: 3.0,
+                    unit: sm::LengthUnit::Px
+                }
+            ),
+            Some(SvgStyle::Attribute("stroke-wave-amplitude", "3".into()))
         );
     }
 

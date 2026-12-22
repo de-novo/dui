@@ -45,6 +45,7 @@ export function simpleCss(
     gradientStopOpacity: ["stop-opacity", same],
     textAnchor: ["text-anchor", same],
     paintOrder: ["paint-order", same],
+    pathData: ["d", same],
     edgeRendering: [
       "shape-rendering",
       { speed: "optimizeSpeed", crisp: "crispEdges", precise: "geometricPrecision" },
@@ -142,11 +143,14 @@ export function simpleCss(
     dynamicRangeLimit: ["dynamic-range-limit", same],
     systemColorOverride: ["forced-color-adjust", same],
     accentColor: ["accent-color", same],
+    caretColor: ["caret-color", same],
+    caretShape: ["caret-shape", same],
     textStrokeWidth: ["-webkit-text-stroke-width", same],
     textStrokeColor: ["-webkit-text-stroke-color", same],
     textMask: ["-webkit-text-security", same],
     hyphenation: ["hyphens", same],
     hyphenationCharacter: ["hyphenate-character", same],
+    hyphenationLimits: ["hyphenate-limit-chars", same],
     lineBreakStrictness: ["line-break", same],
     contentLanguage: ["-webkit-locale", same],
     fontSynthesisWeight: ["font-synthesis-weight", same],
@@ -156,7 +160,6 @@ export function simpleCss(
     fontPalette: ["font-palette", same],
     textAlignLast: ["text-align-last", same],
     textJustify: ["text-justify", same],
-    textFit: ["text-fit", same],
     textBoxTrim: ["text-box-trim", { start: "trim-start", end: "trim-end", both: "trim-both" }],
     textBoxEdge: ["text-box-edge", same],
     textEmphasisMark: ["text-emphasis-style", same],
@@ -205,6 +208,23 @@ export function simpleCss(
       css: "text-size-adjust",
       value: size.kind === "number" ? `${Number(size.value) * 100}%` : text(size),
     });
+
+  // CSS Text 5: one percentage limits the size, on the side the text changes to.
+  const fit = values.textFit;
+  if (fit) {
+    const limit = fit.value?.startsWith("grow")
+      ? values.textFitMaximumSize
+      : values.textFitMinimumSize;
+    const plain = !limit || limit.value === "none" || !/^(grow|shrink)\b/.test(fit.value ?? "");
+    out.push({
+      property: "textFit",
+      css: "text-fit",
+      value:
+        fit.value?.startsWith("grow-shrink") || (!plain && limit.unit !== "percent")
+          ? undefined
+          : [text(fit), plain ? "" : text(limit)].join(" ").trim(),
+    });
+  }
 
   // Longhands that hold two model styles. A missing half has its initial value.
   const pair = (css: string, first: string, second: string, initial: [string, string]) => {

@@ -284,21 +284,19 @@ fn strong_rtl(ch: char) -> bool {
     matches!(unicode_bidi::bidi_class(ch), BidiClass::R | BidiClass::AL)
 }
 
-/// Whether a token holds the edge or margin of an inline box. An atomic box moves as one
-/// object, edges included.
-fn has_edges(token: &InlineToken) -> bool {
-    let edge = |segment: &super::InlineSegment| segment.text.is_empty() && segment.width != 0.0;
-    token.atomic.is_none() && token.segments.iter().any(edge)
+/// A left or right edge of an inline box: its margin, or its border and padding.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Side {
+    /// The box in document order: a nested box comes after the box around it.
+    pub item: usize,
+    pub left: bool,
+    /// The edge is where the contents of the box start.
+    pub opens: bool,
 }
 
 fn reorders(segment: &super::InlineSegment) -> bool {
     segment.bidi.own != segment.bidi.paragraph || segment.bidi.own % 2 == 1
 }
-
-/// The reason kept when right-to-left text shares lines with inline box edges: their lines
-/// keep the logical order.
-pub(super) const BOXES: &str =
-    "bidiMode: lines that mix reordered text with inline box edges keep their logical order";
 
 /// The reasons the bidi result of these tokens is not drawn as resolved.
 pub(super) fn unresolved(tokens: &[InlineToken]) -> Vec<&'static str> {
@@ -307,10 +305,72 @@ pub(super) fn unresolved(tokens: &[InlineToken]) -> Vec<&'static str> {
     if segments().any(|segment| segment.bidi.piece == Piece::Joined) {
         reasons.push(OVERRIDE);
     }
-    if segments().any(reorders) && tokens.iter().any(has_edges) {
-        reasons.push(BOXES);
-    }
     reasons
+}
+
+/// An inline box with edges on a line. Reordering moves the contents of the box and may take
+/// them apart; its left edge is then at the left end of the leftmost part and its right edge
+/// at the right end of the rightmost one, whatever the order of the text (CSS 2.1 §8.6).
+struct EdgedBox {
+    item: usize,
+    /// The pieces between the edges in logical order. A box that starts or ends on another
+    /// line reaches the end of this one.
+    contents: std::ops::Range<usize>,
+}
+
+/// The boxes with edges among the pieces of a line, the inner ones first, and which pieces
+/// are edges placed with them. The edges of a box without contents are pieces like others.
+fn edged_boxes(sides: &[Option<Side>]) -> (Vec<EdgedBox>, Vec<bool>) {
+    let mut found: Vec<usize> = sides.iter().flatten().map(|side| side.item).collect();
+    found.sort_unstable();
+    found.dedup();
+    let mut held: Vec<bool> = sides.iter().map(Option::is_some).collect();
+    let mut boxes = Vec::new();
+    for item in found.into_iter().rev() {
+        let own = |at: &usize, opens: bool| {
+            sides[*at].is_some_and(|side| side.item == item && side.opens == opens)
+        };
+        let start = (0..sides.len()).rfind(|at| own(at, true));
+        let end = (0..sides.len()).find(|at| own(at, false));
+        let contents = start.map_or(0, |at| at + 1)..end.unwrap_or(sides.len());
+        if contents.clone().any(|at| !held[at]) {
+            boxes.push(EdgedBox { item, contents });
+            continue;
+        }
+        for (held, side) in held.iter_mut().zip(sides) {
+            *held &= side.is_none_or(|side| side.item != item);
+        }
+    }
+    (boxes, held)
+}
+
+impl EdgedBox {
+    /// Put the edges of the box beside its contents in the visual `order`.
+    fn place(&self, sides: &[Option<Side>], order: &mut Vec<usize>) {
+        let inside = |index: &usize| self.contents.contains(index);
+        let (Some(first), Some(last)) = (
+            order.iter().position(inside),
+            order.iter().rposition(inside),
+        ) else {
+            return;
+        };
+        // From the left: a margin is outside the border, and first where the box opens.
+        let edges = |left: bool| {
+            let own = |at: &usize| {
+                sides[*at].is_some_and(|side| side.item == self.item && side.left == left)
+            };
+            let mut edges: Vec<usize> = (0..sides.len()).filter(own).collect();
+            if edges
+                .iter()
+                .any(|at| sides[*at].is_some_and(|side| side.opens != left))
+            {
+                edges.reverse();
+            }
+            edges
+        };
+        order.splice(last + 1..last + 1, edges(false));
+        order.splice(first..first, edges(true));
+    }
 }
 
 /// The level of the paragraph `line` is part of, when it has any text.
@@ -324,12 +384,11 @@ pub(super) fn paragraph_level(line: &InlineLine, tokens: &[InlineToken]) -> Opti
 }
 
 /// The x position of every segment of every entry of `line`, in visual order (UAX #9 L1 and
-/// L2), or `None` when the visual order is the logical one. A line with box edges keeps
-/// the logical order (see [`BOXES`]).
+/// L2), or `None` when the visual order is the logical one.
 pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Option<Vec<Vec<f64>>> {
     let on_line = || line.entries.iter().filter_map(|entry| entry.token);
     let mut segments = on_line().flat_map(|token| &tokens[token].segments);
-    if !segments.any(reorders) || on_line().any(|token| has_edges(&tokens[token])) {
+    if !segments.any(reorders) {
         return None;
     }
     struct Part {
@@ -338,6 +397,7 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
         segment: Option<usize>,
         width: f64,
         level: u8,
+        side: Option<Side>,
     }
     let mut pieces = Vec::new();
     let paragraph = paragraph_level(line, tokens).unwrap_or(0);
@@ -348,6 +408,7 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
                 segment: None,
                 width: entry.width,
                 level: paragraph,
+                side: None,
             });
             continue;
         };
@@ -361,6 +422,7 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
                     .segments
                     .first()
                     .map_or(paragraph, |first| first.bidi.own),
+                side: None,
             });
             continue;
         }
@@ -375,6 +437,7 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
                 segment: Some(segment_index),
                 width,
                 level,
+                side: segment.place.side,
             });
         }
         let rest = entry.width - covered;
@@ -384,6 +447,7 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
                 segment: None,
                 width: rest,
                 level,
+                side: None,
             });
         }
     }
@@ -399,7 +463,7 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
             .is_some_and(|token| tokens[token].tab.is_some())
     };
     let mut trailing = true;
-    for piece in pieces.iter_mut().rev() {
+    for piece in pieces.iter_mut().rev().filter(|piece| piece.side.is_none()) {
         let separator = tab(piece);
         if separator {
             piece.level = paragraph;
@@ -418,7 +482,9 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
         .min()?;
     // L2: from the highest level down to the lowest odd one, reverse every run at that
     // level or higher.
-    let mut order: Vec<usize> = (0..pieces.len()).collect();
+    let sides: Vec<Option<Side>> = pieces.iter().map(|piece| piece.side).collect();
+    let (boxes, held) = edged_boxes(&sides);
+    let mut order: Vec<usize> = (0..pieces.len()).filter(|index| !held[*index]).collect();
     for level in (lowest_odd..=highest).rev() {
         let mut start = 0;
         while start < order.len() {
@@ -433,6 +499,9 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
             order[start..end].reverse();
             start = end;
         }
+    }
+    for edged in &boxes {
+        edged.place(&sides, &mut order);
     }
     let mut positions: Vec<Vec<f64>> = line
         .entries

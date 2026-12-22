@@ -1026,3 +1026,113 @@ export default function App() {
     assert!(text.contains("\"name\":\"map.create\""), "{text}");
     assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
 }
+
+#[test]
+fn regexp_quantifiers_with_exact_bounds_follow_character_classes() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({code}: {code: string}) {
+  const valid = /^[A-Z]{2}[0-9]{1,3}$/.test(code);
+  const malformed = /^[A-Z]{x}$/.test(code);
+  return <main data-valid={valid} data-malformed={malformed} />;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let initial = |name: &str| {
+        let slot = model.components[0]
+            .slots
+            .iter()
+            .find(|slot| slot.name == name)
+            .expect("slot");
+        serde_json::to_string(&slot.initial).expect("json")
+    };
+    assert!(
+        initial("valid").contains("\"name\":\"regexTest\""),
+        "{}",
+        initial("valid")
+    );
+    assert!(
+        !initial("malformed").contains("\"name\":\"regexTest\""),
+        "{}",
+        initial("malformed")
+    );
+}
+
+#[test]
+fn own_property_checks_need_the_global_object() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "global.tsx",
+        r#"
+const entries = { ready: 1 };
+export default function App({name}: {name: string}) {
+  const known = Object.prototype.hasOwnProperty.call(entries, name);
+  return <main data-known={known} />;
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "shadowed.tsx",
+        r#"
+import { Object } from "./registry";
+const entries = { ready: 1 };
+export default function App({name}: {name: string}) {
+  const known = Object.prototype.hasOwnProperty.call(entries, name);
+  return <main data-known={known} />;
+}
+"#,
+    );
+    for (entry, is_global) in [("global.tsx", true), ("shadowed.tsx", false)] {
+        let model = extract(dir.path(), Path::new(entry)).expect("extract");
+        let text = model_text(&model);
+        assert_eq!(
+            text.contains("\"name\":\"objectHas\""),
+            is_global,
+            "{entry}: {text}"
+        );
+    }
+}
+
+#[test]
+fn a_switch_with_only_a_default_clause_keeps_every_statement() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useMemo } from "react";
+function label(kind: string) {
+  let out = "";
+  switch (kind) {
+    default:
+      out += "first";
+      out += "second";
+      break;
+  }
+  return out;
+}
+export default function App() {
+  const text = useMemo(() => label("any"), []);
+  return <main>{text}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let slot = model.components[0]
+        .slots
+        .iter()
+        .find(|slot| slot.name == "text")
+        .expect("text slot");
+    let initial = serde_json::to_string(&slot.initial).expect("json");
+    assert!(initial.contains("\"kind\":\"program\""), "{initial}");
+    assert!(initial.contains("\"first\""), "{initial}");
+    assert!(initial.contains("\"second\""), "{initial}");
+}

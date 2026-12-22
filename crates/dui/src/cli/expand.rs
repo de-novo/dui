@@ -8,7 +8,7 @@ mod selection;
 use crate::{
     archive_text,
     browserless_expand::{self, PrepareModelRequest, PreparedExpansion},
-    document_ancestry, os_language,
+    document_ancestry, motion_frame, os_language,
     ports::{Reply, failure},
     source_inputs,
 };
@@ -79,9 +79,22 @@ fn expand_command_with_os_language(
             "execution": failed_execution_summary(reason, preparation.evidence.as_ref(), "omitted"),
         }));
     }
-    let prepared = match preparation.expanded.take() {
-        Some(prepared) => prepared,
-        None => expand_statically(model_path, &preparation.model, &options)?,
+    let mut moment = None;
+    let prepared = if arguments.frame.is_set() {
+        let mut options = options.clone();
+        options.settled_execution = is_executed && preparation.failure.is_none();
+        let frame = expand_frame(
+            (model_path, &preparation.model),
+            &options,
+            inputs.as_ref(),
+            &arguments.frame,
+        )?;
+        moment = Some(frame.summary);
+        PreparedExpansion::Expanded(Box::new(frame.expanded))
+    } else if let Some(prepared) = preparation.expanded.take() {
+        prepared
+    } else {
+        expand_statically(model_path, &preparation.model, &options)?
     };
     let execution = ExecutionOutcome {
         enabled: is_executed,
@@ -92,12 +105,9 @@ fn expand_command_with_os_language(
     // Static and cached preparations borrow the input until expansion.
     drop(preparation.model);
     drop(model);
-    ExpansionOutput::new(prepared, &arguments)?.write(
-        &options.component,
-        model_path,
-        &arguments,
-        &execution,
-    )
+    ExpansionOutput::new(prepared, &arguments)?
+        .at_moment(moment)
+        .write(&options.component, model_path, &arguments, &execution)
 }
 
 fn expand_options(
@@ -119,6 +129,21 @@ fn expand_options(
         settled_execution: false,
         proven_container_inline_sizes: Default::default(),
     }
+}
+
+/// The screen at the moment the options name.
+fn expand_frame(
+    (path, model): (&Path, &SourceModel),
+    options: &ExpandOptions,
+    inputs: Option<&Value>,
+    request: &motion_frame::Request,
+) -> Result<motion_frame::Frame, (u8, Value)> {
+    let before = request
+        .before(inputs, options)
+        .map_err(|reason| failure(2, &reason))?;
+    let mut fonts = archive_text::FontSession::executing(path);
+    motion_frame::frame(&mut fonts, model, options, before, request)
+        .map_err(|e| failure(3, &e.to_string()))
 }
 
 fn expand_statically(

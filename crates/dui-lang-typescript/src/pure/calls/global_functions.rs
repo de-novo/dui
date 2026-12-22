@@ -86,6 +86,7 @@ impl<'a> Compiler<'a> {
         if let ("call", [object, key]) = (method, call.arguments.as_slice())
             && static_member_chain(file, receiver)
                 .is_some_and(|chain| chain == ["Object", "prototype", "hasOwnProperty"])
+            && self.is_global(scope, "Object")
         {
             return Some(GlobalCall::HasOwnProperty([*object, *key]));
         }

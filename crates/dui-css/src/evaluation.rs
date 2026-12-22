@@ -1290,10 +1290,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn resolved_word_spacing_keeps_percentages_out_of_model_lengths() {
+    fn resolved_word_spacing_keeps_percentages() {
         let vars = BTreeMap::from([("--gap", Some("25%"))]);
-        assert!(model_length(P::WordSpacing, "var(--gap)", &vars).is_none());
-        assert!(model_length(P::WordSpacing, "calc(25% + 1px)", &vars).is_none());
+        assert_eq!(
+            model_length(P::WordSpacing, "var(--gap)", &vars),
+            Some(V::Length {
+                value: 25.0,
+                unit: m::LengthUnit::Percent
+            })
+        );
+        assert!(model_length(P::WordSpacing, "calc(25% + 1px)", &vars).is_some());
         assert!(model_length(P::WordSpacing, "calc(2px + 1px)", &vars).is_some());
     }
 

@@ -5,6 +5,7 @@ import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes, remoteStylesheetDecision } from './remote-rules.mjs';
 import { parseUrangeList } from './font-urange.mjs';
+import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
 import vm from 'node:vm';
 import { brotliDecompressSync, deflateSync, inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
@@ -968,6 +969,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     html: window.document.documentElement.outerHTML,
     elementCount: countDocumentElements(),
     scriptAnimationCount,
+    scriptEffects: scriptEffects(),
     images: media.images,
     canvases: collectCanvases(),
     tree: serializeDocumentTree(true),
@@ -2268,13 +2270,22 @@ if (!window.matchMedia) {
     };
   });
 }
-// Drive finite script effects on the existing virtual clock.
+// Drive script effects on the existing virtual clock.
 // Keyframes never write inline styles. The missing interpolation can affect
 // application reads, so even completed effects mark this execution unverified.
 const activeEffects = new Map();
 let scriptAnimationCount = 0;
 const effectTask = 'script-animation';
 const effectToken = Symbol();
+// Every effect that was not cancelled, as data for the sampler, with its target.
+const recordedEffects = new Map();
+const scriptEffects = () => [...recordedEffects.values()].map(({ effect }) => effect);
+// The effects of one element, for the tree that names their target.
+function scriptEffectNames(node) {
+  if (!recordedEffects.size || capturingReadTime) return undefined;
+  const own = [...recordedEffects.values()].filter(({ target }) => target === node);
+  return own.length ? own.map(({ effect }) => effect.name) : undefined;
+}
 const maxScriptAnimations = 512;
 class ScriptAnimation extends window.EventTarget {
   #task;
@@ -2283,7 +2294,7 @@ class ScriptAnimation extends window.EventTarget {
   #start = virtualNow;
   #end;
   #retain;
-  constructor(token, target, duration, id, retain) {
+  constructor(token, target, duration, id, retain, effect) {
     super();
     if (token !== effectToken) throw new window.TypeError('Illegal constructor');
     this.id = id;
@@ -2292,7 +2303,10 @@ class ScriptAnimation extends window.EventTarget {
     this.#end = duration;
     this.#retain = retain;
     activeEffects.set(this, target);
-    this.#task = enqueueVirtualTask(() => this.#complete(false), { delay: duration, kind: effectTask });
+    // An effect without keyframes runs, but changes nothing.
+    if (effect.rule) recordedEffects.set(this, { target, effect: { ...effect, startMs: virtualNow } });
+    // An endless effect never finishes, so nothing waits for it.
+    if (Number.isFinite(duration)) this.#task = enqueueVirtualTask(() => this.#complete(false), { delay: duration, kind: effectTask });
   }
   get playState() { return this.#state; }
   get playbackRate() { return 1; }
@@ -2308,7 +2322,8 @@ class ScriptAnimation extends window.EventTarget {
     return this.#completion.promise;
   }
   #complete(cancelled) {
-    cancelVirtualTask(this.#task, [effectTask]);
+    if (this.#task !== undefined) cancelVirtualTask(this.#task, [effectTask]);
+    if (cancelled) recordedEffects.delete(this);
     if (cancelled || !this.#retain) activeEffects.delete(this);
     this.#state = cancelled ? 'idle' : 'finished';
     if (cancelled) {
@@ -2325,7 +2340,12 @@ class ScriptAnimation extends window.EventTarget {
     }, { kind: effectTask });
   }
   finish() {
-    if (this.#state !== 'finished') this.#complete(false);
+    if (this.#end === Infinity) throw new window.DOMException('An endless effect has no end', 'InvalidStateError');
+    if (this.#state === 'finished') return;
+    // The time jumps to the end, so from now on the effect is that of an earlier start.
+    const recorded = recordedEffects.get(this);
+    if (recorded) recorded.effect.startMs = virtualNow - this.#end;
+    this.#complete(false);
   }
   cancel() {
     if (this.#state !== 'idle') this.#complete(true);
@@ -2343,13 +2363,17 @@ Object.defineProperty(window.Element.prototype, 'animate', {
       throw new window.TypeError('Invalid animation duration or iteration count');
     }
     const fill = timing.fill ?? 'auto';
-    if (!Number.isFinite(end) || end > TIME_STATE_HORIZON_MS ||
+    if ((end !== Infinity && !(end <= TIME_STATE_HORIZON_MS)) ||
         !['none', 'auto', 'forwards', 'backwards', 'both'].includes(fill) || timing.timeline !== undefined ||
         timing.pseudoElement != null || scriptAnimationCount >= maxScriptAnimations) {
       throw new window.DOMException('Unsupported script animation timing or budget', 'NotSupportedError');
     }
+    const fail = (message) => { throw new window.TypeError(message); };
+    const name = `dui-script-${scriptAnimationCount}`;
+    const frames = keyframesOf(keyframes, fail);
+    const effect = { name, ...timingOf(timing, fail), rule: frames.length ? keyframesRule(name, frames) : undefined };
     scriptAnimationCount++;
-    return new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards');
+    return new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
   },
 });
 for (const prototype of [window.Element.prototype, window.Document.prototype]) {
@@ -10321,6 +10345,7 @@ function serializeShadowNode(node, insertedByTimer = false, exactTimeState = fal
     shadowPath: nodePath,
     shadowBoundary: shadowBoundary(node, inserted, exactTimeState),
     timeDependent: timeDependent || undefined,
+    scriptEffects: scriptEffectNames(node),
     children: [...node.childNodes].map((child, childIndex) => {
       let path = '';
       if (child.nodeType === 1) {
@@ -10369,6 +10394,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: documentElementProvenance(node),
     timeDependent: timeDependent || undefined,
+    scriptEffects: scriptEffectNames(node),
     children: [...node.childNodes].map((child, childIndex) => {
       let serialized;
       if (child.nodeType !== 1) {
@@ -12259,6 +12285,7 @@ const result = {
   html: outputHtml,
   preferredColorScheme,
   scriptAnimationCount: selectedSnapshot?.scriptAnimationCount ?? scriptAnimationCount,
+  scriptEffects: selectedSnapshot?.scriptEffects ?? scriptEffects(),
   images,
   canvases,
   tree: outputTree,

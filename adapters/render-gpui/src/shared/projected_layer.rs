@@ -15,7 +15,7 @@
 //! draws it at the magnified scale.
 
 use super::BoxNode;
-use crate::warp_raster::Sampling;
+use crate::warp_raster::{self, Sampling};
 use dui_layout::transform::Homography;
 
 /// The CPU-group effect name a projected layer is reported under.
@@ -58,13 +58,46 @@ fn whole_scale(page: &Homography, (x, y, width, height): (f64, f64, f64, f64)) -
     largest.round().max(1.0) as f32
 }
 
-/// How the box's group raster is resampled through its paint transform.
-pub(super) fn sampling(node: &BoxNode) -> Sampling {
-    if applies(node) {
-        Sampling::Composited
-    } else {
-        Sampling::Supersampled
+/// How the box's group raster is resampled through its paint transform, in a `viewport`
+/// of that width and height.
+pub(super) fn sampling(node: &BoxNode, viewport: (f64, f64)) -> Sampling {
+    match node.transform.as_ref().filter(|_| applies(node)) {
+        Some(transform)
+            if cropped(
+                &transform.page,
+                (node.x, node.y, node.width, node.height),
+                viewport,
+            ) =>
+        {
+            Sampling::Aliased
+        }
+        Some(_) => Sampling::Composited,
+        None => Sampling::Supersampled,
     }
+}
+
+/// Whether the viewport crops the part of the layer `rect` that it shows to a smaller
+/// rectangle of whole layer pixels. Measured in Chrome: a 90px card turned by
+/// `rotateY(50deg)` under `perspective: 120px` is drawn without edge antialiasing when
+/// its near edge passes the viewport's left side (`perspective-origin` 50% or 100%), and
+/// with it when only a corner passes the top, because the viewport's top maps to a
+/// slanted line of the card that leaves its whole rectangle in view.
+fn cropped(page: &Homography, rect: (f64, f64, f64, f64), (width, height): (f64, f64)) -> bool {
+    let [x_row, y_row, w_row] = *page;
+    let edge = |row: [f64; 3], limit: f64| [0, 1, 2].map(|k| limit * w_row[k] - row[k]);
+    let mut shown = warp_raster::in_front(page, &warp_raster::corners(rect));
+    // On the page, 0 ≤ x ≤ width and 0 ≤ y ≤ height, as lines of the layer.
+    for line in [x_row, edge(x_row, width), y_row, edge(y_row, height)] {
+        shown = warp_raster::cut(&shown, line);
+    }
+    let Some((left, top, right, bottom)) = warp_raster::bounds_of(&shown) else {
+        return false;
+    };
+    let (x, y, w, h) = rect;
+    (left - x).floor() > 0.0
+        || (top - y).floor() > 0.0
+        || (x + w - right).floor() > 0.0
+        || (y + h - bottom).floor() > 0.0
 }
 
 /// Whether a page homography divides by a depth that varies across the plane.
@@ -75,6 +108,30 @@ fn projective(page: &Homography) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The page map of a 90×60 card at the origin turned by `rotateY(50deg)` around its
+    /// centre, under its parent's `perspective: 120px` with the origin at `(x, 60)`.
+    fn card(origin_x: f64) -> Homography {
+        let (c, s) = (50f64.to_radians().cos(), 50f64.to_radians().sin() / 120.0);
+        [
+            [c + origin_x * s, 0.0, 45.0 - 45.0 * c - 45.0 * origin_x * s],
+            [60.0 * s, 1.0, -45.0 * 60.0 * s],
+            [s, 0.0, 1.0 - 45.0 * s],
+        ]
+    }
+
+    #[test]
+    fn a_layer_cropped_by_the_viewport_loses_its_edge_antialiasing() {
+        // Chrome, at 390×844: with `perspective-origin` 50% or 100% the near edge passes
+        // the left side, and no edge is antialiased; at 0% and -40px every edge is.
+        let viewport = (390.0, 844.0);
+        let rect = (0.0, 0.0, 90.0, 60.0);
+        assert!(cropped(&card(80.0), rect, viewport));
+        assert!(cropped(&card(160.0), rect, viewport));
+        // The top-left corner passes the top at 0%, but the top of the card still shows.
+        assert!(!cropped(&card(0.0), rect, viewport));
+        assert!(!cropped(&card(-40.0), rect, viewport));
+    }
 
     #[test]
     fn only_a_varying_depth_makes_a_plane_projective() {
