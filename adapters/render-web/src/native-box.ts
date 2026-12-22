@@ -20,6 +20,13 @@ type Issue = { property?: string; text: string; reason: string };
  *   both rectangles centred, without a clip. With the box and the child sized in pixels, that
  *   is a CSS transform of the child about its top left corner, from those declared sizes.
  *
+ * - `scrollEdgeEffect: soft` (Android `View` fading edges): the content of a scroll container
+ *   fades out linearly toward each edge it can still scroll past, over `fadingEdgeLength`
+ *   (12 dp unless set, at most half the side), shortened by the part of that length left to
+ *   scroll. A CSS mask of two linear gradients, intersected, from the browser's own scroll
+ *   sizes. Android does not fade the box's own background or border, which a mask would, so
+ *   such a box is reported; so is `hard`, which has no public definition.
+ *
  * The function is serialized into the page, so it takes everything it needs as arguments. It
  * runs on every styling pass; ancestors are read from the document on the pass after the tree
  * is built.
@@ -148,6 +155,43 @@ export function nativeBox(
       const ty = (oh - shown[1]) / 2 - (sy * (ih - part[1])) / 2;
       style.transformOrigin = "0 0";
       style.transform = `matrix(${sx}, 0, 0, ${sy}, ${tx}, ${ty})`;
+    }
+  }
+
+  // scrollEdgeEffect
+  const edge = keyword("scrollEdgeEffect");
+  const scrolls = ["overflowX", "overflowY"].some((property) =>
+    ["auto", "scroll", "hidden"].includes(keyword(property) ?? ""),
+  );
+  if (edge === "hard") report("scrollEdgeEffect", "hard has no public definition of what it draws");
+  else if (edge === "soft" && scrolls) {
+    const decorated =
+      framed || ["background", "fillLayers", "boxShadow"].some((property) => property in values);
+    const length =
+      values.scrollEdgeEffectLength?.kind === "length" ? pixels("scrollEdgeEffectLength") : 12;
+    if (decorated) report("scrollEdgeEffect", "the box's own background or border would fade");
+    else if (length === undefined)
+      report("scrollEdgeEffectLength", "only pixel lengths are written");
+    else if (element.isConnected) {
+      const fade = (room: number, side: number) => {
+        const full = Math.min(length, side / 2);
+        const faded = full <= 0 ? 0 : full * Math.min(Math.max(room / full, 0), 1);
+        return faded > 1 ? faded : 0;
+      };
+      const [width, height] = [element.clientWidth, element.clientHeight];
+      const top = fade(element.scrollTop, height);
+      const bottom = fade(element.scrollHeight - height - element.scrollTop, height);
+      const left = fade(element.scrollLeft, width);
+      const right = fade(element.scrollWidth - width - element.scrollLeft, width);
+      if (top + bottom + left + right > 0) {
+        const ramp = (to: string, start: number, end: number) =>
+          `linear-gradient(to ${to}, transparent 0px, black ${start}px, black calc(100% - ${end}px), transparent 100%)`;
+        style.setProperty(
+          "mask-image",
+          `${ramp("bottom", top, bottom)}, ${ramp("right", left, right)}`,
+        );
+        style.setProperty("mask-composite", "intersect");
+      }
     }
   }
 

@@ -637,6 +637,25 @@ pictures(
     ],
     false,
   );
+  // Android `View` fading edges: the content fades toward the edges it can scroll past.
+  const stripes = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      div({ height: "20px", background: index % 2 === 0 ? "#ff8000" : "#0060ff" }),
+    );
+  const scroller = (style: Style) =>
+    div({ display: "flex", columnGap: "10px", background: "#ffffff" }, [
+      div({ width: "120px", height: "100px", overflowX: "hidden", overflowY: "hidden", ...style }, stripes(8)),
+      div({ width: "80px", height: "60px", overflowX: "hidden", overflowY: "hidden", ...style }, [
+        div({ width: "200px", height: "60px", background: "#00a060" }, "Wide row"),
+      ]),
+    ]);
+  pictures("scrollEdgeEffect", ["none", "soft", "hard"], (style) => [scroller(style)], false);
+  pictures(
+    "scrollEdgeEffectLength",
+    ["auto", "30px", "0px"],
+    (style) => [scroller({ scrollEdgeEffect: "soft", ...style })],
+    false,
+  );
   // Android `Drawable.isAutoMirrored()`: image content mirrors in a right-to-left element.
   const quarters = png(20, 10, (x, y) =>
     x < 10 ? (y < 5 ? [220, 0, 0] : [0, 160, 0]) : y < 5 ? [0, 0, 220] : [240, 180, 0],
