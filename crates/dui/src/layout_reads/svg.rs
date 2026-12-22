@@ -69,53 +69,72 @@ pub(super) fn svg_measurement(
     let Some(entry) = ctx.elements.get(id) else {
         return Err("element is not in the settled model".to_owned());
     };
-    let entry_element = entry.element.clone();
-    let entry_parent = entry.parent.clone();
-
-    // 1. Never-rendered SVG elements (and any descendant of one) always return (0, 0, 0, 0).
-    if svg_never_rendered(&entry_element.tag) {
+    let element = entry.element;
+    if svg_not_rendered(ctx, id)? {
         return Ok(Some(hidden_box_json()));
     }
-    let mut scan = entry_parent.clone();
-    while let Some(candidate) = scan {
-        let Some(parent_entry) = ctx.elements.get(&candidate) else {
-            break;
-        };
-        if svg_never_rendered(&parent_entry.element.tag) {
-            return Ok(Some(hidden_box_json()));
-        }
-        scan = parent_entry.parent.clone();
-    }
-
-    // 2. Any element or ancestor with `display: none` returns (0, 0, 0, 0).
-    if svg_element_display_none(&entry_element)? {
+    let (outer_id, chain) = outer_svg_chain(ctx, id)?;
+    let Some((mut ctm, mut viewport)) = outer_svg_viewport(ctx, &outer_id, visuals)? else {
         return Ok(Some(hidden_box_json()));
+    };
+    // Compose transforms top-down from the outer `<svg>` to the target element.
+    for node in chain.into_iter().rev() {
+        if node.tag.eq_ignore_ascii_case("svg") {
+            let (nested_matrix, nested_viewport) = nested_svg_viewport(node, Some(viewport))?;
+            ctm = ctm.multiply(nested_matrix);
+            viewport = nested_viewport;
+        } else {
+            ctm = ctm.multiply(svg_transform_matrix(node)?);
+        }
+        if !ctm.finite() {
+            return Err("SVG transform is not finite".to_owned());
+        }
     }
-    let mut scan = entry_parent.clone();
-    while let Some(candidate) = scan {
-        let Some(parent_entry) = ctx.elements.get(&candidate) else {
+    // Compute the target's local object bounding box and transform it once through the CTM.
+    let local = svg_element_local_bbox(element, Some(viewport), 0)?.unwrap_or_else(SvgRect::empty);
+    let rect = ctm.transform_rect(local)?;
+    Ok(Some(svg_measurement_json(rect)))
+}
+
+/// Whether the element answers (0, 0, 0, 0): it or an ancestor is never rendered or has
+/// `display: none`.
+fn svg_not_rendered(ctx: &Context<'_>, id: &str) -> Result<bool, String> {
+    let lineage = || {
+        std::iter::successors(ctx.elements.get(id), |entry| {
+            ctx.elements.get(entry.parent.as_deref()?)
+        })
+    };
+    if lineage().any(|entry| svg_never_rendered(&entry.element.tag)) {
+        return Ok(true);
+    }
+    for entry in lineage() {
+        if svg_element_display_none(entry.element)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The outermost enclosing `<svg>` (the HTML CSS box where `inside_svg == false`) and the SVG
+/// elements from the target up to it, `[target, parent, ...]`.
+fn outer_svg_chain<'a>(
+    ctx: &Context<'a>,
+    id: &str,
+) -> Result<(String, Vec<&'a sm::Element>), String> {
+    let mut chain = Vec::new();
+    let mut current = ctx.elements.get(id);
+    while let Some(entry) = current {
+        chain.push(entry.element);
+        let Some(parent_id) = &entry.parent else {
             break;
         };
-        if svg_element_display_none(parent_entry.element)? {
-            return Ok(Some(hidden_box_json()));
-        }
-        scan = parent_entry.parent.clone();
-    }
-
-    // 3. Walk up to the outermost enclosing `<svg>` (the HTML CSS box where `inside_svg == false`),
-    // collecting the inner SVG element chain `[..., parent, entry]` in bottom-up order.
-    let mut chain: Vec<sm::Element> = vec![entry_element.clone()];
-    let mut outer_svg_id: Option<String> = None;
-    let mut current = entry_parent;
-    while let Some(candidate) = current {
-        let Some(parent_entry) = ctx.elements.get(&candidate) else {
+        let Some(parent) = ctx.elements.get(parent_id) else {
             return Err("SVG ancestor is not in the settled model".to_owned());
         };
-        if parent_entry.element.tag.eq_ignore_ascii_case("svg") && !parent_entry.inside_svg {
-            outer_svg_id = Some(candidate);
-            break;
+        if parent.element.tag.eq_ignore_ascii_case("svg") && !parent.inside_svg {
+            return Ok((parent_id.clone(), chain));
         }
-        match parent_entry.element.tag.to_ascii_lowercase().as_str() {
+        match parent.element.tag.to_ascii_lowercase().as_str() {
             "foreignobject" => {
                 return Err("SVG foreignObject content geometry is not proven".to_owned());
             }
@@ -127,54 +146,58 @@ pub(super) fn svg_measurement(
             }
             _ => {}
         }
-        chain.push(parent_entry.element.clone());
-        current = parent_entry.parent.clone();
+        current = Some(parent);
     }
-    let Some(viewport_id) = outer_svg_id else {
-        return Err("SVG content has no SVG viewport".to_owned());
-    };
-    let Some(viewport_entry) = ctx.elements.get(&viewport_id) else {
+    Err("SVG content has no SVG viewport".to_owned())
+}
+
+/// The page transform and the user-space viewport of the outer `<svg>`, once its CSS box, zoom
+/// and visual transform are proven; `None` when it has no box.
+fn outer_svg_viewport(
+    ctx: &mut Context<'_>,
+    id: &str,
+    visuals: &BTreeMap<String, Option<VisualRect>>,
+) -> Result<Option<(SvgMatrix, SvgViewport)>, String> {
+    let Some(entry) = ctx.elements.get(id) else {
         return Err("SVG viewport is not in the settled model".to_owned());
     };
-    let viewport_element = viewport_entry.element.clone();
-
-    // 4. Verify the outer `<svg>` CSS box, zoom, and visual transform.
-    match ctx.proof(&viewport_id) {
-        Proof::Hidden | Proof::NoBox => return Ok(Some(hidden_box_json())),
+    let element = entry.element;
+    match ctx.proof(id) {
+        Proof::Hidden | Proof::NoBox => return Ok(None),
         Proof::Proven => {}
         Proof::Unproven(_) => return Err("the outer SVG viewport box is unproven".to_owned()),
     }
-    let Some(viewport_box) = ctx.boxes.get(&viewport_id).copied() else {
+    let Some(node) = ctx.boxes.get(id).copied() else {
         return Err("the outer SVG viewport was not laid out".to_owned());
     };
-    let Some(zoom) = ctx.effective_zoom(&viewport_id) else {
+    let Some(zoom) = ctx.effective_zoom(id) else {
         return Err("the outer SVG viewport zoom is unproven".to_owned());
     };
-    let content_width = (viewport_box.width
-        - viewport_box.border.left
-        - viewport_box.border.right
-        - viewport_box.padding.left
-        - viewport_box.padding.right)
+    let content_width = (node.width
+        - node.border.left
+        - node.border.right
+        - node.padding.left
+        - node.padding.right)
         .max(0.0);
-    let content_height = (viewport_box.height
-        - viewport_box.border.top
-        - viewport_box.border.bottom
-        - viewport_box.padding.top
-        - viewport_box.padding.bottom)
+    let content_height = (node.height
+        - node.border.top
+        - node.border.bottom
+        - node.padding.top
+        - node.padding.bottom)
         .max(0.0);
-    let Some(visual) = visuals.get(&viewport_id).copied().flatten() else {
+    let Some(world) = visuals
+        .get(id)
+        .copied()
+        .flatten()
+        .and_then(|visual| visual.matrix)
+        .map(SvgMatrix::from)
+    else {
         return Err("the outer SVG viewport visual transform is unproven".to_owned());
     };
-    let Some(world) = visual.matrix.map(SvgMatrix::from) else {
-        return Err("the outer SVG viewport visual transform is unproven".to_owned());
-    };
-    let (outer_view, mut current_viewport) = match svg_view_box(&viewport_element)? {
-        Some((_, _, vb_width, vb_height)) => (
-            svg_viewport_matrix(&viewport_element, content_width, content_height)?,
-            SvgViewport {
-                width: vb_width,
-                height: vb_height,
-            },
+    let (view, viewport) = match svg_view_box(element)? {
+        Some((_, _, width, height)) => (
+            svg_viewport_matrix(element, content_width, content_height)?,
+            SvgViewport { width, height },
         ),
         None => (
             SvgMatrix::scale(zoom, zoom),
@@ -184,35 +207,14 @@ pub(super) fn svg_measurement(
             },
         ),
     };
-    let mut ctm = world
+    let ctm = world
         .multiply(SvgMatrix::translate(
-            viewport_box.border.left + viewport_box.padding.left,
-            viewport_box.border.top + viewport_box.padding.top,
+            node.border.left + node.padding.left,
+            node.border.top + node.padding.top,
         ))
-        .multiply(outer_view);
+        .multiply(view);
     if !ctm.finite() {
         return Err("the outer SVG viewport transform is not finite".to_owned());
     }
-
-    // 5. Compose transforms top-down from the outer `<svg>` to the target element.
-    chain.reverse();
-    for node in &chain {
-        if node.tag.eq_ignore_ascii_case("svg") {
-            let (nested_matrix, nested_viewport) =
-                nested_svg_viewport(node, Some(current_viewport))?;
-            ctm = ctm.multiply(nested_matrix);
-            current_viewport = nested_viewport;
-        } else {
-            ctm = ctm.multiply(svg_transform_matrix(node)?);
-        }
-        if !ctm.finite() {
-            return Err("SVG transform is not finite".to_owned());
-        }
-    }
-
-    // 6. Compute the target's local object bounding box and transform it once through the CTM.
-    let local = svg_element_local_bbox(&entry_element, Some(current_viewport), 0)?
-        .unwrap_or_else(SvgRect::empty);
-    let rect = ctm.transform_rect(local)?;
-    Ok(Some(svg_measurement_json(rect)))
+    Ok(Some((ctm, viewport)))
 }
