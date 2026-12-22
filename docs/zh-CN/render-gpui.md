@@ -2,6 +2,8 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22：英文版的已知实现缺口新增了控件强调色与轨道颜色的支持，以及间隙装饰仍为 unsupported 的原因。本译文尚未同步。
+
 > 2026-12-22：英文版的已知实现缺口新增了所有线型的边框与轮廓、内阴影和角形状的支持及其限制。本译文尚未同步。
 
 > 状态：单元证明列为 dui 0.4 G3 实验实现（4842 个单元中 472 个已有官方渲染器证明，4370 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。

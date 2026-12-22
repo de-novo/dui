@@ -1411,6 +1411,14 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         }
         "boxShadow" => box_shadow::paints(values),
         "borderImage" => border_image::paints(values),
+        // The native chrome draws the progress and meter value in the accent colour and
+        // their track in the track colour. `auto` keeps the chrome's own colours.
+        "accentColor" | "controlTrackColor" => match values.get(property) {
+            Some(crate::RValue::Color(_)) => true,
+            Some(crate::RValue::Keyword(keyword)) => keyword == "auto",
+            Some(_) => false,
+            None => true,
+        },
         property if corner_shape::PROPERTIES.contains(&property) => {
             corner_shape::paints(values, property)
         }
@@ -2287,7 +2295,19 @@ fn select_is_closed(node: &Value) -> bool {
     !multiple && size <= 1.0
 }
 
-fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window: &mut Window) {
+/// A control part colour, or `None` for `auto`, which keeps the painter's own chrome colour
+/// (CSS Basic User Interface 4 §6.1 `accent-color`).
+fn control_part_color(values: &Values, name: &str) -> Option<u32> {
+    color_value(values, name)
+}
+
+fn paint_control_chrome(
+    node: &BoxNode,
+    model_node: &Value,
+    values: &Values,
+    opacity: f32,
+    window: &mut Window,
+) {
     let rect = frame(node);
     let tag = model_node
         .get("tag")
@@ -2322,7 +2342,8 @@ fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window
             window.paint_quad(quad(
                 rect,
                 Corners::all(px(2.0)),
-                hsla(0xe5e5eaff).opacity(opacity),
+                hsla(control_part_color(values, "controlTrackColor").unwrap_or(0xe5e5eaff))
+                    .opacity(opacity),
             ));
             let value = literal_prop(model_node, "value")
                 .and_then(|v| v.as_f64())
@@ -2339,7 +2360,8 @@ fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window
                         size: size(rect.size.width * ratio, rect.size.height),
                     },
                     Corners::all(px(2.0)),
-                    hsla(0x0a84ffff).opacity(opacity),
+                    hsla(control_part_color(values, "accentColor").unwrap_or(0x0a84ffff))
+                        .opacity(opacity),
                 ));
             }
         }
@@ -2810,7 +2832,7 @@ impl<'a> SharedPainter<'a> {
             window.paint_quad(marker);
         } else if native {
             if let Some(entry) = model_node {
-                paint_control_chrome(node, entry, opacity, window);
+                paint_control_chrome(node, entry, values, opacity, window);
             }
         } else if node.kind != "text" {
             paint_fill(node, values, self.env, opacity, window);
@@ -3179,6 +3201,27 @@ mod tests {
         }
         values.insert("outlineStyle".into(), Keyword("none".into()));
         assert!(outline(&values, base, radii).is_none());
+    }
+
+    #[test]
+    fn control_part_colors_paint_only_as_colors_or_auto() {
+        let with = |value: crate::RValue| {
+            let mut values = Values::new();
+            values.insert("accentColor".into(), value);
+            values
+        };
+        let accent = with(crate::RValue::Color(0xff0000ff));
+        assert!(paints_property(&accent, "accentColor"));
+        assert_eq!(control_part_color(&accent, "accentColor"), Some(0xff0000ff));
+        let auto = with(crate::RValue::Keyword("auto".into()));
+        assert!(paints_property(&auto, "accentColor"));
+        assert_eq!(control_part_color(&auto, "accentColor"), None);
+        assert!(!paints_property(
+            &with(crate::RValue::Number(1.0)),
+            "accentColor"
+        ));
+        // No thumb is drawn, so a thumb colour stays reported.
+        assert!(!paints_property(&Values::new(), "controlThumbColor"));
     }
 
     #[test]
