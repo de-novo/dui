@@ -49,6 +49,7 @@ mod gap_rule;
 mod generic_family;
 mod group;
 mod image_content;
+mod lighting;
 mod line_pattern;
 mod line_style;
 pub(crate) mod paint_units;

@@ -95,6 +95,8 @@ pub(crate) fn style(
                 .and_then(|value| declared(value, color))
                 .unwrap_or_else(|| units.settle(property, value, tokens).into_owned())
         };
+        let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+        let value = super::lighting::in_filter_space(tag, property, value, &computed.values);
         winners.retain(|(name, _)| *name != property);
         winners.push((property, value));
     }
