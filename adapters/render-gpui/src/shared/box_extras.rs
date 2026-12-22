@@ -142,7 +142,8 @@ pub(super) fn hidden_empty_cell(
 }
 
 /// The cells of a table row or a group of rows with separate borders. Its background is seen
-/// in its cells and not between them (CSS 2.1 §17.5.1).
+/// in its cells and not between them (CSS 2.1 §17.5.1). False when a part is not a cell or, in
+/// a group, not a row.
 fn cells_of<'n>(
     node: &'n BoxNode,
     is: &impl Fn(&BoxNode, &str) -> bool,
@@ -254,6 +255,29 @@ mod tests {
         assert_eq!(rows(2.0, -12, false), [(-12, 3), (-5, 1)]);
         assert_eq!(rows(2.0, -11, false), [(-13, 3), (-6, 3)]);
         assert_eq!(rows(2.0, -20, false), []);
+    }
+
+    #[test]
+    fn only_rows_of_cells_show_their_background_in_cells() {
+        // CSS 2.1 §17.5.1. A group with other content keeps its own background, as Chrome
+        // draws it for `display: table-row-group` on a box with text.
+        let node = |id: &str, children: serde_json::Value| {
+            serde_json::json!({"id": id, "kind": "element", "tag": "div",
+                "x": 0, "y": 0, "width": 10, "height": 10, "children": children})
+        };
+        let count = |children: serde_json::Value| {
+            let group: BoxNode = serde_json::from_value(node("group", children)).expect("box");
+            let is = |child: &BoxNode, display: &str| {
+                display.strip_prefix("table-") == Some(child.id.as_str())
+            };
+            let mut cells = Vec::new();
+            cells_of(&group, &is, &mut cells).then_some(cells.len())
+        };
+        let none = || serde_json::json!([]);
+        let cell = || node("cell", none());
+        let row = node("row", serde_json::json!([cell(), cell()]));
+        assert_eq!(count(serde_json::json!([row])), Some(2));
+        assert_eq!(count(serde_json::json!([node("other", none())])), None);
     }
 
     fn hidden(content: serde_json::Value, declarations: &[(&str, &str)]) -> bool {

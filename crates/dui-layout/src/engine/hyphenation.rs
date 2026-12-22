@@ -167,16 +167,18 @@ struct Limits {
 }
 
 impl Limits {
-    /// Chrome takes 5, 2 and 2 for `auto`. One part limit is for both parts.
+    /// Chrome takes 5, 2 and 2 for `auto`. One part limit is for both parts, also when the
+    /// last one is `auto`.
     fn of(style: &ComputedStyle) -> Self {
-        let value = keyword(&style.values, sm::StyleProperty::HyphenationLimits).unwrap_or("auto");
+        let value = keyword(&style.values, sm::StyleProperty::HyphenationLimits);
+        Self::parse(value.unwrap_or("auto"))
+    }
+
+    fn parse(value: &str) -> Self {
         let mut parts = value.split(' ').map(|part| part.parse::<usize>().ok());
         let word = parts.next().flatten().unwrap_or(5);
         let before = parts.next().flatten();
-        let after = match parts.next() {
-            Some(after) => after,
-            None => before,
-        };
+        let after = parts.next().flatten().or(before);
         Self {
             word,
             before: before.unwrap_or(2),
@@ -297,6 +299,21 @@ pub(super) fn keep_last_word(tokens: &mut [InlineToken]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The lines of "incomprehensible representation" in Chrome 161: `auto 6 auto` leaves
+    /// "represen-" as `auto 6` does, and `auto 6 2` "representa-".
+    #[test]
+    fn a_missing_last_limit_is_the_one_before_it() {
+        let limits = |value| {
+            let limits = Limits::parse(value);
+            (limits.word, limits.before, limits.after)
+        };
+        assert_eq!(limits("auto"), (5, 2, 2));
+        assert_eq!(limits("auto 6"), (5, 6, 6));
+        assert_eq!(limits("auto 6 auto"), (5, 6, 6));
+        assert_eq!(limits("auto 6 2"), (5, 6, 2));
+        assert_eq!(limits("auto auto 6"), (5, 2, 6));
+    }
 
     fn hyphenated(language: &str, word: &str) -> String {
         let patterns = patterns_for(language).unwrap();

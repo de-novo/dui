@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。
 > 2026-12-23：英文版新增不可见字符标记属性 `invisibleCharacterMarks`。本译文尚未同步。
 > 2026-12-23：英文版新增段落显式制表位属性 `tabStops`。本译文尚未同步。
 > 2026-12-23：英文版新增列表标记形状属性 `listMarkerGap`、`listMarkerSize`。本译文尚未同步。

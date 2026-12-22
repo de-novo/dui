@@ -3,8 +3,8 @@
 //! Chrome uses (`scripts/text/word-lists.mjs`).
 //!
 //! From each place in the text the word taken is the longest one after which two more words
-//! or the end of the text follow, or else one more word, or else the longest. Text that is in no word joins the short
-//! word before it up to the next place where a word can start.
+//! or the end of the text follow, or else one more word, or else the longest. Text that is
+//! in no word joins the short word before it up to the next place where a word can start.
 
 use std::ops::Range;
 use std::sync::OnceLock;

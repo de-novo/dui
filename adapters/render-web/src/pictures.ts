@@ -383,6 +383,20 @@ pictures(
     ),
   ]);
   pictures("hyphenationCharacter", ["auto", '"="', '"~~"'], text);
+  // "incomprehensible" has 16 letters and "representation" 14.
+  pictures("hyphenationLimits", ["auto", "15 auto auto", "auto 6 auto", "auto auto 6"], (style) => [
+    div(
+      {
+        width: "104px",
+        background: "#eeeeee",
+        contentLanguage: '"en"',
+        hyphenation: "auto",
+        ...style,
+      },
+      "incomprehensible representation",
+      { lang: "en" },
+    ),
+  ]);
 }
 
 pictures("lineBreakStrictness", ["auto", "loose", "normal", "strict", "anywhere"], (style) => [

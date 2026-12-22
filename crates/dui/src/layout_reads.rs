@@ -4509,9 +4509,10 @@ impl<'a> Context<'a> {
         if let Some(reason) = self.modeled_list_marker_unknown(id, node) {
             return own(Proof::Unproven(reason));
         }
-        if self.sized_by_restyled_placeholder(element, node) {
+        if self.placeholder_may_size(element) && !self.content_sizing_clamped(id, element, node) {
             return own(Proof::Unproven(
-                "the size of the field comes from a placeholder with a style of its own".to_owned(),
+                "the field is as large as its placeholder, whose own style is not proven"
+                    .to_owned(),
             ));
         }
         if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {

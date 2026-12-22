@@ -5196,6 +5196,11 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
             &mut report,
         );
         inline_svg::report_foreign_references(root, &mut report);
+        if shared {
+            for issue in shared::page_fonts::unloaded(model, root) {
+                report.push(issue);
+            }
+        }
     }
     glyph_smoothing::leave_document();
     report
@@ -5604,6 +5609,29 @@ mod tests {
 
     fn env() -> RenderEnv {
         RenderEnv::default()
+    }
+
+    #[test]
+    fn the_scheme_of_the_root_colors_the_page() {
+        // CSS Color Adjust 1 §2.2: the canvas follows the root element. `light dark` is what
+        // the reader prefers, and `normal` is no choice.
+        let page = |scheme: &str| {
+            json!({"components": [{"id": "c", "root": {"kind": "element", "id": "r", "tag": "div",
+                "style": [{"property": "colorScheme",
+                    "value": {"kind": "keyword", "value": scheme}}], "children": []}}]})
+        };
+        let mut dark = env();
+        dark.color_scheme = "dark".to_owned();
+        for (scheme, light_reader, dark_reader) in [
+            ("dark", true, true),
+            ("light", false, false),
+            ("light dark", false, true),
+            ("normal", false, false),
+        ] {
+            let page = page(scheme);
+            assert_eq!(dark_page(&page, &env()), light_reader, "{scheme}");
+            assert_eq!(dark_page(&page, &dark), dark_reader, "{scheme}");
+        }
     }
 
     #[test]

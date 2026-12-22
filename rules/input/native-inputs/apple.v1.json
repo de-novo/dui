@@ -4411,7 +4411,7 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "tickMarks: marks along a slider or level indicator",
+     "needs": "tick marks at places of their own on a slider",
      "inputs": [
       "SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)",
       "SwiftUI.Slider.init(value:in:step:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:tick:onEditingChanged:)",
@@ -4419,7 +4419,6 @@
       "SwiftUI.SliderTick.init(_:label:)",
       "UIKit.UISlider.TrackConfiguration.Tick.init(position:title:image:)",
       "UIKit.UISlider.TrackConfiguration.Tick.position",
-      "UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:numberOfTicks:)",
       "UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:ticks:)",
       "UIKit.UISlider.TrackConfiguration.ticks"
      ]
@@ -5658,6 +5657,22 @@
     "sdk": "MacOSX SDK 26.5 headers and module interfaces"
    },
    "aliases": [
+    {
+     "as": "AppKit.NSSlider.numberOfTickMarks",
+     "inputs": [
+      "AppKit.NSLevelIndicator.numberOfTickMarks",
+      "AppKit.NSLevelIndicatorCell.numberOfTickMarks",
+      "AppKit.NSSliderCell.numberOfTickMarks"
+     ]
+    },
+    {
+     "as": "AppKit.NSSlider.tickMarkPosition",
+     "inputs": [
+      "AppKit.NSLevelIndicator.tickMarkPosition",
+      "AppKit.NSLevelIndicatorCell.tickMarkPosition",
+      "AppKit.NSSliderCell.tickMarkPosition"
+     ]
+    },
     {
      "as": "AppKit.NSTextField.textColor",
      "inputs": [
@@ -8178,18 +8193,10 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "tickMarks: marks along a slider or level indicator",
+     "needs": "the longer tick marks of a level indicator",
      "inputs": [
       "AppKit.NSLevelIndicator.numberOfMajorTickMarks",
-      "AppKit.NSLevelIndicator.numberOfTickMarks",
-      "AppKit.NSLevelIndicator.tickMarkPosition",
-      "AppKit.NSLevelIndicatorCell.numberOfMajorTickMarks",
-      "AppKit.NSLevelIndicatorCell.numberOfTickMarks",
-      "AppKit.NSLevelIndicatorCell.tickMarkPosition",
-      "AppKit.NSSlider.numberOfTickMarks",
-      "AppKit.NSSlider.tickMarkPosition",
-      "AppKit.NSSliderCell.numberOfTickMarks",
-      "AppKit.NSSliderCell.tickMarkPosition"
+      "AppKit.NSLevelIndicatorCell.numberOfMajorTickMarks"
      ]
     },
     {

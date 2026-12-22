@@ -76,6 +76,7 @@ mod line_style;
 pub(crate) mod marker_image;
 mod native_controls;
 mod native_paint;
+pub(crate) mod page_fonts;
 pub(crate) mod paint_units;
 mod platform_effects;
 mod projected_layer;
@@ -2310,7 +2311,9 @@ fn outline(
     if width <= 0. {
         return None;
     }
-    let expansion = width + length_px_value(values, "outlineOffset").unwrap_or(0.);
+    // Chrome drops the part of the offset below a whole pixel.
+    let offset = length_px_value(values, "outlineOffset").unwrap_or(0.);
+    let expansion = width + (offset / scale).trunc() * scale;
     let outer = rect.dilate(px(expansion));
     if outer.is_empty() {
         return None;
@@ -3537,7 +3540,7 @@ impl SharedPainter<'_> {
             crate::raster::report("filter", crate::effects::EMOJI_REASON);
         }
         self.shadows(
-            owner,
+            (owner_id, owner),
             color,
             opacity,
             lines
@@ -3680,7 +3683,7 @@ impl SharedPainter<'_> {
 
     fn shadows<'v>(
         &self,
-        values: &'v Values,
+        (id, values): (&str, &'v Values),
         ink: u32,
         opacity: f32,
         decorations: Vec<(i32, i32, i32, i32)>,
@@ -3692,7 +3695,7 @@ impl SharedPainter<'_> {
         };
         crate::text_shadow::Shadows {
             layers,
-            scale: self.scale,
+            scale: self.css_pixel(id),
             ink,
             opacity,
             decorations,
