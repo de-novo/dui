@@ -1,10 +1,12 @@
 //! Owns choosing the screen an entry file shows when the project declares no route.
 
 use super::component_rendering::ComponentRenderer;
-use crate::bootstrap::{self, Discovery};
-use crate::module_exports::resolve_default_export;
-use crate::symbols::Files;
-use crate::syntax::File;
+use crate::{
+    bootstrap::{self, Discovery},
+    module_exports::resolve_default_export,
+    symbols::Files,
+    syntax::File,
+};
 use dui_core::source_model as m;
 use tree_sitter::Node as Ast;
 

@@ -35,14 +35,14 @@ use super::{
     fonts::DocumentResources,
     hash_routes, image,
     module_exports::{self, ModuleDefaultExports},
+    parse_cache::{LoadStats, ParseCache},
     phase_log::log_extract_phase,
     query_views,
     registry_package::RegistryPackages,
     render_scope::RenderScope,
-    routes, static_selection,
+    routes, source_loading, static_selection,
     style::modules::Modules,
     symbols::Files,
-    syntax::{self, LoadStats, ParseCache},
     tables::materialize_tanstack_tables,
     validation::validate_or_degrade_components,
 };
@@ -237,7 +237,7 @@ pub(crate) fn extract_request<'a>(
         .built_css
         .map_or_else(Vec::new, |input| input.diagnostics.clone());
     let (sources, stats) = load_sources(&request, refresh, cache, oracle, &mut diagnostics)?;
-    let syntax::Sources {
+    let source_loading::Sources {
         entry,
         artifact,
         mut files,
@@ -349,10 +349,10 @@ fn load_sources<'a>(
     cache: &mut ParseCache,
     oracle: Option<&mut (dyn TypeOracleSession + 'a)>,
     diagnostics: &mut Vec<m::Diagnostic>,
-) -> Result<(syntax::Sources, LoadStats), String> {
+) -> Result<(source_loading::Sources, LoadStats), String> {
     let start = Instant::now();
     let built_paths = request.built_css.map(|input| input.paths());
-    let loaded = syntax::load_cached_with_oracle(
+    let loaded = source_loading::load_cached_with_oracle(
         request.project,
         request.entry,
         built_paths.as_deref(),

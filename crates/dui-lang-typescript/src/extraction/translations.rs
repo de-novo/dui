@@ -1,9 +1,6 @@
 //! Owns which locale catalogs apply to a file.
 
-use crate::catalog_preview::Preview;
-use crate::message_namespace::Catalog;
-use crate::symbols::Files;
-use crate::syntax::File;
+use crate::{catalog_preview::Preview, message_namespace::Catalog, symbols::Files, syntax::File};
 use dui_core::source_model as m;
 use std::path::Path;
 

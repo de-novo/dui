@@ -6,7 +6,7 @@ use super::{
     validation::validate_or_degrade_components,
 };
 use crate::module_exports::ModuleDefaultExports;
-use crate::syntax::{LoadStats, ParseCache};
+use crate::parse_cache::{LoadStats, ParseCache};
 use dui_core::source_model as m;
 use std::{
     collections::{BTreeMap, BTreeSet},

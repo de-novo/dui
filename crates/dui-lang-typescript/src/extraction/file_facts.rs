@@ -1,14 +1,18 @@
 //! Owns the facts one source file adds to the model before any component is rendered.
 
-use crate::component_body::component_functions_with_defaults;
-use crate::declared_types::fields;
-use crate::dependencies::Dependencies;
-use crate::phase_log::log_extract_phase;
-use crate::registry_package::RegistryPackages;
-use crate::slots::slots;
-use crate::symbols::Files;
-use crate::syntax::{ComponentSignature, File, FileFacts, ParseCache, field, unwrap_expr};
-use crate::{session_reads, style};
+use crate::{
+    component_body::component_functions_with_defaults,
+    declared_types::fields,
+    dependencies::Dependencies,
+    parse_cache::{ComponentSignature, FileFacts, ParseCache},
+    phase_log::log_extract_phase,
+    registry_package::RegistryPackages,
+    session_reads,
+    slots::slots,
+    style,
+    symbols::Files,
+    syntax::{File, field, unwrap_expr},
+};
 use dui_core::source_model as m;
 use std::{
     collections::{BTreeMap, BTreeSet},

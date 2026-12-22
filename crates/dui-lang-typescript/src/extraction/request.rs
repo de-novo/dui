@@ -1,8 +1,10 @@
 //! Owns what one extraction is asked to read and which cached work it may reuse.
 
-use crate::built_css::BuiltCssInput;
-use crate::fonts::{self, DocumentResources};
-use crate::phase_log::log_extract_phase;
+use crate::{
+    built_css::BuiltCssInput,
+    fonts::{self, DocumentResources},
+    phase_log::log_extract_phase,
+};
 use std::{
     path::{Path, PathBuf},
     time::Instant,
