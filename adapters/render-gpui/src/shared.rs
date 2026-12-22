@@ -1154,6 +1154,9 @@ struct EllipticalRadius {
     vertical: f32,
     /// The superellipse exponent of the corner curve; `None` is the round curve.
     curve: Option<f32>,
+    /// How far a concave curve's anchor lies outside the box's corner, across the
+    /// vertical and the horizontal side: the inner edge of a border keeps the outer anchor.
+    beyond: (f32, f32),
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1211,6 +1214,7 @@ fn radius_value(
             horizontal: radius.max(0.0),
             vertical: radius.max(0.0),
             curve: None,
+            beyond: (0.0, 0.0),
         }),
         Some(crate::RValue::Length(crate::LengthValue::Fraction(fraction))) => {
             let fraction = fraction.max(0.0);
@@ -1218,6 +1222,7 @@ fn radius_value(
                 horizontal: fraction * width,
                 vertical: fraction * height,
                 curve: None,
+                beyond: (0.0, 0.0),
             })
         }
         _ => None,
@@ -1320,11 +1325,8 @@ fn contour_points(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Vec<Point<Pix
             let angle = (start_degrees
                 + (end_degrees - start_degrees) * step as f32 / steps as f32)
                 .to_radians();
-            let (x, y) = corner_shape::point_at(angle, radius.curve);
-            builder.push(point(
-                center.x + px(x * radius.horizontal),
-                center.y + px(y * radius.vertical),
-            ));
+            let (x, y) = corner_shape::offset(angle, radius);
+            builder.push(point(center.x + px(x), center.y + px(y)));
         }
         builder.push(end);
     }
@@ -1404,18 +1406,7 @@ fn inset_border_radii(
     let right = f32::from(widths.right);
     let top = f32::from(widths.top);
     let bottom = f32::from(widths.bottom);
-    // A notch's edges are straight lines through the radius box, so its inset contour keeps
-    // the radius and its vertex moves by the widths.
-    let inset = |radius: EllipticalRadius, horizontal: f32, vertical: f32| {
-        if corner_shape::notch(radius.curve) {
-            return radius;
-        }
-        EllipticalRadius {
-            horizontal: (radius.horizontal - horizontal).max(0.0),
-            vertical: (radius.vertical - vertical).max(0.0),
-            ..radius
-        }
-    };
+    let inset = corner_shape::inset;
     scale_radii(
         EllipticalRadii {
             top_left: inset(radii.top_left, left, top),
@@ -1915,25 +1906,6 @@ pub(super) fn casts_shadow(values: &Values) -> bool {
     box_shadow::casts(values)
 }
 
-/// Whether any side draws a border line of a nonzero width.
-pub(super) fn has_border(values: &Values) -> bool {
-    [
-        ("borderTopStyle", "borderTopWidth"),
-        ("borderRightStyle", "borderRightWidth"),
-        ("borderBottomStyle", "borderBottomWidth"),
-        ("borderLeftStyle", "borderLeftWidth"),
-    ]
-    .iter()
-    .any(|(style, width)| {
-        keyword(values, style)
-            .or_else(|| keyword(values, "borderStyle"))
-            .is_some_and(line_style::draws)
-            && length_px_value(values, width)
-                .or_else(|| length_px_value(values, "borderWidth"))
-                .is_none_or(|width| width > 0.0)
-    })
-}
-
 /// Whether the box draws an outline of a nonzero width.
 pub(super) fn has_outline(values: &Values) -> bool {
     keyword(values, "outlineStyle").is_some_and(line_style::draws) && outline_width(values, 1.) > 0.
@@ -2081,8 +2053,8 @@ fn corner_points(
         .map(|i| {
             let part = i as f32 / CORNER_STEPS as f32;
             let a = (225. + side as f32 * 90. + (end as f32 + part) * 45.).to_radians();
-            let (x, y) = corner_shape::point_at(a, r.curve);
-            corner + contour_point((sx + x) * r.horizontal, (sy + y) * r.vertical)
+            let (x, y) = corner_shape::offset(a, r);
+            corner + contour_point(sx * r.horizontal + x, sy * r.vertical + y)
         })
         .collect()
 }
@@ -4731,6 +4703,7 @@ mod tests {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             }
         );
         assert_eq!(circular_radii(rect(400., 300.), radii), None);
@@ -4754,6 +4727,7 @@ mod tests {
                     horizontal: 150.0,
                     vertical: 150.0,
                     curve: None,
+                    beyond: (0.0, 0.0),
                 }
             );
         }
@@ -4766,21 +4740,25 @@ mod tests {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             },
             top_right: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             },
             bottom_right: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             },
             bottom_left: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             },
         };
         let inner = inset_border_radii(outer, Edges::all(px(8.0)), 284.0, 304.0);
@@ -4790,6 +4768,7 @@ mod tests {
                 horizontal: 7.0,
                 vertical: 8.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             }
         );
     }
@@ -5129,6 +5108,7 @@ mod tests {
                     horizontal: 9.,
                     vertical: 7.,
                     curve: None,
+                    beyond: (0.0, 0.0),
                 }
             );
             assert_eq!(corner_inset(r.top_left, 0.), 9.);

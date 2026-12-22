@@ -402,6 +402,7 @@ impl Masked {
             for r in corners(blurred.radii) {
                 key.extend([r.horizontal, r.vertical].map(f32::to_bits));
                 key.push(r.curve.map_or(u32::MAX, f32::to_bits));
+                key.extend([r.beyond.0, r.beyond.1].map(f32::to_bits));
             }
         }
         key
@@ -683,6 +684,7 @@ mod tests {
             horizontal: radius.0,
             vertical: radius.1,
             curve,
+            beyond: (0.0, 0.0),
         };
         EllipticalRadii {
             top_left: corner,
