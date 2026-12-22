@@ -1,6 +1,13 @@
 // Convert one element's resolved SDK facts. The caller owns element identity,
 // modifier order, resource resolution and source locations. Never evaluate text.
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
+import { convertShape, hasOnly, hex, isColor, SHAPE_KINDS } from "./native-shapes.mjs";
+import { convertKind, NATIVE_GROUPS, NATIVE_KINDS } from "./native-kinds.mjs";
+import { SET_GROUPS } from "./native-sets.mjs";
+import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
+import { convertView, VIEW_KINDS } from "./android-views.mjs";
+import { namedCalls, namedValues } from "./named-values.mjs";
+import { definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./native-inputs.mjs";
 
 const rules = new Map();
 for (const entry of registry.entries) {
@@ -19,7 +26,20 @@ for (const { input, reason, affects } of registry.unconverted ?? []) {
   if (affects) gapAffects.set(input, affects);
 }
 
-export const ruleFor = (input) => rules.get(input);
+for (const [input, { reason, needs }] of nativeGaps) {
+  if (rules.has(input) || unconverted.has(input))
+    throw new Error("Duplicate style assessment " + input);
+  if (!Object.hasOwn(registry.reasons, reason)) throw new Error("Unknown reason " + reason);
+  unconverted.set(input, registry.reasons[reason] + (needs ? " (" + needs + ")" : ""));
+}
+for (const [input, { as }] of nativeAliases) {
+  if (rules.has(input) || unconverted.has(input)) throw new Error("Duplicate style binding " + input);
+  if (!rules.has(as)) throw new Error("Unknown defining input " + as);
+}
+for (const input of nativeBundles.keys())
+  if (rules.has(input) || unconverted.has(input)) throw new Error("Duplicate style binding " + input);
+
+export const ruleFor = (input) => rules.get(definingInput(input));
 
 // A value the model reads as "known to be set, but not proven", so neither a renderer nor
 // a later reader falls back to the property's initial value.
@@ -28,15 +48,6 @@ export function unresolvedValue(from, reason) {
 }
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
-function hasOnly(record, keys) {
-  return (
-    record !== null &&
-    typeof record === "object" &&
-    !Array.isArray(record) &&
-    Object.keys(record).every((key) => keys.includes(key))
-  );
-}
 
 function shadowLayer(x, y, blur, unit, color, currentColor = false) {
   if (![x, y, blur].every(Number.isFinite) || blur < 0) return;
@@ -107,12 +118,6 @@ function textShadows(kind, value, unit) {
   return { kind: "textShadows", layers };
 }
 
-const isColor = (value) =>
-  Array.isArray(value) &&
-  value.length === 4 &&
-  Array.from(value).every((n) => Number.isInteger(n) && n >= 0 && n <= 255);
-const hex = (value) => "#" + value.map((n) => n.toString(16).padStart(2, "0")).join("");
-
 // A registry constant names a keyword, a number or a complete model value.
 function constant(meaning) {
   if (typeof meaning === "string") return { kind: "keyword", value: meaning };
@@ -175,7 +180,8 @@ function convertValue(kind, value, unit, values, options = {}) {
   // Closed sets of platform constants: names, switches, `null` or exact numbers.
   // Any kind may list some; a keyword kind accepts nothing else.
   if (kind === "constant") return constant(options.constant);
-  if (values && unit === undefined) {
+  // A length of 0 is the same number with and without its unit.
+  if (values && (unit === undefined || (unit === "dp" && value === 0))) {
     const scalar =
       value === null || ["string", "boolean"].includes(typeof value) || Number.isFinite(value);
     const key = String(value);
@@ -231,6 +237,10 @@ function convertValue(kind, value, unit, values, options = {}) {
       return;
     return value.length <= 256 ? { kind: "keyword", value } : undefined;
   }
+  if (SHAPE_KINDS.has(kind)) return convertShape(kind, value, unit, options);
+  if (NATIVE_KINDS.has(kind)) return convertKind(kind, value, unit, options);
+  if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
+  if (VIEW_KINDS.has(kind)) return convertView(kind, value, unit, options);
   if (kind === "axisGradient") return axisGradient(value, options.coordinates);
   if (kind === "translate") {
     if (!hasOnly(value, ["x", "y"])) return;
@@ -287,7 +297,7 @@ function convertValue(kind, value, unit, values, options = {}) {
     case "dp":
     case "signedDp":
       if (unit === "dp" && (kind === "signedDp" || value >= 0))
-        return { kind: "length", value, unit };
+        return { kind: "length", value: value * (options.factor ?? 1), unit };
       return;
     // Zero is a hairline or a platform default here, not an absent stroke.
     case "positiveDp":
@@ -307,9 +317,19 @@ function convertValue(kind, value, unit, values, options = {}) {
     // A unitless multiple of the font size.
     case "em":
       return unit === undefined ? { kind: "length", value, unit: "em" } : undefined;
+    // A fraction of the containing length, as Flutter size factors and scroll fractions.
+    case "fraction":
+      return unit === undefined
+        ? { kind: "length", value: round(value * 100), unit: "percent" }
+        : undefined;
+    // A point where -1 is the left or top edge and 1 the opposite edge, as a percentage.
+    case "alignmentPercent":
+      return unit === undefined
+        ? { kind: "length", value: round((value + 1) * 50), unit: "percent" }
+        : undefined;
     case "degrees":
       return unit === undefined
-        ? { kind: "transforms", operations: [{ rotate: { degrees: value } }] }
+        ? { kind: "transforms", operations: [{ rotate: { degrees: round(value * (options.factor ?? 1)) } }] }
         : undefined;
     case "uniformScale":
       return unit === undefined
@@ -338,7 +358,13 @@ function convertValue(kind, value, unit, values, options = {}) {
     case "number":
       break;
     case "opacity":
+      value *= options.factor ?? 1;
       if (value < 0 || value > 1) return;
+      break;
+    // A zero-based index of a one-based model line.
+    case "gridIndex":
+      if (!Number.isInteger(value) || value < 0) return;
+      value += 1;
       break;
     case "positive":
       if (value <= 0) return;
@@ -352,9 +378,45 @@ function convertValue(kind, value, unit, values, options = {}) {
   if (unit === undefined) return { kind: "number", value };
 }
 
+const round = (n) => Number(n.toFixed(6));
+
 function strip({ value, unit }) {
   return { value, unit };
 }
+
+// The opposite side: `marginEnd` for `marginStart`, `right` for `left`,
+// `borderTopRightRadius` for `borderTopLeftRadius`.
+const otherSide = (property) => {
+  if (/left|right/i.test(property))
+    return property.replace(/left|right/i, (side) => ({ left: "right", right: "left", Left: "Right", Right: "Left" })[side]);
+  return property.endsWith("Start") ? property.slice(0, -5) + "End" : property.slice(0, -3) + "Start";
+};
+// Whether the text direction decides the side a write names. `mirrored: "swapped"` marks
+// React Native's left and right names: `I18nManager` swaps them in right-to-left layouts, so
+// `left` acts as `start`, unless the fact says `swapSides: false`.
+function mirrors(write, { swapSides = true }) {
+  if (write.mirrored !== "swapped") return !!write.mirrored;
+  return /(Start|End)$/.test(write.property) ? !swapSides : swapSides;
+}
+const MIRRORED_KEYWORDS = { start: "end", end: "start" };
+
+// A write whose property or values another input of the same element chooses: a list extent
+// is a width or a height by the scroll direction. `cases` holds the members to add for each
+// value of that input, and `null` when the input then draws nothing. A missing or unlisted
+// value leaves the write unresolved, unless `missing` names the case of the SDK default.
+function chosen(write, siblings, parent) {
+  if (!write.by) return write;
+  const { input, cases, missing } = write.by;
+  // `@parent` is the layout axis of the parent, which the producer states on the fact.
+  const sibling = input === "@parent" ? parent && { value: parent } : siblings?.(input);
+  const key = sibling === undefined ? missing : String(sibling.value);
+  if (key === undefined || !Object.hasOwn(cases, key)) return;
+  return cases[key] && { ...write, ...cases[key], by: undefined };
+}
+
+// Every form a write can take, for callers that ask what an input may set.
+const forms = (write) =>
+  write.by ? Object.values(write.by.cases).filter(Boolean).map((c) => ({ ...write, ...c })) : [write];
 
 const fieldsOf = (write) => (write.field === undefined ? [] : [write.field]).concat(
   Object.values(write.fields ?? {}),
@@ -370,6 +432,11 @@ const fieldsOf = (write) => (write.field === undefined ? [] : [write.field]).con
 // An `owner` write takes a constant that depends on the element that owns the input;
 // an owner the write does not list leaves that property unresolved.
 function convertCompound(rule, fact) {
+  // Some inputs take one value object or a list of them, which has its own model value.
+  if (rule.list && Array.isArray(fact.value)) {
+    const value = convertValue(rule.list.kind, fact.value, fact.unit, undefined, rule.list);
+    return value && Object.assign([{ property: rule.list.property, value, precedence: 0 }], { missing: [] });
+  }
   const known = new Set(rule.writes.flatMap(fieldsOf));
   for (const write of rule.writes) {
     if (write.when) known.add(write.when.field);
@@ -378,21 +445,26 @@ function convertCompound(rule, fact) {
   }
   for (const name of Object.keys(rule.accepts ?? {})) known.add(name);
   for (const name of rule.ignore ?? []) known.add(name);
-  for (const name of rule.required ?? []) known.add(name);
+  for (const name of (rule.required ?? []).flat()) known.add(name);
   for (const { field, when } of rule.substitute ?? []) known.add(field).add(when.field);
   // An entry without writes reads named arguments when its inert constants are named.
   const whole =
+    !rule.accepts &&
+    !rule.required &&
     rule.writes.every((write) => write.field === undefined && !write.fields) &&
     (rule.writes.length > 0 || Array.isArray(rule.noEffect ?? []));
   let args;
   if (whole) args = { "": { value: fact.value, unit: fact.unit } };
   else {
-    if (fact.unit !== undefined || !hasOnly(fact.value, [...known])) return;
-    args = fact.value;
+    // A call that needs no argument, such as `wrapContentSize()`.
+    args = fact.value ?? (rule.writes.some((write) => write.always) ? {} : undefined);
+    if (fact.unit !== undefined || !hasOnly(args, [...known])) return;
     for (const arg of Object.values(args))
       if (!hasOnly(arg, ["value", "unit"]) || !Object.hasOwn(arg, "value")) return;
   }
-  for (const name of rule.required ?? []) if (!Object.hasOwn(args, name)) return;
+  // A list in `required` names alternatives, such as the color or the brush of a border.
+  for (const names of rule.required ?? [])
+    if (![names].flat().some((name) => Object.hasOwn(args, name))) return;
   for (const [name, allowed] of Object.entries(rule.accepts ?? {}))
     if (Object.hasOwn(args, name) && !allowed.includes(args[name].value)) return;
   for (const { field, values, when, as } of rule.substitute ?? []) {
@@ -405,7 +477,15 @@ function convertCompound(rule, fact) {
   const written = new Map();
   // Whether some argument asked for a visible effect, so writing nothing would lose it.
   let effective = rule.writes.length === 0;
-  for (const write of rule.writes) {
+  // A value that the SDK documents to change nothing in this combination.
+  let inert = false;
+  for (const declared of rule.writes) {
+    const write = chosen(declared, fact.siblings, fact.parent);
+    if (write === null) {
+      inert = true;
+      continue;
+    }
+    if (!write) return;
     if (write.when) {
       const set = args[write.when.field]?.value;
       const members = Array.isArray(set) ? set : [set];
@@ -413,23 +493,48 @@ function convertCompound(rule, fact) {
     }
     let value, unit;
     if (write.fields) {
-      const given = (name) => Object.hasOwn(args, name) && args[name].value !== null;
-      const roles = Object.entries(write.fields).filter(([, name]) => given(name));
+      const set = (name) => Object.hasOwn(args, name) && args[name].value !== null;
+      const roles = Object.entries(write.fields).filter(([, name]) => set(name));
       if (roles.length === 0) continue;
-      if (roles.length !== Object.keys(write.fields).length) return;
-      value = Object.fromEntries(roles.map(([role, name]) => [role, args[name]]));
+      // An argument left out takes the default its declaration states.
+      const defaults = write.defaults ?? {};
+      if (Object.keys(write.fields).some((role) => !set(write.fields[role]) && !Object.hasOwn(defaults, role)))
+        return;
+      value = { ...defaults, ...Object.fromEntries(roles.map(([role, name]) => [role, args[name]])) };
     } else {
-      const arg = args[write.field ?? ""];
+      // An `always` constant holds whatever the arguments are.
+      const arg = write.always ? { value: true } : args[write.field ?? ""];
       if (!arg) continue;
       ({ value, unit } = arg);
-      // A logical side from two physical sides that must agree.
-      if (write.equal) {
+      // A side that the text direction mirrors: a physical side for a logical property, or a
+      // logical side for a physical one. With the element's resolved text direction it names
+      // one side. Without it, two equal sides still name both.
+      const mirrored = mirrors(write, fact);
+      if (mirrored && fact.direction !== undefined) {
+        if (!["ltr", "rtl"].includes(fact.direction)) return;
+      } else if (mirrored && write.equalInput) {
+        // The other side is an input of its own, such as `paddingRight` for `paddingLeft`.
+        const other = fact.siblings?.(write.equalInput, { own: true });
+        if (!other || other.value !== value || other.unit !== unit) return;
+      } else if (mirrored && !write.equal) return;
+      else if (write.equal) {
         const other = args[write.equal];
         if (!other || other.value !== value || other.unit !== unit) return;
       }
     }
-    if (value === null && !(write.values && Object.hasOwn(write.values, "null"))) {
+    if (write.skip?.includes(value)) {
+      inert = true;
+      continue;
+    }
+    const reads = ANDROID_KINDS.has(write.kind) || VIEW_KINDS.has(write.kind);
+    if (value === null && !reads && !(write.values && Object.hasOwn(write.values, "null"))) {
       if (write.unset) continue;
+      // `null` asks for the platform's own value, which the SDK does not state.
+      if (write.automatic) {
+        missing.push(write.property);
+        missing.reason ??= write.automatic;
+        continue;
+      }
       return;
     }
     effective = true;
@@ -447,7 +552,26 @@ function convertCompound(rule, fact) {
     const converted =
       write.kind === "owner"
         ? constant(write.owners[fact.owner])
-        : convertValue(write.kind, value, unit, write.values, write);
+        : convertValue(write.kind, value, unit, write.values, {
+            ...write,
+            siblings: fact.siblings,
+            direction: fact.direction,
+            yAxis: fact.yAxis,
+            owner: fact.owner,
+            container: fact.container,
+            parent: fact.parent,
+          });
+    // The value is known and leaves this property as it is.
+    if (converted === NOTHING) {
+      inert = true;
+      continue;
+    }
+    // Physical alignment names a logical edge only with the text direction. The middle is
+    // the same in both.
+    if (write.mirroredValues && converted && Object.hasOwn(MIRRORED_KEYWORDS, converted.value)) {
+      if (!["ltr", "rtl"].includes(fact.direction)) return;
+      if (fact.direction === "rtl") converted.value = MIRRORED_KEYWORDS[converted.value];
+    }
     if (!converted) {
       // A partial constant map: this write has no meaning for the given constant.
       if (write.partial && !Object.hasOwn(write.values, String(value))) continue;
@@ -456,7 +580,9 @@ function convertCompound(rule, fact) {
     // A platform default that any explicit setting of the property replaces.
     const precedence = write.default ? -Infinity : (write.precedence ?? 0);
     // Within one input, an explicit argument can override a value object it also takes.
-    const earlier = written.get(write.property);
+    const property =
+      mirrors(write, fact) && fact.direction === "rtl" ? otherSide(write.property) : write.property;
+    const earlier = written.get(property);
     if (earlier) {
       if (earlier.precedence === precedence) {
         if (same(earlier.value, converted)) continue;
@@ -465,15 +591,15 @@ function convertCompound(rule, fact) {
       if (earlier.precedence > precedence) continue;
       results.splice(results.indexOf(earlier), 1);
     }
-    const result = { property: write.property, value: converted, precedence };
+    const result = { property, value: converted, precedence };
     if (write.default) result.default = true;
-    written.set(write.property, result);
+    written.set(property, result);
     results.push(result);
   }
   if (results.length === 0 && effective) {
     // Constants the SDK documents as drawing nothing, such as a rectangular box shape.
     const noEffect = Array.isArray(rule.noEffect) ? { "": rule.noEffect } : (rule.noEffect ?? {});
-    const inert = Object.entries(noEffect).some(
+    inert ||= Object.entries(noEffect).some(
       ([name, values]) => Object.hasOwn(args, name) && values.includes(args[name].value),
     );
     if (!inert && missing.length === 0) return;
@@ -481,6 +607,8 @@ function convertCompound(rule, fact) {
   results.missing = missing;
   return results;
 }
+
+const DIRECTION_REASON = "It names a physical side, and the facts do not include the text direction";
 
 // A failed fact. With `keepUnresolved` the entry's properties also get the unresolved
 // value, because their absence would read as a default the SDK does not use here, such
@@ -499,12 +627,19 @@ function failed(rule, input, from, reason) {
   return results;
 }
 
-export function convertNativeStyle({ platform, path, value, unit, from, owner }) {
+// `siblings` reads another resolved input of the same element by its defining name.
+export function convertNativeStyle({ platform, path, value, unit, from, owner, container, direction, parent, swapSides, yAxis, siblings }) {
   const input = platform + "/" + path;
-  const rule = rules.get(input);
+  // UIKit coordinates grow downwards. A macOS fact says so when its superview is flipped.
+  yAxis = platform === "iOS" ? "down" : yAxis;
+  const rule = ruleFor(input);
   if (rule?.writes) {
-    const results = convertCompound(rule, { value, unit, owner });
-    if (!results) return failed(rule, input, from, "Unresolved native style value or unit");
+    const given = { value, unit, owner, container, direction, parent, swapSides, yAxis, siblings };
+    const results = convertCompound(rule, given);
+    if (!results) {
+      const sided = direction === undefined && convertCompound(rule, { ...given, direction: "ltr" });
+      return failed(rule, input, from, sided ? DIRECTION_REASON : (modelGap(value) ?? "Unresolved native style value or unit"));
+    }
     const output = results.map(({ property, value, precedence, default: fallback }) => ({
       style: { property, value, from },
       precedence,
@@ -512,7 +647,9 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner })
       ...(fallback ? { default: true } : {}),
     }));
     if (results.missing.length) {
-      const reason = "Its SDK default depends on the owning view class, which the registry does not list for this owner";
+      const reason =
+        results.missing.reason ??
+        "Its SDK default depends on the owning view class, which the registry does not list for this owner";
       for (const property of results.missing)
         output.push({
           style: { property, value: unresolvedValue(from, reason), from },
@@ -524,13 +661,17 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner })
     }
     return output;
   }
-  const converted = rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, rule);
+  const converted =
+    rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, { ...rule, siblings, direction, owner, container, parent });
+  if (converted === NOTHING) return [];
   if (!converted) {
     const reason = !rule
-      ? unconverted.has(input)
-        ? "Not converted: " + unconverted.get(input)
-        : "Unmapped native style input"
-      : "Unresolved native style value or unit";
+      ? unconverted.has(familyInput(input))
+        ? "Not converted: " + unconverted.get(familyInput(input))
+        : namedValues.has(input) || namedCalls.has(input)
+          ? "A named value sets nothing by itself; another input reads it"
+          : "Unmapped native style input"
+      : (modelGap(value) ?? "Unresolved native style value or unit");
     return failed(rule, input, from, reason);
   }
   return [
@@ -642,7 +783,32 @@ function groupedOpacity(entries, sourceForGroup) {
   return { style: { property: "opacity", from, value: { kind: "number", value: product } }, precedence: 0 };
 }
 
+// Variation axes that several inputs of one text set. A later value of an axis wins, so an
+// icon's fill and weight keep each other. A `*` part supplies a whole `{tag: value}` map.
+function groupedAxes(entries, sourceForGroup) {
+  const axes = new Map();
+  for (const { fact, rule } of entries) {
+    if (rule.part !== "*") {
+      const amount = rule.values?.[fact.value] ?? fact.value;
+      if (fact.unit !== undefined || !Number.isFinite(amount)) return;
+      axes.set(rule.part, amount);
+      continue;
+    }
+    const map = convertShape("fontAxes", fact.value, fact.unit, {});
+    if (!map) return;
+    for (const { tag, value } of map.axes ?? []) axes.set(tag, value);
+  }
+  const from = sourceForGroup
+    ? sourceForGroup(entries.map(({ fact }) => fact.from))
+    : entries.at(-1).fact.from;
+  const value = from && convertShape("fontAxes", Object.fromEntries(axes), undefined, {});
+  return value && { style: { property: "fontVariationAxes", from, value }, precedence: 0 };
+}
+
+// Groups whose parts are separate properties and whose combiner returns the styles alone.
+const PROPERTY_GROUPS = { ...NATIVE_GROUPS, ...SET_GROUPS, ...ANDROID_GROUPS };
 const GROUPS = {
+  fontAxisSet: [groupedAxes, "A font variation axis is invalid"],
   androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
   reactNativeShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
   labelShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
@@ -651,9 +817,10 @@ const GROUPS = {
     "Native transform parts are invalid or compose in an undocumented order",
   ],
   opacityProduct: [groupedOpacity, "A native opacity factor is invalid"],
+  ...PROPERTY_GROUPS,
 };
 // Groups of independent properties of one view, as opposed to the fields of one declaration.
-const VIEW_GROUPS = new Set(["viewTransform", "opacityProduct"]);
+const VIEW_GROUPS = new Set(["viewTransform", "opacityProduct", "fontAxisSet", ...Object.keys(PROPERTY_GROUPS)]);
 
 // Element context: whether another fact of the same element changes what this fact means.
 // The condition reads the last fact of the named input. `missing` holds when that input is
@@ -672,11 +839,15 @@ function contextOf(rule, fact, facts) {
     const reason = condition.reason ?? "Its meaning depends on " + inputs.join(" and ");
     if (condition.scope === "parent") return { reason };
     const refs = inputs
-      .map((input) => facts.findLast((f) => f.platform + "/" + f.path === input))
+      .map((input) => facts.findLast((f) => definingInput(f.platform + "/" + f.path) === input))
       .filter(Boolean);
     const known = refs.filter(converts);
     if (condition.when === "missing") {
       if (known.length === 0) return { reason };
+      continue;
+    }
+    if (condition.when === "present") {
+      if (refs.some((other) => other.value !== null)) return { reason };
       continue;
     }
     if (known.length < refs.length)
@@ -691,13 +862,28 @@ function contextOf(rule, fact, facts) {
   }
 }
 
+// The argument names an entry reads, or nothing when it takes one plain value.
+export function argumentNames(rule) {
+  if (!rule?.writes) return;
+  const names = rule.writes.flatMap((write) => [...fieldsOf(write), ...(write.when ? [write.when.field] : [])]);
+  return names.length ? new Set([...names, ...Object.keys(rule.accepts ?? {}), ...(rule.ignore ?? [])]) : undefined;
+}
+
 // Results keep their registry precedence and input for callers whose source order
 // carries no meaning, such as XML attributes.
-export function convertNativeStyles(facts, sourceForGroup) {
+// `others` holds the facts of the elements and states this part lies in, which a `by` write may read.
+export function convertNativeStyles(facts, sourceForGroup, others = []) {
   const groups = new Map();
+  const siblings = (input, { own = false } = {}) => {
+    const inputs = [input].flat();
+    const named = (f) => inputs.includes(definingInput(f.platform + "/" + f.path)) && f.value !== undefined;
+    return facts.findLast(named) ?? (own ? undefined : others.findLast(named));
+  };
   const results = facts.map((fact, index) => {
+    fact = { ...fact, siblings };
     const input = fact.platform + "/" + fact.path;
-    const rule = rules.get(input);
+    const rule = ruleFor(input);
+    if (fact.problem) return failed(rule, input, fact.from, fact.problem);
     const context = rule && contextOf(rule, fact, facts);
     if (context?.reason) return failed(rule, input, fact.from, "Not converted here: " + context.reason);
     if (context) fact = { ...fact, value: context.as };
@@ -719,9 +905,14 @@ export function convertNativeStyles(facts, sourceForGroup) {
   });
   for (const entries of groups.values()) {
     const [combine, reason] = GROUPS[entries[0].rule.kind];
-    const result = combine(entries, sourceForGroup);
+    const kind = entries[0].rule.kind;
+    const native = Object.hasOwn(PROPERTY_GROUPS, kind);
+    const from = native && (sourceForGroup?.(entries.map(({ fact }) => fact.from)) ?? entries.at(-1).fact.from);
+    const result = native
+      ? combine(entries, axisGradient)?.map((style) => ({ style: { ...style, from }, precedence: 0 }))
+      : combine(entries, sourceForGroup);
     if (result) {
-      results[entries.at(-1).index] = [{ input: entries[0].rule.kind, ...result }];
+      results[entries.at(-1).index] = [result].flat().map((item) => ({ input: kind, ...item }));
     } else {
       for (const { fact, index } of entries) {
         results[index] = [{ unresolvedStyle: { ...fact.from, reason } }];
@@ -736,16 +927,18 @@ export function convertNativeStyles(facts, sourceForGroup) {
 // write also names its constant, which does not depend on the fact's value. An assessed
 // gap lists the properties it makes incomplete, ranked above every write.
 export function inputWrites(input) {
-  const rule = rules.get(input);
-  if (!rule) return (gapAffects.get(input) ?? []).map((property) => ({ property, precedence: Infinity }));
-  const writes = rule.writes ?? [rule];
+  const rule = ruleFor(input);
+  if (!rule) return (gapAffects.get(familyInput(input)) ?? []).map((property) => ({ property, precedence: Infinity }));
+  const writes = (rule.writes ?? [rule]).concat(rule.list ?? []).flatMap(forms);
   const unique = new Map();
   for (const write of writes) {
     const precedence = write.default ? -Infinity : (write.precedence ?? 0);
     const entry = { property: write.property, precedence };
     if (write.kind === "constant") entry.constant = constant(write.constant);
-    const earlier = unique.get(write.property);
-    if (!earlier || earlier.precedence < precedence) unique.set(write.property, entry);
+    for (const property of write.mirrored ? [write.property, otherSide(write.property)] : [write.property]) {
+      const earlier = unique.get(property);
+      if (!earlier || earlier.precedence < precedence) unique.set(property, { ...entry, property });
+    }
   }
   return [...unique.values()];
 }

@@ -9,7 +9,7 @@
 //! fragment, and clipped to the fragment.
 
 use super::{Rect, frame};
-use dui_layout::BoxNode;
+use dui_layout::{BoxNode, InlineBoxFragment};
 use gpui::{Bounds, point};
 
 /// The axis a box breaks along.
@@ -37,6 +37,25 @@ fn fragments(node: &BoxNode, axis: Axis) -> Vec<[f64; 4]> {
     }
 }
 
+/// Whether the fragment `other` is laid before the fragment `index`. The lines of an inline
+/// box that reads from right to left follow each other to the left; the parts of one line
+/// always go from left to right.
+fn comes_before(node: &BoxNode, axis: Axis, other: usize, index: usize) -> bool {
+    let parts = &node.inline_fragments;
+    match (axis, parts.first(), parts.last()) {
+        (Axis::Inline, Some(first), Some(last))
+            if parts[other].line != parts[index].line
+                // The start edge is on the first line, at its right end.
+                && parts
+                    .iter()
+                    .any(|part| part.line == last.line && last.line != first.line && !part.cut_left) =>
+        {
+            other > index
+        }
+        _ => other < index,
+    }
+}
+
 /// The part of `node` drawn in fragment `index`, and the fragment it is clipped to.
 fn part(node: &BoxNode, index: usize, axis: Axis, clone: bool) -> (BoxNode, Rect) {
     let mut part = BoxNode {
@@ -59,7 +78,12 @@ fn part(node: &BoxNode, index: usize, axis: Axis, clone: bool) -> (BoxNode, Rect
         Axis::Inline => rect[2],
         Axis::Block => rect[3],
     };
-    let before: f64 = rects[..index].iter().map(length).sum();
+    let before: f64 = rects
+        .iter()
+        .enumerate()
+        .filter(|&(other, _)| comes_before(node, axis, other, index))
+        .map(|(_, rect)| length(rect))
+        .sum();
     let total: f64 = rects.iter().map(length).sum();
     match axis {
         Axis::Inline => (part.x, part.width) = (part.x - before, total),
@@ -73,23 +97,23 @@ pub(super) fn inline_part(node: &BoxNode, index: usize, clone: bool) -> (BoxNode
     part(node, index, Axis::Inline, clone)
 }
 
-/// The clip of the `index`th of `last + 1` parts of a sliced inline box: only the ends where
-/// the box wraps are cut, at the edges of the part that is `visible`. Like Chrome, a cut
+/// The clip of one part of a sliced inline box: only the ends where the box goes on in
+/// another part are cut, at the edges of the part that is `visible`. Like Chrome, a cut
 /// lands on the nearest device pixel (`device` pixels per CSS px), so the next part's edge
 /// does not show in a pixel the fragment only touches.
 pub(super) fn inline_clip(
-    (index, last): (usize, usize),
+    fragment: &InlineBoxFragment,
     visible: Rect,
     mask: Rect,
     device: f32,
 ) -> Rect {
     let snap = |at: gpui::Pixels| gpui::px((f32::from(at) * device).round() / device);
-    let left = if index > 0 {
+    let left = if fragment.cut_left {
         snap(visible.left())
     } else {
         mask.left()
     };
-    let right = if index < last {
+    let right = if fragment.cut_right {
         snap(visible.right())
     } else {
         mask.right()
@@ -138,8 +162,8 @@ mod tests {
             "id": "a", "kind": "element", "x": 10.0, "y": 20.0, "width": 90.0, "height": 44.0,
             "border": {"left": 1.0, "top": 1.0, "right": 1.0, "bottom": 1.0}, "children": [],
             "inlineFragments": [
-                {"line": 0, "x": 50.0, "y": 0.0, "width": 40.0, "height": 20.0},
-                {"line": 1, "x": 0.0, "y": 24.0, "width": 30.0, "height": 20.0}
+                {"line": 0, "x": 50.0, "y": 0.0, "width": 40.0, "height": 20.0, "cutRight": true},
+                {"line": 1, "x": 0.0, "y": 24.0, "width": 30.0, "height": 20.0, "cutLeft": true}
             ]
         }));
         let (first, visible) = inline_part(&node, 0, false);
@@ -150,6 +174,26 @@ mod tests {
         assert_eq!((visible.left(), visible.right()), (px(10.0), px(40.0)));
         let (second, _) = inline_part(&node, 1, true);
         assert_eq!((second.x, second.y, second.width), (10.0, 44.0, 30.0));
+    }
+
+    #[test]
+    fn a_right_to_left_inline_box_runs_on_to_the_left() {
+        let node = boxed(serde_json::json!({
+            "id": "a", "kind": "element", "x": 10.0, "y": 20.0, "width": 90.0, "height": 44.0,
+            "children": [],
+            "inlineFragments": [
+                {"line": 0, "x": 0.0, "y": 0.0, "width": 40.0, "height": 20.0, "cutLeft": true},
+                {"line": 1, "x": 60.0, "y": 24.0, "width": 30.0, "height": 20.0, "cutRight": true}
+            ]
+        }));
+        // The first line holds the right 40px of the 70px, the second the left 30px.
+        let (first, _) = inline_part(&node, 0, false);
+        assert_eq!((first.x, first.width), (-20.0, 70.0));
+        let (second, visible) = inline_part(&node, 1, false);
+        assert_eq!((second.x, second.width), (70.0, 70.0));
+        let mask = gpui::Bounds::from_corners(point(px(0.0), px(0.0)), point(px(200.0), px(99.0)));
+        let clip = inline_clip(&node.inline_fragments[1], visible, mask, 1.0);
+        assert_eq!((clip.left(), clip.right()), (px(0.0), px(100.0)));
     }
 
     #[test]

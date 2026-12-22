@@ -1078,6 +1078,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             || font.family.contains('\\')
             || font.italic
             || font.letter_spacing != 0.0
+            || font.glyphs.is_some()
             || !font.size.is_finite()
             || font.weight.fract() != 0.0
             || !(1.0..=1000.0).contains(&font.weight)
@@ -1318,6 +1319,27 @@ impl TextMeasurer for ArchiveText<'_, '_> {
         None
     }
 
+    /// Another glyph is known by its other width.
+    fn has_glyph_for(&mut self, feature: &str, ch: char, style: &TextStyle) -> bool {
+        let Ok(weight) = self.metrics_weight(style) else {
+            return false;
+        };
+        let mut asked = style.font.clone();
+        asked.features.push(sm::FontFeatureSetting {
+            tag: feature.into(),
+            value: 1,
+        });
+        let text = ch.to_string();
+        let mut width = |font: &TextFont| {
+            self.run_width(&font.family, weight, &text, &Shaping::new(font))
+                .map(|width| width.em)
+        };
+        match (width(&style.font), width(&asked)) {
+            (Ok(plain), Ok(asked)) => plain != asked,
+            _ => false,
+        }
+    }
+
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
         let weight = self.metrics_weight(style).ok()?;
         if text.len() > MAX_RUN_BYTES
@@ -1549,6 +1571,7 @@ mod tests {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                glyphs: None,
             },
             line_height: Some(12.),
             white_space: "normal".into(),
@@ -1655,6 +1678,7 @@ mod tests {
                     features,
                     variation_axes,
                     variant_numeric: None,
+                    glyphs: None,
                 },
                 line_height: Some(size * 1.2),
                 white_space: "normal".into(),

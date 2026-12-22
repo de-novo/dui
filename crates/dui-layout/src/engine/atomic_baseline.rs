@@ -5,6 +5,7 @@ use super::{
     BoxNode, ComputedStyle, InlineItem, LayoutFacts, NodeLayoutFacts, TextLineFragment,
     TextMeasurer, TextStyle, keyword,
 };
+use crate::controls::InputKind;
 use dui_core::source_model as sm;
 
 /// Which baseline of the box is aligned.
@@ -192,6 +193,9 @@ pub(super) enum Replaced {
     MarginEdge,
     /// A check box, a radio button or a slider stands on its border box.
     BorderEdge,
+    /// This far above the bottom of the border box: the last line of an open list and the
+    /// color of a color control stand there.
+    AboveEdge(f64),
     /// The baseline of one line of text in the middle of the control: the line's ascent and
     /// descent, and how much larger the top padding and border are than the bottom ones.
     Text {
@@ -205,21 +209,34 @@ impl Replaced {
     pub fn of(
         element: &sm::Element,
         style: &TextStyle,
-        inset: f64,
+        (top, bottom): (f64, f64),
+        zoom: f64,
         measurer: &mut dyn TextMeasurer,
     ) -> Self {
-        if element.tag != "input" {
-            return Self::MarginEdge;
-        }
-        let kind = element
-            .props
-            .get("type")
-            .and_then(super::literal_expr)
-            .map(|kind| kind.trim().to_ascii_lowercase());
-        match kind.as_deref() {
-            Some("checkbox" | "radio" | "range") => return Self::BorderEdge,
-            Some("image" | "hidden") => return Self::MarginEdge,
-            Some(_) | None => {}
+        let inset = top - bottom;
+        match (element.tag.as_str(), super::controls::kind_of(element)) {
+            ("select", _) if crate::controls::list_lines(element).is_some() => {
+                return Self::AboveEdge(3.0);
+            }
+            ("select", _) => {}
+            // The bottom of the content box, which holds nothing.
+            ("button", _) => return Self::AboveEdge(bottom),
+            (_, Some(InputKind::Checkbox | InputKind::Radio | InputKind::Range)) => {
+                return Self::BorderEdge;
+            }
+            (_, Some(InputKind::Color)) => return Self::AboveEdge(bottom + 4.0 * zoom),
+            (_, Some(InputKind::Image | InputKind::Hidden) | None) => return Self::MarginEdge,
+            (
+                _,
+                Some(
+                    InputKind::Text
+                    | InputKind::Search
+                    | InputKind::Number
+                    | InputKind::DateTime(_)
+                    | InputKind::File
+                    | InputKind::Button,
+                ),
+            ) => {}
         }
         let natural = TextStyle {
             line_height: None,
@@ -240,6 +257,7 @@ impl Replaced {
         match self {
             Self::MarginEdge => -margin_bottom,
             Self::BorderEdge => 0.0,
+            Self::AboveEdge(above) => above,
             Self::Text {
                 ascent,
                 descent,

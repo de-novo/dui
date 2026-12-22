@@ -1,0 +1,181 @@
+//! Draws platform controls. An app that writes `Switch(checked = true)` shows a complete
+//! control that the platform draws. [`expand`] replaces the content of such an element with
+//! parts: ordinary boxes, paints, texts and vector shapes. A renderer needs no knowledge of
+//! controls. What each platform draws is data in `rules/controls`, with its source.
+//! See docs/en/source-model.md, "Platform controls".
+
+mod draw;
+mod table;
+mod value;
+
+#[cfg(test)]
+mod tests;
+
+use crate::source_model::{ColorScheme, Node, SourceModel};
+use std::{collections::BTreeMap, sync::OnceLock};
+use table::{ColorToken, Glyph, Look, Table, TextStyle};
+
+/// The look tables, by name.
+pub struct Looks {
+    tables: BTreeMap<String, Table>,
+}
+
+impl Looks {
+    /// Reads look tables. `extends` must name another table of the set.
+    pub fn parse(texts: &[&str]) -> Result<Self, String> {
+        let mut tables = BTreeMap::new();
+        for text in texts {
+            let table: Table = serde_json::from_str(text).map_err(|error| error.to_string())?;
+            if table.schema_version != 1 {
+                return Err(format!("{}: unknown schema version", table.look));
+            }
+            if let Some(table) = tables.insert(table.look.clone(), table) {
+                return Err(format!("two tables are called {}", table.look));
+            }
+        }
+        let looks = Self { tables };
+        for table in looks.tables.values() {
+            let chain = looks.chain(&table.look);
+            if chain.last().is_some_and(|last| last.extends.is_some()) {
+                return Err(format!("{}: extends has no end", table.look));
+            }
+            let chain = Chain(chain);
+            let colors = table.colors.values().map(|token| &token.source);
+            let texts = table.text.values().map(|style| &style.source);
+            let glyphs = table.glyphs.values().map(|glyph| &glyph.source);
+            let controls = table.controls.values().map(|control| &control.source);
+            for source in colors.chain(texts).chain(glyphs).chain(controls) {
+                if chain.source(source).is_none() {
+                    return Err(format!("{}: {source} names no page", table.look));
+                }
+            }
+        }
+        Ok(looks)
+    }
+
+    /// The looks this version ships.
+    pub fn built_in() -> Result<&'static Self, String> {
+        static LOOKS: OnceLock<Result<Looks, String>> = OnceLock::new();
+        LOOKS
+            .get_or_init(|| {
+                Self::parse(&[
+                    include_str!("../../../rules/controls/material3.v1.json"),
+                    include_str!("../../../rules/controls/android-views.v1.json"),
+                    include_str!("../../../rules/controls/winui.v1.json"),
+                    include_str!("../../../rules/controls/adwaita.v1.json"),
+                    include_str!("../../../rules/controls/cupertino.v1.json"),
+                    include_str!("../../../rules/controls/qt-quick.v1.json"),
+                ])
+            })
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+
+    /// The kinds a look draws, its own and those of the looks it extends.
+    pub fn kinds(&self, look: &str) -> Vec<&str> {
+        let mut kinds: Vec<&str> = self
+            .chain(look)
+            .iter()
+            .flat_map(|table| table.controls.keys().map(String::as_str))
+            .collect();
+        kinds.sort_unstable();
+        kinds.dedup();
+        kinds
+    }
+
+    /// The table of a look and those it extends, nearest first.
+    fn chain(&self, look: &str) -> Vec<&Table> {
+        let mut chain: Vec<&Table> = Vec::new();
+        let mut next = self.tables.get(look);
+        while let Some(table) = next {
+            if chain.len() > self.tables.len() {
+                break;
+            }
+            chain.push(table);
+            next = table
+                .extends
+                .as_ref()
+                .and_then(|name| self.tables.get(name));
+        }
+        chain
+    }
+}
+
+/// The tables that draw one control.
+struct Chain<'a>(Vec<&'a Table>);
+
+impl<'a> Chain<'a> {
+    fn find<T>(&self, get: impl Fn(&'a Table) -> Option<&'a T>) -> Option<(&'a Table, &'a T)> {
+        self.0
+            .iter()
+            .find_map(|table| get(table).map(|found| (*table, found)))
+    }
+    fn control(&self, kind: &str) -> Option<(&'a Table, &'a Look)> {
+        self.find(|table| table.controls.get(kind))
+    }
+    fn color(&self, token: &str) -> Option<&'a ColorToken> {
+        self.find(|table| table.colors.get(token)).map(|(_, c)| c)
+    }
+    fn text(&self, name: &str) -> Option<&'a TextStyle> {
+        self.find(|table| table.text.get(name)).map(|(_, t)| t)
+    }
+    fn glyph(&self, name: &str) -> Option<&'a Glyph> {
+        self.find(|table| table.glyphs.get(name)).map(|(_, g)| g)
+    }
+    fn source(&self, name: &str) -> Option<&'a String> {
+        self.find(|table| table.sources.get(name)).map(|(_, s)| s)
+    }
+}
+
+/// Draws every control of the model with the built-in looks. `scheme` applies to controls
+/// that do not name one. Drawing twice changes nothing. Returns the reason of every
+/// placeholder that stands for a control no look describes.
+pub fn expand(model: &mut SourceModel, scheme: ColorScheme) -> Result<Vec<String>, String> {
+    if !model
+        .components
+        .iter()
+        .any(|component| has_control(&component.root))
+    {
+        return Ok(Vec::new());
+    }
+    expand_with(model, Looks::built_in()?, scheme)
+}
+
+/// [`expand`] with the caller's looks.
+pub fn expand_with(
+    model: &mut SourceModel,
+    looks: &Looks,
+    scheme: ColorScheme,
+) -> Result<Vec<String>, String> {
+    let mut undrawn = Vec::new();
+    for component in &mut model.components {
+        expand_node(&mut component.root, looks, scheme, &mut undrawn)?;
+    }
+    Ok(undrawn)
+}
+
+fn has_control(node: &Node) -> bool {
+    matches!(node, Node::Element(element) if element.control.is_some())
+        || node.children().into_iter().any(has_control)
+}
+
+fn expand_node(
+    node: &mut Node,
+    looks: &Looks,
+    scheme: ColorScheme,
+    undrawn: &mut Vec<String>,
+) -> Result<(), String> {
+    // The app's content first: a control may hold other controls.
+    for child in node.children_mut() {
+        expand_node(child, looks, scheme, undrawn)?;
+    }
+    if let Node::Element(element) = node
+        && element
+            .control
+            .as_ref()
+            .is_some_and(|control| control.open.is_none())
+    {
+        undrawn.extend(draw::control(element, looks, scheme)?);
+    }
+    Ok(())
+}

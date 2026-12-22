@@ -32,17 +32,22 @@ mod effect_limits;
 mod effects;
 mod emphasis;
 mod fill_layers;
+mod glyph_outline;
 mod glyph_paint;
 pub mod glyph_smoothing;
 mod gradient;
+mod group_opacity;
+mod hyphenation;
 mod inline_svg;
 mod nearest;
 mod paint_order;
 mod placement_limits;
 mod placement_visibility;
 mod raster;
+mod settled;
 mod shared;
 mod skip_ink;
+mod symbol;
 mod text_limits;
 mod text_shadow;
 mod top_layer;
@@ -78,7 +83,8 @@ pub fn register_text_system(cx: &mut App, fonts: std::sync::Arc<dyn gpui::Platfo
 pub mod viewer;
 pub use shared::{
     GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, flatten_layout_evidence,
-    layout_shared, render_shared_tree, shared_component_paint_context, shared_paint_context,
+    layout_shared, render_shared_tree, report_layout, shared_component_paint_context,
+    shared_paint_context,
 };
 
 #[derive(Clone, Debug)]
@@ -504,6 +510,8 @@ fn resolve_style_value(
         // matrix; it is kept as JSON like a transform list.
         // So is a clip shape, which the painter measures against the laid out box, and a
         // float shape, a layout input: dui-layout places the lines beside it.
+        // The layout gives the font features to the text lines.
+        "fontFeatures" => Ok(RValue::Transforms(value.clone())),
         "clipShape"
             if matches!(
                 property,
@@ -748,6 +756,10 @@ fn document_inherited_values(
     env: &RenderEnv,
 ) -> BTreeMap<String, RValue> {
     let mut values = BTreeMap::new();
+    if dark_page(model, env) {
+        // CSS Color 4 §6.1: the initial color is `CanvasText`.
+        values.insert("color".to_owned(), RValue::Color(DARK_CANVAS.1));
+    }
     for section in ["root", "body"] {
         let parent_values = values.clone();
         let parent_font_size = parent_values
@@ -3706,10 +3718,9 @@ fn svg_dom_id(node: &Value) -> Option<String> {
 /// no box. Both inherit from the element.
 fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
     // The content of these is a fallback that is never shown (HTML §4.10.13, §4.10.14).
-    let fallback = matches!(
-        node.get("tag").and_then(Value::as_str),
-        Some("progress" | "meter")
-    );
+    let fallback = node.get("tag").and_then(Value::as_str).is_some_and(|tag| {
+        !matches!(tag, "select" | "textarea") && dui_core::source_model::shows_no_children(tag)
+    });
     let generated = |side: &str| node.get("generatedBoxes").and_then(|boxes| boxes.get(side));
     generated("before")
         .into_iter()
@@ -4528,6 +4539,13 @@ fn selected_option_text(select: &Value) -> Option<Result<String, String>> {
             Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
         })
     };
+    // An attribute without a value is the empty text.
+    let set = |option: &Value, name: &str| {
+        matches!(
+            literal_prop(option, name),
+            Some(Value::Bool(true) | Value::String(_))
+        )
+    };
     let selected = select_value
         .as_deref()
         .and_then(|wanted| {
@@ -4536,14 +4554,28 @@ fn selected_option_text(select: &Value) -> Option<Result<String, String>> {
                     || descendant_text(option).ok().as_deref() == Some(wanted)
             })
         })
+        // The last selected option wins, and without one the first that is not disabled
+        // (HTML §4.10.7 "ask for a reset").
         .or_else(|| {
             options
                 .iter()
                 .copied()
-                .find(|option| matches!(literal_prop(option, "selected"), Some(Value::Bool(true))))
+                .rfind(|option| set(option, "selected"))
+        })
+        .or_else(|| {
+            options
+                .iter()
+                .copied()
+                .find(|option| !set(option, "disabled"))
         })
         .or_else(|| options.first().copied())?;
-    Some(descendant_text(selected))
+    if let Some(Value::String(label)) = literal_prop(selected, "label")
+        && !label.is_empty()
+    {
+        return Some(Ok(label));
+    }
+    let text = descendant_text(selected);
+    Some(text.map(|text| text.split_ascii_whitespace().collect::<Vec<_>>().join(" ")))
 }
 
 fn render_node(
@@ -4926,6 +4958,12 @@ fn collect_report_node(
         for (name, reason) in shared::drawing::issues(node) {
             report.push(issue("drawing", &name, reason, true));
         }
+        if shared && let Some(item) = symbol::issue(node, &computed.values, env) {
+            report.push(item);
+        }
+        if shared && let Some(item) = group_opacity::issue(node, &computed.values) {
+            report.push(item);
+        }
         for item in &computed.issues {
             if shared
                 && (shared::font_values::layout_resolves(node, &item.property)
@@ -5134,6 +5172,8 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
 }
 
 pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> RenderReport {
+    let settled = settled::settled(model);
+    let model = settled.as_ref().unwrap_or(model);
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);
@@ -5220,8 +5260,54 @@ pub fn canvas_background(model: &Value, env: &RenderEnv) -> u32 {
     {
         return color;
     }
+    if let Some(color) = model_root(model)
+        .filter(|root| root.get("tag").and_then(Value::as_str) == Some("html"))
+        .and_then(|root| root.get("children").and_then(Value::as_array))
+        .and_then(|children| {
+            children
+                .iter()
+                .find(|child| child.get("tag").and_then(Value::as_str) == Some("body"))
+        })
+        .and_then(|body| declaration_background(body.get("style").and_then(Value::as_array), env))
+        .filter(|color| color & 0xff != 0)
+    {
+        return color;
+    }
+    if dark_page(model, env) {
+        return DARK_CANVAS.0;
+    }
     0xffffffff
 }
+
+fn dark_page(model: &Value, env: &RenderEnv) -> bool {
+    model_root(model)
+        .and_then(|root| root_color_scheme(root, env))
+        .unwrap_or_else(|| proven_document_color_scheme(model) == Some("dark"))
+}
+
+/// Whether the root element itself asks for the dark scheme, which also colors the canvas
+/// (CSS Color Adjust 1 §2.2). `None` when it says nothing.
+fn root_color_scheme(root: &Value, env: &RenderEnv) -> Option<bool> {
+    let words = root
+        .get("style")?
+        .as_array()?
+        .iter()
+        .rev()
+        .find(|own| {
+            own.get("property").and_then(Value::as_str) == Some("colorScheme")
+                && condition_applies(own.get("when"), env)
+        })?
+        .pointer("/value/value")?
+        .as_str()?;
+    let has = |scheme: &str| words.split(' ').any(|word| word == scheme);
+    match (has("light"), has("dark")) {
+        (true, true) => Some(env.color_scheme == "dark"),
+        (light, dark) => (light || dark).then_some(dark),
+    }
+}
+
+/// `Canvas` and `CanvasText` of a dark page as Chrome draws them.
+const DARK_CANVAS: (u32, u32) = (0x121212ff, 0xffffffff);
 
 pub fn render_model(model: &Value, env: &RenderEnv) -> gpui::AnyElement {
     render_model_with_bounds(model, env, None)

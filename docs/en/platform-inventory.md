@@ -8,14 +8,14 @@ English | [简体中文](../zh-CN/platform-inventory.md) | [한국어](../ko/pla
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/convert.test.mjs scripts/support-matrix.test.mts
+node --test scripts/platforms/*.test.mjs scripts/support-matrix.test.mts
 node scripts/platforms/native-samples.mjs --write
 cargo test -p dui-core --test native_style_fixtures
 ```
 
 The offline step combines Webref and Chromium data with SDK snapshots. It writes source hashes, a candidate catalog and a [binding](../../rules/input/native.v1.json) report. Candidates include methods, overloads and nonvisual APIs. Coverage is partial. The Apple inputs cover four modules each, using public symbol graphs for iOS and declaration scanning for macOS. Compose covers nine modules. Qt and WinUI include type indexes and selected base members. A missing name is inconclusive. Markup, annotations and SDK changes can affect extraction.
 
-`unchecked` means no assessment. `unmapped` identifies a measured CSS gap. `unconverted:<reason>` marks an assessed native input that stays unconverted for the [reason](#assessed-gaps) the registry records. `converter-inert` marks an input whose accepted constants draw nothing. A native binding accepts only the indicated value shape. Renderer fractions count [existing model test cells](support-matrix.md) for each concept. Empty cells have no recorded tests. These counts do not measure source execution or pixel fidelity.
+`unchecked` means no assessment. `unmapped` identifies a measured CSS gap. `unconverted:<reason>` marks an assessed native input that stays unconverted for the [reason](#assessed-gaps) the registry records. `converter-inert` marks an input whose accepted constants draw nothing. `converter-value` marks a constant or constructor that converts inside another input, such as a named color. A native binding accepts only the indicated value shape. Renderer fractions count [existing model test cells](support-matrix.md) for each concept. Empty cells have no recorded tests. These counts do not measure source execution or pixel fidelity.
 
 Use one dui style property per row in `concepts.csv`. Input columns list recorded paths, including indirect CSS effects. Renderer columns count supported test cases over registered cases. A blank means no record. Use `concept-inputs.csv` to trace each link to a declaration. A candidate may affect several properties. Its ID hashes platform, kind, path, declaration identity and source file, so changes to these fields require review. Group implementation issues by shared model concept. Keep unchecked candidates separate until evidence establishes a link.
 
@@ -28,11 +28,11 @@ node scripts/platforms/convert.mjs < facts.json
 
 The Android command reads UTF-8 layout XML and retains hierarchy, unmatched attributes and literal source ranges. Resource references for registered fields stay unresolved. The second command accepts one element’s ordered facts. Each fact provides platform, qualified path, value, optional unit and a [style source](source-model.md) named `from`. Supply lengths with proven model units and colors as four RGBA bytes. Unknown inputs retain their source and reason. Both commands validate declaration fragments against the schema. They do not run on the default map path or establish native layout, cascade or rendering.
 
-In declaration order the later declaration of a property wins. A later fact that cannot be read still replaces the earlier value: the property gets the model's `unresolved` value instead of keeping the stale one. An entry marked `assigns` is a plain property assignment, so a later fact of that input also removes what an earlier one wrote, even when the later constant writes nothing, as for WinUI `Visible` after `Collapsed` or Qt `clip: false` after `clip: true`. Compose `Modifier` functions and SwiftUI view modifiers are marked `modifier`, because they wrap one another instead of replacing one another: repeated padding adds up, the outer size constraint wins and transforms compose. When two modifier calls set one property, every declaration of it stays unresolved; equal keywords are the one exception. The order of size and padding modifiers decides `boxSizing` (entries marked `box`). Compose lists modifiers from the outside in and SwiftUI from the inside out. A size outside every padding sizes the border box, padding outside every size adds to a content box, and an interleaved order leaves `boxSizing` unresolved.
+In declaration order the later declaration of a property wins. A later fact that cannot be read still replaces the earlier value: the property gets the model's `unresolved` value instead of keeping the stale one. An entry marked `assigns` is a plain property assignment, so a later fact of that input also removes what an earlier one wrote, even when the later constant writes nothing, as for WinUI `Visible` after `Collapsed` or Qt `clip: false` after `clip: true`. Compose `Modifier` functions and SwiftUI view modifiers are marked `modifier`, because they wrap one another instead of replacing one another: repeated padding adds up, the outer size constraint wins and transforms compose. When two modifier calls set one property, every declaration of it stays unresolved, except for equal keywords and for the Compose chains that [one element can express](#android-and-compose-values). The order of size and padding modifiers decides `boxSizing` (entries marked `box`). Compose lists modifiers from the outside in and SwiftUI from the inside out. A size outside every padding sizes the border box, padding outside every size adds to a content box, and an interleaved order leaves `boxSizing` unresolved.
 
 The model maps CSS `word-spacing` and Flutter `painting.TextStyle.wordSpacing` to `wordSpacing`. Web inputs accept `normal` and signed lengths. Percentages remain unresolved. The offline Flutter converter requires an explicit `dp` unit. GPUI applies the adjustment to word separators after whitespace processing, both when measuring lines and when positioning glyphs.
 
-Vector paint inputs take resolved values too. Android vector drawables and Compose `VectorPath` give stroke widths in viewport units without a unit, which the model stores as the drawing's user units. Flutter, Core Animation and SwiftUI stroke widths require `dp` and must be positive, because zero means a hairline or platform default there. Constants such as `evenOdd`, `Round` or a Boolean switch convert only through the values listed in the registry entry. `Shape.trim(from:to:)` sets two properties and is not in the inventory yet.
+Vector paint inputs take resolved values too. Android vector drawables and Compose `VectorPath` give stroke widths in viewport units without a unit, which the model stores as the drawing's user units. Flutter, Core Animation and SwiftUI stroke widths require `dp` and must be positive, because zero means a hairline or platform default there. Constants such as `evenOdd`, `Round` or a Boolean switch convert only through the values listed in the registry entry. `Shape.trim(from:to:)` writes `pathTrimStart` and `pathTrimEnd`.
 
 The [text shadow model](source-model.md#6-style) uses one `textShadow` property. The native rows below describe resolved facts for the offline converter. Each color is an RGBA byte tuple. A missing or unsupported required field leaves the whole list unresolved.
 
@@ -66,22 +66,143 @@ One registry entry may write several properties. Such an entry has `writes` inst
 | `needs` | The write applies only when the named arguments hold one of the listed constants, or with `true` any non-null value. Otherwise the fact stays unresolved, as for a Flutter `Text.style` height without the merged `leadingDistribution`. |
 | `owners` | With kind `owner`, the constant depends on the element tag that owns the input, as the Android `tint` mode does: `SRC_ATOP` for `ImageView` and `ImageButton`, `SRC_IN` for `vector`, `bitmap`, `nine-patch` and `shape`. Another owner leaves that property unresolved and converts the rest. |
 
-An entry can also list `accepts` (arguments that must hold one of the listed constants, such as a rectangular shape), `required` (arguments that must be present), `ignore` (arguments with no style meaning for this node, such as the child placement of a SwiftUI frame, which the caller's wrapper node owns), `noEffect` (constants that draw nothing) and `substitute` (a constant that the SDK documents to act as another under a condition, such as Compose `MiddleEllipsis`, which falls back to `Clip` when `maxLines` is 2 or more). If one write fails, the whole fact stays unresolved. Two writes with the same property and precedence also leave it unresolved unless they write the same value.
+An entry can also list `accepts` (arguments that must hold one of the listed constants, such as a rectangular shape), `required` (arguments that must be present; a list inside it names alternatives, one of which must be present, such as the color or the brush of a border), `ignore` (arguments with no style meaning for this node, such as the child placement of a SwiftUI frame, which the caller's wrapper node owns), `noEffect` (constants that draw nothing) and `substitute` (a constant that the SDK documents to act as another under a condition, such as Compose `MiddleEllipsis`, which falls back to `Clip` when `maxLines` is 2 or more). If one write fails, the whole fact stays unresolved. Two writes with the same property and precedence also leave it unresolved unless they write the same value.
 
 Some inputs mean something different when another fact of the same element is present. `context` lists such conditions. Each reads the last fact of the named input: `missing` holds when that input is absent or unresolved, `any` and `atLeast` test its value, and an unresolved value leaves the fact unresolved. A holding condition either substitutes the constant `as`, or leaves the fact unresolved with its reason. `scope: "parent"` names a fact of the parent, which one element's facts never show. `overrides` names properties that an input replaces whatever other inputs set, such as Android `lineHeight` over `lineSpacingExtra`; when the overriding input is unresolved, the overridden declarations are unresolved too. `keepUnresolved` writes the model's `unresolved` value when the input cannot be read, because the absent property would read as a default the SDK does not use, such as a transform pivot at the centre.
 
-Android layout attributes have no source order. The XML reader therefore orders each property's declarations by the precedence the [attribute reference](https://developer.android.com/reference/android/R.attr) documents: `padding` over `paddingTop` and `paddingVertical`, `paddingStart` and `paddingEnd` over `padding`, `layout_margin` over every edge, `lineHeight` over `lineSpacingExtra`, and `tintMode` over the owner's default mode of `tint`. When two attributes set different values without a documented order, as `layout_marginHorizontal` and `layout_marginStart` do, or when an unresolved attribute would win, the property stays unresolved. The reader also passes assessed gaps from `unconverted`, so their reasons reach `unresolvedStyle`, and each fact carries its element tag as `owner`. Separate `translationX/Y`, `rotation` and `scaleX/Y` attributes, and Qt `rotation` and `scale`, form one transform list, also across separate declarations; a later value of a part replaces the earlier one. Translation is applied after layout, so it comes first. Rotation and scale turn about the same pivot and commute only for a uniform scale, so a non-uniform scale with a rotation stays unresolved. Qt `transformOrigin` and Android `transformPivotX/Y` write `transformOriginX/Y`. GTK multiplies the CSS `opacity` by the widget opacity, so the two inputs form one product.
+Android layout attributes have no source order. The XML reader therefore orders each property's declarations by the precedence the [attribute reference](https://developer.android.com/reference/android/R.attr) documents: `padding` over `paddingTop` and `paddingVertical`, `paddingStart` and `paddingEnd` over `padding`, `layout_margin` over every edge, `lineHeight` over `lineSpacingExtra`, and `tintMode` over the owner's default mode of `tint`. When two attributes set different values without a documented order, as `layout_marginHorizontal` and `layout_marginStart` do, or when an unresolved attribute would win, the property stays unresolved. The reader also passes assessed gaps from `unconverted`, so their reasons reach `unresolvedStyle`, and each fact carries its element tag as `owner`. Separate `translationX/Y`, `rotation` and `scaleX/Y` attributes, and Qt `rotation` and `scale`, form one transform list, also across separate declarations; a later value of a part replaces the earlier one. Translation is applied after layout, so it comes first. Rotation and scale turn about the same pivot and commute only for a uniform scale, so a non-uniform scale with a rotation stays unresolved in Qt. Android documents its order in [RenderProperties](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/hwui/RenderProperties.cpp): translate, camera, rotate, scale. Qt `transformOrigin` and Android `transformPivotX/Y` write `transformOriginX/Y`. GTK multiplies the CSS `opacity` by the widget opacity, so the two inputs form one product.
 
 Notable conversions and limits:
 
 - Size constants: Android `match_parent` and `wrap_content` become `fill` and `fit`, Compose `fillMaxWidth()` with fraction 1 becomes `fill`, and Flutter `double.infinity` is the constant `infinity`. Android, React Native, GPUI and Flutter `Container` sizes include padding ([`R.attr.padding`](https://developer.android.com/reference/android/R.attr#padding): "A view's size will include its padding"), so they also write `boxSizing: border-box`. A Flutter `Expanded` child gets exactly its share, so it also writes zero minimum sizes.
 - Weights: Android `layout_weight` and Compose `weight` share all the remaining space by their proportion, while `grow` below a sum of 1 hands out only that fraction. A weight converts when it is at least 1, or 0 on Android. A fractional weight and a parent `weightSum` need the siblings and stay unresolved.
-- Visibility: Android `visible`, Flutter `Visibility(visible: true)` and GPUI `Visible` write nothing, because on these platforms a hidden ancestor hides the whole subtree and the model's `visible` would show the child again. UIKit `isHidden` and AppKit `hidden` stay unconverted: a hidden arranged view leaves a stack view's layout.
+- Visibility: Android `visible`, Flutter `Visibility(visible: true)` and GPUI `Visible` write nothing, because on these platforms a hidden ancestor hides the whole subtree and the model's `visible` would show the child again. UIKit `isHidden` and AppKit `hidden` depend on the fact's `parent`: a hidden arranged view of a stack view (`row` or `column`) leaves the layout and writes `display: none`, and one that a `frame` or constraints place keeps its room and writes `visibility: hidden`. Without a `parent` the value stays unresolved.
 - Alignment: GPUI places `Start` and `FlexStart` at opposite edges of a reversed row or column, or of lines that wrap in reverse. The model has one `start` keyword, so these values stay unresolved there. `align_self` depends on the parent's wrapping and stays unresolved for them. A SwiftUI flexible frame converts only when an axis has both a minimum and a maximum. Then the frame takes the proposed size clamped to them. With only a maximum it takes the larger of its child and the proposal, and no model property holds that.
-- Text: Android `letterSpacing` is in ems. `textStyle` flags write weight and slant. `ellipsize`, Compose and Flutter `TextOverflow`, SwiftUI `truncationMode`, and UIKit and AppKit line break modes write `inlineTruncation`, `blockEllipsis` and `truncationPosition`. SwiftUI `lineLimit` also writes `blockEllipsis`, because SwiftUI marks truncation with an ellipsis. Start and middle ellipses need a single line: with 2 or more lines Android draws none and Compose falls back to `Clip`. A Flutter ellipsis converts only with `maxLines`, because without it Flutter drops every line after the first one that overflows. `DefaultTextStyle` places the extra space of a line height proportionally when `leadingDistribution` is null. A `Text.style` or bare `TextStyle` height needs the `leadingDistribution` it merges with, and a Compose line height needs a `LineHeightStyle` of `Center` with `Trim.None`; otherwise they stay unresolved. SwiftUI font designs map to the CSS generic families `system-ui`, `ui-serif`, `ui-monospace` and `ui-rounded`. Font weights without published numeric values, such as SwiftUI `Font.Weight` and `bold()`, stay unconverted.
+- Text: Android `letterSpacing` is in ems. `textStyle` flags write weight and slant. `ellipsize`, Compose and Flutter `TextOverflow`, SwiftUI `truncationMode`, and UIKit and AppKit line break modes write `inlineTruncation`, `blockEllipsis` and `truncationPosition`. SwiftUI `lineLimit` also writes `blockEllipsis`, because SwiftUI marks truncation with an ellipsis. Start and middle ellipses need a single line: with 2 or more lines Android draws none and Compose falls back to `Clip`. A Flutter ellipsis converts only with `maxLines`, because without it Flutter drops every line after the first one that overflows. `DefaultTextStyle` places the extra space of a line height proportionally when `leadingDistribution` is null. A `Text.style` or bare `TextStyle` height needs the `leadingDistribution` it merges with, and a Compose line height needs the `alignment` and `trim` of its `LineHeightStyle`; otherwise they stay unresolved. SwiftUI font designs map to the CSS generic families `system-ui`, `ui-serif`, `ui-monospace` and `ui-rounded`. Apple publishes no numbers for its font weights. The converter uses the CSS weight that the system's own HTML reader turns into the same font, as [Apple values](#apple-values-and-calls) describes.
 - Gradients: a Flutter `LinearGradient` or SwiftUI `LinearGradient` converts when both ends lie on a centre line along one axis, the tile mode clamps and every stop is opaque. Other geometry needs the laid-out size, and translucent stops depend on interpolation that the SDKs do not document.
-- Shadows: Compose `shadow` with a rectangle writes `elevation` and its two colours. A single Flutter `BoxShadow` writes the five `shadow*` properties. Its blur comes from the SDK rule `sigma = radius × 0.57735 + 0.5`. Content-shaped shadows (SwiftUI `shadow`, Core Animation layer shadows) and borders drawn inside the bounds without moving content (Compose `border`, SwiftUI `border`, `CALayer.borderWidth`) stay unconverted, because the model has no such property.
-- Borders and opacity: a Flutter `BorderSide` of width 0 with a solid style is a one-pixel hairline and stays unresolved; with style `none` it converts. GPUI border widths default to a solid style, which `border_style` `Dashed` replaces. Qt and GPUI apply opacity to each item or draw, so they write `opacityCompositing: per-draw`; Qt `layer.enabled: true` composites the item as one image (`group`). AppKit `NSBox` `fillColor` and `cornerRadius` draw only for a custom box with a line border, and `NSTextField.backgroundColor` only with `drawsBackground`, so they stay unconverted.
+- Shadows: Compose `shadow` writes `elevation`, its two colours and the corners of its shape. A single Flutter `BoxShadow` writes the five `shadow*` properties. Its blur comes from the SDK rule `sigma = radius × 0.57735 + 0.5`. SwiftUI `shadow` and the Core Animation layer shadow follow the content, so they write a `dropShadow` operation of `filter`, whose blur is twice the radius. Borders drawn inside the bounds without moving content (Compose `border`, SwiftUI `border`, `CALayer.borderWidth`) write an outline whose offset is minus its width.
+- Borders and opacity: a Flutter `BorderSide` of width 0 with a solid style is a one-pixel hairline and stays unresolved; with style `none` it converts. GPUI border widths default to a solid style, which `border_style` `Dashed` replaces. Qt and GPUI apply opacity to each item or draw, so they write `opacityCompositing: per-draw`; Qt `layer.enabled: true` composites the item as one image (`group`). AppKit `NSBox` `fillColor` and `cornerRadius` draw only for a custom box, and `NSTextField.backgroundColor` only with `drawsBackground`. They convert when the element also has that fact, and stay unresolved without it.
+
+### Names that repeat an input
+
+A toolkit repeats one input under many names: an overload, a setter, a theme field or a widget's own padding. The files in [`rules/input/native-inputs`](../../rules/input/native-inputs) list these names, so that one entry of `native.v1.json` defines what the value means. Each platform group names its `source`, with the reference and, for an open toolkit, the repository and revision that were read.
+
+| List | Meaning |
+| --- | --- |
+| `aliases` | `inputs` mean the same as the entry `as`. `on` names the part of the element that takes the value, such as the icon of a button. `state` names the only runtime state that draws it, such as `focused`. |
+| `bundles` | The value is an object whose members are inputs of the type `of`, as for a Flutter `TextTheme` or `ButtonStyle`. Each member becomes its own fact. A `null` member is not set. |
+| `unconverted` | Assessed inputs without a conversion. `reason` is one of the [documented reasons](#assessed-gaps). `needs` names the missing model property, or what the caller has to resolve first. |
+
+Declarations for a part or a state do not apply to the element itself. `convertElement` returns them in `parts`, one list per part and state.
+
+These write fields read the surroundings of the element:
+
+| Write field | Meaning |
+| --- | --- |
+| `mirrored` | With `true`, the write names a physical side that the model stores by logical side, or the reverse. The fact's `direction` (`ltr` or `rtl`) selects it, and without a direction the fact stays unresolved. With `"swapped"`, as for React Native, `left` is the start side unless the fact says `swapSides: false`. |
+| `by` | Another `input` of the element selects the form of the write from `cases`. `missing` names the case for an absent input. A `null` case writes nothing. The input `@parent` reads the fact's `parent`: `horizontal`, `vertical`, `grid`, or `free` for a parent that places children by coordinates. |
+| `derived` | The value is computed from other inputs of the element, such as a Material surface tint over the surface color, whatever the order of the declarations. |
+| `skip` | Constants that write nothing here. |
+
+Some inputs fill one value together. A later value of one part replaces the earlier one, and one unresolved part leaves the group unresolved.
+
+| Group | Parts |
+| --- | --- |
+| `fontAxisSet`, `fontFeatureSet` | Font axes and OpenType features of several inputs. Explicit settings win over named ones. |
+| `decorationSet` | One switch, color or style per text line. Lines that differ in a value the model holds once stay unresolved. |
+| `fillLayerSet` | Background image, size, position, repeat, clip, origin and blend mode lists, with the top layer first |
+| `nineSlice` | The GTK `border-image-*` longhands, as one `borderImage` |
+| `iconEffect` | The GTK icon shadow and the icon filter, applied in that order |
+| `viewShadow` | React Native `shadow*` properties. They are drawn on iOS only. The conversion needs a background known to be opaque, because otherwise the content casts the shadow. |
+| `facadeTransform` | WinUI `Translation`, `Rotation`, `RotationAxis`, `Scale`, `CenterPoint` and `TransformMatrix`. A rotation with an uneven scale stays unresolved, because the reference does not state their order. |
+
+A Flutter `ColorFilter.matrix` converts when it equals a color function of CSS Filter Effects 1. Other matrices, blend mode filters and blurs that sample the edge stay unresolved. Shadow lists convert by the rule of each toolkit. Flutter and GPUI paint a later shadow over an earlier one, and CSS and React Native do the reverse. The GPUI blur is a standard deviation, so the CSS blur is twice as large. Qt applies the first transform of a list innermost, and both Qt `transform` and WinUI `RenderTransform` turn about the top left corner.
+
+The names that the web platform lists but Chrome does not support stay out of the model, as in [`browser-chromium-support.v1.json`](../../rules/browser-chromium-support.v1.json). The `corner*` shorthands of CSS Borders 4, which Chrome 161 supports, write the radius and the shape of their corners.
+
+### Apple values and calls
+
+A fact may hold a call of the SDK in place of a resolved value. The value is then `{api, args}`: `api` is the declared name, and `args` holds each argument as `{value, unit}` under the parameter name of the declaration.
+
+```json
+{"platform": "iOS", "path": "SwiftUICore.View.padding(_:_:)", "from": {"…": "…"}, "value": {
+  "edges": {"value": {"api": "SwiftUICore.Edge.Set.horizontal"}},
+  "length": {"value": 8, "unit": "dp"}}}
+```
+
+[`native-values/apple.v1.json`](../../rules/input/native-values/apple.v1.json) lists the constants and constructors with the reference that defines them. An argument of `null` is the `nil` of the call. A name that is not listed leaves the fact unresolved with the name as the reason. An input is named after the type that declares it, so an `NSTextField` font is `AppKit.NSControl.font`.
+
+Apple publishes no numbers for its system colors, text styles and font weights. [`apple-measured.v1.json`](../../rules/input/native-values/apple-measured.v1.json) records what the SDK of one named system version resolves them to. A Mac with Xcode and an iOS simulator runtime records them again. The script starts no simulator device.
+
+```sh
+node scripts/platforms/apple-values.mjs           # compare with the file
+node scripts/platforms/apple-values.mjs --write   # record
+```
+
+Such a value may depend on the settings of the screen. The fact supplies them in `environment`: `colorScheme` (`light` or `dark`), `contentSize`, `accentColor`, `contrast` (`normal` when absent) and `level` (`base` when absent). A value that depends on a color scheme, content size or accent color that is not given stays unresolved and names it. Colors of a calibrated or wide-gamut space that sRGB cannot hold stay unresolved.
+
+These fields of an entry describe Swift calls:
+
+| Field | Meaning |
+| --- | --- |
+| `declared` | The values that the declaration gives to arguments the call leaves out, such as a border width of 1. A default of `nil` that stands for the platform's own spacing stays unresolved, because the SDK does not state it. |
+| `inherit` | An argument that another input of the element supplies. SwiftUI `bold()` takes its weight from the font. |
+| `also` | Further properties that a value filled by several inputs writes. |
+| `part` | The place of this input in such a value, such as the color of a layer shadow. |
+
+| Write field | Meaning |
+| --- | --- |
+| `automatic` | The reason to report when the argument is absent or `nil` and the platform chooses. |
+| `defaults` | Values of the roles in `fields` that the call leaves out. |
+| `factor` | A number the value is multiplied by. |
+
+Native input files have three more fields. `families` says that every member of one type means the same as the member of that name on another type, such as the UIKit names that macOS shares. An alias may name an entry of another platform in `from`, and a part that replaces the entry's own in `part`. `value` says how the value of an alias differs in form: a fixed constant (`is`), one argument (`take`, `arg`), other argument names (`rename`), arguments without a style meaning (`drop`), fixed arguments (`given`), an argument that names the state or part (`stateFrom`, `onFrom`), or arguments that must hold certain constants (`only`).
+
+- The y axis of an AppKit view points up unless its superview is flipped. Facts whose meaning depends on it, such as a rotation or a masked corner, need `yAxis: "down"` on macOS. UIKit always points down.
+- A trait modifier of SwiftUI changes the font whatever their order: `fontWeight` wins over `bold`, and `bold` over the weight of `font`. Of two equal modifiers the one nearer to the text wins. Both were measured with `ImageRenderer` on macOS 26.5.
+- Other modifiers wrap the view before them. The converter joins them when one element can express the order, and reports the rest as needing a wrapper node.
+
+### Android and Compose values
+
+[`native-values/android.v1.json`](../../rules/input/native-values/android.v1.json) lists the constants, constructors and default values of the Android SDK and the androidx Compose libraries, read from the SDK resources and the androidx source archives. A fact may name one of them in any value position:
+
+| Form | Meaning |
+| --- | --- |
+| `{api}` | A named value, such as `ButtonDefaults.ContentPadding` or the theme color `R.attr.colorPrimary`. `alpha` replaces the alpha of a color, and `over` names the opaque color under it. |
+| `{api, args}` | A constructor such as `RoundedCornerShape`, or a function that returns a value object with the defaults of the SDK, such as `ButtonDefaults.buttonColors`. An argument replaces the default of that name. |
+| `{selector: [{states, value}]}` | An Android state list. Each state gets the first item that matches it, as a part of its own. A `-` before a state negates it. |
+| `{members}` | A value object, such as a `TextStyle`. |
+
+A value that the app's theme decides is never assumed. `convertElement(facts, …, {values})` and `androidLayout(file, xml, {values, direction})` take the values of the theme by name. Without them the fact stays unresolved and names the theme value. `sdkTheme("Compose", "light")`, `"dark"` and `"expressiveLight"`, and `sdkTheme("Android", "Theme.Material")` and `"Theme.Material.Light"`, return the themes that the SDK itself defines.
+
+In the file, `use` shows an input that takes the value, with `@` in its place, and `sample` stands for a theme value that the SDK leaves to the app. Both serve the tests, which convert every listed name.
+
+These fields describe Android and Compose inputs:
+
+| Field | Meaning |
+| --- | --- |
+| `always` | On a write: the constant holds whatever the arguments are, as for a call without arguments. |
+| `equalInput` | On a write: the opposite side is an input of its own. `layout_marginLeft` converts without a text direction when `layout_marginRight` is equal. |
+| `appends` | On an entry: each call adds tracks to the ones before it, as `GridConfigurationScope.column` does. |
+| `generic` | On an entry or a list: the reference documents the name, but the SDK data does not list it, such as a parameter of a composable. |
+| `style` | On a bundle: the value is a style resource. An attribute that the element sets itself wins over the same one in the style. |
+
+A fact also carries what its meaning depends on. `owner` is the element tag. `container` holds the `tag` and `orientation` of the element around it, which decide what `layout_gravity` means. `parent` is the layout axis, `row` or `column`. The XML reader fills in the first two, reads `layoutDirection` from the element or its ancestors, and turns `?attr/name` into a theme value.
+
+A chain of Compose modifiers converts when one element can express it:
+
+- Padding outside everything that is drawn becomes a margin. Padding values add up.
+- An outer exact size fixes the inner ones. A `required` size or `wrapContent` inside it needs a wrapper node.
+- Opacity multiplies, and transforms join in the order of the chain.
+- An effect after a background, such as `background().alpha()`, does not reach that background, so it needs a wrapper node.
+
+Limits:
+
+- A corner size of 50 percent or more on every corner is a full round. Any other share of the smaller side has no model property.
+- `Modifier.blur` converts with an unbounded edge. The default edge repeats the border pixels, which the model's blur does not do.
+- `autoSizeStepGranularity` and preset sizes have no model property, so the text fits without steps.
+- A gradient color of a border or of a tint stays unresolved.
+- Sizes in `ems` count line heights (`lh`), as `TextView` computes them.
 
 ### Assessed gaps
 
@@ -98,12 +219,83 @@ Notable conversions and limits:
 | `no-recipe` | The SDK reference does not document its values, unit or composition precisely enough to convert. |
 | `text-grammar` | The value is text in another grammar, which this converter does not parse. |
 | `shorthand` | The toolkit resolves it into longhands, which arrive as their own facts. |
+| `element` | It makes the content, control or particles of the element, which the [element tables](#icons-and-content) read. |
+| `component` | It is one component of a value. The fact supplies the whole value under the input that takes it. |
+| `layout-result` | It reports a size or position that layout computed, and sets neither. |
+| `not-a-style` | Its name matches a style concept, but it is a key, a direction, a count or a member of a calculation. |
+| `measure-code` | The app's own measuring or drawing code computes the result, which the caller must run first. |
+| `device` | The window or the device decides the value, so the caller must supply the resolved value. |
 
 Inventory members that are neither bound nor listed remain `unchecked`. The registry assesses the style members of each platform's main view, text, layout and paint APIs. It does not assess every inventory record.
 
-Concepts without a model property include a size that is the larger of the content and the proposal, borders drawn inside the bounds, content-shaped drop shadows and blur filters, colour filters such as brightness and saturation, background tints and blend modes of a background drawable, text background colour, line height as a multiple of the font's natural spacing, automatic text sizing between limits, 3D rotation, general matrices and layout-affecting rotation, sizes that ignore the parent's constraints, and children clipped to their own bounds by their parent.
+Concepts without a model property include a size that comes from both the content and the proposal, background tints and blend modes of a background drawable, line height as a multiple of the font's natural spacing, layout-affecting rotation, sizes that ignore the parent's constraints, children clipped to their own bounds by their parent, constraints between edges of different views, a repeated copy of an element, a mesh gradient, a custom shader, a color matrix, and a shadow that follows a given path.
+
+### Motion
+
+A motion fact becomes items of the model's [`animations`](source-model.md#animations). `scripts/platforms/convert-motion.mjs` reads `{"target": NODE, "facts": [...]}` from standard input. A fact has a `platform`, its source in `from` and one `motion`:
+
+| `motion` | Meaning |
+| --- | --- |
+| `change` | The values of `inputs`, or the `box`, move by `spec` when the application changes them |
+| `animate` | One `input` runs through `values` (`from`, `by`, `to`) or through the keyframes of `spec` |
+| `transition` | How the element appears and goes away |
+| `widget` | A widget of the platform animates its content by itself |
+| `shared` | The element comes from the box of `matched` on another screen |
+| `effect` | A view animation resource of Android, such as `<alpha>` in a `<set>` |
+
+[`rules/input/motion.v1.json`](../../rules/input/motion.v1.json) holds the curves, springs, durations, transitions and widgets of each platform, each with the documentation it comes from. A duration, curve or spring that no official document gives is an `open` entry with the reason, and nothing takes its place. Two results come from measurements on macOS 26 and iOS 18, as no document states them: how a duration and a damping ratio give a UIKit or SwiftUI spring, and that a persistent SwiftUI spring moves in steps of 1/300 second. Any style input of the registry can be animated.
+
+`scripts/platforms/motion-verdicts.mjs LIST OUT` gives every input of a list one verdict from [`rules/input/motion-inputs.v1.json`](../../rules/input/motion-inputs.v1.json): `converted`, `same-as`, `needs-context`, `not-visual` or `open`, the last three with the reason. [`fixtures/native-motion`](../../fixtures/native-motion) holds values at chosen times, computed from the documented formulas or measured, and the `native_motion` test in `dui-core` compares the sampler with them.
 
 ### Recorded samples
 
 `scripts/platforms/native-samples.mjs` builds one sample fact for each write in the registry and records the result in [`fixtures/native-styles/samples.json`](../../fixtures/native-styles/samples.json). The converter test fails when the record is stale. The `native_style_fixtures` test in `dui-core` checks every recorded declaration, and every declaration in the per-platform fixtures, against the model's value rules for its property.
 
+## Controls
+
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, Qt Quick 4.
+
+```sh
+echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node scripts/platforms/convert.mjs
+```
+
+A JSON object on standard input is a tree of widgets. A JSON list stays the facts of one element. Each widget has `platform`, `type`, `arguments`, `facts` (its own style), `children` and `location`. Children inherit the platform and the location. An argument is a literal, a text, or another widget. The output is a source-model element. Arguments that the binding does not know go to `unresolvedStyle` with a reason. The Android layout reader adds `control` to each element whose class has a binding, and `controlTexts` for the literal texts of its slots.
+
+A look uses only values that the platform publishes. These bound kinds have no such values yet. Their content is shown with a placeholder that names the reason:
+
+| Look | Kinds | Why |
+| --- | --- | --- |
+| `cupertino` | `calendar`, `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `empty-state`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `stepper`, `table`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and the Flutter API documentation does not describe them |
+| `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
+| `adwaita` | `tooltip` | The GTK documentation shows no picture |
+| `material3` | `brand-logo` | A trademark drawing |
+
+A kind that is drawn can still miss a detail, such as the exact outline of an icon or the shadow of a window. The table lists each one under `open`, and the drawn control repeats it.
+
+## Icons and content
+
+An icon name becomes the [`symbol`](source-model.md#icons-and-particles) of an element. The tables in [`rules/icons`](../../rules/icons) hold the names and code points of the published sources, each with its URL, SHA-256 and license. `node scripts/platforms/icon-tables.mjs DIR` builds them from the pinned sources, which it caches in `DIR`. With `--check` it only compares.
+
+| Table | Used for |
+| --- | --- |
+| `flutter-material-icons`, `cupertino-icons`, `flutter-animated-icons` | Flutter `Icons`, `CupertinoIcons` and `AnimatedIcons` |
+| `material-icons`, `material-symbols` | Compose `Icons` and the Google fonts. These code points differ from those of Flutter's own font |
+| `segoe-icons` | WinUI `Symbol`, `FontIcon` and `SymbolIcon` |
+
+GTK icon names keep their name and use the installed theme. Apple symbol names keep their name, variant and rendering mode. The repository holds no picture of them.
+
+[`rules/input/content.v1.json`](../../rules/input/content.v1.json) says for each argument of a native widget where its content goes: child elements, an image source, a symbol, a named slot, a state or a number. A platform control reads its own arguments first. An argument that no table explains goes to `unresolvedStyle`.
+
+```sh
+node scripts/platforms/content-verdicts.mjs content-inputs.tsv verdicts.tsv
+```
+
+The script reads lines of `platform<TAB>path` and names for each input where the converter puts it, from the same tables.
+
+| Verdict | Meaning |
+| --- | --- |
+| `converted` | The value reaches the model |
+| `same-as` | Another input holds the same fact |
+| `needs-control` | It belongs to a control that no look draws yet, or that the binding does not read |
+| `needs-context` | The producer has to supply more, such as the result of a closure or the traits of the screen |
+| `not-visual` | It does not change a settled picture |

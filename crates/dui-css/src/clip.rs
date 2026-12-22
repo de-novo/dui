@@ -1,7 +1,7 @@
 //! CSS Masking 1 clip-path basic shapes and the CSS 2 §11.1.2 legacy clip property,
 //! parsed into the platform-neutral clip-shape value.
 //!
-//! The parser is deliberately bounded: `url()` references, `path()` strings and
+//! The parser is deliberately bounded: `url()` references and
 //! `shape()` commands are valid CSS the model does not represent, so they stay
 //! unresolved with a precise reason instead of dropping the clip or guessing it.
 
@@ -398,9 +398,27 @@ pub(crate) fn basic_shape(name: &str, inner: &str) -> Option<m::ClipShape> {
     }
 }
 
+/// `path( <fill-rule>?, <string> )` (CSS Shapes 1 §3.1).
+fn path(inner: &str) -> Option<m::ClipShape> {
+    let args = crate::evaluation::split_top_level(inner, ',')?;
+    // A comma inside the quoted data does not split it.
+    let (rule, data) = match args.as_slice() {
+        [data] => (None, *data),
+        [rule, data] => {
+            let rule = match rule.trim().to_ascii_lowercase().as_str() {
+                "nonzero" => m::ClipShapeFillRule::Nonzero,
+                "evenodd" => m::ClipShapeFillRule::Evenodd,
+                _ => return None,
+            };
+            (Some(rule), *data)
+        }
+        _ => return None,
+    };
+    crate::motion::path_shape(data, rule)
+}
+
 const UNMODELED_URL_REASON: &str =
     "clip-path url() references an SVG clipPath element, which the model does not represent";
-const UNMODELED_PATH_REASON: &str = "clip-path path() SVG path strings are not modeled";
 const UNMODELED_SHAPE_REASON: &str = "clip-path shape() commands are not modeled";
 
 fn unmodeled(raw: &str, reason: &str) -> V {
@@ -412,7 +430,7 @@ fn unmodeled(raw: &str, reason: &str) -> V {
 }
 
 /// Parse a clip-path value (CSS Masking 1 §5.1). `none` and invalid values return
-/// `None`, so the caller's generic handling applies; `url()`, `path()` and `shape()`
+/// `None`, so the caller's generic handling applies; `url()` and `shape()`
 /// are valid CSS the model cannot represent and stay unresolved with a precise reason.
 pub fn clip_path_value(raw: &str) -> Option<V> {
     let trimmed = raw.trim();
@@ -421,19 +439,20 @@ pub fn clip_path_value(raw: &str) -> Option<V> {
     }
     let lower = trimmed.to_ascii_lowercase();
     let tokens = crate::value::css_components(&lower)?;
+    // The letters of path data have a meaning in either case.
+    let written = crate::value::css_components(trimmed)?;
     let mut shape = None;
     let mut reference_box = None;
-    for token in &tokens {
+    for (token, written) in tokens.iter().zip(written) {
         if let Some(open) = token.find('(') {
             if !token.ends_with(')') {
                 return None;
             }
             let name = &token[..open];
             let inner = &token[open + 1..token.len() - 1];
-            if matches!(name, "url" | "path" | "shape") {
+            if matches!(name, "url" | "shape") {
                 let reason = match name {
                     "url" => UNMODELED_URL_REASON,
-                    "path" => UNMODELED_PATH_REASON,
                     _ => UNMODELED_SHAPE_REASON,
                 };
                 return Some(unmodeled(trimmed, reason));
@@ -441,7 +460,10 @@ pub fn clip_path_value(raw: &str) -> Option<V> {
             if shape.is_some() {
                 return None;
             }
-            shape = Some(basic_shape(name, inner)?);
+            shape = Some(match name {
+                "path" => path(&written[open + 1..written.len() - 1])?,
+                _ => basic_shape(name, inner)?,
+            });
         } else {
             let reference = geometry_box(token)?;
             if reference_box.is_some() {
@@ -635,10 +657,29 @@ mod tests {
     }
 
     #[test]
-    fn url_path_and_shape_stay_unresolved_with_precise_reasons() {
+    fn a_path_keeps_its_letters_and_its_fill_rule() {
+        let raw = "path(evenodd, 'M10,10 l20 0 V40 Z') padding-box";
+        let clips = clips(clip_path_value(raw).expect("path"));
+        let m::ClipShape::Path(shape) = &clips[0].shape else {
+            panic!("expected a path");
+        };
+        assert_eq!(shape.path.fill_rule, Some(m::ClipShapeFillRule::Evenodd));
+        assert_eq!(
+            shape.path.segments,
+            crate::motion::path_data("M10 10 L30 10 V40 Z").expect("segments")
+        );
+        assert_eq!(
+            clips[0].reference_box,
+            Some(m::ClipShapeReferenceBox::PaddingBox)
+        );
+        assert!(clip_path_value("path('nonsense')").is_none());
+        assert!(clip_path_value("path(winding, 'M0 0 L1 1')").is_none());
+    }
+
+    #[test]
+    fn url_and_shape_stay_unresolved_with_precise_reasons() {
         for (raw, reason) in [
             ("url(#clip)", "SVG clipPath element"),
-            ("path('M 0 0')", "path() SVG path strings are not modeled"),
             (
                 "shape(from 0 0, line to 10px 0)",
                 "shape() commands are not modeled",

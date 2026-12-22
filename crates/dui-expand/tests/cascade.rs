@@ -9596,40 +9596,56 @@ fn outline_width_keywords_compute_to_reference_lengths() {
 }
 
 #[test]
-fn outline_auto_and_invert_stay_precisely_unresolved() {
+fn outline_auto_is_the_focus_ring_in_the_color_of_the_text() {
     let ring = outline_target(".ring { outline-style: auto; outline-width: 1px; }");
-    let style = outline_value(&ring, sm::StyleProperty::OutlineStyle);
     assert!(
-        matches!(&style, Some(sm::StyleValue::Unresolved { reason, .. }) if reason.contains("platform")),
-        "style auto must stay unresolved with a precise reason: {ring:#?}"
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineStyle),
+            Some(sm::StyleValue::Keyword { ref value }) if value == "auto"
+        ),
+        "{ring:#?}"
     );
+    // Measured in Chrome: the omitted color is that of the text.
+    let shorthand = outline_target(".ring { outline: 2px auto; color: #336699; }");
     assert!(
-        ring.unmodeled_style
-            .iter()
-            .all(|entry| !entry.css_property.starts_with("outline")),
-        "a modeled but unresolved property must not be recorded as unmodeled: {ring:#?}"
+        matches!(
+            outline_value(&shorthand, sm::StyleProperty::OutlineColor),
+            Some(sm::StyleValue::Color { ref value, .. }) if value == "#336699"
+        ),
+        "{shorthand:#?}"
     );
-
-    // `outline: auto` writes auto into both the style and the color (CSS Basic User
-    // Interface 4 §3.1); neither can be proven, so both stay unresolved.
-    let shorthand = outline_target(".ring { outline: 2px auto; }");
-    for property in [
-        sm::StyleProperty::OutlineStyle,
-        sm::StyleProperty::OutlineColor,
-    ] {
-        assert!(
-            matches!(
-                outline_value(&shorthand, property),
-                Some(sm::StyleValue::Unresolved { .. })
-            ),
-            "{property:?} must stay unresolved: {shorthand:#?}"
-        );
-    }
     assert_eq!(
         px(outline_value(&shorthand, sm::StyleProperty::OutlineWidth)),
         Some(2.0),
         "{shorthand:#?}"
     );
+}
+
+#[test]
+fn an_element_that_may_get_attributes_later_has_no_focus_ring() {
+    // HTML §6.6.7: only `autofocus` gives a loaded page a focus. A script that may add
+    // attributes is no reason to doubt the outline of every element.
+    let ring = element("ring@0", "button", "ring", vec![], vec![]);
+    let root = element("root@0", "main", "", vec![ring], vec![]);
+    let space = json!({"kind":"length","unit":"px","value":12.0});
+    let rule = custom_rule("r1", "parent", 1, false, None, "--gap", space);
+    let mut source = model(root, vec![rule], vec![]);
+    let sm::Node::Element(root) = &mut source.components[0].root else {
+        panic!("root");
+    };
+    root.prop_sources =
+        vec![serde_json::from_value(json!({"kind":"opaque","text":"rest"})).expect("spread")];
+    let ring = target(&expand(&source, Some(800.0)).model);
+    let outline = outline_value(&ring, sm::StyleProperty::OutlineStyle);
+    assert!(outline.is_none(), "{outline:?}");
+}
+
+#[test]
+fn a_pseudo_class_of_another_browser_makes_its_rule_invalid() {
+    // Selectors 4 §3.9. Chrome has no `:-moz-focusring`, so it ignores the rule.
+    let ring = outline_target(".ring:-moz-focusring:where(:not(iframe)) { outline: auto; }");
+    let outline = outline_value(&ring, sm::StyleProperty::OutlineStyle);
+    assert!(outline.is_none(), "{outline:?}");
 }
 
 #[test]
@@ -12337,6 +12353,7 @@ fn svg_transform_presentation_attribute_types_unitless_translations() {
 #[test]
 fn physical_overflow_only_bypasses_axis_mapping_without_a_possible_competitor() {
     for (direction, challenger, proven) in [
+        ("rtl", "overflow-block", true),
         ("auto", "", true),
         ("rtl", "", true),
         ("auto", "unrelated", true),
@@ -12417,7 +12434,14 @@ fn physical_overflow_only_bypasses_axis_mapping_without_a_possible_competitor() 
         let got = target(&expand(&source, Some(800.0)).model);
         for (property, expected) in [
             (sm::StyleProperty::OverflowX, "auto"),
-            (sm::StyleProperty::OverflowY, "hidden"),
+            (
+                sm::StyleProperty::OverflowY,
+                if challenger == "overflow-block" {
+                    "scroll"
+                } else {
+                    "hidden"
+                },
+            ),
         ] {
             let value = got
                 .style
@@ -15797,9 +15821,9 @@ fn hr_and_mark_use_html_user_agent_color_instead_of_inheriting_parent_color() {
     assert!(
         matches!(
             style_value(&hr, sm::StyleProperty::BorderTopColor),
-            Some(sm::StyleValue::Color { value, .. }) if value == "#808080"
+            Some(sm::StyleValue::Color { value, .. }) if value == "#eeeeee"
         ),
-        "hr currentcolor must resolve against UA gray (#808080): {hr:#?}"
+        "Chrome shades an inset line in currentcolor from a light gray: {hr:#?}"
     );
     assert!(
         matches!(
@@ -16224,12 +16248,18 @@ fn html_rendering_ua_inherited_resets_stop_parent_bleed_through() {
         "marquee must reset text-align to start: {marquee:#?}"
     );
     assert!(
-        style_value(&summary, sm::StyleProperty::ListStyleType).is_none(),
+        matches!(
+            style_value(&summary, sm::StyleProperty::ListStyleType),
+            Some(sm::StyleValue::Keyword { value }) if value == "disclosure-closed"
+        ),
         "summary must not falsely inherit parent list-style-type square: {summary:#?}"
     );
     assert!(
-        style_value(&summary, sm::StyleProperty::ListStylePosition).is_none(),
-        "summary must not falsely inherit parent list-style-position inside: {summary:#?}"
+        matches!(
+            style_value(&summary, sm::StyleProperty::ListStylePosition),
+            Some(sm::StyleValue::Keyword { value }) if value == "inside"
+        ),
+        "the marker of a summary stands inside: {summary:#?}"
     );
 }
 
@@ -16664,6 +16694,51 @@ fn an_invalid_box_reflect_leaves_the_earlier_declaration() {
     assert!(!below(
         ".panel { -webkit-box-reflect: left 7px } .panel { -webkit-box-reflect: right 3px }"
     ));
+}
+
+#[test]
+fn corner_shorthands_set_the_radius_and_the_shape_of_their_corners() {
+    let length = |value| {
+        let unit = sm::LengthUnit::Px;
+        Some(sm::StyleValue::Length { value, unit })
+    };
+    let css = ".panel { border-radius: 2px; corner-top: 8px bevel }";
+    assert_eq!(
+        corner_shape_of(css, sm::StyleProperty::BorderTopRightRadius),
+        length(8.0)
+    );
+    assert_eq!(
+        corner_shape_of(css, sm::StyleProperty::BorderBottomRightRadius),
+        length(2.0)
+    );
+    assert_eq!(
+        corner_shape_of(css, sm::StyleProperty::CornerTopRightShape),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+    // A shorthand without a shape resets it, and a logical corner names a physical one.
+    let css = ".panel { corner-shape: bevel; corner-start-start: 6px }";
+    assert_eq!(
+        corner_shape_of(css, sm::StyleProperty::BorderTopLeftRadius),
+        length(6.0)
+    );
+    assert_ne!(
+        corner_shape_of(css, sm::StyleProperty::CornerTopLeftShape),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+    // In a right-to-left box the start is the right edge (CSS Writing Modes 4 §6).
+    let css = "main { direction: rtl } .panel { corner-start-start: 6px bevel }";
+    assert_eq!(
+        corner_shape_of(css, sm::StyleProperty::BorderTopRightRadius),
+        length(6.0)
+    );
+    assert_eq!(
+        corner_shape_of(css, sm::StyleProperty::CornerTopRightShape),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+    assert_eq!(
+        corner_shape_of(css, sm::StyleProperty::BorderTopLeftRadius),
+        None
+    );
 }
 
 #[test]

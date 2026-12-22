@@ -1,0 +1,211 @@
+//! The data of `rules/controls/<look>.v1.json`. It says what a platform draws for a control.
+//! Nothing here depends on the platform: a look adds values, not code.
+
+use serde::Deserialize;
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Table {
+    pub schema_version: u32,
+    pub look: String,
+    /// Another look that supplies what this one does not define.
+    pub extends: Option<String>,
+    /// The unit of text sizes written as plain numbers: `dp` unless the platform scales text.
+    pub text_unit: Option<String>,
+    /// Style every control root starts with, such as the platform's font.
+    #[serde(default)]
+    pub base: Values,
+    pub sources: BTreeMap<String, String>,
+    #[serde(default)]
+    pub colors: BTreeMap<String, ColorToken>,
+    #[serde(default)]
+    pub text: BTreeMap<String, TextStyle>,
+    #[serde(default)]
+    pub glyphs: BTreeMap<String, Glyph>,
+    pub controls: BTreeMap<String, Look>,
+}
+
+pub(super) type Values = BTreeMap<String, Value>;
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct ColorToken {
+    pub light: String,
+    /// Absent when the platform publishes one value for both schemes.
+    pub dark: Option<String>,
+    /// The style property with which an app replaces this color on one control.
+    pub author: Option<String>,
+    pub source: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct TextStyle {
+    pub style: Values,
+    pub source: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Glyph {
+    pub view_box: String,
+    pub d: String,
+    /// Stroke width in view box units. Without it the shape is filled.
+    pub stroke: Option<f64>,
+    pub source: String,
+}
+
+/// How one control looks.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Look {
+    pub source: String,
+    /// Numbers the platform uses when the app gives none.
+    #[serde(default)]
+    pub defaults: BTreeMap<String, f64>,
+    /// Variants and sizes that no condition names because the plain parts draw them.
+    #[serde(default)]
+    pub plain: Vec<String>,
+    #[serde(default)]
+    pub open: Vec<Open>,
+    pub root: Part,
+}
+
+impl Look {
+    /// Whether the look tells this variant or size from the others. `field` is `variant`
+    /// or `size`.
+    pub fn knows(&self, field: &str, name: &str) -> bool {
+        self.plain.iter().any(|plain| plain == name) || self.root.names(field, name)
+    }
+}
+
+/// Something the picture lacks while the conditions hold.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Open {
+    #[serde(default, rename = "if")]
+    pub conditions: Vec<String>,
+    pub what: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Part {
+    pub name: Option<String>,
+    /// Overrides the control's source for this part.
+    pub source: Option<String>,
+    #[serde(default)]
+    pub only: Vec<String>,
+    /// A text style of the table.
+    #[serde(rename = "type")]
+    pub text_style: Option<String>,
+    #[serde(default)]
+    pub style: Values,
+    #[serde(default)]
+    pub when: Vec<When>,
+    pub repeat: Option<Repeat>,
+    pub slot: Option<String>,
+    /// The controls of the slot are as wide as this part.
+    #[serde(default)]
+    pub stretch: bool,
+    pub text: Option<String>,
+    /// One text per repetition.
+    #[serde(default)]
+    pub texts: Vec<String>,
+    pub glyph: Option<String>,
+    pub arc: Option<Arc>,
+    #[serde(rename = "use")]
+    pub control: Option<Use>,
+    #[serde(default)]
+    pub parts: Vec<Part>,
+}
+
+impl Part {
+    fn names(&self, field: &str, name: &str) -> bool {
+        let whens = self.when.iter().flat_map(|when| &when.conditions);
+        self.only.iter().chain(whens).any(|condition| {
+            condition
+                .trim_start_matches('!')
+                .split_once(':')
+                .is_some_and(|(found, names)| {
+                    found == field && names.split('|').any(|one| one == name)
+                })
+        }) || self.parts.iter().any(|part| part.names(field, name))
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct When {
+    #[serde(rename = "if")]
+    pub conditions: Vec<String>,
+    #[serde(rename = "type")]
+    pub text_style: Option<String>,
+    #[serde(default)]
+    pub style: Values,
+}
+
+/// `7`, a number of the control such as `"count"`, or one part per node of `"slot:items"`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+pub(super) enum Repeat {
+    Times(usize),
+    Named(String),
+}
+
+/// A part of a circle, clockwise from twelve o'clock. `from` and `to` are turns.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Arc {
+    pub size: f64,
+    pub stroke: f64,
+    pub from: Amount,
+    pub to: Amount,
+    #[serde(default)]
+    pub round: bool,
+}
+
+/// Another control of the same look inside this one.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Use {
+    pub kind: String,
+    pub variant: Option<String>,
+    pub size: Option<String>,
+    #[serde(default)]
+    pub state: Vec<String>,
+    /// States of the outer control that also hold for the inner one.
+    #[serde(default)]
+    pub inherit: Vec<String>,
+    #[serde(default)]
+    pub numbers: BTreeMap<String, Amount>,
+    /// Inner slot name to the outer slot whose nodes fill it.
+    #[serde(default)]
+    pub slots: BTreeMap<String, String>,
+    /// Inner slot name to a fixed text.
+    #[serde(default)]
+    pub texts: BTreeMap<String, String>,
+}
+
+/// A number, or a number that follows one of the control's.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+pub(super) enum Amount {
+    Fixed(f64),
+    Linear(Linear),
+}
+
+/// `times × by + plus`, or for a length `times × percent` of the parent plus
+/// `times × dp + plus`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Linear {
+    pub times: String,
+    pub by: Option<f64>,
+    pub percent: Option<f64>,
+    pub dp: Option<f64>,
+    #[serde(default)]
+    pub plus: f64,
+}

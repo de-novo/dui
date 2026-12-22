@@ -1,9 +1,20 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 
 # 플랫폼 목록
+> 2026-12-23: 영어판의 오프라인 변환 절에 움직임(사실의 종류, 곡선·스프링·전환 표, 입력별 판정 스크립트, 시각별 값 기록)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 오프라인 변환 절에 Android와 Compose 값(이름 붙은 값, 생성자, 상태 목록, 테마 값 전달), 요소의 소유자와 컨테이너, Compose 수정자 순서의 변환과 한계, 새 미변환 사유 네 가지가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+>
+> 2026-12-23: 영어판의 오프라인 변환 절에 Apple 값과 호출(SDK 상수와 생성자, 측정한 시스템 색·글꼴 값과 다시 기록하는 방법, 화면 설정, 선언의 기본값), UIKit·AppKit 숨김, 내용 모양 그림자와 안쪽 테두리 변환이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+>
+> 2026-12-23: 영어판에 아이콘과 내용 입력 절이 추가되었다. 아이콘 이름 표, 위젯 인자가 모델에 들어가는 자리를 정한 표, 입력별 판정 스크립트를 설명한다. 이 번역은 아직 동기화되지 않았다.
+>
+> 2026-12-23: 영어판에 컨트롤 절이 추가되었다. SDK 클래스와 인자를 컨트롤로 바꾸는 바인딩 표, 위젯 트리 입력, 공개된 값이 없어 아직 그리지 않는 종류를 설명한다. 이 번역은 아직 동기화되지 않았다.
+>
 > 2026-12-22: 영어판의 오프라인 변환 절에 여러 속성을 쓰는 복합 입력, Android 속성 우선순위, 평가된 미변환 입력과 그 사유, 기록된 샘플 검사가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 >
 > 2026-12-22: 영어판의 오프라인 변환 절에 선언 순서 규칙(할당, 수정자, 박스 크기), 요소 문맥 조건, 덮어쓰기, 플랫폼 기본값과 소유자별 기본값, 그리고 가중치·가시성·정렬·말줄임 변환 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+>
+> 2026-12-23: 영어판의 오프라인 변환 절에 같은 입력을 되풀이하는 이름(별칭, 묶음, 부분과 상태), 글자 방향과 부모에 따른 변환, 함께 값을 이루는 입력 묶음이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5와 Cargo 캐시의 GPUI 0.3.0이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
 
@@ -11,7 +22,7 @@
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/convert.test.mjs scripts/support-matrix.test.mts
+node --test scripts/platforms/convert.test.mjs scripts/platforms/controls.test.mjs scripts/support-matrix.test.mts
 ```
 
 오프라인 단계에서 Webref·Chromium 자료와 SDK 스냅샷을 합쳐 출처별 해시, 후보 목록, [변환 규칙](../../rules/input/native.v1.json) 보고서를 생성한다. 후보에는 메서드, 오버로드, 화면 표시와 무관한 API도 포함된다. 수집 범위는 제한적이다. Apple은 플랫폼별 모듈 4개를 대상으로 iOS 공개 심볼 그래프와 macOS 선언을 읽는다. Compose는 모듈 9개, Qt와 WinUI는 타입 색인과 일부 기본 타입 멤버를 수집한다. 이름이 누락돼도 미지원이라고 단정할 수 없다. 마크업, 어노테이션과 SDK 변경이 추출에 영향을 줄 수 있다.

@@ -78,6 +78,24 @@ impl Context<'_> {
             && self.style_keyword(id, P::AlignItems) != Some("baseline")
     }
 
+    /// Whether an empty text area is as large as its placeholder while a `::placeholder`
+    /// rule may give that text other metrics than the ones it is laid out with.
+    pub(super) fn sized_by_restyled_placeholder(
+        &self,
+        element: &sm::Element,
+        node: &BoxNode,
+    ) -> bool {
+        self.placeholder_metrics_unknown
+            && element.tag == "textarea"
+            && element.props.contains_key("placeholder")
+            && matches!(
+                style_value(element, P::FieldSizing),
+                Some(V::Keyword { value }) if value == "content"
+            )
+            && literal_prop(element, "data-dui-control-value").is_none_or(|text| text.is_empty())
+            && Some(node.height) != pixels(style_value(element, P::Height))
+    }
+
     pub(super) fn content_sizing_clamped(
         &self,
         id: &str,

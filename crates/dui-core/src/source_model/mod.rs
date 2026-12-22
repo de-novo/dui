@@ -15,13 +15,22 @@ mod drawing;
 mod first_letter;
 #[macro_use]
 mod simple;
+pub mod animation;
+mod control;
+mod particles;
+mod settled;
+mod symbol;
 mod tab_stops;
 mod validate;
 
+pub use control::{Control, ControlState};
+pub use particles::{Particle, ParticleCell, ParticleOrigin, Particles};
+pub use settled::{role_tag, settled};
 pub use simple::{
     PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, SimpleInitial, SimpleStyle,
     SimpleValue, WILL_CHANGE, element_reference_id, layout_pending, layout_pending_style,
 };
+pub use symbol::{Symbol, SymbolDrawing, SymbolGlyph, SymbolPath, SymbolSet};
 
 /// Returns whether a typed style value is representable for a model property.
 /// Expansion uses this before replacing an unresolved cascade declaration.
@@ -73,6 +82,10 @@ pub struct SourceModel {
     /// velocity remain outside the source model.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub motion: Vec<Motion>,
+    /// Everything that changes over time, in the union form. The sampler of `crate::motion`
+    /// reads it together with `motion`; renderers read neither.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub animations: Vec<animation::Animation>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub item_schemas: Vec<ItemSchema>,
     /// Standard storage/cookie reads proven by syntax or the official compiler.
@@ -1192,6 +1205,15 @@ pub struct Element {
     /// What the app draws on the element itself with drawing commands, such as a canvas.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drawing: Option<Box<Drawing>>,
+    /// The platform control this element stands for. `crate::controls` draws it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub control: Option<Box<Control>>,
+    /// The picture from an icon set this element stands for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<Box<Symbol>>,
+    /// Particles over the background of this element and under its content.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub particles: Option<Box<Particles>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     /// Shadow-root evidence attached to this element at the documented observation time.
@@ -1347,11 +1369,12 @@ impl Element {
     /// an unresolved unknown whose light children must not supply layout or rendering
     /// evidence. This is not a general flat-tree traversal.
     ///
-    /// The content of `progress` and `meter` is a fallback for user agents that do not
-    /// know them and is never shown (HTML §4.10.13, §4.10.14).
+    /// The content of `progress`, `meter`, `canvas`, `video`, `audio` and `iframe` is a
+    /// fallback for user agents that do not know them and is never shown (HTML §4.8.5,
+    /// §4.8.8, §4.8.9, §4.10.13, §4.10.14, §4.12.5). The content of a `textarea` and a
+    /// `select` is shown by the control, not as boxes of the page.
     pub fn visual_children(&self) -> &[Node] {
-        if self.light_children_are_rendered() && !matches!(self.tag.as_str(), "progress" | "meter")
-        {
+        if self.light_children_are_rendered() && !shows_no_children(&self.tag) {
             &self.children
         } else {
             &[]
@@ -1390,6 +1413,14 @@ impl Element {
             && !self.light_children_are_rendered()
             && !self.shadow_tree_is_visually_empty()
     }
+}
+
+/// Whether the children of an HTML element with this tag are never boxes of the page.
+pub fn shows_no_children(tag: &str) -> bool {
+    matches!(
+        tag,
+        "progress" | "meter" | "canvas" | "video" | "audio" | "iframe" | "textarea" | "select"
+    )
 }
 
 /// A platform-neutral element kind, independent of the source tag spelling.
@@ -2339,24 +2370,30 @@ pub struct BuiltCssKeyframes {
     /// Complete, unconditional 100% transform endpoint, only for one px translation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unconditional_end_translation: Option<TranslateAxes>,
-    /// The keyframe blocks in source order, present only when the rule is unconditional,
-    /// parsed without error and every block selector is a proven offset list. Readers
-    /// that need a keyframe's own values, such as the final values of a finished
-    /// animation that fills forwards, read them here; an absent list proves nothing.
+    /// The keyframe blocks in source order, present only when the rule parsed without
+    /// error, depends on nothing but `when` and `layer`, and every block selector is a
+    /// proven offset list. Readers that need a keyframe's own values, such as the final
+    /// values of a finished animation that fills forwards, read them here; an absent list
+    /// proves nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub frames: Vec<BuiltCssKeyframe>,
     /// The rule is `@-webkit-keyframes`, which a browser uses only when no `@keyframes`
     /// rule has the name. Other vendor spellings are not recorded: browsers ignore them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub webkit_prefixed: bool,
+    /// Cascade layer of the rule. Of several rules with one name the one in the last layer
+    /// counts, and one outside of layers before all others (CSS Cascade 5 §6.4.3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer: Option<String>,
+    /// Media conditions around the rule. It exists only where all of them hold.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<BuiltCssMediaCondition>,
     pub location: Location,
 }
 
 /// One keyframe block (CSS Animations 1 §3): its offsets as fractions of the iteration in
 /// selector order (`from` is 0, `to` is 1) and its declarations as the cascade parsed
 /// them. Declarations marked important are ignored by keyframes and kept only as evidence.
-/// A block at neither 0% nor 100% keeps only its `animation-timing-function` and
-/// `animation-composition` declarations.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BuiltCssKeyframe {
@@ -3766,6 +3803,44 @@ pub enum StyleProperty {
     /// spaces, tabs, line breaks and control characters, as a text view's option to show
     /// invisible or control characters sets it. Inherited.
     InvisibleCharacterMarks,
+    /// The form of a symbol (SwiftUI `symbolVariant`): enclosed, filled or slashed.
+    SymbolVariant,
+    /// The color of the second layer of a palette symbol (SwiftUI `foregroundStyle(_:_:)`).
+    SymbolSecondaryColor,
+    /// The color of the third layer of a palette symbol.
+    SymbolTertiaryColor,
+    /// Text that looks pressed into the surface (`NSAttributedString.TextEffectStyle`).
+    TextLetterpress,
+    /// CSS Text 4 hyphenate-limit-chars: the fewest letters of a hyphenated word, and of its
+    /// parts before and after the hyphen.
+    HyphenationLimits,
+    /// One advance width for every glyph (`NSFontDescriptor.AttributeName.fixedAdvance`).
+    FixedGlyphAdvance,
+    /// Whether scripts with tall marks use their full or their compact glyphs (Android
+    /// `elegantTextHeight`).
+    TallScriptGlyphVariant,
+    /// CSS Text Decoration 4 text-decoration-skip-spaces: the spaces decoration lines leave
+    /// out (`NSUnderlineStyle.byWord`).
+    TextDecorationSkipSpaces,
+    /// The color of the text cursor (CSS UI 4 caret-color, Flutter `cursorColor`). `auto` is
+    /// the color of the text.
+    CaretColor,
+    /// CSS UI 4 caret-shape: the form of the text cursor.
+    CaretShape,
+    /// The width of the text cursor (Flutter `cursorWidth`).
+    CaretWidth,
+    /// The height of the text cursor (Flutter `cursorHeight`).
+    CaretHeight,
+    /// The corner radius of the text cursor (Flutter `cursorRadius`).
+    CaretCornerRadius,
+    /// How high the highlight of selected text is (Flutter `BoxHeightStyle`).
+    SelectionHighlightHeight,
+    /// How wide the highlight of selected text is (Flutter `BoxWidthStyle`).
+    SelectionHighlightWidth,
+    /// The number of marks along a slider or level bar (`NSSlider.numberOfTickMarks`).
+    TickMarks,
+    /// The side of the marks (`NSSlider.TickMarkPosition`).
+    TickMarkSide,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -5275,6 +5350,7 @@ pub enum ReaderFeature {
     LayerNode,
     ElementRole,
     Motion,
+    Animation,
     BuiltCssCascade,
     PlaceholderSubject,
     ElementPropSources,
@@ -5296,6 +5372,10 @@ pub enum ReaderFeature {
     Drawing,
     /// `anchor()` and `anchor-size()` nodes in length expressions.
     AnchorFunction,
+    PlatformControl,
+    Symbol,
+    /// `Element.particles`.
+    Particles,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -5413,6 +5493,7 @@ impl ReaderCapabilities {
             ReaderFeature::LayerNode,
             ReaderFeature::ElementRole,
             ReaderFeature::Motion,
+            ReaderFeature::Animation,
             ReaderFeature::BuiltCssCascade,
             ReaderFeature::PlaceholderSubject,
             ReaderFeature::ElementPropSources,
@@ -5433,6 +5514,9 @@ impl ReaderCapabilities {
             ReaderFeature::DocumentAncestry,
             ReaderFeature::Drawing,
             ReaderFeature::AnchorFunction,
+            ReaderFeature::PlatformControl,
+            ReaderFeature::Symbol,
+            ReaderFeature::Particles,
         ] {
             capabilities.features.insert(feature);
         }
@@ -5456,7 +5540,7 @@ impl ReaderCapabilities {
 }
 
 /// When a declaration applies. All present fields must hold.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Condition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -5830,6 +5914,7 @@ impl SourceModel {
             document_ancestry: self.document_ancestry.clone(),
             built_css_cascade: self.built_css_cascade.clone(),
             motion: self.motion.clone(),
+            animations: self.animations.clone(),
             item_schemas: self.item_schemas.clone(),
             session_reads: self.session_reads.clone(),
             session_writes: self.session_writes.clone(),

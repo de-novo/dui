@@ -17,8 +17,8 @@
 use super::{
     BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_extras, box_shadow,
     clip_coverage, clip_path, color_value, decorated_box, edges, elliptical_radii, fitted_rect,
-    frame, hidden, inset, is_control_tag, keyword, line_glyphs, number, outline, overflow_clip,
-    paints_own_style, projected_layer, styled_runs, tracked_layout,
+    frame, glyph_ink, hidden, inset, is_control_tag, keyword, line_glyphs, number, outline,
+    overflow_clip, paints_own_style, projected_layer, styled_runs, text_font, tracked_layout,
 };
 use crate::paint_order::{Chain, Painted, Step};
 use crate::raster::{self, Pixel, Raster};
@@ -120,9 +120,10 @@ pub(super) fn clip_areas(
     clips: &[dui_core::source_model::ClipShapeClip],
 ) -> Vec<clip_path::Area> {
     let values = painter.values(node);
+    let scale = painter.css_pixel(&node.id);
     clips
         .iter()
-        .filter_map(|clip| clip_path::area(clip, node, &values, painter.env, painter.scale))
+        .filter_map(|clip| clip_path::area(clip, node, &values, painter.env, scale))
         .collect()
 }
 
@@ -336,7 +337,7 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
     let Some(values) = own(painter, node).map(|_| painter.values(node)) else {
         return area;
     };
-    for shadow in box_shadow::layers(&values, painter.scale, 1.0) {
+    for shadow in box_shadow::layers(&values, painter.css_pixel(&node.id), 1.0) {
         if shadow.inset {
             continue;
         }
@@ -946,7 +947,7 @@ impl Glyphs for WindowGlyphs<'_> {
         scale: f32,
     ) -> Option<(image::GrayImage, i32, i32, f32)> {
         let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
-        let font_size = fragment.style.font.size.max(0.0) as f32;
+        let font_size = text_font::glyph_size(&fragment.style);
         let mut line = self.window.text_system().shape_line(
             SharedString::from(text.to_string()),
             px(font_size),
@@ -956,7 +957,16 @@ impl Glyphs for WindowGlyphs<'_> {
         let spacing = fragment.style.font.letter_spacing;
         let word_spacing = fragment.style.font.word_spacing;
         if spacing != 0.0 || word_spacing != 0.0 {
-            *line = std::sync::Arc::new(tracked_layout(&line, text, spacing, word_spacing));
+            *line = std::sync::Arc::new(tracked_layout(&line, text, spacing, word_spacing, None));
+        }
+        if glyph_ink::may_change_form(
+            (&line, &runs),
+            &fragment.style,
+            scale,
+            (self.window, self.cx),
+        ) {
+            // Glyphs in another form than their font's are not in its coverage.
+            return None;
         }
         if line
             .runs

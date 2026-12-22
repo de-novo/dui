@@ -1,0 +1,2003 @@
+{
+  "schemaVersion": 1,
+  "look": "android-views",
+  "textUnit": "sp",
+  "base": {"fontFamily": "\"Roboto\""},
+  "sources": {
+    "colors": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/colors_material.xml",
+    "dimens": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens_material.xml",
+    "styles": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/styles_material.xml",
+    "themes": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/themes_material.xml",
+    "switchTrack": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/switch_track_material.xml",
+    "buttonShape": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/btn_default_mtrl_shape.xml",
+    "toggle": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/btn_toggle_material.xml",
+    "editText": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/edit_text_material.xml",
+    "spinner": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/spinner_background_material.xml",
+    "seekbar": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/seekbar_track_material.xml",
+    "progress": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/progress_horizontal_material.xml",
+    "progressMedium": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/vector_drawable_progress_bar_medium.xml",
+    "radio": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/btn_radio_on_mtrl.xml",
+    "checkbox": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/btn_checkbox_checked_mtrl.xml",
+    "rating": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/ratingbar_material.xml",
+    "toast": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/transient_notification.xml",
+    "dialog": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/alert_dialog_material.xml",
+    "popupItem": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/popup_menu_item_layout.xml",
+    "popup": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/popup_background_material.xml",
+    "listItem": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/simple_list_item_1.xml",
+    "search": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/search_view.xml",
+    "tab": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/tab_indicator_material.xml",
+    "time": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/time_picker_header_material.xml",
+    "datePicker": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/date_picker_header_material.xml",
+    "back": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/ic_ab_back_material.xml",
+    "more": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/ic_menu_moreoverflow_material.xml",
+    "caret": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/ic_spinner_caret.xml",
+    "searchIcon": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/ic_search_api_material.xml",
+    "clear": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/ic_clear_material.xml",
+    "media": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/media_controller.xml",
+    "dividerShape": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/list_divider_material.xml",
+    "tooltip": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/tooltip.xml",
+    "dimensMain": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens.xml"
+  },
+  "colors": {
+    "textPrimary": {"light": "#000000de", "dark": "#ffffff", "source": "colors"},
+    "textSecondary": {"light": "#00000099", "dark": "#ffffffb3", "source": "colors"},
+    "disabled": {"light": "#00000042", "dark": "#ffffff4d", "source": "colors"},
+    "accent": {"light": "#008577", "dark": "#80cbc4", "source": "colors", "author": "accentColor"},
+    "control": {"light": "$textSecondary", "dark": "$textSecondary", "source": "themes"},
+    "controlTrack": {"light": "#00000028", "dark": "#ffffff36", "source": "themes"},
+    "button": {"light": "#d6d7d7", "dark": "#5a595b", "source": "colors"},
+    "inverse": {"light": "#ffffff", "dark": "#000000de", "source": "themes"},
+    "background": {"light": "#fafafa", "dark": "#303030", "source": "colors"},
+    "floating": {"light": "#ffffff", "dark": "#424242", "source": "colors"},
+    "primary": {"light": "#f5f5f5", "dark": "#212121", "source": "colors"},
+    "divider": {"light": "#0000001f", "dark": "#ffffff1f", "source": "colors"},
+    "thumb": {"light": "#f1f1f1", "dark": "#bdbdbd", "source": "colors"},
+    "thumbDisabled": {"light": "#bdbdbd", "dark": "#616161", "source": "colors"},
+    "error": {"light": "#ff5722", "dark": "#ff7043", "source": "colors"},
+    "highlight": {"light": "#0000001f", "dark": "#ffffff33", "source": "themes"},
+    "foreground": {"light": "#000000", "dark": "#ffffff", "source": "colors"}
+  },
+  "text": {
+    "button": {"style": {"fontSize": 14, "fontWeight": 500, "textTransform": "uppercase"}, "source": "styles"},
+    "body1": {"style": {"fontSize": 14, "fontWeight": 400}, "source": "dimens"},
+    "body2": {"style": {"fontSize": 14, "fontWeight": 500}, "source": "dimens"},
+    "subhead": {"style": {"fontSize": 16, "fontWeight": 400}, "source": "dimens"},
+    "title": {"style": {"fontSize": 20, "fontWeight": 500}, "source": "dimens"},
+    "caption": {"style": {"fontSize": 12, "fontWeight": 400}, "source": "dimens"},
+    "menu": {"style": {"fontSize": 16, "fontWeight": 400}, "source": "dimens"},
+    "medium": {"style": {"fontSize": 18, "fontWeight": 400}, "source": "dimens"},
+    "large": {"style": {"fontSize": 22, "fontWeight": 400}, "source": "dimens"},
+    "time": {"style": {"fontSize": 60, "fontWeight": 400}, "source": "dimens"},
+    "date": {"style": {"fontSize": 34, "fontWeight": 500}, "source": "dimens"},
+    "ampm": {"style": {"fontSize": 16, "fontWeight": 500}, "source": "dimens"}
+  },
+  "glyphs": {
+    "check": {"viewBox": "0 0 18 18", "d": "M3.5 9.2L7.2 13L14.5 5.6", "source": "checkbox", "stroke": 2},
+    "caret": {"viewBox": "0 0 24 24", "d": "M7 10L12 15L17 10Z", "source": "caret"},
+    "back": {
+      "viewBox": "0 0 24 24",
+      "d": "M20 12H5M12.5 4.7L5.2 12L12.5 19.3",
+      "source": "back",
+      "stroke": 2
+    },
+    "search": {
+      "viewBox": "0 0 24 24",
+      "d": "M9.5 4A5.5 5.5 0 1 1 9.5 15A5.5 5.5 0 1 1 9.5 4ZM13.8 13.8L20 20",
+      "source": "searchIcon",
+      "stroke": 2
+    },
+    "clear": {
+      "viewBox": "0 0 24 24",
+      "d": "M5.7 5.7L18.3 18.3M18.3 5.7L5.7 18.3",
+      "source": "clear",
+      "stroke": 2
+    },
+    "more": {
+      "viewBox": "0 0 24 24",
+      "d": "M12 4A2 2 0 1 1 12 8A2 2 0 1 1 12 4ZM12 10A2 2 0 1 1 12 14A2 2 0 1 1 12 10ZM12 16A2 2 0 1 1 12 20A2 2 0 1 1 12 16Z",
+      "source": "more"
+    },
+    "chevronLeft": {"viewBox": "0 0 24 24", "d": "M14.7 6.7L9.4 12L14.7 17.3", "source": "datePicker", "stroke": 2},
+    "chevronRight": {"viewBox": "0 0 24 24", "d": "M9.4 6.7L14.7 12L9.4 17.3", "source": "datePicker", "stroke": 2},
+    "expandMore": {"viewBox": "0 0 24 24", "d": "M6.7 9.4L12 14.7L17.3 9.4", "source": "listItem", "stroke": 2},
+    "expandLess": {"viewBox": "0 0 24 24", "d": "M6.7 14.7L12 9.4L17.3 14.7", "source": "listItem", "stroke": 2},
+    "star": {
+      "viewBox": "0 0 48 48",
+      "d": "M24 34.5L36.4 42L33.1 27.9L44 18.5L29.6 17.2L24 4L18.4 17.2L4 18.5L14.9 27.9L11.6 42Z",
+      "source": "rating"
+    },
+    "play": {"viewBox": "0 0 24 24", "d": "M8 5V19L19 12Z", "source": "media"},
+    "previous": {"viewBox": "0 0 24 24", "d": "M6 6H8V18H6ZM18 6V18L9.5 12Z", "source": "media"},
+    "next": {"viewBox": "0 0 24 24", "d": "M16 6H18V18H16ZM6 6V18L14.5 12Z", "source": "media"},
+    "rewind": {"viewBox": "0 0 24 24", "d": "M11 6V18L2.5 12ZM20 6V18L11.5 12Z", "source": "media"},
+    "forward": {"viewBox": "0 0 24 24", "d": "M4 6V18L12.5 12ZM13 6V18L21.5 12Z", "source": "media"}
+  },
+  "controls": {
+    "alert-dialog": {
+      "source": "dialog",
+      "open": [
+        {
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "surface",
+        "style": {
+          "direction": "column",
+          "minWidth": 280,
+          "borderRadius": 2,
+          "background": "$floating",
+          "color": "$textPrimary",
+          "boxShadow": "0px 6px 30px 0px #0000001f, 0px 16px 24px 0px #00000024"
+        },
+        "parts": [
+          {
+            "name": "title-row",
+            "only": ["slot:title"],
+            "style": {"alignItems": "center", "padding": [18, 24, 8, 24]},
+            "parts": [
+              {"name": "icon", "style": {"square": 32, "marginEnd": 8}, "slot": "icon"},
+              {"name": "title", "type": "title", "slot": "title"}
+            ]
+          },
+          {
+            "name": "text",
+            "type": "subhead",
+            "style": {"paddingX": 24, "minHeight": 48},
+            "slot": "text"
+          },
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+          {
+            "name": "buttons",
+            "style": {"justifyContent": "end", "padding": [2, 12, 2, 12]},
+            "slot": "actions"
+          }
+        ]
+      }
+    },
+    "autocomplete-field": {
+      "source": "editText",
+      "open": [
+        {
+          "what": "The nine-patch picture of the platform; its published size and color are drawn as a plain shape"
+        }
+      ],
+      "root": {
+        "name": "field",
+        "type": "medium",
+        "style": {
+          "alignItems": "center",
+          "padding": [10, 4, 11, 4],
+          "minHeight": 45,
+          "color": "$textPrimary"
+        },
+        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
+        "parts": [
+          {"name": "text", "style": {"grow": 1, "shrink": 1, "minWidth": 0}, "slot": "text"},
+          {"name": "content", "style": {"grow": 1, "shrink": 1, "minWidth": 0}, "slot": "content"},
+          {
+            "name": "placeholder",
+            "only": ["!slot:text|content"],
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "color": "$textSecondary"},
+            "slot": "placeholder"
+          },
+          {
+            "name": "label",
+            "only": ["!slot:text|content|placeholder"],
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "color": "$textSecondary"},
+            "slot": "label"
+          },
+          {
+            "name": "empty",
+            "only": ["!slot:text|content|placeholder|label"],
+            "style": {"grow": 1, "minHeight": 24}
+          },
+          {
+            "name": "line",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "right": 4,
+              "bottom": 7,
+              "height": 1,
+              "background": "$control"
+            },
+            "when": [
+              {"if": ["focused"], "style": {"height": 2, "background": "$accent"}},
+              {"if": ["error"], "style": {"background": "$error"}},
+              {"if": ["disabled"], "style": {"background": "$disabled"}}
+            ]
+          }
+        ]
+      }
+    },
+    "avatar": {
+      "source": "styles",
+      "root": {
+        "name": "badge",
+        "style": {"square": 48, "overflow": "hidden", "background": "$divider"},
+        "parts": [{"name": "content", "slot": "content"}]
+      }
+    },
+    "back-button": {
+      "source": "back",
+      "root": {
+        "name": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "width": 56,
+          "height": 56,
+          "color": "$control"
+        },
+        "parts": [{"name": "i", "style": {"square": 24}, "glyph": "back"}]
+      }
+    },
+    "button": {
+      "source": "buttonShape",
+      "open": [
+        {
+          "if": ["!disabled", "!variant:borderless|borderless-colored"],
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "button",
+        "type": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 48,
+          "minWidth": 88,
+          "paddingX": 12,
+          "paddingY": 10,
+          "gap": 8,
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["variant:colored", "!disabled"], "style": {"color": "$inverse"}},
+          {"if": ["disabled"], "style": {"color": "$disabled"}},
+          {"if": ["size:small"], "style": {"minWidth": 48}},
+          {"if": ["variant:borderless-colored", "!disabled"], "style": {"color": "$accent"}}
+        ],
+        "parts": [
+          {
+            "name": "face",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "right": 4,
+              "top": 6,
+              "bottom": 6,
+              "borderRadius": 2,
+              "background": "$button",
+              "boxShadow": "0px 1px 5px 0px #00000033, 0px 2px 2px 0px #00000024"
+            },
+            "when": [
+              {
+                "if": ["disabled"],
+                "style": {"boxShadow": {"kind": "keyword", "value": "none"}, "background": "$button/0.26"}
+              },
+              {"if": ["variant:colored", "!disabled"], "style": {"background": "$accent"}},
+              {
+                "if": ["variant:borderless"],
+                "style": {"background": "#00000000", "boxShadow": {"kind": "keyword", "value": "none"}}
+              },
+              {"if": ["size:small"]},
+              {
+                "if": ["variant:borderless-colored"],
+                "style": {"background": "#00000000", "boxShadow": {"kind": "keyword", "value": "none"}}
+              }
+            ]
+          },
+          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {"name": "label", "style": {"textAlign": "center"}, "slot": "label"},
+          {"name": "content", "style": {"textAlign": "center"}, "slot": "content"}
+        ]
+      }
+    },
+    "calendar": {
+      "source": "datePicker",
+      "defaults": {"firstWeekday": 0, "days": 30},
+      "open": [{"if": ["!slot:month"], "what": "The month to show is not known"}],
+      "root": {
+        "name": "calendar",
+        "style": {
+          "direction": "column",
+          "width": 320,
+          "paddingX": 20,
+          "paddingTop": 6,
+          "color": "$textPrimary"
+        },
+        "parts": [
+          {
+            "name": "month-row",
+            "style": {"alignItems": "center", "justifyContent": "center", "height": 56, "width": 280},
+            "parts": [
+              {
+                "name": "previous",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 4,
+                  "square": 48,
+                  "color": "$control"
+                },
+                "parts": [{"name": "i", "style": {"square": 24}, "glyph": "chevronLeft"}]
+              },
+              {"name": "month", "type": "body2", "slot": "month"},
+              {
+                "name": "next",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "right": 0,
+                  "top": 4,
+                  "square": 48,
+                  "color": "$control"
+                },
+                "parts": [{"name": "i", "style": {"square": 24}, "glyph": "chevronRight"}]
+              }
+            ]
+          },
+          {
+            "name": "weekdays",
+            "style": {"width": 280},
+            "parts": [
+              {
+                "name": "weekday",
+                "type": "caption",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 40,
+                  "height": 36,
+                  "color": "$textSecondary"
+                },
+                "repeat": 7,
+                "texts": ["S", "M", "T", "W", "T", "F", "S"]
+              }
+            ]
+          },
+          {
+            "name": "days",
+            "style": {"width": 280, "wrap": "wrap"},
+            "parts": [
+              {
+                "name": "day",
+                "type": "caption",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "color": "$textPrimary"
+                },
+                "when": [
+                  {"if": ["first"], "style": {"marginStart": {"times": "firstWeekday", "by": 40}}},
+                  {"if": ["current"], "style": {"background": "$accent", "color": "$inverse"}}
+                ],
+                "repeat": "days",
+                "text": "{n}"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "carousel": {
+      "source": "styles",
+      "defaults": {"index": 0},
+      "open": [{"what": "Where the items stand follows the scroll position"}],
+      "root": {
+        "name": "row",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "gap": 0,
+          "width": "fill",
+          "overflow": "hidden"
+        },
+        "parts": [
+          {
+            "name": "item",
+            "style": {"opacity": 0.7},
+            "when": [{"if": ["current"], "style": {"opacity": 1}}],
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
+    "checkbox": {
+      "source": "checkbox",
+      "open": [
+        {
+          "if": ["checked"],
+          "what": "The hole of the check mark shows what is behind the box; the window color is drawn"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {"alignItems": "center", "minHeight": 32, "color": "$textPrimary"},
+        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
+        "parts": [
+          {
+            "name": "target",
+            "style": {"alignItems": "center", "justifyContent": "center", "square": 32, "color": "$control"},
+            "when": [
+              {"if": ["checked"], "style": {"color": "$accent"}},
+              {"if": ["disabled"], "style": {"color": "$disabled"}}
+            ],
+            "parts": [
+              {
+                "name": "box",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 18,
+                  "borderRadius": 2
+                },
+                "parts": [
+                  {
+                    "name": "ring",
+                    "only": ["!checked"],
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "borderRadius": 2,
+                      "border": 2,
+                      "borderColor": "$control"
+                    },
+                    "when": [{"if": ["disabled"], "style": {"borderColor": "$disabled"}}]
+                  },
+                  {
+                    "name": "fill",
+                    "only": ["checked"],
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "borderRadius": 2,
+                      "background": "$accent",
+                      "color": "$background"
+                    },
+                    "when": [{"if": ["disabled"], "style": {"background": "$disabled"}}],
+                    "glyph": "check"
+                  }
+                ]
+              }
+            ]
+          },
+          {"name": "label", "type": "body1", "slot": "label"},
+          {"name": "content", "type": "body1", "slot": "content"}
+        ]
+      }
+    },
+    "date-picker": {
+      "source": "datePicker",
+      "defaults": {"firstWeekday": 0, "days": 30},
+      "open": [{"if": ["!slot:month"], "what": "The month to show is not known"}],
+      "root": {
+        "name": "picker",
+        "style": {"direction": "column", "width": 320, "background": "$floating", "color": "$textPrimary"},
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "direction": "column",
+              "padding": [16, 24, 18, 24],
+              "background": "$accent",
+              "color": "$inverse"
+            },
+            "parts": [
+              {"name": "year", "type": "subhead", "style": {"opacity": 0.7}, "slot": "year"},
+              {"name": "headline", "type": "date", "slot": "headline"}
+            ]
+          },
+          {
+            "name": "month-view",
+            "style": {"direction": "column", "paddingX": 20, "paddingTop": 6, "minHeight": 300},
+            "parts": [
+              {
+                "name": "month-row",
+                "style": {"alignItems": "center", "justifyContent": "center", "height": 56, "width": 280},
+                "parts": [
+                  {
+                    "name": "previous",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 4,
+                      "square": 48,
+                      "color": "$control"
+                    },
+                    "parts": [{"name": "i", "style": {"square": 24}, "glyph": "chevronLeft"}]
+                  },
+                  {"name": "month", "type": "body2", "slot": "month"},
+                  {
+                    "name": "next",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 4,
+                      "square": 48,
+                      "color": "$control"
+                    },
+                    "parts": [{"name": "i", "style": {"square": 24}, "glyph": "chevronRight"}]
+                  }
+                ]
+              },
+              {
+                "name": "weekdays",
+                "style": {"width": 280},
+                "parts": [
+                  {
+                    "name": "weekday",
+                    "type": "caption",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 40,
+                      "height": 36,
+                      "color": "$textSecondary"
+                    },
+                    "repeat": 7,
+                    "texts": ["S", "M", "T", "W", "T", "F", "S"]
+                  }
+                ]
+              },
+              {
+                "name": "days",
+                "style": {"width": 280, "wrap": "wrap"},
+                "parts": [
+                  {
+                    "name": "day",
+                    "type": "caption",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "square": 40,
+                      "borderRadius": 20,
+                      "color": "$textPrimary"
+                    },
+                    "when": [
+                      {
+                        "if": ["first"],
+                        "style": {"marginStart": {"times": "firstWeekday", "by": 40}}
+                      },
+                      {"if": ["current"], "style": {"background": "$accent", "color": "$inverse"}}
+                    ],
+                    "repeat": "days",
+                    "text": "{n}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "dialog": {
+      "source": "dialog",
+      "open": [
+        {
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "surface",
+        "style": {
+          "direction": "column",
+          "minWidth": 280,
+          "borderRadius": 2,
+          "background": "$floating",
+          "color": "$textPrimary",
+          "boxShadow": "0px 6px 30px 0px #0000001f, 0px 16px 24px 0px #00000024"
+        },
+        "parts": [
+          {
+            "name": "title-row",
+            "only": ["slot:title"],
+            "style": {"alignItems": "center", "padding": [18, 24, 8, 24]},
+            "parts": [
+              {"name": "icon", "style": {"square": 32, "marginEnd": 8}, "slot": "icon"},
+              {"name": "title", "type": "title", "slot": "title"}
+            ]
+          },
+          {
+            "name": "text",
+            "type": "subhead",
+            "style": {"paddingX": 24, "minHeight": 48},
+            "slot": "text"
+          },
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+          {
+            "name": "buttons",
+            "style": {"justifyContent": "end", "padding": [2, 12, 2, 12]},
+            "slot": "actions"
+          }
+        ]
+      }
+    },
+    "divider": {
+      "source": "dividerShape",
+      "root": {
+        "name": "line",
+        "style": {"height": 1, "width": "fill", "background": "$divider"},
+        "when": [{"if": ["variant:vertical"], "style": {"width": 1, "height": "fill"}}]
+      }
+    },
+    "drop-down-list": {
+      "source": "spinner",
+      "root": {
+        "name": "spinner",
+        "style": {"alignItems": "center", "minHeight": 40, "color": "$textPrimary", "paddingEnd": 48},
+        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
+        "parts": [
+          {"name": "text", "type": "subhead", "style": {"paddingX": 8}, "slot": "text"},
+          {"name": "content", "type": "subhead", "style": {"paddingX": 8}, "slot": "content"},
+          {
+            "name": "arrow",
+            "style": {
+              "position": "absolute",
+              "right": 12,
+              "top": {
+                "kind": "lengthExpression",
+                "expression": {
+                  "kind": "sum",
+                  "terms": [
+                    {"kind": "dimension", "value": 50, "unit": "percent"},
+                    {"kind": "dimension", "value": -12, "unit": "dp"}
+                  ]
+                }
+              },
+              "square": 24,
+              "color": "$control"
+            },
+            "glyph": "caret"
+          }
+        ]
+      }
+    },
+    "icon-button": {
+      "source": "buttonShape",
+      "open": [
+        {
+          "if": ["!disabled"],
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "padding": [10, 12, 10, 12],
+          "color": "$textPrimary"
+        },
+        "parts": [
+          {
+            "name": "face",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "right": 4,
+              "top": 6,
+              "bottom": 6,
+              "borderRadius": 2,
+              "background": "$button",
+              "boxShadow": "0px 1px 5px 0px #00000033, 0px 2px 2px 0px #00000024"
+            },
+            "when": [
+              {
+                "if": ["disabled"],
+                "style": {"boxShadow": {"kind": "keyword", "value": "none"}, "background": "$button/0.26"}
+              }
+            ]
+          },
+          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {"name": "content", "slot": "content"}
+        ]
+      }
+    },
+    "link": {
+      "source": "themes",
+      "root": {
+        "name": "text",
+        "type": "body1",
+        "style": {"color": "$accent", "textDecorationLine": "underline"},
+        "parts": [{"name": "content", "slot": "content"}, {"name": "label", "slot": "label"}]
+      }
+    },
+    "list": {
+      "source": "dividerShape",
+      "root": {
+        "name": "list",
+        "style": {"direction": "column", "width": "fill"},
+        "parts": [
+          {
+            "name": "row",
+            "style": {"direction": "column"},
+            "repeat": "slot:content",
+            "parts": [
+              {"name": "item", "style": {"direction": "column"}, "slot": "item"},
+              {"name": "line", "only": ["!last"], "style": {"height": 1, "background": "$divider"}}
+            ]
+          }
+        ]
+      }
+    },
+    "list-row": {
+      "source": "listItem",
+      "root": {
+        "name": "row",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 48,
+          "width": "fill",
+          "paddingX": 16,
+          "gap": 16,
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["slot:supporting-text"], "style": {"minHeight": 64}},
+          {"if": ["selected"], "style": {"background": "$highlight"}},
+          {"if": ["disabled"], "style": {"color": "$disabled"}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 24, "color": "$control"}, "slot": "icon"},
+          {"name": "leading", "slot": "leading"},
+          {
+            "name": "texts",
+            "style": {"direction": "column", "grow": 1, "shrink": 1},
+            "parts": [
+              {"name": "title", "type": "subhead", "slot": "title"},
+              {"name": "content", "type": "subhead", "slot": "content"},
+              {
+                "name": "supporting-text",
+                "type": "body1",
+                "style": {"color": "$textSecondary"},
+                "slot": "supporting-text"
+              }
+            ]
+          },
+          {"name": "trailing", "slot": "trailing"},
+          {
+            "name": "mark",
+            "only": ["checked"],
+            "style": {"square": 18, "color": "$accent"},
+            "glyph": "check"
+          }
+        ]
+      }
+    },
+    "media-controls": {
+      "source": "media",
+      "defaults": {"value": 0},
+      "open": [{"what": "The published pictures of the media buttons; equivalent simple shapes are drawn"}],
+      "root": {
+        "name": "panel",
+        "style": {"direction": "column", "width": "fill", "background": "#000000cc", "color": "#bebebe"},
+        "parts": [
+          {
+            "name": "buttons",
+            "style": {"alignItems": "center", "justifyContent": "center", "paddingTop": 4},
+            "parts": [
+              {
+                "name": "previous",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 71,
+                  "height": 52,
+                  "marginX": 5,
+                  "color": "#ffffff"
+                },
+                "parts": [{"name": "i", "style": {"square": 32}, "glyph": "previous"}]
+              },
+              {
+                "name": "rewind",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 71,
+                  "height": 52,
+                  "marginX": 5,
+                  "color": "#ffffff"
+                },
+                "parts": [{"name": "i", "style": {"square": 32}, "glyph": "rewind"}]
+              },
+              {
+                "name": "play",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 71,
+                  "height": 52,
+                  "marginX": 5,
+                  "color": "#ffffff"
+                },
+                "parts": [{"name": "i", "style": {"square": 32}, "glyph": "play"}]
+              },
+              {
+                "name": "forward",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 71,
+                  "height": 52,
+                  "marginX": 5,
+                  "color": "#ffffff"
+                },
+                "parts": [{"name": "i", "style": {"square": 32}, "glyph": "forward"}]
+              },
+              {
+                "name": "next",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 71,
+                  "height": 52,
+                  "marginX": 5,
+                  "color": "#ffffff"
+                },
+                "parts": [{"name": "i", "style": {"square": 32}, "glyph": "next"}]
+              }
+            ]
+          },
+          {
+            "name": "time",
+            "style": {"alignItems": "center"},
+            "parts": [
+              {
+                "name": "elapsed",
+                "type": "body1",
+                "style": {"padding": [4, 4, 0, 4], "fontWeight": 700},
+                "slot": "elapsed",
+                "text": "00:00"
+              },
+              {
+                "name": "bar",
+                "style": {"grow": 1, "height": 32, "alignItems": "center"},
+                "parts": [
+                  {
+                    "name": "track",
+                    "style": {"height": 4, "grow": 1, "background": "#ffffff4d"},
+                    "parts": [
+                      {
+                        "name": "fill",
+                        "style": {
+                          "height": 4,
+                          "width": {"times": "value", "percent": 100},
+                          "background": "$accent"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "total",
+                "type": "body1",
+                "style": {"padding": [4, 4, 0, 4], "fontWeight": 700},
+                "slot": "total",
+                "text": "00:00"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "menu": {
+      "source": "popup",
+      "open": [
+        {
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "menu",
+        "style": {
+          "direction": "column",
+          "minWidth": 196,
+          "borderRadius": 2,
+          "background": "$floating",
+          "color": "$textPrimary",
+          "boxShadow": "0px 6px 30px 0px #0000001f, 0px 16px 24px 0px #00000024"
+        },
+        "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "menu-button": {
+      "source": "more",
+      "root": {
+        "name": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minWidth": 36,
+          "height": 48,
+          "paddingStart": 6,
+          "paddingEnd": 10,
+          "color": "$control"
+        },
+        "parts": [
+          {"name": "i", "only": ["!slot:icon"], "style": {"square": 24}, "glyph": "more"},
+          {"name": "icon", "style": {"square": 24}, "slot": "icon"}
+        ]
+      }
+    },
+    "menu-item": {
+      "source": "popupItem",
+      "root": {
+        "name": "item",
+        "style": {
+          "alignItems": "center",
+          "height": 48,
+          "width": "fill",
+          "paddingX": 16,
+          "gap": 16,
+          "color": "$textPrimary"
+        },
+        "when": [
+          {"if": ["variant:header"], "style": {"color": "$accent"}},
+          {"if": ["disabled"], "style": {"color": "$disabled"}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {
+            "name": "texts",
+            "style": {"direction": "column", "grow": 1, "shrink": 1},
+            "parts": [
+              {"name": "label", "type": "menu", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+              {
+                "name": "content",
+                "type": "menu",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "content"
+              },
+              {
+                "name": "shortcut",
+                "type": "menu",
+                "style": {"color": "$textSecondary"},
+                "slot": "shortcut"
+              }
+            ]
+          },
+          {
+            "name": "box",
+            "only": ["checked"],
+            "style": {"square": 18, "borderRadius": 2, "background": "$accent", "color": "$floating"},
+            "glyph": "check"
+          }
+        ]
+      }
+    },
+    "menu-separator": {
+      "source": "popupItem",
+      "root": {
+        "name": "line",
+        "style": {"height": 1, "width": "fill", "marginY": 4, "background": "$divider"}
+      }
+    },
+    "navigation-bar": {
+      "source": "themes",
+      "open": [
+        {
+          "if": ["!variant:toolbar"],
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 56,
+          "width": "fill",
+          "background": "$primary",
+          "color": "$textPrimary",
+          "boxShadow": "0px 2px 4px 0px #00000033"
+        },
+        "when": [
+          {
+            "if": ["variant:toolbar"],
+            "style": {"background": "#00000000", "boxShadow": {"kind": "keyword", "value": "none"}}
+          }
+        ],
+        "parts": [
+          {
+            "name": "leading",
+            "style": {"alignItems": "center", "justifyContent": "center", "minWidth": 56, "height": 56},
+            "slot": "leading"
+          },
+          {
+            "name": "texts",
+            "style": {"direction": "column", "grow": 1, "shrink": 1, "marginStart": 16},
+            "parts": [
+              {
+                "name": "title",
+                "type": "title",
+                "style": {"fontSize": 20, "whiteSpace": "nowrap"},
+                "slot": "title"
+              },
+              {
+                "name": "subtitle",
+                "type": "subhead",
+                "style": {"fontSize": 16, "color": "$textSecondary"},
+                "slot": "subtitle"
+              }
+            ],
+            "when": [{"if": ["slot:leading"], "style": {"marginStart": 16}}]
+          },
+          {"name": "content", "slot": "content"},
+          {"name": "actions", "style": {"alignItems": "center"}, "slot": "actions"},
+          {"name": "trailing", "style": {"alignItems": "center"}, "slot": "trailing"}
+        ]
+      }
+    },
+    "picker-wheel": {
+      "source": "styles",
+      "defaults": {"index": 0},
+      "open": [{"if": ["!has:index"], "what": "The selected row is not known"}],
+      "root": {
+        "name": "picker",
+        "style": {
+          "direction": "column",
+          "alignItems": "center",
+          "height": 180,
+          "minWidth": 64,
+          "overflow": "hidden",
+          "color": "$textPrimary"
+        },
+        "parts": [
+          {
+            "name": "row",
+            "type": "body1",
+            "style": {"alignItems": "center", "justifyContent": "center", "height": 48, "width": "fill"},
+            "when": [{"if": ["first"], "style": {"marginTop": {"times": "index", "by": -48, "plus": 66}}}],
+            "repeat": "slot:content",
+            "parts": [{"name": "item", "slot": "item"}]
+          },
+          {
+            "name": "top",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 64,
+              "height": 2,
+              "background": "$control"
+            }
+          },
+          {
+            "name": "bottom",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 114,
+              "height": 2,
+              "background": "$control"
+            }
+          }
+        ]
+      }
+    },
+    "popover": {
+      "source": "popup",
+      "open": [
+        {
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "surface",
+        "style": {
+          "direction": "column",
+          "borderRadius": 2,
+          "background": "$floating",
+          "color": "$textPrimary",
+          "boxShadow": "0px 6px 30px 0px #0000001f, 0px 16px 24px 0px #00000024"
+        },
+        "parts": [{"name": "content", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "progress-bar": {
+      "source": "progress",
+      "defaults": {"maximum": 100},
+      "open": [{"if": ["indeterminate"], "what": "The moving indicator of an unknown progress is motion"}],
+      "root": {
+        "name": "box",
+        "style": {"alignItems": "center", "height": 16, "width": "fill"},
+        "parts": [
+          {
+            "name": "track",
+            "style": {"height": 4, "grow": 1, "background": "$controlTrack", "overflow": "hidden"},
+            "parts": [
+              {
+                "name": "secondary",
+                "only": ["has:secondary"],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "height": 4,
+                  "width": {"times": "secondary", "percent": 1},
+                  "background": "$accent/0.26"
+                }
+              },
+              {
+                "name": "fill",
+                "only": ["has:value", "!indeterminate"],
+                "style": {"height": 4, "width": {"times": "value", "percent": 100}, "background": "$accent"}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "progress-ring": {
+      "source": "progressMedium",
+      "open": [
+        {
+          "what": "The turning and the changing length of the arc are motion; three quarters are drawn"
+        }
+      ],
+      "root": {
+        "name": "ring",
+        "style": {"square": 48, "color": "$accent"},
+        "when": [
+          {"if": ["size:small"], "style": {"square": 16}},
+          {"if": ["size:large"], "style": {"square": 76}}
+        ],
+        "parts": [
+          {
+            "name": "arc",
+            "style": {"position": "absolute", "left": 4, "top": 4, "square": 40},
+            "arc": {"size": 40, "stroke": 4, "from": 0, "to": 0.75},
+            "when": [
+              {"if": ["size:small"], "style": {"left": 1.33, "top": 1.33, "square": 13.33}},
+              {"if": ["size:large"], "style": {"left": 6.33, "top": 6.33, "square": 63.33}}
+            ]
+          }
+        ]
+      }
+    },
+    "radio-button": {
+      "source": "radio",
+      "root": {
+        "name": "root",
+        "style": {"alignItems": "center", "minHeight": 32, "color": "$textPrimary"},
+        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
+        "parts": [
+          {
+            "name": "target",
+            "style": {"alignItems": "center", "justifyContent": "center", "square": 32, "color": "$control"},
+            "when": [
+              {"if": ["checked"], "style": {"color": "$accent"}},
+              {"if": ["disabled"], "style": {"color": "$disabled"}}
+            ],
+            "parts": [
+              {
+                "name": "ring",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 20,
+                  "borderRadius": 10,
+                  "border": 2,
+                  "borderColor": "$control"
+                },
+                "when": [
+                  {"if": ["checked"], "style": {"borderColor": "$accent"}},
+                  {"if": ["disabled"], "style": {"borderColor": "$disabled"}}
+                ],
+                "parts": [
+                  {
+                    "name": "dot",
+                    "only": ["checked"],
+                    "style": {"square": 10, "borderRadius": 5, "background": "$accent"},
+                    "when": [{"if": ["disabled"], "style": {"background": "$disabled"}}]
+                  }
+                ]
+              }
+            ]
+          },
+          {"name": "label", "type": "body1", "slot": "label"},
+          {"name": "content", "type": "body1", "slot": "content"}
+        ]
+      }
+    },
+    "rating-bar": {
+      "source": "rating",
+      "defaults": {"count": 5},
+      "open": [{"what": "A star that is half filled"}],
+      "root": {
+        "name": "row",
+        "style": {"height": 57},
+        "when": [
+          {"if": ["size:small"], "style": {"height": 16}},
+          {"if": ["size:indicator"], "style": {"height": 36}}
+        ],
+        "parts": [
+          {
+            "name": "star",
+            "style": {"square": 48, "color": "$disabled"},
+            "when": [
+              {"if": ["filled"], "style": {"color": "$accent"}},
+              {"if": ["size:small"], "style": {"square": 16}},
+              {"if": ["size:indicator"], "style": {"square": 36}}
+            ],
+            "glyph": "star",
+            "repeat": "count"
+          }
+        ]
+      }
+    },
+    "scrollbar": {
+      "source": "styles",
+      "open": [
+        {
+          "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+        }
+      ],
+      "root": {
+        "name": "box",
+        "style": {"width": "fill", "direction": "column"},
+        "parts": [
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+          {
+            "name": "thumb",
+            "only": ["has:extent"],
+            "style": {
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+              "width": 4,
+              "height": {"times": "extent", "percent": 100},
+              "background": "$foreground/0.26"
+            }
+          }
+        ]
+      }
+    },
+    "search-field": {
+      "source": "search",
+      "open": [
+        {
+          "if": ["expanded"],
+          "what": "The nine-patch picture of the platform; its published size and color are drawn as a plain shape"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "style": {"alignItems": "center", "minHeight": 48, "color": "$textPrimary", "minWidth": 48},
+        "parts": [
+          {
+            "name": "collapsed",
+            "only": ["!expanded", "!slot:text|placeholder"],
+            "style": {"alignItems": "center", "justifyContent": "center", "square": 48, "color": "$control"},
+            "parts": [{"name": "i", "style": {"square": 24}, "glyph": "search"}]
+          },
+          {
+            "name": "frame",
+            "only": ["slot:text|placeholder"],
+            "style": {"alignItems": "center", "grow": 1, "marginX": 8, "height": 48},
+            "parts": [
+              {
+                "name": "i",
+                "only": ["!slot:text"],
+                "style": {"square": 24, "marginEnd": 8, "color": "$control"},
+                "glyph": "search"
+              },
+              {"name": "text", "type": "medium", "style": {"grow": 1}, "slot": "text"},
+              {
+                "name": "placeholder",
+                "type": "medium",
+                "only": ["!slot:text"],
+                "style": {"grow": 1, "color": "$textSecondary"},
+                "slot": "placeholder"
+              },
+              {"name": "space", "only": ["!slot:text|placeholder"], "style": {"grow": 1}},
+              {
+                "name": "clear",
+                "only": ["slot:text"],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 40,
+                  "color": "$control"
+                },
+                "parts": [{"name": "i", "style": {"square": 24}, "glyph": "clear"}]
+              },
+              {
+                "name": "line",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "bottom": 7,
+                  "height": 1,
+                  "background": "$control"
+                },
+                "when": [{"if": ["focused"], "style": {"height": 2, "background": "$accent"}}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "slider": {
+      "source": "seekbar",
+      "defaults": {"value": 0, "maximum": 100},
+      "root": {
+        "name": "root",
+        "style": {"height": 34, "width": "fill", "minWidth": 128, "paddingX": 16},
+        "parts": [
+          {
+            "name": "area",
+            "style": {"grow": 1},
+            "parts": [
+              {
+                "name": "track",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 16,
+                  "height": 2,
+                  "background": "$controlTrack"
+                }
+              },
+              {
+                "name": "fill",
+                "only": ["!disabled"],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 16,
+                  "height": 2,
+                  "width": {"times": "value", "percent": 100},
+                  "background": "$accent"
+                }
+              },
+              {
+                "name": "thumb",
+                "style": {
+                  "position": "absolute",
+                  "top": 11,
+                  "left": {"times": "value", "percent": 100, "dp": -0.0},
+                  "marginStart": -6,
+                  "square": 12,
+                  "borderRadius": 6,
+                  "background": "$accent"
+                },
+                "when": [
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "top": 13,
+                      "marginStart": -4,
+                      "square": 8,
+                      "borderRadius": 4,
+                      "background": "#00000000",
+                      "border": 2,
+                      "borderColor": "$control"
+                    }
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"top": 8, "marginStart": -9, "square": 18, "borderRadius": 9}
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "switch": {
+      "source": "switchTrack",
+      "open": [
+        {
+          "what": "The nine-patch picture of the platform; its published size and color are drawn as a plain shape"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {"alignItems": "center", "gap": 0, "minHeight": 27, "color": "$textPrimary"},
+        "parts": [
+          {"name": "label", "type": "body1", "style": {"grow": 1, "paddingEnd": 8}, "slot": "label"},
+          {
+            "name": "content",
+            "type": "body1",
+            "style": {"grow": 1, "paddingEnd": 8},
+            "slot": "content"
+          },
+          {
+            "name": "box",
+            "style": {"width": 47, "height": 27},
+            "parts": [
+              {
+                "name": "track",
+                "style": {
+                  "position": "absolute",
+                  "left": 4,
+                  "right": 4,
+                  "top": 6.5,
+                  "height": 14,
+                  "borderRadius": 7,
+                  "background": "$foreground/0.26"
+                },
+                "when": [
+                  {"if": ["checked"], "style": {"background": "$accent/0.26"}},
+                  {"if": ["scheme:dark"], "style": {"background": "$foreground/0.3"}},
+                  {"if": ["scheme:dark", "checked"], "style": {"background": "$accent/0.3"}},
+                  {"if": ["disabled"], "style": {"background": "$foreground/0.08"}}
+                ]
+              },
+              {
+                "name": "thumb",
+                "style": {
+                  "position": "absolute",
+                  "left": 3.5,
+                  "top": 3.5,
+                  "square": 20,
+                  "borderRadius": 10,
+                  "background": "$thumb",
+                  "boxShadow": "0px 1px 3px 0px #00000066"
+                },
+                "when": [
+                  {"if": ["checked"], "style": {"left": 23.5, "background": "$accent"}},
+                  {"if": ["disabled"], "style": {"background": "$thumbDisabled"}}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tab": {
+      "source": "tab",
+      "root": {
+        "name": "tab",
+        "type": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 56,
+          "width": "fill",
+          "paddingX": 16,
+          "color": "$textSecondary"
+        },
+        "when": [{"if": ["selected"], "style": {"color": "$textPrimary"}}],
+        "parts": [
+          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {"name": "label", "style": {"maxWidth": 180}, "slot": "label"},
+          {"name": "content", "style": {"maxWidth": 180}, "slot": "content"},
+          {
+            "name": "line",
+            "only": ["selected"],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 0,
+              "height": 2,
+              "background": "$accent"
+            }
+          }
+        ]
+      }
+    },
+    "tab-strip": {
+      "source": "tab",
+      "root": {
+        "name": "strip",
+        "style": {"width": "fill"},
+        "parts": [
+          {
+            "name": "tab",
+            "style": {"grow": 1, "shrink": 1, "flexBasis": 0, "minWidth": 80, "direction": "column"},
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
+    "text-field": {
+      "source": "editText",
+      "open": [
+        {
+          "what": "The nine-patch picture of the platform; its published size and color are drawn as a plain shape"
+        }
+      ],
+      "root": {
+        "name": "field",
+        "type": "medium",
+        "style": {
+          "alignItems": "center",
+          "padding": [10, 4, 11, 4],
+          "minHeight": 45,
+          "color": "$textPrimary"
+        },
+        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
+        "parts": [
+          {"name": "text", "style": {"grow": 1, "shrink": 1, "minWidth": 0}, "slot": "text"},
+          {"name": "content", "style": {"grow": 1, "shrink": 1, "minWidth": 0}, "slot": "content"},
+          {
+            "name": "placeholder",
+            "only": ["!slot:text|content"],
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "color": "$textSecondary"},
+            "slot": "placeholder"
+          },
+          {
+            "name": "label",
+            "only": ["!slot:text|content|placeholder"],
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "color": "$textSecondary"},
+            "slot": "label"
+          },
+          {
+            "name": "empty",
+            "only": ["!slot:text|content|placeholder|label"],
+            "style": {"grow": 1, "minHeight": 24}
+          },
+          {
+            "name": "line",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "right": 4,
+              "bottom": 7,
+              "height": 1,
+              "background": "$control"
+            },
+            "when": [
+              {"if": ["focused"], "style": {"height": 2, "background": "$accent"}},
+              {"if": ["error"], "style": {"background": "$error"}},
+              {"if": ["disabled"], "style": {"background": "$disabled"}}
+            ]
+          }
+        ]
+      }
+    },
+    "text-label": {
+      "source": "styles",
+      "root": {
+        "name": "text",
+        "type": "body1",
+        "style": {"color": "$textSecondary"},
+        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
+        "parts": [{"name": "content", "slot": "content"}, {"name": "text", "slot": "text"}]
+      }
+    },
+    "text-magnifier": {
+      "source": "dimensMain",
+      "open": [
+        {"what": "The enlarged picture inside the lens"},
+        {"what": "The exact shadow of an elevated surface"}
+      ],
+      "root": {
+        "name": "lens",
+        "style": {
+          "width": 100,
+          "height": 48,
+          "borderRadius": 2,
+          "overflow": "hidden",
+          "background": "$background",
+          "boxShadow": "0px 4px 4px 0px #0000003d"
+        },
+        "parts": [{"name": "content", "slot": "content"}]
+      }
+    },
+    "time-picker": {
+      "source": "time",
+      "open": [{"if": ["!has:hour"], "what": "The hand of the dial; the hour is not known"}],
+      "root": {
+        "name": "picker",
+        "style": {"direction": "column", "width": 328, "background": "$floating", "color": "$textPrimary"},
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "height": 100,
+              "paddingX": 16,
+              "background": "$accent",
+              "color": "$inverse"
+            },
+            "parts": [
+              {"name": "hour", "type": "time", "slot": "hour"},
+              {
+                "name": "separator",
+                "type": "time",
+                "style": {"marginX": 2, "paddingBottom": 4, "opacity": 0.7},
+                "text": ":"
+              },
+              {"name": "minute", "type": "time", "style": {"opacity": 0.7}, "slot": "minute"},
+              {
+                "name": "period",
+                "only": ["!variant:twenty-four"],
+                "style": {"direction": "column", "paddingX": 16, "gap": 8},
+                "parts": [
+                  {
+                    "name": "am",
+                    "type": "ampm",
+                    "when": [{"if": ["variant:pm"], "style": {"opacity": 0.7}}],
+                    "text": "AM"
+                  },
+                  {
+                    "name": "pm",
+                    "type": "ampm",
+                    "when": [{"if": ["!variant:pm"], "style": {"opacity": 0.7}}],
+                    "text": "PM"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "dial",
+            "style": {"square": 296, "margin": 16, "borderRadius": 148, "background": "$divider"},
+            "parts": [
+              {
+                "name": "hand",
+                "only": ["has:hour"],
+                "style": {
+                  "position": "absolute",
+                  "left": 147,
+                  "top": 42,
+                  "width": 2,
+                  "height": 106,
+                  "background": "$accent",
+                  "transformOriginX": "50%",
+                  "transformOriginY": "100%",
+                  "transform": {"rotate": {"times": "hour", "by": 30}}
+                }
+              },
+              {
+                "name": "centre",
+                "style": {
+                  "position": "absolute",
+                  "left": 145,
+                  "top": 145,
+                  "square": 6,
+                  "borderRadius": 3,
+                  "background": "$accent"
+                }
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 191.0,
+                  "top": 18.88
+                },
+                "when": [{"if": ["is:hour=1"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "1"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 237.12,
+                  "top": 65.0
+                },
+                "when": [{"if": ["is:hour=2"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "2"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 254.0,
+                  "top": 128.0
+                },
+                "when": [{"if": ["is:hour=3"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "3"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 237.12,
+                  "top": 191.0
+                },
+                "when": [{"if": ["is:hour=4"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "4"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 191.0,
+                  "top": 237.12
+                },
+                "when": [{"if": ["is:hour=5"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "5"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 128.0,
+                  "top": 254.0
+                },
+                "when": [{"if": ["is:hour=6"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "6"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 65.0,
+                  "top": 237.12
+                },
+                "when": [{"if": ["is:hour=7"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "7"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 18.88,
+                  "top": 191.0
+                },
+                "when": [{"if": ["is:hour=8"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "8"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 2.0,
+                  "top": 128.0
+                },
+                "when": [{"if": ["is:hour=9"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "9"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 18.88,
+                  "top": 65.0
+                },
+                "when": [{"if": ["is:hour=10"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "10"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 65.0,
+                  "top": 18.88
+                },
+                "when": [{"if": ["is:hour=11"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "11"
+              },
+              {
+                "name": "hour",
+                "type": "subhead",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "square": 40,
+                  "borderRadius": 20,
+                  "left": 128.0,
+                  "top": 2.0
+                },
+                "when": [{"if": ["is:hour=12"], "style": {"background": "$accent", "color": "$inverse"}}],
+                "text": "12"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "toast": {
+      "source": "toast",
+      "open": [
+        {
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "toast",
+        "style": {
+          "alignItems": "center",
+          "paddingX": 16,
+          "borderRadius": 28,
+          "background": "$floating",
+          "color": "$textPrimary",
+          "boxShadow": "0px 1px 5px 0px #00000033, 0px 2px 2px 0px #00000024",
+          "maxWidth": 300
+        },
+        "parts": [
+          {"name": "icon", "style": {"square": 24, "marginEnd": 8}, "slot": "icon"},
+          {"name": "text", "type": "body1", "style": {"paddingY": 12}, "slot": "text"},
+          {"name": "content", "type": "body1", "style": {"paddingY": 12}, "slot": "content"}
+        ]
+      }
+    },
+    "toggle-button": {
+      "source": "toggle",
+      "open": [
+        {
+          "if": ["!disabled"],
+          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
+        }
+      ],
+      "root": {
+        "name": "button",
+        "type": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 48,
+          "minWidth": 88,
+          "paddingX": 12,
+          "paddingY": 10,
+          "color": "$textPrimary"
+        },
+        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
+        "parts": [
+          {
+            "name": "face",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "right": 4,
+              "top": 6,
+              "bottom": 6,
+              "borderRadius": 2,
+              "background": "$button",
+              "boxShadow": "0px 1px 5px 0px #00000033, 0px 2px 2px 0px #00000024"
+            },
+            "when": [
+              {
+                "if": ["disabled"],
+                "style": {"boxShadow": {"kind": "keyword", "value": "none"}, "background": "$button/0.26"}
+              }
+            ]
+          },
+          {
+            "name": "line",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "right": 4,
+              "bottom": 6,
+              "height": 2,
+              "background": "$control"
+            },
+            "when": [
+              {"if": ["checked"], "style": {"background": "$accent"}},
+              {"if": ["disabled"], "style": {"background": "$disabled"}}
+            ]
+          },
+          {"name": "label", "only": ["slot:label"], "slot": "label"},
+          {"name": "content", "slot": "content"},
+          {"name": "on", "only": ["checked", "!slot:label|content"], "text": "ON"},
+          {"name": "off", "only": ["!checked", "!slot:label|content"], "text": "OFF"}
+        ]
+      }
+    },
+    "toolbar": {
+      "source": "styles",
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 56,
+          "width": "fill",
+          "justifyContent": "end",
+          "color": "$textPrimary"
+        },
+        "parts": [{"name": "items", "style": {"alignItems": "center"}, "slot": "content"}]
+      }
+    },
+    "toolbar-button": {
+      "source": "styles",
+      "root": {
+        "name": "button",
+        "type": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minWidth": 48,
+          "minHeight": 48,
+          "paddingX": 12,
+          "color": "$textPrimary"
+        },
+        "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
+        "parts": [
+          {"name": "icon", "style": {"square": 24, "color": "$control"}, "slot": "icon"},
+          {"name": "label", "only": ["!slot:icon"], "slot": "label"},
+          {"name": "content", "slot": "content"}
+        ]
+      }
+    },
+    "tooltip": {
+      "source": "tooltip",
+      "root": {
+        "name": "tooltip",
+        "style": {
+          "maxWidth": 256,
+          "padding": [4, 8, 4, 8],
+          "borderRadius": 4,
+          "background": "#616161e6",
+          "color": "#ffffff"
+        },
+        "parts": [
+          {"name": "text", "type": "caption", "slot": "text"},
+          {"name": "content", "type": "caption", "slot": "content"}
+        ]
+      }
+    }
+  }
+}

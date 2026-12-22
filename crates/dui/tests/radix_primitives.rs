@@ -1278,7 +1278,7 @@ fn selection_projects_only_the_matching_item_text_into_an_empty_display() {
 import { Select as Pick } from 'radix-ui';
 function Options() {
   return <Pick.Portal><Pick.Content>
-    <Pick.Item value="x">Decoration<Pick.ItemText>Chosen label</Pick.ItemText></Pick.Item>
+    <Pick.Item value="x">Ornament<Pick.ItemText>Chosen label</Pick.ItemText></Pick.Item>
     <Pick.Item value="y"><Pick.ItemText>Other label</Pick.ItemText></Pick.Item>
   </Pick.Content></Pick.Portal>;
 }
@@ -1308,7 +1308,7 @@ export function Custom() {
         }
         let expanded = expand(&model, "Example", inputs);
         let text = expanded_text(&expanded);
-        assert!(!text.contains("Decoration") && !text.contains("Other label"));
+        assert!(!text.contains("Ornament") && !text.contains("Other label"));
         assert!(!expanded_tags(&expanded).contains(&"Select.Content".to_owned()));
         if let Some(label) = expected {
             assert!(

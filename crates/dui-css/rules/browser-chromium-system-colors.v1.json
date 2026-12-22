@@ -8,6 +8,7 @@
  "colors": {
   "light": {
    "accentcolor": "#0075ff",
+   "-webkit-focus-ring-color": "#005fcc",
    "accentcolortext": "#ffffff",
    "activetext": "#ff0000",
    "buttonborder": "#000000",
@@ -52,6 +53,7 @@
   },
   "dark": {
    "accentcolor": "#0075ff",
+   "-webkit-focus-ring-color": "#99c8ff",
    "accentcolortext": "#ffffff",
    "activetext": "#ff0000",
    "buttonborder": "#ffffff",
