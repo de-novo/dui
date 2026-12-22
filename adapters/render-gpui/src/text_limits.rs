@@ -17,9 +17,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "gpui 0.3 picks glyph anti-aliasing per font and size (`recommended_rendering_mode`) with no per-run control"
         }
         "textSizeAdjust" => "dui-layout applies no automatic text inflation to adjust",
-        "bidiMode" => {
-            "dui-layout places inline text left to right in logical order and runs no bidirectional reordering"
-        }
         "textDecorationInsetStart" | "textDecorationInsetEnd" => {
             "`auto` and percentage insets have no length CSS defines yet"
         }
@@ -47,7 +44,7 @@ mod tests {
     #[test]
     fn known_text_limits_name_their_cause() {
         assert!(reason("fontPalette").is_some_and(|text| text.contains("palette")));
-        assert!(reason("bidiMode").is_some());
+        assert!(reason("bidiMode").is_none());
         assert_eq!(reason("width"), None);
     }
 }

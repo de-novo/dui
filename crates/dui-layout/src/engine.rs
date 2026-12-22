@@ -1,5 +1,6 @@
 mod atomic_baseline;
 mod balance;
+mod bidi;
 mod containment;
 mod fixed_table;
 mod pretty;
@@ -530,6 +531,8 @@ struct InlineItem {
     inline_content_line_height: f64,
     subtree: Option<InlineSubtree>,
     style: TextStyle,
+    /// The bidi controls this box's `unicode-bidi` and `direction` open and close.
+    bidi: bidi::Controls,
 }
 
 impl InlineItem {
@@ -644,6 +647,8 @@ struct InlineChar {
     node_id: Option<String>,
     list_marker: bool,
     style: TextStyle,
+    /// The resolved bidi embedding level (UAX #9).
+    bidi: bidi::Levels,
 }
 
 #[derive(Clone, Debug)]
@@ -659,6 +664,7 @@ struct InlineSegment {
     layout_descent: f64,
     style: TextStyle,
     break_widths: Vec<f64>,
+    bidi: bidi::Levels,
 }
 
 #[derive(Clone, Debug)]
@@ -2540,6 +2546,7 @@ fn list_marker_token(marker: &PreparedListMarker, measurer: &mut dyn TextMeasure
         .text
         .chars()
         .map(|ch| InlineChar {
+            bidi: Default::default(),
             edge: None,
             rules: Default::default(),
             hyphen_after: None,
@@ -6398,8 +6405,10 @@ fn append_replaced(
         inline_content_line_height: 0.0,
         subtree: None,
         style: item_text_style.clone(),
+        bidi: bidi::Controls::default(),
     });
     chars.push(InlineChar {
+        bidi: Default::default(),
         edge: None,
         rules: Default::default(),
         hyphen_after: None,
@@ -6585,6 +6594,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 // fragment metadata, never the entire word and prefix table.
                 let source = unit.segment;
                 let segment = InlineSegment {
+                    bidi: Default::default(),
                     item: source.item,
                     node_id: source.node_id.clone(),
                     list_marker: source.list_marker,
@@ -6688,6 +6698,7 @@ fn measured_token(
             && chars[end].node_id == chars[start].node_id
             && chars[end].list_marker == chars[start].list_marker
             && chars[end].style == chars[start].style
+            && chars[end].bidi == chars[start].bidi
         {
             end += 1;
         }
@@ -6832,6 +6843,7 @@ fn measured_token(
             Vec::new()
         };
         segments.push(InlineSegment {
+            bidi: chars[start].bidi,
             item: chars[start].item,
             node_id: chars[start].node_id.clone(),
             list_marker: chars[start].list_marker,
@@ -6920,6 +6932,7 @@ impl InlineItemEdges {
 
     fn edge(&self, ch: char, item: Option<usize>, advance: f64) -> Option<InlineChar> {
         (advance != 0.0).then(|| InlineChar {
+            bidi: Default::default(),
             rules: Default::default(),
             hyphen_after: None,
             edge: Some(advance),
@@ -7071,6 +7084,7 @@ fn inline_content_for_parts(
                             continue;
                         }
                         chars.push(InlineChar {
+                            bidi: Default::default(),
                             edge: None,
                             rules,
                             hyphen_after: None,
@@ -7195,6 +7209,7 @@ fn inline_content_for_parts(
                             continue;
                         }
                         chars.push(InlineChar {
+                            bidi: Default::default(),
                             edge: None,
                             rules: Default::default(),
                             hyphen_after: None,
@@ -7439,12 +7454,14 @@ fn inline_content_for_parts(
                                 baseline: atomic_baseline::Rule::of(&style, display),
                             }),
                             style: item_text_style.clone(),
+                            bidi: bidi::Controls::of_style(&style),
                         });
                         Some(items.len() - 1)
                     });
                     if element.tag.eq_ignore_ascii_case("select") {
                         if let Some(item) = item.filter(|item| items[*item].atomic) {
                             chars.push(InlineChar {
+                                bidi: Default::default(),
                                 edge: None,
                                 rules: Default::default(),
                                 hyphen_after: None,
@@ -7490,6 +7507,7 @@ fn inline_content_for_parts(
                             })
                         {
                             chars.push(InlineChar {
+                                bidi: Default::default(),
                                 edge: None,
                                 rules: Default::default(),
                                 hyphen_after: None,
@@ -7609,6 +7627,14 @@ fn inline_content_for_parts(
         && let Some(space) = normalized.iter().rposition(|part| part.edge.is_none())
     {
         normalized.remove(space);
+    }
+    if let Some(part) = parts.first() {
+        bidi::resolve(
+            &mut normalized,
+            &items,
+            bidi::Paragraph::of(&part.inherited),
+            |item| Some(atomic_root(&items, item)).filter(|root| items[*root].atomic),
+        );
     }
 
     let normalized_text: String = normalized
@@ -7869,6 +7895,7 @@ fn inline_content_for_parts(
                 let margin_descent = atomic_layout_descent;
                 let margin_height = (outer_height + item.margin_top + item.margin_bottom).max(0.0);
                 let margin_segment = |width: f64, style: TextStyle| InlineSegment {
+                    bidi: Default::default(),
                     item: None,
                     node_id: None,
                     list_marker: false,
@@ -7887,6 +7914,7 @@ fn inline_content_for_parts(
                         .push(margin_segment(item.margin_left, item_style.clone()));
                 }
                 token.segments.push(InlineSegment {
+                    bidi: Default::default(),
                     item: Some(item_index),
                     node_id: None,
                     list_marker: false,
@@ -7913,6 +7941,7 @@ fn inline_content_for_parts(
                                 .map(|part| part.inherited.clone())
                                 .unwrap_or_default();
                             let probe = InlineChar {
+                                bidi: Default::default(),
                                 edge: None,
                                 rules: text_rules::TextRules::of(&probe_inherited, env),
                                 hyphen_after: None,
@@ -7932,6 +7961,7 @@ fn inline_content_for_parts(
                         });
                         replaced.strut = Some((strut_ascent, strut_descent));
                         token.segments.push(InlineSegment {
+                            bidi: Default::default(),
                             item: None,
                             node_id: None,
                             list_marker: false,
@@ -7965,6 +7995,7 @@ fn inline_content_for_parts(
             let margin_descent = atomic_layout_descent + item.margin_bottom;
             let margin_height = (outer_height + item.margin_top + item.margin_bottom).max(0.0);
             let margin_segment = |width: f64, style: TextStyle| InlineSegment {
+                bidi: Default::default(),
                 item: None,
                 node_id: None,
                 list_marker: false,
@@ -7980,6 +8011,7 @@ fn inline_content_for_parts(
             token.segments.insert(
                 0,
                 InlineSegment {
+                    bidi: Default::default(),
                     item: Some(item_index),
                     node_id: None,
                     list_marker: false,
@@ -7999,6 +8031,7 @@ fn inline_content_for_parts(
                     .insert(0, margin_segment(item.margin_left, item_style.clone()));
             }
             token.segments.push(InlineSegment {
+                bidi: Default::default(),
                 item: Some(item_index),
                 node_id: None,
                 list_marker: false,
@@ -8856,6 +8889,9 @@ impl<'a> Builder<'a> {
             split_scrollbar_unresolved(style.unresolved.clone());
         if let Some(reason) = baseline_offset_reason {
             unresolved.push(reason.to_owned());
+        }
+        for reason in bidi::unresolved(&inline_tokens) {
+            push_unresolved_once(&mut unresolved, reason);
         }
         let mut scrollbar_inline_unknowns = scrollbar_plan.inline_reasons.clone();
         let mut scrollbar_block_unknowns = scrollbar_plan.block_reasons.clone();
@@ -11257,14 +11293,18 @@ fn inline_item_bounds_impl(
         let line_y = line.y;
         let line_baseline = line_y + line.baseline;
         let mut cursor = line.x;
-        for entry in &line.entries {
+        let visual = bidi::visual_positions(line, tokens);
+        for (entry_index, entry) in line.entries.iter().enumerate() {
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
                 let mut segment_x = cursor;
                 let baseline_replaced = token
                     .replaced
                     .is_some_and(|replaced| replaced.strut.is_some());
-                for segment in &token.segments {
+                for (segment_index, segment) in token.segments.iter().enumerate() {
+                    if let Some(visual) = &visual {
+                        segment_x = visual[entry_index][segment_index];
+                    }
                     // An inline box also covers the inline boxes nested in it.
                     let mut covering = segment.item;
                     while let Some(item) = covering {
@@ -11444,14 +11484,18 @@ fn inline_text_fragments_with_indent(
     for (line_index, line) in lines.iter().enumerate() {
         let line_y = line.y;
         let mut cursor = line.x;
-        for entry in &line.entries {
+        let visual = bidi::visual_positions(line, tokens);
+        for (entry_index, entry) in line.entries.iter().enumerate() {
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
                 let mut segment_x = cursor;
                 let first_fragment = fragments.len();
-                for segment in &token.segments {
+                for (segment_index, segment) in token.segments.iter().enumerate() {
+                    if let Some(visual) = &visual {
+                        segment_x = visual[entry_index][segment_index];
+                    }
                     if !segment.text.is_empty() {
-                        justified.push(entry.expansion > 0.0);
+                        justified.push((entry.expansion > 0.0, segment.bidi.own));
                         fragments.push(TextLineFragment {
                             line: line_index,
                             text: segment.text.clone(),
@@ -11482,8 +11526,12 @@ fn inline_text_fragments_with_indent(
 
     let mut merged: Vec<TextLineFragment> = Vec::new();
     let mut after_justified = false;
-    for (fragment, justified) in fragments.into_iter().zip(justified) {
-        let split = std::mem::replace(&mut after_justified, justified);
+    let mut last_level = None;
+    for (fragment, (justified, level)) in fragments.into_iter().zip(justified) {
+        // Text of two embedding levels never shares a fragment: the font system shapes each
+        // fragment as one run of one direction.
+        let split = std::mem::replace(&mut after_justified, justified)
+            || last_level.replace(level).is_some_and(|last| last != level);
         if let Some(last) = merged.last_mut().filter(|_| !split) {
             let adjacent = (last.x + last.width - fragment.x).abs() <= 0.01;
             let same_baseline = (last.baseline - fragment.baseline).abs() <= 0.01;
@@ -18015,6 +18063,7 @@ mod tests {
             hyphen: None,
             tab: None,
             segments: vec![InlineSegment {
+                bidi: Default::default(),
                 item,
                 node_id: None,
                 list_marker: false,

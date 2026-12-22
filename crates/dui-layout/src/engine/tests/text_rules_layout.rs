@@ -829,3 +829,66 @@ fn a_baseline_offset_over_a_percentage_padding_is_reported() {
         "{node:#?}"
     );
 }
+
+fn visual_runs(root: sm::Element) -> (Vec<String>, BoxNode) {
+    let tree = layout_test_tree(root);
+    let node = box_by_id(&tree, "root").clone();
+    let mut parts: Vec<_> = node
+        .text_lines
+        .iter()
+        .filter(|part| part.line == 0 && !part.text.trim().is_empty())
+        .map(|part| (part.x, part.text.trim().to_owned()))
+        .collect();
+    parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    (parts.into_iter().map(|(_, text)| text).collect(), node)
+}
+
+#[test]
+fn right_to_left_words_take_their_visual_order_in_a_left_to_right_line() {
+    let (runs, node) = visual_runs(sized_text_root("root", "one שלום עולם two", 400.0));
+    assert_eq!(runs, ["one", "עולם", "שלום", "two"], "{node:#?}");
+    assert!(node.unresolved.is_empty(), "{:?}", node.unresolved);
+}
+
+#[test]
+fn a_right_to_left_paragraph_reverses_its_runs_and_keeps_numbers_and_latin_forward() {
+    // UAX #9 W7 makes the number after the Latin words left-to-right too, so one run
+    // holds them.
+    let mut root = sized_text_root("root", "مرحبا abc def 123 سلام", 400.0);
+    root.style
+        .push(declaration(P::WritingDirection, keyword("rtl")));
+    let (runs, _) = visual_runs(root);
+    assert_eq!(runs, ["سلام", "abc def 123", "مرحبا"]);
+}
+
+#[test]
+fn an_isolated_inline_box_keeps_its_content_together() {
+    // Without isolation the Hebrew of the span and the text after it would form one run.
+    let mut span = element("s", "span", vec![text("st", "אבג")]);
+    span.style
+        .push(declaration(P::BidiMode, keyword("isolate")));
+    let mut root = element(
+        "root",
+        "div",
+        vec![text("a", "x "), sm::Node::Element(span), text("b", " דה y")],
+    );
+    root.style.push(declaration(P::Width, px(400.0)));
+    let (runs, _) = visual_runs(root);
+    assert_eq!(runs, ["x", "אבג", "דה", "y"]);
+}
+
+#[test]
+fn text_overridden_against_its_direction_is_reported() {
+    let mut root = sized_text_root("root", "abc", 400.0);
+    root.style.extend([
+        declaration(P::WritingDirection, keyword("rtl")),
+        declaration(P::BidiMode, keyword("bidi-override")),
+    ]);
+    let (_, node) = visual_runs(root);
+    assert!(
+        node.unresolved
+            .iter()
+            .any(|reason| reason.starts_with("bidiMode:")),
+        "{node:#?}"
+    );
+}
