@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기 명령에 플랫폼이 배치하는 문단 `textBox`와 dui-layout의 줄 나눔 규칙, 캔버스 글자 기준선을 정수 픽셀에 두는 Chrome 161 측정 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

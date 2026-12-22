@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版的展开（expansion）说明新增了在 Chrome 161 中测得的 `:target-current` 判定规则。本译文尚未同步。
 > 2026-12-23：英文版新增了 `repeatedCopies` 的副本步进属性 `repeatedCopyOffsetX`、`repeatedCopyOffsetY`、`repeatedCopyScale`、`repeatedCopyTurn`、`repeatedCopyRedStep`、`repeatedCopyGreenStep`、`repeatedCopyBlueStep`、`repeatedCopyOpacityStep`。本译文尚未同步。
 > 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。
 > 2026-12-23：英文版的绘图命令新增了由平台排版的段落 `textBox`、dui-layout 的断行规则，以及 Chrome 161 实测的画布文字基线落在整像素上的规则。本译文尚未同步。
