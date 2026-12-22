@@ -5,6 +5,7 @@
 //! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
 
 pub(crate) mod build_evidence;
+mod dialog;
 mod remote_fonts;
 mod runtime_fonts;
 use crate::{failure, graphql_shape, session_state};
@@ -36,6 +37,8 @@ pub enum ExecuteTimeSelection {
 
 #[derive(Clone, Debug, Default)]
 pub struct ExecuteOptions {
+    /// Preserve a default navigation as the result of its requested archive card.
+    pub archive_navigation: bool,
     /// Media selections also apply to script when no static width was supplied.
     pub media: dui_expand::MediaEnvironment,
     pub enabled: bool,
@@ -871,7 +874,8 @@ fn classify_static_document(
     explicit_client_entry: bool,
 ) -> DocumentClassification {
     let artifact = assets.root;
-    let document_component = static_document_component(model, component);
+    let document_component =
+        static_document_component(model, component) || dialog::binding(model, component).is_some();
     let evidenced_static_html = static_html_evidence_component(model, component, project, html);
     if explicit_client_entry || (!document_component && !evidenced_static_html) {
         return DocumentClassification::ClientApplication;
@@ -3412,10 +3416,7 @@ fn validate_static_document_execution(
                     .as_array()
                     .is_some_and(Vec::is_empty)
             }) {
-                return Err(
-                    "execution-input-missing: runtime document additions have unresolved resources"
-                        .into(),
-                );
+                return Err(UNRESOLVED_DOCUMENT_RESOURCES.into());
             }
         }
     }
@@ -4491,6 +4492,17 @@ fn validate_executed_tree(
             {
                 return Err("execution-proof-missing: mounted static document did not retain its original body and address".into());
             }
+        }
+        if let Some(binding) = dialog::binding(model, component) {
+            if static_document_root_proof(tree, Some("html"))
+                && dialog::settled(execution, &binding).is_some()
+                && execution["settledUrl"] == base_url
+            {
+                return Ok(None);
+            }
+            return Err(
+                "execution-proof-missing: mapped trigger did not open its shipped dialog".into(),
+            );
         }
         if static_document_root_proof(tree, root_tag) {
             return Ok(None);
@@ -5623,6 +5635,12 @@ fn model_with_executed_root(
         .iter()
         .find(|entry| entry.id == component)
         .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
+    let dialog_binding = dialog::binding(model, component);
+    let tree = if let Some(binding) = &dialog_binding {
+        dialog::settled(execution, binding).ok_or("missing settled dialog")?
+    } else {
+        tree
+    };
     let fragment_static_root = static_document && matches!(selected.root, Node::Fragment(_));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
@@ -5758,6 +5776,9 @@ fn model_with_executed_root(
     let root = serde_json::from_value(root)
         .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))?;
     let mut converted = model.with_component_root(selected, root);
+    if dialog_binding.is_some() {
+        converted.diagnostics.push(sm::Diagnostic{code:"dialog-presentation-unverified".into(), message:"The source button opened the dialog. Top-layer compositing and background inertness are unverified.".into(), location:Some(selected.location.clone())});
+    }
     append_file_if_missing(&mut converted.files, &execution_bytes);
     dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
     // A proven static document can deliberately disable every sheet. The
@@ -7577,6 +7598,7 @@ fn server_document_html(
 
 #[derive(Clone)]
 struct ProbeContext {
+    archive_navigation: bool,
     // Kept outside worker input. Every later layout/resource replay still
     // uses the accepted fixture, even though the redirect no longer occurs.
     session_evidence: Option<Value>,
@@ -7683,6 +7705,48 @@ struct ProbeFailure {
     observed_routing_mode: Option<String>,
     module_error: bool,
 }
+
+fn pending_document_images_only(output: &Value) -> bool {
+    output
+        .pointer("/network/failed")
+        .and_then(Value::as_array)
+        .is_some_and(Vec::is_empty)
+        && output
+            .pointer("/network/pending")
+            .and_then(Value::as_array)
+            .is_some_and(|requests| {
+                !requests.is_empty()
+                    && requests.iter().all(|r| {
+                        r["type"] == "img"
+                            && r["method"] == "GET"
+                            && r["hasBody"] == false
+                            && r["explicitCredentials"] == false
+                    })
+            })
+}
+
+#[test]
+fn pending_image_retry_rejects_failed_mixed_and_credentialed_requests() {
+    let image = json!({"type":"img","method":"GET","hasBody":false,"explicitCredentials":false});
+    let mut output = json!({"network":{"pending":[image],"failed":[]}});
+    assert!(pending_document_images_only(&output));
+    output["network"]["failed"] = json!([image]);
+    assert!(!pending_document_images_only(&output));
+    output["network"]["failed"] = json!([]);
+    for key in ["type", "method", "hasBody", "explicitCredentials"] {
+        let mut other = image.clone();
+        other[key] = match key {
+            "type" => json!("script"),
+            "method" => json!("POST"),
+            _ => json!(true),
+        };
+        output["network"]["pending"] = json!([image, other]);
+        assert!(!pending_document_images_only(&output));
+    }
+}
+
+const UNRESOLVED_DOCUMENT_RESOURCES: &str =
+    "execution-input-missing: runtime document additions have unresolved resources";
 
 fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     let failure = output.get("failure").and_then(Value::as_object);
@@ -7953,10 +8017,17 @@ fn execute_probe_detailed(
             module_error: false,
         });
     }
-    let proof_url = context.proof_url();
+    // A default-state navigation is evidence for this request only. Never
+    // promote it to an unconditional redirect or synthesize a signed-in state.
+    // Validate the actual returned tree against the unique destination screen.
+    let navigation = archive_navigation_target(model, component, context, &execution.output);
+    let (proof_component, proof_url) = navigation.as_ref().map_or_else(
+        || (component, context.proof_url()),
+        |(screen, url)| (screen.component.as_str(), url.clone()),
+    );
     let route_provenance = match validate_executed_tree(
         model,
-        component,
+        proof_component,
         &execution.output,
         Some(&context.project_root),
         &proof_url,
@@ -7977,6 +8048,9 @@ fn execute_probe_detailed(
             });
         }
     };
+    if let Some((screen, _)) = navigation {
+        execution.output["metrics"]["archiveDestination"] = json!(screen.route);
+    }
     if let Some(evidence) = &context.session_evidence {
         if evidence["redirectRecovery"] == true
             && !confirmed_fixture(&execution.output, &context.base_url, evidence)
@@ -8903,35 +8977,67 @@ fn attach_session_evidence(output: &mut Value, evidence: &Value) {
     }
 }
 
+fn archive_navigation_target<'a>(
+    model: &'a SourceModel,
+    component: &str,
+    context: &ProbeContext,
+    output: &Value,
+) -> Option<(&'a sm::Screen, String)> {
+    if !context.archive_navigation
+        || !redirect_recovery_context_valid(model, component, context, output)
+    {
+        return None;
+    }
+    let route = settled_route_from_execution(output)?;
+    if !concrete_route_path(&route) || route == route_from_url(&context.base_url)? {
+        return None;
+    }
+    let screen = unique_navigation_screen(&model.screens, &route)?;
+    Some((screen, url_with_route(&context.base_url, &route)?))
+}
+
+fn unique_navigation_screen<'a>(screens: &'a [sm::Screen], route: &str) -> Option<&'a sm::Screen> {
+    let mut matches = screens.iter().filter(|s| s.route.as_deref() == Some(route));
+    let screen = matches.next()?;
+    if matches.next().is_some() {
+        return None;
+    }
+    Some(screen)
+}
+
 fn redirect_recovery_context_valid(
     model: &SourceModel,
     component: &str,
     context: &ProbeContext,
     output: &Value,
 ) -> bool {
+    !context.static_document
+        && context.redirect.is_none()
+        && context.session_evidence.is_none()
+        && settled_default_navigation(context.default_state, &context.base_url, output)
+        && bound_screens_for_url(model, component, &context.base_url)
+            .1
+            .len()
+            == 1
+}
+
+fn settled_default_navigation(default_state: bool, base_url: &str, output: &Value) -> bool {
     let (Ok(base), Some(settled)) = (
-        url::Url::parse(&context.base_url),
+        url::Url::parse(base_url),
         output["settledUrl"]
             .as_str()
             .and_then(|url| url::Url::parse(url).ok()),
     ) else {
         return false;
     };
-    context.default_state
-        && !context.static_document
-        && context.redirect.is_none()
-        && context.session_evidence.is_none()
+    default_state
         && settled.username().is_empty()
         && settled.password().is_none()
         && output["settled"] == true
         && output["completedWithoutFatalError"] == true
         && matches!(base.scheme(), "http" | "https")
         && settled.origin() == base.origin()
-        && !settled_url_matches_route(output, &context.base_url)
-        && bound_screens_for_url(model, component, &context.base_url)
-            .1
-            .len()
-            == 1
+        && !settled_url_matches_route(output, base_url)
 }
 
 // A redirect by itself is not an authentication signal. Explicitly supplied mock
@@ -9706,7 +9812,7 @@ fn execute_context_with_runtime_resources(
     let mut active = context.clone();
     let mut rounds = Vec::new();
     for round in 0..RUNTIME_RESOURCE_MAX_ROUNDS {
-        let (returned, mut output, mut converted) = execute_context_with_session_recovery(
+        let attempt = execute_context_with_session_recovery(
             &active,
             model,
             component,
@@ -9732,7 +9838,39 @@ fn execute_context_with_runtime_resources(
                 return Ok((active.clone(), output, converted));
             }
             Err(failure)
-        })?;
+        });
+        // Conversion can reject pending document resources before the normal
+        // intake round. Only retry with an eligible recorded image response.
+        // The next execution must independently pass every document check.
+        let (returned, mut output, mut converted) = match attempt {
+            Err(failure)
+                if active.static_document
+                    && round + 1 < RUNTIME_RESOURCE_MAX_ROUNDS
+                    && active.state.get("_duiAssetPrefix").is_none()
+                    && failure.reason == UNRESOLVED_DOCUMENT_RESOURCES =>
+            {
+                let Some(output) = failure.output.as_ref() else {
+                    return Err(failure);
+                };
+                if !pending_document_images_only(output) {
+                    return Err(failure);
+                }
+                let intake = crate::remote_resources::read_runtime_resources(
+                    output,
+                    &active.base_url,
+                    &active.state,
+                    &active.remote_records,
+                    &active.initial_remote_records,
+                );
+                if intake.records.is_empty() || !intake.unavailable.is_empty() {
+                    return Err(failure);
+                }
+                rounds.push(runtime_round_evidence(output, round, false));
+                active = context_with_runtime_resource_intake(&active, intake);
+                continue;
+            }
+            result => result?,
+        };
         active = returned;
         let automatic_hash = detect_hash_routing
             && active.base_url != context.base_url
@@ -11698,6 +11836,7 @@ fn execution_cache_key(
         "height": context.height,
         // Stylesheet bodies are in worker state. Font responses are host-only.
         "remoteInputsSha256": sha256_hex(&serde_json::to_vec(&(&*context.remote_records, &*context.remote_unavailable)).ok()?),
+        "archiveNavigation": context.archive_navigation,
         "workerStateSha256": serde_json::to_vec(&context.state).ok().map(|bytes| sha256_hex(&bytes)),
         "timeoutMs": context.timeout.as_millis(),
         "memoryCapBytes": context.memory_cap_bytes,
@@ -12355,7 +12494,9 @@ fn prepare_model_impl<'a>(
     // An HTML map inside a repository names its own app root. Automatic discovery
     // must not pick a different workspace member's shell or scripts.
     let app_root = project_app_root_near_model(model_path, &project);
-    let automatic_document = static_document_component(model, component)
+    let dialog_binding = dialog::binding(model, component);
+    let automatic_document = (static_document_component(model, component)
+        || dialog_binding.is_some())
         && options.html.is_none()
         && options.artifact_root.is_none()
         && !execution.contains_key("html")
@@ -12595,6 +12736,15 @@ fn prepare_model_impl<'a>(
     let (_state_name, mut worker_state) = worker_state(inputs, state);
     // This sandbox setting is an explicit CLI selection, never a boot-data field.
     if let Some(fields) = worker_state.as_object_mut() {
+        fields.remove("_duiDialog");
+        if let Some(binding) = dialog_binding {
+            if !static_document {
+                return Ok(fallback(
+                    "execution-input-missing: dialog requires its mapped document".into(),
+                ));
+            }
+            fields.insert("_duiDialog".into(), binding);
+        }
         fields.remove("_duiRecordedScripts");
         fields.remove("_duiDeferredScripts");
         if let DocumentClassification::StaticDocument {
@@ -12690,6 +12840,7 @@ fn prepare_model_impl<'a>(
         ));
     };
     let context = ProbeContext {
+        archive_navigation: options.archive_navigation && state.is_none(),
         session_evidence: None,
         default_state: inputs
             .and_then(|i| i["defaultState"].as_str())
@@ -13546,6 +13697,7 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
                 diagnostic.get("code").and_then(Value::as_str),
                 Some(
                     "runtime-only-document-elements"
+                        | "dialog-presentation-unverified"
                         | LAYOUT_READ_UNKNOWN
                         | NEVER_SETTLED_TIME_DEPENDENT
                         | TIMER_DRAIN_INCOMPLETE
@@ -13689,6 +13841,23 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn archive_navigation_rejects_ambiguous_external_and_nondefault_destinations() {
+        let screen: sm::Screen = serde_json::from_value(json!({
+            "id":"route:/login","name":"Login","component":"page#Login","route":"/login",
+            "origin":"syntax","location":{"file":"page.ts","line":1,"column":1,"start":0,"end":1}
+        }))
+        .expect("screen");
+        assert!(unique_navigation_screen(&[screen.clone(), screen], "/login").is_none());
+        let base = "https://example.test/private";
+        let mut output = json!({"settled":true,"completedWithoutFatalError":true,
+            "settledUrl":"https://example.test/login","location":{"href":"https://example.test/login"}});
+        assert!(settled_default_navigation(true, base, &output));
+        assert!(!settled_default_navigation(false, base, &output));
+        output["settledUrl"] = json!("https://other.test/login");
+        assert!(!settled_default_navigation(true, base, &output));
+    }
+
     use serde_json::json;
 
     #[test]

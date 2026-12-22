@@ -17,14 +17,11 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
-import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
-import {
-  viewportTimeoutMs,
-  pruneSourceModelDoc,
-  type ModelScreen,
-  type SourceModelDoc,
-} from "./lib/pagesModel.ts";
+import { verifyApps } from "./lib/pagesApps.ts";
+import { selectKeepScreenIds, pruneGraphToScreens } from "./lib/pagesGraph.ts";
+import { viewportTimeoutMs, pruneSourceModelDoc, type SourceModelDoc } from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
+import { writePublicRuns } from "./lib/pagesProjects.ts";
 import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
@@ -32,9 +29,6 @@ const root = process.cwd();
 const duiBin = process.env.DUI_BIN || path.join(root, "target", "release", "dui");
 const fallbackBin = path.join(root, "target", "debug", "dui");
 const binary = fs.existsSync(duiBin) ? duiBin : fallbackBin;
-if (!fs.existsSync(binary)) {
-  throw new Error(`dui binary not found at ${duiBin} or ${fallbackBin}; build cargo first`);
-}
 
 function pngDimensions(filePath: string): { width: number; height: number } | null {
   try {
@@ -395,31 +389,9 @@ async function captureOssProject(
   }
 }
 
-function selectKeepScreenIds(
-  screens: ModelScreen[],
-  maxScreens: number,
-  preferredRoutes: Set<string>,
-): Set<string> {
-  const chosen: string[] = [];
-  const chosenSet = new Set<string>();
-  const add = (screen: ModelScreen) => {
-    if (chosen.length >= maxScreens || chosenSet.has(screen.id)) return;
-    chosenSet.add(screen.id);
-    chosen.push(screen.id);
-  };
-  for (const screen of screens) {
-    const norm = normalizeRoutePath(screen.route);
-    if (norm && preferredRoutes.has(norm)) add(screen);
-  }
-  for (const screen of screens) {
-    add(screen);
-  }
-  return chosenSet;
-}
-
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
-type PagesModelOptions = { maxScreens?: number; startPath?: string; executeAdmin?: boolean };
+type PagesModelOptions = { maxScreens?: number; startPath?: string };
 
 async function exportModel(
   key: string,
@@ -489,23 +461,16 @@ export async function exportMappedModel(
   }
   let keptScreens = totalScreens;
   if (options?.maxScreens && totalScreens > options.maxScreens) {
-    const preferredRoutes = new Set<string>(["/"]);
-    const startNorm = normalizeRoutePath(options.startPath);
-    if (startNorm) preferredRoutes.add(startNorm);
     const capturePath = path.join(dest, "capture.json");
-    if (fs.existsSync(capturePath)) {
-      const captureGraph = JSON.parse(fs.readFileSync(capturePath, "utf8")) as {
-        cells?: Array<{ path?: string }>;
-      };
-      for (const cell of captureGraph.cells ?? []) {
-        const norm = normalizeRoutePath(cell.path);
-        if (norm) preferredRoutes.add(norm);
-      }
-    }
+    const capture = fs.existsSync(capturePath)
+      ? JSON.parse(fs.readFileSync(capturePath, "utf8"))
+      : {};
     const keepScreenIds = selectKeepScreenIds(
       sourceDoc.screens ?? [],
       options.maxScreens,
-      preferredRoutes,
+      options.startPath,
+      capture.cells,
+      graph.screenDiscovery as { navigationTargets?: Record<string, unknown> } | undefined,
     );
     const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
     fs.writeFileSync(expansionInput, JSON.stringify(prunedSource));
@@ -517,15 +482,7 @@ export async function exportMappedModel(
   }
   publishModel(expansionInput, path.join(dest, "source-model.json"), home);
   assertPublicModel(graph, [home, runDir]);
-  await expandViewports(
-    key,
-    expansionInput,
-    dest,
-    home,
-    keptScreens,
-    graph,
-    options?.executeAdmin ? "next-shadcn-admin" : undefined,
-  );
+  await expandViewports(key, expansionInput, dest, home, keptScreens, graph);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
   console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
@@ -545,35 +502,31 @@ function publishModel(
   preparePublicModel(model);
   assertPublicModel(model, [home, path.dirname(input), root, os.homedir()]);
   fs.writeFileSync(output, JSON.stringify(model));
+  return model;
 }
 
-async function expandViewports(
+export async function expandViewports(
   key: string,
   expansionInput: string,
   dest: string,
   home: string,
   keptScreens: number,
   graph: Record<string, unknown>,
-  executionTarget?: "next-shadcn-admin" | "locale-products",
+  run = runCommandAsync,
 ) {
-  // Only explicitly selected demos may execute their own retained build artifacts.
+  // Let the sandbox report unavailable inputs for each screen on every project.
   const runDir = path.dirname(expansionInput);
-  const execute =
-    key === executionTarget &&
-    ["snapshot.json", "source-inputs.json", "browserless-next"].every((file) =>
-      fs.existsSync(path.join(runDir, file)),
-    );
   const viewportModels = [
     { width: 390, height: 844, expandedModel: "expanded-model.json" },
     { width: 1440, height: 920, expandedModel: "expanded-model-1440x920.json" },
   ];
   for (const { width, height, expandedModel } of viewportModels) {
     const output = path.join(runDir, "pages-" + expandedModel);
-    const timeoutMs = viewportTimeoutMs(keptScreens, execute);
-    const label = `[pages-demo] expand ${key} ${width}×${height} screens=${keptScreens} execute=${execute}`;
+    const timeoutMs = viewportTimeoutMs(keptScreens, true);
+    const label = `[pages-demo] expand ${key} ${width}×${height} screens=${keptScreens} execute=true`;
     console.log(`${label} timeoutMs=${timeoutMs}`);
     const started = performance.now();
-    const result = await runCommandAsync(
+    const result = await run(
       binary,
       [
         "expand",
@@ -587,37 +540,37 @@ async function expandViewports(
         output,
         "--scrollbar",
         "overlay",
-        ...(execute ? ["--execute"] : []),
+        "--execute",
       ],
-      { env: { ...process.env, HOME: home }, timeoutMs },
+      { env: { ...process.env, HOME: home, DUI_OFFLINE: "1" }, timeoutMs },
     ).finally(() => {
       console.log(`${label} elapsedMs=${Math.round(performance.now() - started)}`);
     });
-    if (result.status !== 0 || JSON.parse(result.stdout).screens !== keptScreens) {
+    const report = result.status === 0 ? JSON.parse(result.stdout) : undefined;
+    if (report?.screens !== keptScreens) {
       throw Error(
         `Failed to expand ${key} at ${width}×${height}: ${result.stderr || result.stdout}`,
       );
     }
-    if (execute) {
-      const diagnostics = JSON.parse(result.stdout).execution;
-      if (
-        !diagnostics ||
-        ![diagnostics.executed, diagnostics.unverified, diagnostics.staticFallback].every(
-          (n) => Number.isSafeInteger(n) && n >= 0,
-        ) ||
-        diagnostics.unverified > diagnostics.executed ||
-        diagnostics.executed + diagnostics.staticFallback !== keptScreens
-      )
-        throw Error("Invalid Pages execution diagnostics for " + key);
-      console.log("[pages-demo]", key, width, diagnostics);
-    }
-    publishModel(
+    const diagnostics = report.execution;
+    if (
+      !diagnostics ||
+      ![diagnostics.executed, diagnostics.unverified, diagnostics.staticFallback].every(
+        (n) => Number.isSafeInteger(n) && n >= 0,
+      ) ||
+      diagnostics.unverified > diagnostics.executed ||
+      diagnostics.executed + diagnostics.staticFallback !== keptScreens
+    )
+      throw Error("Invalid Pages execution diagnostics for " + key);
+    console.log("[pages-demo]", key, width, diagnostics);
+    const published = publishModel(
       output,
       path.join(dest, expandedModel),
       home,
       true,
-      key === "locale-products" && executionTarget === key,
+      key === "locale-products",
     );
+    if (key === "shadcn-admin") verifyApps(published, expandedModel);
   }
   graph.viewportModels = viewportModels;
   graph.expandedModel = viewportModels[0]!.expandedModel;
@@ -630,7 +583,6 @@ export async function exportCapturedModel(
   dest: string,
   home: string,
   licenseSourceDir?: string,
-  executionTarget?: "locale-products",
 ) {
   const graph = enrichGraph(runDir);
   const input = path.join(runDir, "source-model.json");
@@ -638,13 +590,15 @@ export async function exportCapturedModel(
   const count = model.screens?.length ?? 0;
   if (!count) throw Error("Captured model has no screens");
   fs.mkdirSync(dest, { recursive: true });
-  await expandViewports(path.basename(dest), input, dest, home, count, graph, executionTarget);
-  if (executionTarget === "locale-products" && path.basename(dest) === executionTarget)
-    stageProductImages(runDir, dest);
+  await expandViewports(path.basename(dest), input, dest, home, count, graph);
+  if (path.basename(dest) === "locale-products") stageProductImages(runDir, dest);
   return exportRunToArchive(runDir, dest, home, licenseSourceDir, graph);
 }
 
 async function main() {
+  if (!fs.existsSync(binary)) {
+    throw new Error(`dui binary not found at ${duiBin} or ${fallbackBin}; build cargo first`);
+  }
   fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
   const archiveDir = path.join(demoDir, "archive");
@@ -726,7 +680,6 @@ async function main() {
             buildProject(spec, repoDir);
           }
           await exportModel(spec.key, [repoDir], archiveDir, subHome, {
-            executeAdmin: spec.key === "next-shadcn-admin",
             maxScreens: spec.archive.maxRoutes ?? 10,
             startPath: spec.archive.startPath || spec.route || "/",
           });
@@ -766,49 +719,6 @@ async function main() {
       });
     }
     installComparisons(archiveDir, runs, filterSet);
-
-    if (!filterSet || filterSet.has("locale-products")) {
-      const key = "locale-products";
-      const project = path.join(tmpHome, key);
-      const home = path.join(tmpHome, "home-" + key);
-      fs.mkdirSync(home);
-      fs.cpSync(path.join(root, "examples", key), project, {
-        recursive: true,
-        filter: (file) => ![".next", "node_modules", "next-env.d.ts"].includes(path.basename(file)),
-      });
-      const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
-      execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], {
-        cwd: project,
-        env,
-        stdio: "inherit",
-      });
-      execFileSync("npm", ["run", "build"], { cwd: project, env, stdio: "inherit" });
-      const result = await runCommandAsync(binary, ["map", project, "--capture"], {
-        env: { ...env, HOME: home },
-        timeoutMs: 180_000,
-      });
-      if (result.status !== 0) throw new Error(key + ": " + (result.stderr || result.stdout));
-      const report = JSON.parse(result.stdout);
-      if (!report.output || report.sourceModelError)
-        throw new Error(report.sourceModelError ?? "Missing locale product map");
-      const stats = await exportCapturedModel(
-        report.output,
-        path.join(archiveDir, key),
-        home,
-        root,
-        key,
-      );
-      console.log(`[pages-demo] exported ${key}: ${stats.verified}/${stats.cells} verified`);
-      runs.push({
-        key,
-        projectId: key,
-        project: "Fieldnotes · English & 한국어",
-        branch: "Apache-2.0 · Next.js",
-        version: "EN / KO",
-        diffWith: [],
-        liveAvailable: false,
-      });
-    }
 
     // Map the site and its baseline and keep an independent capture diff for the inspector.
     {
@@ -1068,7 +978,7 @@ async function main() {
       });
     }
 
-    fs.writeFileSync(path.join(archiveDir, "runs.json"), JSON.stringify(runs, null, 2));
+    writePublicRuns(archiveDir, runs);
 
     console.log(
       JSON.stringify({
