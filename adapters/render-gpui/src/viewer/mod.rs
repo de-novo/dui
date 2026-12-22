@@ -229,6 +229,9 @@ pub struct Viewer {
     filter: String,
     searching: bool,
     status: fn(Value),
+    /// What the renderer could not draw on each card the last time it was painted, by
+    /// archive generation and card.
+    paint_failures: std::cell::RefCell<BTreeMap<(u64, usize), Vec<crate::raster::Failure>>>,
 }
 
 impl Viewer {
@@ -334,6 +337,7 @@ impl Viewer {
             filter: String::new(),
             searching: false,
             status,
+            paint_failures: Default::default(),
         }
     }
 

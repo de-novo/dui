@@ -698,6 +698,16 @@ impl Viewer {
                         issue.reason
                     ));
                 }
+                if let Some(failures) = self.selected.and_then(|i| {
+                    self.paint_failures
+                        .borrow()
+                        .get(&(self.generation, i))
+                        .cloned()
+                }) {
+                    for (property, reason) in failures {
+                        body = body.child(format!("Unrenderable · {property} · {reason}"));
+                    }
+                }
                 body = body.child(div().font_weight(FontWeight::BOLD).child("Resolved styles"));
                 if let Some(styles) = frame.context.styles.get(&node.id) {
                     for (key, value) in styles {

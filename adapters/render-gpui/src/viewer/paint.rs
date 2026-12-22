@@ -220,16 +220,24 @@ impl Viewer {
                         unrenderable += frame.report.unrenderable.len();
                         window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
                             window.paint_quad(fill(rect, crate::hsla(frame.background)));
-                            crate::shared::paint_card(
-                                &frame.layout,
-                                &frame.context,
-                                &frame.env,
-                                rect.origin,
-                                self.camera.zoom,
-                                frame.background,
-                                window,
-                                cx,
-                            );
+                            let ((), failures) = crate::raster::collect(|| {
+                                crate::shared::paint_card(
+                                    &frame.layout,
+                                    &frame.context,
+                                    &frame.env,
+                                    rect.origin,
+                                    self.camera.zoom,
+                                    frame.background,
+                                    window,
+                                    cx,
+                                )
+                            });
+                            // Paint the static report cannot know about, such as an effect
+                            // group the CPU raster refused, counts for the card too.
+                            unrenderable += failures.len();
+                            self.paint_failures
+                                .borrow_mut()
+                                .insert((self.generation, i), failures);
                             if active
                                 && let Some(id) = &self.node
                                 && let Some(node) =

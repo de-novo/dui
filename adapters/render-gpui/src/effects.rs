@@ -90,14 +90,62 @@ const GROUP_REFUSED: &[&str] = &[
     "textStrokeWidth",
     "textDecorationLine",
     "textEmphasisStyle",
-    "transform",
-    "transforms",
-    "translate",
-    "rotate",
-    "scale",
     "borderImage",
     "clipShape",
 ];
+
+/// Whether a transform only moves a box and scales it equally, which the CPU group draws
+/// (CSS Transforms 1 §12, CSS Transforms 2 §12).
+fn moves_and_scales(value: Option<&Value>) -> bool {
+    let zero = |length: Option<&Value>| {
+        length.is_none_or(|length| length.get("value").and_then(Value::as_f64) == Some(0.0))
+    };
+    value
+        .and_then(|value| value.get("operations"))
+        .and_then(Value::as_array)
+        .is_some_and(|operations| {
+            operations.iter().all(|operation| {
+                if let Some(axes) = operation.get("translate") {
+                    return zero(axes.get("z"));
+                }
+                let Some(axes) = operation.get("scale") else {
+                    return false;
+                };
+                let factor = |axis: &str| axes.get(axis).and_then(Value::as_f64);
+                matches!((factor("x"), factor("y")), (Some(x), Some(y)) if x == y && x > 0.0)
+                    && factor("z").is_none_or(|z| z == 1.0)
+            })
+        })
+}
+
+/// Whether a list item has no marker: its `list-style-type` is `none`.
+fn unmarked(node: &Value) -> bool {
+    node.get("style")
+        .and_then(Value::as_array)
+        .is_some_and(|style| {
+            style.iter().any(|declaration| {
+                declaration.get("property").and_then(Value::as_str) == Some("listStyleType")
+                    && declaration
+                        .get("value")
+                        .and_then(|value| value.get("value"))
+                        .and_then(Value::as_str)
+                        == Some("none")
+            })
+        })
+}
+
+/// Whether a style list sets different colours on the sides of the border.
+fn mixed_border_colors(style: &[Value]) -> bool {
+    let mut colors = style.iter().filter_map(|declaration| {
+        let property = declaration.get("property").and_then(Value::as_str)?;
+        (property.starts_with("border") && property.ends_with("Color"))
+            .then(|| declaration.get("value"))
+            .flatten()
+    });
+    colors
+        .next()
+        .is_some_and(|first| colors.any(|color| color != first))
+}
 
 fn refused_declaration(declaration: &Value) -> bool {
     let Some(property) = declaration.get("property").and_then(Value::as_str) else {
@@ -108,6 +156,10 @@ fn refused_declaration(declaration: &Value) -> bool {
         .and_then(|value| value.get("value"))
         .and_then(Value::as_str);
     GROUP_REFUSED.contains(&property)
+        || (property == "transform" && !moves_and_scales(declaration.get("value")))
+        // Markers and truncated text are not drawn by the CPU group.
+        || (property == "display" && word == Some("list-item"))
+        || (property == "textOverflow" && word.is_some_and(|mode| mode != "clip"))
         || (property == "blendMode" && word.is_some_and(|mode| !blend::known(mode)))
         || (property == "visibility" && word.is_some_and(|mode| mode != "visible"))
         || ((property.ends_with("Style") && property.starts_with("border")
@@ -141,7 +193,10 @@ fn group_refusal(node: &Value, values: &Values) -> bool {
             ) || child
                 .get("style")
                 .and_then(Value::as_array)
-                .is_some_and(|style| style.iter().any(refused_declaration))
+                .is_some_and(|style| {
+                    style.iter().any(refused_declaration) || mixed_border_colors(style)
+                })
+                || tag == "li" && !unmarked(child)
                 || inside(child)
         })
     }
@@ -588,11 +643,35 @@ pub(crate) fn paint_background(
     );
     let painted = raster::paint_cached(key, offset, window, || {
         let mut raster = Raster::new(area, raster_scale)?;
-        background(&mut raster, bounds, values, env)?;
+        // Fill and mask layers hold model lengths, so they are evaluated in model pixels:
+        // the box divided by the painter scale, on a raster with that many more pixels
+        // per unit.
+        let model = Bounds {
+            origin: point(bounds.origin.x / scale, bounds.origin.y / scale),
+            size: size(bounds.size.width / scale, bounds.size.height / scale),
+        };
+        let unscaled: Values = values
+            .iter()
+            .map(|(name, value)| {
+                let value = match value {
+                    RValue::Length(crate::LengthValue::Px(length)) => {
+                        RValue::Length(crate::LengthValue::Px(length / scale))
+                    }
+                    other => other.clone(),
+                };
+                (name.clone(), value)
+            })
+            .collect();
+        let unscaled = &unscaled;
+        raster.scale = raster_scale * scale;
+        background(&mut raster, model, unscaled, env)?;
+        raster.scale = raster_scale;
         crate::effect_group::apply(&mut raster, &group, scale * raster_scale, current);
         if masked {
-            let coverage = mask(&raster, bounds, values, env)?;
-            for (pixel, coverage) in raster.pixels.iter_mut().zip(coverage) {
+            raster.scale = raster_scale * scale;
+            let coverage = mask(&raster, model, unscaled, env);
+            raster.scale = raster_scale;
+            for (pixel, coverage) in raster.pixels.iter_mut().zip(coverage?) {
                 *pixel = pixel.map(|value| value * coverage);
             }
         }
@@ -613,6 +692,37 @@ pub(crate) fn paint_background(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn the_model_check_follows_what_the_cpu_group_draws() {
+        // reports-6: what the model already shows is refused before painting.
+        let with = |child: Value| json!({"children":[child]});
+        let style = |property: &str, value: Value| {
+            json!({"kind":"element","tag":"div","style":[{"property":property,"value":value}],
+                "children":[]})
+        };
+        let values = Values::new();
+        let moved = json!({"kind":"transforms","operations":[
+            {"translate":{"x":{"value":4,"unit":"px"},"y":{"value":0,"unit":"px"}}},
+            {"scale":{"x":2,"y":2}}]});
+        assert!(!group_refusal(&with(style("transform", moved)), &values));
+        let stretched = json!({"kind":"transforms","operations":[{"scale":{"x":2,"y":1}}]});
+        assert!(group_refusal(&with(style("transform", stretched)), &values));
+        let rotated = json!({"kind":"transforms","operations":[{"rotate":{"degrees":30}}]});
+        assert!(group_refusal(&with(style("transform", rotated)), &values));
+        let item = json!({"kind":"element","tag":"li","children":[]});
+        assert!(group_refusal(&with(item), &values));
+        let unmarked = style("listStyleType", json!({"kind":"keyword","value":"none"}));
+        let mut unmarked = unmarked;
+        unmarked["tag"] = json!("li");
+        assert!(!group_refusal(&with(unmarked), &values));
+        let ellipsis = style("textOverflow", json!({"kind":"keyword","value":"ellipsis"}));
+        assert!(group_refusal(&with(ellipsis), &values));
+        let sides = json!({"kind":"element","tag":"div","children":[],"style":[
+            {"property":"borderTopColor","value":{"kind":"color","value":"#ff0000"}},
+            {"property":"borderLeftColor","value":{"kind":"color","value":"#0000ff"}}]});
+        assert!(group_refusal(&with(sides), &values));
+    }
 
     fn values(entries: &[(&str, RValue)]) -> Values {
         entries

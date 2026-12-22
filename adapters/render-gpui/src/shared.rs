@@ -825,6 +825,9 @@ pub struct SharedPaintContext {
     inline_effects: BTreeMap<String, Vec<String>>,
     // The chain while the styles are collected.
     effect_chain: Vec<String>,
+    /// A hash of each node's style, opacity and image, made once for the cache keys of
+    /// the CPU groups (see `group::describe`).
+    style_keys: Rc<RefCell<BTreeMap<String, u64>>>,
 }
 
 // Most boxes only need the tag for painting and the location for inspection.

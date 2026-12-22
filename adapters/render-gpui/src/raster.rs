@@ -160,7 +160,7 @@ impl Raster {
 
 type Sprites = Vec<Arc<RenderImage>>;
 /// A model property and why it could not be drawn.
-type Failure = (&'static str, &'static str);
+pub(crate) type Failure = (&'static str, &'static str);
 /// A rasterized SVG tile: width, height and straight BGRA bytes.
 type SvgTile = Option<(u32, u32, Arc<[u8]>)>;
 
@@ -204,6 +204,8 @@ thread_local! {
     // Paint failures not yet handed to the capture report, and those already reported.
     static FAILURES: RefCell<(Vec<Failure>, BTreeSet<Failure>)> =
         const { RefCell::new((Vec::new(), BTreeSet::new())) };
+    // The failures of the card being painted, see `collect`.
+    static CARD: RefCell<Option<Vec<Failure>>> = const { RefCell::new(None) };
 }
 
 /// Hands an image that left a cache back to the atlas two frames from now.
@@ -231,6 +233,13 @@ impl gpui::Global for EffectFailureHandler {}
 /// Records a paint of `property` the CPU raster could not draw. Each reason is reported
 /// once.
 pub(crate) fn report(property: &'static str, reason: &'static str) {
+    CARD.with(|card| {
+        if let Some(card) = card.borrow_mut().as_mut()
+            && !card.contains(&(property, reason))
+        {
+            card.push((property, reason));
+        }
+    });
     FAILURES.with(|failures| {
         let mut failures = failures.borrow_mut();
         if failures.1.insert((property, reason)) {
@@ -238,6 +247,15 @@ pub(crate) fn report(property: &'static str, reason: &'static str) {
             failures.0.push((property, reason));
         }
     });
+}
+
+/// Runs `paint` and returns the failures it recorded, each once, also those reported
+/// before: what one viewer card could not draw in this frame.
+pub(crate) fn collect<R>(paint: impl FnOnce() -> R) -> (R, Vec<Failure>) {
+    let outer = CARD.with(|card| card.replace(Some(Vec::new())));
+    let result = paint();
+    let failures = CARD.with(|card| card.replace(outer)).unwrap_or_default();
+    (result, failures)
 }
 
 /// The failures recorded since the last call.
@@ -585,6 +603,20 @@ pub(crate) fn layer(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn each_card_collects_its_own_failures() {
+        // reports-6: a failure reported for one card is listed for the next one too.
+        let ((), first) = collect(|| {
+            report("filter", "card test reason");
+            report("filter", "card test reason");
+        });
+        let ((), second) = collect(|| report("filter", "card test reason"));
+        assert_eq!(first, vec![("filter", "card test reason")]);
+        assert_eq!(second, first);
+        let ((), none) = collect(|| ());
+        assert!(none.is_empty());
+    }
 
     fn raster(width: f32, height: f32) -> Raster {
         Raster::new(

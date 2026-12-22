@@ -698,6 +698,33 @@ fn key_rect(rect: Rect, offset: Point<Pixels>) -> [i64; 4] {
     .map(|value| quantised(f64::from(f32::from(value))))
 }
 
+/// A hash of what a node's paint depends on besides its geometry: its style, its
+/// opacity and its image. Made once per paint context.
+fn style_key(painter: &SharedPainter<'_>, id: &str) -> u64 {
+    let context = painter.context;
+    if let Some(key) = context.style_keys.borrow().get(id) {
+        return *key;
+    }
+    let mut hasher = std::hash::DefaultHasher::new();
+    format!(
+        "{:?}|{:?}",
+        context.styles.get(id),
+        context.opacities.get(id)
+    )
+    .hash(&mut hasher);
+    if let Some(entry) = context.nodes.get(id)
+        && matches!(
+            entry.get("tag").and_then(Value::as_str),
+            Some("svg" | "img")
+        )
+    {
+        entry.to_string().hash(&mut hasher);
+    }
+    let key = hasher.finish();
+    context.style_keys.borrow_mut().insert(id.to_owned(), key);
+    key
+}
+
 /// Writes everything the drawn raster depends on, relative to `offset`. Boxes that paint
 /// nothing inside `area` are left out.
 fn describe(
@@ -717,7 +744,7 @@ fn describe(
     );
     let _ = write!(
         out,
-        "[{}|{}|{}|{}|{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+        "[{}|{}|{}|{}|{}|{}|{:?}|{:?}|{:x}|{:?}|{:?}",
         node.id,
         node.kind,
         quantised(node.x - dx),
@@ -726,24 +753,15 @@ fn describe(
         quantised(node.height),
         node.border,
         node.padding,
-        painter.context.styles.get(&node.id),
-        painter.context.opacities.get(&node.id),
+        style_key(painter, &node.id),
         node.inline_fragments,
         node.transform,
     );
-    if let Some(entry) = painter.context.nodes.get(&node.id)
-        && matches!(
-            entry.get("tag").and_then(Value::as_str),
-            Some("svg" | "img")
-        )
-    {
-        let _ = write!(out, "|{entry}");
-    }
     for fragment in &node.text_lines {
         let owner = fragment.node_id.as_deref().unwrap_or(&node.id);
         let _ = write!(
             out,
-            "|{}|{}|{}|{:?}{:?}{:?}",
+            "|{}|{}|{}|{:?}|{:x}",
             quantised(fragment.x),
             quantised(fragment.y),
             quantised(fragment.baseline),
@@ -753,8 +771,7 @@ fn describe(
                 fragment.width,
                 fragment.height
             ),
-            painter.context.styles.get(owner),
-            painter.context.opacities.get(owner)
+            style_key(painter, owner),
         );
     }
     for child in &node.children {
@@ -2765,6 +2782,32 @@ pub(super) mod tests {
             json!([[0, 0, 10, 10], [0, 10, 10, 10]]),
         );
         assert!(refused(&outlined).is_some());
+    }
+
+    #[test]
+    fn group_keys_do_not_change_when_the_page_pans() {
+        // groups-6: keys are relative to the raster and quantised.
+        let specs = [
+            (
+                "g",
+                None,
+                [0.0, 0.0, 30.0, 30.0, 0.0],
+                json!({"opacity":{"kind":"number","value":0.5}}),
+            ),
+            ("a", Some("g"), [3.3, 4.7, 10.1, 10.0, 0.0], red()),
+        ];
+        let (context, node) = scene(&specs);
+        let env = crate::RenderEnv::default();
+        let coverage = super::super::GlyphCoverage::default();
+        let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
+        let key = |dx: f32, dy: f32| {
+            let mut moved = node.clone();
+            super::super::project(&mut moved, point(px(dx), px(dy)), 0.37);
+            let mut out = String::new();
+            describe(&painter, &moved, point(px(dx), px(dy)), None, &mut out);
+            out
+        };
+        assert_eq!(key(0.0, 0.0), key(123.456, -78.9));
     }
 
     /// A transform that scales by `k` and moves by `(x, y)`, or rotates by 90 degrees.
