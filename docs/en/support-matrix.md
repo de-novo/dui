@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 163
+- Model properties: 164
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 461
-- Model properties with zero supported renderer cells anywhere: 2
+- Measured Chrome CSS properties with no model mapping: 460
+- Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 1
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -38,7 +38,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 106
+- Consumed by dui-layout: 107
 - Paint only: 4
 - Unsupported gpui style cells and no geometry consumption: 53
 - Recorded by neither source: 0
@@ -95,6 +95,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fontStyle` | `all`, `font`, `font-style` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `lineHeight` | `all`, `font`, `line-height` | conservative | yes | yes | 0/23 | 7/29 | 0/22 | 0/22 | 0/22 | 0/22 | 34/35 | layout 7/29 |
 | `letterSpacing` | `all`, `letter-spacing` | conservative | yes | yes | 0/22 | 0/28 | 0/21 | 0/21 | 0/21 | 0/21 | 33/34 | layout 0/28 |
+| `wordSpacing` | `all`, `word-spacing` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
 | `textAlign` | `all`, `text-align` | conservative | yes | yes | 0/9 | 0/12 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/12 |
 | `textDecorationLine` | `all`, `text-decoration`, `text-decoration-line` | conservative, paint | no | no | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | 0/7 |
 | `borderCollapse` | `all`, `border-collapse` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
@@ -676,7 +677,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `widows` | conservative |
 | `will-change` | hint |
 | `window-drag` | conservative |
-| `word-spacing` | conservative |
 | `writing-mode` | conservative |
 | `x` | conservative |
 | `y` | conservative |

@@ -1029,6 +1029,7 @@ pub(crate) fn unresolved_for_build(
                             "font-weight" => &[P::FontWeight],
                             "line-height" => &[P::LineHeight],
                             "letter-spacing" => &[P::LetterSpacing],
+                            "word-spacing" => &[P::WordSpacing],
                             "font" => &[P::FontFamily, P::FontSize, P::LineHeight],
                             _ => continue,
                         };

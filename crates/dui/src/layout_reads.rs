@@ -1876,6 +1876,7 @@ fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -
         | P::FontVariationAxes
         | P::LineHeight
         | P::LetterSpacing
+        | P::WordSpacing
         | P::TextAlign
         | P::TextTransform
         | P::CaptionSide
@@ -9128,6 +9129,7 @@ mod tests {
                         weight: 400.0,
                         italic: false,
                         letter_spacing: 0.0,
+                        word_spacing: 0.0,
                         features: Vec::new(),
                         variation_axes: Vec::new(),
                         variant_numeric: None,
@@ -9933,6 +9935,7 @@ mod tests {
                     weight: 400.0,
                     italic: false,
                     letter_spacing: 0.0,
+                    word_spacing: 0.0,
                     features: Vec::new(),
                     variation_axes: Vec::new(),
                     variant_numeric: None,

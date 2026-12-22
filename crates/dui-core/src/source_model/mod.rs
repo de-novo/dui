@@ -2761,6 +2761,7 @@ pub enum StyleProperty {
     FontStyle,
     LineHeight,
     LetterSpacing,
+    WordSpacing,
     TextAlign,
     TextDecorationLine,
     BorderCollapse,

@@ -153,6 +153,7 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::FontStyle
             | sm::StyleProperty::FontWeight
             | sm::StyleProperty::LetterSpacing
+            | sm::StyleProperty::WordSpacing
             | sm::StyleProperty::LineHeight
             | sm::StyleProperty::WordBreak
             | sm::StyleProperty::OverflowWrap
@@ -741,6 +742,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FontStyle => "fontStyle",
             sm::StyleProperty::LineHeight => "lineHeight",
             sm::StyleProperty::LetterSpacing => "letterSpacing",
+            sm::StyleProperty::WordSpacing => "wordSpacing",
             sm::StyleProperty::TextAlign => "textAlign",
             sm::StyleProperty::TextDecorationLine => "textDecorationLine",
             sm::StyleProperty::TextDecorationColor => "textDecorationColor",
@@ -988,6 +990,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::FontStyle
         | sm::StyleProperty::LineHeight
         | sm::StyleProperty::LetterSpacing
+        | sm::StyleProperty::WordSpacing
         | sm::StyleProperty::TextAlign
         | sm::StyleProperty::BorderCollapse
         | sm::StyleProperty::TableLayout

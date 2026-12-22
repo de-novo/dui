@@ -2060,6 +2060,7 @@ impl<'a> Sheet<'a> {
             P::FontWeight,
             P::LineHeight,
             P::LetterSpacing,
+            P::WordSpacing,
             P::Color,
             P::Background,
             P::ColorScheme,
@@ -2978,6 +2979,7 @@ impl<'a> Sheet<'a> {
                 | P::FontSize
                 | P::LineHeight
                 | P::LetterSpacing
+                | P::WordSpacing
         ) && let Some(value) = model_length(property, raw, vars)
         {
             return Some(value);

@@ -179,6 +179,7 @@ impl Context<'_> {
         text.bytes().all(|c| c.is_ascii_graphic() || c == b' ')
             && matches!(metrics.white_space.as_str(), "normal" | "pre-wrap" | "pre")
             && metrics.font.letter_spacing == 0.0
+            && metrics.font.word_spacing == 0.0
             && advance > 0.0
             && advance * (text.len().max(1) as f64) < width
             && metrics

@@ -5383,6 +5383,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::FontVariationAxes => "font-variation-settings",
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
+        P::WordSpacing => "word-spacing",
         P::TextDecorationLine => "text-decoration-line",
         P::TextDecorationColor => "text-decoration-color",
         P::TextDecorationStyle => "text-decoration-style",

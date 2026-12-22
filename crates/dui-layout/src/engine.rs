@@ -1125,7 +1125,7 @@ fn specified_font_size_of(
 // A non-breaking space is a glyph within a word, including at a run
 // boundary. It cannot be collapsed or turned into a soft wrap opportunity.
 fn wrapping_space(ch: char) -> bool {
-    ch.is_whitespace() && !matches!(ch, '\u{00a0}' | '\u{202f}' | '\u{2007}')
+    matches!(ch, ' ' | '\t' | '\r' | '\n' | '\x0c')
 }
 
 fn collapse_white_space(text: &str, white_space: &str) -> String {
@@ -1193,6 +1193,11 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     };
     let weight = number(&style.values, sm::StyleProperty::FontWeight).unwrap_or(400.0);
     let italic = keyword(&style.values, sm::StyleProperty::FontStyle) == Some("italic");
+    let word_spacing = style
+        .values
+        .get(&sm::StyleProperty::WordSpacing)
+        .and_then(|value| value_length_px(value, env, specified_size, 0.0))
+        .unwrap_or(0.0);
     let letter_spacing = style
         .values
         .get(&sm::StyleProperty::LetterSpacing)
@@ -1225,6 +1230,7 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             weight,
             italic,
             letter_spacing,
+            word_spacing,
             features,
             variation_axes,
             variant_numeric: None,
@@ -2069,6 +2075,7 @@ fn list_marker_text_style(
             weight,
             italic: marker_style_keyword(&font.style, "font-style")? == "italic",
             letter_spacing,
+            word_spacing: 0.0,
             // Absent means the platform default. The UA ::marker value is explicit so
             // a measurer can distinguish proven tabular figures from an assumption.
             features: Vec::new(),
@@ -8074,6 +8081,7 @@ impl<'a> Builder<'a> {
                 measure_style.font.weight = 400.0;
                 measure_style.font.italic = false;
                 measure_style.font.letter_spacing = 0.0;
+                measure_style.font.word_spacing = 0.0;
                 // The canonical placeholder strip is height-fixed: renderers paint its
                 // subject text in an absolutely positioned overlay, so the strip is one
                 // 16px line box (12 + 4 insets) no matter how long the reason is, and the
@@ -16501,6 +16509,7 @@ mod tests {
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                word_spacing: 0.0,
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
@@ -20464,12 +20473,37 @@ mod tests {
     }
 
     #[test]
+    fn word_spacing_moves_the_next_inline_box() {
+        let position = |spacing| {
+            let next = displayed(element("next", "span", vec![text("right", "b")]), "inline");
+            let mut root = displayed(
+                element(
+                    "root",
+                    "div",
+                    vec![text("left", "a  "), sm::Node::Element(next)],
+                ),
+                "block",
+            );
+            root.style
+                .push(declaration(sm::StyleProperty::WordSpacing, px(spacing)));
+            let tree = layout_test_tree(root);
+            box_by_id(&tree, "next").x
+        };
+        assert!((position(5.) - position(0.) - 5.).abs() < 0.01);
+        assert!((position(-1.) - position(0.) + 1.).abs() < 0.01);
+    }
+
+    #[test]
     fn normal_white_space_collapses_markup_formatting() {
         assert_eq!(
             collapse_white_space("\n            2D Screen Map\n          ", "normal"),
             "2D Screen Map"
         );
         assert_eq!(collapse_white_space("a  b\n c", "normal"), "a b c");
+        assert_eq!(
+            collapse_white_space("a\u{3000}\u{2009}b", "normal"),
+            "a\u{3000}\u{2009}b"
+        );
         assert_eq!(collapse_white_space("a  b\n c", "pre"), "a  b\n c");
     }
 

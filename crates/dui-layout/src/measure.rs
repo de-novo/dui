@@ -1,6 +1,25 @@
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 
+fn is_zero(value: &f64) -> bool {
+    *value == 0.0
+}
+
+/// CSS Text 3 §7.1. Fixed-width spaces and zero-width breaks are not separators.
+pub fn is_word_separator(ch: char) -> bool {
+    matches!(
+        ch,
+        ' ' | '\u{a0}' | '\u{1361}' | '\u{10100}' | '\u{10101}' | '\u{1039f}' | '\u{1091f}'
+    )
+}
+
+pub fn word_spacing_advance(text: &str, spacing: f64) -> f64 {
+    if spacing == 0.0 {
+        return 0.0;
+    }
+    text.chars().filter(|&ch| is_word_separator(ch)).count() as f64 * spacing
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextFont {
@@ -9,6 +28,8 @@ pub struct TextFont {
     pub weight: f64,
     pub italic: bool,
     pub letter_spacing: f64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub word_spacing: f64,
     /// Resolved glyph-shaping feature settings beyond the shaper defaults
     /// (CSS Fonts 4 §7 union of the font-variant and font-feature-settings
     /// inputs). Empty means no deviation from default shaping.
@@ -247,7 +268,16 @@ fn measure_with_advances_impl(
     let normalized = if style.white_space.starts_with("pre") {
         text.to_owned()
     } else {
-        text.split_whitespace().collect::<Vec<_>>().join(" ")
+        text.split([' ', '\t', '\n', '\r', '\x0c'])
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    // Callers supply shaped advances. Apply spacing after whitespace processing
+    // to both tentative wraps and final lines, without changing cached glyphs.
+    let mut width_of = |run: &str| {
+        width_of(run)
+            .map(|width| (width + word_spacing_advance(run, style.font.word_spacing)).max(0.0))
     };
     let mut lines: Vec<String> = Vec::new();
     let nowrap = style.white_space == "nowrap" || style.white_space == "pre";
@@ -323,6 +353,7 @@ mod tests {
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                word_spacing: 0.0,
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
@@ -331,6 +362,22 @@ mod tests {
             white_space: "normal".to_owned(),
             overflow_wrap: "normal".to_owned(),
         }
+    }
+
+    #[test]
+    fn word_spacing_uses_surviving_spaces_before_breaking_lines() {
+        let mut m = DeterministicTextMeasurer::default();
+        let mut s = style(10., 12.);
+        let base = m.measure("a b", &s, None).width;
+        s.font.word_spacing = 4.;
+        assert_eq!(m.measure("a   b", &s, None).width, base + 4.);
+        assert_eq!(m.measure("a b", &s, Some(base + 1.)).height, 24.);
+        assert_eq!(m.measure("a\u{a0}b", &s, Some(base + 1.)).height, 12.);
+        assert_eq!(word_spacing_advance("a\u{3000}b\u{200b}c", 4.), 0.);
+        s.white_space = "pre".into();
+        let expanded = m.measure("a  b", &s, None).width;
+        s.font.word_spacing = -1.;
+        assert!((expanded - m.measure("a  b", &s, None).width - 10.).abs() < 1e-6);
     }
 
     #[test]

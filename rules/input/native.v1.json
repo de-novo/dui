@@ -117,6 +117,11 @@
       "kind": "signedDp"
     },
     {
+      "input": "Flutter/painting.TextStyle.wordSpacing",
+      "property": "wordSpacing",
+      "kind": "signedDp"
+    },
+    {
       "input": "Flutter/widgets.AspectRatio.aspectRatio",
       "property": "aspectRatio",
       "kind": "positive"

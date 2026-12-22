@@ -40,6 +40,15 @@ test("every binding produces a schema-valid declaration for a model concept", ()
     assert(matrix.modelProperties.some((row) => row.property === property));
   }
 });
+test("Flutter word spacing accepts signed logical pixels and keeps unknown units unresolved", () => {
+  const input = "Flutter/painting.TextStyle.wordSpacing";
+  const result = convertElement([fact(input, -2, "dp"), fact(input, 4, "sp")]);
+  assert.deepEqual(result.style, [
+    { property: "wordSpacing", value: { kind: "length", unit: "dp", value: -2 }, from },
+  ]);
+  assert.equal(result.unresolvedStyle.length, 1);
+});
+
 test("unsupported semantics, units and expressions stay unresolved with provenance", () => {
   const facts = [
     fact("Compose/androidx.compose.ui.graphics.Color.alpha", 0.3),

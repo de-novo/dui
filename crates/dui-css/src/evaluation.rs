@@ -1193,6 +1193,9 @@ pub fn model_length<'a>(
     vars: &BTreeMap<&'a str, Option<&'a str>>,
 ) -> Option<V> {
     let raw = resolved_value_text(raw.trim(), vars);
+    if property == P::WordSpacing {
+        return crate::value::word_spacing(raw);
+    }
     if raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max(") {
         if property == P::LineHeight
             && let Some(value) = numeric_calc(raw).filter(|v| *v >= 0.)
@@ -1218,6 +1221,14 @@ pub fn model_length<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolved_word_spacing_keeps_percentages_out_of_model_lengths() {
+        let vars = BTreeMap::from([("--gap", Some("25%"))]);
+        assert!(model_length(P::WordSpacing, "var(--gap)", &vars).is_none());
+        assert!(model_length(P::WordSpacing, "calc(25% + 1px)", &vars).is_none());
+        assert!(model_length(P::WordSpacing, "calc(2px + 1px)", &vars).is_some());
+    }
 
     fn length_unit(raw: &str) -> Option<(f64, m::LengthUnit)> {
         match calc_value(raw, &BTreeMap::new())? {

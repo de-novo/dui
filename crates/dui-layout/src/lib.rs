@@ -15,6 +15,7 @@ pub use engine::{
 };
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
-    inline_leading_metrics, measure_with_advances, measure_with_advances_and_normal_metrics,
+    inline_leading_metrics, is_word_separator, measure_with_advances,
+    measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
 pub use style::{inherited, property_affects_geometry, unresolved_entry_property};

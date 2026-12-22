@@ -1880,7 +1880,7 @@ impl<'a> Check<'a> {
                     }))
             {
                 self.error(
-                    &format!("{pointer}/unconditionalStartTranslation"),
+                    format!("{pointer}/unconditionalStartTranslation"),
                     "a start translation requires known transform writes and finite px or rem axes",
                 );
             }
@@ -1892,7 +1892,7 @@ impl<'a> Check<'a> {
                         .any(|axis| axis.unit != super::LengthUnit::Px || !axis.value.is_finite()))
             {
                 self.error(
-                    &format!("{pointer}/unconditionalEndTranslation"),
+                    format!("{pointer}/unconditionalEndTranslation"),
                     "an endpoint requires known transform writes and finite px axes",
                 );
             }
@@ -5486,7 +5486,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::TransformOriginX
         | P::TransformOriginY
         | P::LineSpacing => (true, false, false, Some(&[])),
-        P::LetterSpacing => (true, false, false, Some(&["normal"])),
+        P::LetterSpacing | P::WordSpacing => (true, false, false, Some(&["normal"])),
         P::MarginTop | P::MarginBottom | P::MarginStart | P::MarginEnd => {
             (true, false, false, Some(&["auto"]))
         }
@@ -5710,7 +5710,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                     || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
                 && (!matches!(property, P::OutlineWidth)
                     || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
-                && (!matches!(property, P::OutlineOffset) || *unit != super::LengthUnit::Percent)
+                && (!matches!(property, P::OutlineOffset | P::WordSpacing)
+                    || *unit != super::LengthUnit::Percent)
                 && (!matches!(property, P::StrokeWidth) || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Clamp {
@@ -5737,14 +5738,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                         && min.unit != super::LengthUnit::Percent
                         && preferred.unit != super::LengthUnit::Percent
                         && max.unit != super::LengthUnit::Percent))
-                && (!matches!(property, P::OutlineOffset)
+                && (!matches!(property, P::OutlineOffset | P::WordSpacing)
                     || (min.unit != super::LengthUnit::Percent
                         && preferred.unit != super::LengthUnit::Percent
                         && max.unit != super::LengthUnit::Percent))
         }
         StyleValue::LengthExpression { expression } => {
             length
-                && (!matches!(property, P::ColumnWidth | P::TabSize)
+                && (!matches!(property, P::ColumnWidth | P::TabSize | P::WordSpacing)
                     || !expression.contains_percentage())
         }
         StyleValue::BorderSpacing { .. } => false,
@@ -5895,6 +5896,19 @@ mod acceptance_tests {
                 value: "inherit".to_owned()
             }
         ));
+    }
+
+    #[test]
+    fn word_spacing_requires_a_length_without_a_percentage_basis() {
+        use super::super::LengthUnit;
+        let accepts_unit = |unit| {
+            accepts(
+                StyleProperty::WordSpacing,
+                &StyleValue::Length { value: -1., unit },
+            )
+        };
+        assert!(accepts_unit(LengthUnit::Px));
+        assert!(!accepts_unit(LengthUnit::Percent));
     }
 
     #[test]

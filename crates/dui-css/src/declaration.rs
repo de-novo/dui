@@ -1656,6 +1656,7 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::StrokeDashArray],
                 Some(crate::paint::stroke_dasharray_value(raw)),
             ),
+            "word-spacing" => (vec![P::WordSpacing], crate::value::word_spacing(raw)),
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
             "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
@@ -2598,6 +2599,25 @@ mod tests {
         };
         assert_eq!(translate.translate.y.value, -13.0);
         assert_eq!(translate.translate.y.unit, m::LengthUnit::Rem);
+    }
+
+    #[test]
+    fn word_spacing_keeps_normal_signed_lengths_and_unresolved_percentages() {
+        for raw in ["normal", "NORMAL"] {
+            assert!(
+                matches!(declaration("word-spacing",raw), Some((props,V::Keyword {value})) if props == [P::WordSpacing] && value == "normal")
+            );
+        }
+        for (raw, expected) in [("0", 0.), ("-3px", -3.), ("calc(2px + 1px)", 3.)] {
+            assert!(
+                matches!(declaration("word-spacing",raw), Some((props,V::Length {value,unit:m::LengthUnit::Px})) if props == [P::WordSpacing] && value == expected)
+            );
+        }
+        for raw in ["30%", "calc(1px + 5%)", "invalid"] {
+            assert!(
+                matches!(declaration("word-spacing",raw), Some((props,V::Unresolved {..})) if props == [P::WordSpacing])
+            );
+        }
     }
 
     #[test]

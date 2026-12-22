@@ -549,6 +549,7 @@ const INHERITED_PROPERTIES: &[&str] = &[
     "fontStyle",
     "fontWeight",
     "letterSpacing",
+    "wordSpacing",
     "lineHeight",
     "textAlign",
     "textTransform",
@@ -715,7 +716,7 @@ fn css_paint_noop(property: &str, value: &RValue) -> bool {
     match property {
         // `normal` and `0` add no extra advance. Non-zero spacing is not drawn
         // per glyph, so it stays unrenderable.
-        "letterSpacing" => letter_spacing_noop(value),
+        "letterSpacing" | "wordSpacing" => letter_spacing_noop(value),
         "textTransform" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
         // Background paint fills the border box, which is the CSS initial clip.
         "backgroundClip" => matches!(value, RValue::Keyword(keyword) if keyword == "border-box"),
@@ -2655,6 +2656,7 @@ fn apply_values(
     for property in [
         "gridColumnMinimum",
         "letterSpacing",
+        "wordSpacing",
         "borderCollapse",
         "verticalAlign",
         "textTransform",
@@ -2688,6 +2690,7 @@ fn apply_values(
             let reason = match property {
                 "gridColumnMinimum" => "automatic responsive grid tracks have no native GPUI API",
                 "letterSpacing" => "GPUI text styles have no letter-spacing field",
+                "wordSpacing" => "word spacing requires the shared text painter",
                 "borderCollapse" | "verticalAlign" => "table/inline layout has no native GPUI API",
                 "textTransform" => "GPUI text styles have no text-transform field",
                 "backdropBlur" => "GPUI has no backdrop blur paint API",
@@ -2842,8 +2845,8 @@ fn inline_box_exactly_flat(computed: &ComputedStyle) -> Result<(), String> {
             "borderColor" | "borderTopColor" | "borderRightColor" | "borderBottomColor"
             | "borderLeftColor" | "borderStyle" | "borderTopStyle" | "borderRightStyle"
             | "borderBottomStyle" | "borderLeftStyle" => {}
-            "letterSpacing" | "textTransform" | "backgroundClip" | "captionSide"
-            | "listStyleImage" => {
+            "letterSpacing" | "wordSpacing" | "textTransform" | "backgroundClip"
+            | "captionSide" | "listStyleImage" => {
                 let noop = computed
                     .values
                     .get(property)
@@ -6351,8 +6354,14 @@ mod tests {
 
     fn justify_model(container_value: Value, child_value: Option<Value>) -> Value {
         let mut child_style = vec![
-            decl("width", json!({"kind": "length", "value": 40, "unit": "px"})),
-            decl("height", json!({"kind": "length", "value": 20, "unit": "px"})),
+            decl(
+                "width",
+                json!({"kind": "length", "value": 40, "unit": "px"}),
+            ),
+            decl(
+                "height",
+                json!({"kind": "length", "value": 20, "unit": "px"}),
+            ),
         ];
         if let Some(value) = child_value {
             child_style.push(decl("justifySelf", value));
@@ -6449,8 +6458,7 @@ mod tests {
             }
         }
 
-        let unknown_model =
-            justify_model(keyword_value("left"), Some(keyword_value("self-end")));
+        let unknown_model = justify_model(keyword_value("left"), Some(keyword_value("self-end")));
         let unknown_report = analyze_model(&unknown_model, &env());
         for property in ["justifyItems", "justifySelf"] {
             assert!(

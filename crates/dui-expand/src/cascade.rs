@@ -9504,6 +9504,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::FontVariationAxes => "font-variation-settings",
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
+        P::WordSpacing => "word-spacing",
         P::TextDecorationLine => "text-decoration-line",
         P::TextDecorationColor => "text-decoration-color",
         P::TextDecorationStyle => "text-decoration-style",
@@ -9662,6 +9663,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "font-style" => P::FontStyle,
         "line-height" => P::LineHeight,
         "letter-spacing" => P::LetterSpacing,
+        "word-spacing" => P::WordSpacing,
         "text-decoration-line" => P::TextDecorationLine,
         "text-decoration-color" => P::TextDecorationColor,
         "text-decoration-style" => P::TextDecorationStyle,
@@ -15393,7 +15395,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 35] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 36] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::ScrollbarColor,
@@ -15401,6 +15403,7 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 35] = [
     sm::StyleProperty::FontStyle,
     sm::StyleProperty::FontWeight,
     sm::StyleProperty::LetterSpacing,
+    sm::StyleProperty::WordSpacing,
     sm::StyleProperty::LineHeight,
     sm::StyleProperty::TextAlign,
     sm::StyleProperty::TextTransform,
@@ -16459,6 +16462,7 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
         sm::StyleProperty::FontSize
             | sm::StyleProperty::LineHeight
             | sm::StyleProperty::LetterSpacing
+            | sm::StyleProperty::WordSpacing
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
             | sm::StyleProperty::TextUnderlineOffset
@@ -17445,6 +17449,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::FontStyle => "font-style",
         P::FontWeight => "font-weight",
         P::LetterSpacing => "letter-spacing",
+        P::WordSpacing => "word-spacing",
         P::LineHeight => "line-height",
         P::TextAlign => "text-align",
         P::TextTransform => "text-transform",
@@ -17943,7 +17948,9 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
             tag,
             "button" | "input" | "optgroup" | "option" | "select" | "sub" | "sup" | "textarea"
         ),
-        P::LetterSpacing => matches!(tag, "button" | "input" | "select" | "textarea"),
+        P::LetterSpacing | P::WordSpacing => {
+            matches!(tag, "button" | "input" | "select" | "textarea")
+        }
         P::TextTransform => matches!(tag, "button" | "input" | "select" | "textarea"),
         P::TextIndent => matches!(tag, "button" | "input" | "select" | "table" | "textarea"),
         P::WhiteSpace => matches!(
@@ -24886,6 +24893,11 @@ mod inherited_font_relative_tests {
                     "line-height: 1.5em;",
                 ),
                 style_decl(
+                    "wordSpacing",
+                    json!({"kind": "length", "value": -0.1, "unit": "em"}),
+                    "word-spacing: -0.1em;",
+                ),
+                style_decl(
                     "letterSpacing",
                     json!({"kind": "length", "value": 0.1, "unit": "em"}),
                     "letter-spacing: 0.1em;",
@@ -24953,6 +24965,10 @@ mod inherited_font_relative_tests {
             ),
             "2em tab-size on 20px parent must inherit as 40px on 10px child: {:?}",
             effective_value(smaller, sm::StyleProperty::TabSize)
+        );
+        assert!(
+            matches!(effective_value(smaller, sm::StyleProperty::WordSpacing),
+            sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value + 2.0).abs() < 1e-6)
         );
         let pct_child = find_by_id(&expanded, "pct-lh-child");
         assert!(

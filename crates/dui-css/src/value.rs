@@ -2865,6 +2865,19 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::Unresolved { .. } => false,
     }
 }
+/// Percentages need a measured space advance, not a containing block.
+pub fn word_spacing(raw: &str) -> Option<V> {
+    if raw.trim().eq_ignore_ascii_case("normal") {
+        return Some(V::Keyword {
+            value: "normal".into(),
+        });
+    }
+    if raw.contains('%') {
+        return None;
+    }
+    letter_spacing(raw)
+}
+
 pub fn letter_spacing(raw: &str) -> Option<V> {
     let raw = raw.trim();
     if raw.parse::<f64>().ok() == Some(0.) {

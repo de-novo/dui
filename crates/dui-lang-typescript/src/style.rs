@@ -237,7 +237,8 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
     if let Some(mapped) = flex_keyword(&css_name, value_text, f.text(raw)) {
         return Some(mapped);
     }
-    if name == "letterSpacing" {
+    if matches!(name, "letterSpacing" | "wordSpacing") {
+        let word = name == "wordSpacing";
         let expr = unwrap_expr(raw);
         let value = match expr.kind() {
             "number" | "unary_expression" => f
@@ -249,14 +250,27 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
                     value,
                     unit: m::LengthUnit::Px,
                 }),
+            _ if word => value_text.and_then(dui_css::value::word_spacing),
             _ => value_text.and_then(letter_spacing),
         }
         .unwrap_or_else(|| V::Unresolved {
             text: f.text(raw).into(),
-            reason: "Unsupported letter spacing".into(),
+            reason: if word {
+                "Unsupported word spacing"
+            } else {
+                "Unsupported letter spacing"
+            }
+            .into(),
             refinement: None,
         });
-        return Some((vec![P::LetterSpacing], value));
+        return Some((
+            vec![if word {
+                P::WordSpacing
+            } else {
+                P::LetterSpacing
+            }],
+            value,
+        ));
     }
     if name == "lineHeight" {
         let value =

@@ -4553,6 +4553,26 @@ fn table_layout_and_border_spacing_reach_the_expanded_model() {
 }
 
 #[test]
+fn word_spacing_resolves_built_css_variables_without_a_raw_style_gap() {
+    let element = custom_length_substitution_case(
+        "wordSpacing",
+        "word-spacing",
+        "var(--spacing)",
+        vec![("--spacing", "-2px")],
+    );
+    assert!(matches!(
+        style_value(&element, sm::StyleProperty::WordSpacing),
+        Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Px }) if *value == -2.
+    ));
+    assert!(
+        !element
+            .unmodeled_style
+            .iter()
+            .any(|d| d.css_property == "word-spacing")
+    );
+}
+
+#[test]
 fn substituted_multi_component_border_spacing_becomes_typed() {
     let target = custom_length_substitution_case(
         "borderSpacing",
