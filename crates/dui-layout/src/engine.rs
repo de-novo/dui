@@ -691,6 +691,24 @@ impl InlineToken {
     }
 
     fn segment_width(&self, segment: &InlineSegment, entry: &InlineLineEntry) -> f64 {
+        // A line that ends at a soft hyphen shows the hyphen after the token's last text,
+        // inside that text's box.
+        let hyphen = if entry.hyphen > 0.0
+            && self
+                .segments
+                .iter()
+                .rev()
+                .find(|part| !part.text.is_empty())
+                .is_some_and(|last| std::ptr::eq(last, segment))
+        {
+            entry.hyphen
+        } else {
+            0.0
+        };
+        hyphen + self.text_segment_width(segment, entry)
+    }
+
+    fn text_segment_width(&self, segment: &InlineSegment, entry: &InlineLineEntry) -> f64 {
         if self.tab.is_some() {
             entry.width
         } else if entry.expansion > 0.0 && !segment.text.is_empty() {
@@ -11366,7 +11384,6 @@ fn inline_text_fragments_with_indent(
                     && let Some(fragment) = fragments[first_fragment..].last_mut()
                 {
                     fragment.text.push_str(text);
-                    fragment.width += entry.hyphen;
                 }
             }
             cursor += entry.width;

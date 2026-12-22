@@ -358,3 +358,24 @@ fn text_that_does_not_wrap_has_no_soft_hyphen_or_tailored_breaks() {
         assert_eq!(second, "aaaabbbb", "{lines:?}");
     }
 }
+
+#[test]
+fn an_inline_box_includes_the_hyphen_shown_at_its_break() {
+    let span = element("span", "span", vec![text("t", "aaaa\u{ad}bbbb")]);
+    let mut root = element("root", "div", vec![sm::Node::Element(span)]);
+    root.style.extend([
+        declaration(P::Width, px(40.0)),
+        declaration(P::FontSize, px(10.0)),
+    ]);
+    let tree = layout_test_tree(root);
+    let span = box_by_id(&tree, "span");
+    // "aaaa" is 20.8px and the hyphen 10px.
+    let first = span
+        .inline_fragments
+        .iter()
+        .find(|part| part.line == 0)
+        .expect("first part");
+    assert!((first.width - 30.8).abs() < 0.01, "{span:?}");
+    let line = &box_by_id(&tree, "root").text_lines[0];
+    assert!((line.width - 30.8).abs() < 0.01, "{line:?}");
+}
