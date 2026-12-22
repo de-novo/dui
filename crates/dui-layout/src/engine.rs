@@ -13,10 +13,12 @@ mod image_resolution;
 mod initial_letter;
 mod inline_align;
 mod intrinsic_limits;
+mod list_marker_shape;
 mod margin_trim;
 mod marker_image;
 mod multicol;
 mod natural_ratio;
+mod orthogonal;
 mod placement;
 mod pretty;
 mod relative_offset;
@@ -24,10 +26,13 @@ mod safe_area;
 mod scroll;
 mod split_inline;
 mod static_position;
+mod tab_stops;
 mod table;
 mod text_rules;
 mod truncation;
 mod units;
+mod vertical_reach;
+pub use orthogonal::GlyphTurn;
 pub use text_rules::mask_text;
 pub use units::{LengthUnits, LengthUnitsById};
 
@@ -103,6 +108,15 @@ pub struct TextLineFragment {
     pub right_to_left: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marker_symbol: Option<ListMarkerSymbol>,
+    /// The quarter turn of text in a vertical line ([`GlyphTurn`]). The rectangle is the
+    /// turned one, and `baseline` is then the x of the baseline relative to the box, the
+    /// distance across the line from its edge the glyph tops face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<GlyphTurn>,
+    /// The horizontal scale the glyphs are drawn at about the left edge, for text squeezed
+    /// into a cell narrower than it (`combinedUprightText`). The rectangle is the squeezed one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub squeeze: Option<f64>,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -706,10 +720,13 @@ struct ReplacedInline {
 
 // CSS Text 3 §4.1.2. Keep the interval separate from the advance:
 // the latter depends on the line origin, even across styled spans.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct TabStop {
     interval: f64,
+    /// Half the advance of `0`. A stop closer than this is skipped.
     half_ch: f64,
+    /// Explicit stops before the interval takes over (`tabStops`).
+    explicit: Vec<f64>,
 }
 
 impl TabStop {
@@ -740,10 +757,17 @@ impl TabStop {
         let mut digit = style.clone();
         digit.font.letter_spacing = 0.0;
         let half_ch = measurer.measure("0", &digit, None).width * 0.5;
-        Some(Self { interval, half_ch })
+        Some(Self {
+            interval,
+            half_ch,
+            explicit: tab_stops::positions(computed),
+        })
     }
 
-    fn advance(self, x: f64) -> f64 {
+    fn advance(&self, x: f64) -> f64 {
+        if let Some(advance) = tab_stops::advance_to_next(&self.explicit, x) {
+            return advance;
+        }
         if self.interval == 0.0 {
             return 0.0;
         }
@@ -1172,6 +1196,10 @@ struct Builder<'a> {
     capped_column_items: BTreeSet<u64>,
     intrinsic_limits: Vec<intrinsic_limits::IntrinsicLimits>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
+    /// The vertical subtrees laid out in their own logical frame.
+    orthogonal: orthogonal::Orthogonal,
+    /// Boxes outside a vertical writing mode whose size or position it changes.
+    writing_mode_reach: BTreeMap<String, &'static str>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     scrollbar_environment: Option<sm::ScrollbarEnvironment>,
     /// Absolutely positioned boxes met after inline content, by model id: what their static
@@ -2504,6 +2532,8 @@ struct PreparedListMarker {
     width: f64,
     margin_start: f64,
     margin_end: f64,
+    /// An outside marker of a right-to-left item hangs off the line's right edge.
+    rtl: bool,
     line_height: f64,
     line_ascent: f64,
     line_descent: f64,
@@ -2812,6 +2842,7 @@ fn prepare_list_marker(
         width,
         margin_start,
         margin_end,
+        rtl: false,
         line_height,
         line_ascent,
         line_descent,
@@ -2905,6 +2936,28 @@ fn compute_element_style(
     let mut style = compute_style(&element.style, parent, env);
     crate::style::record_element_display(&mut style, default_display(&element.tag));
     initial_letter::float(element, &mut style);
+    let block_rtl = style.font_state.block_rtl;
+    for property in [sm::StyleProperty::Float, sm::StyleProperty::Clear] {
+        let physical = match keyword(&style.values, property) {
+            Some("inline-start") => Some(if block_rtl { "right" } else { "left" }),
+            Some("inline-end") => Some(if block_rtl { "left" } else { "right" }),
+            _ => None,
+        };
+        if let Some(physical) = physical {
+            style.values.insert(
+                property,
+                sm::StyleValue::Keyword {
+                    value: physical.to_owned(),
+                },
+            );
+        }
+    }
+    // An inline box or a box without its own box is no block container.
+    let display = keyword(&style.values, sm::StyleProperty::Display)
+        .unwrap_or_else(|| default_display(&element.tag));
+    if matches!(display, "inline" | "contents" | "none") || display.starts_with("ruby") {
+        style.font_state.block_rtl_below = block_rtl;
+    }
     style
 }
 
@@ -8874,11 +8927,23 @@ impl<'a> Builder<'a> {
                 sm::StyleProperty::AlignItems
             };
             let reversed_row = direction == Some("row-reverse");
+            // The anonymous item's inline start: a row runs in the inline direction, which
+            // `row-reverse` turns around; a column's cross axis is the inline axis.
+            let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let start_right = rtl ^ (flex_row && reversed_row);
+            let side = |right: bool| if right { "right" } else { "left" }.to_owned();
             match keyword(&style.values, property) {
+                Some("center" | "spaceAround" | "spaceEvenly") if flex_row => {
+                    Some("center".to_owned())
+                }
                 Some("center") => Some("center".to_owned()),
-                Some("end" | "flex-end") => (!reversed_row).then(|| "right".to_owned()),
-                Some("start" | "flex-start" | "stretch") | None if reversed_row => {
-                    Some("right".to_owned())
+                Some("end" | "flex-end") => Some(side(!start_right)),
+                // At the start the text's own alignment decides, unless the start is not
+                // the line's start edge.
+                Some("start" | "flex-start" | "stretch" | "normal" | "spaceBetween") | None
+                    if start_right != rtl =>
+                {
+                    Some(side(start_right))
                 }
                 _ => None,
             }
@@ -9747,9 +9812,21 @@ impl<'a> Builder<'a> {
         inherited: &ComputedStyle,
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
+        if let Some(nodes) = orthogonal::build(self, element, inherited, parent) {
+            return nodes;
+        }
         let mut style = compute_element_style(element, inherited, self.env);
         if element.shadow_tree_is_unresolved() {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
+        }
+        if let Some(reason) = self
+            .writing_mode_evidence
+            .get(&element.id)
+            .copied()
+            .and_then(vertical_writing_mode_reason)
+            .or_else(|| self.writing_mode_reach.get(&element.id).copied())
+        {
+            push_unresolved_once(&mut style.unresolved, reason);
         }
         let parent_env = self.env;
         initial_letter::apply_letter(element, &mut style, inherited, parent_env, self.measurer);
@@ -9809,17 +9886,34 @@ impl<'a> Builder<'a> {
                     None
                 }
             };
-        if list_marker.as_ref().is_some_and(|marker| marker.outside)
-            && (keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl")
-                || style
-                    .unresolved_values
-                    .contains_key(&sm::StyleProperty::WritingDirection))
+        if let Some(marker) = list_marker.as_mut()
+            && let Some(reason) = list_marker_shape::apply(marker, &style, self.env, font_size)
         {
             push_unresolved_once(
                 &mut style.unresolved,
-                &list_marker_geometry_entry(element, "outside rtl marker position is not modeled"),
+                &list_marker_geometry_entry(element, reason),
             );
-            list_marker = None;
+        }
+        if let Some(marker) = list_marker.as_mut().filter(|marker| marker.outside) {
+            let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let unknown = style
+                .unresolved_values
+                .contains_key(&sm::StyleProperty::WritingDirection);
+            // CSS Lists 3 §3.1: an outside marker sits before the start edge of the first
+            // line, which in rtl is its right edge. A symbolic marker is one shape with
+            // symmetric padding; a text marker's own bidi order is not modeled.
+            if unknown || rtl && marker.symbol.is_none() {
+                push_unresolved_once(
+                    &mut style.unresolved,
+                    &list_marker_geometry_entry(
+                        element,
+                        "outside rtl marker position is not modeled",
+                    ),
+                );
+                list_marker = None;
+            } else {
+                marker.rtl = rtl;
+            }
         }
         let replaced_size_unknown = replaced_element_tag(&element.tag)
             .then(|| unproven_replaced_size_reason(element, &style, self.env, font_size))
@@ -11464,6 +11558,8 @@ fn inline_text_fragments_with_indent(
                             list_marker: false,
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
+                            turn: None,
+                            squeeze: None,
                             x: segment_x,
                             y: line_y,
                             width: 0.0,
@@ -11481,6 +11577,8 @@ fn inline_text_fragments_with_indent(
                             list_marker: segment.list_marker,
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
+                            turn: None,
+                            squeeze: None,
                             x: segment_x,
                             y: line_y,
                             width: token.segment_width(segment, entry),
@@ -11754,7 +11852,15 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
         );
         return;
     }
-    let box_x = min_x + marker.margin_start;
+    // The start margin is on the start side: the left in ltr, the right in rtl. An outside
+    // marker is no part of the line, so in rtl it hangs off the item's content edge, where
+    // the first line box starts, whatever the line's own content order.
+    let box_x = if marker.outside && marker.rtl {
+        let start = out.x + out.width - out.border.right - out.padding.right;
+        start - marker.margin_start - width
+    } else {
+        min_x + marker.margin_start
+    };
     let box_y = first_baseline - box_ascent;
     let mut text_lines = Vec::new();
     let mut symbol = marker.symbol.clone();
@@ -13837,6 +13943,27 @@ fn collect_writing_mode_evidence(
                 _ => Some(WritingModeOrientation::Unknown),
             };
         }
+        // The modeled `writingMode` (CSS Writing Modes 4 §3.1); the last declaration is
+        // the winner, as the expansion orders them.
+        if let Some(declaration) = element
+            .style
+            .iter()
+            .rev()
+            .find(|declaration| declaration.property == sm::StyleProperty::WritingMode)
+        {
+            orientation = Some(match &declaration.value {
+                sm::StyleValue::Keyword { value }
+                    if value == "horizontal-tb" || value == "initial" =>
+                {
+                    WritingModeOrientation::Horizontal
+                }
+                sm::StyleValue::Keyword { value } if value == "inherit" => {
+                    inherited.unwrap_or(WritingModeOrientation::Horizontal)
+                }
+                sm::StyleValue::Keyword { .. } => WritingModeOrientation::Vertical,
+                _ => WritingModeOrientation::Unknown,
+            });
+        }
         if let Some(orientation) = orientation {
             effective = Some(orientation);
         }
@@ -13846,6 +13973,21 @@ fn collect_writing_mode_evidence(
     }
     for child in node.children() {
         collect_writing_mode_evidence(child, effective, out);
+    }
+}
+
+/// The layout engine lays out horizontal-tb only (CSS Writing Modes 4 §3.1). A box in a
+/// vertical or unproven writing mode is still placed, but never silently as if its
+/// block axis were vertical.
+fn vertical_writing_mode_reason(orientation: WritingModeOrientation) -> Option<&'static str> {
+    match orientation {
+        WritingModeOrientation::Horizontal => None,
+        WritingModeOrientation::Vertical => Some(
+            "writingMode: a vertical writing mode is laid out as horizontal-tb; this box's block and inline axes are not drawn",
+        ),
+        WritingModeOrientation::Unknown => {
+            Some("writingMode: the writing mode of this box is unproven")
+        }
     }
 }
 
@@ -14968,7 +15110,7 @@ fn motion_container(records: &[Record], index: usize, nested: bool) -> crate::mo
 /// The transform inputs of every box, also of those that nested layouts placed. Transforms
 /// need the ancestors of a box, so only the outermost layout applies them.
 fn transform_styles(builder: &Builder<'_>, nested: bool) -> TransformStyles {
-    let mut out = TransformStyles::new();
+    let mut out = builder.orthogonal.transforms.clone();
     for (index, record) in builder.records.iter().enumerate() {
         if let Some(mut style) = record.paint_transform.clone() {
             if style.has_motion() {
@@ -16562,6 +16704,8 @@ fn truncate_inline_line(
             list_marker: false,
             right_to_left: false,
             marker_symbol: None,
+            turn: None,
+            squeeze: None,
         });
         anchor = Some(ellipsis_anchor);
     }
@@ -17621,8 +17765,11 @@ fn layout_pass(
         .flatten();
     let whole_root = component_root;
     let component_root = broken.as_ref().unwrap_or(whole_root);
+    let orthogonal = orthogonal::Orthogonal::of(component_root);
     let mut writing_mode_evidence = BTreeMap::new();
     collect_writing_mode_evidence(component_root, None, &mut writing_mode_evidence);
+    writing_mode_evidence.retain(|id, _| !orthogonal.covers(id));
+    let writing_mode_reach = vertical_reach::reasons(component_root, &writing_mode_evidence);
     let scrollbar_gutter_risks = BTreeMap::new();
     let mut builder = Builder {
         env,
@@ -17652,6 +17799,8 @@ fn layout_pass(
         capped_column_items: BTreeSet::new(),
         intrinsic_limits: Vec::new(),
         writing_mode_evidence,
+        orthogonal,
+        writing_mode_reach,
         scrollbar_gutter_risks,
         scrollbar_environment: model
             .environment
@@ -17794,6 +17943,7 @@ fn layout_pass(
     prepare_inline_out_of_flow(&mut builder)?;
     prepare_inline_truncations(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;
+    orthogonal::graft(&mut root_box, &mut builder.orthogonal);
     let multicol = multicol::node_facts(&builder);
     apply_multicol_postprocess(&mut root_box, &multicol);
     apply_svg_geometry(&mut root_box, component_root);
@@ -17804,19 +17954,19 @@ fn layout_pass(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
+    let page_rtl = placement::page_rtl(
+        component_root,
+        &builder.tree,
+        root,
+        keyword(&document_values.values, sm::StyleProperty::WritingDirection),
+    );
     if !root_percentage_bases.atomic_probe {
         atomic_baseline::remove_line_marks(&mut root_box);
     }
     if outer.is_none()
         && let Some(record) = builder.records.iter().find(|record| record.taffy == root)
     {
-        placement::place_root(
-            &mut root_box,
-            record,
-            &builder.tree,
-            keyword(&document_values.values, sm::StyleProperty::WritingDirection) == Some("rtl"),
-            input.width,
-        );
+        placement::place_root(&mut root_box, record, &builder.tree, page_rtl, input.width);
     }
     let mut facts = layout_facts(&builder);
     if broken.is_some() {
@@ -18163,6 +18313,7 @@ mod tests {
     mod multicol_layout;
     mod placement_layout;
     mod safe_area_layout;
+    mod tab_stops_layout;
     mod table_layout;
     mod text_rules_layout;
     mod transform_layout;
@@ -18825,6 +18976,48 @@ mod tests {
         let content_baseline = first_line_baseline(item);
         let marker_baseline = marker.y + marker.text_lines[0].baseline;
         assert!((marker_baseline - content_baseline).abs() < 0.001);
+    }
+
+    #[test]
+    fn a_symbol_marker_takes_the_size_and_gap_its_item_sets() {
+        let mut li = symbolic_marked_li(
+            "item",
+            vec![text("item-text", "alpha")],
+            false,
+            "disc",
+            25.0,
+        );
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerSize, px(12.0)));
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerGap, px(5.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        let marker = box_by_id(&tree, "item::marker");
+        // The shape is 12px with its 1px padding on each side, on the centre of the 8px
+        // shape at y 12, and its box ends 5px before the content.
+        assert!((marker.width - 14.0).abs() < 0.001, "{}", marker.width);
+        assert!((item.x - (marker.x + marker.width) - 5.0).abs() < 0.001);
+        let symbol = marker.text_lines[0]
+            .marker_symbol
+            .as_ref()
+            .expect("symbolic marker shape");
+        assert_eq!((symbol.width, symbol.height), (12.0, 12.0));
+        assert!((symbol.y - 10.0).abs() < 0.001, "{}", symbol.y);
+        assert!(item.unresolved.is_empty(), "{:?}", item.unresolved);
+        // On a text marker they are reported.
+        let mut li = marked_li("item", vec![text("item-text", "alpha")], false, "1. ");
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerGap, px(5.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        assert!(
+            item.unresolved
+                .iter()
+                .any(|reason| reason.contains(list_marker_shape::NOT_A_SYMBOL)),
+            "{:?}",
+            item.unresolved
+        );
     }
 
     #[test]
@@ -27609,9 +27802,29 @@ mod tests {
             sm::StyleProperty::WritingDirection,
             keyword("rtl"),
         ));
-        let rtl_root = element("root", "div", vec![sm::Node::Element(rtl_float)]);
+        // CSS Logical 1 §3.1, measured in Chrome: the containing block's direction decides,
+        // so an rtl float in an ltr block starts at the left.
+        let ltr_block = element("root", "div", vec![sm::Node::Element(rtl_float)]);
         assert_eq!(
-            box_by_id(&layout_test_tree(rtl_root), "inline-start-rtl").x,
+            box_by_id(&layout_test_tree(ltr_block), "inline-start-rtl").x,
+            0.0
+        );
+        let mut rtl_root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(sized_float(
+                "inline-start-in-rtl",
+                "inline-start",
+                90.0,
+                50.0,
+            ))],
+        );
+        rtl_root.style.push(declaration(
+            sm::StyleProperty::WritingDirection,
+            keyword("rtl"),
+        ));
+        assert_eq!(
+            box_by_id(&layout_test_tree(rtl_root), "inline-start-in-rtl").x,
             410.0
         );
     }

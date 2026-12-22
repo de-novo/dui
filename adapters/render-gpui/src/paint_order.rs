@@ -688,6 +688,8 @@ mod tests {
                 list_marker: false,
                 right_to_left: false,
                 marker_symbol: None,
+                turn: None,
+                squeeze: None,
                 x: 0.0,
                 y: 0.0,
                 width: 1.0,

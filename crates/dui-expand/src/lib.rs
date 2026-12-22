@@ -1213,6 +1213,38 @@ fn runtime_style_css_key(key: &str) -> String {
         .collect()
 }
 
+/// Style-object keys whose numbers the model takes directly, and custom properties, whose
+/// numbers stay as written.
+fn runtime_number_typed_key(key: &str) -> bool {
+    matches!(
+        key,
+        "width" | "height" | "aspectRatio" | "opacity" | "tabSize"
+    ) || key.starts_with("--")
+}
+
+/// The declaration text a number in a runtime style object stands for: the bare number when
+/// the property grammar takes one (unitless properties and `0`), otherwise a `px` length.
+/// `None` when the grammar proves neither, so the value stays unresolved.
+fn runtime_number_css(css_property: &str, number: f64) -> Option<String> {
+    if !number.is_finite() {
+        return None;
+    }
+    let bare = format!("{number}");
+    if matches!(
+        dui_css::grammar::validate_value(css_property, &bare),
+        dui_css::grammar::GrammarVerdict::Valid
+    ) {
+        return Some(bare);
+    }
+    let length = format!("{bare}px");
+    match dui_css::grammar::validate_value(css_property, &length) {
+        dui_css::grammar::GrammarVerdict::Valid => Some(length),
+        dui_css::grammar::GrammarVerdict::Invalid | dui_css::grammar::GrammarVerdict::Unknown => {
+            None
+        }
+    }
+}
+
 fn runtime_background_input(
     object: &RuntimeObject,
 ) -> Option<dui_css::cascade::BackgroundInput<'_>> {
@@ -6019,10 +6051,46 @@ impl<'a> Expander<'a> {
         let mut mask_value = mask_input.as_ref().map(dui_css::mask::compose);
         let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
-            unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
+            // A number the grammar proves neither as a bare number nor as a length keeps its
+            // record of the extraction.
+            let unproven: Vec<String> = fields
+                .iter()
+                .filter_map(|(key, value)| match value {
+                    RuntimeValue::Number(number)
+                        if !runtime_number_typed_key(key)
+                            && runtime_number_css(&runtime_style_css_key(key), *number)
+                                .is_none() =>
+                    {
+                        Some(key.to_string())
+                    }
+                    _ => None,
+                })
+                .collect();
+            unresolved.retain(|item| {
+                item.syntax != sm::StyleSyntax::Inline
+                    || unproven.iter().any(|key| {
+                        let text = item.text.trim_start();
+                        text.starts_with(&format!("{key}:"))
+                            || text.starts_with(&format!("{}:", runtime_style_css_key(key)))
+                    })
+            });
         }
         for (key, value) in fields {
             let css_key = runtime_style_css_key(key);
+            let converted;
+            let value = match value {
+                RuntimeValue::Number(number) if !runtime_number_typed_key(key) => {
+                    match runtime_number_css(&css_key, *number) {
+                        Some(text) => {
+                            converted = RuntimeValue::String(text);
+                            &converted
+                        }
+                        // The unresolved record of the extraction stays.
+                        None => continue,
+                    }
+                }
+                _ => value,
+            };
             if matches!(
                 value,
                 RuntimeValue::Undefined
@@ -6139,7 +6207,22 @@ impl<'a> Expander<'a> {
                         let properties = if runtime_decides {
                             dui_css::properties::affected(&longhand.css_property)
                         } else {
-                            dui_css::properties::projected(&longhand.css_property, &longhand.value)
+                            let projected = dui_css::properties::projected(
+                                &longhand.css_property,
+                                &longhand.value,
+                            );
+                            // `projected` lists both inline sides for a physical inline margin
+                            // or padding; in horizontal-tb ltr the longhand names one of them.
+                            let inline_side = matches!(
+                                longhand.css_property.as_str(),
+                                "margin-left" | "margin-right" | "padding-left" | "padding-right"
+                            );
+                            match cascade::horizontal_ltr_target(&longhand.css_property) {
+                                Some(property) if inline_side && projected.contains(&property) => {
+                                    vec![property]
+                                }
+                                Some(_) | None => projected,
+                            }
                         };
                         // A logical corner names a physical one only in a proven writing
                         // mode, which a style object does not give.

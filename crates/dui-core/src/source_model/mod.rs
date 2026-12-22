@@ -15,6 +15,7 @@ mod drawing;
 mod first_letter;
 #[macro_use]
 mod simple;
+mod tab_stops;
 mod validate;
 
 pub use simple::{
@@ -36,6 +37,7 @@ pub use drawing::{
     DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop, DrawStroke,
     DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
+pub use tab_stops::{MAX_TAB_STOPS, TabAlignment, TabStopSpec, parse_tab_stops};
 pub use validate::{ModelError, validate, validate_and_find_node};
 
 use serde::{Deserialize, Serialize};
@@ -3738,6 +3740,32 @@ pub enum StyleProperty {
     /// `ListWheelScrollView.magnification`, `RawMagnifier.magnificationScale`). 1 shows it
     /// unchanged.
     LensMagnification,
+    /// CSS Writing Modes 4 `writing-mode`: whether lines run horizontally and stack top to
+    /// bottom, or run vertically and stack right to left or left to right. Inherited.
+    WritingMode,
+    /// CSS Text 4 `hanging-punctuation`: which punctuation at the start or end of a line is
+    /// placed outside the line box. Inherited.
+    HangingPunctuation,
+    /// CSS Line Grid 1 `line-snap`: whether the lines of the box snap to a line grid, by
+    /// their baselines or by their whole height. Inherited.
+    LineGridSnap,
+    /// CSS Text 4 `wrap-inside`: whether a line break inside the box is avoided while there
+    /// is another place to break.
+    AvoidLineBreakInside,
+    /// The room between a symbol list marker and the content of its item, as a native text
+    /// list's bullet padding sets it. `auto` keeps the CSS marker geometry. Inherited.
+    ListMarkerGap,
+    /// The side of a symbol list marker's shape (`disc`, `circle`, `square`), as a native text
+    /// list's bullet size sets it. `auto` keeps the CSS marker geometry. Inherited.
+    ListMarkerSize,
+    /// The explicit tab stops of a paragraph, as a native text system's paragraph style
+    /// lists them: an alignment and a position from the start of the line for each. Past
+    /// the last stop, tabs advance by `tabSize`. Inherited.
+    TabStops,
+    /// Which characters that draw nothing a native text system shows with a visible mark:
+    /// spaces, tabs, line breaks and control characters, as a text view's option to show
+    /// invisible or control characters sets it. Inherited.
+    InvisibleCharacterMarks,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.

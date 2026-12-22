@@ -9537,6 +9537,8 @@ mod tests {
                 list_marker: false,
                 right_to_left: false,
                 marker_symbol: None,
+                turn: None,
+                squeeze: None,
                 style: dui_layout::TextStyle {
                     font: dui_layout::TextFont {
                         family: "test".to_owned(),
@@ -10347,6 +10349,8 @@ mod tests {
             list_marker: false,
             right_to_left: false,
             marker_symbol: None,
+            turn: None,
+            squeeze: None,
             style: dui_layout::TextStyle {
                 font: dui_layout::TextFont {
                     family: "test".to_owned(),

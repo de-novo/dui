@@ -499,6 +499,72 @@ pictures(
 }
 
 {
+  // Lines run along the inline axis and stack along the block axis, which the writing mode
+  // turns (CSS Writing Modes 4 §3.1). The padding and the width of the second block show
+  // which physical sides and axis each takes.
+  const flow = (style: Style) => [
+    div({ height: "120px", background: "#eeeeee", ...style }, [
+      div({ background: "#ddddff", paddingTop: "6px", paddingStart: "10px" }, "Ab cd ef gh"),
+      div({ background: "#ffdddd", width: "30px" }, "xy"),
+    ]),
+  ];
+  pictures(
+    "writingMode",
+    ["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"],
+    flow,
+  );
+  // Upright ideographs and sideways letters in one vertical line (`text-orientation: mixed`).
+  for (const mode of ["vertical-rl", "vertical-lr"])
+    picture("writingMode", `${mode}-mixed`, [
+      div(
+        { fontFamily: "Hiragino Sans", height: "140px", background: "#ddddff", writingMode: mode },
+        "国a国bc 12あ",
+      ),
+    ]);
+  // How the glyphs of a vertical line stand (CSS Writing Modes 4 §5.1): an upright cell
+  // advances by the font's vertical advance, a sideways run by its horizontal advances.
+  pictures("verticalGlyphOrientation", ["mixed", "upright", "sideways"], (style) => [
+    div({ height: "160px", background: "#eeeeee", writingMode: "vertical-rl", ...style }, [
+      div({ background: "#ddddff" }, "Ab 国x"),
+      div({ fontFamily: "Hiragino Sans", background: "#ffdddd" }, "国a12あ"),
+    ]),
+  ]);
+  // Line rules of drafts Chrome does not implement: it places and breaks the lines as if
+  // they were not set, and so does dui, which reports them.
+  const paragraph = (style: Style) => [
+    div(
+      { width: "150px", background: "#eeeeee", ...style },
+      "\u201cQuoted text, on two lines.\u201d",
+    ),
+  ];
+  pictures(
+    "hangingPunctuation",
+    ["none", "first", "last", "first allow-end last", "force-end"],
+    paragraph,
+  );
+  pictures("lineGridSnap", ["none", "baseline", "contain"], paragraph);
+  pictures("avoidLineBreakInside", ["auto", "avoid"], (style) => [
+    div({ width: "150px", background: "#eeeeee" }, [
+      run("Text before "),
+      span({ background: "#ddddff", ...style }, "an inline box"),
+      run(" and after."),
+    ]),
+  ]);
+  // Characters squeezed into one upright cell (§8.1).
+  pictures("combinedUprightText", ["none", "all"], (style) => [
+    div(
+      {
+        fontFamily: "Hiragino Sans",
+        height: "140px",
+        background: "#ddddff",
+        writingMode: "vertical-rl",
+      },
+      [run("国"), span(style, "12"), run("国"), span(style, "123"), run("国")],
+    ),
+  ]);
+}
+
+{
   // A family with one face only, so that bold and italic have to be made up.
   const face = {
     fontFamily: "Arial Unicode MS",

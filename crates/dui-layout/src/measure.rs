@@ -148,6 +148,13 @@ pub trait TextMeasurer {
     ) -> Option<String> {
         None
     }
+
+    /// The advance of `ch` standing upright in a vertical line: the height of the font that
+    /// draws it, its ascent and descent each rounded to whole pixels, as Chrome measures it.
+    /// Measurers that cannot tell the font keep the default `None`.
+    fn upright_advance(&mut self, _ch: char, _style: &TextStyle) -> Option<f64> {
+        None
+    }
 }
 
 #[derive(Clone, Debug)]

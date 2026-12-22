@@ -2798,7 +2798,15 @@
         "wheelCurvature",
         "masonryTolerance",
         "repeatedCopies",
-        "lensMagnification"
+        "lensMagnification",
+        "writingMode",
+        "hangingPunctuation",
+        "lineGridSnap",
+        "avoidLineBreakInside",
+        "listMarkerGap",
+        "listMarkerSize",
+        "tabStops",
+        "invisibleCharacterMarks"
       ]
     },
     "length": {

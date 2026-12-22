@@ -61,14 +61,17 @@ mod image_content;
 mod image_loads;
 mod image_slice;
 mod image_view_box;
+mod invisible_marks;
 mod lighting;
 mod line_pattern;
+mod line_rules;
 mod line_style;
 pub(crate) mod marker_image;
 pub(crate) mod paint_units;
 mod platform_effects;
 mod projected_layer;
 mod text_font;
+mod vertical_metrics;
 
 pub(crate) mod vector_values;
 mod warped_fill;
@@ -609,6 +612,10 @@ impl TextMeasurer for GpuiTextMeasurer {
             zero_advance,
             water_advance,
         }
+    }
+
+    fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
+        vertical_metrics::upright_advance(&self.text_system, ch, style, self.web)
     }
 
     fn measure(
@@ -1887,6 +1894,8 @@ pub(super) fn support(
             .or_else(|| blur_style::support(values, property))
             .or_else(|| platform_effects::support(values, property))
             .or_else(|| font_values::support(values, property))
+            .or_else(|| line_rules::support(values, property))
+            .or_else(|| invisible_marks::support(values, property))
             .or_else(|| marker_image::support(property)),
     }
 }
@@ -2027,13 +2036,19 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "firstBaselineOffset"
         | "lastBaselineOffset"
         | "tabSize"
+        | "tabStops"
         | "maxLines"
         | "blockEllipsis"
         | "baselineSource"
         | "textIndent"
         | "truncationPosition"
         | "whiteSpace"
-        | "writingDirection" => true,
+        | "writingDirection"
+        | "writingMode"
+        | "verticalGlyphOrientation"
+        | "combinedUprightText"
+        | "listMarkerGap"
+        | "listMarkerSize" => true,
         "bidiMode" => {
             !keyword(values, property).is_some_and(|mode| mode.contains("override"))
         }
@@ -3196,6 +3211,21 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        if let Some((flat, pivot, transform)) = crate::vertical_text::transformed(node, fragment) {
+            let scale = self.scale;
+            crate::transform::paint(
+                &pivot,
+                &transform,
+                true,
+                scale,
+                window,
+                cx,
+                |_, _, window, cx| {
+                    self.paint_text(node, &flat, ink, opacity, window, cx);
+                },
+            );
+            return;
+        }
         let TextInk {
             color: own_color,
             backgrounds,
@@ -4693,6 +4723,8 @@ impl<'a> SharedPainter<'a> {
                 list_marker: false,
                 right_to_left: false,
                 marker_symbol: None,
+                turn: None,
+                squeeze: None,
                 x: anchor.x,
                 y: anchor.y,
                 width: anchor.available,

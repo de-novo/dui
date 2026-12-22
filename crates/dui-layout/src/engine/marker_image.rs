@@ -63,6 +63,7 @@ pub(super) fn prepare(
         width,
         margin_start: if outside { -width } else { 0.0 },
         margin_end: 0.0,
+        rtl: false,
         line_height: metrics.line_height + raise(metrics.line_ascent) - metrics.line_ascent,
         line_ascent: raise(metrics.line_ascent),
         line_descent: metrics.line_descent,
