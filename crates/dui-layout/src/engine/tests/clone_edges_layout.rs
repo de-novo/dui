@@ -134,3 +134,43 @@ fn centred_cloned_lines_are_reported() {
         "{node:?}"
     );
 }
+
+#[test]
+fn every_part_of_a_cloned_inline_box_around_a_block_has_all_its_edges() {
+    // Chrome 160: `aaaa<div style="height:10px"></div>bbbb` in the span. Sliced, the parts
+    // are [4, 0, 29.8, 11] and [0, 22, 28.8, 11]; cloned, both are 37.8 wide at x 4.
+    let parts = |clone: bool| -> Vec<(f64, f64, f64)> {
+        let mut inline = span(clone);
+        let mut block = element("block", "div", Vec::new());
+        block.style.push(declaration(P::Height, px(10.0)));
+        inline.children = vec![
+            text("s-a", "aaaa"),
+            sm::Node::Element(block),
+            text("s-b", "bbbb"),
+        ];
+        let mut root = element("root", "div", vec![sm::Node::Element(inline)]);
+        root.style.extend([
+            declaration(P::Width, px(200.0)),
+            declaration(P::FontSize, px(10.0)),
+            declaration(P::LineHeight, px(12.0)),
+        ]);
+        let tree = layout_test_tree(root);
+        let root = box_by_id(&tree, "root");
+        let node = box_by_id(&tree, "s");
+        node.inline_fragments
+            .iter()
+            .map(|f| (node.x + f.x - root.x, node.y + f.y - root.y, f.width))
+            .collect()
+    };
+    let close = |actual: Vec<(f64, f64, f64)>, expected: [(f64, f64, f64); 2]| {
+        assert!(
+            actual.len() == 2
+                && actual.iter().zip(&expected).all(|(a, e)| {
+                    (a.0 - e.0).abs() < 0.05 && (a.1 - e.1).abs() < 0.05 && (a.2 - e.2).abs() < 0.05
+                }),
+            "expected {expected:?}, got {actual:?}"
+        );
+    };
+    close(parts(false), [(4.0, 0.0, 29.8), (0.0, 22.0, 28.8)]);
+    close(parts(true), [(4.0, 0.0, 37.8), (4.0, 22.0, 37.8)]);
+}

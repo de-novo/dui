@@ -192,6 +192,8 @@ impl Splitter {
         }
         let last = runs.len() - 1;
         let rtl = keyword(&style.values, P::WritingDirection) == Some("rtl");
+        // A cloned box keeps every edge on every part (CSS Fragmentation 3 §5.4).
+        let clone = keyword(&style.values, P::BoxDecorationBreak) == Some("clone");
         runs.into_iter()
             .enumerate()
             .map(|(index, piece)| match piece {
@@ -199,7 +201,11 @@ impl Splitter {
                     element,
                     index,
                     children,
-                    trimmed(index == 0, index == last, rtl),
+                    if clone {
+                        Vec::new()
+                    } else {
+                        trimmed(index == 0, index == last, rtl)
+                    },
                 ))]),
                 Piece::Block(node) => Piece::Block(Box::new(sm::Node::Element(part(
                     element,
