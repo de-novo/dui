@@ -1,10 +1,12 @@
 import { replayCanvasFrame } from "./canvas-frame.js";
 import { gradientCss } from "./gradient-css.js";
+import { simpleCss } from "./simple-css.js";
 import { settleStyleAnimations } from "./style-animations.js";
 import type { Json } from "./cells.js";
 import { readElementScroll, restoreElementScroll } from "./element-scroll.js";
 
 export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
+const simpleCss = ${simpleCss.toString()};
 const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const readElementScroll = ${readElementScroll.toString()};
 const restoreElementScroll = ${restoreElementScroll.toString()};

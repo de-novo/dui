@@ -5,6 +5,7 @@
 //! Layers reuse the tile geometry of [`crate::fill_layers::tiles`] and the gradient colours
 //! of [`crate::gradient::sampler`], so a layer lands on the same device pixels the GPU path
 //! paints.
+use crate::vector_image::{Natural, Vector};
 use crate::{RValue, RenderEnv, fill_layers, gradient, parse_color, pixels_f32, shared};
 use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
 use serde_json::Value;
@@ -260,7 +261,38 @@ pub(crate) enum Sampler<'a> {
         width: u32,
         height: u32,
         bytes: Arc<[u8]>,
+        /// The texels next to an edge are those of the next tile, not the edge's own.
+        repeats: bool,
     },
+}
+
+/// Whether tiles of this size do not begin and end on device pixels.
+pub(crate) fn fractional((width, height): (f32, f32), scale: f32) -> bool {
+    [width, height].iter().any(|side| {
+        let side = side * scale;
+        (side - side.round()).abs() > 1e-3
+    })
+}
+
+/// A repeated gradient whose tiles do not fit whole device pixels. Browsers draw one tile
+/// on the next larger number of pixels and repeat that image at the exact places.
+fn gradient_tile(
+    paint: &Value,
+    (width, height): (f32, f32),
+    scale: f32,
+    env: &RenderEnv,
+) -> Option<Sampler<'static>> {
+    let side = |length: f32| ((length * scale - 1e-3).ceil() as u32).max(1);
+    let (columns, rows) = (side(width), side(height));
+    if columns as usize * rows as usize > MAX_PIXELS {
+        return None;
+    }
+    Some(Sampler::Image {
+        width: columns,
+        height: rows,
+        bytes: gradient::sample(paint, (width, height), (columns, rows), env)?.into(),
+        repeats: true,
+    })
 }
 
 impl Sampler<'_> {
@@ -273,13 +305,24 @@ impl Sampler<'_> {
                 width: columns,
                 height: rows,
                 bytes,
+                repeats,
             } => {
-                // Bilinear filtering with clamped edges, as the GPU samples a sprite.
-                let u = (x / width * *columns as f32 - 0.5).clamp(0.0, *columns as f32 - 1.0);
-                let v = (y / height * *rows as f32 - 0.5).clamp(0.0, *rows as f32 - 1.0);
-                let (x0, y0) = (u.floor() as u32, v.floor() as u32);
-                let (x1, y1) = ((x0 + 1).min(columns - 1), (y0 + 1).min(rows - 1));
-                let (fx, fy) = (u - x0 as f32, v - y0 as f32);
+                // Bilinear filtering, as the GPU samples a sprite: the two texels around a
+                // point along one side and the weight of the second.
+                let around = |at: f32, count: u32| {
+                    let at = at * count as f32 - 0.5;
+                    if *repeats {
+                        let first = at.floor();
+                        let wrap = |index: f32| index.rem_euclid(count as f32) as u32;
+                        (wrap(first), wrap(first + 1.0), at - first)
+                    } else {
+                        let at = at.clamp(0.0, count as f32 - 1.0);
+                        let first = at.floor() as u32;
+                        (first, (first + 1).min(count - 1), at - first as f32)
+                    }
+                };
+                let (x0, x1, fx) = around(x / width, *columns);
+                let (y0, y1, fy) = around(y / height, *rows);
                 let texel = |x: u32, y: u32| {
                     let index = ((y * columns + x) * 4) as usize;
                     let byte = |offset: usize| f32::from(bytes[index + offset]) / 255.0;
@@ -308,12 +351,14 @@ thread_local! {
 }
 const SVG_TILE_CACHE: usize = 64;
 
-fn svg_tree(bytes: &[u8]) -> Option<usvg::Tree> {
-    let text = std::str::from_utf8(bytes).ok()?;
-    if !text.contains("<svg") {
-        return None;
-    }
-    usvg::Tree::from_str(text, &crate::svg_options(text)).ok()
+thread_local! {
+    static SVG_SPRITES: RefCell<BTreeMap<String, Arc<RenderImage>>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
+/// The device pixels an SVG image is drawn with along one side.
+pub(crate) fn svg_side(length: f32, scale: f32) -> u32 {
+    (length * scale).round().clamp(1.0, MAX_SIDE as f32) as u32
 }
 
 /// An SVG image rasterized at the device size of its tile, so it stays as sharp as a
@@ -324,28 +369,9 @@ fn svg_tile(reference: &Value, bytes: &[u8], columns: u32, rows: u32) -> Option<
     let entry = match cached {
         Some(entry) => entry,
         None => {
-            let entry = (|| {
-                let tree = svg_tree(bytes)?;
-                let mut pixmap = resvg::tiny_skia::Pixmap::new(columns, rows)?;
-                let transform = resvg::tiny_skia::Transform::from_scale(
-                    columns as f32 / tree.size().width(),
-                    rows as f32 / tree.size().height(),
-                );
-                resvg::render(&tree, transform, &mut pixmap.as_mut());
-                let mut data = pixmap.take();
-                // Premultiplied RGBA into straight BGRA.
-                for pixel in data.as_chunks_mut::<4>().0 {
-                    let alpha = u32::from(pixel[3]);
-                    if alpha > 0 && alpha < 255 {
-                        for channel in pixel.iter_mut().take(3) {
-                            *channel =
-                                ((u32::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
-                        }
-                    }
-                    pixel.swap(0, 2);
-                }
-                Some((columns, rows, Arc::<[u8]>::from(data)))
-            })();
+            let entry = Vector::read(bytes)
+                .and_then(|image| image.pixels(columns, rows))
+                .map(|data| (columns, rows, Arc::<[u8]>::from(data)));
             SVG_TILES.with(|cache| {
                 let mut cache = cache.borrow_mut();
                 if cache.len() >= SVG_TILE_CACHE {
@@ -361,20 +387,77 @@ fn svg_tile(reference: &Value, bytes: &[u8], columns: u32, rows: u32) -> Option<
         width,
         height,
         bytes,
+        repeats: false,
     })
 }
 
+thread_local! {
+    static NATURAL: RefCell<BTreeMap<String, Option<Natural>>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
 /// The natural size of an image paint, at the painted scale.
-pub(crate) fn intrinsic(paint: &Value, env: &RenderEnv) -> Option<(f32, f32)> {
-    let reference = paint.get("reference")?;
+pub(crate) fn intrinsic(paint: &Value, env: &RenderEnv) -> Option<Natural> {
+    let scaled = |natural: Natural| Natural {
+        size: fill_layers::natural_size(paint, natural.size),
+        ..natural
+    };
     if let Some(image) = crate::fill_paint_image(paint, env) {
         let size = image.size(0);
-        let size = (size.width.0 as f32, size.height.0 as f32);
-        return Some(fill_layers::natural_size(paint, size));
+        return Some(scaled(Natural {
+            size: (size.width.0 as f32, size.height.0 as f32),
+            sized: true,
+        }));
     }
-    let tree = svg_tree(&crate::fill_image_bytes(reference, env)?)?;
-    let size = (tree.size().width(), tree.size().height());
-    Some(fill_layers::natural_size(paint, size))
+    let reference = paint.get("reference")?;
+    let key = reference.to_string();
+    if let Some(natural) = NATURAL.with(|cache| cache.borrow().get(&key).copied()) {
+        return natural.map(scaled);
+    }
+    let natural = crate::fill_image_bytes(reference, env)
+        .and_then(|bytes| Vector::read(&bytes))
+        .map(|image| image.natural());
+    NATURAL.with(|cache| cache.borrow_mut().insert(key, natural));
+    natural.map(scaled)
+}
+
+/// One tile of an image paint as a sprite: the decoded image, or an SVG file drawn at the
+/// device size of the tile.
+pub(crate) fn tile_image(
+    paint: &Value,
+    (width, height): (f32, f32),
+    scale: f32,
+    env: &RenderEnv,
+    window: &mut Window,
+) -> Option<Arc<RenderImage>> {
+    if let Some(image) = crate::fill_paint_image(paint, env) {
+        return Some(image);
+    }
+    intrinsic(paint, env)?;
+    let side = |length: f32| svg_side(length, scale);
+    let (columns, rows) = (side(width), side(height));
+    let reference = paint.get("reference")?;
+    let key = format!("{columns}x{rows}:{reference}");
+    if let Some(made) = SVG_SPRITES.with(|cache| cache.borrow().get(&key).cloned()) {
+        return Some(made);
+    }
+    let bytes = crate::fill_image_bytes(reference, env)?;
+    let made = Vector::read(&bytes)?.sprite(columns, rows)?;
+    let dropped = SVG_SPRITES.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let dropped = if cache.len() >= SVG_TILE_CACHE {
+            std::mem::take(&mut *cache)
+        } else {
+            BTreeMap::new()
+        };
+        cache.insert(key, made.clone());
+        dropped
+    });
+    if !dropped.is_empty() {
+        dropped.into_values().for_each(discard);
+        release_later(window);
+    }
+    Some(made)
 }
 
 /// How to colour one tile of a layer's paint, or `None` when the paint cannot be read.
@@ -399,13 +482,17 @@ pub(crate) fn sampler<'a>(
                     width: u32::try_from(size.width.0).ok()?,
                     height: u32::try_from(size.height.0).ok()?,
                     bytes: Arc::from(image.as_bytes(0)?),
+                    repeats: false,
                 });
             }
             let reference = paint.get("reference")?;
             let bytes = crate::fill_image_bytes(reference, env)?;
-            let columns = (width * scale).round().clamp(1.0, MAX_SIDE as f32) as u32;
-            let rows = (height * scale).round().clamp(1.0, MAX_SIDE as f32) as u32;
-            svg_tile(reference, &bytes, columns, rows)
+            svg_tile(
+                reference,
+                &bytes,
+                svg_side(width, scale),
+                svg_side(height, scale),
+            )
         }
         _ => None,
     }
@@ -440,23 +527,29 @@ pub(crate) fn layer(
     if tiles.xs.len().saturating_mul(tiles.ys.len()) > MAX_TILES {
         return None;
     }
-    let sampler = sampler(paint_value, tiles.width, tiles.height, raster.scale, env)?;
+    let tile = (tiles.width, tiles.height);
+    let sampler = if fill_layers::is_gradient(paint_value)
+        && tiles.xs.len() * tiles.ys.len() > 1
+        && fractional(tile, raster.scale)
+    {
+        gradient_tile(paint_value, tile, raster.scale, env)?
+    } else {
+        sampler(paint_value, tile.0, tile.1, raster.scale, env)?
+    };
     // An unclipped mask layer is still bounded by the raster, never by the border box.
     let clip_radii = if layer.get("clip").and_then(Value::as_str) == Some("noClip") {
         shared::EllipticalRadii::default()
     } else {
         radii
     };
-    let rounded = if clip_radii == shared::EllipticalRadii::default() {
-        tiles.clip
+    // The corners of an inner box are the inner corners of the border.
+    let clip_radii = if clip_radii == shared::EllipticalRadii::default() {
+        clip_radii
     } else {
-        bounds
+        let kind = layer.get("clip").and_then(Value::as_str).unwrap_or(boxes.1);
+        shared::background_area(values, bounds, kind).1
     };
-    let clip = tiles.clip;
-    raster.for_each_in(rounded, clip_radii, |pixel, x, y| {
-        if !clip.contains(&point(px(x), px(y))) {
-            return;
-        }
+    raster.for_each_in(tiles.clip, clip_radii, |pixel, x, y| {
         // The last tile that starts at or before the point and still covers it.
         let start = |origins: &[f32], at: f32, extent: f32| {
             let index = origins.partition_point(|&origin| origin <= at);
@@ -518,6 +611,49 @@ mod tests {
             )
             .is_none()
         );
+    }
+
+    #[test]
+    fn a_gradient_tile_of_fractional_size_is_a_stretched_image() {
+        // Chrome, `background: radial-gradient(circle, #000 1px, transparent 1px)` with
+        // these tile widths and a height of 8px: how dark the pixels of the fourth row are.
+        let paint = json!({"kind": "radialGradient", "shape": "circle",
+            "extent": "farthestCorner",
+            "center": {"x": {"alignment": 0.5}, "y": {"alignment": 0.5}},
+            "stops": [
+                {"color": "#000000", "start": {"value": 0, "unit": "px"}},
+                {"color": "#000000", "start": {"value": 1, "unit": "px"}},
+                {"color": "#00000000", "start": {"value": 1, "unit": "px"}}]});
+        let env = RenderEnv::default();
+        for (width, expected) in [
+            (
+                23.4,
+                &[
+                    (10.5, 0.27),
+                    (11.5, 1.0),
+                    (12.5, 0.67),
+                    (13.5, 0.0),
+                    (11.1, 0.90),
+                ][..],
+            ),
+            (
+                10.25,
+                &[(3.5, 0.0), (4.5, 0.33), (5.5, 0.60), (6.5, 0.0)][..],
+            ),
+            (9.9, &[(3.5, 0.04), (4.5, 1.0), (5.5, 0.94)][..]),
+        ] {
+            assert!(fractional((width, 8.0), 1.0));
+            let tile = gradient_tile(&paint, (width, 8.0), 1.0, &env).expect("tile");
+            for &(x, dark) in expected {
+                let alpha = tile.sample(x, 3.5, width, 8.0)[3];
+                assert!(
+                    (alpha - dark).abs() < 0.03,
+                    "{width} at {x}: {alpha} not {dark}"
+                );
+            }
+        }
+        assert!(!fractional((24.0, 8.0), 1.0));
+        assert!(!fractional((10.5, 8.0), 2.0));
     }
 
     #[test]

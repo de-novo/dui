@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 스타일 표에 CSS Motion Path 속성(`offsetPath`, `offsetDistance`, `offsetRotateMode`, `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`)과 `path`·`ray` 클립 모양, 변환 목록의 `offset` 표시 연산이 추가되었다. 이 번역은 아직 동기화되지 않았다.

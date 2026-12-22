@@ -15,9 +15,10 @@
 //! elliptical or shaped corners, is a mask blurred here.
 
 use super::{
-    EllipticalRadii, EllipticalRadius, Rect, Values, corner_inset, keyword, rounded_rectangle_path,
-    scale_radii,
+    EllipticalRadii, EllipticalRadius, Rect, Values, color_value, corner_inset, keyword,
+    length_px_value, rounded_rectangle_path, scale_radii,
 };
+use crate::RValue;
 use crate::raster::Raster;
 use gpui::{Bounds, ContentMask, Corners, Hsla, Pixels, RenderImage, Window, point, px};
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
@@ -26,6 +27,48 @@ use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 pub(super) fn paints(values: &Values) -> bool {
     keyword(values, "boxShadow")
         .is_some_and(|list| crate::parse_box_shadow(list, 1., 1.).1.is_empty())
+}
+
+/// The parts of a single outer shadow the model keeps as separate values.
+const PARTS: [&str; 5] = [
+    "shadowX",
+    "shadowY",
+    "shadowBlur",
+    "shadowSpread",
+    "shadowColor",
+];
+
+/// Whether the box has a shadow.
+pub(super) fn casts(values: &Values) -> bool {
+    match values.get("boxShadow") {
+        Some(RValue::Keyword(list)) => list != "none",
+        Some(_) => false,
+        None => PARTS.iter().any(|part| values.contains_key(*part)),
+    }
+}
+
+/// The shadow layers of a box, back to front. Without a shadow list, the separate shadow
+/// values make one outer shadow: a length left out is zero and a color left out is the
+/// text color (CSS Backgrounds 3 §7.1). `values` have the painted `scale` already; the
+/// list does not.
+pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
+    if !casts(values) {
+        return Vec::new();
+    }
+    if let Some(list) = keyword(values, "boxShadow") {
+        return crate::parse_box_shadow(list, scale, opacity).0;
+    }
+    let length = |name| px(length_px_value(values, name).unwrap_or(0.0));
+    let color = color_value(values, "shadowColor")
+        .or_else(|| color_value(values, "color"))
+        .unwrap_or(0x000000ff);
+    vec![gpui::BoxShadow {
+        color: crate::hsla(color).opacity(opacity),
+        offset: point(length("shadowX"), length("shadowY")),
+        blur_radius: length("shadowBlur").max(px(0.0)),
+        spread_radius: length("shadowSpread"),
+        inset: false,
+    }]
 }
 
 /// The radius of a shadow corner after the shape moved its edges outward by `spread`.

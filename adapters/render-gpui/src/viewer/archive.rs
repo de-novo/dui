@@ -2,7 +2,7 @@ use super::evidence::{CommentList, DiffReport};
 use super::value_sets::{ListCount, SavedValueSet, slugify};
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
-    layout_shared, render_env_for_model, shared_paint_context,
+    layout_shared, render_env_for_model,
 };
 use dui_core::source_model::{
     EdgeKind, EdgeTarget, Expr, ItemSchema, Match, Node, Slot, SourceModel, TypeRef,
@@ -1412,7 +1412,9 @@ impl Card {
         let model = self.model(env);
         let env = render_env_for_model(&model, env);
         let layout = layout_shared(&model, &env, None, window.text_system().clone())?;
-        let mut context = shared_paint_context(&model, &env).ok_or("Missing paint context")?;
+        let mut context = layout
+            .paint_context(&model, &env)
+            .ok_or("Missing paint context")?;
         context.archive_only = true;
         for (name, bytes) in &self
             .executed_state()

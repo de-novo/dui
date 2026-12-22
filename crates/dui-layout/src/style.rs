@@ -26,8 +26,8 @@ impl LayoutEnvironment {
     }
 }
 
-/// Element font metrics after line-height resolution. Each value is the CSS-pixel
-/// length of one unit; absent values mean the metric is unknown.
+/// The CSS-pixel length of one relative unit for an element: its font metrics after
+/// line-height resolution and its query containers. Absent values are unknown.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FontUnitMetrics {
     pub ch: Option<f64>,
@@ -38,6 +38,10 @@ pub struct FontUnitMetrics {
     pub rlh: Option<f64>,
     /// The root element's `ex`, `ch`, `cap` and `ic` (CSS Values 4 §6.1.2).
     pub root: RootFontUnits,
+    /// `1cqi` and `1cqb`: a hundredth of the nearest query container above the element, or
+    /// of the small viewport without one (CSS Conditional 5 §container-lengths).
+    pub cqi: Option<f64>,
+    pub cqb: Option<f64>,
 }
 
 /// The font units of the root element, for the root-relative units.
@@ -73,25 +77,9 @@ impl FontUnitMetrics {
             ic: metrics.water_advance,
             lh: line_height,
             rlh: root_line_height,
-            root: RootFontUnits::default(),
+            ..Self::default()
         }
     }
-}
-
-pub fn font_relative_unit(unit: sm::LengthUnit) -> bool {
-    matches!(
-        unit,
-        sm::LengthUnit::Ch
-            | sm::LengthUnit::Ex
-            | sm::LengthUnit::Cap
-            | sm::LengthUnit::Ic
-            | sm::LengthUnit::Lh
-            | sm::LengthUnit::Rlh
-            | sm::LengthUnit::Rex
-            | sm::LengthUnit::Rch
-            | sm::LengthUnit::Rcap
-            | sm::LengthUnit::Ric
-    )
 }
 
 pub(crate) fn container_query_unit(unit: sm::LengthUnit) -> bool {
@@ -149,27 +137,30 @@ pub struct ComputedStyle {
 }
 
 /// Whether an ancestor establishes a query container on one axis.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum QueryContainerAxis {
     /// No ancestor does: container-query units use the small viewport (CSS Contain 3 §6).
     #[default]
     None,
+    /// The nearest one is not laid out yet.
     Present,
+    /// A hundredth of the content box of the nearest one, before zoom.
+    Sized(f64),
     /// An ancestor's container type is unresolved.
     Unknown,
 }
 
 impl QueryContainerAxis {
-    fn with(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::Present, _) | (_, Self::Present) => Self::Present,
-            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
-            (Self::None, Self::None) => Self::None,
+    /// The state below an element that is in the state `self` and is itself in `own`.
+    fn with(self, own: Self) -> Self {
+        match (self, own) {
+            (_, Self::Present | Self::Sized(_) | Self::Unknown) => own,
+            (Self::None | Self::Present | Self::Sized(_) | Self::Unknown, Self::None) => self,
         }
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct QueryContainers {
     pub inline: QueryContainerAxis,
     pub block: QueryContainerAxis,
@@ -186,6 +177,79 @@ pub struct FontState {
     pub containers: QueryContainers,
     /// Query containers among the ancestors of this element's children.
     pub containers_below: QueryContainers,
+    /// Computed border widths of this element in CSS pixels, in the order of
+    /// [`BORDER_SIDES`]. A side without a line style uses no width but still has one that a
+    /// child can inherit (CSS Backgrounds 3 §3.3).
+    pub border_widths: [Option<f64>; 4],
+}
+
+/// The width and line style of each border side: top, right, bottom, left.
+pub(crate) const BORDER_SIDES: [(sm::StyleProperty, sm::StyleProperty); 4] = [
+    (
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderTopStyle,
+    ),
+    (
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderRightStyle,
+    ),
+    (
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderBottomStyle,
+    ),
+    (
+        sm::StyleProperty::BorderLeftWidth,
+        sm::StyleProperty::BorderLeftStyle,
+    ),
+];
+
+/// The initial border width, `medium`.
+pub(crate) const MEDIUM_BORDER: f64 = 3.0;
+
+/// The computed width of a border side.
+pub(crate) fn border_side(style: &ComputedStyle, side: usize) -> sm::StyleValue {
+    sm::StyleValue::Length {
+        value: style.font_state.border_widths[side].unwrap_or(MEDIUM_BORDER),
+        unit: sm::LengthUnit::Px,
+    }
+}
+
+/// What `inherit` gives a border side: the parent's own side, whether the parent declared it
+/// for that side or for all of them. `None` for other properties.
+fn inherited_border(parent: &ComputedStyle, property: sm::StyleProperty) -> Option<sm::StyleValue> {
+    BORDER_SIDES
+        .iter()
+        .enumerate()
+        .find_map(|(side, (width, line))| {
+            if property == *width {
+                Some(border_side(parent, side))
+            } else if property == *line {
+                parent
+                    .values
+                    .get(line)
+                    .or_else(|| parent.values.get(&sm::StyleProperty::BorderStyle))
+                    .cloned()
+                    .or_else(|| {
+                        Some(sm::StyleValue::Keyword {
+                            value: "none".to_owned(),
+                        })
+                    })
+            } else {
+                None
+            }
+        })
+}
+
+/// Whether `value` is the CSS-wide keyword `inherit`, also behind a token.
+fn is_inherit(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Keyword { value } => value == "inherit",
+        sm::StyleValue::Token {
+            resolved: Some(resolved),
+            ..
+        } => is_inherit(resolved),
+        _ => false,
+    }
 }
 
 impl FontState {
@@ -196,6 +260,7 @@ impl FontState {
             declared: false,
             containers,
             containers_below: containers,
+            border_widths: [None; 4],
         }
     }
 
@@ -327,7 +392,13 @@ pub(crate) fn length_px(
         | sm::LengthUnit::Cqi
         | sm::LengthUnit::Cqb
         | sm::LengthUnit::Cqmin
-        | sm::LengthUnit::Cqmax => return None,
+        | sm::LengthUnit::Cqmax => {
+            let bases = ContainerUnitBases {
+                inline: env.font.cqi,
+                block: env.font.cqb,
+            };
+            length.value * bases.unit(length.unit)?
+        }
         sm::LengthUnit::Ch => length.value * env.font.ch?,
         sm::LengthUnit::Ex => length.value * env.font.ex?,
         sm::LengthUnit::Cap => length.value * env.font.cap?,
@@ -406,8 +477,8 @@ fn evaluate_length_expression_node(
         Node::Dimension { value, unit } => {
             let px = if *unit == sm::LengthUnit::Percent {
                 Some(*value * percent_base? / 100.0)
-            } else if container_query_unit(*unit) {
-                Some(*value * container_bases?.unit(*unit)?)
+            } else if let Some(bases) = container_bases.filter(|_| container_query_unit(*unit)) {
+                Some(*value * bases.unit(*unit)?)
             } else {
                 length_px(
                     &sm::Length {
@@ -698,6 +769,14 @@ fn resolve_value(
             {
                 return Ok(None);
             }
+            let unresolved = parent.unresolved_values.contains_key(&property)
+                || parent
+                    .unresolved
+                    .iter()
+                    .any(|entry| crate::unresolved_entry_property(entry) == Some(property));
+            if !unresolved && let Some(border) = inherited_border(parent, property) {
+                return Ok(Some(border));
+            }
             if let Some(inherited) = parent.values.get(&property) {
                 return Ok(Some(inherited.clone()));
             }
@@ -776,9 +855,26 @@ pub fn compute_style(
     let mut font_state = FontState::child_of(parent);
     let mut unresolved = Vec::new();
     let mut unresolved_values = BTreeMap::new();
+    // An element, unlike the unknown surroundings of a component root, has a value for every
+    // property: the initial one when nothing declared another.
+    let parent_known = parent.inherited_display.is_some();
+    let mut inherits_border = [false; 2];
     for declaration in declarations {
         if !condition_holds(declaration.when.as_ref(), env) {
             continue;
+        }
+        // The value for all sides inherits side by side.
+        let shorthand = match declaration.property {
+            sm::StyleProperty::BorderWidth => Some(0),
+            sm::StyleProperty::BorderStyle => Some(1),
+            _ => None,
+        };
+        if let Some(index) = shorthand {
+            inherits_border[index] = is_inherit(&declaration.value);
+            if inherits_border[index] {
+                values.remove(&declaration.property);
+                continue;
+            }
         }
         match resolve_value(&declaration.value, parent, declaration.property, 0) {
             Ok(Some(value)) => {
@@ -788,6 +884,17 @@ pub fn compute_style(
                     font_state.declared = true;
                 }
                 values.insert(declaration.property, value);
+            }
+            Ok(None)
+                if parent_known
+                    && !inherited(declaration.property)
+                    && !parent.unresolved_values.contains_key(&declaration.property)
+                    && !parent.unresolved.iter().any(|entry| {
+                        crate::unresolved_entry_property(entry) == Some(declaration.property)
+                    }) =>
+            {
+                values.remove(&declaration.property);
+                unresolved_values.remove(&declaration.property);
             }
             Ok(None) => {
                 if declaration.property == sm::StyleProperty::FontSize {
@@ -818,6 +925,16 @@ pub fn compute_style(
                 }
                 unresolved_values.insert(declaration.property, declaration.value.clone());
                 unresolved.push(format!("{}: {reason}", declaration.property_name()));
+            }
+        }
+    }
+    for (width, line) in BORDER_SIDES {
+        for (index, property) in [width, line].into_iter().enumerate() {
+            if inherits_border[index]
+                && !values.contains_key(&property)
+                && let Some(value) = inherited_border(parent, property)
+            {
+                values.insert(property, value);
             }
         }
     }

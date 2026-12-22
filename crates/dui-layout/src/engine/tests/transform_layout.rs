@@ -205,6 +205,7 @@ fn an_inline_replaced_element_turns_in_its_line() {
         .map(|side| (side, px(10.0)))
         .to_vec();
     borders.push((P::BorderLeftWidth, px(30.0)));
+    borders.push((P::BorderStyle, keyword("solid")));
     borders.push((P::TransformReferenceBox, keyword("contentBox")));
     let tree = picture("img", borders);
     assert_near(relative(&tree), (30.0, -30.0, 40.0, 80.0), "content box");
@@ -591,6 +592,7 @@ fn framed(border_left: f64, padding_left: f64, children: Vec<sm::Node>) -> BoxTr
             vec![
                 (P::Position, keyword("relative")),
                 (P::BoxSizing, keyword("content-box")),
+                (P::BorderStyle, keyword("solid")),
                 (P::BorderTopWidth, px(10.0)),
                 (P::BorderRightWidth, px(10.0)),
                 (P::BorderBottomWidth, px(10.0)),
