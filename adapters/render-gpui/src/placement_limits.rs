@@ -5,7 +5,12 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "embeddedContentSizing" => {
             "an embedded document is not laid out, so its content size is unknown"
         }
-        "spacePriority" => "dui-layout does not hand out space to siblings by priority yet",
+        // https://developer.apple.com/documentation/swiftui/view/layoutpriority(_:)
+        "spacePriority" => {
+            "SwiftUI `layoutPriority` documents that higher priorities are offered space first, \
+             but not the least size a lower-priority child keeps nor how equal priorities \
+             share, so dui-layout does not hand out space by priority"
+        }
         "scrollMarkerGroup" => "scroll marker boxes are not generated, so their group has no box",
         "topLayer" => {
             "the box is placed and painted in the top layer, but its `::backdrop` box is not \
