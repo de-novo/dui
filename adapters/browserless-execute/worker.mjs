@@ -5444,15 +5444,29 @@ function svgNumber(element, name, fallback = 0) {
   return Number.isFinite(value) ? value : fallback;
 }
 function svgTextBBox(element) {
-  const fontSize = measurementFontSize(element);
-  const text = element.textContent ?? "";
-  const widthValue = deterministicTextWidth(text, fontSize);
-  const anchor = element.getAttribute("text-anchor") ?? "start";
-  const x =
-    svgNumber(element, "x") -
-    (anchor === "middle" ? widthValue / 2 : anchor === "end" ? widthValue : 0);
-  const y = svgNumber(element, "y") - fontSize;
-  return rectFrom(x, y, widthValue, fontSize * 1.2);
+  // A single text run may be wrapped in positioning tspans. Resolve its
+  // absolute origin from outer to inner before applying the baseline. Mixed
+  // inline runs still use the aggregate estimate, not independent origins.
+  let x = svgNumber(element, "x"), y = svgNumber(element, "y");
+  let fontSize = measurementFontSize(element);
+  let baseline = element.getAttribute("dominant-baseline");
+  let anchor = element.getAttribute("text-anchor");
+  let run = element;
+  for (let depth = 0; depth < 32 && run.childNodes.length === 1; depth++) {
+    const span = run.firstChild;
+    if (span.localName !== "tspan") break;
+    run = span;
+    x = svgNumber(span, "x", x);
+    y = svgNumber(span, "y", y);
+    if (span.hasAttribute("font-size")) fontSize = measurementFontSize(span);
+    baseline = span.getAttribute("dominant-baseline") ?? baseline;
+    anchor = span.getAttribute("text-anchor") ?? anchor;
+  }
+  const widthValue = deterministicTextWidth(element.textContent ?? "", fontSize);
+  const height = fontSize * 1.2;
+  x -= anchor === "middle" ? widthValue / 2 : anchor === "end" ? widthValue : 0;
+  y -= baseline === "central" ? height / 2 : fontSize;
+  return rectFrom(x, y, widthValue, height);
 }
 // SVG path data stores just one coordinate for H and V. Resolve endpoints
 // in the current user space, including repeated arguments and relative moves.
