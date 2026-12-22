@@ -4,7 +4,7 @@
 //! screenshot that window. It is an opt-in evidence path, never part of the default map path.
 
 use dui_render_gpui::{
-    RenderEnv, SharedLayout, analyze_for_layout, canvas_background, flatten_layout_evidence,
+    RenderEnv, SharedLayout, analyze_model, canvas_background, flatten_layout_evidence,
     layout_shared, render_env_for_model, render_shared_tree, resolve_document_color_scheme,
 };
 use gpui::prelude::*;
@@ -131,7 +131,7 @@ fn main() {
         unresolved_labels: true,
         asset_dir: args.asset_dir.clone(),
     };
-    let report = analyze_for_layout(&model, &env, true);
+    let report = analyze_model(&model, &env);
     let text_rendering = dui_render_gpui::glyph_smoothing::model_mode(&model).ok();
     let report_out = args.report_out;
     if let Some(path) = report_out.as_ref() {

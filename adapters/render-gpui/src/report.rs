@@ -344,7 +344,6 @@ pub(crate) fn vector_style_handled(
 }
 
 pub(crate) fn collect_report_node(
-    shared: bool,
     in_svg: bool,
     node: &Value,
     parent_values: &BTreeMap<String, RValue>,
@@ -356,12 +355,8 @@ pub(crate) fn collect_report_node(
         node.get("kind").and_then(Value::as_str),
         Some("element" | "layer")
     ) {
-        // Layout resolves the units of fonts and query containers for the shared painter.
-        let units = if shared {
-            ElementUnits::Nominal
-        } else {
-            ElementUnits::Unknown
-        };
+        // Layout resolves the units of fonts and query containers.
+        let units = ElementUnits::Nominal;
         let computed = compute_style_in(node, parent_values, tokens, env, units);
         if node.get("tag").and_then(Value::as_str)
             == Some(dui_core::source_model::GENERATED_FIRST_LINE_TAG)
@@ -369,23 +364,22 @@ pub(crate) fn collect_report_node(
             report_first_line(computed, report);
             return;
         }
-        if shared && let Some(item) = shared::content_limits::issue(node) {
+        if let Some(item) = shared::content_limits::issue(node) {
             report.push(item);
         }
         for (name, reason) in shared::drawing::issues(node) {
             report.push(issue("drawing", &name, reason, true));
         }
         for item in &computed.issues {
-            if shared
-                && (shared::font_values::layout_resolves(node, &item.property)
-                    || shared::marker_image::drawn_by_marker(&item.property))
+            if shared::font_values::layout_resolves(node, &item.property)
+                || shared::marker_image::drawn_by_marker(&item.property)
             {
                 continue;
             }
             report.push(item.clone());
         }
         report_list_marker(node, &computed.values, tokens, env, report);
-        if shared && shared::animated_progress(node, &computed.values) {
+        if shared::animated_progress(node, &computed.values) {
             report.push(issue(
                 "progressValue",
                 "indeterminate progress",
@@ -393,21 +387,20 @@ pub(crate) fn collect_report_node(
                 true,
             ));
         }
-        // The shared painter draws some features directly, outside Div's style API.
+        // The painter draws some features directly, outside Div's style API.
         let unrenderable = style_issues::style_issues(&computed.values, env);
         let in_drawing = in_svg;
         let in_svg = in_svg || node["tag"] == "svg";
         if !in_drawing && node["tag"] == "svg" {
             inline_svg::report(node, env, report);
         }
-        let vector = (shared && in_svg).then(|| {
+        let vector = in_svg.then(|| {
             let style =
                 shared::vector_values::style(node, &computed, tokens, env, units, !in_drawing);
             serde_json::json!({"tag": node["tag"], "style": style})
         });
         for item in unrenderable {
             let place = StylePlace {
-                shared,
                 in_svg,
                 in_drawing,
                 node,
@@ -415,21 +408,18 @@ pub(crate) fn collect_report_node(
             };
             report_style_issue(&place, &computed, item, env, report);
         }
-        if shared
-            && shared::control_text::is_password(node)
+        if shared::control_text::is_password(node)
             && computed.declared.contains("textMask")
             && matches!(computed.values.get("textMask"), Some(RValue::Keyword(mask)) if mask == "none")
         {
             report.push(unsupported("textMask", text_limits::PASSWORD));
         }
         // Paint transforms of ancestors reach this element's paint too.
-        let outer = shared.then(|| shared::enter_transform(&computed.values, env, report));
+        let outer = shared::enter_transform(&computed.values, env, report);
         for child in drawn_children(node) {
-            collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
+            collect_report_node(in_svg, child, &computed.values, tokens, env, report);
         }
-        if let Some(outer) = outer {
-            shared::leave_transform(outer);
-        }
+        shared::leave_transform(outer);
     } else {
         for child in node
             .get("children")
@@ -437,7 +427,7 @@ pub(crate) fn collect_report_node(
             .into_iter()
             .flatten()
         {
-            collect_report_node(shared, in_svg, child, parent_values, tokens, env, report);
+            collect_report_node(in_svg, child, parent_values, tokens, env, report);
         }
     }
 }
@@ -466,7 +456,6 @@ fn report_first_line(computed: ComputedStyle, report: &mut RenderReport) {
 
 /// Where a style issue was found, for deciding whether the painter draws it anyway.
 struct StylePlace<'a> {
-    shared: bool,
     in_svg: bool,
     in_drawing: bool,
     node: &'a Value,
@@ -483,7 +472,6 @@ fn report_style_issue(
     report: &mut RenderReport,
 ) {
     let StylePlace {
-        shared,
         in_svg,
         in_drawing,
         node,
@@ -495,10 +483,7 @@ fn report_style_issue(
         return;
     }
     // Group effects the shared painter draws itself, or explains why it cannot.
-    match shared
-        .then(|| effects::support(node, &computed.values, &item.property, env))
-        .flatten()
-    {
+    match effects::support(node, &computed.values, &item.property, env) {
         Some(Ok(())) => return,
         Some(Err(reason)) => {
             report.push(RenderIssue {
@@ -509,10 +494,7 @@ fn report_style_issue(
         }
         None => {}
     }
-    match shared
-        .then(|| shared::support(&computed.values, &item.property, env))
-        .flatten()
-    {
+    match shared::support(&computed.values, &item.property, env) {
         Some(Ok(())) => return,
         Some(Err(reason)) => {
             report.push(RenderIssue {
@@ -530,7 +512,7 @@ fn report_style_issue(
         && !(vector_style && in_svg && !in_drawing)
         && !computed.declared.contains(item.property.as_str());
     if !(repeated
-        || shared && shared::paints_property(&computed.values, &item.property)
+        || shared::paints_property(&computed.values, &item.property)
         || vector_style_handled(vector.unwrap_or(node), &item.property, in_svg, env))
     {
         report.push(item);
@@ -555,11 +537,8 @@ pub(crate) fn unproven_color_scheme_issue() -> RenderIssue {
     )
 }
 
+/// What the painter cannot draw, or draws only in part, in `model`.
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
-    analyze_for_layout(model, env, true)
-}
-
-pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> RenderReport {
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);
@@ -569,11 +548,10 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
     if effective_env.color_scheme_unproven {
         report.push(unproven_color_scheme_issue());
     }
-    glyph_smoothing::enter_document(shared.then(|| model_root(model)).flatten());
+    glyph_smoothing::enter_document(model_root(model));
     if let Some(root) = model_root(model) {
         let document_values = document_inherited_values(model, &tokens, &effective_env);
         collect_report_node(
-            shared,
             false,
             root,
             &document_values,

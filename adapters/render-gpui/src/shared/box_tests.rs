@@ -286,7 +286,7 @@ fn units_of_fonts_and_containers_become_pixels_before_painting() {
             "height": {"value": 50, "unit": "percent"}})
     );
     // A report made without a layout does not call these units unsupported.
-    let report = crate::analyze_for_layout(&model, &RenderEnv::default(), true);
+    let report = crate::analyze_model(&model, &RenderEnv::default());
     assert!(
         !report
             .unresolved
@@ -326,7 +326,7 @@ fn a_drawing_takes_and_reports_the_vector_styles_of_the_elements_around_it() {
     assert!(svg.contains(r#"fill-rule="evenodd""#), "{svg}");
     // Gradients in the drawing interpolate in linear light, as the page declares.
     assert!(svg.contains(r#"color-interpolation="linearRGB""#), "{svg}");
-    let report = crate::analyze_for_layout(&model, &RenderEnv::default(), true);
+    let report = crate::analyze_model(&model, &RenderEnv::default());
     let report = serde_json::to_string(&report).expect("report");
     assert!(!report.contains("vectorColorInterpolation"), "{report}");
     assert!(!report.contains("fillRule"), "{report}");
@@ -346,7 +346,7 @@ fn text_with_its_stroke_below_the_fill_is_drawn() {
             ]),
             json!([]),
         );
-        let report = crate::analyze_for_layout(&model, &RenderEnv::default(), true);
+        let report = crate::analyze_model(&model, &RenderEnv::default());
         serde_json::to_string(&report)
             .expect("report")
             .contains("paintOrder")
