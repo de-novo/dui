@@ -1,5 +1,5 @@
 {
-  "count": 380,
+  "count": 420,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -3420,6 +3420,366 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.wordSpacing__length-px.1440x920.assert.json"
       },
       "mapping": "the first glyph stays fixed and the glyph after a space moves by the additional advance"
+    },
+    {
+      "cell": "style.fillRule=nonzero",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillRule__nonzero.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fillRule__nonzero.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fillRule__nonzero.1440x920.assert.json"
+      },
+      "mapping": "an inner contour drawn in the same direction is filled"
+    },
+    {
+      "cell": "style.fillRule=evenodd",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillRule__evenodd.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fillRule__evenodd.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fillRule__evenodd.1440x920.assert.json"
+      },
+      "mapping": "an inner contour drawn in the same direction is a hole"
+    },
+    {
+      "cell": "style.clipFillRule=nonzero",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.clipFillRule__nonzero.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.clipFillRule__nonzero.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.clipFillRule__nonzero.1440x920.assert.json"
+      },
+      "mapping": "the inner contour of a clip outline keeps the content"
+    },
+    {
+      "cell": "style.clipFillRule=evenodd",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.clipFillRule__evenodd.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.clipFillRule__evenodd.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.clipFillRule__evenodd.1440x920.assert.json"
+      },
+      "mapping": "the inner contour of a clip outline removes the content"
+    },
+    {
+      "cell": "style.gradientStopColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gradientStopColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gradientStopColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gradientStopColor__color.1440x920.assert.json"
+      },
+      "mapping": "the typed stop color paints the gradient"
+    },
+    {
+      "cell": "style.gradientStopOpacity=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gradientStopOpacity__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gradientStopOpacity__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gradientStopOpacity__number.1440x920.assert.json"
+      },
+      "mapping": "the typed stop opacity multiplies the stop color"
+    },
+    {
+      "cell": "style.paintOrder=fill stroke markers",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__fill stroke markers.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paintOrder__fill stroke markers.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paintOrder__fill stroke markers.1440x920.assert.json"
+      },
+      "mapping": "the layers paint bottom to top as fill stroke markers"
+    },
+    {
+      "cell": "style.paintOrder=fill markers stroke",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__fill markers stroke.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paintOrder__fill markers stroke.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paintOrder__fill markers stroke.1440x920.assert.json"
+      },
+      "mapping": "the layers paint bottom to top as fill markers stroke"
+    },
+    {
+      "cell": "style.paintOrder=stroke fill markers",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__stroke fill markers.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paintOrder__stroke fill markers.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paintOrder__stroke fill markers.1440x920.assert.json"
+      },
+      "mapping": "the layers paint bottom to top as stroke fill markers"
+    },
+    {
+      "cell": "style.paintOrder=stroke markers fill",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__stroke markers fill.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paintOrder__stroke markers fill.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paintOrder__stroke markers fill.1440x920.assert.json"
+      },
+      "mapping": "the layers paint bottom to top as stroke markers fill"
+    },
+    {
+      "cell": "style.paintOrder=markers fill stroke",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__markers fill stroke.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paintOrder__markers fill stroke.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paintOrder__markers fill stroke.1440x920.assert.json"
+      },
+      "mapping": "the layers paint bottom to top as markers fill stroke"
+    },
+    {
+      "cell": "style.paintOrder=markers stroke fill",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__markers stroke fill.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paintOrder__markers stroke fill.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paintOrder__markers stroke fill.1440x920.assert.json"
+      },
+      "mapping": "the layers paint bottom to top as markers stroke fill"
+    },
+    {
+      "cell": "style.strokePaint=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokePaint__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokePaint__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokePaint__color.1440x920.assert.json"
+      },
+      "mapping": "the typed stroke color replaces the authored one"
+    },
+    {
+      "cell": "style.strokeOpacity=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeOpacity__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeOpacity__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeOpacity__number.1440x920.assert.json"
+      },
+      "mapping": "stroke opacity multiplies the stroke color"
+    },
+    {
+      "cell": "style.strokeWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "the stroke is centered on the outline"
+    },
+    {
+      "cell": "style.strokeLineCap=butt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__butt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__butt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__butt.1440x920.assert.json"
+      },
+      "mapping": "the stroke stops at its end point"
+    },
+    {
+      "cell": "style.strokeLineCap=round",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__round.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__round.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__round.1440x920.assert.json"
+      },
+      "mapping": "a half circle extends the stroke"
+    },
+    {
+      "cell": "style.strokeLineCap=square",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__square.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__square.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__square.1440x920.assert.json"
+      },
+      "mapping": "a half square extends the stroke"
+    },
+    {
+      "cell": "style.strokeDashArray=dashPattern",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeDashArray__dashPattern.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeDashArray__dashPattern.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeDashArray__dashPattern.1440x920.assert.json"
+      },
+      "mapping": "dash lengths alternate with gaps along the stroke"
+    },
+    {
+      "cell": "style.strokeDashArray=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeDashArray__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeDashArray__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeDashArray__none.1440x920.assert.json"
+      },
+      "mapping": "none clears an authored dash pattern"
+    },
+    {
+      "cell": "style.strokeDashOffset=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeDashOffset__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeDashOffset__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeDashOffset__length-px.1440x920.assert.json"
+      },
+      "mapping": "the offset moves the start of the dash pattern"
+    },
+    {
+      "cell": "style.strokeLineJoin=miter",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__miter.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__miter.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__miter.1440x920.assert.json"
+      },
+      "mapping": "the outer corner of the stroke is miter"
+    },
+    {
+      "cell": "style.strokeLineJoin=bevel",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__bevel.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__bevel.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__bevel.1440x920.assert.json"
+      },
+      "mapping": "the outer corner of the stroke is bevel"
+    },
+    {
+      "cell": "style.strokeLineJoin=round",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__round.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__round.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__round.1440x920.assert.json"
+      },
+      "mapping": "the outer corner of the stroke is round"
+    },
+    {
+      "cell": "style.strokeMiterlimit=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeMiterlimit__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.strokeMiterlimit__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.strokeMiterlimit__number.1440x920.assert.json"
+      },
+      "mapping": "a corner longer than the limit falls back to a bevel"
+    },
+    {
+      "cell": "style.fillPaint=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillPaint__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fillPaint__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fillPaint__color.1440x920.assert.json"
+      },
+      "mapping": "the typed fill replaces the authored one"
+    },
+    {
+      "cell": "style.fillPaint=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillPaint__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fillPaint__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fillPaint__none.1440x920.assert.json"
+      },
+      "mapping": "none leaves the interior unpainted"
+    },
+    {
+      "cell": "style.fillOpacity=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillOpacity__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fillOpacity__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fillOpacity__number.1440x920.assert.json"
+      },
+      "mapping": "fill opacity multiplies the fill color"
+    },
+    {
+      "cell": "style.edgeRendering=crisp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.edgeRendering__crisp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.edgeRendering__crisp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.edgeRendering__crisp.1440x920.assert.json"
+      },
+      "mapping": "edges are drawn without partly covered pixels"
+    },
+    {
+      "cell": "style.maskChannel=luminance",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maskChannel__luminance.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maskChannel__luminance.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maskChannel__luminance.1440x920.assert.json"
+      },
+      "mapping": "an opaque black mask is read by luminance"
+    },
+    {
+      "cell": "style.maskChannel=alpha",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maskChannel__alpha.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maskChannel__alpha.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maskChannel__alpha.1440x920.assert.json"
+      },
+      "mapping": "an opaque black mask is read by alpha"
+    },
+    {
+      "cell": "style.filterFloodColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.filterFloodColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.filterFloodColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.filterFloodColor__color.1440x920.assert.json"
+      },
+      "mapping": "the typed flood color fills the filter region"
+    },
+    {
+      "cell": "style.filterFloodOpacity=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.filterFloodOpacity__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.filterFloodOpacity__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.filterFloodOpacity__number.1440x920.assert.json"
+      },
+      "mapping": "flood opacity multiplies the flood color"
+    },
+    {
+      "cell": "style.shapeX=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeX__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shapeX__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shapeX__length-px.1440x920.assert.json"
+      },
+      "mapping": "the typed value replaces the authored rect geometry"
+    },
+    {
+      "cell": "style.shapeY=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeY__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shapeY__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shapeY__length-px.1440x920.assert.json"
+      },
+      "mapping": "the typed value replaces the authored rect geometry"
+    },
+    {
+      "cell": "style.shapeCenterX=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeCenterX__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shapeCenterX__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shapeCenterX__length-px.1440x920.assert.json"
+      },
+      "mapping": "the typed value replaces the authored circle geometry"
+    },
+    {
+      "cell": "style.shapeCenterY=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeCenterY__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shapeCenterY__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shapeCenterY__length-px.1440x920.assert.json"
+      },
+      "mapping": "the typed value replaces the authored circle geometry"
+    },
+    {
+      "cell": "style.shapeRadius=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeRadius__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shapeRadius__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shapeRadius__length-px.1440x920.assert.json"
+      },
+      "mapping": "the typed value replaces the authored circle geometry"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeRadiusX__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shapeRadiusX__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shapeRadiusX__length-px.1440x920.assert.json"
+      },
+      "mapping": "the typed value replaces the authored ellipse geometry"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeRadiusY__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shapeRadiusY__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shapeRadiusY__length-px.1440x920.assert.json"
+      },
+      "mapping": "the typed value replaces the authored ellipse geometry"
     }
   ]
 }

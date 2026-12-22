@@ -20,16 +20,16 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 165
+- Model properties: 194
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 397
-- Model properties with zero supported renderer cells anywhere: 2
+- Measured Chrome CSS properties with no model mapping: 372
+- Model properties with zero supported renderer cells anywhere: 15
 - Native input converter registry entries: 1
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 380/2692 |
+| `gpui` | 420/3059 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
@@ -38,9 +38,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 107
-- Paint only: 5
-- Unsupported gpui style cells and no geometry consumption: 53
+- Consumed by dui-layout: 118
+- Paint only: 24
+- Unsupported gpui style cells and no geometry consumption: 52
 - Recorded by neither source: 0
 
 ## Table 1: model style properties
@@ -58,7 +58,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `direction` | `-webkit-flex-direction`, `-webkit-flex-flow`, `all`, `flex-direction`, `flex-flow` | conservative | yes | no | 4/6 | 2/8 | 3/6 | 0/6 | 0/6 | 0/6 | 7/8 | layout 2/8 |
 | `alignItems` | `-webkit-align-items`, `align-items`, `all`, `place-items` | conservative | yes | no | 4/8 | 4/8 | 4/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 4/8 |
 | `justifyContent` | `-webkit-justify-content`, `all`, `justify-content`, `place-content` | conservative | yes | no | 7/9 | 6/10 | 6/9 | 0/9 | 0/9 | 0/9 | 9/10 | layout 6/10 |
-| `wrap` | `-webkit-flex-flow`, `-webkit-flex-wrap`, `all`, `flex-flow`, `flex-wrap` | conservative | yes | no | 3/5 | 2/5 | 1/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 2/5 |
+| `wrap` | `-webkit-flex-flow`, `-webkit-flex-wrap`, `all`, `flex-flow`, `flex-wrap` | conservative | yes | no | 3/5 | 2/6 | 1/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 2/6 |
 | `grow` | `-webkit-flex`, `-webkit-flex-grow`, `all`, `flex`, `flex-grow` | conservative | yes | no | 0/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 1/4 |
 | `shrink` | `-webkit-flex`, `-webkit-flex-shrink`, `all`, `flex`, `flex-shrink` | conservative | yes | no | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 1/4 |
 | `flexBasis` | `-webkit-flex`, `-webkit-flex-basis`, `all`, `flex`, `flex-basis` | conservative | yes | no | 0/26 | 0/38 | 23/26 | 0/26 | 0/26 | 0/26 | 37/38 | layout 0/38 |
@@ -141,7 +141,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `borderLeftColor` | `-webkit-border-start`, `-webkit-border-start-color`, `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `borderLeftStyle` | `-webkit-border-start`, `-webkit-border-start-style`, `all`, `border`, `border-inline`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-left`, `border-left-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
 | `borderRadius` | `-webkit-border-bottom-left-radius`, `-webkit-border-bottom-right-radius`, `-webkit-border-radius`, `-webkit-border-top-left-radius`, `-webkit-border-top-right-radius`, `all`, `border-bottom-left-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `border-top-right-radius` | conservative | no | no | 0/21 | 17/33 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 17/33 |
-| `borderWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-image-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-right`, `border-right-width`, `border-top`, `border-top-width`, `border-width` | conservative, paint | yes | no | 8/21 | 16/33 | 7/21 | 0/21 | 18/21 | 18/21 | 31/33 | layout 16/33 |
+| `borderWidth` | `-webkit-border-after`, `-webkit-border-after-width`, `-webkit-border-before`, `-webkit-border-before-width`, `-webkit-border-end`, `-webkit-border-end-width`, `-webkit-border-start`, `-webkit-border-start-width`, `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-right`, `border-right-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 16/33 | 7/21 | 0/21 | 18/21 | 18/21 | 31/33 | layout 16/33 |
 | `overflowY` | `all`, `overflow`, `overflow-block`, `overflow-y` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
 | `writingDirection` | `direction` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `boxSizing` | `-webkit-box-sizing`, `all`, `box-sizing` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
@@ -200,20 +200,49 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | 0/8 |
 | `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 0/7 |
 | `inlineTruncation` | `text-overflow` | paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 0/5 |
-| `fillPaint` | `all`, `fill` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
-| `fillOpacity` | `all`, `fill-opacity` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
-| `strokePaint` | `all`, `stroke` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
-| `strokeWidth` | `all`, `stroke-width` | conservative, paint | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | 0/33 |
-| `strokeLineCap` | `all`, `stroke-linecap` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
-| `strokeLineJoin` | `all`, `stroke-linejoin` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
-| `strokeMiterlimit` | `all`, `stroke-miterlimit` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
-| `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
-| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | 0/33 |
-| `strokeOpacity` | `all`, `stroke-opacity` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
+| `fillPaint` | `all`, `fill` | conservative, paint | no | yes | 0/0 | 2/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 2/6 |
+| `fillOpacity` | `all`, `fill-opacity` | conservative, paint | no | yes | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/4 |
+| `strokePaint` | `all`, `stroke` | conservative, paint | no | yes | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 1/6 |
+| `strokeWidth` | `all`, `stroke-width` | conservative, paint | no | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | 1/33 |
+| `strokeLineCap` | `all`, `stroke-linecap` | conservative, paint | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 3/6 |
+| `strokeLineJoin` | `all`, `stroke-linejoin` | conservative, paint | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 3/6 |
+| `strokeMiterlimit` | `all`, `stroke-miterlimit` | conservative, paint | no | yes | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/4 |
+| `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 2/5 |
+| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | 1/33 |
+| `strokeOpacity` | `all`, `stroke-opacity` | conservative, paint | no | yes | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 1/4 |
 | `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | 0/12 |
 | `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | 0/32 |
 | `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 32/33 | 0/32 |
+| `fillRule` | `all`, `fill-rule` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/5 |
+| `clipFillRule` | `all`, `clip-rule` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/5 |
+| `gradientStopColor` | `all`, `stop-color` | conservative, paint | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/5 |
+| `gradientStopOpacity` | `all`, `stop-opacity` | conservative, paint | no | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/4 |
+| `textAnchor` | `all`, `text-anchor` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
+| `paintOrder` | `all`, `paint-order` | conservative, paint | no | yes | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 6/9 |
+| `edgeRendering` | `all`, `shape-rendering` | conservative | no | yes | 0/0 | 1/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/7 |
+| `strokeScaling` | `all`, `vector-effect` | conservative | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
+| `textFillColor` | `-webkit-text-fill-color`, `all` | conservative | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
+| `glyphSmoothing` | `-webkit-font-smoothing`, `all` | conservative, paint | no | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
+| `dominantBaseline` | `all`, `dominant-baseline` | conservative | yes | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/12 |
+| `alignmentBaseline` | `alignment-baseline`, `all` | conservative | yes | no | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/12 |
+| `maskChannel` | `all`, `mask-type` | conservative, paint | no | no | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/5 |
+| `vectorColorInterpolation` | `all`, `color-interpolation` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
+| `filterColorSpace` | `all`, `color-interpolation-filters` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
+| `filterFloodColor` | `all`, `flood-color` | conservative | no | no | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/5 |
+| `filterFloodOpacity` | `all`, `flood-opacity` | conservative | no | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/4 |
+| `filterLightingColor` | `all`, `lighting-color` | conservative | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
+| `shapeX` | `all`, `x` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `shapeY` | `all`, `y` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `shapeCenterX` | `all`, `cx` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `shapeCenterY` | `all`, `cy` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `shapeRadius` | `all`, `r` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `shapeRadiusX` | `all`, `rx` | conservative | yes | no | 0/0 | 1/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/34 |
+| `shapeRadiusY` | `all`, `ry` | conservative | yes | no | 0/0 | 1/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/34 |
+| `transformReferenceBox` | `all`, `transform-box` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/8 |
+| `pathTrimStart` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
+| `pathTrimEnd` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
+| `pathTrimOffset` | — | — | no | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -230,7 +259,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `-webkit-animation-name` | conservative |
 | `-webkit-animation-play-state` | animation-timing |
 | `-webkit-animation-timing-function` | animation-timing |
-| `-webkit-app-region` | conservative |
+| `-webkit-app-region` | interaction |
 | `-webkit-backface-visibility` | conservative |
 | `-webkit-border-horizontal-spacing` | conservative |
 | `-webkit-border-image` | conservative |
@@ -250,7 +279,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `-webkit-column-rule-style` | conservative |
 | `-webkit-column-rule-width` | conservative |
 | `-webkit-filter` | conservative |
-| `-webkit-font-smoothing` | paint |
 | `-webkit-hyphenate-character` | conservative |
 | `-webkit-line-break` | conservative |
 | `-webkit-line-clamp` | conservative |
@@ -283,12 +311,11 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `-webkit-shape-outside` | conservative |
 | `-webkit-tap-highlight-color` | interaction |
 | `-webkit-text-combine` | conservative |
-| `-webkit-text-decorations-in-effect` | conservative |
+| `-webkit-text-decorations-in-effect` | engine-readout |
 | `-webkit-text-emphasis` | conservative |
 | `-webkit-text-emphasis-color` | conservative |
 | `-webkit-text-emphasis-position` | conservative |
 | `-webkit-text-emphasis-style` | conservative |
-| `-webkit-text-fill-color` | conservative |
 | `-webkit-text-orientation` | conservative |
 | `-webkit-text-security` | conservative |
 | `-webkit-text-size-adjust` | text-inflation |
@@ -309,7 +336,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `-webkit-user-select` | interaction |
 | `-webkit-writing-mode` | conservative |
 | `accent-color` | paint |
-| `alignment-baseline` | conservative |
 | `anchor-name` | conservative |
 | `anchor-scope` | conservative |
 | `animation` | conservative |
@@ -327,7 +353,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `animation-timeline` | animation-timing |
 | `animation-timing-function` | animation-timing |
 | `animation-trigger` | conservative |
-| `app-region` | conservative |
+| `app-region` | interaction |
 | `backface-visibility` | conservative |
 | `background-attachment` | paint |
 | `background-blend-mode` | paint |
@@ -340,18 +366,16 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `border-image-repeat` | paint |
 | `border-image-slice` | paint |
 | `border-image-source` | paint |
+| `border-image-width` | paint |
 | `border-shape` | conservative |
 | `box-decoration-break` | conservative |
 | `break-after` | conservative |
 | `break-before` | conservative |
-| `buffered-rendering` | conservative |
-| `caret-animation` | conservative |
+| `buffered-rendering` | hint |
+| `caret-animation` | interaction |
 | `caret-color` | interaction |
-| `caret-shape` | conservative |
-| `clip-rule` | paint |
-| `color-interpolation` | paint |
-| `color-interpolation-filters` | conservative |
-| `color-rendering` | conservative |
+| `caret-shape` | interaction |
+| `color-rendering` | hint |
 | `column-height` | conservative |
 | `column-rule` | conservative |
 | `column-rule-break` | conservative |
@@ -399,17 +423,11 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `counter-reset` | conservative |
 | `counter-set` | conservative |
 | `cursor` | interaction |
-| `cx` | conservative |
-| `cy` | conservative |
 | `d` | conservative |
-| `dominant-baseline` | conservative |
 | `dynamic-range-limit` | conservative |
 | `empty-cells` | conservative |
-| `fill-rule` | paint |
 | `filter` | paint |
 | `flex-line-count` | conservative |
-| `flood-color` | conservative |
-| `flood-opacity` | conservative |
 | `font-language-override` | font-shaping |
 | `font-palette` | conservative |
 | `font-size-adjust` | conservative |
@@ -426,11 +444,10 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `image-rendering` | conservative |
 | `initial-letter` | conservative |
 | `interactivity` | interaction |
-| `interest-delay` | conservative |
-| `interest-delay-end` | conservative |
-| `interest-delay-start` | conservative |
-| `interpolate-size` | conservative |
-| `lighting-color` | conservative |
+| `interest-delay` | interaction |
+| `interest-delay-end` | interaction |
+| `interest-delay-start` | interaction |
+| `interpolate-size` | transition |
 | `line-break` | text-layout |
 | `margin-trim` | conservative |
 | `marker` | conservative |
@@ -446,7 +463,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `mask-position` | paint |
 | `mask-repeat` | paint |
 | `mask-size` | paint |
-| `mask-type` | paint |
 | `math-depth` | conservative |
 | `math-shift` | conservative |
 | `math-style` | conservative |
@@ -461,18 +477,17 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `orphans` | conservative |
 | `overflow-anchor` | interaction |
 | `overflow-clip-margin` | conservative |
-| `overlay` | conservative |
+| `overlay` | transition |
 | `overscroll-behavior` | scroll |
 | `overscroll-behavior-block` | scroll |
 | `overscroll-behavior-inline` | scroll |
 | `overscroll-behavior-x` | scroll |
 | `overscroll-behavior-y` | scroll |
-| `page` | conservative |
+| `page` | print |
 | `page-break-after` | conservative |
 | `page-break-before` | conservative |
-| `page-margin-safety` | conservative |
-| `page-orientation` | conservative |
-| `paint-order` | paint |
+| `page-margin-safety` | print |
+| `page-orientation` | print |
 | `perspective` | conservative |
 | `perspective-origin` | conservative |
 | `pointer-events` | interaction |
@@ -484,9 +499,8 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `position-visibility` | conservative |
 | `print-color-adjust` | print |
 | `quotes` | generated-content |
-| `r` | conservative |
-| `reading-flow` | conservative |
-| `reading-order` | conservative |
+| `reading-flow` | interaction |
+| `reading-order` | interaction |
 | `resize` | conservative |
 | `row-rule` | conservative |
 | `row-rule-break` | conservative |
@@ -518,9 +532,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `rule-style` | conservative |
 | `rule-visibility-items` | conservative |
 | `rule-width` | conservative |
-| `rx` | conservative |
-| `ry` | conservative |
-| `scroll-axis-lock` | conservative |
+| `scroll-axis-lock` | scroll |
 | `scroll-behavior` | scroll |
 | `scroll-initial-target` | conservative |
 | `scroll-margin` | scroll |
@@ -556,13 +568,9 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `shape-image-threshold` | conservative |
 | `shape-margin` | conservative |
 | `shape-outside` | conservative |
-| `shape-rendering` | conservative |
-| `size` | conservative |
-| `speak` | conservative |
-| `stop-color` | paint |
-| `stop-opacity` | paint |
+| `size` | print |
+| `speak` | aural |
 | `text-align-last` | conservative |
-| `text-anchor` | conservative |
 | `text-autospace` | conservative |
 | `text-box` | conservative |
 | `text-box-edge` | conservative |
@@ -591,7 +599,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `timeline-trigger-name` | conservative |
 | `timeline-trigger-source` | conservative |
 | `touch-action` | interaction |
-| `transform-box` | conservative |
 | `transform-style` | conservative |
 | `transition` | transition |
 | `transition-behavior` | transition |
@@ -602,22 +609,19 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `trigger-scope` | conservative |
 | `unicode-bidi` | conservative |
 | `user-select` | interaction |
-| `vector-effect` | conservative |
 | `view-timeline` | conservative |
 | `view-timeline-axis` | conservative |
 | `view-timeline-inset` | conservative |
 | `view-timeline-name` | conservative |
 | `view-transition-class` | hint |
-| `view-transition-group` | conservative |
+| `view-transition-group` | hint |
 | `view-transition-name` | hint |
-| `view-transition-scope` | conservative |
+| `view-transition-scope` | hint |
 | `white-space-collapse` | conservative |
 | `widows` | conservative |
 | `will-change` | hint |
-| `window-drag` | conservative |
+| `window-drag` | interaction |
 | `writing-mode` | conservative |
-| `x` | conservative |
-| `y` | conservative |
 
 ## Non-style renderer cells
 

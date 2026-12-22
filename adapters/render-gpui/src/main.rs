@@ -258,8 +258,8 @@ fn main() {
                 })
             },
         );
-        cx.spawn(async move |_cx| match opening.await {
-            Ok(_) => {
+        cx.spawn(async move |cx| match opening.await {
+            Ok(handle) => {
                 let unrenderable_count = report.borrow().unrenderable.len();
                 let outcome = outcome.borrow();
                 let layout_mode = outcome.mode;
@@ -267,9 +267,22 @@ fn main() {
                 let coverage_total = outcome.total;
                 let probe_missing = outcome.probe_missing;
                 drop(outcome);
-                println!("{{\"ready\":true,\"renderer\":\"gpui\",\"layoutMode\":\"{layout_mode}\",\"width\":{width},\"height\":{height},\"unresolved\":{unresolved_count},\"unrenderable\":{unrenderable_count},\"glyphCoverage\":{{\"missing\":{coverage_missing},\"total\":{coverage_total},\"probeMissing\":{probe_missing}}}}}");
-                use std::io::Write as _;
-                let _ = std::io::stdout().flush();
+                let line = format!("{{\"ready\":true,\"renderer\":\"gpui\",\"layoutMode\":\"{layout_mode}\",\"width\":{width},\"height\":{height},\"unresolved\":{unresolved_count},\"unrenderable\":{unrenderable_count},\"glyphCoverage\":{{\"missing\":{coverage_missing},\"total\":{coverage_total},\"probeMissing\":{probe_missing}}}}}");
+                // Opening a window draws its first frame but does not present it. The first
+                // callback runs before that frame is presented and the second one after it.
+                let announced = handle.update(cx, |_, window, _| {
+                    window.on_next_frame(|window, _| {
+                        window.on_next_frame(move |_, _| {
+                            use std::io::Write as _;
+                            println!("{line}");
+                            let _ = std::io::stdout().flush();
+                        });
+                    });
+                });
+                if let Err(error) = announced {
+                    eprintln!("dui-render-gpui: the GPUI window closed early: {error}");
+                    process::exit(3);
+                }
             }
             Err(error) => {
                 eprintln!("dui-render-gpui: failed to open GPUI window: {error}");

@@ -25,7 +25,8 @@ function collect(directory) {
     else if (
       entry.name.endsWith(".json") &&
       !entry.name.endsWith(".assert.json") &&
-      entry.name !== "manifest.json"
+      // The workspace fixture is an npm project, so its package files are not models.
+      !["manifest.json", "package.json", "package-lock.json"].includes(entry.name)
     )
       fixtures.push(file);
   }

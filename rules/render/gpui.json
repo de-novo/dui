@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, built-in Liquid Retina XDR 3456x2234 Retina, backing scale factor 2.0, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0"
   },
-  "sourceModelCommit": "8a3b612eb0fa78f87bc03dd95476bf411576007c",
+  "sourceModelCommit": "fb79f43a2a30a13b64433bc4ca1058a8abe0d2d1",
   "cells": [
     {
       "cell": "motion.easing.cubicBezier",
@@ -258,6 +258,66 @@
     },
     {
       "cell": "style.alignSelf=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=alphabetic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=baseline",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=central",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=hanging",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=ideographic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=mathematical",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=middle",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=text-bottom",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=text-top",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignmentBaseline=unresolved",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -3082,6 +3142,35 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.clipFillRule=evenodd",
+      "status": "supported",
+      "mapping": "the inner contour of a clip outline removes the content",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.clipFillRule__evenodd.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.clipFillRule=evenodd"
+    },
+    {
+      "cell": "style.clipFillRule=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipFillRule=nonzero",
+      "status": "supported",
+      "mapping": "the inner contour of a clip outline keeps the content",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.clipFillRule__nonzero.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.clipFillRule=nonzero"
+    },
+    {
+      "cell": "style.clipFillRule=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipFillRule=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.clipShape=clipShape",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -3818,6 +3907,66 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.dominantBaseline=alphabetic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=central",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=hanging",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=ideographic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=mathematical",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=middle",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=text-bottom",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=text-top",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dominantBaseline=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.dotColor=color",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4003,6 +4152,43 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.edgeRendering=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.edgeRendering=crisp",
+      "status": "supported",
+      "mapping": "edges are drawn without partly covered pixels",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.edgeRendering__crisp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.edgeRendering=crisp"
+    },
+    {
+      "cell": "style.edgeRendering=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.edgeRendering=precise",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.edgeRendering=speed",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.edgeRendering=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.edgeRendering=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.fieldSizing=content",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4054,8 +4240,10 @@
     },
     {
       "cell": "style.fillOpacity=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "fill opacity multiplies the fill color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillOpacity__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.fillOpacity=number"
     },
     {
       "cell": "style.fillOpacity=token",
@@ -4069,8 +4257,10 @@
     },
     {
       "cell": "style.fillPaint=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the typed fill replaces the authored one",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillPaint__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.fillPaint=color"
     },
     {
       "cell": "style.fillPaint=currentcolor",
@@ -4084,8 +4274,10 @@
     },
     {
       "cell": "style.fillPaint=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "none leaves the interior unpainted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillPaint__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.fillPaint=none"
     },
     {
       "cell": "style.fillPaint=token",
@@ -4094,6 +4286,139 @@
     },
     {
       "cell": "style.fillPaint=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fillRule=evenodd",
+      "status": "supported",
+      "mapping": "an inner contour drawn in the same direction is a hole",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillRule__evenodd.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.fillRule=evenodd"
+    },
+    {
+      "cell": "style.fillRule=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fillRule=nonzero",
+      "status": "supported",
+      "mapping": "an inner contour drawn in the same direction is filled",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillRule__nonzero.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.fillRule=nonzero"
+    },
+    {
+      "cell": "style.fillRule=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fillRule=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterColorSpace=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterColorSpace=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterColorSpace=linear-srgb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterColorSpace=srgb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterColorSpace=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterColorSpace=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterFloodColor=color",
+      "status": "supported",
+      "mapping": "the typed flood color fills the filter region",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.filterFloodColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.filterFloodColor=color"
+    },
+    {
+      "cell": "style.filterFloodColor=currentcolor",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterFloodColor=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterFloodColor=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterFloodColor=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterFloodOpacity=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterFloodOpacity=number",
+      "status": "supported",
+      "mapping": "flood opacity multiplies the flood color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.filterFloodOpacity__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.filterFloodOpacity=number"
+    },
+    {
+      "cell": "style.filterFloodOpacity=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterFloodOpacity=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterLightingColor=color",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterLightingColor=currentcolor",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterLightingColor=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterLightingColor=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.filterLightingColor=unresolved",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -5005,6 +5330,90 @@
     },
     {
       "cell": "style.gap=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.glyphSmoothing=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.glyphSmoothing=grayscale",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.glyphSmoothing=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.glyphSmoothing=none",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.glyphSmoothing=subpixel",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.glyphSmoothing=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.glyphSmoothing=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gradientStopColor=color",
+      "status": "supported",
+      "mapping": "the typed stop color paints the gradient",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gradientStopColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.gradientStopColor=color"
+    },
+    {
+      "cell": "style.gradientStopColor=currentcolor",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gradientStopColor=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gradientStopColor=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gradientStopColor=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gradientStopOpacity=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gradientStopOpacity=number",
+      "status": "supported",
+      "mapping": "the typed stop opacity multiplies the stop color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gradientStopOpacity__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.gradientStopOpacity=number"
+    },
+    {
+      "cell": "style.gradientStopOpacity=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gradientStopOpacity=unresolved",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -7640,6 +8049,35 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.maskChannel=alpha",
+      "status": "supported",
+      "mapping": "an opaque black mask is read by alpha",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maskChannel__alpha.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.maskChannel=alpha"
+    },
+    {
+      "cell": "style.maskChannel=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maskChannel=luminance",
+      "status": "supported",
+      "mapping": "an opaque black mask is read by luminance",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maskChannel__luminance.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.maskChannel=luminance"
+    },
+    {
+      "cell": "style.maskChannel=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maskChannel=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.maxHeight=auto",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -9935,6 +10373,123 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.paintOrder=fill markers stroke",
+      "status": "supported",
+      "mapping": "the layers paint bottom to top as fill markers stroke",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__fill markers stroke.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.paintOrder=fill markers stroke"
+    },
+    {
+      "cell": "style.paintOrder=fill stroke markers",
+      "status": "supported",
+      "mapping": "the layers paint bottom to top as fill stroke markers",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__fill stroke markers.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.paintOrder=fill stroke markers"
+    },
+    {
+      "cell": "style.paintOrder=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paintOrder=markers fill stroke",
+      "status": "supported",
+      "mapping": "the layers paint bottom to top as markers fill stroke",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__markers fill stroke.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.paintOrder=markers fill stroke"
+    },
+    {
+      "cell": "style.paintOrder=markers stroke fill",
+      "status": "supported",
+      "mapping": "the layers paint bottom to top as markers stroke fill",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__markers stroke fill.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.paintOrder=markers stroke fill"
+    },
+    {
+      "cell": "style.paintOrder=stroke fill markers",
+      "status": "supported",
+      "mapping": "the layers paint bottom to top as stroke fill markers",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__stroke fill markers.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.paintOrder=stroke fill markers"
+    },
+    {
+      "cell": "style.paintOrder=stroke markers fill",
+      "status": "supported",
+      "mapping": "the layers paint bottom to top as stroke markers fill",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paintOrder__stroke markers fill.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.paintOrder=stroke markers fill"
+    },
+    {
+      "cell": "style.paintOrder=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paintOrder=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimEnd=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimEnd=number",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimEnd=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimEnd=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimOffset=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimOffset=number",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimOffset=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimOffset=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimStart=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimStart=number",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimStart=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.pathTrimStart=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.position=absolute",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -11186,6 +11741,1185 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.shapeCenterX=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:percent",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:px",
+      "status": "supported",
+      "mapping": "the typed value replaces the authored circle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeCenterX__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.shapeCenterX=length:px"
+    },
+    {
+      "cell": "style.shapeCenterX=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterX=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:percent",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:px",
+      "status": "supported",
+      "mapping": "the typed value replaces the authored circle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeCenterY__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.shapeCenterY=length:px"
+    },
+    {
+      "cell": "style.shapeCenterY=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeCenterY=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:percent",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:px",
+      "status": "supported",
+      "mapping": "the typed value replaces the authored circle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeRadius__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.shapeRadius=length:px"
+    },
+    {
+      "cell": "style.shapeRadius=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadius=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:percent",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:px",
+      "status": "supported",
+      "mapping": "the typed value replaces the authored ellipse geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeRadiusX__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.shapeRadiusX=length:px"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusX=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:percent",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:px",
+      "status": "supported",
+      "mapping": "the typed value replaces the authored ellipse geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeRadiusY__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.shapeRadiusY=length:px"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeRadiusY=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:percent",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:px",
+      "status": "supported",
+      "mapping": "the typed value replaces the authored rect geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeX__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.shapeX=length:px"
+    },
+    {
+      "cell": "style.shapeX=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeX=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:percent",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:px",
+      "status": "supported",
+      "mapping": "the typed value replaces the authored rect geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shapeY__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.shapeY=length:px"
+    },
+    {
+      "cell": "style.shapeY=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shapeY=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.shrink=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -11209,8 +12943,10 @@
     },
     {
       "cell": "style.strokeDashArray=dashPattern",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "dash lengths alternate with gaps along the stroke",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeDashArray__dashPattern.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeDashArray=dashPattern"
     },
     {
       "cell": "style.strokeDashArray=inherit",
@@ -11219,8 +12955,10 @@
     },
     {
       "cell": "style.strokeDashArray=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "none clears an authored dash pattern",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeDashArray__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeDashArray=none"
     },
     {
       "cell": "style.strokeDashArray=token",
@@ -11339,8 +13077,10 @@
     },
     {
       "cell": "style.strokeDashOffset=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the offset moves the start of the dash pattern",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeDashOffset__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeDashOffset=length:px"
     },
     {
       "cell": "style.strokeDashOffset=length:rem",
@@ -11399,8 +13139,10 @@
     },
     {
       "cell": "style.strokeLineCap=butt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the stroke stops at its end point",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__butt.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeLineCap=butt"
     },
     {
       "cell": "style.strokeLineCap=inherit",
@@ -11409,13 +13151,17 @@
     },
     {
       "cell": "style.strokeLineCap=round",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a half circle extends the stroke",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__round.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeLineCap=round"
     },
     {
       "cell": "style.strokeLineCap=square",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a half square extends the stroke",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineCap__square.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeLineCap=square"
     },
     {
       "cell": "style.strokeLineCap=token",
@@ -11429,8 +13175,10 @@
     },
     {
       "cell": "style.strokeLineJoin=bevel",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the outer corner of the stroke is bevel",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__bevel.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeLineJoin=bevel"
     },
     {
       "cell": "style.strokeLineJoin=inherit",
@@ -11439,13 +13187,17 @@
     },
     {
       "cell": "style.strokeLineJoin=miter",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the outer corner of the stroke is miter",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__miter.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeLineJoin=miter"
     },
     {
       "cell": "style.strokeLineJoin=round",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the outer corner of the stroke is round",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeLineJoin__round.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeLineJoin=round"
     },
     {
       "cell": "style.strokeLineJoin=token",
@@ -11464,8 +13216,10 @@
     },
     {
       "cell": "style.strokeMiterlimit=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a corner longer than the limit falls back to a bevel",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeMiterlimit__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeMiterlimit=number"
     },
     {
       "cell": "style.strokeMiterlimit=token",
@@ -11484,8 +13238,10 @@
     },
     {
       "cell": "style.strokeOpacity=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "stroke opacity multiplies the stroke color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeOpacity__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeOpacity=number"
     },
     {
       "cell": "style.strokeOpacity=token",
@@ -11499,8 +13255,10 @@
     },
     {
       "cell": "style.strokePaint=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the typed stroke color replaces the authored one",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokePaint__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokePaint=color"
     },
     {
       "cell": "style.strokePaint=currentcolor",
@@ -11524,6 +13282,31 @@
     },
     {
       "cell": "style.strokePaint=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.strokeScaling=fixed",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.strokeScaling=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.strokeScaling=scaled",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.strokeScaling=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.strokeScaling=unresolved",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -11634,8 +13417,10 @@
     },
     {
       "cell": "style.strokeWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the stroke is centered on the outline",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.strokeWidth__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.strokeWidth=length:px"
     },
     {
       "cell": "style.strokeWidth=length:rem",
@@ -11943,6 +13728,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.textAnchor=end",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textAnchor=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textAnchor=middle",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textAnchor=start",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textAnchor=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textAnchor=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.textDecorationColor=color",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -12229,6 +14044,31 @@
     },
     {
       "cell": "style.textDecorationThickness=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textFillColor=color",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textFillColor=currentcolor",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textFillColor=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textFillColor=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textFillColor=unresolved",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -13532,6 +15372,76 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.transformReferenceBox=borderBox",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformReferenceBox=contentBox",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformReferenceBox=fillBox",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformReferenceBox=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformReferenceBox=strokeBox",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformReferenceBox=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformReferenceBox=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformReferenceBox=viewBox",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.vectorColorInterpolation=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.vectorColorInterpolation=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.vectorColorInterpolation=linear-rgb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.vectorColorInterpolation=srgb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.vectorColorInterpolation=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.vectorColorInterpolation=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.verticalAlign=baseline",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -14262,6 +16172,11 @@
       "mapping": "shared dui-layout applies wrap:wrap and the renderer paints the resulting wrapped-line geometry",
       "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__wrap.json",
       "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.wrap=wrap"
+    },
+    {
+      "cell": "style.wrap=wrap-reverse",
+      "status": "unsupported",
+      "reason": "not-implemented"
     },
     {
       "cell": "style.writingDirection=inherit",

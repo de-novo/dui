@@ -52,10 +52,11 @@ function probe(cases) {
 }
 
 function keywordCandidates() {
-  const validateSource = fs.readFileSync(
-    path.join(repoRoot, "crates/dui-core/src/source_model/validate.rs"),
-    "utf8",
-  );
+  const validateSource = ["validate.rs", "simple.rs"]
+    .map((file) =>
+      fs.readFileSync(path.join(repoRoot, "crates/dui-core/src/source_model", file), "utf8"),
+    )
+    .join("\n");
   return [
     ...new Set(
       [...validateSource.matchAll(/"(-?[A-Za-z][A-Za-z0-9-]*(?: [A-Za-z][A-Za-z0-9-]*)*)"/g)]

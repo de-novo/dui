@@ -859,6 +859,163 @@ function simpleColorCases() {
   ];
 }
 
+// Vector cases draw a 240x160 image whose user units equal CSS pixels, 20px from the
+// top-left corner. Each sample differs from what the drawing shows without the style.
+function vector(tag, props, style = {}, children = []) {
+  return {
+    kind: "element",
+    id: `node:${tag}-${JSON.stringify([props, style]).length}-${children.length}`,
+    tag,
+    location: loc(),
+    role: "container",
+    props: Object.fromEntries(
+      Object.entries(props).map(([name, value]) => [name, { kind: "literal", value }]),
+    ),
+    style: Object.entries(style).map(([property, value]) => decl(property, value)),
+    children,
+  };
+}
+
+function vectorCase(property, value, mapping, children, points) {
+  const variant = value.kind === "length" ? `length:${value.unit}` : value.kind === "keyword" ? value.value : value.kind;
+  const samples = points.map(([x, y, rgb]) => ({ x: (20 + x) * SCALE, y: (20 + y) * SCALE, rgb }));
+  return {
+    cell: `style.${property}=${variant}`,
+    mapping,
+    model: () => {
+      const svg = vector("svg", { viewBox: "0 0 240 160" }, {
+        display: keyword("block"),
+        width: length(240, "px"),
+        height: length(160, "px"),
+        marginStart: length(20, "px"),
+        marginTop: length(20, "px"),
+      }, children);
+      let next = 0;
+      const number = (node) => ({ ...node, id: `node:v${next++}`, children: node.children.map(number) });
+      return modelFor(rootShell([number(svg)]));
+    },
+    assertions: oracleAssertions([], samples),
+  };
+}
+
+function vectorCases() {
+  const WHITE = "#ffffff";
+  const ring = "M20 20H220V140H20Z M80 60H160V100H80Z";
+  const winding = (value, center) =>
+    vectorCase("fillRule", keyword(value), `an inner contour drawn in the same direction is ${value === "evenodd" ? "a hole" : "filled"}`,
+      [vector("path", { d: ring, fill: "#0000ff" }, { fillRule: keyword(value) })],
+      [[40, 40, "#0000ff"], [120, 80, center]]);
+  const clip = (value, center) =>
+    vectorCase("clipFillRule", keyword(value), `the inner contour of a clip outline ${value === "evenodd" ? "removes" : "keeps"} the content`,
+      [
+        vector("clipPath", { id: "c" }, {}, [vector("path", { d: ring }, { clipFillRule: keyword(value) })]),
+        vector("rect", { width: "240", height: "160", fill: "#0000ff", clipPath: "url(#c)" }),
+      ],
+      [[40, 40, "#0000ff"], [120, 80, center], [8, 8, WHITE]]);
+  const stop = (style, points, mapping, [property, value]) =>
+    vectorCase(property, value, mapping,
+      [
+        vector("linearGradient", { id: "g" }, {}, [vector("stop", { offset: "0" }, style)]),
+        vector("rect", { width: "240", height: "160", fill: "url(#g)" }),
+      ], points);
+  const order = (value, inner, corner) =>
+    vectorCase("paintOrder", keyword(value), `the layers paint bottom to top as ${value}`,
+      [
+        vector("marker", { id: "m", markerWidth: "16", markerHeight: "16", refX: "8", refY: "8", markerUnits: "userSpaceOnUse" }, {},
+          [vector("rect", { width: "16", height: "16", fill: "#008800" })]),
+        vector("path", { d: "M40 40H200V120H40Z", fill: "#0000ff", stroke: "#ff0000", strokeWidth: "24", markerStart: "url(#m)" },
+          { paintOrder: keyword(value) }),
+      ],
+      // The first point is in the inner half of the stroke, away from the marker. The
+      // second is in the marker over the fill and the inner half of the stroke.
+      [[120, 46, inner], [45, 45, corner], [120, 34, "#ff0000"], [120, 80, "#0000ff"]]);
+  const line = (property, value, points, mapping, extra = {}) =>
+    vectorCase(property, value, mapping,
+      [vector("path", { d: "M60 80H180", stroke: "#0000ff", strokeWidth: "40", ...extra }, { [property]: value })], points);
+  const join = (value, points) =>
+    vectorCase("strokeLineJoin", keyword(value), `the outer corner of the stroke is ${value}`,
+      [vector("path", { d: "M60 140V60H200", fill: "none", stroke: "#0000ff", strokeWidth: "40" }, { strokeLineJoin: keyword(value) })],
+      [[60, 100, "#0000ff"], ...points]);
+  const shape = (tag, property, value, props, points) =>
+    vectorCase(property, value, `the typed value replaces the authored ${tag} geometry`,
+      [vector(tag, { fill: "#0000ff", ...props }, { [property]: value })], points);
+  const mask = (value, inside) =>
+    vectorCase("maskChannel", keyword(value), `an opaque black mask is read by ${value}`,
+      [
+        vector("mask", { id: "m", maskUnits: "userSpaceOnUse", x: "0", y: "0", width: "240", height: "160" },
+          { maskChannel: keyword(value) },
+          [
+            vector("rect", { width: "120", height: "160", fill: "#000000" }),
+            vector("rect", { x: "120", width: "60", height: "160", fill: "#ffffff" }),
+          ]),
+        vector("rect", { width: "240", height: "160", fill: "#0000ff", mask: "url(#m)" }),
+      ],
+      [[60, 80, inside], [150, 80, "#0000ff"], [220, 80, WHITE]]);
+  const flood = (style, property, value, rgb, mapping) =>
+    vectorCase(property, value, mapping,
+      [
+        vector("filter", { id: "f", x: "0", y: "0", width: "1", height: "1" }, { filterColorSpace: keyword("srgb") },
+          [vector("feFlood", {}, style)]),
+        vector("rect", { x: "40", y: "40", width: "160", height: "80", filter: "url(#f)" }),
+      ],
+      [[120, 80, rgb], [20, 20, WHITE]]);
+  const px = (value) => length(value, "px");
+  const half = number(0.5);
+  return [
+    winding("nonzero", "#0000ff"),
+    winding("evenodd", WHITE),
+    clip("nonzero", "#0000ff"),
+    clip("evenodd", WHITE),
+    stop({ gradientStopColor: color("#0000ff") }, [[120, 80, "#0000ff"]],
+      "the typed stop color paints the gradient", ["gradientStopColor", color("#0000ff")]),
+    stop({ gradientStopColor: color("#0000ff"), gradientStopOpacity: half }, [[120, 80, "#8080ff"]],
+      "the typed stop opacity multiplies the stop color", ["gradientStopOpacity", half]),
+    order("fill stroke markers", "#ff0000", "#008800"),
+    order("fill markers stroke", "#ff0000", "#ff0000"),
+    order("stroke fill markers", "#0000ff", "#008800"),
+    order("stroke markers fill", "#0000ff", "#0000ff"),
+    order("markers fill stroke", "#ff0000", "#ff0000"),
+    order("markers stroke fill", "#0000ff", "#0000ff"),
+    line("strokePaint", color("#0000ff"), [[120, 80, "#0000ff"]], "the typed stroke color replaces the authored one", { stroke: "#ff0000" }),
+    line("strokeOpacity", half, [[120, 80, "#8080ff"]], "stroke opacity multiplies the stroke color"),
+    line("strokeWidth", px(80), [[120, 45, "#0000ff"], [120, 35, WHITE]], "the stroke is centered on the outline"),
+    line("strokeLineCap", keyword("butt"), [[70, 80, "#0000ff"], [50, 80, WHITE]], "the stroke stops at its end point", { strokeLinecap: "square" }),
+    line("strokeLineCap", keyword("round"), [[45, 80, "#0000ff"], [43, 63, WHITE]], "a half circle extends the stroke"),
+    line("strokeLineCap", keyword("square"), [[45, 80, "#0000ff"], [43, 63, "#0000ff"]], "a half square extends the stroke"),
+    line("strokeDashArray", { kind: "dashPattern", dashes: [{ value: 30, unit: "px" }, { value: 30, unit: "px" }] },
+      [[75, 80, "#0000ff"], [105, 80, WHITE], [135, 80, "#0000ff"]], "dash lengths alternate with gaps along the stroke"),
+    line("strokeDashArray", keyword("none"), [[75, 80, "#0000ff"], [105, 80, "#0000ff"]], "none clears an authored dash pattern", { strokeDasharray: "30 30" }),
+    line("strokeDashOffset", px(30), [[75, 80, WHITE], [105, 80, "#0000ff"]], "the offset moves the start of the dash pattern", { strokeDasharray: "30 30" }),
+    join("miter", [[43, 43, "#0000ff"]]),
+    join("bevel", [[43, 43, WHITE], [47, 47, WHITE], [55, 55, "#0000ff"]]),
+    join("round", [[43, 43, WHITE], [48, 48, "#0000ff"]]),
+    vectorCase("strokeMiterlimit", number(1), "a corner longer than the limit falls back to a bevel",
+      [vector("path", { d: "M60 140V60H200", fill: "none", stroke: "#0000ff", strokeWidth: "40" }, { strokeMiterlimit: number(1) })],
+      [[60, 100, "#0000ff"], [43, 43, WHITE]]),
+    vectorCase("fillPaint", color("#0000ff"), "the typed fill replaces the authored one",
+      [vector("rect", { width: "240", height: "160", fill: "#ff0000" }, { fillPaint: color("#0000ff") })], [[120, 80, "#0000ff"]]),
+    vectorCase("fillPaint", keyword("none"), "none leaves the interior unpainted",
+      [vector("rect", { width: "240", height: "160", fill: "#ff0000" }, { fillPaint: keyword("none") })], [[120, 80, WHITE]]),
+    vectorCase("fillOpacity", half, "fill opacity multiplies the fill color",
+      [vector("rect", { width: "240", height: "160", fill: "#0000ff" }, { fillOpacity: half })], [[120, 80, "#8080ff"]]),
+    // At scale 2 the left edge partly covers one pixel unless it is drawn crisply.
+    vectorCase("edgeRendering", keyword("crisp"), "edges are drawn without partly covered pixels",
+      [vector("rect", { x: "40.15", y: "40", width: "100", height: "80", fill: "#0000ff" }, { edgeRendering: keyword("crisp") })],
+      [[39.5, 80, WHITE], [40, 80, "#0000ff"]]),
+    mask("luminance", WHITE),
+    mask("alpha", "#0000ff"),
+    flood({ filterFloodColor: color("#0000ff") }, "filterFloodColor", color("#0000ff"), "#0000ff", "the typed flood color fills the filter region"),
+    flood({ filterFloodColor: color("#0000ff"), filterFloodOpacity: half }, "filterFloodOpacity", half, "#8080ff", "flood opacity multiplies the flood color"),
+    shape("rect", "shapeX", px(100), { width: "80", height: "160" }, [[90, 80, WHITE], [140, 80, "#0000ff"]]),
+    shape("rect", "shapeY", px(80), { width: "240", height: "60" }, [[120, 70, WHITE], [120, 110, "#0000ff"]]),
+    shape("circle", "shapeCenterX", px(160), { cy: "80", r: "40" }, [[20, 80, WHITE], [160, 80, "#0000ff"]]),
+    shape("circle", "shapeCenterY", px(110), { cx: "120", r: "40" }, [[120, 20, WHITE], [120, 110, "#0000ff"]]),
+    shape("circle", "shapeRadius", px(60), { cx: "120", cy: "80", r: "10" }, [[120, 25, "#0000ff"], [120, 15, WHITE]]),
+    shape("ellipse", "shapeRadiusX", px(90), { cx: "120", cy: "80", rx: "10", ry: "20" }, [[35, 80, "#0000ff"], [25, 80, WHITE]]),
+    shape("ellipse", "shapeRadiusY", px(60), { cx: "120", cy: "80", rx: "20", ry: "10" }, [[120, 25, "#0000ff"], [120, 15, WHITE]]),
+  ];
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -883,5 +1040,6 @@ export function cellCases() {
     shadowCase(false),
     shadowCase(true),
     wordSpacingCase(),
+    ...vectorCases(),
   ];
 }
