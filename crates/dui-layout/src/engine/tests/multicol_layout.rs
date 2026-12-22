@@ -939,3 +939,28 @@ fn the_margins_of_adjacent_spanners_collapse() {
     assert_eq!(line_corners(box_by_id(&tree, "b"))[0], (0.0, 90.0));
     assert_rect(box_by_id(&tree, "columns"), [0.0, 0.0, 320.0, 130.0]);
 }
+
+#[test]
+fn an_absolutely_positioned_box_in_the_lines_of_a_column_is_reported() {
+    // Chrome 160 keeps such a box at its containing block, which the line layout in columns
+    // does not do yet; it must not move with a line silently.
+    let mut abs = sized("abs", 10.0);
+    abs.style.extend([
+        declaration(P::Position, keyword("absolute")),
+        declaration(P::Top, px(0.0)),
+        declaration(P::Right, px(0.0)),
+        declaration(P::Width, px(10.0)),
+    ]);
+    let mut paragraph = lines_block("p", 4);
+    paragraph.children.push(sm::Node::Element(abs));
+    let container = columns(2.0, vec![lines_block("a", 4), paragraph]);
+    let tree = layout_test_tree(container);
+    let node = box_by_id(&tree, "columns");
+    assert!(
+        node.unresolved
+            .iter()
+            .any(|reason| reason.contains("positioned boxes inside columns")),
+        "{:?}",
+        node.unresolved
+    );
+}

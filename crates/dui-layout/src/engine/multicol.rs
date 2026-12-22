@@ -106,6 +106,8 @@ pub(super) struct NodeFacts {
     display: Option<String>,
     float: bool,
     positioned: bool,
+    /// `position: absolute` or `fixed`.
+    out_of_flow: bool,
     nested_columns: bool,
     scrolls: bool,
     /// The column styles of a multi-column container.
@@ -152,6 +154,7 @@ pub(super) fn node_facts(builder: &Builder<'_>) -> Facts {
                 display: record.display.clone(),
                 float: record.float.is_some(),
                 positioned: record.positioned,
+                out_of_flow: matches!(record.position.as_deref(), Some("absolute" | "fixed")),
                 nested_columns: record.column_count.is_some() || record.column_width.is_some(),
                 scrolls,
                 container: (record.column_count.is_some() || record.column_width.is_some()).then(
@@ -366,6 +369,18 @@ struct Flow {
     pending_avoid: bool,
 }
 
+const POSITIONED: &str =
+    "multicol unresolved: floats and positioned boxes inside columns are not laid out yet";
+
+/// Whether `node` or a box inside it is absolutely positioned.
+fn has_out_of_flow_box(node: &BoxNode, facts: &Facts) -> bool {
+    facts.get(&node.id).is_some_and(|facts| facts.out_of_flow)
+        || node
+            .children
+            .iter()
+            .any(|child| has_out_of_flow_box(child, facts))
+}
+
 fn content_origin(node: &BoxNode) -> (f64, f64) {
     (
         node.x + node.border.left + node.padding.left,
@@ -380,7 +395,17 @@ impl Flow {
         self.atoms.push(atom);
     }
 
-    fn push_lines(&mut self, node: &BoxNode, origin_y: f64, facts: Option<&NodeFacts>) {
+    /// The lines of `node` as atoms. An absolutely positioned box among the boxes of the lines
+    /// would not move with its line or its containing block, so it is refused.
+    fn push_lines(&mut self, node: &BoxNode, origin_y: f64, facts: &Facts) -> Result<(), String> {
+        if node
+            .children
+            .iter()
+            .any(|child| has_out_of_flow_box(child, facts))
+        {
+            return Err(POSITIONED.to_owned());
+        }
+        let facts = facts.get(&node.id);
         let mut groups: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
         for line in &node.text_lines {
             let top = node.y + line.y - origin_y;
@@ -394,7 +419,7 @@ impl Flow {
                 .or_insert((top, bottom));
         }
         if groups.is_empty() {
-            return;
+            return Ok(());
         }
         let owner = self.owners.len();
         let first = self.atoms.len();
@@ -411,6 +436,7 @@ impl Flow {
             widows: style.map_or(2, |style| style.widows),
         });
         self.lines.insert(node.id.clone(), indexes);
+        Ok(())
     }
 
     fn visit(
@@ -424,10 +450,7 @@ impl Flow {
         let defaults = NodeFacts::default();
         let own_facts = own.unwrap_or(&defaults);
         if own_facts.float || own_facts.positioned {
-            return Err(
-                "multicol unresolved: floats and positioned boxes inside columns are not laid out yet"
-                    .to_owned(),
-            );
+            return Err(POSITIONED.to_owned());
         }
         if own_facts.nested_columns {
             return Err("multicol unresolved: nested multi-column layout".to_owned());
@@ -476,7 +499,7 @@ impl Flow {
             self.push(Atom::new(top, bottom, false, None));
             SpanKind::Whole
         } else if !node.text_lines.is_empty() {
-            self.push_lines(node, origin_y, own);
+            self.push_lines(node, origin_y, facts)?;
             SpanKind::Block
         } else if !node.children.is_empty() {
             for child in &node.children {
@@ -555,7 +578,7 @@ fn collect(container: &BoxNode, facts: &Facts) -> Result<Flow, String> {
     let mut set_first = 0;
     let mut base = 0.0;
     if !container.text_lines.is_empty() {
-        flow.push_lines(container, origin_y, facts.get(&container.id));
+        flow.push_lines(container, origin_y, facts)?;
         // The container's own lines carry its inline boxes; nothing else is in its flow.
     } else {
         for child in &container.children {
