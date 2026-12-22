@@ -1005,6 +1005,7 @@ impl Plan {
                     y: origin.1 + top,
                     width: self.spec.gap,
                     height: *height,
+                    cells: Vec::new(),
                 });
             }
         }

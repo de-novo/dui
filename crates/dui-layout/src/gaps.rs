@@ -4,10 +4,11 @@
 //! row track to the end of the last; a row gap lies between two adjacent row tracks and runs
 //! across all column tracks. Each gap is exported whole, as the area a decoration with
 //! `rule-break: none` is centred in. Collapsed `auto-fit` tracks are skipped, so the
-//! gutters around them count as one gap (§2). Breaking gaps at their crossings and hiding
-//! segments beside empty areas depend on rules the drafts still change, so the layout
-//! exports no such parts.
+//! gutters around them count as one gap (§2). Each grid gap also lists its cells
+//! ([`crate::gap_cells`]), the facts a decoration needs to break at spanning items and to
+//! hide beside empty areas.
 
+use crate::gap_cells::{self, Area, GapCell};
 use serde::{Deserialize, Serialize};
 use taffy::{DetailedGridInfo, DetailedGridTracksInfo, DetailedLayoutInfo};
 
@@ -30,6 +31,19 @@ pub struct GapSegment {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    /// The crossing tracks along a grid gap, in order; empty where the gap has none, as
+    /// between the columns of a multi-column container.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cells: Vec<GapCell>,
+}
+
+/// A track that is not collapsed: its index in the solver's logical order, and its start
+/// and end relative to the border box.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Track {
+    pub index: usize,
+    pub start: f64,
+    pub end: f64,
 }
 
 /// The gaps of a laid-out grid container whose border box starts at `origin`.
@@ -41,13 +55,14 @@ pub(crate) fn grid_gaps(info: &DetailedLayoutInfo, origin: (f64, f64)) -> Vec<Ga
 }
 
 fn gaps_of(grid: &DetailedGridInfo, origin: (f64, f64)) -> Vec<GapSegment> {
-    gaps(&tracks(&grid.columns), &tracks(&grid.rows), origin)
+    let items: Vec<Area> = grid.items.iter().map(Area::of).collect();
+    gaps(&tracks(&grid.columns), &tracks(&grid.rows), &items, origin)
 }
 
 /// The start and end of every track that is not collapsed, relative to the border box and in
 /// ascending order. The solver lists tracks in their logical order, which goes from right to
 /// left in a right-to-left grid; `collapsed_tracks` counts in that order.
-fn tracks(info: &DetailedGridTracksInfo) -> Vec<(f64, f64)> {
+fn tracks(info: &DetailedGridTracksInfo) -> Vec<Track> {
     let mut tracks: Vec<_> = info
         .positions
         .iter()
@@ -58,39 +73,49 @@ fn tracks(info: &DetailedGridTracksInfo) -> Vec<(f64, f64)> {
                 .iter()
                 .any(|range| range.contains(index))
         })
-        .map(|(_, line)| (f64::from(line.start), f64::from(line.end)))
+        .map(|(index, line)| Track {
+            index,
+            start: f64::from(line.start),
+            end: f64::from(line.end),
+        })
         .collect();
-    tracks.sort_by(|a, b| a.0.total_cmp(&b.0));
+    tracks.sort_by(|a, b| a.start.total_cmp(&b.start));
     tracks
 }
 
-/// The gaps between adjacent `columns` and adjacent `rows`.
-fn gaps(columns: &[(f64, f64)], rows: &[(f64, f64)], (x, y): (f64, f64)) -> Vec<GapSegment> {
-    let extent = |tracks: &[(f64, f64)]| Some((tracks.first()?.0, tracks.last()?.1));
+/// The gaps between adjacent `columns` and adjacent `rows`, with their cells beside `items`.
+fn gaps(columns: &[Track], rows: &[Track], items: &[Area], (x, y): (f64, f64)) -> Vec<GapSegment> {
+    let extent = |tracks: &[Track]| Some((tracks.first()?.start, tracks.last()?.end));
     let (Some((top, bottom)), Some((left, right))) = (extent(rows), extent(columns)) else {
         return Vec::new();
     };
-    let between = |tracks: &[(f64, f64)]| -> Vec<(f64, f64)> {
-        tracks
-            .windows(2)
-            .map(|pair| (pair[0].1, (pair[1].0 - pair[0].1).max(0.0)))
-            .collect()
-    };
-    let column_gaps = between(columns)
-        .into_iter()
-        .map(|(start, size)| GapSegment {
-            axis: GapAxis::Column,
-            x: x + start,
-            y: y + top,
-            width: size,
-            height: bottom - top,
-        });
-    let row_gaps = between(rows).into_iter().map(|(start, size)| GapSegment {
+    let column_gaps = columns.windows(2).map(|pair| GapSegment {
+        axis: GapAxis::Column,
+        x: x + pair[0].end,
+        y: y + top,
+        width: (pair[1].start - pair[0].end).max(0.0),
+        height: bottom - top,
+        cells: gap_cells::cells(
+            GapAxis::Column,
+            (pair[0].index, pair[1].index),
+            rows,
+            items,
+            top,
+        ),
+    });
+    let row_gaps = rows.windows(2).map(|pair| GapSegment {
         axis: GapAxis::Row,
         x: x + left,
-        y: y + start,
+        y: y + pair[0].end,
         width: right - left,
-        height: size,
+        height: (pair[1].start - pair[0].end).max(0.0),
+        cells: gap_cells::cells(
+            GapAxis::Row,
+            (pair[0].index, pair[1].index),
+            columns,
+            items,
+            left,
+        ),
     });
     column_gaps.chain(row_gaps).collect()
 }
@@ -99,38 +124,39 @@ fn gaps(columns: &[(f64, f64)], rows: &[(f64, f64)], (x, y): (f64, f64)) -> Vec<
 mod tests {
     use super::*;
 
+    fn at(spans: &[(f64, f64)]) -> Vec<Track> {
+        spans
+            .iter()
+            .enumerate()
+            .map(|(index, &(start, end))| Track { index, start, end })
+            .collect()
+    }
+
+    fn rects(gaps: &[GapSegment]) -> Vec<(GapAxis, f64, f64, f64, f64)> {
+        gaps.iter()
+            .map(|gap| (gap.axis, gap.x, gap.y, gap.width, gap.height))
+            .collect()
+    }
+
     #[test]
     fn each_gap_runs_across_every_crossing_track() {
         // Three 40px columns with 10px gaps and two 20px rows with a 4px gap, at 100,200.
-        let columns = [(0.0, 40.0), (50.0, 90.0), (100.0, 140.0)];
-        let rows = [(5.0, 25.0), (29.0, 49.0)];
-        let gaps = gaps(&columns, &rows, (100.0, 200.0));
+        let columns = at(&[(0.0, 40.0), (50.0, 90.0), (100.0, 140.0)]);
+        let rows = at(&[(5.0, 25.0), (29.0, 49.0)]);
+        let gaps = gaps(&columns, &rows, &[], (100.0, 200.0));
         assert_eq!(
-            gaps,
-            vec![
-                GapSegment {
-                    axis: GapAxis::Column,
-                    x: 140.0,
-                    y: 205.0,
-                    width: 10.0,
-                    height: 44.0
-                },
-                GapSegment {
-                    axis: GapAxis::Column,
-                    x: 190.0,
-                    y: 205.0,
-                    width: 10.0,
-                    height: 44.0
-                },
-                GapSegment {
-                    axis: GapAxis::Row,
-                    x: 100.0,
-                    y: 225.0,
-                    width: 140.0,
-                    height: 4.0
-                },
+            rects(&gaps),
+            [
+                (GapAxis::Column, 140.0, 205.0, 10.0, 44.0),
+                (GapAxis::Column, 190.0, 205.0, 10.0, 44.0),
+                (GapAxis::Row, 100.0, 225.0, 140.0, 4.0),
             ]
         );
+        // Cells count from the start of their gap.
+        let along: Vec<_> = gaps[0].cells.iter().map(|c| (c.start, c.end)).collect();
+        assert_eq!(along, [(0.0, 20.0), (24.0, 44.0)]);
+        let across: Vec<_> = gaps[2].cells.iter().map(|c| (c.start, c.end)).collect();
+        assert_eq!(across, [(0.0, 40.0), (50.0, 90.0), (100.0, 140.0)]);
     }
 
     #[test]
@@ -153,17 +179,29 @@ mod tests {
             line_names: Default::default(),
         };
         let columns = tracks(&info);
-        assert_eq!(columns, [(110.0, 150.0), (160.0, 200.0)]);
-        let gaps = gaps(&columns, &[(0.0, 20.0)], (0.0, 0.0));
+        let spans: Vec<_> = columns.iter().map(|t| (t.index, t.start, t.end)).collect();
+        assert_eq!(spans, [(3, 110.0, 150.0), (0, 160.0, 200.0)]);
+        // An item in the first logical column sits after the gap, on the right.
+        let item = [Area {
+            rows: 0..1,
+            columns: 0..1,
+        }];
+        let gaps = gaps(&columns, &at(&[(0.0, 20.0)]), &item, (0.0, 0.0));
         assert_eq!((gaps.len(), gaps[0].x, gaps[0].width), (1, 150.0, 10.0));
+        assert!(!gaps[0].cells[0].before && gaps[0].cells[0].after);
     }
 
     #[test]
     fn a_single_track_has_no_gap_and_a_zero_gap_stays_a_line() {
-        assert!(gaps(&[(0.0, 10.0)], &[(0.0, 10.0)], (0.0, 0.0)).is_empty());
-        let touching = gaps(&[(0.0, 10.0), (10.0, 20.0)], &[(0.0, 5.0)], (0.0, 0.0));
+        assert!(gaps(&at(&[(0.0, 10.0)]), &at(&[(0.0, 10.0)]), &[], (0.0, 0.0)).is_empty());
+        let touching = gaps(
+            &at(&[(0.0, 10.0), (10.0, 20.0)]),
+            &at(&[(0.0, 5.0)]),
+            &[],
+            (0.0, 0.0),
+        );
         assert_eq!(touching.len(), 1);
         assert_eq!(touching[0].width, 0.0);
-        assert!(gaps(&[], &[(0.0, 5.0)], (0.0, 0.0)).is_empty());
+        assert!(gaps(&[], &at(&[(0.0, 5.0)]), &[], (0.0, 0.0)).is_empty());
     }
 }

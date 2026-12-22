@@ -47,6 +47,7 @@ mod corner_shape;
 pub(crate) mod font_values;
 mod fragment_parts;
 mod gap_rule;
+mod gap_segments;
 mod generic_family;
 mod image_content;
 mod line_pattern;
@@ -3401,6 +3402,10 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         gap.y = f32::from(origin.y) as f64 + gap.y * scale;
         gap.width *= scale;
         gap.height *= scale;
+        for cell in &mut gap.cells {
+            cell.start *= scale;
+            cell.end *= scale;
+        }
     }
     for fragment in &mut node.inline_fragments {
         fragment.x *= scale;

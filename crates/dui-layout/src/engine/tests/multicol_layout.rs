@@ -376,7 +376,8 @@ fn the_container_s_own_lines_wrap_and_split_at_the_column_width() {
             x: 155.0,
             y: 0.0,
             width: 10.0,
-            height: 60.0
+            height: 60.0,
+            cells: Vec::new(),
         }]
     );
 }

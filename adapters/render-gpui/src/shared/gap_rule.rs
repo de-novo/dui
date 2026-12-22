@@ -7,36 +7,25 @@
 //! for borders: dashed and dotted are fitted from end to end, and `double` narrower than
 //! three device pixels is solid.
 //!
-//! Only what every Gaps 1 draft agrees on is drawn:
-//!
-//! - grid containers, and the column rules of multi-column containers (flex gaps need
-//!   their line geometry from layout);
-//! - `break: none`, one line along the whole gap (the drafts differ on where `normal` and
-//!   `intersection` stop at spanning items);
-//! - `visibility: all` (they differ on `normal`, `around` and `between` beside empty areas);
-//! - in a multi-column container every column rule runs the height of its row of columns
-//!   and layout exports only the gaps between columns that both have content
-//!   (Multi-column 1 §4), so `break` and `visibility` change nothing there;
-//! - zero insets (they rename the inset properties and change their percentage bases);
-//! - `solid`, `dashed`, `dotted` and `double` in grid containers (no draft says which
-//!   side's shading a three-dimensional decoration takes). A multi-column rule is shaded as
-//!   a left border, with `inset` drawn as `ridge` and `outset` as `groove`, as Chrome 160
-//!   draws `column-rule-style`.
+//! Grid containers and the column rules of multi-column containers are drawn (flex gaps
+//! need their line geometry from layout). In a grid, break, visibility and insets choose
+//! the drawn stretches of each gap ([`super::gap_segments`]). In a multi-column container
+//! every column rule runs the height of its row of columns and layout exports only the gaps
+//! between columns that both have content (Multi-column 1 §4), so break, visibility and
+//! insets change nothing there. A three-dimensional decoration is shaded as the left border
+//! (a column rule) or the top border (a row rule) it is drawn as, with `inset` drawn as
+//! `ridge` and `outset` as `groove`, as Chrome 160 draws `column-rule-style` and
+//! `row-rule-style`.
 //!
 //! Anything else is reported with its reason and not drawn.
 
+use super::gap_segments::{self, Plan};
 use super::{Values, color_value, keyword, line_pattern, line_style, with_opacity};
 use crate::{RValue, hsla};
 use dui_layout::{BoxNode, GapAxis, GapSegment};
 use gpui::{Bounds, Corners, Window, point, px, size};
 
 pub(super) const NOT_GRID: &str = "gap decorations are drawn only in grid containers and between the columns of multi-column containers; flex gaps and the row gaps of wrapped columns need their line geometry from layout";
-pub(super) const BREAK: &str = "the CSS Gaps 1 drafts differ on where `normal` and `intersection` break a gap decoration at spanning items";
-pub(super) const VISIBILITY: &str = "the CSS Gaps 1 drafts differ on which gap decoration segments `normal`, `around` and `between` hide";
-pub(super) const INSET: &str =
-    "the CSS Gaps 1 drafts rename the gap decoration insets and change their percentage bases";
-pub(super) const SHADED: &str =
-    "no CSS Gaps 1 draft says which side's shading a three-dimensional gap decoration takes";
 pub(super) const VALUE: &str = "gap decoration value is not a pixel length or a color";
 
 /// The CSS initial divider width, `medium`.
@@ -74,49 +63,23 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
 
 /// The style a divider is drawn in, `None` when it draws nothing, or why it is not drawn.
 fn drawable(values: &Values, axis: GapAxis) -> Result<Option<&str>, &'static str> {
-    let name = |part: &str| format!("{}Divider{part}", prefix(axis));
-    let style = match keyword(values, &name("Style")) {
+    let style = match keyword(values, &format!("{}DividerStyle", prefix(axis))) {
         None | Some("none" | "hidden") => return Ok(None),
         Some(style) => style,
     };
     let columns = axis == GapAxis::Column && multicol(values);
-    if !columns && !matches!(keyword(values, "display"), Some("grid" | "inline-grid")) {
-        return Err(NOT_GRID);
+    if !columns {
+        if !matches!(keyword(values, "display"), Some("grid" | "inline-grid")) {
+            return Err(NOT_GRID);
+        }
+        Plan::of(values, prefix(axis))?;
     }
-    if columns {
-        return color_and_width(values, axis).map(|()| Some(column_rule_style(style)));
-    }
-    if !matches!(style, "solid" | "dashed" | "dotted" | "double") {
-        return Err(SHADED);
-    }
-    if keyword(values, &name("Break")) != Some("none") {
-        return Err(BREAK);
-    }
-    if keyword(values, &name("Visibility")) != Some("all") {
-        return Err(VISIBILITY);
-    }
-    let zero = |part: &str| match values.get(&name(part)) {
-        None => true,
-        Some(value @ RValue::Length(_)) => crate::px_length_value(value) == Some(0.0),
-        Some(_) => false,
-    };
-    if ![
-        "InsetCapStart",
-        "InsetCapEnd",
-        "InsetJunctionStart",
-        "InsetJunctionEnd",
-    ]
-    .into_iter()
-    .all(zero)
-    {
-        return Err(INSET);
-    }
-    color_and_width(values, axis).map(|()| Some(style))
+    color_and_width(values, axis).map(|()| Some(rule_style(style)))
 }
 
-/// Chrome 160 shades a multi-column rule as the left border of the column after it, and
+/// Chrome 160 shades a column rule as a left border and a row rule as a top border, and
 /// draws `inset` and `outset` as the halves of `ridge` and `groove`.
-fn column_rule_style(style: &str) -> &str {
+fn rule_style(style: &str) -> &str {
     match style {
         "inset" => "ridge",
         "outset" => "groove",
@@ -161,8 +124,9 @@ struct Rule {
     height: f32,
 }
 
-/// The line of width `width` centred on a gap.
-fn rule(gap: &GapSegment, width: f32) -> Rule {
+/// The line of width `width` centred on a gap, over the stretch from `start` to `end`
+/// along it.
+fn rule(gap: &GapSegment, width: f32, (start, end): (f32, f32)) -> Rule {
     let (x, y, w, h) = (
         gap.x as f32,
         gap.y as f32,
@@ -172,17 +136,25 @@ fn rule(gap: &GapSegment, width: f32) -> Rule {
     match gap.axis {
         GapAxis::Column => Rule {
             x: x + (w - width) / 2.0,
-            y,
+            y: y + start,
             width,
-            height: h,
+            height: end - start,
         },
         GapAxis::Row => Rule {
-            x,
+            x: x + start,
             y: y + (h - width) / 2.0,
-            width: w,
+            width: end - start,
             height: width,
         },
     }
+}
+
+/// The divider width of `axis` at the painted scale, drawn or not.
+fn divider_width(values: &Values, axis: GapAxis, scale: f32) -> f32 {
+    values
+        .get(&format!("{}DividerWidth", prefix(axis)))
+        .and_then(crate::px_length_value)
+        .unwrap_or(MEDIUM * scale)
 }
 
 /// Paints the gap decorations of a grid container. `values` are at the painted scale and
@@ -206,30 +178,53 @@ pub(super) fn paint(
         let Ok(Some(style)) = drawable(values, axis) else {
             continue;
         };
-        let prefix = prefix(axis);
-        let width = values
-            .get(&format!("{prefix}DividerWidth"))
-            .and_then(crate::px_length_value)
-            .unwrap_or(MEDIUM * scale);
+        let width = divider_width(values, axis, scale);
         if width <= 0.0 {
             continue;
         }
+        let prefix = prefix(axis);
         let color = color_value(values, &format!("{prefix}DividerColor"))
             .or_else(|| color_value(values, "color"))
             .unwrap_or(0x000000ff);
+        // A multi-column gap has no cells, so its plan changes nothing.
+        let plan = Plan::of(values, prefix).unwrap_or(Plan::WHOLE);
+        let crossing_width = divider_width(values, gap_segments::crossing(axis), scale);
         for gap in node.gaps.iter().filter(|gap| gap.axis == axis) {
-            let line = rule(gap, width);
-            for (x, y, w, h, color) in pieces(&line, axis, (style, color), width * device) {
-                let ink = with_opacity(hsla(color), opacity);
-                let bounds = Bounds {
-                    origin: point(px(x), px(y)),
-                    size: size(px(w), px(h)),
-                };
-                let round = style == "dotted" && line_pattern::round_dots(width * device);
-                let radius = if round { width / 2.0 } else { 0.0 };
-                crate::transform::fill_rect(window, bounds, Corners::all(px(radius)), ink);
+            let length = match axis {
+                GapAxis::Column => gap.height,
+                GapAxis::Row => gap.width,
+            } as f32;
+            for stretch in gap_segments::segments(&gap.cells, length, &plan, crossing_width) {
+                let line = rule(gap, width, stretch);
+                paint_line(
+                    &line,
+                    axis,
+                    (style, color),
+                    (width, device, opacity),
+                    window,
+                );
             }
         }
+    }
+}
+
+/// Paints one divider line of `width` painted pixels.
+fn paint_line(
+    line: &Rule,
+    axis: GapAxis,
+    (style, color): (&str, u32),
+    (width, device, opacity): (f32, f32, f32),
+    window: &mut Window,
+) {
+    for (x, y, w, h, color) in pieces(line, axis, (style, color), width * device) {
+        let ink = with_opacity(hsla(color), opacity);
+        let bounds = Bounds {
+            origin: point(px(x), px(y)),
+            size: size(px(w), px(h)),
+        };
+        let round = style == "dotted" && line_pattern::round_dots(width * device);
+        let radius = if round { width / 2.0 } else { 0.0 };
+        crate::transform::fill_rect(window, bounds, Corners::all(px(radius)), ink);
     }
 }
 
@@ -310,9 +305,10 @@ mod tests {
             y: 10.0,
             width: 10.0,
             height: 50.0,
+            cells: Vec::new(),
         };
         assert_eq!(
-            rule(&gap, 4.0),
+            rule(&gap, 4.0, (0.0, 50.0)),
             Rule {
                 x: 43.0,
                 y: 10.0,
@@ -323,11 +319,15 @@ mod tests {
         let row = GapSegment {
             axis: GapAxis::Row,
             height: 10.0,
-            ..gap
+            ..gap.clone()
         };
-        assert_eq!(rule(&row, 4.0).y, 13.0);
+        assert_eq!(rule(&row, 4.0, (0.0, 10.0)).y, 13.0);
         // A rule wider than its gap overlaps the tracks; it takes no space.
-        assert_eq!(rule(&gap, 20.0).x, 35.0);
+        assert_eq!(rule(&gap, 20.0, (0.0, 50.0)).x, 35.0);
+        // A stretch counts from the start of the gap.
+        let part = rule(&gap, 4.0, (12.0, 30.0));
+        assert_eq!((part.y, part.height), (22.0, 18.0));
+        assert_eq!(rule(&row, 4.0, (5.0, 9.0)).x, 45.0);
     }
 
     #[test]
@@ -336,20 +336,30 @@ mod tests {
         assert_eq!(support(&grid(&[]), "gap"), None);
         let flex = grid(&[("display", RValue::Keyword("flex".into()))]);
         assert_eq!(support(&flex, "columnDividerColor"), Some(Err(NOT_GRID)));
-        let normal = grid(&[("columnDividerBreak", RValue::Keyword("normal".into()))]);
-        assert_eq!(support(&normal, "columnDividerStyle"), Some(Err(BREAK)));
-        let mut unset = grid(&[]);
-        unset.remove("columnDividerVisibility");
-        assert_eq!(support(&unset, "columnDividerStyle"), Some(Err(VISIBILITY)));
-        let groove = grid(&[("columnDividerStyle", RValue::Keyword("groove".into()))]);
-        assert_eq!(support(&groove, "columnDividerStyle"), Some(Err(SHADED)));
-        let inset = grid(&[(
-            "columnDividerInsetCapStart",
-            RValue::Length(crate::LengthValue::Px(4.0)),
+        // Break, visibility, insets and three-dimensional styles are drawn in a grid.
+        for (name, value) in [
+            ("columnDividerBreak", RValue::Keyword("intersection".into())),
+            ("columnDividerVisibility", RValue::Keyword("around".into())),
+            ("columnDividerStyle", RValue::Keyword("groove".into())),
+            (
+                "columnDividerInsetCapStart",
+                RValue::Length(crate::LengthValue::Px(4.0)),
+            ),
+            (
+                "columnDividerInsetJunctionEnd",
+                RValue::Keyword("overlap-join".into()),
+            ),
+        ] {
+            let values = grid(&[(name, value)]);
+            assert_eq!(support(&values, name), Some(Ok(())), "{name}");
+        }
+        let unknown = grid(&[(
+            "columnDividerBreak",
+            RValue::Keyword("spanning-item".into()),
         )]);
         assert_eq!(
-            support(&inset, "columnDividerInsetCapStart"),
-            Some(Err(INSET))
+            support(&unknown, "columnDividerBreak"),
+            Some(Err(gap_segments::VALUE))
         );
         // A divider with no style draws nothing, exactly.
         let off = grid(&[("columnDividerStyle", RValue::Keyword("none".into()))]);
@@ -451,6 +461,37 @@ mod tests {
         assert_eq!(dark, 0x5656abff);
         let groove = Some(vec![(0.0, dark), (4.0, 0x8080ffff)]);
         let ridge = Some(vec![(0.0, 0x8080ffff), (4.0, dark)]);
+        assert_eq!(halves("groove"), groove);
+        assert_eq!(halves("outset"), groove);
+        assert_eq!(halves("ridge"), ridge);
+        assert_eq!(halves("inset"), ridge);
+    }
+
+    #[test]
+    fn a_grid_row_rule_is_shaded_as_a_top_border() {
+        // Chrome 160, an 8px #8080ff `row-rule`: groove and outset are dark (#5656ab) on the
+        // top half; ridge and inset on the bottom half.
+        let line = Rule {
+            x: 0.0,
+            y: 0.0,
+            width: 200.0,
+            height: 8.0,
+        };
+        let dark = line_style::shades(0x8080ffff).0;
+        let halves = |style: &str| -> Vec<(f32, u32)> {
+            let mut values = grid(&[]);
+            values.insert("rowDividerStyle".into(), RValue::Keyword(style.into()));
+            let drawn = drawable(&values, GapAxis::Row)
+                .ok()
+                .flatten()
+                .unwrap_or("none");
+            pieces(&line, GapAxis::Row, (drawn, 0x8080ffff), 8.0)
+                .iter()
+                .map(|piece| (piece.1, piece.4))
+                .collect()
+        };
+        let groove = vec![(0.0, dark), (4.0, 0x8080ffff)];
+        let ridge = vec![(0.0, 0x8080ffff), (4.0, dark)];
         assert_eq!(halves("groove"), groove);
         assert_eq!(halves("outset"), groove);
         assert_eq!(halves("ridge"), ridge);

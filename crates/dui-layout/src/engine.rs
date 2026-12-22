@@ -27643,6 +27643,7 @@ mod tests {
             y: grid.y,
             width: 10.0,
             height: 46.0,
+            cells: grid.gaps[0].cells.clone(),
         };
         let row = crate::GapSegment {
             axis: crate::GapAxis::Row,
@@ -27650,8 +27651,25 @@ mod tests {
             y: grid.y + 20.0,
             width: 130.0,
             height: 6.0,
+            cells: grid.gaps[1].cells.clone(),
         };
         assert_eq!(grid.gaps, vec![column, row], "{grid:?}");
+        // The column gap crosses both rows and the row gap both columns.
+        let along = |gap: &crate::GapSegment| -> Vec<(f64, f64)> {
+            gap.cells
+                .iter()
+                .map(|cell| (cell.start, cell.end))
+                .collect()
+        };
+        assert_eq!(along(&grid.gaps[0]), [(0.0, 20.0), (26.0, 46.0)]);
+        assert_eq!(along(&grid.gaps[1]), [(0.0, 60.0), (70.0, 130.0)]);
+        // Every cell has an item on both sides and none spans a gap.
+        assert!(
+            grid.gaps
+                .iter()
+                .flat_map(|gap| &gap.cells)
+                .all(|cell| cell.before && cell.after && !cell.spanned)
+        );
         // A block box has no gaps.
         assert!(box_by_id(&tree, "cell-0").gaps.is_empty());
     }
