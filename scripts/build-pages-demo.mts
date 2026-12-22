@@ -25,6 +25,7 @@ import {
   type SourceModelDoc,
 } from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
+import { writePublicRuns } from "./lib/pagesProjects.ts";
 import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
@@ -767,49 +768,6 @@ async function main() {
     }
     installComparisons(archiveDir, runs, filterSet);
 
-    if (!filterSet || filterSet.has("locale-products")) {
-      const key = "locale-products";
-      const project = path.join(tmpHome, key);
-      const home = path.join(tmpHome, "home-" + key);
-      fs.mkdirSync(home);
-      fs.cpSync(path.join(root, "examples", key), project, {
-        recursive: true,
-        filter: (file) => ![".next", "node_modules", "next-env.d.ts"].includes(path.basename(file)),
-      });
-      const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
-      execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], {
-        cwd: project,
-        env,
-        stdio: "inherit",
-      });
-      execFileSync("npm", ["run", "build"], { cwd: project, env, stdio: "inherit" });
-      const result = await runCommandAsync(binary, ["map", project, "--capture"], {
-        env: { ...env, HOME: home },
-        timeoutMs: 180_000,
-      });
-      if (result.status !== 0) throw new Error(key + ": " + (result.stderr || result.stdout));
-      const report = JSON.parse(result.stdout);
-      if (!report.output || report.sourceModelError)
-        throw new Error(report.sourceModelError ?? "Missing locale product map");
-      const stats = await exportCapturedModel(
-        report.output,
-        path.join(archiveDir, key),
-        home,
-        root,
-        key,
-      );
-      console.log(`[pages-demo] exported ${key}: ${stats.verified}/${stats.cells} verified`);
-      runs.push({
-        key,
-        projectId: key,
-        project: "Fieldnotes · English & 한국어",
-        branch: "Apache-2.0 · Next.js",
-        version: "EN / KO",
-        diffWith: [],
-        liveAvailable: false,
-      });
-    }
-
     // Map the site and its baseline and keep an independent capture diff for the inspector.
     {
       console.log("[pages-demo] capturing dui.sh official site (current + baseline diff)...");
@@ -1068,7 +1026,7 @@ async function main() {
       });
     }
 
-    fs.writeFileSync(path.join(archiveDir, "runs.json"), JSON.stringify(runs, null, 2));
+    writePublicRuns(archiveDir, runs);
 
     console.log(
       JSON.stringify({

@@ -343,7 +343,7 @@ For Next.js App Router, automatic discovery checks the selected app's `.next/app
 
 A single `locale` or `lang` parameter can bind a path when its value matches `locales` or a catalog name under the app's `locales/` or `messages/` directory (`localesDir` overrides the directory). Automatic catalog discovery accepts JSON objects up to 2 MiB. Explicit bindings take priority. A planned language does not verify a translation, cookie or server response. Use the browserless execution result to check the selected document. See [state candidates](source-model.md).
 
-[Open the bilingual product map](https://dui.sh/demo/?run=locale-products) to inspect the two paths from [the example app](../../examples/locale-products). Each prerendered screen uses its concrete path as the card title. The published demo displays saved browser captures at 390 and 1440 px. Model execution status appears only when the card displays the model.
+Run the [bilingual example](../../examples/locale-products) locally to inspect both routes. Each prerendered screen uses its concrete path as the card title. The public demo excludes this regression fixture.
 
 ### HTML cards
 
