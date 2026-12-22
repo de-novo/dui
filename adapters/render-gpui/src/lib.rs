@@ -231,7 +231,7 @@ fn issue(property: &str, text: &str, reason: impl Into<String>, unrenderable: bo
     }
 }
 
-fn parse_color(text: &str) -> Option<u32> {
+pub(crate) fn parse_color(text: &str) -> Option<u32> {
     let hex = text.strip_prefix('#')?;
     match hex.len() {
         6 => u32::from_str_radix(hex, 16)
@@ -548,6 +548,8 @@ fn resolve_style_value(
                 )
             })
         }
+        // Scroll indicator colors are a structured value; `shared::scroll_indicators` reads it.
+        "scrollbarColor" => Ok(RValue::FillLayers(value.clone())),
         "position" => Ok(RValue::Position(value.clone())),
         // A marker image is placed by `dui-layout` and drawn there. Other image values are
         // real paint requests too, unrenderable rather than an unrecognized value kind.

@@ -62,6 +62,7 @@ mod pixel_snapping;
 mod platform_effects;
 mod popover_arrow;
 mod projected_layer;
+mod scroll_indicators;
 mod text_font;
 
 pub(crate) mod vector_values;
@@ -1944,6 +1945,14 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "pixelSnapping" => true,
         // dui-layout places bar items in their slots and reports those it cannot show.
         "slotPlacement" => true,
+        // dui-layout places the classic scroll indicators and the painter fills them.
+        "scrollbarPlacement"
+        | "scrollbarInsetTop"
+        | "scrollbarInsetBottom"
+        | "scrollbarInsetStart"
+        | "scrollbarInsetEnd"
+        | "scrollbarColor"
+        | "scrollbarWidth" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
@@ -3503,6 +3512,20 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         line.width *= scale;
         line.height *= scale;
     }
+    if let Some(indicators) = &mut node.scroll_indicators {
+        let bars = [&mut indicators.vertical, &mut indicators.horizontal];
+        let rects = bars
+            .into_iter()
+            .flatten()
+            .flat_map(|bar| std::iter::once(&mut bar.track).chain(bar.thumb.as_mut()))
+            .chain(indicators.corner.as_mut());
+        for rect in rects {
+            rect.x *= scale;
+            rect.y *= scale;
+            rect.width *= scale;
+            rect.height *= scale;
+        }
+    }
     if let Some(arrow) = &mut node.popover_arrow {
         arrow.center *= scale;
         arrow.base *= scale;
@@ -4003,6 +4026,11 @@ impl<'a> SharedPainter<'a> {
                     }
                 }
                 Step::Outline(of, clips) => {
+                    if of.opacity > 0.0 && of.node.scroll_indicators.is_some() {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_scroll_indicators(of, window)
+                        });
+                    }
                     if of.opacity > 0.0
                         && self
                             .style(of.node)
@@ -4407,6 +4435,13 @@ impl<'a> SharedPainter<'a> {
         }
         // Gap decorations are painted just above the border (CSS Gaps 1).
         gap_rule::paint(node, values, (opacity, self.scale), window);
+    }
+
+    fn paint_scroll_indicators(&self, of: &Painted<'a>, window: &mut Window) {
+        let values = self.values(of.node);
+        if !hidden(&values) {
+            scroll_indicators::paint(of.node, &values, of.opacity, window);
+        }
     }
 
     fn paint_resize_handle(&self, of: &Painted<'a>, window: &mut Window) {

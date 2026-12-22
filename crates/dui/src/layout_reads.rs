@@ -7033,6 +7033,7 @@ mod tests {
             placement_hidden: false,
             popover_arrow: None,
             pixel_snapped: false,
+            scroll_indicators: None,
             gaps: Vec::new(),
             text_lines: Vec::new(),
             children,
@@ -9518,6 +9519,7 @@ mod tests {
             placement_hidden: false,
             popover_arrow: None,
             pixel_snapped: false,
+            scroll_indicators: None,
             gaps: Vec::new(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,

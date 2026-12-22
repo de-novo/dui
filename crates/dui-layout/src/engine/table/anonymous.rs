@@ -297,7 +297,7 @@ impl Builder<'_> {
             percentage_height_basis: false,
             border_box: false,
             scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
+            scrollbar_content_shift: (0.0, 0.0),
             scrollbar_inline_unknowns: Vec::new(),
             scrollbar_block_unknowns: Vec::new(),
             overflow_x: None,

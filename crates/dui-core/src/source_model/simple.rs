@@ -311,6 +311,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MaxItemsPerLine
                 | P::FittingAlternative
                 | P::SlotPlacement
+                | P::ScrollbarPlacement
                 | P::OpticalInsetTop
                 | P::OpticalInsetBottom
                 | P::OpticalInsetStart

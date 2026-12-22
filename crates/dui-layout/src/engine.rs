@@ -18,6 +18,7 @@ mod placement;
 mod pretty;
 mod safe_area;
 mod scroll;
+mod scrollbar_placement;
 mod slot_placement;
 mod split_inline;
 mod static_position;
@@ -36,7 +37,7 @@ use crate::style::{
     value_length_px,
 };
 use dui_core::source_model as sm;
-pub use scroll::{ScrollPosition, scrolled};
+pub use scroll::{IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -202,6 +203,10 @@ pub struct BoxNode {
     /// ([`crate::pixel_snapping`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub pixel_snapped: bool,
+    /// The classic scroll indicators of a scroll container in the frame a still capture
+    /// shows ([`scroll::ScrollIndicators`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scroll_indicators: Option<ScrollIndicators>,
     /// The gaps of a grid container, for gap decorations ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gaps: Vec<crate::GapSegment>,
@@ -953,7 +958,7 @@ struct Record {
     percentage_height_basis: bool,
     border_box: bool,
     scrollbar: EdgeSizes,
-    scrollbar_content_shift: f64,
+    scrollbar_content_shift: (f64, f64),
     scrollbar_inline_unknowns: Vec<String>,
     scrollbar_block_unknowns: Vec<String>,
     overflow_x: Option<String>,
@@ -3691,7 +3696,7 @@ enum ScrollbarGutterValue {
 struct ScrollbarLayoutPlan {
     taffy_thickness: f64,
     edges: EdgeSizes,
-    content_shift: f64,
+    content_shift: (f64, f64),
     vertical: ScrollbarPresence,
     horizontal: ScrollbarPresence,
     overflow_axes: Option<[String; 2]>,
@@ -3958,7 +3963,8 @@ fn scrollbar_layout_plan(
 
     let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
     let mut edges = EdgeSizes::default();
-    let mut content_shift = 0.0;
+    let mut content_shift = (0.0, 0.0);
+    let sides = scrollbar_placement::Sides::of(&style.values, rtl);
     // Overflow-dependent presence starts from the specification's no-scrollbar first
     // pass. Only a proven-present gutter reserves solver space; an unknown presence is
     // reported through `unresolved` rather than guessed as either present or absent.
@@ -3978,7 +3984,7 @@ fn scrollbar_layout_plan(
             taffy_thickness = thickness * 2.0;
             edges.left = thickness;
             edges.right = thickness;
-            content_shift = if rtl { -thickness } else { thickness };
+            content_shift = (if rtl { -thickness } else { thickness }, 0.0);
         } else {
             inline_unknown = true;
             push_scrollbar_reason(
@@ -3992,14 +3998,25 @@ fn scrollbar_layout_plan(
             }
         }
     } else if thickness > 0.0 && vertical == ScrollbarPresence::Present {
-        if rtl {
+        if sides.vertical_left {
             edges.left = thickness;
         } else {
             edges.right = thickness;
         }
     }
     if thickness > 0.0 && horizontal == ScrollbarPresence::Present {
-        edges.bottom = thickness;
+        if sides.horizontal_top {
+            edges.top = thickness;
+        } else {
+            edges.bottom = thickness;
+        }
+    }
+    if !both_edges {
+        content_shift = sides.content_shift(
+            rtl,
+            edges.left.max(edges.right),
+            edges.top.max(edges.bottom),
+        );
     }
 
     let force_vertical_scroll = thickness > 0.0
@@ -9641,7 +9658,7 @@ impl<'a> Builder<'a> {
             percentage_height_basis: false,
             border_box: false,
             scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
+            scrollbar_content_shift: (0.0, 0.0),
             scrollbar_inline_unknowns: Vec::new(),
             scrollbar_block_unknowns: Vec::new(),
             overflow_x: None,
@@ -11761,6 +11778,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             scroll_shift: None,
             popover_arrow: None,
             pixel_snapped: false,
+            scroll_indicators: None,
             placement_hidden: false,
             gaps: Vec::new(),
             children: Vec::new(),
@@ -11884,6 +11902,7 @@ fn absolute_box(
         placement_hidden: record.placement_hidden,
         popover_arrow: None,
         pixel_snapped: false,
+        scroll_indicators: None,
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
         transform: None,
@@ -12057,6 +12076,7 @@ fn absolute_box(
                         scroll_shift: None,
                         popover_arrow: None,
                         pixel_snapped: false,
+                        scroll_indicators: None,
                         placement_hidden: false,
                         gaps: Vec::new(),
                         children: Vec::new(),
@@ -17875,7 +17895,10 @@ fn layout_pass(
     let scrollbar_shifts = builder
         .records
         .iter()
-        .filter(|record| record.scrollbar_content_shift.abs() > 0.0001)
+        .filter(|record| {
+            record.scrollbar_content_shift.0.abs() > 0.0001
+                || record.scrollbar_content_shift.1.abs() > 0.0001
+        })
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
@@ -18056,9 +18079,9 @@ fn translate_box_contents(node: &mut BoxNode, dx: f64, dy: f64) {
     }
 }
 
-fn apply_scrollbar_content_shifts(node: &mut BoxNode, shifts: &BTreeMap<String, f64>) {
-    if let Some(dx) = shifts.get(&node.id).copied().filter(|dx| dx.abs() > 0.0001) {
-        translate_box_contents(node, dx, 0.0);
+fn apply_scrollbar_content_shifts(node: &mut BoxNode, shifts: &BTreeMap<String, (f64, f64)>) {
+    if let Some((dx, dy)) = shifts.get(&node.id).copied() {
+        translate_box_contents(node, dx, dy);
     }
     for child in &mut node.children {
         apply_scrollbar_content_shifts(child, shifts);
@@ -18340,6 +18363,7 @@ mod tests {
     mod pixel_snapping_layout;
     mod placement_layout;
     mod safe_area_layout;
+    mod scroll_indicators_layout;
     mod slot_placement_layout;
     mod table_layout;
     mod text_rules_layout;

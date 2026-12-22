@@ -17,11 +17,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
              dui-layout does not decide"
         }
         "depthAlignment" => "dui-layout places boxes in a plane and has no depth axis",
-        "scrollbarPlacement"
-        | "scrollbarInsetTop"
-        | "scrollbarInsetBottom"
-        | "scrollbarInsetStart"
-        | "scrollbarInsetEnd" => "scrollbars are not drawn, so where they sit is not shown",
         "masonryTolerance" => {
             "dui-layout has no masonry layout, and Chrome 159 has none to measure it against"
         }
@@ -39,7 +34,7 @@ mod tests {
         assert_eq!(reason("marginTrim"), None);
         assert!(reason("topLayer").is_some_and(|text| text.contains("::backdrop")));
         assert_eq!(reason("edgeConstraint"), None);
-        assert!(reason("scrollbarInsetEnd").is_some_and(|text| text.contains("scrollbars")));
+        assert_eq!(reason("scrollbarInsetEnd"), None);
         assert_eq!(reason("width"), None);
     }
 }
