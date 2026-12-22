@@ -2011,6 +2011,152 @@ pub(super) mod tests {
         }
     }
 
+    /// A page of `cards` cards, each with opacity, a grid of children, a nested row and one
+    /// multiply child: the work of one frame with several CPU groups.
+    fn timing_page(cards: usize) -> Vec<(String, Option<String>, [f64; 5], Value)> {
+        let mut specs = vec![(
+            "page".to_owned(),
+            None,
+            [0.0, 0.0, 1000.0, 200.0 * cards as f64, 0.0],
+            json!({}),
+        )];
+        for card in 0..cards {
+            let id = format!("card{card}");
+            let y = 200.0 * card as f64 + 10.0;
+            specs.push((
+                id.clone(),
+                Some("page".to_owned()),
+                [20.0, y, 600.0, 160.0, 1.0],
+                json!({"opacity":{"kind":"number","value":0.9},
+                    "backgroundColor":{"kind":"color","value":"#ffffff"},
+                    "borderTopLeftRadius":{"kind":"length","value":8.0,"unit":"px"}}),
+            ));
+            for cell in 0..24 {
+                let cell_id = format!("{id}-c{cell}");
+                let (column, row) = ((cell % 8) as f64, (cell / 8) as f64);
+                specs.push((
+                    cell_id.clone(),
+                    Some(id.clone()),
+                    [30.0 + column * 72.0, y + 10.0 + row * 48.0, 64.0, 40.0, 0.0],
+                    json!({"backgroundColor":{"kind":"color","value":"#3366cc"}}),
+                ));
+                specs.push((
+                    format!("{cell_id}-in"),
+                    Some(cell_id),
+                    [34.0 + column * 72.0, y + 14.0 + row * 48.0, 30.0, 12.0, 0.0],
+                    json!({"backgroundColor":{"kind":"color","value":"#ffcc00"}}),
+                ));
+            }
+            specs.push((
+                format!("{id}-blend"),
+                Some(id.clone()),
+                [400.0, y + 20.0, 120.0, 80.0, 0.0],
+                json!({"backgroundColor":{"kind":"color","value":"#00ffff"},
+                    "blendMode":{"kind":"keyword","value":"multiply"}}),
+            ));
+        }
+        specs
+    }
+
+    fn timing_specs(owned: &[(String, Option<String>, [f64; 5], Value)]) -> Vec<Spec<'_>> {
+        owned
+            .iter()
+            .map(|(id, parent, geometry, style)| {
+                (id.as_str(), parent.as_deref(), *geometry, style.clone())
+            })
+            .collect()
+    }
+
+    fn timing_report(label: &str, runs: u32, total: std::time::Duration) {
+        eprintln!(
+            "{label}: {:.1} us per frame ({runs} runs)",
+            total.as_secs_f64() * 1e6 / f64::from(runs)
+        );
+    }
+    /// CPU cost per frame of a page with several groups. Run with
+    /// `cargo +1.100.1 test --release --lib timing_of -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "timing, run by hand"]
+    fn timing_of_a_page_with_several_groups() {
+        for cards in [4, 12] {
+            let owned = timing_page(cards);
+            let specs = timing_specs(&owned);
+            let (context, node) = scene(&specs);
+            let env = crate::RenderEnv::default();
+            let coverage = super::super::GlyphCoverage::default();
+            let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
+            let runs = 200;
+            // The paint order the GPU painter runs every frame anyway.
+            let start = std::time::Instant::now();
+            for _ in 0..runs {
+                let steps = crate::paint_order::order(&painter, &node);
+                std::hint::black_box(&steps);
+            }
+            timing_report(
+                &format!("{cards} cards: paint order"),
+                runs,
+                start.elapsed(),
+            );
+            let steps = crate::paint_order::order(&painter, &node);
+            super::super::collect_raised(&steps, &mut painter.raised.borrow_mut());
+            let groups: Vec<_> = steps
+                .iter()
+                .filter_map(|step| {
+                    if let Step::Group(of, _, inner) = step {
+                        Some((of, inner))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            assert_eq!(groups.len(), cards);
+            // The decision, check, extent and cache key of every group: the warm frame.
+            let start = std::time::Instant::now();
+            for _ in 0..runs {
+                for (of, inner) in &groups {
+                    let node = of.node;
+                    assert!(effect(&painter, node).is_some());
+                    assert_eq!(refusal(&painter, of, inner), None);
+                    let empty = Values::new();
+                    let values = own(&painter, node).unwrap_or(&empty);
+                    let area = reach(&painter, node, values, extent(&painter, node, inner));
+                    let (_, offset) = raster::local(area, 2.0);
+                    let mut description = String::new();
+                    describe(&painter, node, offset, None, &mut description);
+                    std::hint::black_box(painter.group_key(&description, 2.0));
+                }
+            }
+            timing_report(
+                &format!("{cards} cards: warm groups"),
+                runs,
+                start.elapsed(),
+            );
+            // Drawing every group raster: the cold frame.
+            let cold = 20;
+            let start = std::time::Instant::now();
+            for _ in 0..cold {
+                for (of, inner) in &groups {
+                    let empty = Values::new();
+                    let values = own(&painter, of.node).unwrap_or(&empty);
+                    let area = reach(&painter, of.node, values, extent(&painter, of.node, inner));
+                    let (local, offset) = raster::local(area, 2.0);
+                    let mut out = Raster::new(local, 2.0).expect("raster");
+                    let drawer = Drawer {
+                        painter: &painter,
+                        shift: -offset,
+                        page: None,
+                        cull: None,
+                    };
+                    drawer
+                        .group(&mut out, of, inner, true, &mut Blocks)
+                        .expect("drawn");
+                    std::hint::black_box(&out);
+                }
+            }
+            timing_report(&format!("{cards} cards: cold draw"), cold, start.elapsed());
+        }
+    }
+
     fn area(width: f32, height: f32) -> Rect {
         Bounds {
             origin: point(px(0.0), px(0.0)),
