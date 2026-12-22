@@ -127,10 +127,10 @@ for (const path of paths) {
     unresolved.add(`${path} (missing ${fact.file ?? "page file"})`);
   }
 }
-// Router-only layouts and static redirects are navigation nodes, not screens to capture.
-// When the router entry itself is such a node, start the capture at the first concrete screen;
-// the redirect remains explicit in screenDiscovery instead of becoming an unverifiable screen cell.
-const screenPaths = paths.filter((path) => !layouts[path] && !redirects[path]);
+// A page can navigate during setup, conditionally, or on a user action.
+// Keep the source navigation evidence without discarding the requested page.
+// Only a router outlet without page content is layout-only.
+const screenPaths = paths.filter((path) => !layouts[path]);
 const captureEntry = screenPaths.includes(entry) ? entry : (screenPaths[0] ?? entry);
 const discoveredPaths = new Set([captureEntry, ...screenPaths]);
 const extraScenarios: Record<string, unknown>[] = [];
