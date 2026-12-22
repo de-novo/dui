@@ -3,6 +3,7 @@
 mod desktop;
 mod expand;
 mod help;
+mod options;
 mod show;
 mod view;
 

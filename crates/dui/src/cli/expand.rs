@@ -1,725 +1,136 @@
 //! Owns the `expand` command.
 
+mod all_screens;
+mod arguments;
+mod output;
+mod selection;
+
 use crate::{
-    archive_text, browserless_expand, document_ancestry, expand_font_assets, expand_image_assets,
-    expanded_archive, expanded_json, os_language,
+    archive_text,
+    browserless_expand::{self, PrepareModelRequest, PreparedExpansion},
+    document_ancestry, os_language,
     ports::{Reply, failure},
-    remote_resources, source_inputs,
+    source_inputs,
 };
+use all_screens::expand_all_screens;
+use arguments::ExpandArguments;
+use dui_core::source_model::SourceModel;
+use dui_expand::{ExpandOptions, Viewport};
+use output::{ExecutionOutcome, ExpansionOutput, failed_execution_summary};
+use selection::{read_inputs, select_component, select_environment};
 use serde_json::{Value, json};
 use sha2::Digest;
-use std::{fs, path::Path};
+use std::{ffi::OsString, fs, path::Path};
 
-fn failed_execution_summary(reason: &str, evidence: Option<&Value>, fallback: &str) -> Value {
-    let mut entry = json!({"status":"execution-failed","reason":reason,"fallback":fallback});
-    if let Some(limit) = dui_render_browserless::budget::resource_limit_of(reason) {
-        entry["resourceLimit"] = json!(limit);
-    }
-    if let Some(evidence) = evidence {
-        entry["evidence"] = evidence.clone();
-    }
-    entry
-}
-
-pub(super) fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
+pub(super) fn expand_command(tail: &[OsString]) -> Reply {
     if tail.first().is_some_and(|arg| arg == "--all-screens") {
-        let [_, input, w, width, h, height, out, output, flags @ ..] = tail else {
-            return Err(failure(
-                2,
-                "expected expand --all-screens MODEL --width PX --height PX --out FILE",
-            ));
-        };
-        if w != "--width" || h != "--height" || out != "--out" || input == output {
-            return Err(failure(
-                2,
-                "expected --width PX --height PX --out FILE distinct from input",
-            ));
-        }
-        let mut execute = None;
-        let mut scrollbar = None;
-        let mut rest = flags;
-        while !rest.is_empty() {
-            rest = match rest {
-                [flag, tail @ ..]
-                    if (flag == "--execute" || flag == "--no-execute") && execute.is_none() =>
-                {
-                    execute = Some(flag == "--execute");
-                    tail
-                }
-                [flag, mode, tail @ ..]
-                    if flag == "--scrollbar" && mode == "overlay" && scrollbar.is_none() =>
-                {
-                    scrollbar = Some(dui_core::source_model::ScrollbarEnvironment {
-                        kind: dui_core::source_model::ScrollbarType::Overlay,
-                        auto_thickness: None,
-                        thin_thickness: None,
-                    });
-                    tail
-                }
-                _ => {
-                    return Err(failure(
-                        2,
-                        "expected optional --scrollbar overlay and one of --execute or --no-execute",
-                    ));
-                }
-            };
-        }
-        let dimension = |raw: &std::ffi::OsString| {
-            raw.to_str()
-                .and_then(|s| s.parse::<u32>().ok())
-                .filter(|n| *n > 0)
-                .map(f64::from)
-                .ok_or_else(|| failure(2, "expected positive viewport dimension"))
-        };
-        let viewport = dui_expand::Viewport {
-            width: dimension(width)?,
-            height: Some(dimension(height)?),
-            initial_font_size: 16.0,
-            color_scheme: None,
-            media: Default::default(),
-        };
-        let path = Path::new(input);
-        let text = fs::read_to_string(path).map_err(|e| failure(2, &e.to_string()))?;
-        let mut model = dui_core::source_model::SourceModel::from_json(&text)
-            .map_err(|errors| failure(2, &format!("invalid source model: {errors:?}")))?;
-        use dui_core::source_model::Language;
-        let execute = execute.unwrap_or_else(|| {
-            model.files.iter().any(|file| {
-                matches!(
-                    file.language,
-                    Language::Typescript | Language::Vue | Language::Svelte | Language::Html
-                )
-            })
-        });
-        let mut execution = if execute {
-            let absolute = std::path::absolute(path).map_err(|e| failure(2, &e.to_string()))?;
-            Some(expanded_archive::ArchiveExecution::new(
-                absolute,
-                Path::new(output),
-                format!("{:x}", sha2::Sha256::digest(text.as_bytes())),
-            ))
-        } else {
-            None
-        };
-        let sibling = path.with_file_name(source_inputs::ARCHIVE_FILE);
-        let inputs = if sibling.is_file() {
-            let mut inputs: Value = serde_json::from_slice(
-                &fs::read(&sibling).map_err(|e| failure(2, &e.to_string()))?,
-            )
-            .map_err(|e| failure(2, &e.to_string()))?;
-            source_inputs::hydrate_archive_assets(&sibling, &mut inputs)?;
-            source_inputs::selected_values(Some(&inputs), None).map_err(|e| failure(2, &e))?;
-            Some(inputs)
-        } else {
-            None
-        };
-        document_ancestry::verify_archived_proofs(
-            &mut model,
-            path.parent().unwrap_or_else(|| Path::new(".")),
-            inputs.as_ref(),
-        );
-        let fonts = archive_text::FontSession::executing(path);
-        drop(text);
-        let expanded = expanded_archive::build_for_viewport(
-            &model,
-            inputs.as_ref(),
-            Some((viewport, fonts)),
-            scrollbar,
-            execution.as_mut(),
-        )
-        .map_err(|e| failure(3, &e))?
-        .ok_or_else(|| failure(3, "no screen components"))?;
-        let mut writer = std::io::BufWriter::new(
-            fs::File::create(output).map_err(|e| failure(3, &e.to_string()))?,
-        );
-        serde_json::to_writer(&mut writer, &expanded).map_err(|e| failure(3, &e.to_string()))?;
-        std::io::Write::flush(&mut writer).map_err(|e| failure(3, &e.to_string()))?;
-        let mut reply = json!({"status":"ok","screens":expanded.screens.len()});
-        if let Some(execution) = execution {
-            reply["execution"] = execution.summary();
-        }
-        return Ok(reply);
+        expand_all_screens(tail)
+    } else {
+        expand_command_with_os_language(tail, os_language::preferred_language)
     }
-    expand_command_with_os_language(tail, os_language::preferred_language)
 }
 
 fn expand_command_with_os_language(
-    tail: &[std::ffi::OsString],
+    tail: &[OsString],
     os_language: impl FnOnce() -> Option<String>,
 ) -> Reply {
-    let host_ui_language = os_language();
-    let mut model_path: Option<&Path> = None;
-    let mut component: Option<String> = None;
-    let mut screen_id: Option<String> = None;
-    let mut inputs_path: Option<&Path> = None;
-    let mut state: Option<String> = None;
-    let mut width: Option<f64> = None;
-    let mut height: Option<f64> = None;
-    let mut font_size: Option<f64> = None;
-    let mut out_path: Option<&Path> = None;
-    let mut cascade_report_path: Option<&Path> = None;
-    let mut omit_expansion_report = false;
-    let mut omit_static_fallback = false;
-    let mut media = dui_expand::MediaEnvironment::default();
-    let mut cli_language: Option<String> = None;
-    let mut cli_resources: Vec<(String, dui_expand::ResourceAvailability)> = Vec::new();
-    let mut execute = browserless_expand::ExecuteOptions::default();
-    let mut iter = tail.iter();
-    while let Some(arg) = iter.next() {
-        if arg == "--component" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --component"));
-            };
-            component = Some(value.to_owned());
-        } else if arg == "--screen" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --screen"));
-            };
-            screen_id = Some(value.to_owned());
-        } else if arg == "--inputs" {
-            let Some(value) = iter.next() else {
-                return Err(failure(2, "missing value for --inputs"));
-            };
-            inputs_path = Some(Path::new(value));
-        } else if arg == "--state" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --state"));
-            };
-            state = Some(value.to_owned());
-        } else if arg == "--width" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --width"));
-            };
-            width = Some(
-                value
-                    .parse::<f64>()
-                    .map_err(|_| failure(2, "invalid --width"))?,
-            );
-        } else if arg == "--height" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --height"));
-            };
-            height = Some(
-                value
-                    .parse::<f64>()
-                    .map_err(|_| failure(2, "invalid --height"))?,
-            );
-        } else if arg == "--font-size" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --font-size"));
-            };
-            font_size = Some(
-                value
-                    .parse::<f64>()
-                    .map_err(|_| failure(2, "invalid --font-size"))?,
-            );
-        } else if arg == "--omit-static-fallback" {
-            omit_static_fallback = true;
-        } else if arg == "--omit-expansion-report" {
-            omit_expansion_report = true;
-        } else if arg == "--out" {
-            let Some(value) = iter.next() else {
-                return Err(failure(2, "missing value for --out"));
-            };
-            out_path = Some(Path::new(value));
-        } else if arg == "--cascade-report" {
-            let Some(value) = iter.next() else {
-                return Err(failure(2, "missing value for --cascade-report"));
-            };
-            cascade_report_path = Some(Path::new(value));
-        } else if arg == "--execute" {
-            execute.enabled = true;
-        } else if arg == "--execute-root" {
-            let Some(value) = iter.next() else {
-                return Err(failure(2, "missing value for --execute-root"));
-            };
-            execute.artifact_root = Some(Path::new(value).to_path_buf());
-        } else if arg == "--execute-asset-prefix" || arg == "--execute-site-prefix" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(
-                    2,
-                    "missing value for --execute-asset-prefix or --execute-site-prefix",
-                ));
-            };
-            if execute.asset_prefix.is_some() || !browserless_expand::valid_asset_prefix(value) {
-                return Err(failure(
-                    2,
-                    "expected a single --execute-asset-prefix /path/ or --execute-site-prefix /path/",
-                ));
-            }
-            execute.asset_prefix = Some(value.to_owned());
-            execute.site_prefix = arg == "--execute-site-prefix";
-        } else if arg == "--execute-html" {
-            let Some(value) = iter.next() else {
-                return Err(failure(2, "missing value for --execute-html"));
-            };
-            execute.html = Some(Path::new(value).to_path_buf());
-        } else if arg == "--execute-module" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --execute-module"));
-            };
-            execute.module = Some(value.to_owned());
-        } else if arg == "--execute-virtual-clock" {
-            execute.virtual_clock = true;
-        } else if arg == "--execute-canvas-frame" {
-            // Compatibility no-op: enabled execution always records bounded canvas frames.
-        } else if arg == "--execute-bootstrap-js" {
-            let Some(value) = iter.next() else {
-                return Err(failure(2, "missing value for --execute-bootstrap-js"));
-            };
-            execute.bootstrap_js = Some(Path::new(value).to_path_buf());
-        } else if arg == "--execute-base-url" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --execute-base-url"));
-            };
-            execute.base_url = Some(value.to_owned());
-        } else if arg == "--execute-route" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --execute-route"));
-            };
-            execute.route = Some(value.to_owned());
-        } else if arg == "--execute-time-ms" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --execute-time-ms"));
-            };
-            execute.execute_time = browserless_expand::ExecuteTimeSelection::TimeMs(
-                value
-                    .parse::<u64>()
-                    .map_err(|_| failure(2, "invalid --execute-time-ms"))?,
-            );
-        } else if arg == "--execute-timeout-ms" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --execute-timeout-ms"));
-            };
-            execute.timeout_ms = Some(
-                value
-                    .parse::<u64>()
-                    .map_err(|_| failure(2, "invalid --execute-timeout-ms"))?,
-            );
-        } else if arg == "--execute-memory-mb" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --execute-memory-mb"));
-            };
-            execute.memory_mebibytes = Some(
-                value
-                    .parse::<u64>()
-                    .map_err(|_| failure(2, "invalid --execute-memory-mb"))?,
-            );
-        } else if arg == "--execution-report" {
-            let Some(value) = iter.next() else {
-                return Err(failure(2, "missing value for --execution-report"));
-            };
-            execute.report_path = Some(Path::new(value).to_path_buf());
-        } else if arg == "--language" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --language"));
-            };
-            if !dui_expand::valid_bcp47_language_tag(value) {
-                return Err(failure(2, "--language must be a BCP 47 tag"));
-            }
-            cli_language = Some(value.to_owned());
-            execute.language = Some(value.to_owned());
-        } else if arg == "--resource-availability" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --resource-availability"));
-            };
-            let Some((resource, availability)) = value.rsplit_once('=') else {
-                return Err(failure(
-                    2,
-                    "expected --resource-availability RESOURCE=loaded|failed|unknown",
-                ));
-            };
-            if resource.is_empty() || !matches!(availability, "loaded" | "failed" | "unknown") {
-                return Err(failure(
-                    2,
-                    "expected --resource-availability RESOURCE=loaded|failed|unknown",
-                ));
-            }
-            let availability = match availability {
-                "loaded" => dui_expand::ResourceAvailability::Loaded,
-                "failed" => dui_expand::ResourceAvailability::Failed,
-                "unknown" => dui_expand::ResourceAvailability::Unknown,
-                _ => unreachable!("resource availability was validated above"),
-            };
-            cli_resources.push((resource.to_owned(), availability));
-        } else if arg == "--media-env" {
-            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
-                return Err(failure(2, "missing value for --media-env"));
-            };
-            let Some((name, selected)) = value.split_once('=') else {
-                return Err(failure(2, "expected --media-env NAME=VALUE"));
-            };
-            match (name, selected) {
-                ("hover", "none") => media.hover = dui_core::source_model::MediaHover::None,
-                ("hover", "hover") => media.hover = dui_core::source_model::MediaHover::Hover,
-                ("pointer", "none") => media.pointer = dui_core::source_model::MediaPointer::None,
-                ("pointer", "coarse") => {
-                    media.pointer = dui_core::source_model::MediaPointer::Coarse
-                }
-                ("pointer", "fine") => media.pointer = dui_core::source_model::MediaPointer::Fine,
-                ("prefers-color-scheme", "light") => {
-                    media.prefers_color_scheme = Some(dui_core::source_model::ColorScheme::Light)
-                }
-                ("prefers-color-scheme", "dark") => {
-                    media.prefers_color_scheme = Some(dui_core::source_model::ColorScheme::Dark)
-                }
-                ("forced-colors", value) => {
-                    media.forced_colors =
-                        dui_core::source_model::MediaForcedColors::from_keyword(value)
-                            .ok_or_else(|| failure(2, "expected forced-colors=none|active"))?;
-                }
-                ("prefers-contrast", value) => {
-                    media.prefers_contrast = dui_core::source_model::MediaContrast::from_keyword(
-                        value,
-                    )
-                    .ok_or_else(|| {
-                        failure(
-                            2,
-                            "expected prefers-contrast=no-preference|more|less|custom",
-                        )
-                    })?;
-                }
-                ("prefers-reduced-motion", "no-preference") => {
-                    media.prefers_reduced_motion =
-                        dui_core::source_model::MediaReducedMotion::NoPreference
-                }
-                ("prefers-reduced-motion", "reduce") => {
-                    media.prefers_reduced_motion =
-                        dui_core::source_model::MediaReducedMotion::Reduce
-                }
-                _ => {
-                    return Err(failure(
-                        2,
-                        "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, prefers-color-scheme=light|dark, forced-colors=none|active, prefers-contrast=no-preference|more|less|custom, or prefers-reduced-motion=no-preference|reduce",
-                    ));
-                }
-            }
-        } else if model_path.is_none() {
-            model_path = Some(Path::new(arg));
-        } else {
-            return Err(failure(
-                2,
-                "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--execute …]",
-            ));
-        }
-    }
-    if omit_static_fallback
-        && (!execute.enabled
-            || !omit_expansion_report
-            || out_path.is_none()
-            || cascade_report_path.is_some())
-    {
-        return Err(failure(
-            2,
-            "--omit-static-fallback requires --execute, --out and --omit-expansion-report, without --cascade-report",
-        ));
-    }
-    if omit_expansion_report && out_path.is_none() {
-        return Err(failure(2, "--omit-expansion-report requires --out"));
-    }
-    if execute.asset_prefix.is_some() && !execute.enabled {
-        return Err(failure(
-            2,
-            "--execute-asset-prefix and --execute-site-prefix require --execute",
-        ));
-    }
-    let Some(model_path) = model_path else {
-        return Err(failure(2, "expand requires a schema-v1 model path"));
-    };
+    let (model_path, mut arguments) = ExpandArguments::parse(tail)?;
     let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
-    let mut model: dui_core::source_model::SourceModel =
+    let mut model: SourceModel =
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
-    let component = match (component, screen_id) {
-        (Some(_), Some(_)) => {
-            return Err(failure(2, "--screen cannot be combined with --component"));
-        }
-        (Some(component), None) => component,
-        (None, Some(screen_id)) if model.redirect_edges.iter().any(|edge| edge.id == screen_id) => {
-            // A declared redirect is not a screen: executing it requests the redirect source
-            // and proves the target screen the declared chain reaches.
-            let from = model
-                .redirect_edges
-                .iter()
-                .find(|edge| edge.id == screen_id)
-                .map(|edge| edge.from.clone())
-                .unwrap_or_default();
-            let target = match dui_core::source_model::resolve_redirect(&model, &from) {
-                dui_core::source_model::RedirectResolution::Screen { screen, .. } => screen,
-                dui_core::source_model::RedirectResolution::Unknown { reason, .. } => {
-                    return Err(failure(2, &format!("redirect {screen_id}: {reason}")));
-                }
-                dui_core::source_model::RedirectResolution::NotRedirect => {
-                    return Err(failure(
-                        2,
-                        &format!("screen {screen_id} does not exist in the source model"),
-                    ));
-                }
-            };
-            if let Some(requested) = execute.route.as_deref()
-                && browserless_expand::normalize_route_path(requested)
-                    != browserless_expand::normalize_route_path(&from)
-            {
-                return Err(failure(
-                    2,
-                    &format!(
-                        "--execute-route {requested} conflicts with redirect {screen_id} route {from}"
-                    ),
-                ));
-            }
-            execute.route = Some(browserless_expand::normalize_route_path(&from));
-            model
-                .screens
-                .iter()
-                .find(|screen| screen.id == target)
-                .map(|screen| screen.component.clone())
-                .unwrap_or_default()
-        }
-        (None, Some(screen_id)) => {
-            let matches: Vec<_> = model
-                .screens
-                .iter()
-                .filter(|screen| screen.id == screen_id)
-                .collect();
-            let [screen] = matches.as_slice() else {
-                return Err(failure(
-                    2,
-                    &format!("screen {screen_id} does not exist in the source model"),
-                ));
-            };
-            if let Some(route) = screen.route.as_deref() {
-                let route = browserless_expand::normalize_route_path(route);
-                if let Some(requested) = execute.route.as_deref()
-                    && browserless_expand::normalize_route_path(requested) != route
-                {
-                    return Err(failure(
-                        2,
-                        &format!(
-                            "--execute-route {requested} conflicts with screen {screen_id} route {route}"
-                        ),
-                    ));
-                }
-                execute.route = Some(route);
-            }
-            screen.component.clone()
-        }
-        (None, None) => {
-            return Err(failure(2, "expand requires --component ID or --screen ID"));
-        }
-    };
-    let archive_inputs = inputs_path
-        .map(|path| Path::new(path).to_path_buf())
-        .or_else(|| {
-            let sibling = model_path
-                .parent()
-                .unwrap_or_else(|| Path::new("."))
-                .join(crate::source_inputs::ARCHIVE_FILE);
-            sibling.is_file().then_some(sibling)
-        });
-    let inputs_json = if let Some(inputs_path) = archive_inputs {
-        let bytes = fs::read(&inputs_path).map_err(|e| failure(2, &e.to_string()))?;
-        let mut inputs: Value =
-            serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
-        crate::source_inputs::hydrate_archive_assets(&inputs_path, &mut inputs)?;
-        Some(inputs)
-    } else {
-        None
-    };
+    let component = select_component(&model, &mut arguments)?;
+    let inputs = read_inputs(arguments.inputs, model_path)?;
     document_ancestry::verify_archived_proofs(
         &mut model,
         model_path.parent().unwrap_or_else(|| Path::new(".")),
-        inputs_json.as_ref(),
+        inputs.as_ref(),
     );
-    let mut values = source_inputs::selected_values(inputs_json.as_ref(), state.as_deref())
+    let mut values = source_inputs::selected_values(inputs.as_ref(), arguments.state.as_deref())
         .map_err(|reason| failure(2, &reason))?;
-    if let Some(language) = cli_language {
-        values.environment.language = Some(language);
-        values.environment.language_source = dui_core::source_model::LanguageSource::Cli;
-    } else if values.environment.language_source != dui_core::source_model::LanguageSource::State {
-        if let Some(language) = host_ui_language.clone() {
-            values.environment.language = Some(language);
-            values.environment.language_source = dui_core::source_model::LanguageSource::Os;
-        } else {
-            values.environment.language = None;
-            values.environment.language_source = dui_core::source_model::LanguageSource::Unknown;
-        }
-    }
-    execute.language = values.environment.language.clone();
-    if values.environment.font_minimums.is_none() {
-        values.environment.font_minimums = dui_expand::chromium_font_size_minimums(
-            std::env::consts::OS,
-            values.environment.language.as_deref(),
-        );
-    }
-    for (resource, availability) in cli_resources {
-        values.environment.resources.insert(resource, availability);
-    }
-    execute.media = media;
-    let viewport = width.map(|width| dui_expand::Viewport {
-        width,
-        height,
-        initial_font_size: font_size.unwrap_or(16.0),
-        color_scheme: None,
-        media,
-    });
-    let expand_options = dui_expand::ExpandOptions {
-        component: component.clone(),
-        values,
-        viewport,
-        root_font_size: font_size,
-        settled_execution: false,
-        proven_container_inline_sizes: Default::default(),
-    };
-    let execution_model_sha256 = execute
-        .enabled
-        .then(|| format!("{:x}", sha2::Sha256::digest(&model_bytes)));
+    select_environment(&mut values, &mut arguments, os_language);
+    arguments.execute.language = values.environment.language.clone();
+    let options = expand_options(component, values, &arguments);
+    let is_executed = arguments.execute.enabled;
+    let model_sha256 = is_executed.then(|| format!("{:x}", sha2::Sha256::digest(&model_bytes)));
     drop(model_bytes);
-    let mut execution_preparation = browserless_expand::prepare_model(
+    let mut preparation = browserless_expand::prepare_model(
         &model,
-        &browserless_expand::PrepareModelRequest {
+        &PrepareModelRequest {
             model_path,
-            component: &component,
-            inputs: inputs_json.as_ref(),
-            state: state.as_deref(),
-            width,
-            height,
-            model_sha256: execution_model_sha256.as_deref(),
-            options: &execute,
-            expand_options: execute.enabled.then_some(&expand_options),
+            component: &options.component,
+            inputs: inputs.as_ref(),
+            state: arguments.state.as_deref(),
+            width: arguments.width,
+            height: arguments.height,
+            model_sha256: model_sha256.as_deref(),
+            options: &arguments.execute,
+            expand_options: is_executed.then_some(&options),
         },
     )?;
     // Offline proof collection needs the execution evidence, never the
     // substitute model. Leave existing outputs untouched on rejection.
-    if omit_static_fallback && let Some(reason) = execution_preparation.failure.as_deref() {
+    if arguments.omit_static_fallback
+        && let Some(reason) = preparation.failure.as_deref()
+    {
         return Ok(json!({
             "status": "execution-failed",
-            "component": component,
+            "component": options.component,
             "output": null,
-            "execution": failed_execution_summary(reason, execution_preparation.evidence.as_ref(), "omitted"),
+            "execution": failed_execution_summary(reason, preparation.evidence.as_ref(), "omitted"),
         }));
     }
-    let runtime_fonts = std::mem::take(&mut execution_preparation.runtime_fonts);
-    let prepared = match execution_preparation.expanded.take() {
+    let prepared = match preparation.expanded.take() {
         Some(prepared) => prepared,
-        None => {
-            let mut fixed_point_fonts = archive_text::FontSession::executing(model_path);
-            browserless_expand::PreparedExpansion::Expanded(Box::new(
-                browserless_expand::expand_container_query_fixed_point(
-                    &mut fixed_point_fonts,
-                    &execution_preparation.model,
-                    &expand_options,
-                )
-                .map_err(|e| failure(3, &e.to_string()))?
-                .expanded,
-            ))
-        }
+        None => expand_statically(model_path, &preparation.model, &options)?,
+    };
+    let execution = ExecutionOutcome {
+        enabled: is_executed,
+        failure: preparation.failure,
+        evidence: preparation.evidence,
+        runtime_fonts: preparation.runtime_fonts,
     };
     // Static and cached preparations borrow the input until expansion.
-    let execution_failure = execution_preparation.failure;
-    let execution_evidence = execution_preparation.evidence;
-    drop(execution_preparation.model);
+    drop(preparation.model);
     drop(model);
-    let (mut output, expanded_report, typed_cascade, unknown_sheets) = match prepared {
-        browserless_expand::PreparedExpansion::Expanded(expanded) => {
-            let expanded = *expanded;
-            let model = expanded_json::Document::new(expanded.model)
-                .map_err(|e| failure(3, &e.to_string()))?;
-            let report = if omit_expansion_report {
-                Value::Null
-            } else {
-                serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?
-            };
-            let unknown = expanded.report.built_css_cascade.unknown_sheet_count;
-            let cascade = cascade_report_path.map(|_| expanded.report.built_css_cascade);
-            (model, report, cascade, unknown.map(|count| count as u64))
-        }
-        browserless_expand::PreparedExpansion::Cached { model, report } => {
-            let unknown = report
-                .pointer("/builtCssCascade/unknownSheetCount")
-                .and_then(Value::as_u64);
-            (
-                expanded_json::Document::cached(model),
-                report,
-                None,
-                unknown,
-            )
-        }
-    };
-    if let Some(reason) = execution_failure.as_deref() {
-        browserless_expand::label_fallback(&mut output.metadata, reason);
-    } else if execute.enabled {
-        browserless_expand::label_success(&mut output.metadata, execution_evidence.as_ref());
-    }
-    if let Some(parent) = out_path
-        .and_then(Path::parent)
-        .filter(|parent| !parent.as_os_str().is_empty())
-    {
-        fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
-    }
-    let materialized = expand_image_assets::materialize_output(&mut output, model_path, out_path);
-    let materialized_fonts = expand_font_assets::materialize_font_assets_with_runtime(
-        &output.metadata,
+    ExpansionOutput::new(prepared, &arguments)?.write(
+        &options.component,
         model_path,
-        out_path,
-        &runtime_fonts,
-    );
-    let materialized_remote =
-        remote_resources::materialize_remote_assets(&output.metadata, out_path);
-    if let Some(cascade_report_path) = cascade_report_path {
-        let report_json = if let Some(cascade) = typed_cascade {
-            serde_json::to_vec_pretty(&cascade).map_err(|e| failure(3, &e.to_string()))?
-        } else {
-            let typed_report: dui_expand::ExpandReport =
-                serde_json::from_value(expanded_report.clone())
-                    .map_err(|e| failure(3, &e.to_string()))?;
-            serde_json::to_vec_pretty(&typed_report.built_css_cascade)
-                .map_err(|e| failure(3, &e.to_string()))?
-        };
-        if let Some(parent) = cascade_report_path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
-        }
-        fs::write(cascade_report_path, report_json).map_err(|e| failure(3, &e.to_string()))?;
+        &arguments,
+        &execution,
+    )
+}
+
+fn expand_options(
+    component: String,
+    values: dui_expand::InputValues,
+    arguments: &ExpandArguments<'_>,
+) -> ExpandOptions {
+    ExpandOptions {
+        component,
+        values,
+        viewport: arguments.width.map(|width| Viewport {
+            width,
+            height: arguments.height,
+            initial_font_size: arguments.font_size.unwrap_or(16.0),
+            color_scheme: None,
+            media: arguments.execute.media,
+        }),
+        root_font_size: arguments.font_size,
+        settled_execution: false,
+        proven_container_inline_sizes: Default::default(),
     }
-    if let Some(out_path) = out_path {
-        use std::io::Write;
-        let file = fs::File::create(out_path).map_err(|e| failure(3, &e.to_string()))?;
-        let mut writer = std::io::BufWriter::with_capacity(128 * 1024, file);
-        serde_json::to_writer_pretty(&mut writer, &output)
+}
+
+fn expand_statically(
+    model_path: &Path,
+    model: &SourceModel,
+    options: &ExpandOptions,
+) -> Result<PreparedExpansion, (u8, Value)> {
+    let mut fonts = archive_text::FontSession::executing(model_path);
+    let expansion =
+        browserless_expand::expand_container_query_fixed_point(&mut fonts, model, options)
             .map_err(|e| failure(3, &e.to_string()))?;
-        writer.flush().map_err(|e| failure(3, &e.to_string()))?;
-        let mut summary = json!({
-            "status": "ok",
-            "component": component,
-            "output": out_path,
-            "execution": execution_failure.as_ref().map_or_else(
-                || if execute.enabled { json!({"status":"executed","evidence":execution_evidence,"verification":browserless_expand::executed_verification(&output.metadata)}) } else { json!({"status":"off"}) },
-                |reason| failed_execution_summary(reason, execution_evidence.as_ref(), "static-labelled"),
-            ),
-            "materializedImages": {
-                "linked": materialized.linked,
-                "copied": materialized.copied,
-                "bytes": materialized.bytes,
-            },
-            "materializedFonts": {
-                "linked": materialized_fonts.linked,
-                "copied": materialized_fonts.copied,
-                "bytes": materialized_fonts.bytes,
-            },
-            "unknownSheetCount": unknown_sheets,
-            "materializedRemoteResources": materialized_remote,
-        });
-        if !omit_expansion_report {
-            summary["report"] = expanded_report;
-        }
-        Ok(summary)
-    } else {
-        let text = serde_json::to_string_pretty(&output).map_err(|e| failure(3, &e.to_string()))?;
-        Ok(Value::Object(serde_json::Map::from_iter([(
-            "__rawStdout".into(),
-            Value::String(text),
-        )])))
-    }
+    Ok(PreparedExpansion::Expanded(Box::new(expansion.expanded)))
 }
 
 #[cfg(test)]
