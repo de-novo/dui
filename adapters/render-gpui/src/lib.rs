@@ -24,9 +24,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 mod decoration;
+mod emphasis;
 mod fill_layers;
 mod gradient;
 mod shared;
+mod skip_ink;
+mod text_limits;
 mod text_shadow;
 pub use text_shadow::ShadowFailureHandler;
 
@@ -2459,7 +2462,8 @@ fn apply_values(
             if css_paint_noop(property, value) || simple_style_shows_nothing(values, property) {
                 continue;
             }
-            issues.push(unsupported(property, "no native GPUI API"));
+            let reason = text_limits::reason(property).unwrap_or("no native GPUI API");
+            issues.push(unsupported(property, reason));
         }
     }
     (element, issues)

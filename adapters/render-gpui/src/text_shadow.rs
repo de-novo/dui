@@ -62,6 +62,13 @@ pub fn install(cx: &mut App, fonts: Arc<dyn PlatformTextSystem>) {
     });
 }
 
+/// The platform text system that shaped this window's lines, for other modules that read
+/// glyph coverage.
+pub fn platform_fonts(cx: &App) -> Option<Arc<dyn PlatformTextSystem>> {
+    cx.try_global::<ShadowPainter>()
+        .map(|painter| painter.fonts.clone())
+}
+
 /// The capture harness can add raster failures to its structured paint report.
 pub struct ShadowFailureHandler(pub Box<dyn Fn(&'static str)>);
 impl Global for ShadowFailureHandler {}

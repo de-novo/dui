@@ -16,6 +16,7 @@
 > 2026-12-20: 英文版新增了 `outline` union 样式概念：`outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 四个属性的词汇表行、`outline` 简写分解与 `auto` 解析规则、纯绘制分类以及各平台映射表（#1584）。本译文尚未同步。
 > 2026-12-20：英文版新增矢量绘制 union 样式概念：SVG 2 §13 的 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 十个模型属性、`dashPattern` 值结构、呈现属性与样式表胜出者在同一级联中相遇的规则（SVG 2 §6.6）、`currentcolor` 的继承解析、`url()` 绘制服务器与 `context-fill`/`context-stroke` 的 unresolved 处理，以及各平台映射表（#1579）。本译文尚未同步。
 > 2026-12-22：英文版新增单值矢量样式：填充规则（`fillRule`、`clipFillRule`）、渐变色标、`textAnchor`、`paintOrder`、`edgeRendering`、`strokeScaling`、`textFillColor`、`glyphSmoothing`、两个基线属性、`maskChannel`、颜色空间与滤镜颜色、`shape*` 图形坐标、`transformReferenceBox` 和 `pathTrim*` 的允许值与含义，以及 GPUI 无法绘制的值。本译文尚未同步。
+> 2026-12-22：英文版新增共享布局应用的文本规则（`textMask`、软连字符与 `hyphenationCharacter`、`lineBreakStrictness`、`keep-all`、`break-spaces`、`leadingDistribution`、`lineSpacing`、`paragraphSpacing`、`textBoxTrim`），以及 GPUI 避让字形墨迹的下划线、装饰线内缩和着重号绘制的说明。本译文尚未同步。
 > 2026-12-22：英文版在 `wrap` 行新增 `balance` 与 `balance-reverse`，并说明 `containment`、`contentVisibility`、`textJustify` 目前只对部分取值应用布局。本译文尚未同步。
 > 2026-12-22：英文版新增 130 个单值样式：圆角形状、间隙分隔线、透视与 3D、竖排与注音、分段、包含、混合模式、图像、文字描边与连字符、断行、字体合成、着重号，以及原生专用属性（高度、材质、着色、符号、控件颜色）的允许值与含义；并说明共享布局尚未应用的样式按未验证处理的规则。本译文尚未同步。
 > 2026-12-20：英文版新增 `inlineTruncation`（CSS `text-overflow` 的行内溢出截断）模型属性、CSS 映射规则和省略号共享布局输出说明（#1582）。本译文尚未同步。

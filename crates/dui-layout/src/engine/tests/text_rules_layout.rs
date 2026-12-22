@@ -1,0 +1,231 @@
+//! Layout of the inline text rules: secret-text masks, soft hyphens, line-break strictness
+//! and leading distribution. The deterministic measurer gives an ASCII glyph 0.52em and
+//! any other glyph 1em.
+
+use super::*;
+use sm::StyleProperty as P;
+
+fn lines_of(value: &str, width: f64, styles: &[(P, sm::StyleValue)]) -> Vec<String> {
+    let mut root = sized_text_root("root", value, width);
+    for (property, value) in styles {
+        root.style.push(declaration(*property, value.clone()));
+    }
+    let tree = layout_test_tree(root);
+    box_by_id(&tree, "root")
+        .text_lines
+        .iter()
+        .map(|line| line.text.clone())
+        .collect()
+}
+
+#[test]
+fn text_mask_replaces_every_character_before_measuring() {
+    let mut root = sized_text_root("root", "ab c", 100.0);
+    root.style.push(declaration(P::TextMask, keyword("disc")));
+    let tree = layout_test_tree(root);
+    let line = &box_by_id(&tree, "root").text_lines[0];
+    assert_eq!(line.text, "\u{2022}".repeat(4));
+    // Four non-ASCII marks at 1em each.
+    assert!((line.width - 40.0).abs() < 1e-6, "{line:?}");
+    assert_eq!(
+        lines_of("pw", 100.0, &[(P::TextMask, keyword("\"*\""))]),
+        ["**"]
+    );
+}
+
+#[test]
+fn a_soft_hyphen_breaks_and_shows_the_hyphen() {
+    // "aaaa" is 20.8px, "aaaabbbb" 41.6px, and the hyphen 10px.
+    let value = "aaaa\u{ad}bbbb";
+    assert_eq!(lines_of(value, 40.0, &[]), ["aaaa\u{2010}", "bbbb"]);
+    // Without a break the soft hyphen draws nothing.
+    assert_eq!(lines_of(value, 100.0, &[]), ["aaaabbbb"]);
+    // `hyphens: none` gives no break at a soft hyphen.
+    assert_eq!(
+        lines_of(value, 40.0, &[(P::Hyphenation, keyword("none"))]),
+        ["aaaabbbb"]
+    );
+    assert_eq!(
+        lines_of(value, 40.0, &[(P::HyphenationCharacter, keyword("\"-\""))]),
+        ["aaaa-", "bbbb"]
+    );
+}
+
+#[test]
+fn a_hyphen_that_does_not_fit_moves_the_break_back() {
+    // "cc aaaa" is 34px wide: with the hyphen it would be 44px, so the line ends after
+    // "cc" and the next one at the soft hyphen.
+    assert_eq!(
+        lines_of("cc aaaa\u{ad}bbbb", 40.0, &[]),
+        ["cc", "aaaa\u{2010}", "bbbb"]
+    );
+}
+
+#[test]
+fn the_hyphen_is_part_of_the_line_width() {
+    // In no room every word overflows, and the soft hyphen still ends the first line.
+    let tree = layout_test_tree(sized_text_root("root", "aaaa\u{ad}bbbb", 0.0));
+    let lines = &box_by_id(&tree, "root").text_lines;
+    assert_eq!(lines.len(), 2);
+    assert!((lines[0].width - 30.8).abs() < 1e-6, "{:?}", lines[0]);
+    assert!((lines[1].x - 0.0).abs() < 1e-6);
+}
+
+#[test]
+fn line_break_anywhere_breaks_inside_words() {
+    // Each ASCII glyph is 5.2px.
+    assert_eq!(
+        lines_of(
+            "abcd",
+            11.0,
+            &[(P::LineBreakStrictness, keyword("anywhere"))]
+        ),
+        ["ab", "cd"]
+    );
+    assert_eq!(lines_of("abcd", 11.0, &[]), ["abcd"]);
+}
+
+#[test]
+fn normal_line_breaking_allows_a_break_before_small_kana() {
+    // Each glyph is 10px: three fit on a 30px line.
+    let value = "あああぁ";
+    assert_eq!(lines_of(value, 30.0, &[]), ["ああ", "あぁ"]);
+    assert_eq!(
+        lines_of(value, 30.0, &[(P::LineBreakStrictness, keyword("normal"))]),
+        ["あああ", "ぁ"]
+    );
+}
+
+#[test]
+fn leading_distribution_moves_the_baseline() {
+    let baseline = |share: sm::StyleValue| {
+        let mut root = sized_text_root("root", "a", 100.0);
+        root.style.push(declaration(P::LineHeight, px(40.0)));
+        root.style.push(declaration(P::LeadingDistribution, share));
+        let tree = layout_test_tree(root);
+        box_by_id(&tree, "root").text_lines[0].baseline
+    };
+    let even = baseline(sm::StyleValue::Number { value: 0.5 });
+    let top = baseline(sm::StyleValue::Number { value: 0.0 });
+    let bottom = baseline(sm::StyleValue::Number { value: 1.0 });
+    assert!(top < even && even < bottom, "{top} {even} {bottom}");
+}
+
+#[test]
+fn break_spaces_keeps_spaces_that_never_hang() {
+    let spaces = [(P::WhiteSpace, keyword("break-spaces"))];
+    // "aa " is 13.2px and a space 2.8px. Everything fits in 30px.
+    assert_eq!(lines_of("aa  bb", 30.0, &spaces), ["aa  bb"]);
+    // The second space breaks to the next line instead of hanging.
+    assert_eq!(lines_of("aa  bb", 15.0, &spaces), ["aa ", " bb"]);
+    let lines = {
+        let mut root = sized_text_root("root", "aa  bb", 15.0);
+        root.style
+            .push(declaration(P::WhiteSpace, keyword("break-spaces")));
+        let tree = layout_test_tree(root);
+        box_by_id(&tree, "root").text_lines.clone()
+    };
+    // The space after the word counts toward the line.
+    assert!((lines[0].width - 13.2).abs() < 1e-6, "{:?}", lines[0]);
+    // Collapsible spaces would join into one.
+    assert_eq!(lines_of("aa  bb", 30.0, &[]), ["aa bb"]);
+}
+
+#[test]
+fn keep_all_breaks_cjk_text_only_at_spaces() {
+    // Each glyph is 10px; "漢字" fits a 25px line and the space is 2.8px.
+    let value = "漢字 漢字";
+    assert_eq!(lines_of(value, 25.0, &[]), ["漢字", "漢字"]);
+    assert_eq!(lines_of("漢字漢", 25.0, &[]), ["漢字", "漢"]);
+    assert_eq!(
+        lines_of("漢字漢", 25.0, &[(P::WordBreak, keyword("keep-all"))]),
+        ["漢字漢"]
+    );
+}
+
+#[test]
+fn line_and_paragraph_spacing_move_lines_apart() {
+    let layout = |styles: &[(P, sm::StyleValue)]| {
+        let mut root = sized_text_root("root", "aa bb\ncc", 12.0);
+        root.style.push(declaration(P::LineHeight, px(20.0)));
+        root.style
+            .push(declaration(P::WhiteSpace, keyword("pre-line")));
+        for (property, value) in styles {
+            root.style.push(declaration(*property, value.clone()));
+        }
+        let tree = layout_test_tree(root);
+        let node = box_by_id(&tree, "root");
+        let tops: Vec<f64> = node.text_lines.iter().map(|line| line.y).collect();
+        (tops, node.height)
+    };
+    // "aa" and "bb" wrap; "cc" follows a forced break.
+    assert_eq!(layout(&[]), (vec![0.0, 20.0, 40.0], 60.0));
+    assert_eq!(
+        layout(&[(P::LineSpacing, px(5.0))]),
+        (vec![0.0, 25.0, 50.0], 70.0)
+    );
+    assert_eq!(
+        layout(&[(P::ParagraphSpacing, px(7.0))]),
+        (vec![0.0, 20.0, 47.0], 67.0)
+    );
+}
+
+/// The deterministic advances with a font whose ascent is 0.8em, descent 0.2em, cap height
+/// 0.7em and x-height 0.5em.
+struct MetricMeasurer(DeterministicTextMeasurer);
+
+impl TextMeasurer for MetricMeasurer {
+    fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+        self.0.measure(text, style, width)
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        Some((style.font.size * 0.8, style.font.size * 0.2))
+    }
+
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        FontMetrics {
+            cap_height: Some(style.font.size * 0.7),
+            x_height: Some(style.font.size * 0.5),
+            ..self.0.font_metrics(style)
+        }
+    }
+}
+
+#[test]
+fn text_box_trim_removes_the_space_outside_the_chosen_edges() {
+    // 20px text in a 40px line: the baseline is 26px down, 10px of leading above the
+    // 16px ascent and 10px below the 4px descent.
+    let layout = |styles: &[(P, &str)]| {
+        let mut root = sized_text_root("root", "a", 100.0);
+        root.style.push(declaration(P::FontSize, px(20.0)));
+        root.style.push(declaration(P::LineHeight, px(40.0)));
+        for (property, value) in styles {
+            root.style.push(declaration(*property, keyword(value)));
+        }
+        let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+        let tree = layout_test_tree_with_measurer(root, &mut measurer);
+        let node = box_by_id(&tree, "root");
+        (node.text_lines[0].baseline, node.height)
+    };
+    assert_eq!(layout(&[]), (26.0, 40.0));
+    assert_eq!(layout(&[(P::TextBoxTrim, "start")]), (16.0, 30.0));
+    assert_eq!(layout(&[(P::TextBoxTrim, "end")]), (26.0, 30.0));
+    assert_eq!(layout(&[(P::TextBoxTrim, "both")]), (16.0, 20.0));
+    assert_eq!(
+        layout(&[(P::TextBoxTrim, "both"), (P::TextBoxEdge, "cap alphabetic")]),
+        (14.0, 14.0)
+    );
+    assert_eq!(
+        layout(&[(P::TextBoxTrim, "start"), (P::TextBoxEdge, "ex text")]),
+        (10.0, 24.0)
+    );
+    // An ideographic edge needs baselines the measurer does not give.
+    assert_eq!(
+        layout(&[
+            (P::TextBoxTrim, "both"),
+            (P::TextBoxEdge, "ideographic ideographic")
+        ]),
+        (26.0, 40.0)
+    );
+}
