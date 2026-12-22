@@ -1,7 +1,9 @@
 //! Owns one parsed declaration with its cascade rank.
 
+use super::super::V;
 use dui_core::source_model as m;
 
+#[derive(Clone)]
 pub(super) struct Rule<'a> {
     pub(super) selectors: &'a str,
     pub(super) layer: usize,
@@ -16,6 +18,34 @@ pub(super) struct Rule<'a> {
     pub(super) cascade_order: usize,
     pub(super) order_tied: bool,
     pub(super) order_group: u32,
+}
+
+impl Rule<'_> {
+    pub(super) fn declaration(
+        &self,
+        property: m::StyleProperty,
+        value: V,
+        when: Option<m::Condition>,
+    ) -> m::StyleDeclaration {
+        m::StyleDeclaration {
+            important: None,
+            property,
+            value,
+            when,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: self.source.clone(),
+        }
+    }
+
+    pub(super) fn unresolved(&self, reason: &str, refinement: Option<Box<V>>) -> V {
+        V::Unresolved {
+            text: self.source.text.clone(),
+            reason: reason.into(),
+            refinement,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -53,15 +83,9 @@ pub(super) fn tied_best_value_conflict<T: Copy + PartialEq>(items: &[(CascadeRan
 }
 
 pub(super) fn tied_best_rule_conflict(items: &[(CascadeRank, &Rule<'_>)]) -> bool {
-    let Some(best) = items.iter().map(|(rank, _)| *rank).max() else {
-        return false;
-    };
-    let mut tied = items
+    let values: Vec<_> = items
         .iter()
-        .filter(|(rank, _)| *rank == best)
-        .map(|(_, rule)| rule.value);
-    let Some(first) = tied.next() else {
-        return false;
-    };
-    tied.any(|value| value != first)
+        .map(|(rank, rule)| (*rank, rule.value))
+        .collect();
+    tied_best_value_conflict(&values)
 }

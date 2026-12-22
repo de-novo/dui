@@ -52,18 +52,25 @@ pub(super) fn condition_state(
     state
 }
 
+const UNCONDITIONAL: m::Condition = m::Condition {
+    min_width: None,
+    max_width: None,
+    interaction: None,
+    color_scheme: None,
+    expr: None,
+    equals: None,
+};
+
+pub(super) fn constrains(when: &m::Condition) -> bool {
+    *when != UNCONDITIONAL
+}
+
+/// `base` restricted to one color theme, or `None` when it already requires the other one.
 pub(super) fn scheme_condition(
     base: Option<&m::Condition>,
     scheme: m::ColorScheme,
 ) -> Option<m::Condition> {
-    let mut out = base.cloned().unwrap_or(m::Condition {
-        min_width: None,
-        max_width: None,
-        interaction: None,
-        color_scheme: None,
-        expr: None,
-        equals: None,
-    });
+    let mut out = base.cloned().unwrap_or(UNCONDITIONAL);
     if out.color_scheme.is_some_and(|current| current != scheme) {
         return None;
     }

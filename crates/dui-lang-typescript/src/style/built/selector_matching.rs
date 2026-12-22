@@ -1,6 +1,8 @@
 //! Owns whether a selector matches an element with its known ancestors.
 
-use super::static_ancestors::StaticAncestor;
+use super::{
+    match_evidence::SelectorMatch, selector_subject::Subject, static_ancestors::StaticAncestor,
+};
 use dui_core::source_model as m;
 use std::{
     cell::RefCell,
@@ -16,6 +18,15 @@ enum SelectorState {
 }
 
 impl SelectorState {
+    /// Evidence that is absent leaves the state open.
+    fn known(evidence: Option<bool>) -> Self {
+        match evidence {
+            Some(true) => Self::Yes,
+            Some(false) => Self::No,
+            None => Self::Maybe,
+        }
+    }
+
     fn and(self, other: Self) -> Self {
         match (self, other) {
             (Self::No, _) | (_, Self::No) => Self::No,
@@ -214,6 +225,17 @@ fn autofocus_evidence_state(element: &SelectorElementEvidence) -> SelectorState 
         .or(presence_attribute_state(element, "autoFocus"))
 }
 
+fn disabled_state(element: &SelectorElementEvidence) -> SelectorState {
+    if matches!(
+        element.tag.as_str(),
+        "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
+    ) {
+        presence_attribute_state(element, "disabled")
+    } else {
+        SelectorState::No
+    }
+}
+
 fn match_selector_pseudo(
     pseudo: &m::CssPseudoClass,
     chain: &[SelectorElementEvidence],
@@ -230,102 +252,36 @@ fn match_selector_pseudo(
         return SelectorState::No;
     }
     let element = &chain[position];
+    let any_alternative = || {
+        pseudo
+            .selectors
+            .iter()
+            .fold(SelectorState::No, |state, selector| {
+                state.or(match_selector_complex(
+                    selector,
+                    chain,
+                    position,
+                    complete,
+                    depth + 1,
+                ))
+            })
+    };
     match pseudo.name.as_str() {
-        "host" => SelectorState::No,
+        "host" | "hover" | "active" | "target" | "visited" | "link" | "user-invalid"
+        | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => SelectorState::No,
         "focus" => autofocus_evidence_state(element),
-        "focus-visible" => match autofocus_evidence_state(element) {
-            SelectorState::No => SelectorState::No,
-            _ => SelectorState::Maybe,
-        },
-        "focus-within" => SelectorState::Maybe,
-        "hover" | "active" | "target" | "visited" | "link" => SelectorState::No,
-        "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => SelectorState::No,
-        "root" => {
-            if element.tag.eq_ignore_ascii_case("html") {
-                SelectorState::Yes
-            } else {
-                SelectorState::No
-            }
-        }
-        "first-child" | "last-child" => {
-            let edge = if pseudo.name == "first-child" {
-                element.first_child
-            } else {
-                element.last_child
-            };
-            match edge {
-                Some(true) => SelectorState::Yes,
-                Some(false) => SelectorState::No,
-                None => SelectorState::Maybe,
-            }
-        }
+        "focus-visible" => autofocus_evidence_state(element).and(SelectorState::Maybe),
+        "root" => SelectorState::known(Some(element.tag.eq_ignore_ascii_case("html"))),
+        "first-child" => SelectorState::known(element.first_child),
+        "last-child" => SelectorState::known(element.last_child),
         "only-child" => {
-            let first = match element.first_child {
-                Some(true) => SelectorState::Yes,
-                Some(false) => SelectorState::No,
-                None => SelectorState::Maybe,
-            };
-            let last = match element.last_child {
-                Some(true) => SelectorState::Yes,
-                Some(false) => SelectorState::No,
-                None => SelectorState::Maybe,
-            };
-            first.and(last)
+            SelectorState::known(element.first_child).and(SelectorState::known(element.last_child))
         }
-        "disabled" | "enabled" => {
-            let disabled = presence_attribute_state(element, "disabled");
-            let supported = matches!(
-                element.tag.as_str(),
-                "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
-            );
-            let state = if supported {
-                disabled
-            } else {
-                SelectorState::No
-            };
-            if pseudo.name == "disabled" {
-                state
-            } else {
-                state.not()
-            }
-        }
+        "disabled" => disabled_state(element),
+        "enabled" => disabled_state(element).not(),
         "checked" => presence_attribute_state(element, "checked"),
-        "is" | "where" => {
-            if pseudo.selectors.is_empty() {
-                return SelectorState::Maybe;
-            }
-            pseudo
-                .selectors
-                .iter()
-                .fold(SelectorState::No, |state, selector| {
-                    state.or(match_selector_complex(
-                        selector,
-                        chain,
-                        position,
-                        complete,
-                        depth + 1,
-                    ))
-                })
-        }
-        "not" => {
-            if pseudo.selectors.is_empty() {
-                return SelectorState::Maybe;
-            }
-            pseudo
-                .selectors
-                .iter()
-                .fold(SelectorState::No, |state, selector| {
-                    state.or(match_selector_complex(
-                        selector,
-                        chain,
-                        position,
-                        complete,
-                        depth + 1,
-                    ))
-                })
-                .not()
-        }
-        "has" => SelectorState::Maybe,
+        "is" | "where" if !pseudo.selectors.is_empty() => any_alternative(),
+        "not" if !pseudo.selectors.is_empty() => any_alternative().not(),
         _ => SelectorState::Maybe,
     }
 }
@@ -516,35 +472,43 @@ fn packed_specificity(parts: [u32; 3]) -> u32 {
         .saturating_add(parts[2])
 }
 
-pub(super) fn parsed_selector_specificity(sel: &str) -> Option<u32> {
-    let (ast, specificity) = &*parsed_selector(sel);
-    (!ast.parse_error).then_some(packed_specificity(*specificity))
+/// An element as selectors see it: its own evidence and the ancestors JSX proves for it.
+#[derive(Clone, Copy)]
+pub(super) struct MatchTarget<'e> {
+    pub(super) el: &'e m::Element,
+    /// `None` means the class list is not known.
+    pub(super) classes: Option<&'e str>,
+    /// Whether spread attributes can add to the known ones.
+    pub(super) spread: bool,
+    pub(super) ancestors: &'e [StaticAncestor],
+    pub(super) ancestors_complete: bool,
 }
 
-pub(super) fn contextual_specificity_in_chain(
-    sel: &str,
-    classes: Option<&str>,
-    el: &m::Element,
-    spread: bool,
-    ancestors: &[StaticAncestor],
-    ancestors_complete: bool,
-) -> Option<Option<u32>> {
-    let (ast, specificity) = &*parsed_selector(sel);
-    if ast.parse_error {
-        return None;
+impl MatchTarget<'_> {
+    pub(super) fn matches(&self, selector: &str) -> SelectorMatch {
+        let (ast, specificity) = &*parsed_selector(selector);
+        if ast.parse_error {
+            return SelectorMatch::Maybe(u32::MAX);
+        }
+        let mut chain = vec![target_selector_element(self.classes, self.el, self.spread)];
+        chain.extend(self.ancestors.iter().map(ancestor_selector_element));
+        let weight = packed_specificity(*specificity);
+        match match_selector_complex(ast, &chain, 0, self.ancestors_complete, 0) {
+            SelectorState::Yes => SelectorMatch::Yes(weight),
+            SelectorState::No => SelectorMatch::No,
+            SelectorState::Maybe => SelectorMatch::Maybe(weight),
+        }
     }
-    let mut chain = vec![target_selector_element(classes, el, spread)];
-    chain.extend(ancestors.iter().map(ancestor_selector_element));
-    match match_selector_complex(ast, &chain, 0, ancestors_complete, 0) {
-        SelectorState::Yes => Some(Some(packed_specificity(*specificity))),
-        SelectorState::No => Some(None),
-        SelectorState::Maybe => None,
+
+    pub(super) fn excluded_by(&self, subject: &Subject<'_>) -> bool {
+        subject.excludes(self.classes, self.el, self.spread)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::contextual_specificity_in_chain;
+    use super::MatchTarget;
+    use crate::style::built::match_evidence::SelectorMatch;
     use crate::style::built::static_ancestors::static_ancestors;
     use crate::style::built::test_support::{apply_built, bare_element, find_open, parse_tsx};
     use crate::syntax::{File, children};
@@ -560,7 +524,18 @@ mod tests {
     ) -> Option<Option<u32>> {
         let (ancestors, complete) = static_ancestors(file, open);
         let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
-        contextual_specificity_in_chain(sel, classes, el, spread, &ancestors, complete)
+        let target = MatchTarget {
+            el,
+            classes,
+            spread,
+            ancestors: &ancestors,
+            ancestors_complete: complete,
+        };
+        match target.matches(sel) {
+            SelectorMatch::Yes(specificity) => Some(Some(specificity)),
+            SelectorMatch::No => Some(None),
+            SelectorMatch::Maybe(_) => None,
+        }
     }
 
     #[test]

@@ -1,13 +1,103 @@
 //! Owns pointing an unproven style at the cascade rules that could decide it.
 
 use super::{
-    super::{P, V},
+    super::{P, V, cascade::css_property},
     rules::Rule,
+    selector_matching::MatchTarget,
     sheet::Sheet,
 };
 use dui_core::source_model as m;
+use dui_core::source_model::BuiltCssCascadeIncompleteness as Incompleteness;
 use dui_css::candidate::intern_candidate_set;
 use std::collections::BTreeSet;
+
+/// What keeps a class expression from naming one class list.
+#[derive(Default)]
+struct ClassInputs {
+    conditional: bool,
+    caller: bool,
+}
+
+impl ClassInputs {
+    fn of(target: &MatchTarget<'_>) -> Self {
+        let mut inputs = Self {
+            conditional: target.spread,
+            caller: target.spread,
+        };
+        match target.el.props.get("className") {
+            Some(expr) => inputs.read(expr),
+            None => inputs.caller = true,
+        }
+        inputs
+    }
+
+    fn read(&mut self, expr: &m::Expr) {
+        match expr {
+            m::Expr::Conditional {
+                consequent,
+                alternate,
+                ..
+            } => {
+                self.conditional = true;
+                self.read(consequent);
+                self.read(alternate);
+            }
+            m::Expr::Slot { .. } | m::Expr::Context { .. } => self.caller = true,
+            m::Expr::Opaque { reads, .. } => {
+                self.caller = true;
+                reads.iter().for_each(|read| self.read(read));
+            }
+            m::Expr::Binary { left, right, .. } => {
+                self.read(left);
+                self.read(right);
+            }
+            m::Expr::Unary { value, .. } => self.read(value),
+            m::Expr::Array { items } => items.iter().for_each(|item| self.read(item)),
+            m::Expr::Object { properties } => {
+                properties.values().for_each(|item| self.read(item));
+            }
+            m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+                self.read(object);
+                self.read(key);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn reads_custom_property(rule: &m::BuiltCssRule) -> bool {
+    rule.declarations.iter().any(|declaration| {
+        declaration.from.text.contains("var(")
+            || declaration.longhands.iter().any(|longhand| {
+                matches!(&longhand.value, V::Unresolved { text, .. } if text.contains("var("))
+            })
+    })
+}
+
+/// What dui does not evaluate about one candidate rule.
+fn rule_incompleteness(rule: &m::BuiltCssRule) -> BTreeSet<Incompleteness> {
+    let mut out: BTreeSet<_> = rule
+        .match_limits
+        .iter()
+        .map(|limit| {
+            if limit.starts_with('@') || limit.starts_with("media-") {
+                Incompleteness::UnsupportedMedia
+            } else {
+                Incompleteness::UnsupportedSelector
+            }
+        })
+        .collect();
+    if !rule.when.is_empty() {
+        out.insert(Incompleteness::Media);
+    }
+    if rule.when.iter().any(|when| !when.unsupported.is_empty()) {
+        out.insert(Incompleteness::UnsupportedMedia);
+    }
+    if reads_custom_property(rule) {
+        out.insert(Incompleteness::CustomProperties);
+    }
+    out
+}
 
 impl<'a> Sheet<'a> {
     pub(crate) fn cascade_model(&self) -> m::BuiltCssCascade {
@@ -18,136 +108,61 @@ impl<'a> Sheet<'a> {
         &self,
         cascade_model: Option<&mut m::BuiltCssCascade>,
         property: P,
-        (internal_rules, candidate_indexes): (&[Rule<'_>], &[usize]),
-        classes: Option<&str>,
-        el: &m::Element,
-        (spread, ancestors_complete): (bool, bool),
+        rules: &[&Rule<'_>],
+        target: &MatchTarget<'_>,
     ) -> Option<m::BuiltCssCascadeReference> {
-        let css_property = super::super::cascade::css_property(property)?;
+        let css_property = css_property(property)?;
         let cascade_model = cascade_model?;
-        if self.cascade.model.rules.is_empty() {
-            return None;
-        }
-        let mut candidates = Vec::new();
-        for index in candidate_indexes {
-            let rule = internal_rules.get(*index)?;
-            let key = (
-                rule.source.location.file.clone(),
-                rule.source.location.start,
-                rule.source.location.end,
-            );
-            if let Some(ids) = self.cascade.ids.get(&key) {
-                candidates.extend(
-                    ids.iter()
-                        .filter(|id| !matches!(self.cascade_rules.get(id.as_str()), Some(None)))
-                        .cloned(),
-                );
-            }
-        }
-        candidates.sort();
-        candidates.dedup();
+        let candidates = self.cascade_candidates(rules);
         if candidates.is_empty() {
             return None;
         }
-        use m::BuiltCssCascadeIncompleteness as I;
-        let mut incompleteness = BTreeSet::new();
-        let mut has_outer_selector = !ancestors_complete;
-        for id in &candidates {
-            let Some(Some(position)) = self.cascade_rules.get(id) else {
-                continue;
-            };
-            let rule = &self.cascade.model.rules[*position];
-            has_outer_selector |= rule.selector_ast.compounds.len() > 1;
-            if !rule.when.is_empty() {
-                incompleteness.insert(I::Media);
-            }
-            for limit in &rule.match_limits {
-                if limit.starts_with('@') || limit.starts_with("media-") {
-                    incompleteness.insert(I::UnsupportedMedia);
-                } else {
-                    incompleteness.insert(I::UnsupportedSelector);
-                }
-            }
-            if rule.when.iter().any(|when| !when.unsupported.is_empty()) {
-                incompleteness.insert(I::UnsupportedMedia);
-            }
-            if rule
-                .declarations
+        let candidate_rules: Vec<_> = candidates
+            .iter()
+            .filter_map(|id| self.cascade_rules.get(id).copied().flatten())
+            .map(|position| &self.cascade.model.rules[position])
+            .collect();
+        let mut incompleteness: BTreeSet<_> = candidate_rules
+            .iter()
+            .flat_map(|rule| rule_incompleteness(rule))
+            .collect();
+        if !target.ancestors_complete
+            || candidate_rules
                 .iter()
-                .flat_map(|declaration| declaration.longhands.iter())
-                .any(|longhand| matches!(&longhand.value, V::Unresolved { text, .. } if text.contains("var(")))
-                || rule
-                    .declarations
-                    .iter()
-                    .any(|declaration| declaration.from.text.contains("var("))
-            {
-                incompleteness.insert(I::CustomProperties);
+                .any(|rule| rule.selector_ast.compounds.len() > 1)
+        {
+            incompleteness.insert(Incompleteness::OuterAncestor);
+        }
+        if target.spread || target.classes.is_none() {
+            let inputs = ClassInputs::of(target);
+            if inputs.conditional {
+                incompleteness.insert(Incompleteness::ConditionalClasses);
+            }
+            if inputs.caller {
+                incompleteness.insert(Incompleteness::CallerClasses);
             }
         }
-        if has_outer_selector {
-            incompleteness.insert(I::OuterAncestor);
-        }
-        if spread || classes.is_none() {
-            let mut conditional = spread;
-            let mut caller = spread;
-            fn walk(expr: &m::Expr, conditional: &mut bool, caller: &mut bool) {
-                match expr {
-                    m::Expr::Conditional {
-                        consequent,
-                        alternate,
-                        ..
-                    } => {
-                        *conditional = true;
-                        walk(consequent, conditional, caller);
-                        walk(alternate, conditional, caller);
-                    }
-                    m::Expr::Slot { .. } | m::Expr::Context { .. } => *caller = true,
-                    m::Expr::Opaque { reads, .. } => {
-                        *caller = true;
-                        for read in reads {
-                            walk(read, conditional, caller);
-                        }
-                    }
-                    m::Expr::Binary { left, right, .. } => {
-                        walk(left, conditional, caller);
-                        walk(right, conditional, caller);
-                    }
-                    m::Expr::Unary { value, .. } => walk(value, conditional, caller),
-                    m::Expr::Array { items } => {
-                        for item in items {
-                            walk(item, conditional, caller);
-                        }
-                    }
-                    m::Expr::Object { properties } => {
-                        for item in properties.values() {
-                            walk(item, conditional, caller);
-                        }
-                    }
-                    m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
-                        walk(object, conditional, caller);
-                        walk(key, conditional, caller);
-                    }
-                    _ => {}
-                }
-            }
-            if let Some(expr) = el.props.get("className") {
-                walk(expr, &mut conditional, &mut caller);
-            } else {
-                caller = true;
-            }
-            if conditional {
-                incompleteness.insert(I::ConditionalClasses);
-            }
-            if caller {
-                incompleteness.insert(I::CallerClasses);
-            }
-        }
-        let candidate_set_id = intern_candidate_set(cascade_model, candidates);
         Some(m::BuiltCssCascadeReference {
-            candidate_set_id,
+            candidate_set_id: intern_candidate_set(cascade_model, candidates),
             css_property: css_property.into(),
             proof: m::BuiltCssCascadeProof::DefinitionLocalIncomplete,
             incompleteness: incompleteness.into_iter().collect(),
         })
+    }
+
+    /// The sorted ids of the exported cascade rules that `rules` were read from.
+    fn cascade_candidates(&self, rules: &[&Rule<'_>]) -> Vec<String> {
+        let ids: BTreeSet<_> = rules
+            .iter()
+            .filter_map(|rule| {
+                let location = &rule.source.location;
+                let key = (location.file.clone(), location.start, location.end);
+                self.cascade.ids.get(&key)
+            })
+            .flatten()
+            .filter(|id| !matches!(self.cascade_rules.get(id.as_str()), Some(None)))
+            .cloned()
+            .collect();
+        ids.into_iter().collect()
     }
 }

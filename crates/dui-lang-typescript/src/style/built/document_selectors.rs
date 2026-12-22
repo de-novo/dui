@@ -1,5 +1,6 @@
 //! Owns whether a selector matches the document root or body.
 
+use super::match_evidence::SelectorMatch;
 use super::selector_text::{Combinator, selector_parts, split_selector_list};
 use dui_css::value::css_ident;
 
@@ -18,20 +19,13 @@ impl DocumentTarget {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum DocumentMatch {
-    Yes(u32),
-    No,
-    Maybe(u32),
-}
-
 fn ident_end(text: &str) -> usize {
     text.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_')))
         .unwrap_or(text.len())
 }
 
-fn combine_match(left: DocumentMatch, right: DocumentMatch) -> DocumentMatch {
-    use DocumentMatch as D;
+fn combine_match(left: SelectorMatch, right: SelectorMatch) -> SelectorMatch {
+    use SelectorMatch as D;
     match (left, right) {
         (D::No, _) | (_, D::No) => D::No,
         (D::Yes(a), D::Yes(b)) => D::Yes(a.saturating_add(b)),
@@ -45,7 +39,7 @@ fn document_attribute(
     inner: &str,
     target: DocumentTarget,
     root_attribute: Option<(&str, &str)>,
-) -> DocumentMatch {
+) -> SelectorMatch {
     let (name, expected) = inner
         .split_once('=')
         .map_or((inner.trim(), None), |(name, value)| {
@@ -58,18 +52,18 @@ fn document_attribute(
             (name.trim(), Some(value))
         });
     let Some((root_name, root_value)) = root_attribute else {
-        return DocumentMatch::Maybe(1024);
+        return SelectorMatch::Maybe(1024);
     };
     if name != root_name {
-        return DocumentMatch::Maybe(1024);
+        return SelectorMatch::Maybe(1024);
     }
     if target == DocumentTarget::Body {
-        return DocumentMatch::No;
+        return SelectorMatch::No;
     }
     if expected.is_none_or(|value| value == root_value) {
-        DocumentMatch::Yes(1024)
+        SelectorMatch::Yes(1024)
     } else {
-        DocumentMatch::No
+        SelectorMatch::No
     }
 }
 
@@ -127,7 +121,7 @@ fn document_compound(
     target: DocumentTarget,
     root_attribute: Option<(&str, &str)>,
     root_classes: &[String],
-) -> DocumentMatch {
+) -> SelectorMatch {
     let tag = target.tag();
     let mut rest = raw.trim();
     let mut specificity = 0u32;
@@ -141,7 +135,7 @@ fn document_compound(
         if end > 0 && rest.as_bytes()[0].is_ascii_alphabetic() {
             let name = &rest[..end];
             if !name.eq_ignore_ascii_case(tag) {
-                return DocumentMatch::No;
+                return SelectorMatch::No;
             }
             anchored = true;
             specificity = specificity.saturating_add(1);
@@ -151,58 +145,58 @@ fn document_compound(
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix('.') {
             let Some((raw, tail)) = document_ident(after) else {
-                return DocumentMatch::Maybe(u32::MAX);
+                return SelectorMatch::Maybe(u32::MAX);
             };
             let Some(class) = css_ident(raw) else {
-                return DocumentMatch::Maybe(u32::MAX);
+                return SelectorMatch::Maybe(u32::MAX);
             };
             // The extracted root class list is the closed proof of classes that can
             // be present on the document element. A different class cannot match,
             // even when it is escaped as a generated utility selector such as
             // `.text-\[17px\]`; it must not make the document cascade uncertain.
             if !root_classes.iter().any(|known| known == &class) {
-                return DocumentMatch::No;
+                return SelectorMatch::No;
             }
             if target == DocumentTarget::Body {
-                return DocumentMatch::No;
+                return SelectorMatch::No;
             }
             anchored = true;
             specificity = specificity.saturating_add(1024);
             rest = tail;
         } else if let Some(after) = rest.strip_prefix('#') {
             let Some((raw, tail)) = document_ident(after) else {
-                return DocumentMatch::Maybe(u32::MAX);
+                return SelectorMatch::Maybe(u32::MAX);
             };
             if css_ident(raw).is_none() {
-                return DocumentMatch::Maybe(u32::MAX);
+                return SelectorMatch::Maybe(u32::MAX);
             }
             specificity = specificity.saturating_add(1_048_576);
             certain = false;
             rest = tail;
         } else if rest.starts_with('[') {
             let Some(end) = rest.find(']') else {
-                return DocumentMatch::Maybe(u32::MAX);
+                return SelectorMatch::Maybe(u32::MAX);
             };
             match document_attribute(&rest[1..end], target, root_attribute) {
-                DocumentMatch::Yes(weight) => specificity = specificity.saturating_add(weight),
-                DocumentMatch::No => return DocumentMatch::No,
-                DocumentMatch::Maybe(weight) => {
+                SelectorMatch::Yes(weight) => specificity = specificity.saturating_add(weight),
+                SelectorMatch::No => return SelectorMatch::No,
+                SelectorMatch::Maybe(weight) => {
                     specificity = specificity.saturating_add(weight);
                     certain = false;
                 }
             }
             rest = &rest[end + 1..];
         } else if rest.starts_with("::") {
-            return DocumentMatch::No;
+            return SelectorMatch::No;
         } else if let Some(after) = rest.strip_prefix(':') {
             let Some((name, contents, consumed)) = pseudo_contents(after) else {
-                return DocumentMatch::Maybe(u32::MAX);
+                return SelectorMatch::Maybe(u32::MAX);
             };
             match (name.as_str(), contents) {
                 ("root", None) => {
                     specificity = specificity.saturating_add(1024);
                     if target == DocumentTarget::Body {
-                        return DocumentMatch::No;
+                        return SelectorMatch::No;
                     }
                     anchored = true;
                 }
@@ -213,40 +207,40 @@ fn document_compound(
                         {
                             document_compound(branch, target, root_attribute, root_classes)
                         } else {
-                            DocumentMatch::Maybe(1024)
+                            SelectorMatch::Maybe(1024)
                         };
                         let branch = if name == "where" {
                             match branch {
-                                DocumentMatch::Yes(_) => DocumentMatch::Yes(0),
-                                DocumentMatch::Maybe(_) => DocumentMatch::Maybe(0),
-                                DocumentMatch::No => DocumentMatch::No,
+                                SelectorMatch::Yes(_) => SelectorMatch::Yes(0),
+                                SelectorMatch::Maybe(_) => SelectorMatch::Maybe(0),
+                                SelectorMatch::No => SelectorMatch::No,
                             }
                         } else {
                             branch
                         };
                         matched = Some(match (matched, branch) {
                             (None, branch) => branch,
-                            (Some(DocumentMatch::Yes(a)), DocumentMatch::Yes(b)) => {
-                                DocumentMatch::Yes(a.max(b))
+                            (Some(SelectorMatch::Yes(a)), SelectorMatch::Yes(b)) => {
+                                SelectorMatch::Yes(a.max(b))
                             }
-                            (Some(DocumentMatch::Yes(a)), _) => DocumentMatch::Yes(a),
-                            (_, DocumentMatch::Yes(b)) => DocumentMatch::Yes(b),
-                            (Some(DocumentMatch::Maybe(a)), DocumentMatch::Maybe(b)) => {
-                                DocumentMatch::Maybe(a.max(b))
+                            (Some(SelectorMatch::Yes(a)), _) => SelectorMatch::Yes(a),
+                            (_, SelectorMatch::Yes(b)) => SelectorMatch::Yes(b),
+                            (Some(SelectorMatch::Maybe(a)), SelectorMatch::Maybe(b)) => {
+                                SelectorMatch::Maybe(a.max(b))
                             }
-                            (Some(DocumentMatch::Maybe(a)), DocumentMatch::No)
-                            | (Some(DocumentMatch::No), DocumentMatch::Maybe(a)) => {
-                                DocumentMatch::Maybe(a)
+                            (Some(SelectorMatch::Maybe(a)), SelectorMatch::No)
+                            | (Some(SelectorMatch::No), SelectorMatch::Maybe(a)) => {
+                                SelectorMatch::Maybe(a)
                             }
-                            (Some(DocumentMatch::No), DocumentMatch::No) => DocumentMatch::No,
+                            (Some(SelectorMatch::No), SelectorMatch::No) => SelectorMatch::No,
                         });
                     }
-                    match matched.unwrap_or(DocumentMatch::No) {
-                        DocumentMatch::Yes(weight) => {
+                    match matched.unwrap_or(SelectorMatch::No) {
+                        SelectorMatch::Yes(weight) => {
                             specificity = specificity.saturating_add(weight)
                         }
-                        DocumentMatch::No => return DocumentMatch::No,
-                        DocumentMatch::Maybe(weight) => {
+                        SelectorMatch::No => return SelectorMatch::No,
+                        SelectorMatch::Maybe(weight) => {
                             specificity = specificity.saturating_add(weight);
                             certain = false;
                         }
@@ -263,16 +257,16 @@ fn document_compound(
             }
             rest = &after[consumed..];
         } else {
-            return DocumentMatch::Maybe(u32::MAX);
+            return SelectorMatch::Maybe(u32::MAX);
         }
     }
     if !anchored {
-        return DocumentMatch::No;
+        return SelectorMatch::No;
     }
     if certain {
-        DocumentMatch::Yes(specificity)
+        SelectorMatch::Yes(specificity)
     } else {
-        DocumentMatch::Maybe(specificity)
+        SelectorMatch::Maybe(specificity)
     }
 }
 
@@ -281,20 +275,20 @@ pub(super) fn document_selector(
     target: DocumentTarget,
     root_attribute: Option<(&str, &str)>,
     root_classes: &[String],
-) -> DocumentMatch {
+) -> SelectorMatch {
     let Some(parts) = selector_parts(sel) else {
-        return DocumentMatch::Maybe(u32::MAX);
+        return SelectorMatch::Maybe(u32::MAX);
     };
     let Some((subject_text, _)) = parts.last() else {
-        return DocumentMatch::Maybe(u32::MAX);
+        return SelectorMatch::Maybe(u32::MAX);
     };
     let mut result = document_compound(subject_text, target, root_attribute, root_classes);
-    if result == DocumentMatch::No || parts.len() == 1 {
+    if result == SelectorMatch::No || parts.len() == 1 {
         return result;
     }
     if target == DocumentTarget::Root {
         // The document root has no parent or sibling, so any left-hand requirement is impossible.
-        return DocumentMatch::No;
+        return SelectorMatch::No;
     }
     let ancestors = &parts[..parts.len() - 1];
     let relationship = parts.last().and_then(|(_, combinator)| *combinator);
@@ -304,7 +298,7 @@ pub(super) fn document_selector(
             Some(Combinator::Adjacent | Combinator::Sibling)
         )
     {
-        return DocumentMatch::Maybe(u32::MAX);
+        return SelectorMatch::Maybe(u32::MAX);
     }
     let ancestor = document_compound(
         &ancestors[0].0,
@@ -319,6 +313,6 @@ pub(super) fn document_selector(
     ) {
         result
     } else {
-        DocumentMatch::Maybe(u32::MAX)
+        SelectorMatch::Maybe(u32::MAX)
     }
 }

@@ -13,13 +13,17 @@ mod declared_value;
 mod document_selectors;
 mod document_style;
 mod element_style;
+mod match_evidence;
 mod parsing;
+mod rule_index;
 mod rules;
 mod selector_matching;
 mod selector_subject;
 mod selector_text;
 mod sheet;
 mod static_ancestors;
+mod style_trace;
+mod stylesheet_reader;
 #[cfg(test)]
 mod test_support;
 mod theme_dependence;

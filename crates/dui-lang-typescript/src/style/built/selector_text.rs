@@ -1,7 +1,5 @@
 //! Owns splitting selector text into its parts.
 
-use dui_css::value::css_ident;
-
 fn css_escape_len(text: &str, start: usize) -> usize {
     let rest = &text[start..];
     if !rest.starts_with('\\') {
@@ -36,102 +34,6 @@ fn css_escape_len(text: &str, start: usize) -> usize {
         _ => {}
     }
     len
-}
-
-fn strip_selector_wrapper(mut selector: &str) -> &str {
-    loop {
-        let trimmed = selector.trim();
-        let inner = [":where(", ":is("].iter().find_map(|prefix| {
-            trimmed
-                .strip_prefix(prefix)
-                .and_then(|rest| rest.strip_suffix(')'))
-        });
-        let Some(inner) = inner else {
-            return trimmed;
-        };
-        let mut depth = 0usize;
-        let mut top_level_comma = false;
-        let mut index = 0;
-        while index < inner.len() {
-            if inner.as_bytes()[index] == b'\\' {
-                index += css_escape_len(inner, index);
-                continue;
-            }
-            let Some(c) = inner[index..].chars().next() else {
-                break;
-            };
-            match c {
-                '(' | '[' => depth += 1,
-                ')' | ']' => depth = depth.saturating_sub(1),
-                ',' if depth == 0 => top_level_comma = true,
-                _ => {}
-            }
-            index += c.len_utf8();
-        }
-        if top_level_comma {
-            return trimmed;
-        }
-        selector = inner;
-    }
-}
-
-fn split_context_selector(selector: &str) -> Option<(&str, &str)> {
-    let selector = strip_selector_wrapper(selector);
-    let mut depth = 0usize;
-    let mut direct = None;
-    let mut whitespace = None;
-    let mut index = 0;
-    while index < selector.len() {
-        if selector.as_bytes()[index] == b'\\' {
-            index += css_escape_len(selector, index);
-            continue;
-        }
-        let Some(c) = selector[index..].chars().next() else {
-            break;
-        };
-        match c {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            '>' if depth == 0 && direct.is_none() => direct = Some(index),
-            c if depth == 0 && c.is_ascii_whitespace() && direct.is_none() => {
-                whitespace.get_or_insert(index);
-            }
-            _ => {}
-        }
-        index += c.len_utf8();
-    }
-    if let Some(index) = direct {
-        let ancestor = selector[..index].trim();
-        let target = selector[index + 1..].trim();
-        return (!ancestor.is_empty() && !target.is_empty()).then_some((ancestor, target));
-    }
-    let index = whitespace?;
-    let ancestor = selector[..index].trim();
-    let target = selector[index..].trim();
-    if ancestor.is_empty() || target.is_empty() || target.split_ascii_whitespace().count() != 1 {
-        return None;
-    }
-    Some((ancestor, target))
-}
-
-pub(super) fn required_context_class(selector: &str) -> Option<String> {
-    let (ancestor, _) = split_context_selector(selector)?;
-    let class = ancestor.strip_prefix('.')?;
-    let mut end = class.len();
-    let mut escaped = false;
-    for (index, c) in class.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-        } else if matches!(c, ':' | '.' | '[' | '#') {
-            end = index;
-            break;
-        }
-    }
-    css_ident(&class[..end])
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

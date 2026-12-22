@@ -2,6 +2,8 @@
 
 use super::selector_subject::ident;
 use crate::syntax::{File, children, first};
+use dui_core::source_model as m;
+use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
 
 #[derive(Clone)]
@@ -10,6 +12,32 @@ pub(super) struct StaticAncestor {
     pub(super) classes: Option<String>,
     pub(super) first_child: Option<bool>,
     pub(super) last_child: Option<bool>,
+}
+
+impl StaticAncestor {
+    pub(super) fn element(&self, location: &m::Location) -> m::Element {
+        m::Element {
+            prop_sources: vec![],
+            id: String::new(),
+            tag: self.tag.clone(),
+            role: None,
+            role_provenance: None,
+            module: None,
+            package: None,
+            props: BTreeMap::new(),
+            class_evidence: None,
+            style: vec![],
+            unresolved_style: vec![],
+            unmodeled_style: vec![],
+            generated_text: None,
+            generated_boxes: None,
+            marker: None,
+            omitted_component_ancestors: Vec::new(),
+            children: vec![],
+            shadow_root: None,
+            location: location.clone(),
+        }
+    }
 }
 
 // Unknown siblings (expressions, fragments or component instances) may emit elements.
@@ -44,8 +72,7 @@ fn edge_child(file: &File, node: Ast<'_>, first_child: bool) -> Option<bool> {
     Some(true)
 }
 
-// Walk only intrinsic JSX ancestors. A component or expression boundary can add
-// wrappers, so failure to prove a match beyond that boundary stays unknown.
+/// Whether `call` is a `.map()` whose inline callback renders the target.
 fn list_template_call(file: &File, call: Ast<'_>, target_start: usize) -> bool {
     if call.kind() != "call_expression" {
         return false;
@@ -101,115 +128,123 @@ fn implicit_html_parent() -> StaticAncestor {
     }
 }
 
+/// What an element is nested in, one step outwards.
+enum Enclosing<'t> {
+    Element(Ast<'t>),
+    /// The boundary of the component or file.
+    Boundary,
+    /// Syntax that may render the element anywhere.
+    Unknown,
+}
+
+/// Walk only intrinsic JSX ancestors. A component or expression boundary can add
+/// wrappers, so failure to prove a match beyond that boundary stays unknown.
+fn enclosing<'t>(file: &File, from: Option<Ast<'t>>, target_start: usize) -> Enclosing<'t> {
+    let mut next = from;
+    while let Some(node) = next {
+        match node.kind() {
+            "jsx_element" | "jsx_self_closing_element" => return Enclosing::Element(node),
+            "function_declaration" | "method_definition" | "program" => {
+                return Enclosing::Boundary;
+            }
+            "jsx_expression"
+            | "jsx_fragment"
+            | "ternary_expression"
+            | "binary_expression"
+            | "parenthesized_expression"
+            | "return_statement"
+            | "statement_block"
+            | "if_statement"
+            | "else_clause"
+            | "for_statement"
+            | "for_in_statement"
+            | "for_of_statement"
+            | "while_statement"
+            | "do_statement"
+            | "switch_statement"
+            | "switch_case"
+            | "try_statement"
+            | "catch_clause"
+            | "finally_clause"
+            | "block"
+            | "expression_statement"
+            | "arguments"
+            | "array"
+            | "sequence_expression" => {}
+            "arrow_function" if inside_list_callback(file, node, target_start) => {}
+            "call_expression" if list_template_call(file, node, target_start) => {}
+            _ => return Enclosing::Unknown,
+        }
+        next = node.parent();
+    }
+    Enclosing::Boundary
+}
+
+/// The class list of an opening tag, when no spread or expression can change it.
+fn static_class_list(file: &File, tag: Ast<'_>) -> Option<String> {
+    let mut classes = String::new();
+    for attribute in tag.children_by_field_name("attribute", &mut tag.walk()) {
+        if attribute.kind() != "jsx_attribute" {
+            return None;
+        }
+        if first(attribute).is_some_and(|key| file.text(key) == "className") {
+            let value = children(attribute).get(1).copied()?;
+            classes = crate::symbols::literal(file, value)?.as_str()?.to_owned();
+        }
+    }
+    Some(classes)
+}
+
+fn static_ancestor(file: &File, node: Ast<'_>) -> Option<StaticAncestor> {
+    let tag = node.child_by_field_name("open_tag").unwrap_or(node);
+    let name = tag.child_by_field_name("name").map(|n| file.text(n))?;
+    if !name.starts_with(|c: char| c.is_ascii_lowercase()) || !ident(name) {
+        return None;
+    }
+    Some(StaticAncestor {
+        tag: name.into(),
+        classes: Some(static_class_list(file, tag)?),
+        first_child: edge_child(file, node, true),
+        last_child: edge_child(file, node, false),
+    })
+}
+
+/// The proven ancestors of `open` from the inside out, and whether they reach the document root.
 pub(super) fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
     let target = open.child_by_field_name("name").map(|name| file.text(name));
-    if target.is_some_and(|name| name.eq_ignore_ascii_case("html")) {
+    let is_target = |tag: &str| target.is_some_and(|name| name.eq_ignore_ascii_case(tag));
+    if is_target("html") {
         return (Vec::new(), true);
     }
-    let current = if open.kind() == "jsx_opening_element" {
+    let element = if open.kind() == "jsx_opening_element" {
         open.parent()
     } else {
         Some(open)
     };
-    let target_start = open.start_byte();
-    let mut next = current.and_then(|node| node.parent());
+    let mut next = element.and_then(|node| node.parent());
     let mut ancestors = Vec::new();
-    let mut body_without_html = target.is_some_and(|name| name.eq_ignore_ascii_case("body"));
-    while let Some(mut node) = next {
-        loop {
-            match node.kind() {
-                "jsx_element" | "jsx_self_closing_element" => break,
-                "jsx_expression"
-                | "jsx_fragment"
-                | "ternary_expression"
-                | "binary_expression"
-                | "parenthesized_expression"
-                | "return_statement"
-                | "statement_block"
-                | "if_statement"
-                | "else_clause"
-                | "for_statement"
-                | "for_in_statement"
-                | "for_of_statement"
-                | "while_statement"
-                | "do_statement"
-                | "switch_statement"
-                | "switch_case"
-                | "try_statement"
-                | "catch_clause"
-                | "finally_clause"
-                | "block"
-                | "expression_statement"
-                | "arguments"
-                | "array"
-                | "sequence_expression" => {}
-                "arrow_function" if inside_list_callback(file, node, target_start) => {}
-                "call_expression" if list_template_call(file, node, target_start) => {}
-                "function_declaration" | "method_definition" | "program" => {
-                    if body_without_html {
-                        ancestors.push(implicit_html_parent());
-                        return (ancestors, true);
-                    }
-                    return (ancestors, false);
-                }
-                _ => return (ancestors, false),
-            }
-            let Some(parent) = node.parent() else {
-                if body_without_html {
+    let mut outermost_is_body = is_target("body");
+    loop {
+        let node = match enclosing(file, next, open.start_byte()) {
+            Enclosing::Element(node) => node,
+            Enclosing::Boundary => {
+                // The document root is implied around a body.
+                if outermost_is_body {
                     ancestors.push(implicit_html_parent());
-                    return (ancestors, true);
                 }
-                return (ancestors, false);
-            };
-            node = parent;
-        }
-        let tag = node.child_by_field_name("open_tag").unwrap_or(node);
-        let Some(name) = tag.child_by_field_name("name").map(|n| file.text(n)) else {
+                return (ancestors, outermost_is_body);
+            }
+            Enclosing::Unknown => return (ancestors, false),
+        };
+        let Some(ancestor) = static_ancestor(file, node) else {
             return (ancestors, false);
         };
-        if !name.starts_with(|c: char| c.is_ascii_lowercase()) || !ident(name) {
-            return (ancestors, false);
-        }
-        let mut classes = None;
-        let mut dynamic = false;
-        for attribute in tag.children_by_field_name("attribute", &mut tag.walk()) {
-            if attribute.kind() != "jsx_attribute" {
-                dynamic = true;
-                break;
-            }
-            if first(attribute).is_some_and(|key| file.text(key) == "className") {
-                classes = children(attribute)
-                    .get(1)
-                    .and_then(|value| crate::symbols::literal(file, *value))
-                    .and_then(|value| value.as_str().map(str::to_owned));
-                if classes.is_none() {
-                    dynamic = true;
-                    break;
-                }
-            }
-        }
-        if dynamic {
-            return (ancestors, false);
-        }
-        ancestors.push(StaticAncestor {
-            tag: name.into(),
-            classes: Some(classes.unwrap_or_default()),
-            first_child: edge_child(file, node, true),
-            last_child: edge_child(file, node, false),
-        });
-        if name.eq_ignore_ascii_case("html") {
+        let is_root = ancestor.tag.eq_ignore_ascii_case("html");
+        outermost_is_body = ancestor.tag.eq_ignore_ascii_case("body");
+        ancestors.push(ancestor);
+        if is_root {
             return (ancestors, true);
-        }
-        if name.eq_ignore_ascii_case("body") {
-            body_without_html = true;
-        } else if body_without_html {
-            body_without_html = false;
         }
         next = node.parent();
     }
-    if body_without_html {
-        ancestors.push(implicit_html_parent());
-        return (ancestors, true);
-    }
-    (ancestors, false)
 }

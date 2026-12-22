@@ -1,21 +1,23 @@
 //! Owns writing the winning declarations of one element into the model.
 
 use super::{
-    super::{P, V},
-    conditions::scheme_condition,
-    custom_properties::ScopedStyle,
+    super::{P, V, export_value},
+    conditions::{constrains, scheme_condition},
+    custom_properties::{CustomVars, ScopedStyle},
     declared_value::final_typed_value,
+    match_evidence::RuleMatch,
     rules::{CascadeRank, Rule, cascade_rank, tied_best_rule_conflict},
-    selector_matching::{contextual_specificity_in_chain, parsed_selector_specificity},
+    selector_matching::MatchTarget,
     sheet::Sheet,
+    style_trace::{self, ElementTrace, PropertyCounts},
     theme_selectors::{selector_theme_scope, theme_variant_class},
 };
-use crate::syntax::{File, children, first};
+use crate::syntax::{File, first};
 use dui_core::source_model as m;
-use dui_css::properties::EDGES;
-use dui_css::properties::direct;
-use dui_css::properties::grid_column_projection;
+use dui_css::properties::{EDGES, direct, grid_column_projection};
 use tree_sitter::Node as Ast;
+
+const UNDETERMINED: &str = "Cannot determine style value from built CSS";
 
 impl<'a> Sheet<'a> {
     /// Apply with the class string already proven by the TSX expression evaluator. `None` means
@@ -28,595 +30,476 @@ impl<'a> Sheet<'a> {
         classes: Option<&str>,
         mut cascade_model: Option<&mut m::BuiltCssCascade>,
     ) {
+        let document_scope = self.is_document_scope(file, open);
+        let mut trace = ElementTrace::start();
+        let scoped = self.scoped_vars(file, open, el, classes);
+        trace.scope_resolved();
+        for (_, property) in direct() {
+            // `color-scheme` is document evidence in v1. Extracting it on ordinary
+            // elements would only repeat theme-cascade uncertainty on nodes that do
+            // not control the document scheme.
+            if property == P::ColorScheme && !document_scope {
+                continue;
+            }
+            let Some(rules) = self.rules.get(&property) else {
+                continue;
+            };
+            // A source sheet can mention the property only on unrelated elements.
+            // A complete generated bundle, in contrast, supersedes utility fallback facts.
+            if self.complete_bundle {
+                el.style
+                    .retain(|d| d.property != property || d.from.syntax == m::StyleSyntax::Inline);
+            }
+            let cascade = PropertyCascade {
+                sheet: self,
+                property,
+                rules,
+                target: scoped.target(el, classes),
+                scoped: &scoped,
+                document_scope,
+            };
+            if let Some(declarations) = cascade.declarations(file, cascade_model.as_deref_mut()) {
+                el.style.retain(|d| d.property != property);
+                el.style.extend(declarations);
+            }
+        }
+        drop_missing_grid_projections(&mut el.style);
+        trace.finish(file, el, classes);
+    }
+
+    /// Whether only intrinsic elements that leave the root attribute alone lie between an
+    /// element and the document body.
+    fn is_document_scope(&self, file: &File, open: Ast<'_>) -> bool {
+        let root_name = self.root_attribute().map(|(name, _)| name);
         let mut tag = open;
-        let document_scope = loop {
+        loop {
             let name = tag
                 .child_by_field_name("name")
-                .map(|n| file.text(n))
-                .unwrap_or("");
-            if !name.starts_with(|c: char| c.is_ascii_lowercase())
+                .map_or("", |name| file.text(name));
+            let opaque = !name.starts_with(|c: char| c.is_ascii_lowercase())
                 || tag
                     .children_by_field_name("attribute", &mut tag.walk())
-                    .any(|a| {
-                        a.kind() != "jsx_attribute"
-                            || first(a)
-                                .is_some_and(|k| Some(file.text(k)) == self.root_key.as_deref())
-                    })
-            {
-                break false;
+                    .any(|attribute| {
+                        attribute.kind() != "jsx_attribute"
+                            || first(attribute).is_some_and(|key| Some(file.text(key)) == root_name)
+                    });
+            if opaque {
+                return false;
             }
             if name == "body" {
-                break true;
+                return true;
             }
-            let owner = if tag.kind() == "jsx_opening_element" {
+            let element = if tag.kind() == "jsx_opening_element" {
                 tag.parent()
             } else {
                 Some(tag)
             };
-            let Some(parent) = owner
-                .and_then(|n| n.parent())
-                .and_then(|n| n.child_by_field_name("open_tag"))
+            let Some(parent) = element
+                .and_then(|node| node.parent())
+                .and_then(|node| node.child_by_field_name("open_tag"))
             else {
-                break false;
+                return false;
             };
             tag = parent;
-        };
-        let trace = std::env::var_os("DUI_HOT_STYLE_TRACE").is_some()
-            && file.path.contains("features/errors");
-        let scoped_started = std::time::Instant::now();
-        let scoped = self.scoped_vars(file, open, el, classes);
-        let scoped_ms = scoped_started.elapsed().as_secs_f64() * 1000.0;
-        let properties_started = std::time::Instant::now();
-        for (_, property) in direct() {
-            self.apply_property(
-                cascade_model.as_deref_mut(),
-                property,
-                classes,
-                el,
-                (file, open, document_scope),
-                &scoped,
-            );
         }
-        // Both projections participate in winner selection. Drop a missing
-        // projection only when the exact same declaration and condition
-        // supplied the other representation. Keep uncertain rivals intact.
-        for index in (0..el.style.len()).rev() {
-            let d = &el.style[index];
-            if matches!(d.property, P::GridColumnMinimum | P::GridTemplateColumns)
-                && d.from.syntax == m::StyleSyntax::Stylesheet
-                && d.cascade.is_none()
-                && matches!(
-                    d.value,
-                    V::Unresolved {
-                        refinement: None,
-                        ..
-                    }
-                )
-                && el.style.iter().any(|other| {
-                    other.property != d.property
-                        && other.from == d.from
-                        && other.when == d.when
-                        && grid_column_projection(&other.value) == Some(other.property)
-                })
-            {
-                el.style.remove(index);
+    }
+}
+
+/// Both grid-column projections participate in winner selection. Drop a missing projection only
+/// when the exact same declaration and condition supplied the other representation. Keep
+/// uncertain rivals intact.
+fn drop_missing_grid_projections(style: &mut Vec<m::StyleDeclaration>) {
+    for index in (0..style.len()).rev() {
+        let d = &style[index];
+        if matches!(d.property, P::GridColumnMinimum | P::GridTemplateColumns)
+            && d.from.syntax == m::StyleSyntax::Stylesheet
+            && d.cascade.is_none()
+            && matches!(
+                d.value,
+                V::Unresolved {
+                    refinement: None,
+                    ..
+                }
+            )
+            && style.iter().any(|other| {
+                other.property != d.property
+                    && other.from == d.from
+                    && other.when == d.when
+                    && grid_column_projection(&other.value) == Some(other.property)
+            })
+        {
+            style.remove(index);
+        }
+    }
+}
+
+type RankedRule<'r, 'a> = (CascadeRank, &'r Rule<'a>);
+
+fn highest<'r, 'a: 'r, 'i>(
+    rules: impl IntoIterator<Item = &'i RankedRule<'r, 'a>>,
+) -> Option<&'r Rule<'a>>
+where
+    'r: 'i,
+{
+    rules
+        .into_iter()
+        .max_by_key(|(rank, _)| *rank)
+        .map(|(_, rule)| *rule)
+}
+
+/// The rules of one property that reach one element.
+#[derive(Default)]
+struct RankedRules<'r, 'a> {
+    exact: Vec<RankedRule<'r, 'a>>,
+    unproven: Vec<RankedRule<'r, 'a>>,
+}
+
+impl<'r, 'a> RankedRules<'r, 'a> {
+    fn add(&mut self, rule: &'r Rule<'a>, matched: RuleMatch) {
+        match matched.proven {
+            Some(specificity) if !rule.uncertain => {
+                self.exact.push((cascade_rank(rule, specificity), rule));
             }
-        }
-        if trace {
-            eprintln!(
-                "{{\"kind\":\"style-trace\",\"file\":\"{}\",\"tag\":\"{}\",\"classes\":{:?},\"scopedMs\":{:.3},\"propertiesMs\":{:.3}}}",
-                file.path,
-                el.tag,
-                classes,
-                scoped_ms,
-                properties_started.elapsed().as_secs_f64() * 1000.0
-            );
+            _ => self.unproven.extend(
+                matched
+                    .highest()
+                    .map(|specificity| (cascade_rank(rule, specificity), rule)),
+            ),
         }
     }
 
-    fn apply_property(
+    /// The rule that keeps the proven winner from being certain.
+    ///
+    /// Unknown selectors can displace a winner only when their cascade rank is not lower.
+    /// Importance is part of that rank, and important layer order is reversed. With a proven
+    /// class list, selectors whose outcome cannot be proven are usually pseudo, responsive or
+    /// content-dependent variants that do not apply to the resting card; retain them only when
+    /// they can actually compete in the cascade.
+    fn challenger(&self) -> Option<&'r Rule<'a>> {
+        let winner = self.exact.iter().map(|(rank, _)| *rank).max();
+        highest(
+            self.unproven
+                .iter()
+                .filter(|(rank, _)| winner.is_none_or(|winner| *rank >= winner)),
+        )
+        .or_else(|| {
+            tied_best_rule_conflict(&self.exact)
+                .then(|| highest(&self.exact))
+                .flatten()
+        })
+    }
+
+    fn differ_only_by_scheme(&self) -> bool {
+        let conditions = || self.exact.iter().filter_map(|(_, rule)| rule.when.as_ref());
+        conditions().any(|when| when.color_scheme.is_some())
+            && conditions().all(|when| {
+                when.min_width.is_none() && when.max_width.is_none() && when.expr.is_none()
+            })
+    }
+}
+
+/// The rule whose declaration an element shows, and what is known about it.
+struct Winner<'r, 'a> {
+    rule: &'r Rule<'a>,
+    /// The best rule that certainly applies.
+    proven: Option<&'r Rule<'a>>,
+    /// Whether `rule` is only a possible winner.
+    challenged: bool,
+    /// The theme a challenged winner is written for.
+    theme: Option<m::ColorScheme>,
+}
+
+/// The cascade of one property on one element.
+struct PropertyCascade<'s, 'a> {
+    sheet: &'s Sheet<'a>,
+    property: P,
+    rules: &'s [Rule<'a>],
+    target: MatchTarget<'s>,
+    scoped: &'s ScopedStyle<'a>,
+    document_scope: bool,
+}
+
+impl<'s, 'a> PropertyCascade<'s, 'a> {
+    /// The declarations that replace the element's own ones, or `None` to leave those alone.
+    fn declarations(
         &self,
+        file: &File,
         cascade_model: Option<&mut m::BuiltCssCascade>,
-        property: P,
-        classes: Option<&str>,
-        el: &mut m::Element,
-        (file, open, document_scope): (&File, Ast<'_>, bool),
-        scoped: &ScopedStyle<'a>,
-    ) {
-        let scoped_vars = &scoped.vars;
-        let light_scoped_vars = &scoped.light_vars;
-        let dark_scoped_vars = &scoped.dark_vars;
-        let ancestors = &scoped.ancestors;
-        let ancestors_complete = scoped.ancestors_complete;
-        // `color-scheme` is document evidence in v1. Extracting it on ordinary
-        // elements would only repeat theme-cascade uncertainty on nodes that do
-        // not control the document scheme.
-        if property == P::ColorScheme && !document_scope {
-            return;
+    ) -> Option<Vec<m::StyleDeclaration>> {
+        let candidates = self.candidates();
+        if style_trace::enabled(file) {
+            let counts = PropertyCounts {
+                rules: self.rules.len(),
+                candidates: candidates.len(),
+                selectors: candidates
+                    .iter()
+                    .map(|rule| self.sheet.selectors[rule.selectors].len())
+                    .sum(),
+            };
+            style_trace::property(file, self.target.el, self.property, &counts);
         }
-        let Some(rules) = self.rules.get(&property) else {
-            return;
+        let mut ranked = RankedRules::default();
+        for rule in &candidates {
+            ranked.add(rule, self.rule_match(rule));
+        }
+        let challenger = ranked.challenger();
+        // Recomputing a stylesheet cascade may replace an earlier stylesheet fact (for
+        // example when a caller-selected class is evaluated separately), but it must not
+        // displace an inline declaration, which has higher CSS precedence.
+        if !challenger.is_some_and(|rule| rule.important) && self.declared_inline() {
+            return None;
+        }
+        if challenger.is_none() {
+            if ranked.differ_only_by_scheme() {
+                return Some(self.scheme_declarations(&ranked.exact));
+            }
+            if self.sheet.viewport_width.is_none()
+                && ranked.exact.iter().any(|(_, rule)| rule.when.is_some())
+            {
+                return Some(self.width_declarations(ranked.exact));
+            }
+        }
+        let proven = highest(&ranked.exact);
+        let challenger =
+            challenger.or_else(|| proven.filter(|rule| self.is_physical_inline_side(rule)));
+        let rule = challenger.or(proven)?;
+        let winner = Winner {
+            rule,
+            proven,
+            challenged: challenger.is_some(),
+            theme: challenger.and_then(|rule| selector_theme_scope(rule.selectors)),
         };
-        // A source sheet can mention the property only on unrelated elements.
-        // A complete generated bundle, in contrast, supersedes utility fallback facts.
-        if self.complete_bundle {
-            el.style
-                .retain(|d| d.property != property || d.from.syntax == m::StyleSyntax::Inline);
-        }
-        let mut exact: Vec<(CascadeRank, &Rule<'_>)> = Vec::new();
-        let mut unknown_rules = Vec::new();
-        let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
-        let mut candidate_indexes = Vec::new();
-        let attribute_inputs_open = el.props.iter().any(|(name, expr)| {
+        Some(self.winner_declarations(&winner, &candidates, cascade_model))
+    }
+
+    fn candidates(&self) -> Vec<&'s Rule<'a>> {
+        let attribute_inputs_open = self.target.el.props.iter().any(|(name, expr)| {
             !matches!(name.as_str(), "children" | "style" | "className" | "class")
                 && !name.starts_with("on")
                 && (name.starts_with("...") || !matches!(expr, m::Expr::Literal { .. }))
         });
-        let selector_inputs_open = spread || classes.is_none() || attribute_inputs_open;
-        if selector_inputs_open {
-            candidate_indexes.extend(0..rules.len());
-        } else {
-            if let Some(general) = self.general_rules.get(&property) {
-                candidate_indexes.extend(general.iter().copied());
-            }
-            // Ancestor context outside a component's own JSX is unknowable while rendering the
-            // component in isolation. Keep contextual rules conservative here; the subject-class
-            // index still supplies the large win without hiding externally influenced cascade.
-            if let Some(all_context) = self.context_rules.get(&property) {
-                candidate_indexes.extend(all_context.iter().copied());
-            }
-            if let Some(classes) = classes
-                && let Some(by_class) = self.class_rules.get(&property)
-            {
-                for class in classes.split_ascii_whitespace() {
-                    if let Some(indexes) = by_class.get(class) {
-                        candidate_indexes.extend(indexes.iter().copied());
-                    }
-                }
-            }
-            candidate_indexes.sort_unstable();
-            candidate_indexes.dedup();
+        match self.target.classes {
+            Some(classes) if !self.target.spread && !attribute_inputs_open => self.sheet.rule_index
+                [&self.property]
+                .candidates(classes)
+                .into_iter()
+                .map(|index| &self.rules[index])
+                .collect(),
+            _ => self.rules.iter().collect(),
         }
-        let additive_candidate_indexes = candidate_indexes.clone();
-        if std::env::var_os("DUI_HOT_STYLE_TRACE").is_some()
-            && file.path.contains("features/errors")
-        {
-            let selector_count = candidate_indexes
-                .iter()
-                .map(|index| self.selectors[rules[*index].selectors].len())
-                .sum::<usize>();
-            eprintln!(
-                "{{\"kind\":\"property-trace\",\"file\":\"{}\",\"tag\":\"{}\",\"property\":\"{:?}\",\"ruleCount\":{},\"candidates\":{},\"selectors\":{}}}",
-                file.path,
-                el.tag,
-                property,
-                rules.len(),
-                candidate_indexes.len(),
-                selector_count
-            );
-        }
-        for index in candidate_indexes {
-            let rule = &rules[index];
-            let mut rule_exact: Option<CascadeRank> = None;
-            let mut rule_unknown = None;
-            for selector in &self.selectors[rule.selectors] {
-                let mutable_root_attribute = document_scope
+    }
+
+    fn rule_match(&self, rule: &Rule<'_>) -> RuleMatch {
+        self.sheet.selectors[rule.selectors]
+            .iter()
+            .filter(|selector| {
+                let mutable_root_attribute = self.document_scope
                     && (selector.text.starts_with("html[") || selector.text.starts_with(":root["));
-                let theme_class_match = theme_variant_class(selector.text).is_some_and(|class| {
-                    classes
-                        .is_some_and(|list| list.split_ascii_whitespace().any(|item| item == class))
-                });
-                if selector.subject.excludes(classes, el, spread)
-                    && !mutable_root_attribute
-                    && !theme_class_match
-                {
-                    continue;
-                }
-                match contextual_specificity_in_chain(
-                    selector.text,
-                    classes,
-                    el,
-                    spread,
-                    ancestors,
-                    ancestors_complete,
-                ) {
-                    Some(None) => {}
-                    Some(Some(s)) if !rule.uncertain => {
-                        let candidate = cascade_rank(rule, s);
-                        rule_exact = Some(rule_exact.map_or(candidate, |old| old.max(candidate)));
-                    }
-                    outcome => {
-                        let weight = outcome
-                            .flatten()
-                            .or_else(|| parsed_selector_specificity(selector.text))
-                            .unwrap_or(u32::MAX);
-                        let candidate = cascade_rank(rule, weight);
-                        if rule_unknown.is_none_or(|r| candidate >= r) {
-                            rule_unknown = Some(candidate);
-                        }
-                    }
-                }
-            }
-            if let Some(candidate) = rule_exact {
-                exact.push((candidate, rule));
-            } else if let Some(candidate) = rule_unknown {
-                unknown_rules.push((candidate, rule));
-            }
-        }
-        let rank = exact.iter().map(|(rank, _)| *rank).max();
-        // Unknown selectors can displace a winner only when their cascade rank is not lower.
-        // Importance is part of that rank, and important layer order is reversed. With a proven
-        // class list, selectors whose outcome cannot be proven are usually pseudo, responsive or
-        // content-dependent variants that do not apply to the resting card; retain them only when
-        // they can actually compete in the cascade.
-        let mut unknown = None;
-        let mut unknown_rank = None;
-        for (candidate, rule) in unknown_rules {
-            let can_challenge = rank.is_none_or(|winner| candidate >= winner);
-            if can_challenge && unknown_rank.is_none_or(|current| candidate >= current) {
-                unknown_rank = Some(candidate);
-                unknown = Some(rule);
-            }
-        }
-        if tied_best_rule_conflict(&exact) && unknown.is_none() {
-            unknown = exact
-                .iter()
-                .max_by_key(|(rank, _)| *rank)
-                .map(|(_, rule)| *rule);
-        }
-        // Recomputing a stylesheet cascade may replace an earlier stylesheet fact (for
-        // example when a caller-selected class is evaluated separately), but it must not
-        // displace an inline declaration, which has higher CSS precedence.
-        if !unknown.is_some_and(|r| r.important)
-            && el
-                .style
-                .iter()
-                .any(|d| d.property == property && d.from.syntax == m::StyleSyntax::Inline)
-        {
-            return;
-        }
-        if matches!(property, P::RowGap | P::ColumnGap)
-            && !unknown.is_some_and(|r| r.important)
-            && el
-                .style
-                .iter()
-                .any(|d| d.property == P::Gap && d.from.syntax == m::StyleSyntax::Inline)
-        {
-            return;
-        }
-        if let Some(i) = EDGES
+                let theme_class_match = || {
+                    theme_variant_class(selector.text).is_some_and(|class| {
+                        self.target.classes.is_some_and(|list| {
+                            list.split_ascii_whitespace().any(|item| item == class)
+                        })
+                    })
+                };
+                !self.target.excluded_by(&selector.subject)
+                    || mutable_root_attribute
+                    || theme_class_match()
+            })
+            .map(|selector| self.target.matches(selector.text))
+            .collect()
+    }
+
+    /// Whether the element's inline style sets the property, directly or through a shorthand.
+    fn declared_inline(&self) -> bool {
+        let border = EDGES
             .iter()
-            .find_map(|(_, props)| props.iter().position(|p| *p == property))
-            && !unknown.is_some_and(|r| r.important)
-            && el.style.iter().any(|d| {
-                d.from.syntax == m::StyleSyntax::Inline
-                    && d.property == [P::BorderWidth, P::BorderColor, P::BorderStyle][i]
-            })
-        {
-            return;
+            .find_map(|(_, sides)| sides.iter().position(|side| *side == self.property))
+            .map(|index| [P::BorderWidth, P::BorderColor, P::BorderStyle][index]);
+        let gap = matches!(self.property, P::RowGap | P::ColumnGap).then_some(P::Gap);
+        self.target.el.style.iter().any(|d| {
+            d.from.syntax == m::StyleSyntax::Inline
+                && (d.property == self.property
+                    || Some(d.property) == gap
+                    || Some(d.property) == border)
+        })
+    }
+
+    fn is_physical_inline_side(&self, rule: &Rule<'_>) -> bool {
+        matches!(
+            rule.name,
+            "padding-left" | "padding-right" | "margin-left" | "margin-right"
+        ) && matches!(
+            self.property,
+            P::PaddingStart | P::PaddingEnd | P::MarginStart | P::MarginEnd
+        )
+    }
+
+    fn base_vars(&self) -> &'s CustomVars<'a> {
+        if self.document_scope {
+            &self.sheet.document_vars
+        } else {
+            &self.scoped.vars
         }
-        if unknown.is_none()
-            && exact.iter().any(|(_, rule)| {
-                rule.when
-                    .as_ref()
-                    .is_some_and(|when| when.color_scheme.is_some())
-            })
-            && exact.iter().all(|(_, rule)| {
-                rule.when.as_ref().is_none_or(|when| {
-                    when.min_width.is_none() && when.max_width.is_none() && when.expr.is_none()
-                })
-            })
-        {
-            exact.sort_by_key(|(rank, _)| *rank);
-            el.style.retain(|d| d.property != property);
-            let opaque_inline = el
-                .unresolved_style
-                .iter()
-                .any(|d| d.syntax == m::StyleSyntax::Inline);
-            let declaration_for = |rule: &Rule<'_>, when: Option<m::Condition>| {
-                let value = (!opaque_inline)
-                    .then(|| {
-                        self.value(
-                            property,
-                            rule,
-                            if document_scope {
-                                &self.document_vars
-                            } else {
-                                scoped_vars
-                            },
-                        )
-                    })
-                    .flatten()
-                    .unwrap_or_else(|| V::Unresolved {
-                        text: rule.source.text.clone(),
-                        reason: "Cannot determine style value from built CSS".into(),
-                        refinement: None,
-                    });
-                m::StyleDeclaration {
-                    important: None,
-                    property,
-                    value: super::super::export_value(value, &rule.source.text),
-                    when,
-                    provenance: None,
-                    cascade: None,
-                    font_size_evidence: None,
-                    from: rule.source.clone(),
-                }
-            };
-            if let Some((_, base)) = exact
-                .iter()
-                .filter(|(_, rule)| rule.when.is_none())
-                .max_by_key(|(rank, _)| *rank)
-            {
-                let declaration = declaration_for(base, None);
-                el.style.push(declaration);
-            } else if let Some((_, first)) = exact.first().copied() {
-                el.style.push(m::StyleDeclaration {
-                    important: None,
-                    property,
-                    value: V::Unresolved {
-                        text: first.source.text.clone(),
-                        reason:
-                            "Color scheme is unknown; theme-dependent built CSS cannot be proven"
-                                .into(),
-                        refinement: None,
-                    },
-                    when: None,
-                    provenance: None,
-                    cascade: None,
-                    font_size_evidence: None,
-                    from: first.source.clone(),
-                });
-            }
-            for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
-                if let Some((_, rule)) = exact
-                    .iter()
-                    .filter(|(_, rule)| {
-                        rule.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
-                    })
-                    .max_by_key(|(rank, _)| *rank)
-                {
-                    let declaration = declaration_for(rule, rule.when.clone());
-                    el.style.push(declaration);
-                }
-            }
-            return;
-        }
-        if unknown.is_none()
-            && !self.evaluate_width
-            && exact.iter().any(|(_, rule)| rule.when.is_some())
-        {
-            exact.sort_by_key(|(rank, _)| *rank);
-            el.style.retain(|d| d.property != property);
-            // Without a viewport there is no negative width condition in v1 that can
-            // express the unconditional fallback exactly. Put the uncertainty first,
-            // then retain the positive media-dependent possibilities as conditions.
-            let (_, first) = exact.first().copied().expect("media candidates exist");
-            el.style.push(m::StyleDeclaration {
-                important: None,
-                property,
-                value: V::Unresolved {
-                    text: first.source.text.clone(),
-                    reason: "Viewport width is unknown; media-dependent built CSS cannot be proven"
-                        .into(),
-                    refinement: None,
-                },
-                when: None,
-                provenance: None,
-                cascade: None,
-                font_size_evidence: None,
-                from: first.source.clone(),
-            });
-            let opaque_inline = el
-                .unresolved_style
-                .iter()
-                .any(|d| d.syntax == m::StyleSyntax::Inline);
-            for (_, rule) in exact.iter().filter(|(_, rule)| rule.when.is_some()) {
-                let value = (!opaque_inline)
-                    .then(|| {
-                        self.value(
-                            property,
-                            rule,
-                            if document_scope {
-                                &self.document_vars
-                            } else {
-                                scoped_vars
-                            },
-                        )
-                    })
-                    .flatten()
-                    .unwrap_or_else(|| V::Unresolved {
-                        text: rule.source.text.clone(),
-                        reason: "Cannot determine style value from built CSS".into(),
-                        refinement: None,
-                    });
-                el.style.push(m::StyleDeclaration {
-                    important: None,
-                    property,
-                    value: super::super::export_value(value, &rule.source.text),
-                    when: rule.when.clone(),
-                    provenance: None,
-                    cascade: None,
-                    font_size_evidence: None,
-                    from: rule.source.clone(),
-                });
-            }
-            return;
-        }
-        let best_exact = exact
-            .iter()
-            .max_by_key(|(rank, _)| *rank)
-            .map(|(_, rule)| *rule);
-        let physical_inline_side = best_exact.is_some_and(|rule| {
-            matches!(
-                rule.name,
-                "padding-left" | "padding-right" | "margin-left" | "margin-right"
-            ) && matches!(
-                property,
-                P::PaddingStart | P::PaddingEnd | P::MarginStart | P::MarginEnd
-            )
-        });
-        if unknown.is_none() && physical_inline_side {
-            unknown = best_exact;
-        }
-        let Some(rule) = unknown.or(best_exact) else {
-            return;
-        };
-        el.style.retain(|d| d.property != property);
-        let opaque_inline = el
+    }
+
+    /// The typed value of a rule, unless an unreadable inline style may override it.
+    fn typed_value(&self, rule: &Rule<'_>, vars: &CustomVars<'_>) -> Option<V> {
+        let opaque_inline = self
+            .target
+            .el
             .unresolved_style
             .iter()
             .any(|d| d.syntax == m::StyleSyntax::Inline);
-        let vars = if document_scope {
-            &self.document_vars
-        } else {
-            scoped_vars
+        (!opaque_inline)
+            .then(|| self.sheet.value(self.property, rule, vars))
+            .flatten()
+    }
+
+    fn base_value(&self, rule: &Rule<'_>) -> V {
+        let value = self
+            .typed_value(rule, self.base_vars())
+            .unwrap_or_else(|| rule.unresolved(UNDETERMINED, None));
+        export_value(value, &rule.source.text)
+    }
+
+    fn conditional_declaration(&self, rule: &Rule<'_>) -> m::StyleDeclaration {
+        rule.declaration(self.property, self.base_value(rule), rule.when.clone())
+    }
+
+    fn unproven_condition(&self, rule: &Rule<'_>, reason: &str) -> m::StyleDeclaration {
+        rule.declaration(self.property, rule.unresolved(reason, None), None)
+    }
+
+    fn scheme_declarations(&self, exact: &[RankedRule<'_, 'a>]) -> Vec<m::StyleDeclaration> {
+        let unconditional = highest(exact.iter().filter(|(_, rule)| rule.when.is_none()));
+        let base = match unconditional {
+            Some(rule) => Some(self.conditional_declaration(rule)),
+            None => exact.iter().min_by_key(|(rank, _)| *rank).map(|(_, rule)| {
+                self.unproven_condition(
+                    rule,
+                    "Color scheme is unknown; theme-dependent built CSS cannot be proven",
+                )
+            }),
         };
-        let value = if unknown.is_some() {
-            let refinement = (!opaque_inline)
-                .then(|| best_exact.and_then(|exact_rule| self.value(property, exact_rule, vars)))
-                .flatten()
+        let themed = [m::ColorScheme::Light, m::ColorScheme::Dark]
+            .into_iter()
+            .filter_map(|scheme| {
+                highest(exact.iter().filter(|(_, rule)| {
+                    rule.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
+                }))
+            })
+            .map(|rule| self.conditional_declaration(rule));
+        base.into_iter().chain(themed).collect()
+    }
+
+    /// Without a viewport there is no negative width condition in v1 that can express the
+    /// unconditional fallback exactly. Put the uncertainty first, then retain the positive
+    /// media-dependent possibilities as conditions.
+    fn width_declarations(&self, mut exact: Vec<RankedRule<'_, 'a>>) -> Vec<m::StyleDeclaration> {
+        exact.sort_by_key(|(rank, _)| *rank);
+        let unproven = exact.first().map(|(_, rule)| {
+            self.unproven_condition(
+                rule,
+                "Viewport width is unknown; media-dependent built CSS cannot be proven",
+            )
+        });
+        let conditional = exact
+            .iter()
+            .filter(|(_, rule)| rule.when.is_some())
+            .map(|(_, rule)| self.conditional_declaration(rule));
+        unproven.into_iter().chain(conditional).collect()
+    }
+
+    fn winner_declarations(
+        &self,
+        winner: &Winner<'_, 'a>,
+        candidates: &[&Rule<'_>],
+        cascade_model: Option<&mut m::BuiltCssCascade>,
+    ) -> Vec<m::StyleDeclaration> {
+        let rule = winner.rule;
+        let value = if winner.challenged {
+            let refinement = winner
+                .proven
+                .and_then(|proven| self.typed_value(proven, self.base_vars()))
                 .and_then(final_typed_value);
-            V::Unresolved {
-                text: rule.source.text.clone(),
-                reason: "Cannot prove the winning built CSS cascade".into(),
-                refinement,
-            }
+            export_value(
+                rule.unresolved("Cannot prove the winning built CSS cascade", refinement),
+                &rule.source.text,
+            )
         } else {
-            (!opaque_inline)
-                .then(|| self.value(property, rule, vars))
-                .flatten()
-                .unwrap_or_else(|| V::Unresolved {
-                    text: rule.source.text.clone(),
-                    reason: "Cannot determine style value from built CSS".into(),
-                    refinement: None,
-                })
+            self.base_value(rule)
         };
-        let winner_theme = unknown
-            .is_some()
-            .then(|| selector_theme_scope(rule.selectors))
-            .flatten();
-        let base_when = match winner_theme {
+        let when = match winner.theme {
             Some(m::ColorScheme::Dark) => {
                 scheme_condition(rule.when.as_ref(), m::ColorScheme::Light)
             }
             Some(m::ColorScheme::Light) => {
                 scheme_condition(rule.when.as_ref(), m::ColorScheme::Dark)
             }
-            None => Some(rule.when.clone().unwrap_or(m::Condition {
-                min_width: None,
-                max_width: None,
-                interaction: None,
-                color_scheme: None,
-                expr: None,
-                equals: None,
-            })),
+            None => rule.when.clone(),
         }
-        .filter(|condition| {
-            condition.min_width.is_some()
-                || condition.max_width.is_some()
-                || condition.interaction.is_some()
-                || condition.color_scheme.is_some()
-                || condition.expr.is_some()
-                || condition.equals.is_some()
-        });
-        let base_value = super::super::export_value(value, &rule.source.text);
-        let cascade = matches!(
-            &base_value,
-            V::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade"
-        )
-        .then(|| {
-            self.cascade_reference(
+        .filter(constrains);
+        let mut base = rule.declaration(self.property, value, when);
+        if winner.challenged {
+            base.cascade = self.sheet.cascade_reference(
                 cascade_model,
-                property,
-                (rules, &additive_candidate_indexes),
-                classes,
-                el,
-                (spread, ancestors_complete),
-            )
-        })
-        .flatten();
-        el.style.push(m::StyleDeclaration {
-            important: None,
-            property,
-            value: base_value.clone(),
-            when: base_when.clone(),
-            provenance: None,
-            cascade,
-            font_size_evidence: None,
-            from: rule.source.clone(),
-        });
-        for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
-            let themed_rule =
-                if unknown.is_some() && selector_theme_scope(rule.selectors) == Some(scheme) {
-                    rule
-                } else {
-                    let Some(exact_rule) = best_exact else {
-                        continue;
-                    };
-                    exact_rule
-                };
-            if themed_rule.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme) {
-                continue;
-            }
-            if !themed_rule.theme_sensitive && winner_theme != Some(scheme) {
-                continue;
-            }
-            let Some(themed_vars) = (match scheme {
-                m::ColorScheme::Light => light_scoped_vars,
-                m::ColorScheme::Dark => dark_scoped_vars,
-            }) else {
-                continue;
-            };
-            let Some(when) = scheme_condition(themed_rule.when.as_ref(), scheme) else {
-                continue;
-            };
-            let Some(raw) = (!opaque_inline)
-                .then(|| self.value(property, themed_rule, themed_vars))
-                .flatten()
-            else {
-                if winner_theme == Some(scheme)
-                    && !el.style.iter().any(|existing| {
-                        existing.property == property && existing.when.as_ref() == Some(&when)
-                    })
-                {
-                    el.style.push(m::StyleDeclaration {
-                        important: None,
-                        property,
-                        value: V::Unresolved {
-                            text: themed_rule.source.text.clone(),
-                            reason: "Cannot determine theme-dependent style value from built CSS"
-                                .into(),
-                            refinement: None,
-                        },
-                        when: Some(when),
-                        provenance: None,
-                        cascade: None,
-                        font_size_evidence: None,
-                        from: themed_rule.source.clone(),
-                    });
-                }
-                continue;
-            };
-            let themed_value = super::super::export_value(raw, &themed_rule.source.text);
-            if (base_when.is_none() && same_effective_value(&themed_value, &base_value))
-                || el.style.iter().any(|existing| {
-                    existing.property == property && existing.when.as_ref() == Some(&when)
-                })
-            {
-                continue;
-            }
-            el.style.push(m::StyleDeclaration {
-                important: None,
-                property,
-                value: themed_value,
-                when: Some(when),
-                provenance: None,
-                cascade: None,
-                font_size_evidence: None,
-                from: themed_rule.source.clone(),
-            });
+                self.property,
+                candidates,
+                &self.target,
+            );
         }
+        let mut declarations = vec![base];
+        for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
+            declarations.extend(self.themed_declaration(winner, scheme, &declarations));
+        }
+        declarations
+    }
+
+    /// What the property becomes in one color theme, when that differs from the base.
+    fn themed_declaration(
+        &self,
+        winner: &Winner<'_, 'a>,
+        scheme: m::ColorScheme,
+        declarations: &[m::StyleDeclaration],
+    ) -> Option<m::StyleDeclaration> {
+        let winner_theme = winner.theme == Some(scheme);
+        let rule = if winner_theme {
+            winner.rule
+        } else {
+            winner.proven?
+        };
+        if rule.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
+            || (!rule.theme_sensitive && !winner_theme)
+        {
+            return None;
+        }
+        let vars = match scheme {
+            m::ColorScheme::Light => self.scoped.light_vars.as_ref(),
+            m::ColorScheme::Dark => self.scoped.dark_vars.as_ref(),
+        }?;
+        let when = scheme_condition(rule.when.as_ref(), scheme)?;
+        if declarations.iter().any(|d| d.when.as_ref() == Some(&when)) {
+            return None;
+        }
+        let value = match self.typed_value(rule, vars) {
+            Some(value) => {
+                let value = export_value(value, &rule.source.text);
+                let repeats_base = declarations.first().is_some_and(|base| {
+                    base.when.is_none() && same_effective_value(&value, &base.value)
+                });
+                if repeats_base {
+                    return None;
+                }
+                value
+            }
+            None if winner_theme => rule.unresolved(
+                "Cannot determine theme-dependent style value from built CSS",
+                None,
+            ),
+            None => return None,
+        };
+        Some(rule.declaration(self.property, value, Some(when)))
     }
 }
 

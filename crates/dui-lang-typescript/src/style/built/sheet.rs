@@ -2,9 +2,12 @@
 
 use super::{
     super::P,
+    custom_properties::CustomVars,
+    rule_index::RuleIndex,
     rules::{RegisteredVar, Rule},
     selector_subject::Selector,
 };
+use crate::style::cascade::CascadeTable;
 use crate::syntax::File;
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
@@ -24,34 +27,23 @@ pub(crate) struct UnparseableStylesheet {
 
 pub(crate) struct Sheet<'a> {
     pub(super) cascade_rules: BTreeMap<String, Option<usize>>,
-    pub(super) cascade: super::super::cascade::CascadeTable,
+    pub(super) cascade: CascadeTable,
     pub(super) complete_bundle: bool,
     pub(super) diagnostics: Vec<m::Diagnostic>,
     pub(super) unparseable_stylesheets: Vec<UnparseableStylesheet>,
     pub(super) display_classes: Vec<m::ClassDisplay>,
-    pub(super) evaluate_width: bool,
     pub(super) viewport_width: Option<u32>,
-    pub(super) document_vars: BTreeMap<&'a str, Option<&'a str>>,
-    pub(super) root_key: Option<String>,
-    pub(super) root_value: Option<String>,
+    pub(super) root_attribute: Option<(String, String)>,
     pub(super) horizontal_block: bool,
     pub(super) rules: BTreeMap<P, Vec<Rule<'a>>>,
-    pub(super) class_rules: BTreeMap<P, BTreeMap<String, Vec<usize>>>,
-    pub(super) context_class_rules: BTreeMap<P, BTreeMap<String, Vec<usize>>>,
-    pub(super) context_rules: BTreeMap<P, Vec<usize>>,
-    pub(super) general_rules: BTreeMap<P, Vec<usize>>,
+    pub(super) rule_index: BTreeMap<P, RuleIndex>,
     pub(super) custom_rules: BTreeMap<&'a str, Vec<Rule<'a>>>,
-    pub(super) custom_class_rules: BTreeMap<&'a str, BTreeMap<String, Vec<usize>>>,
-    pub(super) custom_general_rules: BTreeMap<&'a str, Vec<usize>>,
     pub(super) registered_vars: BTreeMap<&'a str, RegisteredVar<'a>>,
     pub(super) selectors: BTreeMap<&'a str, Vec<Selector<'a>>>,
-    // Only a unique, unconditional document-root definition can be inherited here.
-    pub(super) vars: BTreeMap<&'a str, Option<&'a str>>,
     pub(super) theme_classes: ThemeClasses,
-    pub(super) dark_vars: BTreeMap<&'a str, Option<&'a str>>,
-    pub(super) light_vars: BTreeMap<&'a str, Option<&'a str>>,
-    pub(super) dark_document_vars: BTreeMap<&'a str, Option<&'a str>>,
-    pub(super) light_document_vars: BTreeMap<&'a str, Option<&'a str>>,
+    pub(super) document_vars: CustomVars<'a>,
+    pub(super) dark_document_vars: CustomVars<'a>,
+    pub(super) light_document_vars: CustomVars<'a>,
 }
 
 impl<'a> Sheet<'a> {
@@ -88,6 +80,13 @@ impl<'a> Sheet<'a> {
             false,
             ThemeClasses::default(),
         )
+    }
+
+    /// The name and value of the attribute the document root is known to carry.
+    pub(super) fn root_attribute(&self) -> Option<(&str, &str)> {
+        self.root_attribute
+            .as_ref()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
     }
 
     pub(crate) fn diagnostics(&self) -> &[m::Diagnostic] {
