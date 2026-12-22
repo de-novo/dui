@@ -2830,6 +2830,50 @@
       ]
     },
     {
+      "input": "GPUI/Style.align_content",
+      "property": "alignContent",
+      "kind": "keyword",
+      "values": {
+        "Start": "start",
+        "FlexStart": "start",
+        "End": "end",
+        "FlexEnd": "end",
+        "Center": "center",
+        "Stretch": "stretch",
+        "SpaceBetween": "spaceBetween",
+        "SpaceAround": "spaceAround",
+        "SpaceEvenly": "spaceEvenly"
+      }
+    },
+    {
+      "input": "GPUI/Style.align_items",
+      "property": "alignItems",
+      "kind": "keyword",
+      "values": {
+        "Start": "start",
+        "FlexStart": "start",
+        "End": "end",
+        "FlexEnd": "end",
+        "Center": "center",
+        "Stretch": "stretch",
+        "Baseline": "baseline"
+      }
+    },
+    {
+      "input": "GPUI/Style.align_self",
+      "property": "alignSelf",
+      "kind": "keyword",
+      "values": {
+        "Start": "start",
+        "FlexStart": "start",
+        "End": "end",
+        "FlexEnd": "end",
+        "Center": "center",
+        "Stretch": "stretch",
+        "Baseline": "baseline"
+      }
+    },
+    {
       "input": "GPUI/Style.aspect_ratio",
       "property": "aspectRatio",
       "kind": "positive"
@@ -2838,6 +2882,122 @@
       "input": "GPUI/Style.border_color",
       "property": "borderColor",
       "kind": "rgba"
+    },
+    {
+      "input": "GPUI/Style.border_widths",
+      "writes": [
+        {
+          "property": "borderTopWidth",
+          "kind": "length",
+          "field": "top",
+          "units": [
+            "px",
+            "rem"
+          ]
+        },
+        {
+          "property": "borderRightWidth",
+          "kind": "length",
+          "field": "right",
+          "units": [
+            "px",
+            "rem"
+          ]
+        },
+        {
+          "property": "borderBottomWidth",
+          "kind": "length",
+          "field": "bottom",
+          "units": [
+            "px",
+            "rem"
+          ]
+        },
+        {
+          "property": "borderLeftWidth",
+          "kind": "length",
+          "field": "left",
+          "units": [
+            "px",
+            "rem"
+          ]
+        }
+      ]
+    },
+    {
+      "input": "GPUI/Style.corner_radii",
+      "writes": [
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "length",
+          "field": "top_left",
+          "units": [
+            "px",
+            "rem"
+          ]
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "length",
+          "field": "top_right",
+          "units": [
+            "px",
+            "rem"
+          ]
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "length",
+          "field": "bottom_right",
+          "units": [
+            "px",
+            "rem"
+          ]
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "length",
+          "field": "bottom_left",
+          "units": [
+            "px",
+            "rem"
+          ]
+        }
+      ]
+    },
+    {
+      "input": "GPUI/Style.display",
+      "property": "display",
+      "kind": "keyword",
+      "values": {
+        "Flex": "flex",
+        "Block": "block",
+        "Grid": "grid",
+        "None": "none"
+      }
+    },
+    {
+      "input": "GPUI/Style.flex_basis",
+      "property": "flexBasis",
+      "kind": "length",
+      "units": [
+        "px",
+        "rem"
+      ],
+      "values": {
+        "auto": "auto"
+      }
+    },
+    {
+      "input": "GPUI/Style.flex_direction",
+      "property": "direction",
+      "kind": "keyword",
+      "values": {
+        "Row": "row",
+        "Column": "column",
+        "RowReverse": "row-reverse",
+        "ColumnReverse": "column-reverse"
+      }
     },
     {
       "input": "GPUI/Style.flex_grow",
@@ -2850,9 +3010,269 @@
       "kind": "nonnegative"
     },
     {
+      "input": "GPUI/Style.flex_wrap",
+      "property": "wrap",
+      "kind": "keyword",
+      "values": {
+        "NoWrap": "nowrap",
+        "Wrap": "wrap",
+        "WrapReverse": "wrap-reverse"
+      }
+    },
+    {
+      "input": "GPUI/Style.gap",
+      "writes": [
+        {
+          "property": "columnGap",
+          "kind": "length",
+          "field": "width",
+          "units": [
+            "px",
+            "rem"
+          ]
+        },
+        {
+          "property": "rowGap",
+          "kind": "length",
+          "field": "height",
+          "units": [
+            "px",
+            "rem"
+          ]
+        }
+      ]
+    },
+    {
+      "input": "GPUI/Style.justify_content",
+      "property": "justifyContent",
+      "kind": "keyword",
+      "values": {
+        "Start": "start",
+        "FlexStart": "start",
+        "End": "end",
+        "FlexEnd": "end",
+        "Center": "center",
+        "Stretch": "stretch",
+        "SpaceBetween": "spaceBetween",
+        "SpaceAround": "spaceAround",
+        "SpaceEvenly": "spaceEvenly"
+      }
+    },
+    {
+      "input": "GPUI/Style.margin",
+      "writes": [
+        {
+          "property": "marginTop",
+          "kind": "length",
+          "field": "top",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "signed": true,
+          "values": {
+            "auto": "auto"
+          }
+        },
+        {
+          "property": "marginBottom",
+          "kind": "length",
+          "field": "bottom",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "signed": true,
+          "values": {
+            "auto": "auto"
+          }
+        },
+        {
+          "property": "marginStart",
+          "kind": "length",
+          "field": "left",
+          "equal": "right",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "signed": true,
+          "values": {
+            "auto": "auto"
+          }
+        },
+        {
+          "property": "marginEnd",
+          "kind": "length",
+          "field": "right",
+          "equal": "left",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "signed": true,
+          "values": {
+            "auto": "auto"
+          }
+        }
+      ]
+    },
+    {
+      "input": "GPUI/Style.max_size",
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "length",
+          "field": "width",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "values": {
+            "auto": "none"
+          }
+        },
+        {
+          "property": "maxHeight",
+          "kind": "length",
+          "field": "height",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "values": {
+            "auto": "none"
+          }
+        }
+      ]
+    },
+    {
+      "input": "GPUI/Style.min_size",
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "length",
+          "field": "width",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "values": {
+            "auto": "auto"
+          }
+        },
+        {
+          "property": "minHeight",
+          "kind": "length",
+          "field": "height",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "values": {
+            "auto": "auto"
+          }
+        }
+      ]
+    },
+    {
       "input": "GPUI/Style.opacity",
       "property": "opacity",
       "kind": "opacity"
+    },
+    {
+      "input": "GPUI/Style.padding",
+      "writes": [
+        {
+          "property": "paddingTop",
+          "kind": "length",
+          "field": "top",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "signed": false
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "length",
+          "field": "bottom",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "signed": false
+        },
+        {
+          "property": "paddingStart",
+          "kind": "length",
+          "field": "left",
+          "equal": "right",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "signed": false
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "length",
+          "field": "right",
+          "equal": "left",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "signed": false
+        }
+      ]
+    },
+    {
+      "input": "GPUI/Style.position",
+      "property": "position",
+      "kind": "keyword",
+      "values": {
+        "Relative": "relative",
+        "Absolute": "absolute"
+      }
+    },
+    {
+      "input": "GPUI/Style.size",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "length",
+          "field": "width",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "values": {
+            "auto": "auto"
+          }
+        },
+        {
+          "property": "height",
+          "kind": "length",
+          "field": "height",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "values": {
+            "auto": "auto"
+          }
+        }
+      ]
+    },
+    {
+      "input": "GPUI/Style.visibility",
+      "property": "visibility",
+      "kind": "keyword",
+      "values": {
+        "Visible": "visible",
+        "Hidden": "hidden"
+      }
     },
     {
       "input": "GPUI/TextStyle.color",
@@ -2860,9 +3280,354 @@
       "kind": "rgba"
     },
     {
+      "input": "GPUI/TextStyle.font_family",
+      "property": "fontFamily",
+      "kind": "family"
+    },
+    {
+      "input": "GPUI/TextStyle.font_size",
+      "property": "fontSize",
+      "kind": "length",
+      "units": [
+        "px",
+        "rem"
+      ]
+    },
+    {
+      "input": "GPUI/TextStyle.font_style",
+      "property": "fontStyle",
+      "kind": "keyword",
+      "values": {
+        "Normal": "normal",
+        "Italic": "italic"
+      }
+    },
+    {
+      "input": "GPUI/TextStyle.font_weight",
+      "property": "fontWeight",
+      "kind": "fontWeight"
+    },
+    {
+      "input": "GPUI/TextStyle.line_clamp",
+      "property": "maxLines",
+      "kind": "positiveInteger"
+    },
+    {
+      "input": "GPUI/TextStyle.text_align",
+      "property": "textAlign",
+      "kind": "keyword",
+      "values": {
+        "Center": "center"
+      }
+    },
+    {
+      "input": "GTK/Gtk.background-color",
+      "property": "background",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Gtk.border-bottom-color",
+      "property": "borderBottomColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Gtk.border-bottom-left-radius",
+      "writes": [
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "dimension",
+          "field": "x",
+          "equal": "y"
+        }
+      ]
+    },
+    {
+      "input": "GTK/Gtk.border-bottom-right-radius",
+      "writes": [
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "dimension",
+          "field": "x",
+          "equal": "y"
+        }
+      ]
+    },
+    {
+      "input": "GTK/Gtk.border-bottom-style",
+      "property": "borderBottomStyle",
+      "kind": "keyword",
+      "values": {
+        "none": "none",
+        "hidden": "hidden",
+        "solid": "solid",
+        "double": "double",
+        "dotted": "dotted",
+        "dashed": "dashed",
+        "groove": "groove",
+        "ridge": "ridge",
+        "inset": "inset",
+        "outset": "outset"
+      }
+    },
+    {
+      "input": "GTK/Gtk.border-bottom-width",
+      "property": "borderBottomWidth",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.border-left-color",
+      "property": "borderLeftColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Gtk.border-left-style",
+      "property": "borderLeftStyle",
+      "kind": "keyword",
+      "values": {
+        "none": "none",
+        "hidden": "hidden",
+        "solid": "solid",
+        "double": "double",
+        "dotted": "dotted",
+        "dashed": "dashed",
+        "groove": "groove",
+        "ridge": "ridge",
+        "inset": "inset",
+        "outset": "outset"
+      }
+    },
+    {
+      "input": "GTK/Gtk.border-left-width",
+      "property": "borderLeftWidth",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.border-right-color",
+      "property": "borderRightColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Gtk.border-right-style",
+      "property": "borderRightStyle",
+      "kind": "keyword",
+      "values": {
+        "none": "none",
+        "hidden": "hidden",
+        "solid": "solid",
+        "double": "double",
+        "dotted": "dotted",
+        "dashed": "dashed",
+        "groove": "groove",
+        "ridge": "ridge",
+        "inset": "inset",
+        "outset": "outset"
+      }
+    },
+    {
+      "input": "GTK/Gtk.border-right-width",
+      "property": "borderRightWidth",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.border-top-color",
+      "property": "borderTopColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Gtk.border-top-left-radius",
+      "writes": [
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "dimension",
+          "field": "x",
+          "equal": "y"
+        }
+      ]
+    },
+    {
+      "input": "GTK/Gtk.border-top-right-radius",
+      "writes": [
+        {
+          "property": "borderTopRightRadius",
+          "kind": "dimension",
+          "field": "x",
+          "equal": "y"
+        }
+      ]
+    },
+    {
+      "input": "GTK/Gtk.border-top-style",
+      "property": "borderTopStyle",
+      "kind": "keyword",
+      "values": {
+        "none": "none",
+        "hidden": "hidden",
+        "solid": "solid",
+        "double": "double",
+        "dotted": "dotted",
+        "dashed": "dashed",
+        "groove": "groove",
+        "ridge": "ridge",
+        "inset": "inset",
+        "outset": "outset"
+      }
+    },
+    {
+      "input": "GTK/Gtk.border-top-width",
+      "property": "borderTopWidth",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.color",
+      "property": "color",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Gtk.font-family",
+      "property": "fontFamily",
+      "kind": "family"
+    },
+    {
+      "input": "GTK/Gtk.font-size",
+      "property": "fontSize",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.font-style",
+      "property": "fontStyle",
+      "kind": "keyword",
+      "values": {
+        "normal": "normal",
+        "italic": "italic"
+      }
+    },
+    {
+      "input": "GTK/Gtk.font-weight",
+      "property": "fontWeight",
+      "kind": "fontWeight"
+    },
+    {
+      "input": "GTK/Gtk.letter-spacing",
+      "property": "letterSpacing",
+      "kind": "signedDimension"
+    },
+    {
+      "input": "GTK/Gtk.margin-bottom",
+      "property": "marginBottom",
+      "kind": "signedDimension"
+    },
+    {
+      "input": "GTK/Gtk.margin-top",
+      "property": "marginTop",
+      "kind": "signedDimension"
+    },
+    {
+      "input": "GTK/Gtk.min-height",
+      "property": "minHeight",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.min-width",
+      "property": "minWidth",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.opacity",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "GTK/Gtk.outline-color",
+      "property": "outlineColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Gtk.outline-offset",
+      "property": "outlineOffset",
+      "kind": "signedDimension"
+    },
+    {
+      "input": "GTK/Gtk.outline-style",
+      "property": "outlineStyle",
+      "kind": "keyword",
+      "values": {
+        "none": "none",
+        "solid": "solid",
+        "double": "double",
+        "dotted": "dotted",
+        "dashed": "dashed",
+        "groove": "groove",
+        "ridge": "ridge",
+        "inset": "inset",
+        "outset": "outset"
+      }
+    },
+    {
+      "input": "GTK/Gtk.outline-width",
+      "property": "outlineWidth",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.padding-bottom",
+      "property": "paddingBottom",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.padding-top",
+      "property": "paddingTop",
+      "kind": "dimension"
+    },
+    {
+      "input": "GTK/Gtk.text-decoration-color",
+      "property": "textDecorationColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Gtk.text-decoration-line",
+      "property": "textDecorationLine",
+      "kind": "keywordSet",
+      "values": {
+        "underline": "underline",
+        "overline": "overline",
+        "line-through": "line-through",
+        "none": "none"
+      }
+    },
+    {
+      "input": "GTK/Gtk.text-decoration-skip-ink",
+      "property": "textDecorationSkipInk",
+      "kind": "keyword",
+      "values": {
+        "auto": "auto",
+        "none": "none",
+        "all": "all"
+      }
+    },
+    {
+      "input": "GTK/Gtk.text-decoration-style",
+      "property": "textDecorationStyle",
+      "kind": "keyword",
+      "values": {
+        "solid": "solid",
+        "double": "double",
+        "wavy": "wavy"
+      }
+    },
+    {
       "input": "GTK/Gtk.text-shadow",
       "property": "textShadow",
       "kind": "cssShadows"
+    },
+    {
+      "input": "GTK/Gtk.text-transform",
+      "property": "textTransform",
+      "kind": "keyword",
+      "values": {
+        "none": "none",
+        "uppercase": "uppercase",
+        "lowercase": "lowercase",
+        "capitalize": "capitalize"
+      }
     },
     {
       "input": "GTK/Widget.opacity",
@@ -2879,6 +3644,48 @@
       }
     },
     {
+      "input": "Qt/Item.clip",
+      "writes": [
+        {
+          "property": "clipShape",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "clipShape",
+              "clips": [
+                {
+                  "shape": {
+                    "inset": {
+                      "top": {
+                        "value": 0,
+                        "unit": "dp"
+                      },
+                      "right": {
+                        "value": 0,
+                        "unit": "dp"
+                      },
+                      "bottom": {
+                        "value": 0,
+                        "unit": "dp"
+                      },
+                      "left": {
+                        "value": 0,
+                        "unit": "dp"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "Qt/Item.height",
       "property": "height",
       "kind": "dp"
@@ -2889,9 +3696,26 @@
       "kind": "opacity"
     },
     {
+      "input": "Qt/Item.rotation",
+      "property": "transform",
+      "kind": "viewTransform",
+      "part": "rotate"
+    },
+    {
+      "input": "Qt/Item.scale",
+      "property": "transform",
+      "kind": "viewTransform",
+      "part": "scale"
+    },
+    {
       "input": "Qt/Item.width",
       "property": "width",
       "kind": "dp"
+    },
+    {
+      "input": "Qt/Item.z",
+      "property": "zIndex",
+      "kind": "signedInteger"
     },
     {
       "input": "ReactNative/TextStyle.color",
@@ -3065,6 +3889,22 @@
       "input": "WinUI/UIElement.Opacity",
       "property": "opacity",
       "kind": "opacity"
+    },
+    {
+      "input": "WinUI/UIElement.Visibility",
+      "writes": [
+        {
+          "property": "display",
+          "kind": "keyword",
+          "values": {
+            "Collapsed": "none"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        "Visible"
+      ]
     },
     {
       "input": "iOS/QuartzCore.CALayer.backgroundColor",
@@ -5725,6 +6565,626 @@
     {
       "input": "Flutter/widgets.Transform.transform",
       "reason": "no-model-property"
+    },
+    {
+      "input": "GPUI/Style.allow_concurrent_scroll",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GPUI/Style.background",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.border_style",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.box_shadow",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.debug",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GPUI/Style.debug_below",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GPUI/Style.grid_cols",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.grid_location",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.grid_rows",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.inset",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.mouse_cursor",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GPUI/Style.overflow",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.restrict_scroll_to_axis",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GPUI/Style.scrollbar_width",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/Style.text",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/TextStyle.background_color",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/TextStyle.font_fallbacks",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/TextStyle.font_features",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/TextStyle.line_height",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/TextStyle.strikethrough",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/TextStyle.text_overflow",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/TextStyle.underline",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GPUI/TextStyle.white_space",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-dpi",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-icon-filter",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-icon-palette",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-icon-shadow",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-icon-size",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-icon-source",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-icon-style",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-icon-transform",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-icon-weight",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.-gtk-secondary-caret-color",
+      "reason": "runtime-state"
+    },
+    {
+      "input": "GTK/Gtk.animation",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.animation-delay",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.animation-direction",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.animation-duration",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.animation-fill-mode",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.animation-iteration-count",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.animation-name",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.animation-play-state",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.animation-timing-function",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.background",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.background-blend-mode",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.background-clip",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.background-image",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.background-origin",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.background-position",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.background-repeat",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.background-size",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.border",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-bottom",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-color",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-image",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-image-repeat",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.border-image-slice",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.border-image-source",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.border-image-width",
+      "reason": "resource"
+    },
+    {
+      "input": "GTK/Gtk.border-left",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-radius",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-right",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-spacing",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.border-style",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-top",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.border-width",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.box-shadow",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.caret-color",
+      "reason": "runtime-state"
+    },
+    {
+      "input": "GTK/Gtk.filter",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.font-feature-settings",
+      "reason": "text-grammar"
+    },
+    {
+      "input": "GTK/Gtk.font-kerning",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-stretch",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-variant",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-variant-alternates",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-variant-caps",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-variant-east-asian",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-variant-ligatures",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-variant-numeric",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-variant-position",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.font-variation-settings",
+      "reason": "text-grammar"
+    },
+    {
+      "input": "GTK/Gtk.font-width",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.line-height",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.margin",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.margin-left",
+      "reason": "physical-side"
+    },
+    {
+      "input": "GTK/Gtk.margin-right",
+      "reason": "physical-side"
+    },
+    {
+      "input": "GTK/Gtk.outline",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.padding",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.padding-left",
+      "reason": "physical-side"
+    },
+    {
+      "input": "GTK/Gtk.padding-right",
+      "reason": "physical-side"
+    },
+    {
+      "input": "GTK/Gtk.prefers-color-scheme",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.prefers-contrast",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.prefers-reduced-motion",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.text-decoration",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.transform",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.transform-origin",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "GTK/Gtk.transition",
+      "reason": "shorthand"
+    },
+    {
+      "input": "GTK/Gtk.transition-delay",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.transition-duration",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.transition-property",
+      "reason": "not-visual"
+    },
+    {
+      "input": "GTK/Gtk.transition-timing-function",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.activeFocus",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.activeFocusOnTab",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.anchors",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.anchors.bottomMargin",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.anchors.centerIn",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.anchors.fill",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.anchors.leftMargin",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.anchors.margins",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.anchors.rightMargin",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.anchors.topMargin",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.baselineOffset",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.containmentMask",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.enabled",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.focus",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.focusPolicy",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.implicitHeight",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.implicitWidth",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.layer.effect",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "Qt/Item.palette",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "Qt/Item.state",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.states",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.transform",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "Qt/Item.transformOrigin",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.transitions",
+      "reason": "not-visual"
+    },
+    {
+      "input": "Qt/Item.visible",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.x",
+      "reason": "context"
+    },
+    {
+      "input": "Qt/Item.y",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.AllowDrop",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.CacheMode",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "WinUI/UIElement.CanDrag",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.CenterPoint",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.Clip",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "WinUI/UIElement.CompositeMode",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "WinUI/UIElement.FocusState",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.HighContrastAdjustment",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.IsHitTestVisible",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.IsTabStop",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.Lights",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "WinUI/UIElement.OpacityTransition",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.Projection",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.RenderTransform",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.RenderTransformOrigin",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.Rotation",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.RotationAxis",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.RotationTransition",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.Scale",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.ScaleTransition",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.Shadow",
+      "reason": "no-recipe"
+    },
+    {
+      "input": "WinUI/UIElement.TabIndex",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.Transform3D",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.TransformMatrix",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.Transitions",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.Translation",
+      "reason": "context"
+    },
+    {
+      "input": "WinUI/UIElement.TranslationTransition",
+      "reason": "not-visual"
+    },
+    {
+      "input": "WinUI/UIElement.UseSystemFocusVisuals",
+      "reason": "not-visual"
     },
     {
       "input": "iOS/QuartzCore.CALayer.borderColor",
