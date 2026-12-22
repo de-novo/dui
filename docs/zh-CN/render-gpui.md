@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 状态：单元证明列为 dui 0.4 G3 实验实现（4842 个单元中 471 个已有官方渲染器证明，4371 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 dui 0.4 G3 实验实现（4842 个单元中 472 个已有官方渲染器证明，4370 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
 >
@@ -97,7 +97,7 @@ node adapters/render-gpui/scripts/verify-gates.mjs
 |---|---:|---:|
 | 首帧，40 张卡片 City Guide | 316 ms | 278 ms |
 | 绘制后已用 JS 堆 | 1,843,184 | 2,174,128 |
-| WASM 线性内存（字节） | 34,471,936 | 31,064,064 |
+| WASM 线性内存（字节） | 34,472,936 | 31,064,064 |
 | WASM 内存数 / 共享数 | 1 / 0 | 1 / 0 |
 | `crossOriginIsolated` | false | false |
 
@@ -133,13 +133,13 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 ## 当前单元结果
 
-[`rules/render/gpui.json`](../../rules/render/gpui.json) 中当前完整清单包含 **4842 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 471 个**、**unsupported 4371 个**。
+[`rules/render/gpui.json`](../../rules/render/gpui.json) 中当前完整清单包含 **4842 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 472 个**、**unsupported 4370 个**。
 
 | unsupported 原因 | 数量 |
 |---|---:|
 | `no-official-renderer-proof` | 59 |
-| `not-implemented` | 4312 |
-| **unsupported 合计** | **4371** |
+| `not-implemented` | 4311 |
+| **unsupported 合计** | **4370** |
 
 矢量检查为每个值绘制一个内联 SVG，并在与未设置该样式时结果不同的位置取色，例如各填充规则下的内部轮廓。`textShadow` 检查在同一张截图中比较字形实心区域、周围留白与各平移副本。模糊半径为零时，验证正负偏移、颜色、图层顺序和继承。`wordSpacing` 检查对比两行文字，确认只有空格后的字形移动了 24 px。
 

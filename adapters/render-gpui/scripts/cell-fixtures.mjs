@@ -1038,6 +1038,52 @@ function detailCase(property, value, mapping, children, points, extra = {}) {
   };
 }
 
+// Four 160×80 boxes, each with one fill of hard colour bands, so a sample inside a band is
+// exact and every geometry input moves a band across a sample.
+function fillLayersCase() {
+  const [RED, BLUE, GREEN, WHITE] = ["#ff0000", "#0000ff", "#008800", "#ffffff"];
+  const bare = (value, unit = "px") => ({ value, unit });
+  const at = (x, y) => ({ x: { alignment: 0, offset: bare(x) }, y: { alignment: 0, offset: bare(y) } });
+  const bands = (stops) => stops.map(([color, start, end]) => ({ color, start: bare(start), end: bare(end) }));
+  const once = { x: "noRepeat", y: "noRepeat" };
+  const fills = [
+    // Bands measured in pixels across a repeating line, over a solid layer.
+    [
+      { paint: { kind: "solid", color: BLUE } },
+      { paint: { kind: "linearGradient", angle: 90, repeating: true, stops: bands([[RED, 0, 20], ["#00000000", 20, 40]]) } },
+    ],
+    // A circle with an explicit radius around an offset centre.
+    [{ paint: { kind: "radialGradient", shape: "circle", extent: "farthestCorner", radius: { x: bare(30), y: bare(30) },
+      center: at(40, 40), stops: [{ color: RED, start: bare(0), end: bare(100, "percent") }, { color: BLUE, start: bare(100, "percent") }] } }],
+    // Quarter turns from 45 degrees.
+    [{ paint: { kind: "conicGradient", fromAngle: 45, center: { x: { alignment: 0.5 }, y: { alignment: 0.5 } },
+      stops: [[RED, 0, 25], [GREEN, 25, 50], [BLUE, 50, 75], [WHITE, 75, 100]]
+        .map(([color, start, end]) => ({ color, start: bare(start, "percent"), end: bare(end, "percent") })) } }],
+    // One tile placed from the far corner, and a row of tiles spread out to both edges.
+    [
+      { paint: { kind: "solid", color: GREEN }, size: { kind: "explicit", width: bare(50), height: bare(20) },
+        position: { x: { alignment: 0 }, y: { alignment: 0 } }, repeat: { x: "space", y: "noRepeat" } },
+      { paint: { kind: "linearGradient", angle: 135, corner: "bottomRight", interpolation: { space: "oklab" },
+        stops: [{ color: RED, end: bare(50, "percent"), start: bare(0) }, { color: BLUE, start: bare(50, "percent") }] },
+        size: { kind: "explicit", width: bare(60), height: bare(30) },
+        position: { x: { alignment: 1, offset: bare(-10) }, y: { alignment: 1, offset: bare(-10) } }, repeat: once },
+    ],
+  ];
+  const box = (layers, index) =>
+    element(`node:fill-${index}`, styles({
+      width: length(160, "px"), height: length(80, "px"), marginStart: length(20, "px"), shrink: number(0),
+      fillLayers: { kind: "fillLayers", layers },
+    }));
+  return detailCase("fillLayers", { kind: "fillLayers" },
+    "each layer paints its gradient at its own tile size, position and repetition", fills.map(box), [
+      [30, 64, RED], [50, 64, BLUE], [70, 64, RED],
+      [60, 144, RED], [85, 144, RED], [95, 144, BLUE],
+      [150, 224, RED], [100, 254, GREEN], [50, 224, BLUE], [100, 194, WHITE],
+      [30, 274, GREEN], [72, 274, WHITE], [100, 274, GREEN], [127, 274, WHITE], [170, 274, GREEN],
+      [115, 318, RED], [165, 330, BLUE], [105, 330, WHITE], [174, 330, WHITE],
+    ]);
+}
+
 function detailCases() {
   const px = (value) => length(value, "px");
   const [WHITE, BLUE, RED, NAVY] = ["#ffffff", "#0000ff", "#ff0000", "#123456"];
@@ -1244,5 +1290,6 @@ export function cellCases() {
     wordSpacingCase(),
     ...vectorCases(),
     ...detailCases(),
+    fillLayersCase(),
   ];
 }

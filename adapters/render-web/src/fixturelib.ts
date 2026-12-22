@@ -1,4 +1,5 @@
 import type { Json } from "./cells.js";
+import { gradientCss } from "./gradient-css.js";
 
 export type SceneDecl = {
   property: string;
@@ -360,33 +361,18 @@ function fillPositionCss(position: Json | undefined, view: View): string {
   return `${fillAxisCss(position?.x, view)} ${fillAxisCss(position?.y, view)}`;
 }
 
-function fillStopCss(stop: Json, view: View): string {
-  const positions = [stop.start, stop.end]
-    .filter(Boolean)
-    .map((position) => lengthCss(position as Json, view));
-  return [String(stop.color), ...positions].join(" ");
-}
-
 function fillPaintCss(paint: Json, view: View): string | undefined {
-  const stops = (paint.stops ?? []).map((stop: Json) => fillStopCss(stop, view)).join(", ");
   switch (paint.kind) {
     case "solid":
       return `linear-gradient(${paint.color}, ${paint.color})`;
     case "linearGradient":
-      return `${paint.repeating ? "repeating-linear-gradient" : "linear-gradient"}(${paint.angle}deg, ${stops})`;
-    case "radialGradient": {
-      const center = fillPositionCss(paint.center, view);
-      const shape = String(paint.shape ?? "ellipse");
-      const extent = String(paint.extent ?? "farthestCorner").replace(
-        /[A-Z]/g,
-        (c) => `-${c.toLowerCase()}`,
+    case "radialGradient":
+    case "conicGradient":
+      return gradientCss(
+        paint,
+        (value) => lengthCss(value, view),
+        (value) => fillPositionCss(value, view),
       );
-      return `${paint.repeating ? "repeating-radial-gradient" : "radial-gradient"}(${shape} ${extent} at ${center}, ${stops})`;
-    }
-    case "conicGradient": {
-      const center = fillPositionCss(paint.center, view);
-      return `${paint.repeating ? "repeating-conic-gradient" : "conic-gradient"}(from ${paint.fromAngle ?? 0}deg at ${center}, ${stops})`;
-    }
     case "image": {
       const reference = paint.reference;
       if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;

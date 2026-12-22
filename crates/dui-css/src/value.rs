@@ -612,6 +612,10 @@ fn absolute_color(s: &str) -> Option<AbsoluteColor> {
         .or_else(|| oklch_color(&s.to_ascii_lowercase()))
         .or_else(|| lab_color(&s.to_ascii_lowercase()))
         .or_else(|| lch_color(&s.to_ascii_lowercase()))
+        .or_else(|| {
+            crate::colorspace::read(&s.to_ascii_lowercase())
+                .map(|([red, green, blue], alpha)| AbsoluteColor::srgb(red, green, blue, alpha))
+        })
 }
 
 fn color_parts(raw: &str) -> Option<(AbsoluteColor, Option<f64>)> {

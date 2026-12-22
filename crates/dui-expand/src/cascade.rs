@@ -3861,6 +3861,8 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
             "background-color"
                 | "background-image"
                 | "background-position"
+                | "background-position-x"
+                | "background-position-y"
                 | "background-size"
                 | "background-repeat"
                 | "background-origin"
@@ -10635,72 +10637,105 @@ fn fill_scalar_value(
     dui_css::fill::scalar_from_layers(property, layers)
 }
 
-fn fill_size_list_text(text: &str) -> Option<Vec<sm::FillSize>> {
-    let parts = split_top_level_commas(text.trim())?;
-    if parts.iter().any(|part| part.trim().is_empty()) {
-        return None;
-    }
-    parts
-        .into_iter()
-        .map(|part| dui_css::fill::parse_size(part.trim()))
-        .collect::<Option<Vec<_>>>()
+/// The layer geometry a separately declared background longhand sets.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum FillGeometry {
+    Size,
+    Position,
+    PositionX,
+    PositionY,
+    Repeat,
+    Origin,
+    Clip,
 }
 
-fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSize>>> {
-    match value {
-        sm::StyleValue::Keyword { value }
-            if matches!(
-                value.to_ascii_lowercase().as_str(),
-                "initial" | "unset" | "revert" | "revert-layer"
-            ) =>
-        {
-            Some(None)
+impl FillGeometry {
+    const ALL: [Self; 7] = [
+        Self::Size,
+        Self::Position,
+        Self::PositionX,
+        Self::PositionY,
+        Self::Repeat,
+        Self::Origin,
+        Self::Clip,
+    ];
+
+    fn css_property(self) -> &'static str {
+        match self {
+            Self::Size => "background-size",
+            Self::Position => "background-position",
+            Self::PositionX => "background-position-x",
+            Self::PositionY => "background-position-y",
+            Self::Repeat => "background-repeat",
+            Self::Origin => "background-origin",
+            Self::Clip => "background-clip",
         }
-        sm::StyleValue::FillLayers { layers } => {
-            if layers.is_empty() {
-                return Some(None);
+    }
+
+    fn initial(self) -> &'static str {
+        match self {
+            Self::Size => "auto",
+            Self::Position => "0% 0%",
+            Self::PositionX | Self::PositionY => "0%",
+            Self::Repeat => "repeat",
+            Self::Origin => "padding-box",
+            Self::Clip => "border-box",
+        }
+    }
+
+    fn apply(self, layers: &mut [sm::FillLayer], text: &str) -> Option<()> {
+        use dui_css::fill;
+        match self {
+            Self::Size => fill::apply_size(layers, text),
+            Self::Position => fill::apply_position(layers, text),
+            Self::PositionX => fill::apply_position_axis(layers, text, true),
+            Self::PositionY => fill::apply_position_axis(layers, text, false),
+            Self::Repeat => fill::apply_repeat(layers, text),
+            Self::Origin => fill::apply_origin(layers, text),
+            Self::Clip => fill::apply_clip(layers, text),
+        }
+    }
+
+    /// The same geometry out of an already composed shorthand, bottom layer first.
+    fn copy(self, layers: &mut [sm::FillLayer], from: &[sm::FillLayer]) {
+        let count = layers.len();
+        for (index, layer) in layers.iter_mut().enumerate() {
+            // Both lists count from the top layer, and the shorter one repeats.
+            let source = &from[from.len() - 1 - (count - 1 - index) % from.len()];
+            match self {
+                Self::Size => layer.size = source.size.clone(),
+                Self::Position => layer.position = source.position.clone(),
+                Self::PositionX | Self::PositionY => {
+                    if let (Some(position), Some(source)) = (&mut layer.position, &source.position)
+                    {
+                        if self == Self::PositionX {
+                            position.x = source.x.clone();
+                        } else {
+                            position.y = source.y.clone();
+                        }
+                    }
+                }
+                Self::Repeat => layer.repeat = source.repeat.clone(),
+                Self::Origin => layer.origin = source.origin,
+                Self::Clip => layer.clip = source.clip,
             }
-            layers
-                .iter()
-                .rev()
-                .map(|layer| layer.size.clone())
-                .collect::<Option<Vec<_>>>()
-                .map(Some)
         }
-        sm::StyleValue::Unresolved { text, .. } => fill_size_list_text(text).map(Some),
-        sm::StyleValue::Length { .. } | sm::StyleValue::Keyword { .. } => {
-            style_value_css_text(value).and_then(|text| fill_size_list_text(&text).map(Some))
-        }
-        sm::StyleValue::Clamp { .. }
-        | sm::StyleValue::LengthExpression { .. }
-        | sm::StyleValue::Color { .. }
-        | sm::StyleValue::Number { .. }
-        | sm::StyleValue::Tracks { .. }
-        | sm::StyleValue::GridAreas { .. }
-        | sm::StyleValue::GridLine { .. }
-        | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::ScrollbarColor { .. }
-        | sm::StyleValue::FontFeatures { .. }
-        | sm::StyleValue::FontVariationAxes { .. }
-        | sm::StyleValue::DashPattern { .. }
-        | sm::StyleValue::TextShadows { .. }
-        | sm::StyleValue::BorderSpacing { .. }
-        | sm::StyleValue::Position { .. }
-        | sm::StyleValue::Token { .. } => None,
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn raw_fill_size_decision(
+fn raw_fill_geometry_decision(
+    geometry: FillGeometry,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    let css_property = "background-size";
+    let css_property = geometry.css_property();
+    let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
+    if rule_ids.is_empty() {
+        return Decision::Absent;
+    }
     let context = element_context_id(table, tree, element, viewport, color_scheme);
     let key = (
         tree.table_identity,
@@ -10712,61 +10747,57 @@ fn raw_fill_size_decision(
     {
         return cached;
     }
-    let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
-    let decision = if rule_ids.is_empty() {
-        Decision::Absent
-    } else {
-        let properties = singleton(css_property);
-        let decision = decide_simple(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
-            &rule_ids,
-            &properties,
-            None,
-            None,
-            Some(rule_ids.identity),
-        );
-        let decision = resolve_custom_properties(
-            decision,
-            sm::StyleProperty::FillLayers,
-            &properties,
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
-        );
-        resolve_css_wide_keyword_before_mapping(
-            decision,
-            sm::StyleProperty::FillLayers,
-            css_property,
-            &properties,
-            None,
-            &rule_ids,
-            None,
-            Some(rule_ids.identity),
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            0,
-        )
+    let ctx = || ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
     };
+    let mut properties = singleton(css_property);
+    // `background-position` is the shorthand of its two axes and competes with each.
+    let shorthand_rule_ids = matches!(geometry, FillGeometry::PositionX | FillGeometry::PositionY)
+        .then(|| {
+            properties.insert("background-position".to_owned());
+            inferred_candidate_rule_ids(table, tree.table_identity, "background-position")
+                .iter()
+                .cloned()
+                .collect::<BTreeSet<_>>()
+        });
+    let cache_key = shorthand_rule_ids.is_none().then_some(rule_ids.identity);
+    let decision = decide_simple(
+        ctx(),
+        &rule_ids,
+        &properties,
+        None,
+        shorthand_rule_ids.as_ref(),
+        cache_key,
+    );
+    let decision =
+        resolve_custom_properties(decision, sm::StyleProperty::FillLayers, &properties, ctx());
+    let decision = resolve_css_wide_keyword_before_mapping(
+        decision,
+        sm::StyleProperty::FillLayers,
+        css_property,
+        &properties,
+        None,
+        &rule_ids,
+        shorthand_rule_ids.as_ref(),
+        cache_key,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        0,
+    );
     FILL_LONGHAND_DECISION_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, decision.clone());
     });
     decision
 }
 
-fn compose_fill_size_decision(
+fn compose_fill_geometry_decision(
     decision: Decision,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -10775,7 +10806,7 @@ fn compose_fill_size_decision(
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
     let Decision::Winner {
-        value,
+        value: sm::StyleValue::FillLayers { mut layers },
         from,
         rule_id,
         declaration_css_property,
@@ -10783,63 +10814,94 @@ fn compose_fill_size_decision(
     else {
         return decision;
     };
-    let sm::StyleValue::FillLayers { mut layers } = value else {
-        return Decision::Winner {
-            value,
-            from,
-            rule_id,
-            declaration_css_property,
-        };
-    };
-    if layers.is_empty() {
-        return Decision::Winner {
-            value: sm::StyleValue::FillLayers { layers },
-            from,
-            rule_id,
-            declaration_css_property,
-        };
-    }
-    match raw_fill_size_decision(table, tree, element, viewport, color_scheme) {
-        Decision::Absent => {}
-        Decision::Unresolved { reason, .. } => {
-            return Decision::Winner {
-                value: sm::StyleValue::Unresolved {
-                    text: format!("background-size: {reason}"),
-                    reason,
-                    refinement: None,
-                },
-                from,
-                rule_id,
-                declaration_css_property,
-            };
+    let mut failure = None;
+    for geometry in FillGeometry::ALL {
+        if layers.is_empty() {
+            break;
         }
-        Decision::Winner { value, .. } => match fill_size_list_value(&value) {
-            Some(None) => {}
-            Some(Some(sizes)) if !sizes.is_empty() => {
-                let layer_count = layers.len();
-                for (index, layer) in layers.iter_mut().enumerate() {
-                    let css_index = layer_count - 1 - index;
-                    layer.size = Some(sizes[css_index % sizes.len()].clone());
+        let css_property = geometry.css_property();
+        let applied = match raw_fill_geometry_decision(
+            geometry,
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ) {
+            Decision::Absent => Some(()),
+            Decision::Unresolved { reason, .. } => {
+                failure = Some((format!("{css_property}: {reason}"), reason));
+                break;
+            }
+            Decision::Winner {
+                value,
+                declaration_css_property,
+                ..
+            } => {
+                // The whole-position decision already applied this shorthand.
+                if matches!(geometry, FillGeometry::PositionX | FillGeometry::PositionY)
+                    && declaration_css_property != css_property
+                {
+                    continue;
+                }
+                match &value {
+                    sm::StyleValue::FillLayers { layers: from } => {
+                        if from.is_empty() {
+                            geometry.apply(&mut layers, geometry.initial())
+                        } else {
+                            geometry.copy(&mut layers, from);
+                            Some(())
+                        }
+                    }
+                    sm::StyleValue::Unresolved { text, .. } => geometry.apply(&mut layers, text),
+                    sm::StyleValue::Keyword { value: keyword }
+                        if matches!(
+                            keyword.to_ascii_lowercase().as_str(),
+                            "initial" | "unset" | "revert" | "revert-layer"
+                        ) =>
+                    {
+                        geometry.apply(&mut layers, geometry.initial())
+                    }
+                    sm::StyleValue::Keyword { .. }
+                    | sm::StyleValue::Length { .. }
+                    | sm::StyleValue::Clamp { .. }
+                    | sm::StyleValue::LengthExpression { .. } => style_value_css_text(&value)
+                        .and_then(|text| geometry.apply(&mut layers, &text)),
+                    sm::StyleValue::Color { .. }
+                    | sm::StyleValue::Number { .. }
+                    | sm::StyleValue::Tracks { .. }
+                    | sm::StyleValue::GridAreas { .. }
+                    | sm::StyleValue::GridLine { .. }
+                    | sm::StyleValue::Transforms { .. }
+                    | sm::StyleValue::Image { .. }
+                    | sm::StyleValue::ClipShape { .. }
+                    | sm::StyleValue::ScrollbarColor { .. }
+                    | sm::StyleValue::FontFeatures { .. }
+                    | sm::StyleValue::FontVariationAxes { .. }
+                    | sm::StyleValue::DashPattern { .. }
+                    | sm::StyleValue::TextShadows { .. }
+                    | sm::StyleValue::BorderSpacing { .. }
+                    | sm::StyleValue::Position { .. }
+                    | sm::StyleValue::Token { .. } => None,
                 }
             }
-            _ => {
-                let reason =
-                    "background-size requires unsupported layered-fill evaluation".to_owned();
-                return Decision::Winner {
-                    value: sm::StyleValue::Unresolved {
-                        text: format!("background-size: {reason}"),
-                        reason,
-                        refinement: None,
-                    },
-                    from,
-                    rule_id,
-                    declaration_css_property,
-                };
-            }
-        },
+        };
+        if applied.is_none() {
+            let reason = format!("{css_property} requires unsupported layered-fill evaluation");
+            failure = Some((format!("{css_property}: {reason}"), reason));
+            break;
+        }
     }
+    let value = match failure {
+        Some((text, reason)) => sm::StyleValue::Unresolved {
+            text,
+            reason,
+            refinement: None,
+        },
+        None => sm::StyleValue::FillLayers { layers },
+    };
     Decision::Winner {
-        value: sm::StyleValue::FillLayers { layers },
+        value,
         from,
         rule_id,
         declaration_css_property,
@@ -13518,7 +13580,7 @@ fn decide_declaration_uncached(
         decision
     };
     let decision = if property == sm::StyleProperty::FillLayers {
-        compose_fill_size_decision(decision, table, tree, element, viewport, color_scheme)
+        compose_fill_geometry_decision(decision, table, tree, element, viewport, color_scheme)
     } else {
         decision
     };
@@ -14200,6 +14262,8 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
         || matches!(
             css_property,
             "background-position"
+                | "background-position-x"
+                | "background-position-y"
                 | "background-repeat"
                 | "font-feature-settings"
                 | "font-kerning"

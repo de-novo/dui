@@ -340,6 +340,10 @@ data class DuiModel(
 
         private fun parseFillPaint(json: JSONObject?): FillPaint {
             if (json == null) return FillPaint.Unsupported("missing")
+            // The Compose shaders interpolate in sRGB along a fixed angle or extent.
+            for (feature in listOf("interpolation", "corner", "radius")) {
+                if (json.has(feature)) return FillPaint.Unsupported("${json.optString("kind")} with $feature")
+            }
             return when (val kind = json.optString("kind")) {
                 "solid" -> FillPaint.Solid(json.optString("color"))
                 "linearGradient" -> FillPaint.LinearGradient(

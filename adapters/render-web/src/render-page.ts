@@ -1,9 +1,11 @@
 import { replayCanvasFrame } from "./canvas-frame.js";
+import { gradientCss } from "./gradient-css.js";
 import { settleStyleAnimations } from "./style-animations.js";
 import type { Json } from "./cells.js";
 import { readElementScroll, restoreElementScroll } from "./element-scroll.js";
 
-export const elementScrollScript = `const replayCanvasFrame = ${replayCanvasFrame.toString()};
+export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
+const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const readElementScroll = ${readElementScroll.toString()};
 const restoreElementScroll = ${restoreElementScroll.toString()};
 window.__duiSettleStyleAnimations = () => (${settleStyleAnimations.toString()})(true);`;

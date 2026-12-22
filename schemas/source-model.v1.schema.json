@@ -6013,12 +6013,56 @@
                   },
                   "end": {
                     "$ref": "#/$defs/length"
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/length"
                   }
                 }
               }
             },
             "repeating": {
               "type": "boolean"
+            },
+            "corner": {
+              "enum": [
+                "topLeft",
+                "topRight",
+                "bottomLeft",
+                "bottomRight"
+              ]
+            },
+            "interpolation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "space"
+              ],
+              "properties": {
+                "space": {
+                  "enum": [
+                    "srgb",
+                    "srgbLinear",
+                    "displayP3",
+                    "a98Rgb",
+                    "prophotoRgb",
+                    "rec2020",
+                    "lab",
+                    "oklab",
+                    "lch",
+                    "oklch",
+                    "hsl",
+                    "hwb"
+                  ]
+                },
+                "hue": {
+                  "enum": [
+                    "shorter",
+                    "longer",
+                    "increasing",
+                    "decreasing"
+                  ]
+                }
+              }
             }
           }
         },
@@ -6109,12 +6153,64 @@
                   },
                   "end": {
                     "$ref": "#/$defs/length"
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/length"
                   }
                 }
               }
             },
             "repeating": {
               "type": "boolean"
+            },
+            "radius": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "$ref": "#/$defs/length"
+                },
+                "y": {
+                  "$ref": "#/$defs/length"
+                }
+              }
+            },
+            "interpolation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "space"
+              ],
+              "properties": {
+                "space": {
+                  "enum": [
+                    "srgb",
+                    "srgbLinear",
+                    "displayP3",
+                    "a98Rgb",
+                    "prophotoRgb",
+                    "rec2020",
+                    "lab",
+                    "oklab",
+                    "lch",
+                    "oklch",
+                    "hsl",
+                    "hwb"
+                  ]
+                },
+                "hue": {
+                  "enum": [
+                    "shorter",
+                    "longer",
+                    "increasing",
+                    "decreasing"
+                  ]
+                }
+              }
             }
           }
         },
@@ -6193,12 +6289,48 @@
                   },
                   "end": {
                     "$ref": "#/$defs/length"
+                  },
+                  "hint": {
+                    "$ref": "#/$defs/length"
                   }
                 }
               }
             },
             "repeating": {
               "type": "boolean"
+            },
+            "interpolation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "space"
+              ],
+              "properties": {
+                "space": {
+                  "enum": [
+                    "srgb",
+                    "srgbLinear",
+                    "displayP3",
+                    "a98Rgb",
+                    "prophotoRgb",
+                    "rec2020",
+                    "lab",
+                    "oklab",
+                    "lch",
+                    "oklch",
+                    "hsl",
+                    "hwb"
+                  ]
+                },
+                "hue": {
+                  "enum": [
+                    "shorter",
+                    "longer",
+                    "increasing",
+                    "decreasing"
+                  ]
+                }
+              }
             }
           }
         },
@@ -6356,12 +6488,56 @@
                             },
                             "end": {
                               "$ref": "#/$defs/length"
+                            },
+                            "hint": {
+                              "$ref": "#/$defs/length"
                             }
                           }
                         }
                       },
                       "repeating": {
                         "type": "boolean"
+                      },
+                      "corner": {
+                        "enum": [
+                          "topLeft",
+                          "topRight",
+                          "bottomLeft",
+                          "bottomRight"
+                        ]
+                      },
+                      "interpolation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "space"
+                        ],
+                        "properties": {
+                          "space": {
+                            "enum": [
+                              "srgb",
+                              "srgbLinear",
+                              "displayP3",
+                              "a98Rgb",
+                              "prophotoRgb",
+                              "rec2020",
+                              "lab",
+                              "oklab",
+                              "lch",
+                              "oklch",
+                              "hsl",
+                              "hwb"
+                            ]
+                          },
+                          "hue": {
+                            "enum": [
+                              "shorter",
+                              "longer",
+                              "increasing",
+                              "decreasing"
+                            ]
+                          }
+                        }
                       }
                     }
                   },
@@ -6452,12 +6628,64 @@
                             },
                             "end": {
                               "$ref": "#/$defs/length"
+                            },
+                            "hint": {
+                              "$ref": "#/$defs/length"
                             }
                           }
                         }
                       },
                       "repeating": {
                         "type": "boolean"
+                      },
+                      "radius": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "properties": {
+                          "x": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "y": {
+                            "$ref": "#/$defs/length"
+                          }
+                        }
+                      },
+                      "interpolation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "space"
+                        ],
+                        "properties": {
+                          "space": {
+                            "enum": [
+                              "srgb",
+                              "srgbLinear",
+                              "displayP3",
+                              "a98Rgb",
+                              "prophotoRgb",
+                              "rec2020",
+                              "lab",
+                              "oklab",
+                              "lch",
+                              "oklch",
+                              "hsl",
+                              "hwb"
+                            ]
+                          },
+                          "hue": {
+                            "enum": [
+                              "shorter",
+                              "longer",
+                              "increasing",
+                              "decreasing"
+                            ]
+                          }
+                        }
                       }
                     }
                   },
@@ -6536,12 +6764,48 @@
                             },
                             "end": {
                               "$ref": "#/$defs/length"
+                            },
+                            "hint": {
+                              "$ref": "#/$defs/length"
                             }
                           }
                         }
                       },
                       "repeating": {
                         "type": "boolean"
+                      },
+                      "interpolation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "space"
+                        ],
+                        "properties": {
+                          "space": {
+                            "enum": [
+                              "srgb",
+                              "srgbLinear",
+                              "displayP3",
+                              "a98Rgb",
+                              "prophotoRgb",
+                              "rec2020",
+                              "lab",
+                              "oklab",
+                              "lch",
+                              "oklch",
+                              "hsl",
+                              "hwb"
+                            ]
+                          },
+                          "hue": {
+                            "enum": [
+                              "shorter",
+                              "longer",
+                              "increasing",
+                              "decreasing"
+                            ]
+                          }
+                        }
                       }
                     }
                   },

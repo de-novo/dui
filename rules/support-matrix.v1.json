@@ -11353,6 +11353,8 @@
         "background-image",
         "background-origin",
         "background-position",
+        "background-position-x",
+        "background-position-y",
         "background-repeat",
         "background-size"
       ],
@@ -11435,6 +11437,20 @@
           "affectsPaint": true,
           "category": "paint",
           "classified": true,
+          "cssProperty": "background-position-x"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "background-position-y"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-repeat"
         },
         {
@@ -11455,6 +11471,8 @@
         "background-image",
         "background-origin",
         "background-position",
+        "background-position-x",
+        "background-position-y",
         "background-repeat",
         "background-size"
       ],
@@ -26653,20 +26671,6 @@
       "cssProperty": "background-blend-mode"
     },
     {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "background-position-x"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "background-position-y"
-    },
-    {
       "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
@@ -27773,6 +27777,6 @@
         "total": 2663
       }
     },
-    "unmappedChromeProperties": 233
+    "unmappedChromeProperties": 231
   }
 }

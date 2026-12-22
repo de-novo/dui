@@ -376,7 +376,11 @@ pub fn affected(name: &str) -> Vec<P> {
         }
         "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => return vec![P::FillLayers, P::TileWidth, P::TileHeight],
-        "background-position" | "background-repeat" | "background-origin" => {
+        "background-position"
+        | "background-position-x"
+        | "background-position-y"
+        | "background-repeat"
+        | "background-origin" => {
             return vec![P::FillLayers];
         }
         "background-clip" => return vec![P::FillLayers, P::BackgroundClip],

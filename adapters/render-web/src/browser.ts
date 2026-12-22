@@ -1,5 +1,6 @@
 type Json = Record<string, any>;
 
+declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
@@ -1487,33 +1488,18 @@ function fillPositionCss(position: Json | undefined, input: Required<RenderInput
   return `${fillAxisCss(position?.x, input)} ${fillAxisCss(position?.y, input)}`;
 }
 
-function fillStopCss(stop: Json, input: Required<RenderInput>): string {
-  const positions = [stop.start, stop.end]
-    .filter(Boolean)
-    .map((position) => lengthCss(position as Json, input));
-  return [String(stop.color), ...positions].join(" ");
-}
-
 function fillPaintCss(paint: Json, input: Required<RenderInput>): string | undefined {
-  const stops = (paint.stops ?? []).map((stop: Json) => fillStopCss(stop, input)).join(", ");
   switch (paint.kind) {
     case "solid":
       return `linear-gradient(${paint.color}, ${paint.color})`;
     case "linearGradient":
-      return `${paint.repeating ? "repeating-linear-gradient" : "linear-gradient"}(${paint.angle}deg, ${stops})`;
-    case "radialGradient": {
-      const center = fillPositionCss(paint.center, input);
-      const shape = String(paint.shape ?? "ellipse");
-      const extent = String(paint.extent ?? "farthestCorner").replace(
-        /[A-Z]/g,
-        (c) => `-${c.toLowerCase()}`,
+    case "radialGradient":
+    case "conicGradient":
+      return gradientCss(
+        paint,
+        (value) => lengthCss(value, input),
+        (value) => fillPositionCss(value, input),
       );
-      return `${paint.repeating ? "repeating-radial-gradient" : "radial-gradient"}(${shape} ${extent} at ${center}, ${stops})`;
-    }
-    case "conicGradient": {
-      const center = fillPositionCss(paint.center, input);
-      return `${paint.repeating ? "repeating-conic-gradient" : "conic-gradient"}(from ${paint.fromAngle ?? 0}deg at ${center}, ${stops})`;
-    }
     case "image": {
       const reference = paint.reference;
       if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;

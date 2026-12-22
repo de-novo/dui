@@ -7,7 +7,7 @@
 
 use crate::{
     ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style, hsla, literal_prop,
-    paint_fill_layers, resolve_style_value, selected_option_text, serialized_inline_svg,
+    resolve_style_value, selected_option_text, serialized_inline_svg,
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_layout::{
@@ -1344,7 +1344,7 @@ fn paint_fill(
         }
     }
     if let Some(crate::RValue::FillLayers(layers)) = values.get("fillLayers") {
-        paint_fill_layers(opacity, rect, layers, values, env, window);
+        crate::fill_layers::paint(opacity, rect, layers, values, env, window);
     }
 }
 

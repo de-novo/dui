@@ -1570,7 +1570,11 @@ impl<'a> Check<'a> {
                         "must be #rrggbb or #rrggbbaa",
                     );
                 }
-                for (name, length) in [("start", &stop.start), ("end", &stop.end)] {
+                for (name, length) in [
+                    ("start", &stop.start),
+                    ("end", &stop.end),
+                    ("hint", &stop.hint),
+                ] {
                     if let Some(length) = length
                         && !length.value.is_finite()
                     {
@@ -1597,7 +1601,22 @@ impl<'a> Check<'a> {
                 }
                 validate_stops(self, paint_pointer, stops);
             }
-            FillPaint::RadialGradient { center, stops, .. } => {
+            FillPaint::RadialGradient {
+                radius,
+                center,
+                stops,
+                ..
+            } => {
+                if let Some(radius) = radius {
+                    for (axis, length) in [("x", &radius.x), ("y", &radius.y)] {
+                        if !length.value.is_finite() || length.value < 0.0 {
+                            self.error(
+                                format!("{paint_pointer}/radius/{axis}/value"),
+                                "must be a finite non-negative number",
+                            );
+                        }
+                    }
+                }
                 self.fill_position(&format!("{paint_pointer}/center"), center);
                 validate_stops(self, paint_pointer, stops);
             }

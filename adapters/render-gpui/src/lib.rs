@@ -24,6 +24,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 mod decoration;
+mod fill_layers;
+mod gradient;
 mod shared;
 mod text_shadow;
 pub use text_shadow::ShadowFailureHandler;
@@ -463,7 +465,7 @@ fn resolve_style_value(
             .ok_or_else(|| unresolved(property.to_owned(), "invalid color".to_owned())),
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
-        "fillLayers" => Ok(RValue::FillLayers(value.clone())),
+        "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
             use serde::Deserialize;
             let layers = value
@@ -1102,6 +1104,29 @@ fn pixels_f32(value: Pixels) -> f32 {
     value / px(1.0)
 }
 
+/// Nested `em` lengths depend on the element's own font size, which the painter no longer
+/// knows.
+fn font_relative_px(value: &Value, font_size: f32) -> Value {
+    match value {
+        Value::Object(fields) => {
+            if fields.get("unit").and_then(Value::as_str) == Some("em")
+                && let Some(number) = fields.get("value").and_then(Value::as_f64)
+            {
+                return serde_json::json!({"value": number * f64::from(font_size), "unit": "px"});
+            }
+            fields
+                .iter()
+                .map(|(name, value)| (name.clone(), font_relative_px(value, font_size)))
+                .collect()
+        }
+        Value::Array(items) => items
+            .iter()
+            .map(|item| font_relative_px(item, font_size))
+            .collect(),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => value.clone(),
+    }
+}
+
 fn fill_length_px(value: Option<&Value>, axis: f32, env: &RenderEnv) -> f32 {
     let Some(value) = value else { return 0.0 };
     let number = value.get("value").and_then(Value::as_f64).unwrap_or(0.0) as f32;
@@ -1125,15 +1150,8 @@ fn fill_axis_position(axis: Option<&Value>, free: f32, axis_size: f32, env: &Ren
         .and_then(Value::as_f64)
         .unwrap_or(0.0) as f32;
     let offset = fill_length_px(axis.and_then(|axis| axis.get("offset")), axis_size, env);
-    free.max(0.0) * alignment + offset
-}
-
-fn fill_repeat_mode(repeat: Option<&Value>, axis: &str) -> String {
-    repeat
-        .and_then(|repeat| repeat.get(axis))
-        .and_then(Value::as_str)
-        .unwrap_or("repeat")
-        .to_owned()
+    // A tile larger than its area overflows by the same fraction.
+    free * alignment + offset
 }
 
 fn fill_insets_for_box(
@@ -1211,182 +1229,6 @@ fn parse_fill_color(text: &str) -> Option<(u8, u8, u8, u8)> {
         ((color >> 8) & 0xff) as u8,
         (color & 0xff) as u8,
     ))
-}
-
-fn fill_stops(paint: &Value) -> Vec<GradientStop> {
-    let raw = paint
-        .get("stops")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let mut parsed = raw
-        .iter()
-        .filter_map(|stop| {
-            let color = stop
-                .get("color")
-                .and_then(Value::as_str)
-                .and_then(parse_fill_color)?;
-            let position = stop
-                .get("start")
-                .or_else(|| stop.get("end"))
-                .and_then(|length| {
-                    let value = length.get("value").and_then(Value::as_f64)?;
-                    match length.get("unit").and_then(Value::as_str) {
-                        Some("percent") => Some((value / 100.0) as f32),
-                        _ => None,
-                    }
-                });
-            Some((position, color))
-        })
-        .collect::<Vec<_>>();
-    if parsed.is_empty() {
-        return Vec::new();
-    }
-    if parsed.iter().all(|(position, _)| position.is_none()) {
-        let last = (parsed.len() - 1).max(1) as f32;
-        return parsed
-            .into_iter()
-            .enumerate()
-            .map(|(index, (_, color))| (index as f32 / last, color))
-            .collect();
-    }
-    let mut out = Vec::new();
-    let count = parsed.len();
-    for (index, (position, color)) in parsed.drain(..).enumerate() {
-        out.push((
-            position.unwrap_or(index as f32 / (count - 1).max(1) as f32),
-            color,
-        ));
-    }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0));
-    out
-}
-
-type FillRgba = (u8, u8, u8, u8);
-type GradientStop = (f32, FillRgba);
-
-fn interpolate_fill_color(stops: &[GradientStop], position: f32) -> FillRgba {
-    if stops.is_empty() {
-        return (0, 0, 0, 0);
-    }
-    if position <= stops[0].0 {
-        return stops[0].1;
-    }
-    if position >= stops[stops.len() - 1].0 {
-        return stops[stops.len() - 1].1;
-    }
-    for pair in stops.windows(2) {
-        let (left_position, left) = pair[0];
-        let (right_position, right) = pair[1];
-        if position >= left_position && position <= right_position {
-            let span = right_position - left_position;
-            let t = if span.abs() < f32::EPSILON {
-                1.0
-            } else {
-                (position - left_position) / span
-            };
-            let mix = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
-            return (
-                mix(left.0, right.0),
-                mix(left.1, right.1),
-                mix(left.2, right.2),
-                mix(left.3, right.3),
-            );
-        }
-    }
-    stops[stops.len() - 1].1
-}
-
-fn gradient_position(paint: &Value, x: f32, y: f32, width: f32, height: f32) -> f32 {
-    let kind = paint
-        .get("kind")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    match kind {
-        "linearGradient" => {
-            let angle = paint.get("angle").and_then(Value::as_f64).unwrap_or(180.0) as f32
-                * std::f32::consts::PI
-                / 180.0;
-            let dx = angle.sin();
-            let dy = -angle.cos();
-            let line = width * dx.abs() + height * dy.abs();
-            if line <= 0.0 {
-                return 0.0;
-            }
-            let cx = x - width / 2.0;
-            let cy = y - height / 2.0;
-            ((cx * dx + cy * dy) / line + 0.5).clamp(0.0, 1.0)
-        }
-        "radialGradient" => {
-            let center = paint.get("center");
-            let cx = width
-                * center
-                    .and_then(|center| center.get("x"))
-                    .and_then(|x| x.get("alignment"))
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.5) as f32;
-            let cy = height
-                * center
-                    .and_then(|center| center.get("y"))
-                    .and_then(|y| y.get("alignment"))
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.5) as f32;
-            let rx = cx.max(width - cx).max(1.0);
-            let ry = cy.max(height - cy).max(1.0);
-            let nx = (x - cx) / rx;
-            let ny = (y - cy) / ry;
-            nx.hypot(ny).clamp(0.0, 1.0)
-        }
-        "conicGradient" => {
-            let center = paint.get("center");
-            let cx = width
-                * center
-                    .and_then(|center| center.get("x"))
-                    .and_then(|x| x.get("alignment"))
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.5) as f32;
-            let cy = height
-                * center
-                    .and_then(|center| center.get("y"))
-                    .and_then(|y| y.get("alignment"))
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.5) as f32;
-            let from = paint
-                .get("fromAngle")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0) as f32;
-            let degrees = (y - cy).atan2(x - cx).to_degrees() + 90.0 - from;
-            (degrees.rem_euclid(360.0)) / 360.0
-        }
-        _ => 0.0,
-    }
-}
-
-fn render_gradient_image(paint: &Value, width: u32, height: u32) -> Option<Arc<gpui::RenderImage>> {
-    if width == 0 || height == 0 || width > 2048 || height > 2048 {
-        return None;
-    }
-    let stops = fill_stops(paint);
-    if stops.len() < 2 {
-        return None;
-    }
-    let mut buffer = image::ImageBuffer::<image::Rgba<u8>, Vec<u8>>::new(width, height);
-    for y in 0..height {
-        for x in 0..width {
-            let position = gradient_position(
-                paint,
-                x as f32 + 0.5,
-                y as f32 + 0.5,
-                width as f32,
-                height as f32,
-            );
-            let (r, g, b, a) = interpolate_fill_color(&stops, position);
-            buffer.put_pixel(x, y, image::Rgba([b, g, r, a]));
-        }
-    }
-    Some(Arc::new(gpui::RenderImage::new(
-        smallvec::SmallVec::from_elem(image::Frame::new(buffer), 1),
-    )))
 }
 
 // Window::with_element_opacity is private. GPUI stores straight-alpha BGRA,
@@ -1476,16 +1318,8 @@ thread_local! {
     };
 }
 
-fn fill_paint_image(
-    paint: &Value,
-    tile_width: u32,
-    tile_height: u32,
-    env: &RenderEnv,
-) -> Option<Arc<gpui::RenderImage>> {
+fn fill_paint_image(paint: &Value, env: &RenderEnv) -> Option<Arc<gpui::RenderImage>> {
     match paint.get("kind").and_then(Value::as_str) {
-        Some("linearGradient" | "radialGradient" | "conicGradient") => {
-            render_gradient_image(paint, tile_width, tile_height)
-        }
         Some("image") => {
             let reference = paint.get("reference")?;
             let key = serde_json::to_string(reference).ok()?;
@@ -1503,189 +1337,6 @@ fn fill_paint_image(
     }
 }
 
-fn paint_fill_layers(
-    opacity: f32,
-    bounds: Bounds<Pixels>,
-    value: &Value,
-    values: &BTreeMap<String, RValue>,
-    env: &RenderEnv,
-    window: &mut Window,
-) {
-    let layers = value
-        .get("layers")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    for layer in layers {
-        if fill_layer_unsupported_reason(&layer).is_some() {
-            continue;
-        }
-        let paint = layer.get("paint").cloned().unwrap_or(Value::Null);
-        let origin_area = fill_area(bounds, values, layer.get("origin"), "paddingBox");
-        let clip_area = fill_area(bounds, values, layer.get("clip"), "borderBox");
-        let mut tile_width = pixels_f32(origin_area.size.width);
-        let mut tile_height = pixels_f32(origin_area.size.height);
-        let mut intrinsic = None;
-        if paint.get("kind").and_then(Value::as_str) == Some("image") {
-            intrinsic = fill_paint_image(&paint, 1, 1, env).map(|image| {
-                let size = image.size(0);
-                (size.width.0 as f32, size.height.0 as f32)
-            });
-        }
-        if let Some(size_value) = layer.get("size") {
-            match size_value.get("kind").and_then(Value::as_str) {
-                Some("explicit") => {
-                    if let Some(width) = size_value.get("width") {
-                        tile_width =
-                            fill_length_px(Some(width), pixels_f32(origin_area.size.width), env);
-                    } else if let Some((width, _)) = intrinsic {
-                        tile_width = width;
-                    }
-                    if let Some(height) = size_value.get("height") {
-                        tile_height =
-                            fill_length_px(Some(height), pixels_f32(origin_area.size.height), env);
-                    } else if let Some((_, height)) = intrinsic {
-                        tile_height = height;
-                    }
-                }
-                Some("cover" | "contain") => {
-                    if let Some((width, height)) =
-                        intrinsic.filter(|size| size.0 > 0.0 && size.1 > 0.0)
-                    {
-                        let scale_x = pixels_f32(origin_area.size.width) / width;
-                        let scale_y = pixels_f32(origin_area.size.height) / height;
-                        let scale =
-                            if size_value.get("kind").and_then(Value::as_str) == Some("cover") {
-                                scale_x.max(scale_y)
-                            } else {
-                                scale_x.min(scale_y)
-                            };
-                        tile_width = width * scale;
-                        tile_height = height * scale;
-                    }
-                }
-                Some("auto") => {
-                    if let Some((width, height)) = intrinsic {
-                        tile_width = width;
-                        tile_height = height;
-                    }
-                }
-                _ => {}
-            }
-        }
-        if tile_width <= 0.0 || tile_height <= 0.0 {
-            continue;
-        }
-        let repeat = layer.get("repeat");
-        let repeat_x = fill_repeat_mode(repeat, "x");
-        let repeat_y = fill_repeat_mode(repeat, "y");
-        let x0 = fill_axis_position(
-            layer.get("position").and_then(|position| position.get("x")),
-            pixels_f32(origin_area.size.width) - tile_width,
-            pixels_f32(origin_area.size.width),
-            env,
-        ) + pixels_f32(origin_area.origin.x);
-        let y0 = fill_axis_position(
-            layer.get("position").and_then(|position| position.get("y")),
-            pixels_f32(origin_area.size.height) - tile_height,
-            pixels_f32(origin_area.size.height),
-            env,
-        ) + pixels_f32(origin_area.origin.y);
-        let tile_bounds = |x: f32, y: f32| Bounds {
-            origin: point(px(x), px(y)),
-            size: size(px(tile_width), px(tile_height)),
-        };
-        // Rasterize each layer once, even for repeated tiles and rounded masks.
-        let sprite = fill_paint_image(
-            &paint,
-            tile_width.ceil() as u32,
-            tile_height.ceil() as u32,
-            env,
-        )
-        .and_then(|image| image_with_opacity(image, opacity));
-        let paint_tile = |x: f32, y: f32, window: &mut Window| {
-            let tile = tile_bounds(x, y);
-            if tile.origin.x >= clip_area.origin.x + clip_area.size.width
-                || tile.origin.y >= clip_area.origin.y + clip_area.size.height
-                || tile.origin.x + tile.size.width <= clip_area.origin.x
-                || tile.origin.y + tile.size.height <= clip_area.origin.y
-            {
-                return;
-            }
-            if paint.get("kind").and_then(Value::as_str) == Some("solid") {
-                if let Some(color) = paint
-                    .get("color")
-                    .and_then(Value::as_str)
-                    .and_then(parse_color)
-                {
-                    window.paint_quad(fill(tile, hsla(color).opacity(opacity)));
-                }
-                return;
-            }
-            if let Some(image) = &sprite {
-                let _ = window.paint_image(
-                    tile,
-                    tile,
-                    gpui::Corners::default(),
-                    image.clone(),
-                    0,
-                    false,
-                );
-            }
-        };
-        let xs: Vec<f32> = if repeat_x == "noRepeat" {
-            vec![x0]
-        } else {
-            let start = if repeat_x == "repeat" {
-                x0 - ((x0 - pixels_f32(clip_area.origin.x)) / tile_width).floor() * tile_width
-            } else {
-                x0
-            };
-            let mut positions = Vec::new();
-            let mut x = start;
-            while x < pixels_f32(clip_area.origin.x) + pixels_f32(clip_area.size.width)
-                && positions.len() < 256
-            {
-                positions.push(x);
-                x += tile_width;
-            }
-            positions
-        };
-        let ys: Vec<f32> = if repeat_y == "noRepeat" {
-            vec![y0]
-        } else {
-            let start = if repeat_y == "repeat" {
-                y0 - ((y0 - pixels_f32(clip_area.origin.y)) / tile_height).floor() * tile_height
-            } else {
-                y0
-            };
-            let mut positions = Vec::new();
-            let mut y = start;
-            while y < pixels_f32(clip_area.origin.y) + pixels_f32(clip_area.size.height)
-                && positions.len() < 256
-            {
-                positions.push(y);
-                y += tile_height;
-            }
-            positions
-        };
-        window.with_content_mask(Some(gpui::ContentMask { bounds: clip_area }), |window| {
-            shared::with_clip(
-                window,
-                bounds,
-                shared::elliptical_radii(values, bounds),
-                |window| {
-                    for &y in &ys {
-                        for &x in &xs {
-                            paint_tile(x, y, window);
-                        }
-                    }
-                },
-            );
-        });
-    }
-}
-
 fn fill_layers_overlay(
     value: Value,
     values: BTreeMap<String, RValue>,
@@ -1694,7 +1345,7 @@ fn fill_layers_overlay(
     let mut canvas = gpui::canvas(
         move |_, _, _| Some(()),
         move |bounds, _, window, _cx| {
-            paint_fill_layers(1., bounds, &value, &values, &env, window);
+            fill_layers::paint(1., bounds, &value, &values, &env, window);
         },
     );
     canvas.style().position = Some(Position::Absolute);
@@ -1705,99 +1356,6 @@ fn fill_layers_overlay(
     canvas.style().overflow.x = Some(Overflow::Hidden);
     canvas.style().overflow.y = Some(Overflow::Hidden);
     canvas.into_any_element()
-}
-
-fn fill_layer_unsupported_reason(layer: &Value) -> Option<String> {
-    if let Some(repeat) = layer.get("repeat")
-        && ["x", "y"].iter().any(|axis| {
-            matches!(
-                repeat.get(axis).and_then(Value::as_str),
-                Some("space" | "round")
-            )
-        })
-    {
-        return Some(
-            "GPUI fill painting implements repeat and no-repeat exactly; space and round stay unrendered"
-                .to_owned(),
-        );
-    }
-    let paint = layer.get("paint")?;
-    if matches!(
-        paint.get("kind").and_then(Value::as_str),
-        Some("linearGradient" | "radialGradient" | "conicGradient")
-    ) {
-        for stop in paint
-            .get("stops")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            for key in ["start", "end"] {
-                if let Some(length) = stop.get(key)
-                    && length.get("unit").and_then(Value::as_str) != Some("percent")
-                {
-                    return Some(
-                        "gradient color stops in absolute lengths have no exact GPUI manual-composition mapping"
-                            .to_owned(),
-                    );
-                }
-            }
-        }
-    }
-    if matches!(
-        paint.get("kind").and_then(Value::as_str),
-        Some("radialGradient" | "conicGradient")
-    ) {
-        for axis in ["x", "y"] {
-            if paint
-                .get("center")
-                .and_then(|center| center.get(axis))
-                .and_then(|axis| axis.get("offset"))
-                .is_some()
-            {
-                return Some(
-                    "gradient center offsets have no exact GPUI manual-composition mapping"
-                        .to_owned(),
-                );
-            }
-        }
-    }
-    None
-}
-
-fn validate_fill_layers(value: &Value) -> Option<RenderIssue> {
-    let layers = value.get("layers").and_then(Value::as_array)?;
-    for layer in layers {
-        if let Some(reason) = fill_layer_unsupported_reason(layer) {
-            return Some(unsupported("fillLayers", &reason));
-        }
-        let Some(paint) = layer.get("paint") else {
-            return Some(unsupported("fillLayers", "fill layer is missing paint"));
-        };
-        match paint.get("kind").and_then(Value::as_str) {
-            Some("solid") => {
-                if paint
-                    .get("color")
-                    .and_then(Value::as_str)
-                    .and_then(parse_color)
-                    .is_none()
-                {
-                    return Some(unsupported("fillLayers", "solid fill has an invalid color"));
-                }
-            }
-            Some("linearGradient" | "radialGradient" | "conicGradient") => {
-                if fill_stops(paint).len() < 2 {
-                    return Some(unsupported(
-                        "fillLayers",
-                        "gradient fill has fewer than two usable color stops",
-                    ));
-                }
-            }
-            Some("image") => {}
-            _ => return Some(unsupported("fillLayers", "unknown fill paint kind")),
-        }
-    }
-    None
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1954,7 +1512,7 @@ fn decoration_detail_relevant(property: &str, line_value: Option<&str>) -> bool 
 fn apply_values(
     mut element: gpui::Div,
     values: &BTreeMap<String, RValue>,
-    _env: &RenderEnv,
+    env: &RenderEnv,
 ) -> (gpui::Div, Vec<RenderIssue>) {
     let mut issues = Vec::new();
     let mut used = BTreeSet::new();
@@ -2789,7 +2347,7 @@ fn apply_values(
 
     if let Some(RValue::FillLayers(fill_layers)) = values.get("fillLayers") {
         used.insert("fillLayers");
-        if let Some(issue) = validate_fill_layers(fill_layers) {
+        if let Some(issue) = fill_layers::validate(fill_layers, env) {
             issues.push(issue);
         }
     }
@@ -6645,37 +6203,7 @@ mod tests {
         )
         .expect("fillLayers decode");
         assert!(matches!(resolved, RValue::FillLayers(_)));
-        assert!(validate_fill_layers(&value).is_none());
-    }
-
-    #[test]
-    fn unsupported_fill_layer_geometry_is_marked_not_approximated() {
-        let value = json!({
-            "kind":"fillLayers",
-            "layers":[{
-                "paint":{"kind":"solid","color":"#ff0000"},
-                "repeat":{"x":"space","y":"noRepeat"}
-            }]
-        });
-        let issue = validate_fill_layers(&value).expect("space repeat must be explicit");
-        assert!(issue.unrenderable);
-        assert!(issue.reason.contains("space and round"));
-    }
-
-    #[test]
-    fn absolute_gradient_stops_are_marked_not_approximated() {
-        let value = json!({
-            "kind":"fillLayers",
-            "layers":[{
-                "paint":{"kind":"linearGradient","angle":90,"stops":[
-                    {"color":"#0000ff","start":{"value":0,"unit":"px"}},
-                    {"color":"#0000ff00","start":{"value":20,"unit":"px"}}
-                ]}
-            }]
-        });
-        let issue = validate_fill_layers(&value).expect("absolute stops must be explicit");
-        assert!(issue.unrenderable);
-        assert!(issue.reason.contains("absolute lengths"));
+        assert!(fill_layers::validate(&value, &env()).is_none());
     }
 
     fn decl(property: &str, value: Value) -> Value {

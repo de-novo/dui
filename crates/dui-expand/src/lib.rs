@@ -11991,6 +11991,73 @@ mod tests {
     }
 
     #[test]
+    fn background_longhands_from_separate_rules_apply_to_the_winning_image() {
+        let fill = |rules: &[(&str, &str)]| {
+            let expanded = expand_with_built_css_rules(
+                rules
+                    .iter()
+                    .enumerate()
+                    .map(|(index, rule)| {
+                        built_css_rule_with_declarations(
+                            &format!("r{index}"),
+                            index as u32,
+                            &[*rule],
+                        )
+                    })
+                    .collect(),
+            );
+            let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+                panic!("stylesheet root must be an element")
+            };
+            root.style
+                .iter()
+                .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
+                .map(|declaration| declaration.value.clone())
+                .expect("fill layers")
+        };
+        let image = ("background-image", "linear-gradient(red, blue)");
+        let sm::StyleValue::FillLayers { layers } = fill(&[
+            ("background-repeat", "no-repeat"),
+            ("background-position", "center"),
+            image,
+            ("background-origin", "content-box"),
+            ("background-clip", "padding-box"),
+            ("background-position-x", "right 4px"),
+            ("background-size", "20px"),
+        ]) else {
+            panic!("composed layers")
+        };
+        let layer = &layers[0];
+        let position = layer.position.as_ref().expect("position");
+        assert_eq!((position.x.alignment, position.y.alignment), (1.0, 0.5));
+        assert_eq!(position.x.offset.as_ref().map(|o| o.value), Some(-4.0));
+        assert_eq!(layer.origin, Some(sm::FillBox::ContentBox));
+        assert_eq!(layer.clip, Some(sm::FillBox::PaddingBox));
+        assert!(matches!(
+            layer.repeat,
+            Some(sm::FillRepeat {
+                x: sm::FillRepeatMode::NoRepeat,
+                y: sm::FillRepeatMode::NoRepeat
+            })
+        ));
+        // A later whole position replaces the axis again.
+        let sm::StyleValue::FillLayers { layers } = fill(&[
+            image,
+            ("background-position-x", "right"),
+            ("background-position", "left top"),
+        ]) else {
+            panic!("composed layers")
+        };
+        let position = layers[0].position.as_ref().expect("position");
+        assert_eq!((position.x.alignment, position.y.alignment), (0.0, 0.0));
+        // An unreadable part leaves the whole fill unresolved instead of dropping it.
+        assert!(matches!(
+            fill(&[image, ("background-repeat", "sometimes")]),
+            sm::StyleValue::Unresolved { .. }
+        ));
+    }
+
+    #[test]
     fn runtime_background_unsupported_values_keep_specific_reasons() {
         let image = "radial-gradient(#cecece 0.8px, transparent 0.8px)";
         let inline_root = expand_inline_style_object(json!({
@@ -12011,7 +12078,7 @@ mod tests {
         );
 
         let inline_root = expand_inline_style_object(json!({
-            "background":{"kind":"literal","value":"linear-gradient(to right bottom, #000, #fff)"}
+            "background":{"kind":"literal","value":"linear-gradient(to middle, #000, #fff)"}
         }));
         let fill_layers = inline_root
             .style

@@ -22,7 +22,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 - Model properties: 324
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 233
+- Measured Chrome CSS properties with no model mapping: 231
 - Model properties with zero supported renderer cells anywhere: 130
 - Native input converter registry entries: 1
 
@@ -168,7 +168,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 5/9 | 5/9 | 5/9 | 0/0 | 0/0 | 8/9 | layout 5/9 |
 | `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 0/9 | 5/9 | 5/9 | 0/0 | 0/0 | 8/9 | layout 0/9 |
 | `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 0/11 | 7/11 | 7/11 | 0/0 | 0/0 | 10/11 | layout 0/11 |
-| `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-repeat`, `background-size` | conservative, paint | no | no | 0/4 | 0/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | 0/4 |
+| `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 0/4 | 0/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | 0/4 |
 | `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 0/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/8 |
 | `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
@@ -458,8 +458,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `app-region` | interaction |
 | `background-attachment` | paint |
 | `background-blend-mode` | paint |
-| `background-position-x` | paint |
-| `background-position-y` | paint |
 | `baseline-shift` | conservative |
 | `border-image` | paint |
 | `border-image-outset` | paint |

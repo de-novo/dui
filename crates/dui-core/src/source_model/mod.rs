@@ -3948,32 +3948,100 @@ pub enum FillPaint {
     LinearGradient {
         #[serde(serialize_with = "number")]
         angle: f64,
+        /// The line points at this corner and its angle follows the tile's aspect ratio, so
+        /// the halfway colour crosses the two neighbouring corners. `angle` then holds the
+        /// value for a square tile.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        corner: Option<FillCorner>,
         stops: Vec<FillColorStop>,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         repeating: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interpolation: Option<FillInterpolation>,
     },
     /// A radial colour interpolation around `center`.
     RadialGradient {
         shape: FillRadialShape,
         extent: FillRadialExtent,
+        /// Explicit radii. When present they replace `extent`; percentages are proportional
+        /// to the tile's width and height.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        radius: Option<FillRadius>,
         center: FillPosition,
         stops: Vec<FillColorStop>,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         repeating: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interpolation: Option<FillInterpolation>,
     },
     /// A conic colour interpolation around `center`, starting at `from_angle` degrees
     /// clockwise from upward.
     ConicGradient {
-        #[serde(serialize_with = "number")]
+        #[serde(rename = "fromAngle", alias = "from_angle", serialize_with = "number")]
         from_angle: f64,
         center: FillPosition,
         stops: Vec<FillColorStop>,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         repeating: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interpolation: Option<FillInterpolation>,
     },
     /// An image resource. Project assets remain source references; materialized archive
     /// bytes use the content-addressed `asset` form.
     Image { reference: FillImageReference },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillCorner {
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillRadius {
+    pub x: Length,
+    pub y: Length,
+}
+
+/// The colour space a gradient blends its stops in. Absent means gamma-encoded sRGB.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillInterpolation {
+    pub space: FillColorSpace,
+    /// The way around the hue circle, for spaces with a hue. Absent means the shorter arc.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hue: Option<FillHueDirection>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillColorSpace {
+    Srgb,
+    /// Linear light. Blending in CIE XYZ gives the same colours.
+    SrgbLinear,
+    DisplayP3,
+    A98Rgb,
+    ProphotoRgb,
+    Rec2020,
+    Lab,
+    Oklab,
+    Lch,
+    Oklch,
+    Hsl,
+    Hwb,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillHueDirection {
+    Shorter,
+    Longer,
+    Increasing,
+    Decreasing,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -4009,6 +4077,7 @@ pub enum FillImageReference {
 
 /// One colour stop. Positions are lengths along the gradient line; percentages are
 /// proportional to that line. Missing positions participate in even distribution.
+/// Along a conic gradient, 100% is one full turn.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FillColorStop {
@@ -4018,6 +4087,10 @@ pub struct FillColorStop {
     pub start: Option<Length>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<Length>,
+    /// Where the halfway colour between this stop and the next one falls. Absent means the
+    /// middle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<Length>,
 }
 
 /// The tile size of one fill layer.

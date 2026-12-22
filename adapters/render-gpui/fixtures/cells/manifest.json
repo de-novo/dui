@@ -1,5 +1,5 @@
 {
-  "count": 471,
+  "count": 472,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -4239,6 +4239,15 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.balancedLineCount__number.1440x920.assert.json"
       },
       "mapping": "items are shared between at least this many lines"
+    },
+    {
+      "cell": "style.fillLayers=fillLayers",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillLayers__fillLayers.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fillLayers__fillLayers.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fillLayers__fillLayers.1440x920.assert.json"
+      },
+      "mapping": "each layer paints its gradient at its own tile size, position and repetition"
     }
   ]
 }

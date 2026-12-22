@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, built-in Liquid Retina XDR 3456x2234 Retina, backing scale factor 2.0, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0"
   },
-  "sourceModelCommit": "ebe261d6ddf648dc62ce4e8e77ebe78b00bf6b1e",
+  "sourceModelCommit": "bc585430dbd03d762fbbdcabcddee1dae134b070",
   "cells": [
     {
       "cell": "motion.easing.cubicBezier",
@@ -7329,8 +7329,10 @@
     },
     {
       "cell": "style.fillLayers=fillLayers",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "each layer paints its gradient at its own tile size, position and repetition",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fillLayers__fillLayers.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.fillLayers=fillLayers"
     },
     {
       "cell": "style.fillLayers=inherit",

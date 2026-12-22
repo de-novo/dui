@@ -589,15 +589,26 @@ def fill_paint_css(paint, env, font_size=16.0):
     for stop in paint.get("stops",[]) or []:
         text=fill_stop_css(stop,env,font_size)
         if text: stops.append(text)
+    if kind in ("linearGradient","radialGradient","conicGradient"):
+        # GTK CSS has one interpolation space, no midpoint hints.
+        if (paint.get("interpolation") or {}).get("space","srgb")!="srgb":
+            return None,"GTK gradients interpolate in sRGB only"
+        if any(isinstance(stop,dict) and stop.get("hint") for stop in paint.get("stops",[]) or []):
+            return None,"GTK gradients have no midpoint hints"
     if kind in ("linearGradient","radialGradient","conicGradient") and len(stops)<2:
         return None,"gradient has fewer than two usable color stops"
     if kind=="linearGradient":
         name="repeating-linear-gradient" if paint.get("repeating") else "linear-gradient"
-        return name+"("+css_num(float(paint.get("angle",0)))+"deg, "+", ".join(stops)+")",None
+        line="to "+kebab(paint["corner"]).replace("-"," ") if paint.get("corner") else css_num(float(paint.get("angle",0)))+"deg"
+        return name+"("+line+", "+", ".join(stops)+")",None
     if kind=="radialGradient":
         name="repeating-radial-gradient" if paint.get("repeating") else "radial-gradient"
         shape=str(paint.get("shape","ellipse"))
         extent=kebab(paint.get("extent","farthestCorner"))
+        radius=paint.get("radius")
+        if isinstance(radius,dict):
+            extent=fill_length_css(radius.get("x"),env,font_size) or "0"
+            if shape!="circle": extent+=" "+(fill_length_css(radius.get("y"),env,font_size) or "0")
         center=fill_position_css(paint.get("center"),env,font_size)
         return name+"("+shape+" "+extent+" at "+center+", "+", ".join(stops)+")",None
     if kind=="conicGradient":
