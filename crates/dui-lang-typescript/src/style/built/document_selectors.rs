@@ -1,6 +1,6 @@
 //! Owns whether a selector matches the document root or body.
 
-use super::match_evidence::SelectorMatch;
+use super::match_evidence::{RuleMatch, SelectorMatch};
 use super::selector_text::{Combinator, selector_parts, split_selector_list};
 use dui_css::value::css_ident;
 
@@ -116,157 +116,145 @@ fn document_ident(input: &str) -> Option<(&str, &str)> {
     (end > 0).then(|| input.split_at(end))
 }
 
+/// What one simple selector says about the element.
+struct SimpleMatch {
+    matched: SelectorMatch,
+    /// Whether it can only select the document root or the body, never another element.
+    anchors: bool,
+}
+
+/// Matches one compound selector. A selector that this subset cannot read matches maybe, with
+/// the highest specificity.
 fn document_compound(
     raw: &str,
     target: DocumentTarget,
     root_attribute: Option<(&str, &str)>,
     root_classes: &[String],
 ) -> SelectorMatch {
-    let tag = target.tag();
     let mut rest = raw.trim();
-    let mut specificity = 0u32;
-    let mut certain = true;
+    let mut compound = SelectorMatch::Yes(0);
     let mut anchored = false;
-    if rest.starts_with('*') {
+    if let Some(tail) = rest.strip_prefix('*') {
         anchored = true;
-        rest = &rest[1..];
-    } else {
-        let end = ident_end(rest);
-        if end > 0 && rest.as_bytes()[0].is_ascii_alphabetic() {
-            let name = &rest[..end];
-            if !name.eq_ignore_ascii_case(tag) {
-                return SelectorMatch::No;
-            }
-            anchored = true;
-            specificity = specificity.saturating_add(1);
-            rest = &rest[end..];
+        rest = tail;
+    } else if rest.starts_with(|c: char| c.is_ascii_alphabetic()) {
+        let (name, tail) = rest.split_at(ident_end(rest));
+        if !name.eq_ignore_ascii_case(target.tag()) {
+            return SelectorMatch::No;
         }
+        compound = SelectorMatch::Yes(1);
+        anchored = true;
+        rest = tail;
     }
     while !rest.is_empty() {
-        if let Some(after) = rest.strip_prefix('.') {
-            let Some((raw, tail)) = document_ident(after) else {
-                return SelectorMatch::Maybe(u32::MAX);
-            };
-            let Some(class) = css_ident(raw) else {
-                return SelectorMatch::Maybe(u32::MAX);
-            };
-            // The extracted root class list is the closed proof of classes that can
-            // be present on the document element. A different class cannot match,
-            // even when it is escaped as a generated utility selector such as
-            // `.text-\[17px\]`; it must not make the document cascade uncertain.
-            if !root_classes.iter().any(|known| known == &class) {
-                return SelectorMatch::No;
-            }
-            if target == DocumentTarget::Body {
-                return SelectorMatch::No;
-            }
-            anchored = true;
-            specificity = specificity.saturating_add(1024);
-            rest = tail;
-        } else if let Some(after) = rest.strip_prefix('#') {
-            let Some((raw, tail)) = document_ident(after) else {
-                return SelectorMatch::Maybe(u32::MAX);
-            };
-            if css_ident(raw).is_none() {
-                return SelectorMatch::Maybe(u32::MAX);
-            }
-            specificity = specificity.saturating_add(1_048_576);
-            certain = false;
-            rest = tail;
-        } else if rest.starts_with('[') {
-            let Some(end) = rest.find(']') else {
-                return SelectorMatch::Maybe(u32::MAX);
-            };
-            match document_attribute(&rest[1..end], target, root_attribute) {
-                SelectorMatch::Yes(weight) => specificity = specificity.saturating_add(weight),
-                SelectorMatch::No => return SelectorMatch::No,
-                SelectorMatch::Maybe(weight) => {
-                    specificity = specificity.saturating_add(weight);
-                    certain = false;
-                }
-            }
-            rest = &rest[end + 1..];
-        } else if rest.starts_with("::") {
-            return SelectorMatch::No;
-        } else if let Some(after) = rest.strip_prefix(':') {
-            let Some((name, contents, consumed)) = pseudo_contents(after) else {
-                return SelectorMatch::Maybe(u32::MAX);
-            };
-            match (name.as_str(), contents) {
-                ("root", None) => {
-                    specificity = specificity.saturating_add(1024);
-                    if target == DocumentTarget::Body {
-                        return SelectorMatch::No;
-                    }
-                    anchored = true;
-                }
-                ("is" | "where", Some(list)) => {
-                    let mut matched = None;
-                    for branch in split_selector_list(list) {
-                        let branch = if selector_parts(branch).is_some_and(|parts| parts.len() == 1)
-                        {
-                            document_compound(branch, target, root_attribute, root_classes)
-                        } else {
-                            SelectorMatch::Maybe(1024)
-                        };
-                        let branch = if name == "where" {
-                            match branch {
-                                SelectorMatch::Yes(_) => SelectorMatch::Yes(0),
-                                SelectorMatch::Maybe(_) => SelectorMatch::Maybe(0),
-                                SelectorMatch::No => SelectorMatch::No,
-                            }
-                        } else {
-                            branch
-                        };
-                        matched = Some(match (matched, branch) {
-                            (None, branch) => branch,
-                            (Some(SelectorMatch::Yes(a)), SelectorMatch::Yes(b)) => {
-                                SelectorMatch::Yes(a.max(b))
-                            }
-                            (Some(SelectorMatch::Yes(a)), _) => SelectorMatch::Yes(a),
-                            (_, SelectorMatch::Yes(b)) => SelectorMatch::Yes(b),
-                            (Some(SelectorMatch::Maybe(a)), SelectorMatch::Maybe(b)) => {
-                                SelectorMatch::Maybe(a.max(b))
-                            }
-                            (Some(SelectorMatch::Maybe(a)), SelectorMatch::No)
-                            | (Some(SelectorMatch::No), SelectorMatch::Maybe(a)) => {
-                                SelectorMatch::Maybe(a)
-                            }
-                            (Some(SelectorMatch::No), SelectorMatch::No) => SelectorMatch::No,
-                        });
-                    }
-                    match matched.unwrap_or(SelectorMatch::No) {
-                        SelectorMatch::Yes(weight) => {
-                            specificity = specificity.saturating_add(weight)
-                        }
-                        SelectorMatch::No => return SelectorMatch::No,
-                        SelectorMatch::Maybe(weight) => {
-                            specificity = specificity.saturating_add(weight);
-                            certain = false;
-                        }
-                    }
-                }
-                ("not", Some(_)) => {
-                    specificity = specificity.saturating_add(1024);
-                    certain = false;
-                }
-                _ => {
-                    specificity = specificity.saturating_add(1024);
-                    certain = false;
-                }
-            }
-            rest = &after[consumed..];
-        } else {
+        let Some((simple, tail)) = simple_selector(rest, target, root_attribute, root_classes)
+        else {
             return SelectorMatch::Maybe(u32::MAX);
+        };
+        compound = combine_match(compound, simple.matched);
+        if compound == SelectorMatch::No {
+            return SelectorMatch::No;
         }
+        anchored |= simple.anchors;
+        rest = tail;
     }
-    if !anchored {
-        return SelectorMatch::No;
-    }
-    if certain {
-        SelectorMatch::Yes(specificity)
+    if anchored {
+        compound
     } else {
-        SelectorMatch::Maybe(specificity)
+        SelectorMatch::No
+    }
+}
+
+/// Matches the first simple selector of `text` and returns what follows it.
+fn simple_selector<'t>(
+    text: &'t str,
+    target: DocumentTarget,
+    root_attribute: Option<(&str, &str)>,
+    root_classes: &[String],
+) -> Option<(SimpleMatch, &'t str)> {
+    let evidence = |matched| SimpleMatch {
+        matched,
+        anchors: false,
+    };
+    if let Some(after) = text.strip_prefix('.') {
+        let (raw, tail) = document_ident(after)?;
+        let class = css_ident(raw)?;
+        // The extracted root class list is the closed proof of classes that can
+        // be present on the document element. A different class cannot match,
+        // even when it is escaped as a generated utility selector such as
+        // `.text-\[17px\]`; it must not make the document cascade uncertain.
+        let matches = target == DocumentTarget::Root && root_classes.contains(&class);
+        return Some((only_root(matches), tail));
+    }
+    if let Some(after) = text.strip_prefix('#') {
+        let (raw, tail) = document_ident(after)?;
+        css_ident(raw)?;
+        return Some((evidence(SelectorMatch::Maybe(1_048_576)), tail));
+    }
+    if text.starts_with('[') {
+        let end = text.find(']')?;
+        let matched = document_attribute(&text[1..end], target, root_attribute);
+        return Some((evidence(matched), &text[end + 1..]));
+    }
+    if text.starts_with("::") {
+        return Some((evidence(SelectorMatch::No), ""));
+    }
+    let after = text.strip_prefix(':')?;
+    let (name, contents, consumed) = pseudo_contents(after)?;
+    let simple = match (name.as_str(), contents) {
+        ("root", None) => only_root(target == DocumentTarget::Root),
+        ("is", Some(list)) => evidence(any_compound(list, target, root_attribute, root_classes)),
+        ("where", Some(list)) => evidence(without_specificity(any_compound(
+            list,
+            target,
+            root_attribute,
+            root_classes,
+        ))),
+        _ => evidence(SelectorMatch::Maybe(1024)),
+    };
+    Some((simple, &after[consumed..]))
+}
+
+fn only_root(matches: bool) -> SimpleMatch {
+    SimpleMatch {
+        matched: if matches {
+            SelectorMatch::Yes(1024)
+        } else {
+            SelectorMatch::No
+        },
+        anchors: true,
+    }
+}
+
+/// Matches a selector list. A proven branch decides over a possible one.
+fn any_compound(
+    list: &str,
+    target: DocumentTarget,
+    root_attribute: Option<(&str, &str)>,
+    root_classes: &[String],
+) -> SelectorMatch {
+    let branches: RuleMatch = split_selector_list(list)
+        .into_iter()
+        .map(|branch| {
+            if selector_parts(branch).is_some_and(|parts| parts.len() == 1) {
+                document_compound(branch, target, root_attribute, root_classes)
+            } else {
+                SelectorMatch::Maybe(1024)
+            }
+        })
+        .collect();
+    match (branches.proven, branches.possible) {
+        (Some(specificity), _) => SelectorMatch::Yes(specificity),
+        (None, Some(specificity)) => SelectorMatch::Maybe(specificity),
+        (None, None) => SelectorMatch::No,
+    }
+}
+
+fn without_specificity(matched: SelectorMatch) -> SelectorMatch {
+    match matched {
+        SelectorMatch::Yes(_) => SelectorMatch::Yes(0),
+        SelectorMatch::Maybe(_) => SelectorMatch::Maybe(0),
+        SelectorMatch::No => SelectorMatch::No,
     }
 }
 

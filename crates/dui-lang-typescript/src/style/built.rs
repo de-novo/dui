@@ -1,10 +1,13 @@
 //! Owns resolving style declarations from built, already bundled author stylesheets.
 //!
-//! `parsing` turns CSS files into a `sheet` of `rules` keyed by `selector_subject`. `conditions`
-//! and `theme_selectors` say when a rule applies. `selector_text`, `static_ancestors`,
-//! `selector_matching` and `document_selectors` decide which elements it matches.
-//! `custom_properties` resolves `var()`, `declared_value` types one declaration, and
-//! `element_style`, `cascade_evidence` and `document_style` write the winners into the model.
+//! `parsing` turns CSS files into a `sheet` of `rules`: `stylesheet_reader` reads the nested
+//! rules and `rule_index` finds them by their `selector_subject`. `conditions` and
+//! `theme_selectors` say when a rule applies. `selector_text`, `static_ancestors`,
+//! `selector_matching` and `document_selectors` decide which elements it matches, as
+//! `match_evidence`. `custom_properties` resolves `var()`, with `theme_dependence` for values
+//! that follow a theme, and `declared_value` types one declaration. `element_style`,
+//! `cascade_evidence` and `document_style` write the winners into the model. `style_trace`
+//! prints the timing of slow elements.
 
 mod cascade_evidence;
 mod conditions;
