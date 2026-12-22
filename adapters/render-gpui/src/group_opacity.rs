@@ -1,0 +1,62 @@
+//! Opacity of an element whose own paint overlaps (CSS Color 4 §3.2: the element and its
+//! content fade as one picture).
+//!
+//! GPUI has no offscreen group, so the painter fades every box and text on its own. That is
+//! the same picture only where nothing lies on top of another part of the element.
+use crate::{RValue, RenderIssue, effects, issue as note};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+const REASON: &str = "content on top of a painted box fades part by part, because an element \
+     that fades as one picture needs an offscreen group, which GPUI does not have";
+
+pub(crate) fn issue(node: &Value, values: &BTreeMap<String, RValue>) -> Option<RenderIssue> {
+    let translucent = matches!(values.get("opacity"),
+        Some(RValue::Number(opacity)) if *opacity > 0.0 && *opacity < 1.0);
+    (translucent && overlaps(node)).then(|| note("opacity", "opacity", REASON, false))
+}
+
+/// Whether some box of the subtree has paint of its own below its content.
+fn overlaps(node: &Value) -> bool {
+    let below = effects::box_paint(node) && effects::drawn_children(node).any(paints);
+    below || effects::drawn_children(node).any(overlaps)
+}
+
+fn paints(node: &Value) -> bool {
+    let is_text = node.get("kind").and_then(Value::as_str) == Some("text");
+    is_text || effects::box_paint(node) || effects::drawn_children(node).any(paints)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::issue;
+    use crate::RValue;
+    use serde_json::{Value, json};
+
+    fn faded(opacity: f64, node: &Value) -> bool {
+        let values = [("opacity".to_owned(), RValue::Number(opacity))];
+        issue(node, &values.into()).is_some()
+    }
+
+    fn element(painted: bool, children: Value) -> Value {
+        let paint =
+            json!([{"property": "background", "value": {"kind": "color", "value": "#ff0000"}}]);
+        let style = if painted { paint } else { json!([]) };
+        json!({"kind": "element", "tag": "div", "style": style, "children": children})
+    }
+
+    #[test]
+    fn only_overlapping_paint_needs_one_picture() {
+        let leaf = element(true, json!([]));
+        let text = json!({"kind": "text", "text": "a"});
+        let nested = element(true, json!([leaf.clone()]));
+        let beside = element(false, json!([leaf.clone(), leaf.clone()]));
+        assert!(faded(0.5, &nested));
+        assert!(faded(0.5, &element(true, json!([text.clone()]))));
+        assert!(faded(0.5, &element(false, json!([nested.clone()]))));
+        assert!(!faded(0.5, &leaf));
+        assert!(!faded(0.5, &beside));
+        assert!(!faded(0.5, &element(false, json!([text]))));
+        assert!(!faded(1.0, &nested) && !faded(0.0, &nested));
+    }
+}

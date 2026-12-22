@@ -2976,10 +2976,15 @@ impl<'a> Context<'a> {
                 // dui-layout lays out an image marker of proven natural size as a marker
                 // box. Without one, keep the narrow pre-existing proof that a small
                 // outside image cannot alter the measurements this module reads.
+                // Chromium puts the marker of an `li` outside a list element inside the
+                // item, where the marker box is not laid out.
+                let forced_inside = element.tag == "li" && !self.has_list_ancestor(id);
                 let marker_id = format!("{id}::marker");
-                if node.children.iter().any(|child| {
-                    child.id == marker_id && child.kind == "list-marker" && finite(child)
-                }) {
+                if !forced_inside
+                    && node.children.iter().any(|child| {
+                        child.id == marker_id && child.kind == "list-marker" && finite(child)
+                    })
+                {
                     return None;
                 }
                 let Some(declaration) =
@@ -4503,6 +4508,11 @@ impl<'a> Context<'a> {
         }
         if let Some(reason) = self.modeled_list_marker_unknown(id, node) {
             return own(Proof::Unproven(reason));
+        }
+        if self.sized_by_restyled_placeholder(element, node) {
+            return own(Proof::Unproven(
+                "the size of the field comes from a placeholder with a style of its own".to_owned(),
+            ));
         }
         if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {
             ignored_unmodeled.insert("field-sizing".to_owned());
@@ -6499,6 +6509,9 @@ mod tests {
             marker: None,
             omitted_component_ancestors: Vec::new(),
             drawing: None,
+            control: None,
+            symbol: None,
+            particles: None,
             children,
             shadow_root: None,
             location: location(),
@@ -7350,6 +7363,7 @@ mod tests {
             document_style: None,
             built_css_cascade: None,
             motion: Vec::new(),
+            animations: Vec::new(),
             item_schemas: Vec::new(),
             session_reads: Vec::new(),
             session_writes: Vec::new(),
@@ -9550,6 +9564,7 @@ mod tests {
                         features: Vec::new(),
                         variation_axes: Vec::new(),
                         variant_numeric: None,
+                        glyphs: None,
                     },
                     line_height: None,
                     white_space: "normal".to_owned(),
@@ -9978,6 +9993,8 @@ mod tests {
                     unconditional_end_translation: None,
                     frames: Vec::new(),
                     webkit_prefixed: false,
+                    layer: None,
+                    when: Vec::new(),
                     source_order,
                     location: location(),
                 }
@@ -10362,6 +10379,7 @@ mod tests {
                     features: Vec::new(),
                     variation_axes: Vec::new(),
                     variant_numeric: None,
+                    glyphs: None,
                 },
                 line_height: None,
                 white_space: "normal".to_owned(),

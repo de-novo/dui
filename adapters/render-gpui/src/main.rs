@@ -141,7 +141,6 @@ fn main() {
     let height = args.height;
     let bounds_out = args.bounds_out.clone();
     let component = args.component.clone();
-    let unresolved_count = report.unresolved.len();
     dui_render_gpui::run_application(move |cx| {
         cx.on_action(quit);
         cx.set_menus(vec![
@@ -235,6 +234,7 @@ fn main() {
                     // paint context has loaded them.
                     let mut report = layout_report.borrow_mut();
                     context.report_unloaded_images(&effective_env, &mut report);
+                    dui_render_gpui::report_layout(&mut report, &layout.tree);
                     if let Some(path) = layout_out.as_ref() {
                         write_report(path, &report);
                     }
@@ -274,6 +274,7 @@ fn main() {
         cx.spawn(async move |cx| match opening.await {
             Ok(handle) => {
                 let unrenderable_count = report.borrow().unrenderable.len();
+                let unresolved_count = report.borrow().unresolved.len();
                 let outcome = outcome.borrow();
                 let layout_mode = outcome.mode;
                 let coverage_missing = outcome.missing;

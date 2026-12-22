@@ -280,6 +280,8 @@ pub(crate) fn resolve_style_value(
         // matrix; it is kept as JSON like a transform list.
         // So is a clip shape, which the painter measures against the laid out box, and a
         // float shape, a layout input: dui-layout places the lines beside it.
+        // The layout gives the font features to the text lines.
+        "fontFeatures" => Ok(RValue::Transforms(value.clone())),
         "clipShape"
             if matches!(
                 property,
@@ -527,6 +529,13 @@ pub(crate) fn document_inherited_values(
     env: &RenderEnv,
 ) -> BTreeMap<String, RValue> {
     let mut values = BTreeMap::new();
+    if crate::document::dark_page(model, env) {
+        // CSS Color 4 §6.1: the initial color is `CanvasText`.
+        values.insert(
+            "color".to_owned(),
+            RValue::Color(crate::document::DARK_CANVAS.1),
+        );
+    }
     for section in ["root", "body"] {
         let parent_values = values.clone();
         let parent_font_size = parent_values

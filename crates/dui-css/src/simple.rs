@@ -406,6 +406,8 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         CssInput::Same,
     ),
     row("accent-color", P::AccentColor, CssInput::Same),
+    row("caret-color", P::CaretColor, CssInput::Same),
+    row("caret-shape", P::CaretShape, CssInput::Same),
     row(
         "-webkit-text-stroke-width",
         P::TextStrokeWidth,
@@ -421,6 +423,11 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row(
         "hyphenate-character",
         P::HyphenationCharacter,
+        CssInput::Same,
+    ),
+    row(
+        "hyphenate-limit-chars",
+        P::HyphenationLimits,
         CssInput::Same,
     ),
     row("line-break", P::LineBreakStrictness, CssInput::Same),
@@ -453,7 +460,6 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     ),
     row("text-align-last", P::TextAlignLast, CssInput::Same),
     row("text-justify", P::TextJustify, CssInput::With(text_justify)),
-    row("text-fit", P::TextFit, CssInput::With(text_fit)),
     row(
         "text-box-trim",
         P::TextBoxTrim,
@@ -519,6 +525,9 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
     ("initial-letter", P::InitialLetterSink),
     ("font-size-adjust", P::FontSizeAdjust),
     ("font-size-adjust", P::FontSizeAdjustMetric),
+    ("text-fit", P::TextFit),
+    ("text-fit", P::TextFitMinimumSize),
+    ("text-fit", P::TextFitMaximumSize),
 ];
 
 /// CSS Sizing 4 §6.2 logical spellings that take the value of a physical row. Expansion
@@ -674,6 +683,7 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
                 (P::FontSizeAdjustMetric, metric),
             ]
         }
+        "text-fit" => text_fit(raw)?,
         "initial-letter" => {
             let words: Vec<String> = raw
                 .split_ascii_whitespace()
@@ -767,6 +777,9 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         | SimpleValue::TabStops(_) => None,
         SimpleValue::Names { list, .. } => names(raw, list),
         SimpleValue::Text(_) => quoted_text(raw),
+        SimpleValue::Counts(_) => Some(V::Keyword {
+            value: lower.split_ascii_whitespace().collect::<Vec<_>>().join(" "),
+        }),
         SimpleValue::Color(_) => crate::value::color(raw),
         // `<number> | <percentage>` clamped to the unit interval is one CSS grammar,
         // shared by every opacity-like property (CSS Color 4 §3.3).
@@ -1232,21 +1245,48 @@ fn text_justify(raw: &str) -> Option<V> {
     words(value)
 }
 
-fn text_fit(raw: &str) -> Option<V> {
+/// CSS Text 5 `text-fit`. A percentage is the largest size of growing text and the smallest
+/// size of shrinking text.
+fn text_fit(raw: &str) -> Option<Vec<(P, V)>> {
+    let keyword = |value: &str| V::Keyword {
+        value: value.to_owned(),
+    };
     let lower = raw.to_ascii_lowercase();
-    if lower == "none" {
-        return words(lower);
+    let mut size = None;
+    let mut words_only = Vec::new();
+    for word in lower.split_ascii_whitespace() {
+        if word.ends_with('%') {
+            let part = crate::value::length(word)?;
+            if number(word.trim_end_matches('%'))? < 0.0 || size.replace(part).is_some() {
+                return None;
+            }
+        } else {
+            words_only.push(word);
+        }
     }
-    // A percentage limits the scale. It is a separate concept, so the value stays whole.
-    let value = word_set(
-        &lower,
-        &[
-            &["grow", "shrink"],
-            &["consistent", "per-line", "per-line-all"],
-        ],
-    )?;
-    value.starts_with(['g', 's']).then_some(())?;
-    words(value)
+    let value = if words_only == ["none"] && size.is_none() {
+        "none".to_owned()
+    } else {
+        word_set(
+            &words_only.join(" "),
+            &[
+                &["grow", "shrink"],
+                &["consistent", "per-line", "per-line-all"],
+            ],
+        )
+        .filter(|value| value.starts_with(['g', 's']))?
+    };
+    let (least, most) = if value.starts_with("shrink") {
+        (size, None)
+    } else {
+        (None, size)
+    };
+    let limit = |size: Option<V>| size.unwrap_or_else(|| keyword("none"));
+    Some(vec![
+        (P::TextFit, keyword(&value)),
+        (P::TextFitMinimumSize, limit(least)),
+        (P::TextFitMaximumSize, limit(most)),
+    ])
 }
 
 /// CSS Inline 3 §5.2: one metric names both edges.
@@ -1592,7 +1632,6 @@ mod tests {
             ("text-emphasis-style", "'x'", "\"x\""),
             ("text-emphasis-position", "under", "under right"),
             ("text-justify", "no-compress ruby", "ruby no-compress"),
-            ("text-fit", "per-line shrink", "shrink per-line"),
             (
                 "text-autospace",
                 "insert ideograph-numeric",
@@ -1607,6 +1646,7 @@ mod tests {
             ("image-orientation", "-45deg", "none"),
             ("image-orientation", "0.25turn flip", "flip-rotate-90"),
             ("hyphenate-character", "\"-\"", "\"-\""),
+            ("hyphenate-limit-chars", "auto  3", "auto 3"),
             ("transform-style", "preserve-3d", "shared"),
             ("corner-top-left-shape", "superellipse(infinity)", "square"),
         ] {
@@ -1623,8 +1663,6 @@ mod tests {
             ("contain", "size inline-size"),
             ("contain", "none paint"),
             ("text-emphasis-style", "open"),
-            ("text-fit", "per-line"),
-            ("text-fit", "grow 50%"),
             ("resize", "block"),
             ("column-rule-width", "1px, 2px"),
             ("orphans", "0"),
@@ -1676,9 +1714,24 @@ mod tests {
             split("font-size-adjust", "from-font").unwrap()[0],
             (P::FontSizeAdjust, keyword("from-font"))
         );
+        assert_eq!(
+            split("text-fit", "per-line shrink 80%"),
+            Some(vec![
+                (P::TextFit, keyword("shrink per-line")),
+                (P::TextFitMinimumSize, crate::value::length("80%").unwrap()),
+                (P::TextFitMaximumSize, keyword("none")),
+            ])
+        );
+        assert_eq!(
+            split("text-fit", "grow 150%").unwrap()[2],
+            (P::TextFitMaximumSize, crate::value::length("150%").unwrap())
+        );
         for (css, raw) in [
             ("font-size-adjust", "-1"),
             ("font-size-adjust", "ex-height"),
+            ("text-fit", "per-line"),
+            ("text-fit", "none 50%"),
+            ("text-fit", "grow -50%"),
             ("initial-letter", "2 1.5"),
             ("overflow-clip-margin", "4px 5px"),
             ("text-decoration-inset", "inherit"),

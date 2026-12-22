@@ -158,7 +158,8 @@ pub fn parse_stylesheet(
 /// Escapes are valid identifier code points too (CSS Syntax §2.1): `\#` or a hex escape
 /// can occur in an ID selector even though the grammar accepts escapes only in class
 /// names. Replace each complete escape with same-length ASCII name bytes so the grammar
-/// sees the same rule structure. Selectors and values still come from the original source.
+/// sees the same rule structure. A keyframe offset gets a digit for its decimal point
+/// (`keyframe_offsets`). Selectors and values still come from the original source.
 pub fn parser_input(src: &str) -> Cow<'_, str> {
     let bytes = src.as_bytes();
     let mut masked: Option<Vec<u8>> = None;
@@ -200,15 +201,15 @@ pub fn parser_input(src: &str) -> Cow<'_, str> {
             _ => i += 1,
         }
     }
-    match masked.map(String::from_utf8) {
+    crate::keyframe_offsets::without_points(match masked.map(String::from_utf8) {
         Some(Ok(text)) => Cow::Owned(text),
         // Only whole UTF-8 sequences are replaced by ASCII bytes, so the
         // result is always UTF-8; fall back to the source if that ever does not hold.
         Some(Err(_)) | None => Cow::Borrowed(src),
-    }
+    })
 }
 
-fn find_subslice(bytes: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
+pub(crate) fn find_subslice(bytes: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
     bytes
         .get(from..)?
         .windows(needle.len())
@@ -218,7 +219,7 @@ fn find_subslice(bytes: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
 
 /// The index just past a string token that starts after its opening `quote`. A newline ends a
 /// bad string; an escaped character, including an escaped newline, stays inside.
-fn skip_string(bytes: &[u8], mut i: usize, quote: u8) -> usize {
+pub(crate) fn skip_string(bytes: &[u8], mut i: usize, quote: u8) -> usize {
     while i < bytes.len() {
         match bytes[i] {
             b'\\' => i += 2,

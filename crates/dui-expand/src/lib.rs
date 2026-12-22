@@ -15,8 +15,11 @@ pub(crate) const NO_NEUTRAL_TYPED_REPRESENTATION: &str =
 
 mod cascade;
 mod class_expr;
+mod controls;
 mod document_ancestry;
 mod environment;
+mod html_content;
+pub mod motion;
 mod selection;
 mod viewport;
 
@@ -619,6 +622,9 @@ pub struct ExpandReport {
     pub document_ancestry_proofs_rejected: BTreeMap<String, u64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
+    /// Each expanded node with the source node it comes from, in tree order.
+    #[serde(skip)]
+    pub sources: Vec<(String, String)>,
 }
 
 fn dui_expand_is_zero(value: &u64) -> bool {
@@ -7141,6 +7147,9 @@ impl<'a> Expander<'a> {
             marker: None,
             omitted_component_ancestors: Vec::new(),
             drawing: None,
+            control: None,
+            symbol: None,
+            particles: None,
             children,
             shadow_root: None,
             location: location.clone(),
@@ -7872,6 +7881,9 @@ impl<'a> Expander<'a> {
             marker: None,
             omitted_component_ancestors: Vec::new(),
             drawing: drawing.cloned().map(Box::new),
+            control: None,
+            symbol: None,
+            particles: None,
             children: expanded_children,
             shadow_root: expanded_shadow_root,
             location: location.clone(),
@@ -7953,28 +7965,36 @@ impl<'a> Expander<'a> {
                 }
                 self.expand_nodes(&fragment.children, &inner, stack)
             }
-            sm::Node::Element(element) => self.expand_element_like(
-                ElementInput {
-                    id: &element.id,
-                    tag: &element.tag,
-                    role: element.role,
-                    role_provenance: element.role_provenance.as_deref(),
-                    module: element.module.clone(),
-                    package: element.package.clone(),
-                    prop_sources: &element.prop_sources,
-                    props: &element.props,
-                    class_evidence: element.class_evidence.as_ref(),
-                    style: &element.style,
-                    unresolved_style: &element.unresolved_style,
-                    unmodeled_style: &element.unmodeled_style,
-                    children: &element.children,
-                    shadow_root: element.shadow_root.as_deref(),
-                    drawing: element.drawing.as_deref(),
-                    location: &element.location,
-                },
-                scope,
-                stack,
-            ),
+            sm::Node::Element(element) => {
+                let mut nodes = self.expand_element_like(
+                    ElementInput {
+                        id: &element.id,
+                        tag: &element.tag,
+                        role: element.role,
+                        role_provenance: element.role_provenance.as_deref(),
+                        module: element.module.clone(),
+                        package: element.package.clone(),
+                        prop_sources: &element.prop_sources,
+                        props: &element.props,
+                        class_evidence: element.class_evidence.as_ref(),
+                        style: &element.style,
+                        unresolved_style: &element.unresolved_style,
+                        unmodeled_style: &element.unmodeled_style,
+                        // The content of a control is expanded with its slots.
+                        children: match element.control {
+                            Some(_) => &[],
+                            None => &element.children,
+                        },
+                        shadow_root: element.shadow_root.as_deref(),
+                        drawing: element.drawing.as_deref(),
+                        location: &element.location,
+                    },
+                    scope,
+                    stack,
+                );
+                self.carry_native_facts(element, &mut nodes, scope, stack);
+                nodes
+            }
             sm::Node::Layer(layer) => {
                 let children = self.expand_nodes(&layer.children, scope, stack);
                 let child = self.single_child(children, &layer.location);
@@ -8310,6 +8330,7 @@ fn assign_expanded_ids(
     component: &str,
     dom_instance_source_ids: &BTreeMap<String, String>,
     raw_dom_facts: &BTreeMap<String, DomFacts>,
+    sources: &mut Vec<(String, String)>,
 ) -> (BTreeMap<String, String>, BTreeMap<String, DomFacts>) {
     struct RenumberState<'a> {
         component: &'a str,
@@ -8319,6 +8340,7 @@ fn assign_expanded_ids(
         dom_instance_source_ids: &'a BTreeMap<String, String>,
         raw_dom_facts: &'a BTreeMap<String, DomFacts>,
         dom_facts: BTreeMap<String, DomFacts>,
+        sources: &'a mut Vec<(String, String)>,
     }
     impl RenumberState<'_> {
         fn visit(&mut self, node: &mut sm::Node) {
@@ -8338,6 +8360,7 @@ fn assign_expanded_ids(
             self.mapping
                 .entry(source_id.to_owned())
                 .or_insert_with(|| candidate.clone());
+            self.sources.push((candidate.clone(), source_id.to_owned()));
             if let Some(facts) = self.raw_dom_facts.get(&old) {
                 self.dom_facts.insert(candidate.clone(), facts.clone());
             }
@@ -8413,6 +8436,7 @@ fn assign_expanded_ids(
         dom_instance_source_ids,
         raw_dom_facts,
         dom_facts: BTreeMap::new(),
+        sources,
     };
     state.visit(root);
     let mapping = state.mapping;
@@ -8842,6 +8866,39 @@ fn proven_document_color_scheme(
     selected
 }
 
+/// The scheme that the decided style of the `html` element names (CSS Color Adjustment 1
+/// §2.2). The canvas and the document's own colors follow it.
+fn html_color_scheme(
+    output: &sm::SourceModel,
+    viewport: Option<Viewport>,
+) -> Option<sm::ColorScheme> {
+    output.components.iter().find_map(|component| {
+        let sm::Node::Element(root) = &component.root else {
+            return None;
+        };
+        if !root.tag.eq_ignore_ascii_case("html") {
+            return None;
+        }
+        let declaration = root
+            .style
+            .iter()
+            .rfind(|declaration| declaration.property == sm::StyleProperty::ColorScheme)?;
+        let sm::StyleValue::Keyword { value } = &declaration.value else {
+            return None;
+        };
+        if declaration.when.is_some() {
+            return None;
+        }
+        let named = |name: &str| value.split_ascii_whitespace().any(|part| part == name);
+        match (named("light"), named("dark")) {
+            (true, true) => viewport?.media.prefers_color_scheme,
+            (false, true) => Some(sm::ColorScheme::Dark),
+            (true, false) => Some(sm::ColorScheme::Light),
+            (false, false) => None,
+        }
+    })
+}
+
 fn count_reason(counts: &mut BTreeMap<String, u64>, reason: &str) {
     *counts.entry(reason.to_owned()).or_insert(0) += 1;
 }
@@ -9155,7 +9212,7 @@ pub fn expand_model(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
 ) -> Result<ExpandedModel, ExpandError> {
-    expand_model_inner(model, requested_options, false)
+    expand_model_inner(model, requested_options, false, &motion::Marks::default())
 }
 
 /// Expand the current DOM for layout feedback only. A pending intersection
@@ -9166,7 +9223,7 @@ pub fn expand_for_layout_feedback(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
 ) -> Result<ExpandedModel, ExpandError> {
-    expand_model_inner(model, requested_options, true)
+    expand_model_inner(model, requested_options, true, &motion::Marks::default())
 }
 
 fn component_already_composes_layout_chain(
@@ -9194,6 +9251,7 @@ fn expand_model_inner(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
     before_observer_delivery: bool,
+    marks: &motion::Marks,
 ) -> Result<ExpandedModel, ExpandError> {
     let mut scoped;
     let model = if model
@@ -9324,6 +9382,9 @@ fn expand_model_inner(
             marker: None,
             omitted_component_ancestors: Vec::new(),
             drawing: None,
+            control: None,
+            symbol: None,
+            particles: None,
             children: expanded,
             shadow_root: None,
             location: target_location,
@@ -9347,8 +9408,13 @@ fn expand_model_inner(
         &options.component,
         &expander.dom_instance_source_ids,
         &expander.dom_facts,
+        &mut expander.report.sources,
     );
+    controls::name_slots(&mut root);
     drop_empty_unresolved_values(&mut root);
+    marks.put(&mut root);
+    html_content::complete(&mut root);
+    html_content::mark_focus(&mut root);
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
         &mut root,
         model,
@@ -9371,6 +9437,7 @@ fn expand_model_inner(
     // Match against the full library above, then publish only the selected tree.
     let mut output = model.with_component_root(target, root);
     output.document_ancestry.clear();
+    motion::place(&mut output.animations, &expander.report.sources);
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {
             motion.target = mapped.clone();
@@ -9459,6 +9526,19 @@ fn expand_model_inner(
                 sm::EdgeTarget::Route { .. } | sm::EdgeTarget::Opaque { .. } => true,
             }
     });
+    let proven_color_scheme =
+        proven_color_scheme.or_else(|| html_color_scheme(&output, options.viewport));
+    let control_scheme = proven_color_scheme
+        .or_else(|| options.viewport?.media.prefers_color_scheme)
+        .unwrap_or(sm::ColorScheme::Light);
+    for reason in dui_core::controls::expand(&mut output, control_scheme).map_err(error)? {
+        expander.report.placeholders += 1;
+        *expander
+            .report
+            .placeholders_by_reason
+            .entry(reason)
+            .or_default() += 1;
+    }
     if let Some(color_scheme) = proven_color_scheme {
         let document_style = output.document_style.get_or_insert_with(Default::default);
         document_style.color_scheme = Some(color_scheme);

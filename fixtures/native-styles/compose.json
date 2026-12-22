@@ -266,7 +266,7 @@
    "unresolved": 0
   },
   {
-   "name": "conflicting arguments, rounded shapes, mirrored offsets and borders stay unresolved",
+   "name": "conflicting arguments, shares of a side, mirrored offsets and borders without a brush stay unresolved",
    "facts": [
     {
      "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
@@ -293,7 +293,27 @@
        ]
       },
       "shape": {
-       "value": "CircleShape"
+       "value": {
+        "shape": "RoundedCornerShape",
+        "corners": {
+         "topStart": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "topEnd": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "bottomEnd": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "bottomStart": {
+          "value": 25,
+          "unit": "percent"
+         }
+        }
+       }
       }
      }
     },
@@ -522,6 +542,14 @@
      }
     },
     {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 6,
+      "unit": "dp"
+     }
+    },
+    {
      "property": "boxSizing",
      "value": {
       "kind": "unresolved",
@@ -530,7 +558,7 @@
      }
     }
    ],
-   "unresolved": 3
+   "unresolved": 1
   },
   {
    "name": "a fractional Compose weight stays unresolved",
@@ -584,6 +612,27 @@
    ],
    "style": [
     {
+     "property": "leadingDistribution",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    },
+    {
+     "property": "textBoxTrim",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "textBoxEdge",
+     "value": {
+      "kind": "keyword",
+      "value": "text text"
+     }
+    },
+    {
      "property": "lineHeight",
      "value": {
       "kind": "length",
@@ -595,7 +644,7 @@
    "unresolved": 0
   },
   {
-   "name": "the default proportional, trimmed LineHeightStyle stays unresolved",
+   "name": "the default proportional, trimmed LineHeightStyle",
    "facts": [
     {
      "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
@@ -614,8 +663,38 @@
      "unit": "sp"
     }
    ],
-   "style": [],
-   "unresolved": 2
+   "style": [
+    {
+     "property": "leadingDistribution",
+     "value": {
+      "kind": "keyword",
+      "value": "proportional"
+     }
+    },
+    {
+     "property": "textBoxTrim",
+     "value": {
+      "kind": "keyword",
+      "value": "both"
+     }
+    },
+    {
+     "property": "textBoxEdge",
+     "value": {
+      "kind": "keyword",
+      "value": "text text"
+     }
+    },
+    {
+     "property": "lineHeight",
+     "value": {
+      "kind": "length",
+      "value": 32,
+      "unit": "sp"
+     }
+    }
+   ],
+   "unresolved": 0
   },
   {
    "name": "Text lineHeight needs the LineHeightStyle of its style",
@@ -666,6 +745,27 @@
       "value": 20,
       "unit": "sp"
      }
+    },
+    {
+     "property": "leadingDistribution",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    },
+    {
+     "property": "textBoxTrim",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "textBoxEdge",
+     "value": {
+      "kind": "keyword",
+      "value": "text text"
+     }
     }
    ],
    "unresolved": 0
@@ -714,7 +814,7 @@
    "unresolved": 0
   },
   {
-   "name": "repeated modifiers compose and stay unresolved",
+   "name": "repeated modifiers compose: transforms add up and the outer size holds",
    "facts": [
     {
      "input": "Compose/androidx.compose.ui.draw.RotateKt.rotate",
@@ -757,6 +857,41 @@
    ],
    "style": [
     {
+     "property": "transform",
+     "value": {
+      "kind": "transforms",
+      "operations": [
+       {
+        "rotate": {
+         "degrees": 30
+        }
+       },
+       {
+        "scale": {
+         "x": 1.2,
+         "y": 1.2
+        }
+       }
+      ]
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 40,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "height",
+     "value": {
+      "kind": "length",
+      "value": 40,
+      "unit": "dp"
+     }
+    },
+    {
      "property": "opacity",
      "value": {
       "kind": "number",
@@ -764,7 +899,7 @@
      }
     }
    ],
-   "unresolved": 6
+   "unresolved": 0
   }
  ]
 }

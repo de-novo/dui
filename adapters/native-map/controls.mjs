@@ -1,0 +1,181 @@
+// Turns the facts of a platform widget into the `control` of a source-model element. The
+// table rules/controls/bindings.v1.json says which class is which control and what its
+// arguments mean; the look tables next to it say what the control looks like.
+import { readFileSync } from "node:fs";
+import { declarations, namedArguments, readContent, withSelected } from "./content-facts.mjs";
+
+const { platforms } = JSON.parse(
+  readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"),
+);
+const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
+const isText = (value) => typeof value === "string";
+const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
+const isContent = (value) =>
+  isText(value) || isNode(value) || (Array.isArray(value) && value.every((v) => isText(v) || isNode(v)));
+
+/** The binding of a class, by its full name or by its name after a known package. */
+export function bindingFor(platform, type) {
+  const table = own(platforms, platform);
+  if (!table || !isText(type)) return;
+  const names = [type, ...(table.prefixes ?? []).map((prefix) => prefix + type)];
+  // A full name of a package whose classes the table lists by their short name.
+  for (const prefix of table.prefixes ?? []) if (type.startsWith(prefix)) names.push(type.slice(prefix.length));
+  const name = names.find((candidate) => Object.hasOwn(table.classes, candidate));
+  return name && { look: table.look, ...table.classes[name], shared: table.arguments ?? {} };
+}
+
+/** The control of a widget, with the content of its slots and the arguments that are not
+ * understood. `undefined` for a class that is no platform control. */
+export function readControl({ platform, type, arguments: given = {}, style }) {
+  const binding = bindingFor(platform, type);
+  if (!binding) return;
+  const found = { kind: binding.kind, variant: binding.variant, size: binding.size, state: new Set(binding.state) };
+  Object.assign(found, own(binding.styles, style));
+  const numbers = { ...binding.numbers };
+  const slots = {};
+  const unresolved = [];
+  const put = (slot, value) => (slots[slot] ??= []).push(...(Array.isArray(value) ? value : [value]));
+
+  const read = (rule, value) => {
+    if (rule.by) {
+      const type = value === null ? "null" : typeof value;
+      const branch = own(rule, rule.by === "type" ? type : found.kind) ?? rule.default;
+      return branch ? read(branch, value) : false;
+    }
+    if (rule.kind) found.kind = rule.kind;
+    if (rule.slot) {
+      if (value === null) return true;
+      if (!isContent(value)) return false;
+      if (rule.state) found.state.add(rule.state);
+      put(rule.slot, value);
+    } else if (rule.state) {
+      if (typeof value !== "boolean") return false;
+      if (value === (rule.when ?? true)) found.state.add(rule.state);
+    } else if (rule.present) {
+      if (value === null) found.state.add(rule.present);
+    } else if (rule.states) {
+      const state = own(rule.states, value);
+      if (state) found.state.add(state);
+    } else if (rule.number) {
+      if (!Number.isFinite(value)) return false;
+      numbers[rule.number] = value;
+    } else if (rule.numberWhen) {
+      if (value === rule.numberWhen[1]) numbers[rule.numberWhen[0]] = 1;
+    } else if (rule.range) {
+      if (!Array.isArray(value) || value.length !== 2 || !value.every(Number.isFinite)) return false;
+      rule.range.forEach((name, index) => (numbers[name] = value[index]));
+    } else if (rule.variant) {
+      for (const name of Array.isArray(value) ? value : [value]) found.variant = own(rule.variant, name) ?? found.variant;
+    } else if (rule.variantWhen) {
+      if (value === true) found.variant = rule.variantWhen;
+    } else if (rule.size) {
+      found.size = own(rule.size, value) ?? found.size;
+    } else if (rule.kindWhen) {
+      const kind = isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : own(rule.kindWhen, value);
+      if (kind) found.kind = kind;
+    } else if (Object.hasOwn(rule, "action")) {
+      if (!isText(value)) return false;
+      const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
+      if (value) put("actions", { control, content: [value] });
+    }
+    return true;
+  };
+
+  for (const [name, value] of Object.entries(given)) {
+    const special = binding.arguments && Object.hasOwn(binding.arguments, name);
+    const rule = special ? binding.arguments[name] : own(binding.shared, name);
+    if (rule === null) continue;
+    if (rule === undefined || !read(rule, value)) unresolved.push(name);
+  }
+  for (const [name, rule] of Object.entries(binding.absent ?? {}))
+    if (!Object.hasOwn(given, name)) found.state.add(rule.state);
+
+  const control = { kind: found.kind, look: binding.look };
+  if (found.variant) control.variant = found.variant;
+  if (found.size) control.size = found.size;
+  if (found.state.size) control.state = [...found.state].sort(byStateOrder);
+  if (Object.keys(numbers).length)
+    control.numbers = Object.fromEntries(Object.entries(numbers).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return { control, slots, unresolved };
+}
+
+const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate"];
+const byStateOrder = (a, b) => STATES.indexOf(a) - STATES.indexOf(b);
+
+// A control with the states and numbers that its content decided.
+function withFacts(control, ...found) {
+  const state = new Set([...(control.state ?? []), ...found.flatMap(({ states }) => states)]);
+  const numbers = Object.assign({}, control.numbers, ...found.map((one) => one.numbers));
+  return {
+    ...control,
+    ...(state.size ? { state: [...state].sort(byStateOrder) } : {}),
+    ...(Object.keys(numbers).length ? { numbers } : {}),
+  };
+}
+
+/** A tree of widget facts as a source-model node. `convert` turns the style facts of one
+ * widget into its declarations. A child is a text or another widget of the same platform. */
+export function controlTree(root, convert) {
+  const build = (item, id, parent) => {
+    const location = item.location ?? parent.location;
+    if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
+    const node = { platform: parent.platform, apple: parent.apple, ...item, location };
+    // What the class itself says about an argument comes first, then the control, then what
+    // the argument means on any widget of the platform.
+    const named = { ...node, arguments: namedArguments(node) };
+    const own = readContent(named, (_, exact) => exact);
+    const drawn = own.symbol ?? own.image;
+    const given = node.control ?? own.control;
+    const read = given
+      ? { control: { look: own.control?.look ?? parent.look, ...given }, slots: {}, unresolved: Object.keys(own.rest) }
+      : drawn
+        ? undefined
+        : readControl({ ...named, arguments: own.rest });
+    const others = read ? Object.fromEntries(read.unresolved.map((name) => [name, own.rest[name]])) : own.rest;
+    const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
+    const from = { syntax: "inline", text: node.type ?? "", location };
+    const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
+    // The platform's own default comes first, so that a declaration of the widget wins.
+    const style = [...declarations(own.style, from), ...declared];
+    const element = { kind: "element", id, tag: node.type ?? node.control.kind, location };
+    if (own.symbol) element.symbol = own.symbol;
+    if (own.particles) element.particles = own.particles;
+    if (own.image) {
+      element.role = "image";
+      element.props = { src: { kind: "literal", value: own.image } };
+    }
+    node.look = read?.control.look ?? parent.look;
+    const children = [];
+    const add = (child) => {
+      const built = build(child, `${id}.${children.length}`, node);
+      children.push(built);
+      return built.id;
+    };
+    if (read) {
+      element.control = withFacts(read.control, own, rest);
+      const filled = {};
+      for (const { slots, replaced = new Set() } of [read, own, rest]) {
+        for (const slot of replaced) delete filled[slot];
+        for (const [slot, items] of Object.entries(slots)) (filled[slot] ??= []).push(...items);
+      }
+      if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
+      const slots = Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1));
+      const slotted = {};
+      for (const [slot, content] of slots) {
+        const ids = content.map(add);
+        if (slot !== "content") slotted[slot] = ids;
+      }
+      if (Object.keys(slotted).length) element.control = { ...element.control, slots: slotted };
+    }
+    const what = read ? "a known part of the control" : "converted";
+    for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
+      unresolvedStyle.push({ ...from, reason: `The argument ${name} of ${node.type} is not ${what}` });
+    for (const child of [...own.children, ...rest.children, ...(node.content ?? []), ...(node.children ?? [])]) add(child);
+    if (style.length) element.style = style;
+    if (unresolvedStyle.length) element.unresolvedStyle = unresolvedStyle;
+    if (children.length) element.children = children;
+    return element;
+  };
+  if (!root?.location) throw new Error("A widget tree needs a source location");
+  return build(root, root.id ?? "root", root);
+}

@@ -4,7 +4,8 @@
 //! started a block below that line at the start edge.
 
 use super::{
-    BoxNode, ComputedStyle, InlineSegment, LayoutEnvironment, keyword, translate_box_node,
+    BoxNode, ComputedStyle, InlineChar, InlineItem, InlineSegment, LayoutEnvironment, keyword,
+    translate_box_node,
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
@@ -158,6 +159,58 @@ struct Place {
 /// Whether a segment only keeps the place of an out-of-flow box.
 pub(super) fn is_place(segment: &InlineSegment) -> bool {
     segment.text.is_empty() && segment.width == 0.0 && segment.node_id.is_some()
+}
+
+/// The node a place is of when it is not an out-of-flow box: see [`hold_strut`].
+const STRUT: &str = "";
+
+/// Whether the place of a segment is one a box is looked up by.
+pub(super) fn holds_box(segment: &InlineSegment) -> bool {
+    is_place(segment) && segment.node_id.as_deref() != Some(STRUT)
+}
+
+/// An inline box without content still gives its line its own font and line height (CSS 2.1
+/// §10.8.1). It has no character to carry them, so it takes a place on the line where they
+/// or its alignment can change the line. A line that has only such boxes has no height.
+/// `around` gives the ascent and descent of the box around it.
+pub(super) fn hold_strut(
+    item: &InlineItem,
+    index: usize,
+    around: impl FnOnce() -> (f64, f64),
+) -> Option<InlineChar> {
+    let (over, under) = around();
+    let strut = item.leading.strut(1.0);
+    let changes =
+        strut.0 > over || strut.1 > under || item.align != super::inline_align::Align::default();
+    changes.then(|| InlineChar {
+        side: None,
+        bidi: Default::default(),
+        edge: Some(0.0),
+        rules: Default::default(),
+        glyph: Default::default(),
+        hyphen_after: None,
+        tab: None,
+        break_all: false,
+        ch: PLACEHOLDER,
+        item: Some(index),
+        node_id: Some(STRUT.to_owned()),
+        list_marker: false,
+        style: item.style.clone(),
+    })
+}
+
+/// Whether an inline box with these characters has no content of its own: they are white
+/// space that may collapse.
+pub(super) fn is_empty(chars: &[InlineChar]) -> bool {
+    chars.iter().all(|part| {
+        part.edge.is_none()
+            && part.node_id.is_some()
+            && super::wrapping_space(part.ch)
+            && matches!(
+                part.style.white_space.as_str(),
+                "normal" | "nowrap" | "pre-line"
+            )
+    })
 }
 
 /// Whether a text fragment is a placeholder rather than text.

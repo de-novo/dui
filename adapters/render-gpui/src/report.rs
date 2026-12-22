@@ -375,6 +375,12 @@ pub(crate) fn collect_report_node(
         for (name, reason) in shared::drawing::issues(node) {
             report.push(issue("drawing", &name, reason, true));
         }
+        if shared && let Some(item) = crate::symbol::issue(node, &computed.values, env) {
+            report.push(item);
+        }
+        if shared && let Some(item) = crate::group_opacity::issue(node, &computed.values) {
+            report.push(item);
+        }
         for item in &computed.issues {
             if shared
                 && (shared::font_values::layout_resolves(node, &item.property)
@@ -560,6 +566,8 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
 }
 
 pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> RenderReport {
+    let settled = crate::settled::settled(model);
+    let model = settled.as_ref().unwrap_or(model);
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);

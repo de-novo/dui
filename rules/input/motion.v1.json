@@ -1,0 +1,1823 @@
+{
+  "schemaVersion": 1,
+  "description": "Motion inputs of the platforms and what they become in the model (source model §9). `curves` name an easing, `timings` give duration, delay, repeats and curve, `properties` say which style value an animated property writes, `transitions` are the start and end of appearing and disappearing content, and `widgets` animate their content by themselves. A `call` reads its numbers from arguments; `defaults` are those of the declaration; `same` takes another rule; `open` names the reason in `gaps` why the documentation does not decide the picture. Every number comes from a page in `sources` or was read from the platform's framework (`measured`).",
+  "gaps": {
+    "noFormula": "The reference describes the curve in words and gives no formula or control points",
+    "noNumber": "The reference names the value or effect without a number",
+    "noCurve": "The reference gives the duration and the direction, but not the curve",
+    "arcPace": "The reference gives the shape of the arc, but not the pace along it",
+    "depth": "A change of depth shows only with a perspective, which the animation does not give",
+    "spline": "The reference names the spline, but not the tangents or the parametrization that decide the values between its points",
+    "decayRate": "The reference says that friction slows the movement, but gives no rate",
+    "dampedDuration": "Neither the reference nor a measurement says which spring the damping ratio gives here",
+    "viewInterpolator": "The reference calls the interpolator that applies here linear, while the resource guide shows eased examples; an explicit interpolator is needed",
+    "absolutePlace": "The value is a place in the parent; the model moves a node relative to its laid-out place",
+    "veil": "A veil over the content needs a node of its own",
+    "extend": "The effect repeats the edge pixels of a window, which the model has no item for",
+    "custom": "The application builds the transition itself",
+    "springLength": "The reference does not say how long one repetition of a spring lasts",
+    "reversedDelay": "The reference does not say where the delay lies in a repetition that runs backwards",
+    "nestedRepeat": "A repeated animation inside another repetition has no single timing in the model",
+    "noDuration": "No duration is given and the platform's automatic one is not documented",
+    "carriedSpeed": "The reference does not say how the speed before the keyframe is measured",
+    "pastSpeed": "UIKit's spring for a positive start speed did not follow one rule in the measurements",
+    "parentShare": "The distance is a share of the parent, which the model's translation cannot name",
+    "pixelPivot": "The pivot is given in pixels, and the model scales around a share of the node's size",
+    "pixelSize": "The size is given in pixels; the model gives it as a share of the laid-out size",
+    "flippedSide": "The side depends on whether the layer's geometry is flipped",
+    "beginOffset": "A time offset together with a begin time shows a part of the animation that the model cannot start at",
+    "mixedTransform": "The node has a transform of its own that this animation replaces in part",
+    "wayBack": "The reference does not say which change of size is the way back",
+    "direction": "The way back differs from the way there, and the fact does not say which one runs",
+    "noUnit": "The length is given without a unit"
+  },
+  "platforms": {
+    "compose": {
+      "sources": {
+        "specs": "https://developer.android.com/reference/kotlin/androidx/compose/animation/core/package-summary",
+        "spring": "https://developer.android.com/reference/kotlin/androidx/compose/animation/core/Spring",
+        "easings": "https://developer.android.com/reference/androidx/interpolator/view/animation/FastOutSlowInInterpolator",
+        "transitions": "https://developer.android.com/reference/kotlin/androidx/compose/animation/package-summary",
+        "visibility": "https://developer.android.com/reference/kotlin/androidx/compose/animation/AnimatedVisibility.composable",
+        "crossfade": "https://developer.android.com/reference/kotlin/androidx/compose/animation/Crossfade.composable",
+        "size": "https://developer.android.com/reference/kotlin/androidx/compose/animation/animateContentSize.modifier",
+        "duration": "https://developer.android.com/reference/kotlin/androidx/compose/animation/core/AnimationConstants"
+      },
+      "prefixes": ["androidx.compose.ui.graphics.GraphicsLayerScope.", "androidx.compose.animation.core.", "androidx.compose.animation.", "AnimationConstants.", "EasingKt.", "EasingFunctionsKt.", "AnimationSpecKt.", "EnterExitTransitionKt.", "AnimatedContentKt."],
+      "constants": {
+        "AnimationConstants.DefaultDurationMillis": 300,
+        "DefaultDurationMillis": 300,
+        "Spring.DampingRatioHighBouncy": 0.2,
+        "Spring.DampingRatioLowBouncy": 0.75,
+        "Spring.DampingRatioMediumBouncy": 0.5,
+        "Spring.DampingRatioNoBouncy": 1,
+        "Spring.StiffnessLow": 200,
+        "Spring.StiffnessMedium": 1500,
+        "Spring.StiffnessMediumLow": 400,
+        "Spring.StiffnessVeryLow": 50,
+        "Spring.StiffnessHigh": {
+          "open": "noNumber"
+        },
+        "Int.MAX_VALUE": "infinite"
+      },
+      "curves": {
+        "LinearEasing": "linear",
+        "FastOutSlowInEasing": {
+          "bezier": [0.4, 0, 0.2, 1]
+        },
+        "LinearOutSlowInEasing": {
+          "bezier": [0, 0, 0.2, 1]
+        },
+        "FastOutLinearInEasing": {
+          "bezier": [0.4, 0, 1, 1]
+        },
+        "CubicBezierEasing": {
+          "call": "bezier",
+          "points": ["a", "b", "c", "d"]
+        },
+        "Ease": {
+          "open": "noFormula"
+        },
+        "EaseIn": {
+          "open": "noFormula"
+        },
+        "EaseInBack": {
+          "open": "noFormula"
+        },
+        "EaseInBounce": {
+          "open": "noFormula"
+        },
+        "EaseInCirc": {
+          "open": "noFormula"
+        },
+        "EaseInCubic": {
+          "open": "noFormula"
+        },
+        "EaseInElastic": {
+          "open": "noFormula"
+        },
+        "EaseInExpo": {
+          "open": "noFormula"
+        },
+        "EaseInOut": {
+          "open": "noFormula"
+        },
+        "EaseInOutBack": {
+          "open": "noFormula"
+        },
+        "EaseInOutBounce": {
+          "open": "noFormula"
+        },
+        "EaseInOutCirc": {
+          "open": "noFormula"
+        },
+        "EaseInOutCubic": {
+          "open": "noFormula"
+        },
+        "EaseInOutElastic": {
+          "open": "noFormula"
+        },
+        "EaseInOutExpo": {
+          "open": "noFormula"
+        },
+        "EaseInOutQuad": {
+          "open": "noFormula"
+        },
+        "EaseInOutQuart": {
+          "open": "noFormula"
+        },
+        "EaseInOutQuint": {
+          "open": "noFormula"
+        },
+        "EaseInOutSine": {
+          "open": "noFormula"
+        },
+        "EaseInQuad": {
+          "open": "noFormula"
+        },
+        "EaseInQuart": {
+          "open": "noFormula"
+        },
+        "EaseInQuint": {
+          "open": "noFormula"
+        },
+        "EaseInSine": {
+          "open": "noFormula"
+        },
+        "EaseOut": {
+          "open": "noFormula"
+        },
+        "EaseOutBack": {
+          "open": "noFormula"
+        },
+        "EaseOutBounce": {
+          "open": "noFormula"
+        },
+        "EaseOutCirc": {
+          "open": "noFormula"
+        },
+        "EaseOutCubic": {
+          "open": "noFormula"
+        },
+        "EaseOutElastic": {
+          "open": "noFormula"
+        },
+        "EaseOutExpo": {
+          "open": "noFormula"
+        },
+        "EaseOutQuad": {
+          "open": "noFormula"
+        },
+        "EaseOutQuart": {
+          "open": "noFormula"
+        },
+        "EaseOutQuint": {
+          "open": "noFormula"
+        },
+        "EaseOutSine": {
+          "open": "noFormula"
+        }
+      },
+      "timings": {
+        "tween": {
+          "kind": "tween",
+          "unit": "ms",
+          "duration": "durationMillis",
+          "delay": "delayMillis",
+          "easing": "easing",
+          "defaults": {"durationMillis": 300, "delayMillis": 0, "easing": "FastOutSlowInEasing"}
+        },
+        "TweenSpec": {
+          "same": "tween",
+          "rename": {"delay": "delayMillis"}
+        },
+        "snap": {
+          "kind": "tween",
+          "unit": "ms",
+          "duration": "$duration",
+          "delay": "delayMillis",
+          "defaults": {"$duration": 0, "delayMillis": 0}
+        },
+        "SnapSpec": {
+          "same": "snap",
+          "rename": {"delay": "delayMillis"}
+        },
+        "spring": {
+          "kind": "spring",
+          "stiffness": "stiffness",
+          "ratio": "dampingRatio",
+          "ignore": ["visibilityThreshold"],
+          "defaults": {"stiffness": 1500, "dampingRatio": 1}
+        },
+        "SpringSpec": {
+          "same": "spring"
+        },
+        "FloatSpringSpec": {
+          "same": "spring"
+        },
+        "FloatTweenSpec": {
+          "same": "tween",
+          "rename": {"delay": "delayMillis", "duration": "durationMillis"}
+        },
+        "keyframes": {
+          "kind": "keyframes",
+          "unit": "ms",
+          "duration": "durationMillis",
+          "delay": "delayMillis",
+          "frames": "at",
+          "framesUnit": "ms",
+          "defaults": {"durationMillis": 300, "delayMillis": 0}
+        },
+        "KeyframesSpec": {
+          "same": "keyframes"
+        },
+        "repeatable": {
+          "kind": "repeat",
+          "unit": "ms",
+          "of": "animation",
+          "count": "iterations",
+          "mode": "repeatMode",
+          "offset": "initialStartOffset",
+          "defaults": {"repeatMode": "RepeatMode.Restart", "initialStartOffset": {"offsetMillis": 0}},
+          "reversedDelay": "open"
+        },
+        "RepeatableSpec": {
+          "same": "repeatable"
+        },
+        "infiniteRepeatable": {
+          "same": "repeatable",
+          "defaults": {"iterations": "infinite"}
+        },
+        "InfiniteRepeatableSpec": {
+          "same": "infiniteRepeatable"
+        },
+        "ArcAnimationSpec": {
+          "open": "arcPace"
+        },
+        "keyframesWithSpline": {
+          "open": "spline"
+        },
+        "KeyframesWithSplineSpec": {
+          "open": "spline"
+        },
+        "exponentialDecay": {
+          "open": "decayRate"
+        },
+        "splineBasedDecay": {
+          "open": "decayRate"
+        },
+        "rememberSplineBasedDecay": {
+          "open": "decayRate"
+        }
+      },
+      "reverse": ["RepeatMode.Reverse", "Reverse"],
+      "fill": "both",
+      "properties": {
+        "alpha": {
+          "property": "opacity"
+        },
+        "translationX": {
+          "part": "translate",
+          "axis": "x"
+        },
+        "translationY": {
+          "part": "translate",
+          "axis": "y"
+        },
+        "rotationZ": {
+          "part": "rotate"
+        },
+        "scaleX": {
+          "part": "scale",
+          "axis": "x"
+        },
+        "scaleY": {
+          "part": "scale",
+          "axis": "y"
+        }
+      },
+      "transitions": {
+        "fadeIn": {
+          "phase": "enter",
+          "property": "opacity",
+          "end": "initialAlpha",
+          "timing": "animationSpec",
+          "defaults": {"initialAlpha": 0, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "fadeOut": {
+          "phase": "exit",
+          "property": "opacity",
+          "end": "targetAlpha",
+          "timing": "animationSpec",
+          "defaults": {"targetAlpha": 0, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "scaleIn": {
+          "phase": "enter",
+          "part": "scale",
+          "end": "initialScale",
+          "timing": "animationSpec",
+          "pivot": "transformOrigin",
+          "defaults": {"initialScale": 0, "transformOrigin": [0.5, 0.5], "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "scaleOut": {
+          "phase": "exit",
+          "part": "scale",
+          "end": "targetScale",
+          "timing": "animationSpec",
+          "pivot": "transformOrigin",
+          "defaults": {"targetScale": 0, "transformOrigin": [0.5, 0.5], "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "slideIn": {
+          "phase": "enter",
+          "part": "translate",
+          "end": "initialOffset",
+          "timing": "animationSpec",
+          "defaults": {"animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "slideOut": {
+          "phase": "exit",
+          "part": "translate",
+          "end": "targetOffset",
+          "timing": "animationSpec",
+          "defaults": {"animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "slideInHorizontally": {
+          "phase": "enter",
+          "part": "translate",
+          "axis": "x",
+          "end": "initialOffsetX",
+          "timing": "animationSpec",
+          "defaults": {"initialOffsetX": {"fraction": -0.5}, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "slideOutHorizontally": {
+          "phase": "exit",
+          "part": "translate",
+          "axis": "x",
+          "end": "targetOffsetX",
+          "timing": "animationSpec",
+          "defaults": {"targetOffsetX": {"fraction": -0.5}, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "slideInVertically": {
+          "phase": "enter",
+          "part": "translate",
+          "axis": "y",
+          "end": "initialOffsetY",
+          "timing": "animationSpec",
+          "defaults": {"initialOffsetY": {"fraction": -0.5}, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "slideOutVertically": {
+          "phase": "exit",
+          "part": "translate",
+          "axis": "y",
+          "end": "targetOffsetY",
+          "timing": "animationSpec",
+          "defaults": {"targetOffsetY": {"fraction": -0.5}, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "expandIn": {
+          "phase": "enter",
+          "size": "both",
+          "end": "initialSize",
+          "timing": "animationSpec",
+          "anchor": "expandFrom",
+          "clip": "clip",
+          "defaults": {"initialSize": {"fraction": 0}, "expandFrom": "BottomEnd", "clip": true, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "shrinkOut": {
+          "phase": "exit",
+          "size": "both",
+          "end": "targetSize",
+          "timing": "animationSpec",
+          "anchor": "shrinkTowards",
+          "clip": "clip",
+          "defaults": {"targetSize": {"fraction": 0}, "shrinkTowards": "BottomEnd", "clip": true, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "expandHorizontally": {
+          "phase": "enter",
+          "size": "width",
+          "end": "initialWidth",
+          "timing": "animationSpec",
+          "anchor": "expandFrom",
+          "clip": "clip",
+          "defaults": {"initialWidth": {"fraction": 0}, "expandFrom": "End", "clip": true, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "shrinkHorizontally": {
+          "phase": "exit",
+          "size": "width",
+          "end": "targetWidth",
+          "timing": "animationSpec",
+          "anchor": "shrinkTowards",
+          "clip": "clip",
+          "defaults": {"targetWidth": {"fraction": 0}, "shrinkTowards": "End", "clip": true, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "expandVertically": {
+          "phase": "enter",
+          "size": "height",
+          "end": "initialHeight",
+          "timing": "animationSpec",
+          "anchor": "expandFrom",
+          "clip": "clip",
+          "defaults": {"initialHeight": {"fraction": 0}, "expandFrom": "Bottom", "clip": true, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "shrinkVertically": {
+          "phase": "exit",
+          "size": "height",
+          "end": "targetHeight",
+          "timing": "animationSpec",
+          "anchor": "shrinkTowards",
+          "clip": "clip",
+          "defaults": {"targetHeight": {"fraction": 0}, "shrinkTowards": "Bottom", "clip": true, "animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "plus": {
+          "all": "transitions"
+        },
+        "EnterTransition.None": {
+          "all": []
+        },
+        "ExitTransition.None": {
+          "all": []
+        },
+        "unveilIn": {
+          "open": "veil"
+        },
+        "veilOut": {
+          "open": "veil"
+        }
+      },
+      "widgets": {
+        "Crossfade": {
+          "enter": {"type": "fadeIn", "arguments": {"animationSpec": "$animationSpec"}},
+          "exit": {"type": "fadeOut", "arguments": {"animationSpec": "$animationSpec"}},
+          "defaults": {"animationSpec": {"type": "tween", "arguments": {}}}
+        },
+        "AnimatedVisibility": {
+          "enter": "enter",
+          "exit": "exit",
+          "defaults": {"enter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {}}, {"type": "expandIn", "arguments": {}}]}}, "exit": {"type": "plus", "arguments": {"transitions": [{"type": "shrinkOut", "arguments": {}}, {"type": "fadeOut", "arguments": {}}]}}}
+        },
+        "ColumnScope.AnimatedVisibility": {
+          "same": "AnimatedVisibility",
+          "defaults": {"enter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {}}, {"type": "expandVertically", "arguments": {}}]}}, "exit": {"type": "plus", "arguments": {"transitions": [{"type": "fadeOut", "arguments": {}}, {"type": "shrinkVertically", "arguments": {}}]}}}
+        },
+        "RowScope.AnimatedVisibility": {
+          "same": "AnimatedVisibility",
+          "defaults": {"enter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {}}, {"type": "expandHorizontally", "arguments": {}}]}}, "exit": {"type": "plus", "arguments": {"transitions": [{"type": "fadeOut", "arguments": {}}, {"type": "shrinkHorizontally", "arguments": {}}]}}}
+        },
+        "animateEnterExit": {
+          "same": "AnimatedVisibility"
+        },
+        "togetherWith": {
+          "enter": "enter",
+          "exit": "exit",
+          "defaults": {}
+        },
+        "animateContentSize": {
+          "resize": {"timing": "animationSpec", "changes": "size", "anchor": "alignment", "clip": true},
+          "defaults": {"animationSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "alignment": "TopStart"}
+        },
+        "animateItem": {
+          "enter": {"type": "fadeIn", "arguments": {"animationSpec": "$fadeInSpec"}},
+          "exit": {"type": "fadeOut", "arguments": {"animationSpec": "$fadeOutSpec"}},
+          "resize": {"timing": "placementSpec", "changes": "position"},
+          "defaults": {"fadeInSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "placementSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "fadeOutSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
+        },
+        "animateBounds": {
+          "resize": {"timing": "boundsTransform", "changes": "both"},
+          "defaults": {"boundsTransform": {"open": "noNumber"}}
+        },
+        "AnimatedContent": {
+          "open": "noNumber"
+        }
+      },
+      "shared": {
+        "sharedElement": {
+          "timing": "boundsTransform",
+          "changes": "both",
+          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition"],
+          "defaults": {"boundsTransform": {"open": "noNumber"}}
+        },
+        "sharedBounds": {
+          "timing": "boundsTransform",
+          "changes": "both",
+          "enter": "enter",
+          "exit": "exit",
+          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "resizeMode"],
+          "defaults": {"boundsTransform": {"open": "noNumber"}, "enter": {"open": "noNumber"}, "exit": {"open": "noNumber"}}
+        },
+        "sharedElementWithCallerManagedVisibility": {
+          "same": "sharedElement",
+          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "visible"]
+        }
+      }
+    },
+    "ios": {
+      "sources": {
+        "swiftui": "https://developer.apple.com/documentation/swiftui/animation",
+        "spring": "https://developer.apple.com/documentation/swiftui/spring",
+        "unitcurve": "https://developer.apple.com/documentation/swiftui/unitcurve",
+        "transition": "https://developer.apple.com/documentation/swiftui/anytransition",
+        "curve": "https://developer.apple.com/documentation/quartzcore/camediatimingfunctionname",
+        "timing": "https://developer.apple.com/documentation/quartzcore/camediatiming",
+        "springlayer": "https://developer.apple.com/documentation/quartzcore/caspringanimation",
+        "layerkeys": "https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/Key-ValueCodingExtensions/Key-ValueCodingExtensions.html",
+        "uiview": "https://developer.apple.com/documentation/uikit/uiview"
+      },
+      "fill": "both",
+      "measured": {
+        "engine": "SwiftUI and QuartzCore of macOS 26",
+        "facts": "the 1/300 s steps of spring() and its variants, the order of repeats and delays, the start and end of the built-in transitions, the default CASpringAnimation, the curves UIKit gives Core Animation, and the spring UIKit makes from a duration and a damping ratio"
+      },
+      "unit": "pt",
+      "prefixes": ["SwiftUICore.", "SwiftUI.", "QuartzCore.", "UIKit.", "AppKit.", "CALayer.", "UIView.", "Animation.", "AnyTransition.", "Transition."],
+      "constants": {
+        ".infinity": "infinite",
+        ".greatestFiniteMagnitude": "infinite"
+      },
+      "curves": {
+        "UnitCurve.linear": "linear",
+        "UnitCurve.easeIn": {
+          "bezier": [0.42, 0, 1, 1]
+        },
+        "UnitCurve.easeOut": {
+          "bezier": [0, 0, 0.58, 1]
+        },
+        "UnitCurve.easeInOut": {
+          "bezier": [0.42, 0, 0.58, 1]
+        },
+        "UnitCurve.easeInEaseOut": {
+          "bezier": [0.42, 0, 0.58, 1]
+        },
+        "UnitCurve.circularEaseIn": "circularArc",
+        "UnitCurve.circularEaseOut": {
+          "flipped": "circularArc"
+        },
+        "UnitCurve.circularEaseInOut": {
+          "split": [0.5, "circularArc", {"flipped": "circularArc"}]
+        },
+        "UnitCurve.bezier": {
+          "call": "bezier",
+          "points": ["startControlPoint.x", "startControlPoint.y", "endControlPoint.x", "endControlPoint.y"]
+        },
+        "CAMediaTimingFunctionName.linear": "linear",
+        "CAMediaTimingFunctionName.default": {
+          "bezier": [0.25, 0.1, 0.25, 1]
+        },
+        "CAMediaTimingFunctionName.easeIn": {
+          "bezier": [0.42, 0, 1, 1]
+        },
+        "CAMediaTimingFunctionName.easeOut": {
+          "bezier": [0, 0, 0.58, 1]
+        },
+        "CAMediaTimingFunctionName.easeInEaseOut": {
+          "bezier": [0.42, 0, 0.58, 1]
+        },
+        "CAMediaTimingFunction": {
+          "call": "bezier",
+          "points": ["controlPoints.0", "controlPoints.1", "controlPoints.2", "controlPoints.3"],
+          "named": "name"
+        },
+        "UIView.AnimationCurve.linear": "linear",
+        "UIView.AnimationCurve.easeIn": {
+          "bezier": [0.42, 0, 1, 1]
+        },
+        "UIView.AnimationCurve.easeOut": {
+          "bezier": [0, 0, 0.58, 1]
+        },
+        "UIView.AnimationCurve.easeInOut": {
+          "bezier": [0.42, 0, 0.58, 1]
+        },
+        "UIView.AnimationOptions.curveLinear": "linear",
+        "UIView.AnimationOptions.curveEaseIn": {
+          "bezier": [0.42, 0, 1, 1]
+        },
+        "UIView.AnimationOptions.curveEaseOut": {
+          "bezier": [0, 0, 0.58, 1]
+        },
+        "UIView.AnimationOptions.curveEaseInOut": {
+          "bezier": [0.42, 0, 0.58, 1]
+        },
+        "NSAnimation.Curve.linear": "linear",
+        "NSAnimation.Curve.easeInOut": "halfCosine",
+        "NSAnimation.Curve.easeIn": {
+          "flipped": {"cycle": 0.25}
+        },
+        "NSAnimation.Curve.easeOut": {
+          "cycle": 0.25
+        },
+        "UICubicTimingParameters": {
+          "call": "bezier",
+          "points": ["controlPoint1.x", "controlPoint1.y", "controlPoint2.x", "controlPoint2.y"],
+          "named": "animationCurve"
+        }
+      },
+      "timings": {
+        "linear": {
+          "kind": "tween",
+          "mirrored": true,
+          "unit": "s",
+          "duration": "duration",
+          "easing": "$curve",
+          "defaults": {"duration": 0.35, "$curve": "UnitCurve.linear"}
+        },
+        "easeIn": {
+          "kind": "tween",
+          "mirrored": true,
+          "unit": "s",
+          "duration": "duration",
+          "easing": "$curve",
+          "defaults": {"duration": 0.35, "$curve": "UnitCurve.easeIn"}
+        },
+        "easeOut": {
+          "kind": "tween",
+          "mirrored": true,
+          "unit": "s",
+          "duration": "duration",
+          "easing": "$curve",
+          "defaults": {"duration": 0.35, "$curve": "UnitCurve.easeOut"}
+        },
+        "easeInOut": {
+          "kind": "tween",
+          "mirrored": true,
+          "unit": "s",
+          "duration": "duration",
+          "easing": "$curve",
+          "defaults": {"duration": 0.35, "$curve": "UnitCurve.easeInOut"}
+        },
+        "timingCurve": {
+          "kind": "tween",
+          "mirrored": true,
+          "unit": "s",
+          "duration": "duration",
+          "easing": "curve",
+          "points": "points",
+          "defaults": {"duration": 0.35}
+        },
+        "spring": {
+          "kind": "spring",
+          "unit": "s",
+          "nested": "spring",
+          "duration": "duration",
+          "bounce": "bounce",
+          "response": "response",
+          "ratio": "dampingFraction",
+          "fixed": {"stepMs": 3.3333333333333335},
+          "mirrored": true,
+          "ignore": ["blendDuration"],
+          "defaults": {"duration": 0.5, "bounce": 0},
+          "forms": [{"when": ["response", "dampingFraction"], "defaults": {"response": 0.5, "dampingFraction": 0.825}}]
+        },
+        "default": {
+          "same": "spring"
+        },
+        "smooth": {
+          "kind": "spring",
+          "unit": "s",
+          "duration": "duration",
+          "bounce": "extraBounce",
+          "baseBounce": 0,
+          "mirrored": true,
+          "ignore": ["blendDuration"],
+          "fixed": {"stepMs": 3.3333333333333335},
+          "defaults": {"duration": 0.5, "extraBounce": 0}
+        },
+        "snappy": {
+          "same": "smooth",
+          "baseBounce": 0.15
+        },
+        "bouncy": {
+          "same": "smooth",
+          "baseBounce": 0.3
+        },
+        "interactiveSpring": {
+          "same": "smooth",
+          "baseBounce": 0.15,
+          "response": "response",
+          "ratio": "dampingFraction",
+          "defaults": {"duration": 0.15},
+          "forms": [{"when": ["response", "dampingFraction"], "defaults": {"response": 0.15, "dampingFraction": 0.86}}]
+        },
+        "interpolatingSpring": {
+          "kind": "spring",
+          "unit": "s",
+          "nested": "spring",
+          "duration": "duration",
+          "bounce": "bounce",
+          "mass": "mass",
+          "stiffness": "stiffness",
+          "damping": "damping",
+          "velocity": "initialVelocity",
+          "mirrored": true,
+          "defaults": {"duration": 0.5, "bounce": 0, "initialVelocity": 0},
+          "forms": [{"when": ["stiffness"], "defaults": {"mass": 1}}]
+        },
+        "Spring": {
+          "kind": "spring",
+          "unit": "s",
+          "duration": "duration",
+          "bounce": "bounce",
+          "response": "response",
+          "ratio": "dampingRatio",
+          "mass": "mass",
+          "stiffness": "stiffness",
+          "damping": "damping",
+          "dampedDuration": "settlingDuration",
+          "rest": "epsilon",
+          "critical": true,
+          "ignore": ["allowOverDamping"],
+          "defaults": {"duration": 0.5, "bounce": 0},
+          "forms": [{"when": ["stiffness"], "defaults": {"mass": 1}}]
+        },
+        "repeatCount": {
+          "kind": "repeat",
+          "unit": "s",
+          "of": "animation",
+          "count": "count",
+          "alternate": "autoreverses",
+          "defaults": {"autoreverses": true}
+        },
+        "repeatForever": {
+          "same": "repeatCount",
+          "defaults": {"count": "infinite"}
+        },
+        "delay": {
+          "kind": "delay",
+          "unit": "s",
+          "of": "animation",
+          "by": "delay"
+        },
+        "speed": {
+          "kind": "speed",
+          "of": "animation",
+          "by": "speed"
+        },
+        "CAMediaTiming": {
+          "kind": "layer",
+          "unit": "s",
+          "duration": "duration",
+          "easing": "timingFunction",
+          "defaults": {"duration": 0.25, "beginTime": 0, "timeOffset": 0, "repeatCount": 0, "repeatDuration": 0, "speed": 1, "autoreverses": false, "fillMode": "removed", "timingFunction": "UnitCurve.linear"},
+          "ignore": ["keyPath", "isRemovedOnCompletion", "isAdditive", "isCumulative", "delegate"]
+        },
+        "CAKeyframeAnimation": {
+          "same": "CAMediaTiming",
+          "values": "values",
+          "times": "keyTimes",
+          "curves": "timingFunctions",
+          "mode": "calculationMode",
+          "defaults": {"calculationMode": "linear"}
+        },
+        "CASpringAnimation": {
+          "same": "CAMediaTiming",
+          "spring": {"unit": "s", "mass": "mass", "stiffness": "stiffness", "damping": "damping", "velocity": "initialVelocity", "duration": "perceptualDuration", "bounce": "bounce"},
+          "defaults": {"mass": 1, "stiffness": 100, "damping": 10, "initialVelocity": 0}
+        },
+        "NSAnimation": {
+          "kind": "tween",
+          "unit": "s",
+          "duration": "duration",
+          "easing": "animationCurve"
+        },
+        "UIView.animate": {
+          "kind": "tween",
+          "unit": "s",
+          "duration": "withDuration",
+          "delay": "delay",
+          "easing": "options",
+          "flags": {"repeat": "repeat", "alternate": "autoreverse"},
+          "defaults": {"delay": 0, "options": "UIView.AnimationOptions.curveEaseInOut"}
+        },
+        "UIView.animateSpring": {
+          "kind": "spring",
+          "unit": "s",
+          "duration": "springDuration",
+          "bounce": "bounce",
+          "velocity": "initialSpringVelocity",
+          "delay": "delay",
+          "defaults": {"springDuration": 0.5, "bounce": 0, "initialSpringVelocity": 0, "delay": 0}
+        },
+        "UISpringTimingParameters": {
+          "kind": "spring",
+          "unit": "s",
+          "duration": "duration",
+          "bounce": "bounce",
+          "mass": "mass",
+          "stiffness": "stiffness",
+          "damping": "damping",
+          "velocity": "initialVelocity",
+          "ratio": "dampingRatio",
+          "defaults": {"initialVelocity": 0},
+          "forms": [{"when": ["dampingRatio"], "defaults": {}}, {"when": ["duration", "bounce"], "defaults": {"bounce": 0}}, {"when": [], "defaults": {"mass": 3, "stiffness": 1000, "damping": 500}}]
+        },
+        "UIViewPropertyAnimator": {
+          "kind": "tween",
+          "unit": "s",
+          "duration": "duration",
+          "delay": "delay",
+          "easing": "curve",
+          "points": "controlPoints",
+          "spring": "dampingRatio",
+          "rename": {"timingParameters": "curve"},
+          "ignore": ["options"],
+          "defaults": {"delay": 0, "curve": "UIView.AnimationCurve.easeInOut"}
+        },
+        "NSAnimationContext": {
+          "kind": "tween",
+          "unit": "s",
+          "duration": "duration",
+          "easing": "timingFunction",
+          "defaults": {"duration": 0.25, "timingFunction": {"open": "noCurve"}}
+        },
+        "UIView.animateWithDamping": {
+          "kind": "spring",
+          "unit": "s",
+          "dampedDuration": "withDuration",
+          "ratio": "usingSpringWithDamping",
+          "velocity": "initialSpringVelocity",
+          "delay": "delay",
+          "ignore": ["options"],
+          "defaults": {"delay": 0, "initialSpringVelocity": 0}
+        },
+        "UIView.beginAnimations": {
+          "kind": "tween",
+          "unit": "s",
+          "duration": "duration",
+          "delay": "delay",
+          "easing": "curve",
+          "count": "repeatCount",
+          "counting": "cycles",
+          "alternate": "repeatAutoreverses",
+          "defaults": {"duration": 0.2, "delay": 0, "curve": "UIView.AnimationCurve.easeInOut", "repeatCount": 1, "repeatAutoreverses": false}
+        },
+        "UIView.modifyAnimations": {
+          "kind": "repeat",
+          "of": "animation",
+          "count": "withRepeatCount",
+          "counting": "cycles",
+          "alternate": "autoreverses"
+        },
+        "KeyframeAnimator": {
+          "kind": "repeat",
+          "of": "keyframes",
+          "count": "$count",
+          "defaults": {"$count": "infinite"}
+        },
+        "UIView.animateKeyframes": {
+          "kind": "keyframes",
+          "easing": "$curve",
+          "unit": "s",
+          "duration": "withDuration",
+          "delay": "delay",
+          "frames": "keyframes",
+          "framesUnit": "spans",
+          "ignore": ["options"],
+          "defaults": {"delay": 0, "$curve": "UIView.AnimationCurve.easeInOut"}
+        },
+        "KeyframeTrack": {
+          "kind": "segments",
+          "unit": "s",
+          "segments": "keyframes",
+          "value": "to",
+          "duration": "duration",
+          "easing": "timingCurve",
+          "types": {"LinearKeyframe": "UnitCurve.linear", "MoveKeyframe": "jump", "CubicKeyframe": {"open": "spline"}, "SpringKeyframe": {"open": "carriedSpeed"}}
+        }
+      },
+      "properties": {
+        "opacity": {
+          "property": "opacity"
+        },
+        "alpha": {
+          "property": "opacity"
+        },
+        "transform.translation.x": {
+          "part": "translate",
+          "axis": "x"
+        },
+        "transform.translation.y": {
+          "part": "translate",
+          "axis": "y"
+        },
+        "transform.scale.x": {
+          "part": "scale",
+          "axis": "x"
+        },
+        "transform.scale.y": {
+          "part": "scale",
+          "axis": "y"
+        },
+        "transform.scale": {
+          "part": "scale"
+        },
+        "transform.rotation": {
+          "part": "rotate",
+          "radians": true
+        },
+        "transform.rotation.z": {
+          "part": "rotate",
+          "radians": true
+        },
+        "transform.rotation.x": {
+          "part": "rotate",
+          "radians": true,
+          "about": [1, 0, 0]
+        },
+        "transform.rotation.y": {
+          "part": "rotate",
+          "radians": true,
+          "about": [0, 1, 0]
+        },
+        "transform.translation": {
+          "part": "translate"
+        },
+        "transform.rotateX": {
+          "same": "transform.rotation.x"
+        },
+        "transform.rotateY": {
+          "same": "transform.rotation.y"
+        },
+        "transform.rotateZ": {
+          "same": "transform.rotation.z"
+        },
+        "transform.scaleX": {
+          "same": "transform.scale.x"
+        },
+        "transform.scaleY": {
+          "same": "transform.scale.y"
+        },
+        "transform.translate": {
+          "same": "transform.translation"
+        },
+        "transform.translateX": {
+          "same": "transform.translation.x"
+        },
+        "transform.translateY": {
+          "same": "transform.translation.y"
+        },
+        "transform.scaleZ": {
+          "open": "depth"
+        },
+        "transform.translateZ": {
+          "open": "depth"
+        },
+        "transform.scale.z": {
+          "open": "depth"
+        },
+        "transform.translation.z": {
+          "open": "depth"
+        },
+        "position": {
+          "open": "absolutePlace"
+        },
+        "position.x": {
+          "open": "absolutePlace"
+        },
+        "position.y": {
+          "open": "absolutePlace"
+        },
+        "bounds": {
+          "open": "absolutePlace"
+        }
+      },
+      "transitions": {
+        "identity": {
+          "all": []
+        },
+        "opacity": {
+          "phase": "both",
+          "property": "opacity",
+          "enter": 0,
+          "exit": 0
+        },
+        "scale": {
+          "phase": "both",
+          "part": "scale",
+          "enter": "scale",
+          "exit": "scale",
+          "pivot": "anchor",
+          "defaults": {"scale": 0, "anchor": [0.5, 0.5]}
+        },
+        "move": {
+          "phase": "both",
+          "part": "translate",
+          "enter": "edge",
+          "exit": "edge"
+        },
+        "slide": {
+          "phase": "both",
+          "part": "translate",
+          "enter": {"edge": "leading"},
+          "exit": {"edge": "trailing"}
+        },
+        "push": {
+          "phase": "both",
+          "part": "translate",
+          "enter": "edge",
+          "exit": "edge",
+          "oppositeExit": true,
+          "fades": true
+        },
+        "offset": {
+          "phase": "both",
+          "part": "translate",
+          "enter": "offset",
+          "exit": "offset"
+        },
+        "asymmetric": {
+          "enter": "insertion",
+          "exit": "removal"
+        },
+        "combined": {
+          "all": "transitions"
+        },
+        "animation": {
+          "timed": "animation",
+          "of": "transition"
+        },
+        "UIView.transitionCrossDissolve": {
+          "same": "opacity"
+        },
+        "UIView.transitionFlipFromLeft": {
+          "open": "noNumber"
+        },
+        "UIView.transitionFlipFromRight": {
+          "open": "noNumber"
+        },
+        "UIView.transitionFlipFromTop": {
+          "open": "noNumber"
+        },
+        "UIView.transitionFlipFromBottom": {
+          "open": "noNumber"
+        },
+        "UIView.transitionCurlUp": {
+          "open": "noNumber"
+        },
+        "UIView.transitionCurlDown": {
+          "open": "noNumber"
+        },
+        "CATransition.fade": {
+          "same": "opacity"
+        },
+        "CATransition.push": {
+          "phase": "both",
+          "flipped": true,
+          "part": "translate",
+          "enter": "subtype",
+          "exit": "subtype",
+          "oppositeExit": true
+        },
+        "CATransition.moveIn": {
+          "phase": "enter",
+          "flipped": true,
+          "part": "translate",
+          "end": "subtype"
+        },
+        "CATransition.reveal": {
+          "phase": "exit",
+          "flipped": true,
+          "part": "translate",
+          "end": "subtype",
+          "opposite": true
+        },
+        "blurReplace": {
+          "open": "noNumber"
+        },
+        "symbolEffect": {
+          "open": "noNumber"
+        }
+      },
+      "shared": {
+        "matchedGeometryEffect": {
+          "timing": "$spec",
+          "changes": "properties",
+          "names": {"frame": "both", "position": "position", "size": "size"},
+          "anchor": "anchor",
+          "ignore": ["id", "in", "isSource"],
+          "defaults": {"properties": "frame", "anchor": "center"}
+        }
+      }
+    },
+    "macos": {
+      "extends": "ios"
+    },
+    "android": {
+      "fill": "forwards",
+      "sources": {
+        "xml": "https://developer.android.com/guide/topics/resources/animation-resource",
+        "property": "https://developer.android.com/guide/topics/graphics/prop-animation",
+        "path": "https://developer.android.com/reference/android/view/animation/PathInterpolator",
+        "accelerate": "https://developer.android.com/reference/android/view/animation/AccelerateInterpolator",
+        "view": "https://developer.android.com/reference/android/view/animation/Animation",
+        "material": "https://developer.android.com/reference/androidx/interpolator/view/animation/FastOutSlowInInterpolator"
+      },
+      "prefixes": ["@android:anim/", "@android:interpolator/", "android.view.animation.", "android.animation.", "androidx.interpolator.view.animation.", "android:"],
+      "constants": {},
+      "curves": {
+        "linear_interpolator": "linear",
+        "linearInterpolator": "linear",
+        "linear": "linear",
+        "accelerate_decelerate_interpolator": "halfCosine",
+        "accelerate_decelerate": "halfCosine",
+        "accelerateDecelerateInterpolator": "halfCosine",
+        "accelerate_interpolator": {
+          "power": 2
+        },
+        "decelerate_interpolator": {
+          "flipped": {"power": 2}
+        },
+        "accelerateInterpolator": {
+          "call": "unitFactor",
+          "factor": "factor",
+          "curve": {"power": 2}
+        },
+        "decelerateInterpolator": {
+          "call": "unitFactor",
+          "factor": "factor",
+          "curve": {"flipped": {"power": 2}}
+        },
+        "fast_out_slow_in": {
+          "bezier": [0.4, 0, 0.2, 1]
+        },
+        "fast_out_linear_in": {
+          "bezier": [0.4, 0, 1, 1]
+        },
+        "linear_out_slow_in": {
+          "bezier": [0, 0, 0.2, 1]
+        },
+        "cycleInterpolator": {
+          "call": "cycle",
+          "count": "cycles",
+          "defaults": {"cycles": 1}
+        },
+        "cycle_interpolator": {
+          "cycle": 1
+        },
+        "pathInterpolator": {
+          "call": "path",
+          "points": ["controlX1", "controlY1", "controlX2", "controlY2"]
+        },
+        "anticipate_interpolator": {
+          "open": "noFormula"
+        },
+        "anticipateInterpolator": {
+          "open": "noFormula"
+        },
+        "overshoot_interpolator": {
+          "open": "noFormula"
+        },
+        "overshootInterpolator": {
+          "open": "noFormula"
+        },
+        "anticipate_overshoot_interpolator": {
+          "open": "noFormula"
+        },
+        "anticipateOvershootInterpolator": {
+          "open": "noFormula"
+        },
+        "bounce_interpolator": {
+          "open": "noFormula"
+        },
+        "bounceInterpolator": {
+          "open": "noFormula"
+        }
+      },
+      "timings": {
+        "animator": {
+          "kind": "tween",
+          "counting": "again",
+          "unit": "ms",
+          "duration": "duration",
+          "delay": "startOffset",
+          "easing": "interpolator",
+          "count": "repeatCount",
+          "mode": "repeatMode",
+          "defaults": {"duration": 300, "startOffset": 0, "interpolator": "accelerate_decelerate", "repeatCount": 0, "repeatMode": "restart"}
+        },
+        "objectAnimator": {
+          "same": "animator"
+        },
+        "valueAnimator": {
+          "same": "animator"
+        },
+        "animation": {
+          "kind": "tween",
+          "counting": "again",
+          "unit": "ms",
+          "duration": "duration",
+          "delay": "startOffset",
+          "easing": "interpolator",
+          "count": "repeatCount",
+          "mode": "repeatMode",
+          "fill": {"after": "fillAfter", "before": "fillBefore"},
+          "defaults": {"startOffset": 0, "repeatCount": 0, "repeatMode": "restart", "fillAfter": false, "fillBefore": true, "interpolator": {"open": "viewInterpolator"}}
+        }
+      },
+      "reverse": ["reverse", "2"],
+      "properties": {
+        "alpha": {
+          "property": "opacity"
+        },
+        "translationX": {
+          "part": "translate",
+          "axis": "x"
+        },
+        "translationY": {
+          "part": "translate",
+          "axis": "y"
+        },
+        "rotation": {
+          "part": "rotate"
+        },
+        "scaleX": {
+          "part": "scale",
+          "axis": "x"
+        },
+        "scaleY": {
+          "part": "scale",
+          "axis": "y"
+        },
+        "x": {
+          "open": "absolutePlace"
+        },
+        "y": {
+          "open": "absolutePlace"
+        }
+      },
+      "effects": {
+        "alpha": {
+          "property": "opacity",
+          "from": "fromAlpha",
+          "to": "toAlpha",
+          "needs": ["fromAlpha", "toAlpha"]
+        },
+        "set": {
+          "group": true
+        },
+        "translate": {
+          "part": "translate",
+          "from": ["fromXDelta", "fromYDelta"],
+          "to": ["toXDelta", "toYDelta"],
+          "rest": 0
+        },
+        "scale": {
+          "part": "scale",
+          "from": ["fromXScale", "fromYScale"],
+          "to": ["toXScale", "toYScale"],
+          "rest": 1,
+          "pivot": ["pivotX", "pivotY"],
+          "needs": ["fromXScale", "toXScale", "fromYScale", "toYScale"]
+        },
+        "rotate": {
+          "part": "rotate",
+          "from": "fromDegrees",
+          "to": "toDegrees",
+          "pivot": ["pivotX", "pivotY"],
+          "defaults": {"fromDegrees": 0, "toDegrees": 0}
+        },
+        "extend": {
+          "open": "extend"
+        }
+      }
+    },
+    "flutter": {
+      "sources": {
+        "curves": "https://api.flutter.dev/flutter/animation/Curves-class.html",
+        "easing": "https://api.flutter.dev/flutter/material/Easing-class.html",
+        "implicit": "https://api.flutter.dev/flutter/widgets/ImplicitlyAnimatedWidget-class.html",
+        "spring": "https://api.flutter.dev/flutter/physics/SpringDescription-class.html",
+        "widgets": "https://api.flutter.dev/flutter/widgets/widgets-library.html",
+        "split": "https://api.flutter.dev/flutter/animation/Split-class.html",
+        "interval": "https://api.flutter.dev/flutter/animation/Interval-class.html"
+      },
+      "prefixes": ["animation.", "widgets.", "material.", "physics.", "cupertino.", "rendering.", "painting."],
+      "constants": {},
+      "fill": "both",
+      "unit": "dp",
+      "curves": {
+        "Curves.linear": "linear",
+        "Curves.decelerate": {
+          "flipped": {"power": 2}
+        },
+        "Curves.ease": {
+          "bezier": [0.25, 0.1, 0.25, 1]
+        },
+        "Curves.easeIn": {
+          "bezier": [0.42, 0, 1, 1]
+        },
+        "Curves.easeInToLinear": {
+          "bezier": [0.67, 0.03, 0.65, 0.09]
+        },
+        "Curves.easeInSine": {
+          "bezier": [0.47, 0, 0.745, 0.715]
+        },
+        "Curves.easeInQuad": {
+          "bezier": [0.55, 0.085, 0.68, 0.53]
+        },
+        "Curves.easeInCubic": {
+          "bezier": [0.55, 0.055, 0.675, 0.19]
+        },
+        "Curves.easeInQuart": {
+          "bezier": [0.895, 0.03, 0.685, 0.22]
+        },
+        "Curves.easeInQuint": {
+          "bezier": [0.755, 0.05, 0.855, 0.06]
+        },
+        "Curves.easeInExpo": {
+          "bezier": [0.95, 0.05, 0.795, 0.035]
+        },
+        "Curves.easeInCirc": {
+          "bezier": [0.6, 0.04, 0.98, 0.335]
+        },
+        "Curves.easeInBack": {
+          "bezier": [0.6, -0.28, 0.735, 0.045]
+        },
+        "Curves.easeOut": {
+          "bezier": [0, 0, 0.58, 1]
+        },
+        "Curves.linearToEaseOut": {
+          "bezier": [0.35, 0.91, 0.33, 0.97]
+        },
+        "Curves.easeOutSine": {
+          "bezier": [0.39, 0.575, 0.565, 1]
+        },
+        "Curves.easeOutQuad": {
+          "bezier": [0.25, 0.46, 0.45, 0.94]
+        },
+        "Curves.easeOutCubic": {
+          "bezier": [0.215, 0.61, 0.355, 1]
+        },
+        "Curves.easeOutQuart": {
+          "bezier": [0.165, 0.84, 0.44, 1]
+        },
+        "Curves.easeOutQuint": {
+          "bezier": [0.23, 1, 0.32, 1]
+        },
+        "Curves.easeOutExpo": {
+          "bezier": [0.19, 1, 0.22, 1]
+        },
+        "Curves.easeOutCirc": {
+          "bezier": [0.075, 0.82, 0.165, 1]
+        },
+        "Curves.easeOutBack": {
+          "bezier": [0.175, 0.885, 0.32, 1.275]
+        },
+        "Curves.easeInOut": {
+          "bezier": [0.42, 0, 0.58, 1]
+        },
+        "Curves.easeInOutSine": {
+          "bezier": [0.445, 0.05, 0.55, 0.95]
+        },
+        "Curves.easeInOutQuad": {
+          "bezier": [0.455, 0.03, 0.515, 0.955]
+        },
+        "Curves.easeInOutCubic": {
+          "bezier": [0.645, 0.045, 0.355, 1]
+        },
+        "Curves.easeInOutQuart": {
+          "bezier": [0.77, 0, 0.175, 1]
+        },
+        "Curves.easeInOutQuint": {
+          "bezier": [0.86, 0, 0.07, 1]
+        },
+        "Curves.easeInOutExpo": {
+          "bezier": [1, 0, 0, 1]
+        },
+        "Curves.easeInOutCirc": {
+          "bezier": [0.785, 0.135, 0.15, 0.86]
+        },
+        "Curves.easeInOutBack": {
+          "bezier": [0.68, -0.55, 0.265, 1.55]
+        },
+        "Curves.easeInOutCubicEmphasized": {
+          "path": [[0.05, 0, 0.133333, 0.06, 0.166666, 0.4], [0.208333, 0.82, 0.25, 1, 1, 1]]
+        },
+        "Curves.fastEaseInToSlowEaseOut": {
+          "path": [[0.056, 0.024, 0.108, 0.3085, 0.198, 0.541], [0.3655, 1, 0.5465, 0.989, 1, 1]]
+        },
+        "Curves.fastLinearToSlowEaseIn": {
+          "bezier": [0.18, 1, 0.04, 1]
+        },
+        "Curves.fastOutSlowIn": {
+          "bezier": [0.4, 0, 0.2, 1]
+        },
+        "Curves.slowMiddle": {
+          "bezier": [0.15, 0.85, 0.85, 0.15]
+        },
+        "Curves.bounceIn": {
+          "open": "noFormula"
+        },
+        "Curves.bounceOut": {
+          "open": "noFormula"
+        },
+        "Curves.bounceInOut": {
+          "open": "noFormula"
+        },
+        "Curves.elasticIn": {
+          "open": "noFormula"
+        },
+        "Curves.elasticOut": {
+          "open": "noFormula"
+        },
+        "Curves.elasticInOut": {
+          "open": "noFormula"
+        },
+        "Easing.emphasizedAccelerate": {
+          "bezier": [0.3, 0, 0.8, 0.15]
+        },
+        "Easing.emphasizedDecelerate": {
+          "bezier": [0.05, 0.7, 0.1, 1]
+        },
+        "Easing.legacy": {
+          "bezier": [0.4, 0, 0.2, 1]
+        },
+        "Easing.legacyAccelerate": {
+          "bezier": [0.4, 0, 1, 1]
+        },
+        "Easing.legacyDecelerate": {
+          "bezier": [0, 0, 0.2, 1]
+        },
+        "Easing.linear": "linear",
+        "Easing.standard": {
+          "bezier": [0.2, 0, 0, 1]
+        },
+        "Easing.standardAccelerate": {
+          "bezier": [0.3, 0, 1, 1]
+        },
+        "Easing.standardDecelerate": {
+          "bezier": [0, 0, 0, 1]
+        },
+        "Cubic": {
+          "call": "bezier",
+          "points": ["a", "b", "c", "d"]
+        },
+        "ThreePointCubic": {
+          "call": "joined",
+          "points": ["a1", "b1", "midpoint", "a2", "b2"]
+        },
+        "FlippedCurve": {
+          "call": "flipped",
+          "curve": "curve"
+        },
+        "Interval": {
+          "call": "interval",
+          "start": "begin",
+          "end": "end",
+          "curve": "curve",
+          "defaults": {"curve": "Curves.linear"}
+        },
+        "Split": {
+          "call": "split",
+          "at": "split",
+          "first": "beginCurve",
+          "second": "endCurve",
+          "defaults": {"beginCurve": "Curves.linear", "endCurve": "Curves.easeOutCubic"}
+        },
+        "SawTooth": {
+          "call": "sawtooth",
+          "count": "count"
+        },
+        "Threshold": {
+          "call": "threshold",
+          "at": "threshold"
+        },
+        "ElasticInCurve": {
+          "open": "noFormula"
+        },
+        "ElasticOutCurve": {
+          "open": "noFormula"
+        },
+        "ElasticInOutCurve": {
+          "open": "noFormula"
+        },
+        "CatmullRomCurve": {
+          "open": "spline"
+        }
+      },
+      "timings": {
+        "ImplicitlyAnimatedWidget": {
+          "kind": "tween",
+          "unit": "ms",
+          "duration": "duration",
+          "easing": "curve",
+          "defaults": {"curve": "Curves.linear"}
+        },
+        "AnimationStyle": {
+          "same": "AnimationController",
+          "defaults": {"curve": {"open": "noCurve"}}
+        },
+        "FloatingHeaderSnapConfiguration": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"curve": {"open": "noCurve"}}
+        },
+        "DrawerHeader": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 250, "curve": "Curves.fastOutSlowIn"}
+        },
+        "Dialog": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 100, "curve": "Curves.decelerate"},
+          "rename": {"insetAnimationDuration": "duration", "insetAnimationCurve": "curve"}
+        },
+        "MaterialApp": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 200, "curve": "Curves.linear"},
+          "rename": {"themeAnimationDuration": "duration", "themeAnimationCurve": "curve"}
+        },
+        "Expansible": {
+          "same": "AnimationController",
+          "defaults": {"duration": 200, "curve": "Curves.ease"}
+        },
+        "ExpansionTile": {
+          "same": "AnimationController",
+          "defaults": {"duration": 200, "curve": "Curves.easeIn"}
+        },
+        "RawTooltip": {
+          "same": "AnimationController",
+          "defaults": {"duration": 150, "curve": "Curves.fastOutSlowIn", "reverseDuration": 75}
+        },
+        "TreeSliver": {
+          "same": "AnimationController",
+          "defaults": {"duration": 150, "curve": "Curves.linear"}
+        },
+        "SliverFloatingHeader": {
+          "same": "AnimationController",
+          "defaults": {"duration": 300, "curve": "Curves.easeInOut"}
+        },
+        "PopupMenuButton": {
+          "same": "AnimationController",
+          "defaults": {"duration": 300, "curve": "Curves.linear", "reverseCurve": {"type": "Interval", "arguments": {"begin": 0, "end": 0.6666666666666666}}}
+        },
+        "$route": {
+          "same": "AnimationController",
+          "defaults": {"duration": 300, "curve": "Curves.fastOutSlowIn", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "$curve"}}}
+        },
+        "TweenSequence": {
+          "kind": "weights",
+          "unit": "ms",
+          "items": "items",
+          "duration": "duration",
+          "easing": "curve",
+          "defaults": {"curve": "Curves.linear"}
+        },
+        "AnimationController": {
+          "kind": "tween",
+          "unit": "ms",
+          "duration": "duration",
+          "easing": "curve",
+          "back": {"duration": "reverseDuration", "easing": "reverseCurve"},
+          "defaults": {"curve": "Curves.linear"}
+        },
+        "$delayed": {
+          "kind": "delay",
+          "unit": "ms",
+          "of": "animation",
+          "by": "delay"
+        },
+        "RepeatingAnimationBuilder": {
+          "kind": "tween",
+          "unit": "ms",
+          "duration": "duration",
+          "easing": "curve",
+          "count": "$count",
+          "mode": "repeatMode",
+          "paused": "paused",
+          "defaults": {"curve": "Curves.linear", "repeatMode": "RepeatMode.restart", "$count": "infinite", "paused": false}
+        },
+        "SpringDescription": {
+          "kind": "spring",
+          "unit": "ms",
+          "mass": "mass",
+          "stiffness": "stiffness",
+          "damping": "damping",
+          "ratio": "ratio",
+          "duration": "duration",
+          "bounce": "bounce",
+          "defaults": {"duration": 500, "bounce": 0},
+          "forms": [{"when": ["stiffness"], "defaults": {}}]
+        },
+        "FrictionSimulation": {
+          "open": "decayRate"
+        },
+        "ClampingScrollSimulation": {
+          "open": "decayRate"
+        },
+        "BouncingScrollSimulation": {
+          "open": "decayRate"
+        }
+      },
+      "reverse": ["RepeatMode.reverse"],
+      "properties": {
+        "opacity": {
+          "property": "opacity"
+        },
+        "turns": {
+          "part": "rotate",
+          "turns": true
+        },
+        "scale": {
+          "part": "scale"
+        },
+        "offset": {
+          "part": "translate",
+          "fraction": true
+        }
+      },
+      "transitions": {
+        "$fadeIn": {
+          "phase": "enter",
+          "property": "opacity",
+          "end": "opacity",
+          "timing": "timing",
+          "defaults": {"opacity": 0}
+        },
+        "$fadeOut": {
+          "phase": "exit",
+          "property": "opacity",
+          "end": "opacity",
+          "timing": "timing",
+          "defaults": {"opacity": 0}
+        }
+      },
+      "widgets": {
+        "AnimatedSwitcher": {
+          "open": {"transitionBuilder": "custom"},
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$switchInCurve"}}}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$switchOutCurve"}}}}}},
+          "defaults": {"switchInCurve": "Curves.linear", "switchOutCurve": "Curves.linear", "reverseDuration": "$duration"}
+        },
+        "AnimatedCrossFade": {
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$secondCurve"}}}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$firstCurve"}}}},
+          "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$sizeCurve"}}, "changes": "size", "anchor": [0.5, 0], "clip": true},
+          "back": {"enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$firstCurve"}}}}}}, "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$secondCurve"}}}}}}, "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$sizeCurve"}}}}, "changes": "size", "anchor": [0.5, 0], "clip": true}},
+          "defaults": {"reverseDuration": "$duration", "firstCurve": "Curves.linear", "secondCurve": "Curves.linear", "sizeCurve": "Curves.linear"}
+        },
+        "FadeInImage": {
+          "open": {"$transition": "custom"},
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "$delayed", "arguments": {"animation": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$fadeInDuration", "curve": "$fadeInCurve"}}, "delay": "$fadeOutDuration"}}}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$fadeOutDuration", "curve": "$fadeOutCurve"}}}},
+          "defaults": {"fadeInDuration": 700, "fadeInCurve": "Curves.easeIn", "fadeOutDuration": 300, "fadeOutCurve": "Curves.easeOut"}
+        },
+        "AnimatedSize": {
+          "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}, "changes": "size", "anchor": "alignment", "clip": true},
+          "open": {"reverseDuration": "wayBack"},
+          "defaults": {"curve": "Curves.linear", "alignment": "center"}
+        },
+        "RenderAnimatedSize": {
+          "same": "AnimatedSize"
+        },
+        "Dismissible": {
+          "open": "noCurve"
+        },
+        "AnimatedAlign": {
+          "animates": "widgets.Align"
+        },
+        "AnimatedContainer": {
+          "animates": "widgets.Container"
+        },
+        "AnimatedDefaultTextStyle": {
+          "animates": "widgets.DefaultTextStyle"
+        },
+        "AnimatedOpacity": {
+          "animates": "widgets.Opacity"
+        },
+        "AnimatedPadding": {
+          "animates": "widgets.Padding"
+        },
+        "AnimatedPhysicalModel": {
+          "animates": "widgets.PhysicalModel"
+        },
+        "AnimatedPositioned": {
+          "animates": "widgets.Positioned"
+        },
+        "AnimatedRotation": {
+          "animates": "widgets.AnimatedRotation"
+        },
+        "AnimatedScale": {
+          "animates": "widgets.AnimatedScale"
+        },
+        "AnimatedSlide": {
+          "animates": "widgets.AnimatedSlide"
+        }
+      },
+      "shared": {
+        "Hero": {
+          "timing": {"type": "$route", "arguments": {"duration": "$duration", "curve": "$curve", "reverseCurve": "$reverseCurve"}},
+          "changes": "both",
+          "ignore": ["tag", "reverseCurve", "transitionOnUserGestures"],
+          "open": {"createRectTween": "custom", "flightShuttleBuilder": "custom", "placeholderBuilder": "custom"},
+          "defaults": {"duration": 300, "curve": "Curves.fastOutSlowIn", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "$curve"}}}
+        }
+      }
+    },
+    "gtk": {
+      "sources": {
+        "revealer": "https://docs.gtk.org/gtk4/property.Revealer.transition-duration.html",
+        "stack": "https://docs.gtk.org/gtk4/enum.StackTransitionType.html"
+      },
+      "prefixes": ["Gtk"],
+      "constants": {},
+      "curves": {},
+      "timings": {},
+      "properties": {},
+      "transitions": {},
+      "widgets": {
+        "Revealer": {
+          "open": "noCurve"
+        },
+        "Stack": {
+          "open": "noCurve"
+        }
+      }
+    },
+    "winui": {
+      "sources": {
+        "keyframes": "https://learn.microsoft.com/windows/apps/design/motion/key-frame-and-easing-function-animations"
+      },
+      "prefixes": ["Microsoft.UI.Xaml.Media.Animation.", "Animation."],
+      "constants": {
+        "Forever": "infinite"
+      },
+      "fill": "forwards",
+      "unit": "px",
+      "curves": {
+        "QuadraticEase": {
+          "call": "easingMode",
+          "curve": {"power": 2},
+          "defaults": {"EasingMode": "EaseOut"}
+        },
+        "CubicEase": {
+          "call": "easingMode",
+          "curve": {"power": 3},
+          "defaults": {"EasingMode": "EaseOut"}
+        },
+        "QuarticEase": {
+          "call": "easingMode",
+          "curve": {"power": 4},
+          "defaults": {"EasingMode": "EaseOut"}
+        },
+        "QuinticEase": {
+          "call": "easingMode",
+          "curve": {"power": 5},
+          "defaults": {"EasingMode": "EaseOut"}
+        },
+        "PowerEase": {
+          "call": "easingMode",
+          "power": "Power",
+          "defaults": {"EasingMode": "EaseOut", "Power": 2}
+        },
+        "KeySpline": {
+          "call": "bezier",
+          "points": ["0", "1", "2", "3"]
+        },
+        "BackEase": {
+          "open": "noFormula"
+        },
+        "BounceEase": {
+          "open": "noFormula"
+        },
+        "CircleEase": {
+          "open": "noFormula"
+        },
+        "ElasticEase": {
+          "open": "noFormula"
+        },
+        "ExponentialEase": {
+          "open": "noFormula"
+        },
+        "SineEase": {
+          "open": "noFormula"
+        }
+      },
+      "timings": {
+        "DoubleAnimation": {
+          "kind": "tween",
+          "unit": "timeSpan",
+          "duration": "Duration",
+          "delay": "BeginTime",
+          "easing": "EasingFunction",
+          "alternate": "AutoReverse",
+          "count": "RepeatBehavior",
+          "counting": "cycles",
+          "defaults": {"BeginTime": 0, "EasingFunction": "linear", "AutoReverse": false, "RepeatBehavior": 1}
+        },
+        "ColorAnimation": {
+          "same": "DoubleAnimation"
+        }
+      },
+      "properties": {
+        "Opacity": {
+          "property": "opacity"
+        },
+        "(UIElement.RenderTransform).(TranslateTransform.X)": {
+          "part": "translate",
+          "axis": "x"
+        },
+        "(UIElement.RenderTransform).(TranslateTransform.Y)": {
+          "part": "translate",
+          "axis": "y"
+        }
+      },
+      "transitions": {},
+      "widgets": {}
+    }
+  }
+}

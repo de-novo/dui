@@ -97,6 +97,7 @@ pub(super) fn bind_executed_styles(
         context.remote_records.as_ref(),
         &context.project_root,
     );
+    crate::script_effects::bind(converted, output);
     converted.executed_document =
         executed_document(output, &context.base_url, &context.artifact_root).map(|mut document| {
             document.remote_resources = crate::remote_resources::records_read_by_execution(

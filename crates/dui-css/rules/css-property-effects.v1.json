@@ -44,10 +44,10 @@
       "spec": "Pointer Events Level 3 §9.1 (touch-action): restricts browser-handled touch gestures such as panning and zooming; does not affect layout or static paint."
     },
     "caret-color": {
-      "affectsPaint": false,
+      "affectsPaint": true,
       "affectsLayout": false,
       "category": "interaction",
-      "spec": "CSS Basic User Interface Module Level 4 §4.1 (caret-color): sets the color of the text insertion caret shown only during active text-editing focus; does not affect layout or unfocused static paint."
+      "spec": "CSS Basic User Interface Module Level 4 §4.1 (caret-color): sets the color of the text insertion caret, which is shown while the element has the focus; does not affect layout."
     },
     "interactivity": {
       "affectsPaint": false,
@@ -1379,10 +1379,10 @@
       "spec": "CSS Basic User Interface Module Level 4 (caret-animation): controls blinking of the insertion caret, which is shown only during focused text editing."
     },
     "caret-shape": {
-      "affectsPaint": false,
+      "affectsPaint": true,
       "affectsLayout": false,
       "category": "interaction",
-      "spec": "CSS Basic User Interface Module Level 4 (caret-shape): selects the shape of the insertion caret, which is shown only during focused text editing."
+      "spec": "CSS Basic User Interface Module Level 4 (caret-shape): selects the shape of the insertion caret, which is shown while the element has the focus."
     },
     "reading-flow": {
       "affectsPaint": false,

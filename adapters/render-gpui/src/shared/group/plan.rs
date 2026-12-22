@@ -97,9 +97,10 @@ pub(in crate::shared) fn clip_areas(
     clips: &[dui_core::source_model::ClipShapeClip],
 ) -> Vec<clip_path::Area> {
     let values = painter.values(node);
+    let scale = painter.css_pixel(&node.id);
     clips
         .iter()
-        .filter_map(|clip| clip_path::area(clip, node, &values, painter.env, painter.scale))
+        .filter_map(|clip| clip_path::area(clip, node, &values, painter.env, scale))
         .collect()
 }
 
@@ -245,7 +246,7 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
     let Some(values) = own(painter, node).map(|_| painter.values(node)) else {
         return area;
     };
-    for shadow in box_shadow::layers(&values, painter.scale, 1.0) {
+    for shadow in box_shadow::layers(&values, painter.css_pixel(&node.id), 1.0) {
         if shadow.inset {
             continue;
         }

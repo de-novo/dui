@@ -5,7 +5,7 @@
 
 use dui_render_gpui::{
     RenderEnv, SharedLayout, SharedPaintContext, analyze_for_layout, canvas_background,
-    layout_shared, register_text_system, render_env_for_model, render_shared_tree,
+    layout_shared, register_text_system, render_env_for_model, render_shared_tree, report_layout,
     resolve_document_color_scheme,
 };
 use gpui::prelude::*;
@@ -85,6 +85,7 @@ fn draw(
         drawing
             .context
             .report_unloaded_images(&drawing.env, &mut report);
+        report_layout(&mut report, &drawing.layout.tree);
         let view = view
             .downcast::<Sheet>()
             .map_err(|_| "the window has another view".to_owned())?;

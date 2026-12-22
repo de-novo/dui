@@ -130,8 +130,54 @@ pub fn canvas_background(model: &Value, env: &RenderEnv) -> u32 {
     {
         return color;
     }
+    if let Some(color) = model_root(model)
+        .filter(|root| root.get("tag").and_then(Value::as_str) == Some("html"))
+        .and_then(|root| root.get("children").and_then(Value::as_array))
+        .and_then(|children| {
+            children
+                .iter()
+                .find(|child| child.get("tag").and_then(Value::as_str) == Some("body"))
+        })
+        .and_then(|body| declaration_background(body.get("style").and_then(Value::as_array), env))
+        .filter(|color| color & 0xff != 0)
+    {
+        return color;
+    }
+    if dark_page(model, env) {
+        return DARK_CANVAS.0;
+    }
     0xffffffff
 }
+
+pub(crate) fn dark_page(model: &Value, env: &RenderEnv) -> bool {
+    model_root(model)
+        .and_then(|root| root_color_scheme(root, env))
+        .unwrap_or_else(|| proven_document_color_scheme(model) == Some("dark"))
+}
+
+/// Whether the root element itself asks for the dark scheme, which also colors the canvas
+/// (CSS Color Adjust 1 §2.2). `None` when it says nothing.
+fn root_color_scheme(root: &Value, env: &RenderEnv) -> Option<bool> {
+    let words = root
+        .get("style")?
+        .as_array()?
+        .iter()
+        .rev()
+        .find(|own| {
+            own.get("property").and_then(Value::as_str) == Some("colorScheme")
+                && condition_applies(own.get("when"), env)
+        })?
+        .pointer("/value/value")?
+        .as_str()?;
+    let has = |scheme: &str| words.split(' ').any(|word| word == scheme);
+    match (has("light"), has("dark")) {
+        (true, true) => Some(env.color_scheme == "dark"),
+        (light, dark) => (light || dark).then_some(dark),
+    }
+}
+
+/// `Canvas` and `CanvasText` of a dark page as Chrome draws them.
+pub(crate) const DARK_CANVAS: (u32, u32) = (0x121212ff, 0xffffffff);
 
 #[cfg(test)]
 mod tests;

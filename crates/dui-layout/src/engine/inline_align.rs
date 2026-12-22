@@ -3,7 +3,7 @@
 
 use super::{
     ComputedStyle, InlineItem, InlineLineEntry, InlineSegment, InlineStrut, InlineToken,
-    LayoutEnvironment, TextMeasurer, TextStyle, keyword, specified_font_size_of, text_rules,
+    LayoutEnvironment, TextMeasurer, TextStyle, keyword, ruby, specified_font_size_of, text_rules,
     text_style, vertical_align_length_offset,
 };
 use dui_core::source_model as sm;
@@ -21,6 +21,9 @@ pub(super) enum LineEdge {
 pub(super) enum Align {
     /// The box's baseline is this far above the parent's baseline.
     Raised(f64),
+    /// The same, for `sub` and `super`: the distance follows the parent's font size, plus
+    /// `SCRIPT_GAP` in the same direction.
+    Script(f64),
     /// The middle of the box is this far above the parent's baseline: half its x-height.
     Middle(f64),
     /// The top of the box is at the parent's ascent.
@@ -35,6 +38,8 @@ impl Default for Align {
         Self::Raised(0.0)
     }
 }
+
+const SCRIPT_GAP: f64 = 1.0;
 
 /// Chrome lays lines out in units of 1/64 px and rounds a baseline shift down to them.
 fn layout_unit(value: f64) -> f64 {
@@ -66,13 +71,15 @@ impl Align {
         let size = font.font.size.max(0.0);
         let align = match value {
             // CSS leaves the amount to the user agent; these are Chrome's.
-            "sub" => Self::Raised(-layout_unit(size / 5.0 + 1.0)),
-            "super" => Self::Raised(layout_unit(size / 3.0 + 1.0)),
+            "sub" => Self::Script(-layout_unit(size / 5.0 + SCRIPT_GAP)),
+            "super" => Self::Script(layout_unit(size / 3.0 + SCRIPT_GAP)),
             "middle" => {
                 // CSS Values 4 §6.1.1: a font without a known x-height uses 0.5em.
                 let x_height = measurer.font_metrics(&font).x_height.unwrap_or(size / 2.0);
                 Self::Middle((x_height / 2.0 * 64.0).round() / 64.0)
             }
+            // The middle of the box on the baseline itself.
+            "baseline-middle" => Self::Middle(0.0),
             "text-top" => Self::TextTop(content_area(&font, measurer).0),
             "text-bottom" => Self::TextBottom(content_area(&font, measurer).1),
             "top" => Self::Line(LineEdge::Top),
@@ -86,7 +93,7 @@ impl Align {
     /// descent is. A box on a line edge has no fixed distance.
     pub fn raise(self, ascent: f64, descent: f64) -> f64 {
         match self {
-            Self::Raised(by) => by,
+            Self::Raised(by) | Self::Script(by) => by,
             Self::Middle(middle) => middle - (ascent - descent) / 2.0,
             Self::TextTop(top) => top - ascent,
             Self::TextBottom(bottom) => descent - bottom,
@@ -97,7 +104,24 @@ impl Align {
     fn edge(self) -> Option<LineEdge> {
         match self {
             Self::Line(edge) => Some(edge),
-            Self::Raised(_) | Self::Middle(_) | Self::TextTop(_) | Self::TextBottom(_) => None,
+            Self::Raised(_)
+            | Self::Script(_)
+            | Self::Middle(_)
+            | Self::TextTop(_)
+            | Self::TextBottom(_) => None,
+        }
+    }
+
+    /// The alignment on a line whose text has `scale` times its size. Chrome keeps the
+    /// x-height and the descent of the parent as they are.
+    pub fn at(self, scale: f64) -> Self {
+        match self {
+            Self::Script(by) => {
+                let gap = SCRIPT_GAP * by.signum();
+                Self::Script((by - gap) * scale + gap)
+            }
+            Self::TextTop(top) => Self::TextTop(top * scale),
+            Self::Raised(_) | Self::Middle(_) | Self::TextBottom(_) | Self::Line(_) => self,
         }
     }
 }
@@ -114,36 +138,133 @@ fn content_area(font: &TextStyle, measurer: &mut dyn TextMeasurer) -> (f64, f64)
     )
 }
 
-/// The ascent and descent an inline box adds to its line with no text in it: the strut of its
-/// own font and line height (CSS 2.1 §10.8.1).
-pub(super) fn strut_of(
-    style: &TextStyle,
-    leading_share: Option<f64>,
-    measurer: &mut dyn TextMeasurer,
-) -> (f64, f64) {
-    let natural = TextStyle {
-        line_height: None,
-        ..style.clone()
-    };
-    let shaped = |measurer: &mut dyn TextMeasurer| {
-        measurer
-            .shaped_font_metrics(" ", &natural)
-            .unwrap_or_else(|| {
-                let probe = measurer.measure(" ", &natural, None);
-                (probe.ascent, (probe.height - probe.ascent).max(0.0))
-            })
-    };
-    let Some(line_height) = style.line_height else {
-        return shaped(measurer);
-    };
-    let (ascent, descent) = measurer
-        .first_available_font_metrics(&natural)
-        .unwrap_or_else(|| shaped(measurer));
-    text_rules::leading(
-        ascent.round(),
-        descent.round(),
-        line_height.max(0.0),
-        leading_share,
+/// The line height of one text as its style gives it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum LineHeight {
+    #[default]
+    Normal,
+    Length(f64),
+    /// A number times the font size.
+    Times(f64),
+}
+
+/// The ascent and descent of the first available font of a text in whole pixels, and the
+/// line height around them (CSS 2.1 §10.8.1).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Leading {
+    font: (f64, f64),
+    line_height: LineHeight,
+    share: Option<f64>,
+    /// The ascent and descent with the leading.
+    line: (f64, f64),
+    /// How far under the baseline nothing else may be.
+    under: f64,
+}
+
+impl Leading {
+    /// The leading of `style`. `relative` is a line height given as a number.
+    pub fn of(
+        style: &TextStyle,
+        relative: bool,
+        share: Option<f64>,
+        measurer: &mut dyn TextMeasurer,
+    ) -> Self {
+        let natural = TextStyle {
+            line_height: None,
+            ..style.clone()
+        };
+        let shaped = |measurer: &mut dyn TextMeasurer| {
+            measurer
+                .shaped_font_metrics(" ", &natural)
+                .unwrap_or_else(|| {
+                    let probe = measurer.measure(" ", &natural, None);
+                    (probe.ascent, (probe.height - probe.ascent).max(0.0))
+                })
+        };
+        let first = measurer.first_available_font_metrics(&natural);
+        let (ascent, descent) = first.unwrap_or_else(|| shaped(measurer));
+        let font = (ascent.round(), descent.round());
+        let line = match style.line_height {
+            Some(height) => text_rules::leading(font.0, font.1, height.max(0.0), share),
+            None => shaped(measurer),
+        };
+        Self::new(font, style.line_height, relative, share, line)
+    }
+
+    /// The leading of a run with these metrics and this ascent and descent on its line.
+    pub fn new(
+        font: (f64, f64),
+        line_height: Option<f64>,
+        relative: bool,
+        share: Option<f64>,
+        line: (f64, f64),
+    ) -> Self {
+        let line_height = line_height.map(|height| height.max(0.0));
+        Self {
+            font,
+            line_height: match line_height {
+                None => LineHeight::Normal,
+                Some(height) if relative => LineHeight::Times(height),
+                Some(height) => LineHeight::Length(height),
+            },
+            share,
+            line,
+            under: 0.0,
+        }
+    }
+
+    /// Note how far under the baseline the text of a block reaches.
+    pub fn with_reach(mut self, style: &TextStyle, measurer: &mut dyn TextMeasurer) -> Self {
+        self.under = ruby::em_box(style, measurer).1;
+        self
+    }
+
+    /// The ascent and descent an inline box adds to its line with no text in it: the strut of
+    /// its own font and line height, on a line whose text has `scale` times its size.
+    pub fn strut(self, scale: f64) -> (f64, f64) {
+        match self.line_height {
+            LineHeight::Normal => (self.line.0 * scale, self.line.1 * scale),
+            LineHeight::Length(_) | LineHeight::Times(_) => self.text(scale),
+        }
+    }
+
+    /// The ascent and descent of the text itself on such a line.
+    pub fn text(self, scale: f64) -> (f64, f64) {
+        if scale == 1.0 {
+            return self.line;
+        }
+        let height = match self.line_height {
+            LineHeight::Normal => (self.line.0 + self.line.1) * scale,
+            LineHeight::Length(height) => height,
+            LineHeight::Times(height) => height * scale,
+        };
+        let share = match self.line_height {
+            LineHeight::Normal => Some(0.5),
+            LineHeight::Length(_) | LineHeight::Times(_) => self.share,
+        };
+        text_rules::leading(self.font.0 * scale, self.font.1 * scale, height, share)
+    }
+
+    /// The part of a line under everything in it.
+    pub fn free_under(self) -> f64 {
+        (self.line.1 - self.under).max(0.0)
+    }
+
+    /// The line height of the text style on such a line.
+    pub fn line_height(self, scale: f64) -> Option<f64> {
+        match self.line_height {
+            LineHeight::Normal => None,
+            LineHeight::Length(height) => Some(height),
+            LineHeight::Times(height) => Some(height * scale),
+        }
+    }
+}
+
+/// Whether the line height of a style is a number, which follows the font size.
+pub(super) fn relative_line_height(style: &ComputedStyle) -> bool {
+    matches!(
+        style.values.get(&sm::StyleProperty::LineHeight),
+        Some(sm::StyleValue::Number { .. })
     )
 }
 
@@ -174,12 +295,16 @@ pub(super) struct Placement {
     /// The segment has no height of its own: the edge of an inline box or the place of an
     /// out-of-flow box.
     pub flat: bool,
+    /// Which edge of which inline box the segment is.
+    pub side: Option<super::bidi::Side>,
     /// The text has emphasis marks (see `text_rules::Marks`).
     pub marks: Option<text_rules::Marks>,
+    /// The font metrics and line height behind the segment's ascent and descent.
+    pub leading: Leading,
 }
 
 /// The margin box of an atomic inline above and below its baseline.
-fn margin_box(item: &InlineItem) -> (f64, f64) {
+pub(super) fn margin_box(item: &InlineItem) -> (f64, f64) {
     let (ascent, descent) = border_box(item);
     (ascent + item.margin_top, descent + item.margin_bottom)
 }
@@ -199,51 +324,66 @@ pub(super) fn border_box(item: &InlineItem) -> (f64, f64) {
     )
 }
 
-/// Resolve the vertical alignment of every inline box and place the segments of `tokens` by
-/// it. It is run again when an atomic box got a new size.
-pub(super) fn resolve(items: &mut [InlineItem], tokens: &mut [InlineToken]) {
-    let count = items.len();
-    // A box is aligned by the bounds of everything in it that is aligned with it. Items are
-    // in document order, so a nested box comes after the box around it.
-    let mut bounds: Vec<(f64, f64)> = items
-        .iter()
-        .map(|item| {
-            if item.atomic {
-                margin_box(item)
-            } else {
-                item.strut
-            }
-        })
-        .collect();
-    let mut raised = vec![0.0; count];
-    for index in (0..count).rev() {
+/// What decides the place of an inline box across its line.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Aligned {
+    /// The inline box around it. An atomic box has a layout of its own and is not one.
+    pub parent: Option<usize>,
+    pub align: Align,
+    /// The strut of a plain box, or the margin box of an atomic one.
+    pub size: (f64, f64),
+    pub atomic: bool,
+    pub annotation: bool,
+}
+
+/// The place of an inline box across its line.
+#[derive(Clone, Debug)]
+pub(super) struct Place {
+    pub rise: f64,
+    /// How far it is above the box around it.
+    raised: f64,
+    pub group: Group,
+    pub around: Option<Arc<[Extent]>>,
+}
+
+/// Resolve the vertical alignment of inline boxes in document order.
+pub(super) fn place(boxes: &[Aligned]) -> Vec<Place> {
+    // A box is aligned by the bounds of everything in it that is aligned with it. A nested
+    // box comes after the box around it.
+    let mut bounds: Vec<(f64, f64)> = boxes.iter().map(|part| part.size).collect();
+    let mut raised = vec![0.0; boxes.len()];
+    for (index, part) in boxes.iter().enumerate().rev() {
         let (ascent, descent) = bounds[index];
-        raised[index] = items[index].align.raise(ascent, descent);
-        let parent = items[index].parent.filter(|parent| !items[*parent].atomic);
-        if let Some(parent) = parent.filter(|_| items[index].align.edge().is_none()) {
+        raised[index] = part.align.raise(ascent, descent);
+        if let Some(parent) = part
+            .parent
+            .filter(|_| part.align.edge().is_none() && !part.annotation)
+        {
             let up = raised[index];
             let outer = &mut bounds[parent];
             *outer = (outer.0.max(ascent + up), outer.1.max(descent - up));
         }
     }
-    for index in 0..count {
-        let parent = items[index].parent.filter(|parent| !items[*parent].atomic);
-        let (rise, group) = match items[index].align.edge() {
+    let mut places: Vec<Place> = Vec::with_capacity(boxes.len());
+    for (index, part) in boxes.iter().enumerate() {
+        let outer = part.parent.and_then(|parent| places.get(parent));
+        let (rise, group) = match part.align.edge() {
             Some(edge) => (0.0, Some((index, edge))),
-            None => parent.map_or((raised[index], None), |parent| {
-                (items[parent].rise + raised[index], items[parent].group)
+            None => outer.map_or((raised[index], None), |outer| {
+                (outer.rise + raised[index], outer.group)
             }),
         };
-        let outer = parent.and_then(|parent| items[parent].around.clone());
-        let item = &mut items[index];
-        (item.rise, item.group) = (rise, group);
-        item.around = if item.atomic {
+        let outer = outer.and_then(|outer| outer.around.clone());
+        let around = if part.annotation {
+            // Annotations do not make their line higher on their own.
+            None
+        } else if part.atomic {
             outer
         } else {
             let own = Extent {
                 group,
-                ascent: item.strut.0 + rise,
-                descent: item.strut.1 - rise,
+                ascent: part.size.0 + rise,
+                descent: part.size.1 - rise,
             };
             Some(
                 outer
@@ -253,12 +393,50 @@ pub(super) fn resolve(items: &mut [InlineItem], tokens: &mut [InlineToken]) {
                     .collect(),
             )
         };
+        places.push(Place {
+            rise,
+            raised: raised[index],
+            group,
+            around,
+        });
+    }
+    places
+}
+
+/// Resolve the vertical alignment of every inline box and place the segments of `tokens` by
+/// it. It is run again when an atomic box got a new size.
+pub(super) fn resolve(items: &mut [InlineItem], tokens: &mut [InlineToken]) {
+    let boxes: Vec<Aligned> = items
+        .iter()
+        .map(|item| Aligned {
+            parent: item.parent.filter(|parent| !items[*parent].atomic),
+            align: item.align,
+            size: if item.atomic {
+                margin_box(item)
+            } else {
+                item.leading.strut(1.0)
+            },
+            atomic: item.atomic,
+            annotation: item.annotation.is_some(),
+        })
+        .collect();
+    let places = place(&boxes);
+    for (item, place) in items.iter_mut().zip(&places) {
+        (item.rise, item.group) = (place.rise, place.group);
+        item.around.clone_from(&place.around);
+    }
+    if let Some(rule) = tokens
+        .first()
+        .and_then(|token| token.fit.as_ref())
+        .map(|plan| plan.rule())
+    {
+        super::text_fit::plan(Some(rule), items, tokens);
     }
     for token in tokens {
         let atomic = token.atomic;
         if let (Some(replaced), Some(index)) = (&mut token.replaced, atomic) {
             replaced.align = items[index].align;
-            replaced.parent_rise = items[index].rise - raised[index];
+            replaced.parent_rise = items[index].rise - places[index].raised;
         }
         for segment in &mut token.segments {
             let Some(item) = atomic.or(segment.item).map(|index| &items[index]) else {
@@ -267,6 +445,11 @@ pub(super) fn resolve(items: &mut [InlineItem], tokens: &mut [InlineToken]) {
             segment.place.rise = item.rise;
             segment.place.group = item.group;
             segment.place.around.clone_from(&item.around);
+            if let Some(annotation) = item.annotation {
+                segment.place.flat = true;
+                segment.place.marks =
+                    (!segment.text.is_empty()).then(|| annotation.marks(item.rise));
+            }
         }
     }
 }
