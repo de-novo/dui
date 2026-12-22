@@ -377,16 +377,6 @@ fn emoji_inside(node: &Value) -> bool {
         || drawn_children(node).any(emoji_inside)
 }
 
-/// Whether filter, mask, blend mode or isolation make the box a stacking context
-/// (Filter Effects 1 §5, CSS Masking 1 §7, Compositing and Blending 1 §3.4).
-pub(crate) fn forms_stacking_context(values: &Values) -> bool {
-    matches!(values.get("filter"), Some(RValue::FillLayers(value))
-        if value.get("operations").and_then(Value::as_array).is_some_and(|list| !list.is_empty()))
-        || !layers(values, "maskLayers").is_empty()
-        || keyword(values, "blendMode").is_some_and(|mode| mode != "normal")
-        || keyword(values, "isolation") == Some("isolate")
-}
-
 /// The padding and border widths, which place the padding and content boxes.
 pub(crate) fn insets(values: &Values) -> String {
     values

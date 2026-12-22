@@ -2,11 +2,14 @@
 //! backdrop.
 //!
 //! `mix-blend-mode` mixes an element with its backdrop inside the nearest isolated group:
-//! every stacking context is isolated (Compositing and Blending 1 §3.2, §3.4).
-//! `backdrop-filter` reads what is painted behind the element up to its backdrop root
-//! (Filter Effects 2 §3.1): the root element, or an ancestor with a filter, opacity below
-//! one, a mask, a clip path, a backdrop filter or a blend mode.
+//! every stacking context is isolated (Compositing and Blending 1 §3.2, §3.4). Whether a
+//! box is a stacking context is the decision the paint order makes,
+//! [`crate::paint_order::stacking_context`]. `backdrop-filter` reads what is painted behind
+//! the element up to its backdrop root (Filter Effects 2 §3.1): the root element, or an
+//! ancestor with a filter, opacity below one, a mask, a clip path, a backdrop filter or a
+//! blend mode.
 use super::super::{BoxNode, SharedPainter, Values, keyword, number};
+use super::own;
 use crate::{RValue, effects};
 
 /// The element's blend mode, when it is not `normal`.
@@ -27,35 +30,28 @@ pub(super) fn backdrop_blur(values: &Values) -> Result<Option<f32>, ()> {
     }
 }
 
-/// Whether the element is a stacking context, so an isolated group (CSS 2 §9.9.1,
-/// CSS Positioned Layout 3 §4, Compositing and Blending 1 §3.2; a backdrop filter makes
-/// one, Filter Effects 2 §3). `parent` holds the
-/// parent's values, for flex and grid items with a `z-index`.
-pub(super) fn isolates(
-    painter: &SharedPainter<'_>,
-    node: &BoxNode,
-    values: &Values,
-    parent: Option<&Values>,
-) -> bool {
-    let z_index = number(values, "zIndex").is_some();
-    let position = keyword(values, "position").unwrap_or("static");
-    let item = parent
-        .and_then(|parent| keyword(parent, "display"))
-        .is_some_and(|display| display.contains("flex") || display.contains("grid"));
-    effects::forms_stacking_context(values)
-        || number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
-        || values.contains_key("maskBorder")
-        || values.contains_key("reflection")
-        || painter.context.clips.contains_key(&node.id)
-        || matches!(position, "fixed" | "sticky")
-        || (z_index && (position != "static" || item))
-        || backdrop_blur(values) != Ok(None)
-        // Size containment brings layout containment (CSS Containment 3 §4).
-        || keyword(values, "containerType").is_some_and(|kind| kind != "normal")
+/// Whether the parent of `node` lays out flex or grid items, so `zIndex` acts on it.
+fn item(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
+    let parent = painter
+        .context
+        .parents
+        .get(&node.id)
+        .and_then(|parent| painter.context.styles.get(parent));
+    crate::paint_order::lays_out_items(parent)
+}
+
+/// Whether the element is a stacking context, so an isolated group.
+pub(super) fn isolates(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
+    own(painter, node).is_some_and(|values| {
+        crate::paint_order::stacking_context(values, item(painter, node), painter.base_effect(node))
+    })
 }
 
 /// Whether the element bounds the backdrop of the backdrop filters inside it.
-pub(super) fn backdrop_root(painter: &SharedPainter<'_>, node: &BoxNode, values: &Values) -> bool {
+pub(super) fn backdrop_root(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
+    let Some(values) = own(painter, node) else {
+        return false;
+    };
     effects::steps(values, painter.env).is_none_or(|steps| !steps.is_empty())
         || number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
         || !effects::layers(values, "maskLayers").is_empty()
@@ -65,8 +61,44 @@ pub(super) fn backdrop_root(painter: &SharedPainter<'_>, node: &BoxNode, values:
         || blend_mode(values).is_some()
 }
 
-/// The descendants of a box that blend with the backdrop it isolates, or filter the
-/// backdrop it is the root of. The box itself counts as isolated and as a backdrop root.
+/// Whether blend modes and backdrop filters inside `node` reach past it to its parent's
+/// backdrop: the node itself blends or filters, or something inside it does and the node
+/// neither isolates it nor bounds its backdrop. Invisible boxes reach nothing.
+fn reaches(painter: &SharedPainter<'_>, node: &BoxNode) -> (bool, bool) {
+    if let Some(known) = painter.groups.reaches.borrow().get(&node.id) {
+        return *known;
+    }
+    let found = match own(painter, node) {
+        Some(_) if painter.context.opacities.get(&node.id) == Some(&0.0) => (false, false),
+        Some(values) => {
+            let (blend, backdrop) = inside(painter, node);
+            (
+                blend_mode(values).is_some() || blend && !isolates(painter, node),
+                backdrop_blur(values) != Ok(None) || backdrop && !backdrop_root(painter, node),
+            )
+        }
+        None => inside(painter, node),
+    };
+    painter
+        .groups
+        .reaches
+        .borrow_mut()
+        .insert(node.id.clone(), found);
+    found
+}
+
+/// Whether a blend mode and a backdrop filter inside `node` read the backdrop `node` holds.
+pub(super) fn inside(painter: &SharedPainter<'_>, node: &BoxNode) -> (bool, bool) {
+    node.children
+        .iter()
+        .fold((false, false), |(blend, backdrop), child| {
+            let (b, f) = reaches(painter, child);
+            (blend || b, backdrop || f)
+        })
+}
+
+/// The elements inside `node` that blend with the backdrop it holds, and those that
+/// filter it.
 #[derive(Default)]
 pub(super) struct Pending<'n> {
     pub(super) blend: Vec<&'n BoxNode>,
@@ -75,10 +107,9 @@ pub(super) struct Pending<'n> {
 
 impl<'n> Pending<'n> {
     pub(super) fn of(painter: &SharedPainter<'_>, node: &'n BoxNode) -> Self {
-        let empty = Values::new();
-        let values = painter.context.styles.get(&node.id).unwrap_or(&empty);
         let mut pending = Self::default();
-        pending.walk(painter, node, values, true, true);
+        let (blend, backdrop) = inside(painter, node);
+        pending.walk(painter, node, blend, backdrop);
         pending
     }
 
@@ -97,23 +128,26 @@ impl<'n> Pending<'n> {
         &mut self,
         painter: &SharedPainter<'_>,
         node: &'n BoxNode,
-        values: &Values,
         blends: bool,
         filters: bool,
     ) {
-        let empty = Values::new();
         for child in &node.children {
-            let own = painter.context.styles.get(&child.id).unwrap_or(&empty);
-            if blends && blend_mode(own).is_some() {
+            let (blend, backdrop) = reaches(painter, child);
+            let (blend, backdrop) = (blends && blend, filters && backdrop);
+            if !blend && !backdrop {
+                continue;
+            }
+            let values = own(painter, child);
+            if blend && values.and_then(blend_mode).is_some() {
                 self.blend.push(child);
             }
-            if filters && backdrop_blur(own) != Ok(None) {
+            if backdrop && values.is_some_and(|values| backdrop_blur(values) != Ok(None)) {
                 self.backdrop.push(child);
             }
-            let blends = blends && !isolates(painter, child, own, Some(values));
-            let filters = filters && !backdrop_root(painter, child, own);
-            if blends || filters {
-                self.walk(painter, child, own, blends, filters);
+            let blend = blend && (values.is_none() || !isolates(painter, child));
+            let backdrop = backdrop && !backdrop_root(painter, child);
+            if blend || backdrop {
+                self.walk(painter, child, blend, backdrop);
             }
         }
     }

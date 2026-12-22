@@ -3470,10 +3470,6 @@ fn decorated_box(node: &BoxNode) -> Cow<'_, BoxNode> {
     })
 }
 
-fn empty_paint_leaf(node: &BoxNode) -> bool {
-    node.width <= 0.0 && node.height <= 0.0 && node.children.is_empty()
-}
-
 struct SharedPainter<'a> {
     scale: f32,
     context: &'a SharedPaintContext,
@@ -3486,6 +3482,8 @@ struct SharedPainter<'a> {
     scaled: RefCell<BTreeMap<String, Rc<Values>>>,
     /// The inline boxes that are painted after the text around them.
     raised: RefCell<BTreeSet<String>>,
+    /// What the CPU groups found out about the tree so far.
+    groups: group::Memo,
 }
 
 fn collect_raised(steps: &[Step], out: &mut BTreeSet<String>) {
@@ -3542,13 +3540,28 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
     }
 
     fn effect(&self, node: &'a BoxNode) -> Effect {
-        let Some(values) = self.style(node) else {
+        let mut effect = self.base_effect(node);
+        // A stacking context with blend modes inside, and a backdrop root with backdrop
+        // filters inside, are drawn as CPU groups.
+        effect.group |= group::pending_effect(self, node).is_some();
+        effect
+    }
+}
+
+impl SharedPainter<'_> {
+    /// The effects of a box that do not depend on its descendants.
+    fn base_effect(&self, node: &BoxNode) -> Effect {
+        let Some(values) = paints_own_style(node)
+            .then(|| self.context.styles.get(&node.id))
+            .flatten()
+        else {
             return Effect::default();
         };
         let mut effect = crate::effects::effect(values, self.env);
         effect.group |= self.context.clips.contains_key(&node.id);
-        // Group opacity, mask borders and reflections are drawn by the CPU group.
-        effect.group |= group::effect(self, node).is_some();
+        // Group opacity, mask borders, reflections, blend modes and backdrop filters are
+        // drawn by the CPU group.
+        effect.group |= group::own_effect(self, node).is_some() || group::layer(self, node);
         // An inline box with line fragments takes no transform (CSS Transforms 1 §3).
         if node.transform.is_some()
             || node.inline_fragments.is_empty() && crate::transform::forms_stacking_context(values)
@@ -3575,6 +3588,7 @@ impl<'a> SharedPainter<'a> {
             scaled: RefCell::default(),
             raised: RefCell::default(),
             canvas: None,
+            groups: group::Memo::default(),
         }
     }
 
@@ -3598,7 +3612,7 @@ impl<'a> SharedPainter<'a> {
         collect_raised(&steps, &mut self.raised.borrow_mut());
         self.paint_steps(&steps, window, cx);
         // Blend modes and backdrop filters whose backdrop is the page.
-        self.paint_page(root, window, cx);
+        self.paint_page(root, &steps, window, cx);
     }
 
     fn paint_steps(&self, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
@@ -3740,19 +3754,21 @@ impl<'a> SharedPainter<'a> {
     /// The effects of one box on everything it holds.
     fn paint_group(&self, of: &Painted<'a>, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
         let node = of.node;
-        // Opacity, a filter or a mask over content may be drawn as one CPU group.
-        if self.paint_cpu_group(node, window, cx) {
-            return;
-        }
         // A colour filter that never clamps is exact per painted colour; see `color_filter`.
         let matrix = self
             .style(node)
             .and_then(|values| crate::effects::matrix(values, self.env));
-        let mut filtered = |window: &mut Window| match matrix {
-            Some(matrix) => {
-                crate::color_filter::with(matrix, || self.paint_steps(steps, window, cx))
+        let mut filtered = |window: &mut Window| {
+            // Opacity, a filter or a mask over content may be drawn as one CPU group.
+            if self.paint_cpu_group(of, steps, window, cx) {
+                return;
             }
-            None => self.paint_steps(steps, window, cx),
+            match matrix {
+                Some(matrix) => {
+                    crate::color_filter::with(matrix, || self.paint_steps(steps, window, cx))
+                }
+                None => self.paint_steps(steps, window, cx),
+            }
         };
         let clip = self
             .context
@@ -3936,7 +3952,10 @@ impl<'a> SharedPainter<'a> {
         of.opacity > 0.0
             && node.kind != "text"
             && node.inline_fragments.is_empty()
-            && (node.width > 0.0 || node.height > 0.0)
+            // An empty box still casts its shadow.
+            && (node.width > 0.0
+                || node.height > 0.0
+                || self.style(node).is_some_and(|values| values.contains_key("boxShadow")))
     }
 
     fn paint_decoration(&self, of: &Painted<'a>, window: &mut Window) {
@@ -4126,7 +4145,8 @@ impl<'a> SharedPainter<'a> {
     fn paint_outline(&self, of: &Painted<'a>, window: &mut Window) {
         let values = self.values(of.node);
         let rect = frame(of.node);
-        if hidden(&values) || empty_paint_leaf(of.node) {
+        // An empty box still has an outline (CSS UI 4 §5).
+        if hidden(&values) {
             return;
         }
         if let Some((outer, radii, stroke)) =
@@ -4690,12 +4710,11 @@ mod tests {
 
     #[test]
     fn zero_sized_wrapper_keeps_descendants_subject_to_overflow() {
-        let mut node: BoxNode = serde_json::from_value(json!({
+        let node: BoxNode = serde_json::from_value(json!({
             "id":"wrapper","kind":"element","x":0,"y":0,"width":0,"height":0,
             "children":[{"id":"child","kind":"element","x":0,"y":0,"width":30,"height":20}]
         }))
         .expect("layout");
-        assert!(!empty_paint_leaf(&node));
         let parent = rect(400., 300.);
         let mut values = BTreeMap::new();
         assert!(overflow_clip(&node, &values, parent).is_none());
@@ -4706,8 +4725,6 @@ mod tests {
                 .0
                 .is_empty()
         );
-        node.children.clear();
-        assert!(empty_paint_leaf(&node));
     }
 
     #[test]

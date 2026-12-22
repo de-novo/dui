@@ -106,10 +106,43 @@ struct Placement {
     group: bool,
 }
 
-fn lays_out_items(values: Option<&Values>) -> bool {
+/// Whether the box lays out its children as flex or grid items.
+pub(crate) fn lays_out_items(values: Option<&Values>) -> bool {
     values
         .and_then(|values| keyword(values, "display"))
         .is_some_and(|display| matches!(display, "flex" | "inline-flex" | "grid" | "inline-grid"))
+}
+
+/// Whether layout or paint containment, which also makes the box a containing block of
+/// fixed descendants, applies (CSS Containment 2 §3.2, §3.3, §4).
+fn contains(values: &Values) -> bool {
+    keyword(values, "containment").is_some_and(|kinds| {
+        kinds
+            .split(' ')
+            .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
+    }) || matches!(
+        keyword(values, "contentVisibility"),
+        Some("auto" | "hidden")
+    )
+}
+
+/// Whether a box with `values` and `effect` is a stacking context (CSS 2.2 §9.9.1, CSS
+/// Positioned Layout 3 §4, CSS Color 4 §3.2, Compositing and Blending 1 §3.4). `item` says
+/// that its parent lays out flex or grid items, on which `zIndex` acts without a position.
+pub(crate) fn stacking_context(values: &Values, item: bool, effect: Effect) -> bool {
+    let position = keyword(values, "position").unwrap_or("static");
+    let positioned = matches!(position, "relative" | "absolute" | "fixed" | "sticky");
+    let z = matches!(values.get("zIndex"), Some(RValue::Number(_))) && (positioned || item);
+    let translucent = matches!(values.get("opacity"), Some(RValue::Number(o)) if *o < 1.0);
+    let blended = keyword(values, "blendMode").is_some_and(|mode| mode != "normal");
+    let isolated = keyword(values, "isolation") == Some("isolate");
+    z || matches!(position, "fixed" | "sticky")
+        || translucent
+        || blended
+        || isolated
+        || contains(values)
+        || effect.group
+        || effect.holds_fixed
 }
 
 fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Placement {
@@ -127,26 +160,9 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         Some(RValue::Number(z)) if positioned || item => Some(*z as i64),
         _ => None,
     };
-    let translucent = matches!(values.get("opacity"), Some(RValue::Number(o)) if *o < 1.0);
-    let blended = keyword(values, "blendMode").is_some_and(|mode| mode != "normal");
-    let isolated = keyword(values, "isolation") == Some("isolate");
-    let contained = keyword(values, "containment").is_some_and(|kinds| {
-        kinds
-            .split(' ')
-            .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
-    }) || matches!(
-        keyword(values, "contentVisibility"),
-        Some("auto" | "hidden")
-    );
     let effect = styles.effect(node);
-    let context = z.is_some()
-        || matches!(position, "fixed" | "sticky")
-        || translucent
-        || blended
-        || isolated
-        || contained
-        || effect.group
-        || effect.holds_fixed;
+    let context = stacking_context(values, item, effect);
+    let contained = contains(values);
     let holds_fixed = contained || effect.holds_fixed;
     let display = keyword(values, "display").unwrap_or_default();
     Placement {
