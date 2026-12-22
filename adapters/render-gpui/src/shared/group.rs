@@ -438,7 +438,8 @@ impl SharedPainter<'_> {
         let mut description = String::new();
         describe(self, node, offset, None, &mut description);
         let key = self.group_key(&description, scale);
-        let sampling = projected_layer::sampling(node);
+        let viewport = (f64::from(self.env.width), f64::from(self.env.height));
+        let sampling = projected_layer::sampling(node, viewport);
         let painted = raster::paint_cached_sampled(key, (offset, sampling), window, |window| {
             let mut out = Raster::new(local, scale)?;
             let drawer = Drawer {
