@@ -7,16 +7,20 @@
 //! attributes. `syntax_values`, `static_eval`, `project_functions`, `class_helpers`, `reads` and
 //! `reidentify` depend on none of them.
 
+mod attributes;
 mod callbacks;
 mod class_helpers;
 mod class_values;
 mod component_elements;
 mod component_state;
+mod contexts;
 mod create_elements;
 mod elements;
 mod expressions;
 mod external_exports;
+mod external_tags;
 mod lists;
+mod navigation;
 mod nodes;
 mod project_functions;
 mod pure_values;
@@ -30,6 +34,7 @@ mod static_eval;
 mod stylesheets;
 mod substitution;
 mod syntax_values;
+mod table_templates;
 
 use crate::{registry_package::RegistryPackages, style, symbols::Files, syntax::File};
 use dui_core::source_model as m;

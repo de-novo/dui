@@ -215,7 +215,7 @@ impl Context<'_> {
         }
         Some(properties)
     }
-    fn prop_accepted(&self, target: &str, key: &str) -> bool {
+    pub(super) fn prop_accepted(&self, target: &str, key: &str) -> bool {
         self.signatures.get(target).is_some_and(|slots| {
             slots.iter().any(|slot| {
                 slot.kind == m::SlotKind::Prop && (slot.name == key || slot.name.starts_with("..."))

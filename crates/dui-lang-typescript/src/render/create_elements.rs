@@ -1,111 +1,12 @@
-//! Renders `createElement` and `flexRender` calls.
+//! Renders `createElement` calls.
 
 use super::{Context, syntax_values::object_entries};
-use crate::{
-    symbols::symbol,
-    syntax::{File, children, field, unwrap_expr},
-};
+use crate::syntax::{File, children, field, unwrap_expr};
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
 
 impl Context<'_> {
-    pub(super) fn is_react_context(&self, name: &str) -> bool {
-        if !name.starts_with(char::is_uppercase) || self.named_read(name).is_some() {
-            return false;
-        }
-        let Some((file, name)) = symbol(self.files, self.file, name) else {
-            return false;
-        };
-        let Some(declarator) = Self::unique_declarator(file, name) else {
-            return false;
-        };
-        let Some(scope) = declarator
-            .parent()
-            .and_then(|declaration| declaration.parent())
-        else {
-            return false;
-        };
-        if !matches!(scope.kind(), "program" | "export_statement") {
-            return false;
-        }
-        let Some(value) = field(declarator, "value").map(unwrap_expr) else {
-            return false;
-        };
-        if value.kind() != "call_expression" {
-            return false;
-        }
-        let Some(function) = field(value, "function") else {
-            return false;
-        };
-        if function.kind() == "member_expression" {
-            if file.name(function, "property") != Some("createContext") {
-                return false;
-            }
-            return field(function, "object").is_some_and(|object| {
-                file.bindings
-                    .get(file.text(object))
-                    .is_some_and(|(module, export)| {
-                        module == "react" && matches!(export.as_str(), "*" | "default")
-                    })
-            });
-        }
-        function.kind() == "identifier"
-            && file
-                .bindings
-                .get(file.text(function))
-                .is_some_and(|(module, export)| module == "react" && export == "createContext")
-    }
-
-    pub(super) fn flex_render(&self, node: Ast<'_>, id: &str) -> Option<m::Node> {
-        let file = self.file;
-        let function = field(node, "function")?;
-        let (module, export) = file.bindings.get(file.text(function))?;
-        if module != "@tanstack/react-table" || export != "flexRender" {
-            return None;
-        }
-        let arguments = children(field(node, "arguments")?);
-        let [template, context] = arguments.as_slice() else {
-            return None;
-        };
-        let kind = file.name(*template, "property")?;
-        let target = match kind {
-            "header" => "headerNode",
-            "cell" => "cellNode",
-            _ => return None,
-        };
-        let definition = field(*template, "object")?;
-        let column = field(definition, "object")?;
-        let item = field(column, "object")?;
-        let getter = field(*context, "function")?;
-        if item.kind() != "identifier"
-            || file.name(definition, "property") != Some("columnDef")
-            || file.name(column, "property") != Some("column")
-            || file.name(getter, "property") != Some("getContext")
-            || file.name(getter, "object") != Some(file.text(item))
-            || !children(field(*context, "arguments")?).is_empty()
-        {
-            return None;
-        }
-        let value = self.named_read(file.text(item))?;
-        let mut properties = BTreeMap::from([(kind.into(), value.clone())]);
-        if kind == "cell" {
-            properties.insert(
-                "row".into(),
-                Self::append_static_key(value.clone(), "row".into()),
-            );
-        }
-        properties.insert(
-            "column".into(),
-            Self::append_static_key(value.clone(), "column".into()),
-        );
-        Some(m::Node::Invoke(m::Invoke {
-            id: id.into(),
-            callee: Self::append_static_key(value, target.into()),
-            arguments: vec![m::Expr::Object { properties }],
-            location: file.loc(node),
-        }))
-    }
     pub(super) fn is_react_create_element(&self, n: Ast<'_>) -> bool {
         let Some(function) = field(n, "function") else {
             return false;
