@@ -99,7 +99,11 @@ impl TextRules {
 /// The web and Android replace each UTF-16 code unit, so a character outside the Basic
 /// Multilingual Plane shows two marks.
 pub(super) fn text_mask(style: &ComputedStyle) -> Option<String> {
-    let value = keyword(&style.values, sm::StyleProperty::TextMask)?;
+    mask_mark(keyword(&style.values, sm::StyleProperty::TextMask)?)
+}
+
+/// The mark of a `textMask` value, or `None` for `none` and values that are no mark.
+fn mask_mark(value: &str) -> Option<String> {
     Some(match value {
         "none" => return None,
         "disc" => "\u{2022}".to_owned(),
@@ -113,6 +117,24 @@ pub(super) fn masked(text: &str, mask: &str) -> String {
     text.chars()
         .flat_map(|ch| std::iter::repeat_n(mask, ch.len_utf16()))
         .collect()
+}
+
+/// Secret text as shown under a `textMask` value: every UTF-16 code unit replaced by the
+/// mark. Text is returned unchanged for `none` or an unknown value. Painters use it for
+/// text the layout does not place itself, such as a form control's value.
+pub fn mask_text(text: &str, text_mask: &str) -> String {
+    match mask_mark(text_mask) {
+        Some(mark) => masked(text, &mark),
+        None => text.to_owned(),
+    }
+}
+
+/// `text` masked by the style's `textMask`.
+pub(super) fn masked_by(style: &ComputedStyle, text: String) -> String {
+    match text_mask(style) {
+        Some(mark) => masked(&text, &mark),
+        None => text,
+    }
 }
 
 pub(super) const SOFT_HYPHEN: char = '\u{ad}';

@@ -3,6 +3,7 @@ mod containment;
 mod fixed_table;
 mod pretty;
 mod text_rules;
+pub use text_rules::mask_text;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
 use crate::style::{
@@ -6142,6 +6143,8 @@ fn control_content_size(
     } else {
         control_value_text(element)
     };
+    // Secret text is measured as the marks that are shown.
+    let content = text_rules::masked_by(style, content);
     if content.is_empty() {
         return None;
     }
@@ -9769,6 +9772,7 @@ impl<'a> Builder<'a> {
             } else {
                 control_value_text(element)
             };
+            let content = text_rules::masked_by(&style, content);
             if !content.is_empty() {
                 let mut text_style = text_style(&style, self.env);
                 if !is_textarea {

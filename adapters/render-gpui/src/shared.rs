@@ -2377,7 +2377,9 @@ impl SharedPainter<'_> {
     }
 }
 
-fn control_display_text(node: &Value) -> Option<String> {
+/// The text a form control shows, and whether it is the control's own text rather than its
+/// placeholder. Only the control's own text is secret under `textMask`.
+fn control_display_text(node: &Value) -> Option<(String, bool)> {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
     match tag {
         "input" | "textarea" => {
@@ -2386,9 +2388,9 @@ fn control_display_text(node: &Value) -> Option<String> {
                 Value::Number(number) => Some(number.to_string()),
                 Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
             });
-            value.or_else(|| {
+            value.map(|text| (text, true)).or_else(|| {
                 literal_prop(node, "placeholder").and_then(|value| match value {
-                    Value::String(text) => Some(text),
+                    Value::String(text) => Some((text, false)),
                     Value::Null
                     | Value::Bool(_)
                     | Value::Number(_)
@@ -2397,11 +2399,25 @@ fn control_display_text(node: &Value) -> Option<String> {
                 })
             })
         }
-        "select" => selected_option_text(node).and_then(Result::ok),
+        "select" => selected_option_text(node)
+            .and_then(Result::ok)
+            .map(|text| (text, true)),
         _ => crate::descendant_text(node)
             .ok()
-            .filter(|text| !text.is_empty()),
+            .filter(|text| !text.is_empty())
+            .map(|text| (text, true)),
     }
+}
+
+/// The control text as painted: the control's own text masked by `textMask`, the
+/// placeholder as written.
+fn shown_control_text(node: &Value, values: &BTreeMap<String, crate::RValue>) -> Option<String> {
+    let (text, own) = control_display_text(node)?;
+    let text = match keyword(values, "textMask") {
+        Some(mask) if own => dui_layout::mask_text(&text, mask),
+        Some(_) | None => text,
+    };
+    (!text.is_empty()).then_some(text)
 }
 
 fn select_is_closed(node: &Value) -> bool {
@@ -3182,8 +3198,7 @@ impl<'a> SharedPainter<'a> {
             if node.text_lines.is_empty()
                 && (native || control_text_tag)
                 && let Some(entry) = model_node
-                && let Some(text) = control_display_text(entry)
-                && !text.is_empty()
+                && let Some(text) = shown_control_text(entry, values)
             {
                 self.paint_control_text(node, text, values, opacity, window, cx);
             }
@@ -3237,6 +3252,31 @@ pub fn render_shared_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_masked_control_value_is_painted_as_marks_and_its_placeholder_as_written() {
+        let control = |props: serde_json::Value| serde_json::json!({"kind": "element", "tag": "input", "props": props});
+        let literal = |value: &str| serde_json::json!({"kind": "literal", "value": value});
+        let masked: BTreeMap<String, crate::RValue> = [(
+            "textMask".to_owned(),
+            crate::RValue::Keyword("disc".to_owned()),
+        )]
+        .into();
+        let value = control(serde_json::json!({"value": literal("hunter2")}));
+        assert_eq!(
+            shown_control_text(&value, &masked).as_deref(),
+            Some("\u{2022}".repeat(7).as_str())
+        );
+        assert_eq!(
+            shown_control_text(&value, &BTreeMap::new()).as_deref(),
+            Some("hunter2")
+        );
+        let placeholder = control(serde_json::json!({"placeholder": literal("Password")}));
+        assert_eq!(
+            shown_control_text(&placeholder, &masked).as_deref(),
+            Some("Password")
+        );
+    }
 
     #[test]
     fn a_wrapped_inline_box_is_cut_only_where_it_wraps() {

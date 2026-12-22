@@ -229,3 +229,38 @@ fn text_box_trim_removes_the_space_outside_the_chosen_edges() {
         (26.0, 40.0)
     );
 }
+
+#[test]
+fn a_masked_input_value_is_sized_as_its_marks() {
+    let mut input = element("control", "input", Vec::new());
+    input.props.insert(
+        "value".to_owned(),
+        sm::Expr::Literal {
+            value: serde_json::Value::String("hello".to_owned()),
+        },
+    );
+    input.style.extend([
+        declaration(P::Appearance, keyword("auto")),
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(14.0)),
+        declaration(P::FieldSizing, keyword("content")),
+        declaration(P::TextMask, keyword("disc")),
+    ]);
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(input)]));
+    let node = box_by_id(&tree, "control");
+    // Five marks at 1em, not five ASCII letters at 0.52em.
+    assert!((node.width - 50.0).abs() < 0.01, "{node:?}");
+    assert!(
+        node.text_lines
+            .iter()
+            .all(|line| line.text == "\u{2022}".repeat(5)),
+        "{node:?}"
+    );
+}
+
+#[test]
+fn mask_text_marks_each_utf16_unit_and_keeps_text_without_a_mark() {
+    assert_eq!(mask_text("a\u{1F600}", "square"), "\u{25A0}".repeat(3));
+    assert_eq!(mask_text("pw", "\"*\""), "**");
+    assert_eq!(mask_text("pw", "none"), "pw");
+}
