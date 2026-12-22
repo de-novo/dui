@@ -9231,7 +9231,7 @@ fn outline_shorthand_never_writes_outline_offset() {
 fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_not() {
     let sheet = dui_css::StylesheetFile::parse(
         "styles/app.css",
-        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { filter: blur(4px); }".into(),
+        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { background-blend-mode: multiply; }".into(),
     )
     .expect("parse stylesheet");
     let cascade = dui_css::parse_file(&sheet).model;
@@ -9286,17 +9286,17 @@ fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_n
         exp_painted
             .unmodeled_style
             .iter()
-            .any(|u| u.css_property == "filter"
+            .any(|u| u.css_property == "background-blend-mode"
                 && u.affects_paint
                 && !u.affects_layout
                 && u.location.file == "styles/app.css"),
-        "filter must leave a typed degrading record with source location: {exp_painted:#?}"
+        "background-blend-mode must leave a typed degrading record with source location: {exp_painted:#?}"
     );
     assert!(
         exp_painted
             .unresolved_style
             .iter()
-            .any(|u| u.reason == "unmodeled property filter"),
+            .any(|u| u.reason == "unmodeled property background-blend-mode"),
         "unmodeled paint/layout property must degrade unresolved_style: {exp_painted:#?}"
     );
     assert_eq!(

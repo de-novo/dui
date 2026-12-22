@@ -8248,7 +8248,7 @@ fn spec_inert_unmodeled_declarations_unblock_layout_reads() {
         r#"
 const sheet = document.createElement('style');
 sheet.textContent = [
-  '.paint{width:40px;height:10px;border-image:none}',
+  '.paint{width:40px;height:10px;background-blend-mode:normal}',
   '.line{width:41px;height:10px;line-break:auto}',
   '.indent{width:42px;height:10px;text-indent:0}',
   '.spacing-zero{width:43px;height:10px;border-spacing:0px}',
@@ -8310,7 +8310,7 @@ for (const probe of root.children) {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|entry| entry["cssProperty"] == "border-image")
+        .filter(|entry| entry["cssProperty"] == "background-blend-mode")
         .collect();
     assert_eq!(entries.len(), 1, "{element}");
     assert_eq!(entries[0]["affectsLayout"], false, "{entries:?}");
@@ -8687,7 +8687,8 @@ if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
     );
 }
 
-/// Values that merely look close to the spec initial value still guard. So do a
+/// Modeled properties that cannot act on an empty box with a fixed width leave its read
+/// proven in every form. For a property the layout does not know, values that merely look close to the spec initial value still guard. So do a
 /// non-initial inherited value on an ancestor and every CSS-wide or substituted form.
 #[test]
 fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
@@ -8705,7 +8706,12 @@ sheet.textContent = [
   '.indent-initial{width:55px;height:10px;text-indent:initial}',
   '.spacing-table{display:table;width:56px;height:10px;border-spacing:2px}',
   '.spacing-parent{display:block;border-spacing:2px}',
-  '.spacing-parent .child{display:table;width:57px;height:10px}'
+  '.spacing-parent .child{display:table;width:57px;height:10px}',
+  '.modify{width:58px;height:10px;-webkit-user-modify:read-write}',
+  '.modify-var{width:59px;height:10px;--mode:read-only;-webkit-user-modify:var(--mode)}',
+  '.modify-inherit{width:60px;height:10px;-webkit-user-modify:inherit}',
+  '.modify-unset{width:61px;height:10px;-webkit-user-modify:unset}',
+  '.modify-revert{width:62px;height:10px;-webkit-user-modify:revert}'
 ].join('');
 document.head.appendChild(sheet);
 const root = document.createElement('main');
@@ -8733,6 +8739,18 @@ child.className = 'child';
 parent.appendChild(child);
 root.appendChild(parent);
 reads.push(child);
+for (const className of [
+  'modify',
+  'modify-var',
+  'modify-inherit',
+  'modify-unset',
+  'modify-revert'
+]) {
+  const probe = document.createElement('div');
+  probe.className = className;
+  root.appendChild(probe);
+  reads.push(probe);
+}
 for (const probe of reads) void probe.offsetWidth;
 "#,
     );
@@ -8744,8 +8762,14 @@ for (const probe of reads) void probe.offsetWidth;
     let reads = evidence["measurementReads"]["reads"]
         .as_array()
         .expect("measurement reads");
-    assert_eq!(reads.len(), 8, "{reads:?}");
-    for read in reads {
+    assert_eq!(reads.len(), 13, "{reads:?}");
+    let (modeled, guarded) = reads.split_at(8);
+    for (read, answer) in modeled.iter().zip(50..) {
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(read["status"], "known", "{read}");
+        assert_eq!(read["answer"].as_f64(), Some(f64::from(answer)), "{read}");
+    }
+    for read in guarded {
         assert_eq!(read["api"], "offsetWidth");
         assert_eq!(read["status"], "unknown", "{read}");
     }
@@ -9531,8 +9555,8 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "automatic",
             false,
         ),
-        ("main { hyphens:none }", "soft\u{ad}hyphen", false),
-        ("main { hyphens:manual }", "soft\u{ad}hyphen", false),
+        ("main { hyphens:none }", "soft\u{ad}hyphen", true),
+        ("main { hyphens:manual }", "soft\u{ad}hyphen", true),
         (
             "main { font-optical-sizing:auto; font-synthesis:style }",
             "glyphs",
