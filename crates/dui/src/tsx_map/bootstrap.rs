@@ -102,212 +102,201 @@ struct BootstrapBindings {
     direct_fns: BTreeMap<String, (BootstrapLib, String)>,
 }
 
-fn collect_object_pattern_bindings(
-    src: &str,
-    pattern: Ast<'_>,
-    lib: BootstrapLib,
-    bindings: &mut BootstrapBindings,
-) {
-    for prop in ast_children(pattern) {
-        match prop.kind() {
-            "shorthand_property_identifier_pattern" => {
-                let name = &src[prop.byte_range()];
-                if lib.min_mount_args(name).is_some() {
-                    bindings
-                        .direct_fns
-                        .insert(name.to_owned(), (lib, name.to_owned()));
+fn collect_bootstrap_bindings(src: &str, root: Ast<'_>) -> BootstrapBindings {
+    let mut collector = BindingCollector {
+        src,
+        bindings: BootstrapBindings::default(),
+        ambient_globals: BTreeMap::new(),
+        redeclared_globals: BTreeSet::new(),
+    };
+    for stmt in ast_children(root) {
+        match stmt.kind() {
+            "import_statement" => collector.import(stmt),
+            "lexical_declaration" | "variable_declaration" => collector.variables(stmt),
+            "function_declaration" | "class_declaration" => {
+                if let Some(name) = stmt.child_by_field_name("name") {
+                    collector.redeclare(name);
                 }
             }
-            "pair_pattern" => {
-                let Some(key) = prop.child_by_field_name("key") else {
-                    continue;
-                };
-                let Some(value) = prop.child_by_field_name("value") else {
-                    continue;
-                };
-                let exported = &src[key.byte_range()];
-                if value.kind() == "identifier" && lib.min_mount_args(exported).is_some() {
-                    bindings.direct_fns.insert(
-                        src[value.byte_range()].to_owned(),
-                        (lib, exported.to_owned()),
-                    );
-                }
-            }
+            "ambient_declaration" => collector.ambient(stmt),
             _ => {}
         }
+    }
+    collector.finish()
+}
+
+/// Reads the top-level statements of a file that can name a mount library.
+struct BindingCollector<'a> {
+    src: &'a str,
+    bindings: BootstrapBindings,
+    /// Globals that the file declares with `declare`.
+    ambient_globals: BTreeMap<String, BootstrapLib>,
+    /// Names of known globals that the file gives to something else.
+    redeclared_globals: BTreeSet<String>,
+}
+
+impl<'a> BindingCollector<'a> {
+    fn text(&self, node: Ast<'_>) -> &'a str {
+        &self.src[node.byte_range()]
+    }
+
+    fn name_library(&mut self, name: Ast<'_>, lib: BootstrapLib) {
+        self.bindings
+            .namespaces
+            .insert(self.text(name).to_owned(), lib);
+    }
+
+    fn name_mount_function(&mut self, local: Ast<'_>, lib: BootstrapLib, exported: Ast<'_>) {
+        let exported = self.text(exported);
+        if lib.min_mount_args(exported).is_some() {
+            self.bindings
+                .direct_fns
+                .insert(self.text(local).to_owned(), (lib, exported.to_owned()));
+        }
+    }
+
+    fn redeclare(&mut self, name: Ast<'_>) {
+        let name = self.text(name);
+        if BootstrapLib::from_ambient_global(name).is_some() {
+            self.redeclared_globals.insert(name.to_owned());
+        }
+    }
+
+    fn import(&mut self, stmt: Ast<'_>) {
+        if is_type_only(stmt) {
+            return;
+        }
+        let parts = ast_children(stmt);
+        if let Some(clause) = parts.iter().find(|c| c.kind() == "import_require_clause") {
+            self.import_require(*clause);
+            return;
+        }
+        let Some(lib) = stmt
+            .child_by_field_name("source")
+            .and_then(|source| unquote_js_string(self.text(source)))
+            .and_then(BootstrapLib::from_module)
+        else {
+            return;
+        };
+        for clause in parts
+            .into_iter()
+            .filter(|c| c.kind() == "import_clause")
+            .flat_map(ast_children)
+        {
+            match clause.kind() {
+                "identifier" => self.name_library(clause, lib),
+                "namespace_import" => {
+                    if let Some(alias) = ast_children(clause).into_iter().next() {
+                        self.name_library(alias, lib);
+                    }
+                }
+                "named_imports" => {
+                    for specifier in ast_children(clause) {
+                        if specifier.kind() == "import_specifier"
+                            && !is_type_only(specifier)
+                            && let Some(name) = specifier.child_by_field_name("name")
+                        {
+                            let local = specifier.child_by_field_name("alias").unwrap_or(name);
+                            self.name_mount_function(local, lib, name);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// `import name = require("module")`
+    fn import_require(&mut self, clause: Ast<'_>) {
+        let parts = ast_children(clause);
+        let last = |kind: &str| parts.iter().rfind(|part| part.kind() == kind).copied();
+        if let (Some(alias), Some(source)) = (last("identifier"), last("string"))
+            && let Some(lib) =
+                unquote_js_string(self.text(source)).and_then(BootstrapLib::from_module)
+        {
+            self.name_library(alias, lib);
+        }
+    }
+
+    fn variables(&mut self, stmt: Ast<'_>) {
+        for decl in ast_children(stmt) {
+            if decl.kind() == "variable_declarator"
+                && let Some(name) = decl.child_by_field_name("name")
+                && let Some(value) = decl.child_by_field_name("value")
+            {
+                match (self.library_of(value), name.kind()) {
+                    (Some(lib), "identifier") => self.name_library(name, lib),
+                    (Some(lib), "object_pattern") => self.destructure(name, lib),
+                    (None, "identifier") => self.redeclare(name),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    /// The library that a `require` call or a name already bound to it gives.
+    fn library_of(&self, value: Ast<'_>) -> Option<BootstrapLib> {
+        require_lib(self.src, value).or_else(|| {
+            let name = unwrap_ts_expr(value);
+            (name.kind() == "identifier")
+                .then(|| self.bindings.namespaces.get(self.text(name)).copied())
+                .flatten()
+        })
+    }
+
+    fn destructure(&mut self, pattern: Ast<'_>, lib: BootstrapLib) {
+        for prop in ast_children(pattern) {
+            match prop.kind() {
+                "shorthand_property_identifier_pattern" => {
+                    self.name_mount_function(prop, lib, prop);
+                }
+                "pair_pattern" => {
+                    if let Some(key) = prop.child_by_field_name("key")
+                        && let Some(value) = prop.child_by_field_name("value")
+                        && value.kind() == "identifier"
+                    {
+                        self.name_mount_function(value, lib, key);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn ambient(&mut self, stmt: Ast<'_>) {
+        for decl in ast_children(stmt) {
+            let declared = match decl.kind() {
+                "variable_declaration" | "lexical_declaration" => ast_children(decl),
+                "internal_module" | "module" => vec![decl],
+                _ => continue,
+            };
+            for name in declared
+                .into_iter()
+                .filter_map(|node| node.child_by_field_name("name"))
+            {
+                let name = self.text(name);
+                if let Some(lib) = BootstrapLib::from_ambient_global(name) {
+                    self.ambient_globals.insert(name.to_owned(), lib);
+                }
+            }
+        }
+    }
+
+    fn finish(self) -> BootstrapBindings {
+        let mut bindings = self.bindings;
+        for (name, lib) in self.ambient_globals {
+            if !self.redeclared_globals.contains(&name) {
+                bindings.namespaces.entry(name).or_insert(lib);
+            }
+        }
+        bindings
     }
 }
 
-fn collect_bootstrap_bindings(src: &str, root: Ast<'_>) -> BootstrapBindings {
-    let mut bindings = BootstrapBindings::default();
-    let mut ambient_globals: BTreeMap<String, BootstrapLib> = BTreeMap::new();
-    let mut local_top_level_globals: BTreeSet<String> = BTreeSet::new();
-
-    for stmt in ast_children(root) {
-        match stmt.kind() {
-            "import_statement" => {
-                let mut cursor = stmt.walk();
-                if stmt.children(&mut cursor).any(|c| c.kind() == "type") {
-                    continue;
-                }
-                if let Some(req_clause) = ast_children(stmt)
-                    .into_iter()
-                    .find(|c| c.kind() == "import_require_clause")
-                {
-                    let mut alias: Option<&str> = None;
-                    let mut source: Option<&str> = None;
-                    for child in ast_children(req_clause) {
-                        match child.kind() {
-                            "identifier" => alias = Some(&src[child.byte_range()]),
-                            "string" => source = unquote_js_string(&src[child.byte_range()]),
-                            _ => {}
-                        }
-                    }
-                    if let (Some(alias), Some(spec)) = (alias, source)
-                        && let Some(lib) = BootstrapLib::from_module(spec)
-                    {
-                        bindings.namespaces.insert(alias.to_owned(), lib);
-                    }
-                    continue;
-                }
-                let Some(source) = stmt.child_by_field_name("source") else {
-                    continue;
-                };
-                let Some(spec) = unquote_js_string(&src[source.byte_range()]) else {
-                    continue;
-                };
-                let Some(lib) = BootstrapLib::from_module(spec) else {
-                    continue;
-                };
-                for clause in ast_children(stmt)
-                    .into_iter()
-                    .filter(|c| c.kind() == "import_clause")
-                    .flat_map(ast_children)
-                {
-                    match clause.kind() {
-                        "identifier" => {
-                            bindings
-                                .namespaces
-                                .insert(src[clause.byte_range()].to_owned(), lib);
-                        }
-                        "namespace_import" => {
-                            if let Some(alias) = ast_children(clause).into_iter().next() {
-                                bindings
-                                    .namespaces
-                                    .insert(src[alias.byte_range()].to_owned(), lib);
-                            }
-                        }
-                        "named_imports" => {
-                            for spec_node in ast_children(clause) {
-                                if spec_node.kind() != "import_specifier" {
-                                    continue;
-                                }
-                                let mut spec_cursor = spec_node.walk();
-                                if spec_node
-                                    .children(&mut spec_cursor)
-                                    .any(|c| c.kind() == "type")
-                                {
-                                    continue;
-                                }
-                                let Some(name_node) = spec_node.child_by_field_name("name") else {
-                                    continue;
-                                };
-                                let exported = &src[name_node.byte_range()];
-                                if lib.min_mount_args(exported).is_none() {
-                                    continue;
-                                }
-                                let local = spec_node
-                                    .child_by_field_name("alias")
-                                    .map(|a| &src[a.byte_range()])
-                                    .unwrap_or(exported);
-                                bindings
-                                    .direct_fns
-                                    .insert(local.to_owned(), (lib, exported.to_owned()));
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            "lexical_declaration" | "variable_declaration" => {
-                for decl in ast_children(stmt)
-                    .into_iter()
-                    .filter(|c| c.kind() == "variable_declarator")
-                {
-                    let Some(name_node) = decl.child_by_field_name("name") else {
-                        continue;
-                    };
-                    let Some(value_node) = decl.child_by_field_name("value") else {
-                        continue;
-                    };
-                    let resolved_lib = require_lib(src, value_node).or_else(|| {
-                        let unwrapped = unwrap_ts_expr(value_node);
-                        if unwrapped.kind() == "identifier" {
-                            bindings
-                                .namespaces
-                                .get(&src[unwrapped.byte_range()])
-                                .copied()
-                        } else {
-                            None
-                        }
-                    });
-                    if let Some(lib) = resolved_lib {
-                        match name_node.kind() {
-                            "identifier" => {
-                                bindings
-                                    .namespaces
-                                    .insert(src[name_node.byte_range()].to_owned(), lib);
-                            }
-                            "object_pattern" => {
-                                collect_object_pattern_bindings(src, name_node, lib, &mut bindings);
-                            }
-                            _ => {}
-                        }
-                    } else if name_node.kind() == "identifier"
-                        && BootstrapLib::from_ambient_global(&src[name_node.byte_range()]).is_some()
-                    {
-                        local_top_level_globals.insert(src[name_node.byte_range()].to_owned());
-                    }
-                }
-            }
-            "function_declaration" | "class_declaration" => {
-                if let Some(name_node) = stmt.child_by_field_name("name")
-                    && BootstrapLib::from_ambient_global(&src[name_node.byte_range()]).is_some()
-                {
-                    local_top_level_globals.insert(src[name_node.byte_range()].to_owned());
-                }
-            }
-            "ambient_declaration" => {
-                for decl in ast_children(stmt) {
-                    if matches!(decl.kind(), "variable_declaration" | "lexical_declaration") {
-                        for var in ast_children(decl) {
-                            if let Some(name_node) = var.child_by_field_name("name")
-                                && let Some(lib) =
-                                    BootstrapLib::from_ambient_global(&src[name_node.byte_range()])
-                            {
-                                ambient_globals.insert(src[name_node.byte_range()].to_owned(), lib);
-                            }
-                        }
-                    } else if matches!(decl.kind(), "internal_module" | "module")
-                        && let Some(name_node) = decl.child_by_field_name("name")
-                        && let Some(lib) =
-                            BootstrapLib::from_ambient_global(&src[name_node.byte_range()])
-                    {
-                        ambient_globals.insert(src[name_node.byte_range()].to_owned(), lib);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-
-    for (name, lib) in ambient_globals {
-        if !local_top_level_globals.contains(&name) && !bindings.namespaces.contains_key(&name) {
-            bindings.namespaces.insert(name, lib);
-        }
-    }
-
-    bindings
+/// Whether an import or one of its names has the `type` keyword.
+fn is_type_only(node: Ast<'_>) -> bool {
+    let mut cursor = node.walk();
+    node.children(&mut cursor).any(|c| c.kind() == "type")
 }
 
 fn collect_pattern_identifiers(src: &str, node: Ast<'_>, out: &mut BTreeSet<String>) {

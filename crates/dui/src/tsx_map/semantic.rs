@@ -1,6 +1,6 @@
 //! Owns asking the project's compiler about slot types.
 
-use super::timing::log_map_timing;
+use super::timing::{elapsed_ms, log_map_timing};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use std::{
@@ -113,7 +113,7 @@ pub(crate) fn query_semantic_overlay_once(
         .map_or(0, Vec::len);
     log_map_timing(json!({
         "kind":"map-semantic",
-        "queryMs":query_started.elapsed().as_secs_f64()*1000.0,
+        "queryMs":elapsed_ms(query_started),
         "queries":queries.len(),
         "answered":answered,
     }));
@@ -152,7 +152,7 @@ pub(crate) fn apply_semantic_overlay_with_service(
     }
     log_map_timing(json!({
         "kind":"map-overlay",
-        "overlayMs":overlay_started.elapsed().as_secs_f64()*1000.0,
+        "overlayMs":elapsed_ms(overlay_started),
     }));
     oracle
 }

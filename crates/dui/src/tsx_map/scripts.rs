@@ -3,146 +3,97 @@
 use super::project_files::{is_dynamic_or_remote_spec, normalize_lexical};
 use std::path::{Path, PathBuf};
 
+/// The commands of a script line, each as its words. Quotes and escapes are resolved and
+/// redirections are dropped; a line with an open quote loses its last command.
 pub(super) fn split_shell_commands(script: &str) -> Vec<Vec<String>> {
-    let mut commands = Vec::new();
-    let mut current: Vec<String> = Vec::new();
-    let mut token = String::new();
-    let mut has_token = false;
-    let mut skip_next_redirect_target = false;
+    let mut words = ShellWords::default();
+    let mut chars = script.chars().peekable();
     let mut quote: Option<char> = None;
-    let chars: Vec<char> = script.chars().collect();
-    let mut i = 0;
-
-    let flush_token = |token: &mut String,
-                       has_token: &mut bool,
-                       skip_next: &mut bool,
-                       current: &mut Vec<String>| {
-        if *has_token {
-            let value = std::mem::take(token);
-            *has_token = false;
-            if *skip_next {
-                *skip_next = false;
-            } else {
-                current.push(value);
-            }
-        }
-    };
-
-    while i < chars.len() {
-        let ch = chars[i];
-        if let Some(q) = quote {
-            if ch == q {
+    while let Some(ch) = chars.next() {
+        if let Some(open) = quote {
+            if ch == open {
                 quote = None;
-            } else if q == '"' && ch == '\\' && i + 1 < chars.len() {
-                i += 1;
-                token.push(chars[i]);
+            } else if open == '"'
+                && ch == '\\'
+                && let Some(escaped) = chars.next()
+            {
+                words.push(escaped);
             } else {
-                token.push(ch);
+                words.push(ch);
             }
-            i += 1;
             continue;
         }
         match ch {
             '\'' | '"' => {
                 quote = Some(ch);
-                has_token = true;
-                i += 1;
+                words.word.get_or_insert_default();
             }
-            '\\' if i + 1 < chars.len() => {
-                i += 1;
-                token.push(chars[i]);
-                has_token = true;
-                i += 1;
-            }
-            c if c.is_whitespace() => {
-                flush_token(
-                    &mut token,
-                    &mut has_token,
-                    &mut skip_next_redirect_target,
-                    &mut current,
-                );
-                i += 1;
-            }
-            ';' => {
-                flush_token(
-                    &mut token,
-                    &mut has_token,
-                    &mut skip_next_redirect_target,
-                    &mut current,
-                );
-                skip_next_redirect_target = false;
-                if !current.is_empty() {
-                    commands.push(std::mem::take(&mut current));
-                }
-                i += 1;
-            }
+            '\\' => words.push(chars.next().unwrap_or(ch)),
+            c if c.is_whitespace() => words.end_word(),
+            ';' => words.end_command(),
             '&' | '|' => {
-                flush_token(
-                    &mut token,
-                    &mut has_token,
-                    &mut skip_next_redirect_target,
-                    &mut current,
-                );
-                skip_next_redirect_target = false;
-                if !current.is_empty() {
-                    commands.push(std::mem::take(&mut current));
-                }
-                if chars.get(i + 1) == Some(&ch) {
-                    i += 2;
-                } else {
-                    i += 1;
-                }
+                words.end_command();
+                chars.next_if_eq(&ch);
             }
             '>' | '<' => {
-                // Drop numeric fd prefix like `2>` or `1>` if it was the whole token.
-                if has_token && token.chars().all(|c| c.is_ascii_digit()) {
-                    token.clear();
-                    has_token = false;
-                } else {
-                    flush_token(
-                        &mut token,
-                        &mut has_token,
-                        &mut skip_next_redirect_target,
-                        &mut current,
-                    );
-                }
-                if chars.get(i + 1) == Some(&ch) {
-                    i += 2;
-                } else {
-                    i += 1;
-                }
-                if chars.get(i) == Some(&'&') {
+                words.end_word_before_redirect();
+                chars.next_if_eq(&ch);
+                if chars.next_if_eq(&'&').is_some() {
                     // e.g. 2>&1
-                    i += 1;
-                    while i < chars.len()
-                        && !chars[i].is_whitespace()
-                        && !matches!(chars[i], ';' | '&' | '|')
-                    {
-                        i += 1;
-                    }
+                    while chars
+                        .next_if(|c| !c.is_whitespace() && !matches!(c, ';' | '&' | '|'))
+                        .is_some()
+                    {}
                 } else {
-                    skip_next_redirect_target = true;
+                    words.skip_next = true;
                 }
             }
-            _ => {
-                token.push(ch);
-                has_token = true;
-                i += 1;
-            }
+            _ => words.push(ch),
         }
     }
     if quote.is_none() {
-        flush_token(
-            &mut token,
-            &mut has_token,
-            &mut skip_next_redirect_target,
-            &mut current,
-        );
-        if !current.is_empty() {
-            commands.push(current);
+        words.end_command();
+    }
+    words.commands
+}
+
+#[derive(Default)]
+struct ShellWords {
+    commands: Vec<Vec<String>>,
+    command: Vec<String>,
+    word: Option<String>,
+    /// The next word is the target of a redirection.
+    skip_next: bool,
+}
+
+impl ShellWords {
+    fn push(&mut self, ch: char) {
+        self.word.get_or_insert_default().push(ch);
+    }
+
+    fn end_word(&mut self) {
+        if let Some(word) = self.word.take()
+            && !std::mem::take(&mut self.skip_next)
+        {
+            self.command.push(word);
         }
     }
-    commands
+
+    /// A number directly before a redirection, like `2>`, names a stream and is no word.
+    fn end_word_before_redirect(&mut self) {
+        let names_stream = |word: &String| word.chars().all(|c| c.is_ascii_digit());
+        if self.word.take_if(|word| names_stream(word)).is_none() {
+            self.end_word();
+        }
+    }
+
+    fn end_command(&mut self) {
+        self.end_word();
+        self.skip_next = false;
+        if !self.command.is_empty() {
+            self.commands.push(std::mem::take(&mut self.command));
+        }
+    }
 }
 
 fn is_env_assignment(token: &str) -> bool {
@@ -206,37 +157,35 @@ pub(super) fn unwrap_runner_prefix(tokens: &[String]) -> &[String] {
     }
 }
 
+/// The script that a `node` command runs and the arguments after it.
+pub(super) fn node_script(command: &[String]) -> Option<(&String, &[String])> {
+    let mut index = 1;
+    while let Some(word) = command.get(index) {
+        if matches!(word.as_str(), "-r" | "--require" | "--loader" | "--import") {
+            index += 2;
+        } else if word.starts_with('-') {
+            index += 1;
+        } else {
+            return Some((word, &command[index + 1..]));
+        }
+    }
+    None
+}
+
 pub(super) fn extract_tsc_project_paths(root: &Path, tokens: &[String], out: &mut Vec<PathBuf>) {
     let rest = unwrap_runner_prefix(tokens);
-    let Some(first) = rest.first() else {
-        return;
-    };
-    let args = if command_basename(first) == "tsc" {
-        &rest[1..]
-    } else if command_basename(first) == "node" {
-        let mut idx = 1;
-        while idx < rest.len() {
-            let tok = &rest[idx];
-            if matches!(tok.as_str(), "-r" | "--require" | "--loader" | "--import") {
-                idx += 2;
-            } else if tok.starts_with('-') {
-                idx += 1;
-            } else {
-                break;
+    let args = match rest.first().map(|first| command_basename(first)).as_deref() {
+        Some("tsc") => &rest[1..],
+        Some("node") => match node_script(rest) {
+            Some((script, args))
+                if command_basename(script) == "tsc"
+                    || script.replace('\\', "/").contains("typescript/bin/tsc") =>
+            {
+                args
             }
-        }
-        let Some(script) = rest.get(idx) else {
-            return;
-        };
-        if command_basename(script) == "tsc"
-            || script.replace('\\', "/").contains("typescript/bin/tsc")
-        {
-            &rest[idx + 1..]
-        } else {
-            return;
-        }
-    } else {
-        return;
+            _ => return,
+        },
+        _ => return,
     };
     let mut i = 0;
     while i < args.len() {
