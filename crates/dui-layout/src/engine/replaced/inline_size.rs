@@ -78,222 +78,336 @@ fn definite_block_content_width(
     Some(width.max(0.0))
 }
 
-/// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
-/// §10.7; CSS Sizing 4 `aspect-ratio`). Percentages of the containing block width stay
-/// symbolic for line layout. Anything that cannot be proven returns the reason.
 /// The placement and content evidence a replaced inline size query needs beyond the
 /// element and its style: font metrics, padding-like extras, baseline offset, the
 /// block parent style and any measured intrinsic content size.
 pub(super) struct ReplacedInlineQuery<'a> {
-    pub(in crate::engine) font_size: f64,
-    pub(in crate::engine) extras: (f64, f64),
-    pub(in crate::engine) block_parent: Option<&'a ComputedStyle>,
-    pub(in crate::engine) control_intrinsic: Option<&'a ControlIntrinsic>,
+    pub(super) font_size: f64,
+    /// The horizontal and vertical space of the padding and borders.
+    pub(super) extras: (f64, f64),
+    pub(super) block_parent: Option<&'a ComputedStyle>,
+    pub(super) control_intrinsic: Option<&'a ControlIntrinsic>,
 }
 
+/// The element whose size is worked out.
+struct Sizing<'a> {
+    element: &'a sm::Element,
+    style: &'a ComputedStyle,
+    env: LayoutEnvironment,
+    query: ReplacedInlineQuery<'a>,
+    /// The natural size in layout pixels.
+    natural: Option<(f64, f64)>,
+    /// The ratio that an automatic side follows.
+    ratio: Option<f64>,
+}
+
+/// The sides of the content box as far as they are known.
+struct Sides {
+    width: Option<f64>,
+    height: Option<f64>,
+    /// The styles and attributes leave the side open.
+    width_auto: bool,
+    height_auto: bool,
+    /// A percentage width that stays symbolic for line layout.
+    percent_width: Option<f64>,
+}
+
+/// The smallest and largest sides the styles allow.
+struct Limits {
+    min_width: Option<f64>,
+    max_width: Option<f64>,
+    percent_max_width: Option<f64>,
+    min_height: Option<f64>,
+    max_height: Option<f64>,
+}
+
+/// A content size, of which the width can be a measure fallback.
+struct Used {
+    width: f64,
+    height: f64,
+    /// See [`ReplacedInline::width_axis_unproven`].
+    width_axis_unproven: bool,
+}
+
+/// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
+/// §10.7; CSS Sizing 4 `aspect-ratio`). Percentages of the containing block width stay
+/// symbolic for line layout. Anything that cannot be proven returns the reason.
 pub(super) fn replaced_inline_size(
     element: &sm::Element,
     style: &ComputedStyle,
     env: LayoutEnvironment,
     query: ReplacedInlineQuery<'_>,
 ) -> Result<ReplacedInline, String> {
-    let ReplacedInlineQuery {
-        font_size,
-        extras,
-        block_parent,
-        control_intrinsic,
-    } = query;
-    let (horizontal_extras, vertical_extras) = extras;
-    let tag = element.tag.as_str();
-    if matches!(tag, "input" | "textarea" | "select")
+    if matches!(element.tag.as_str(), "input" | "textarea" | "select")
         && style
             .unresolved_values
             .contains_key(&sm::StyleProperty::Display)
     {
         return Err("form control display is not proven".to_owned());
     }
-    let presentational = matches!(tag, "img" | "svg");
-    let zoom = positive_zoom(env.zoom);
-    let scale_natural = |(width, height): (f64, f64)| (width * zoom, height * zoom);
-    let natural = match tag {
-        "img" => {
-            let (width, height) = image_natural_sides(element, style, env);
-            positive_pair(width, height).map(scale_natural)
-        }
-        "canvas" => replaced_intrinsic(element, style, env).map(scale_natural),
-        _ => None,
-    };
-    let attribute_ratio = match tag {
-        "img" => positive_pair(
-            number_prop(element, "width"),
-            number_prop(element, "height"),
-        ),
-        "svg" => element
-            .props
-            .get("viewBox")
-            .and_then(literal_expr)
-            .and_then(|view_box| {
-                let parts: Vec<f64> = view_box
-                    .split(|ch: char| ch.is_whitespace() || ch == ',')
-                    .filter(|part| !part.is_empty())
-                    .filter_map(|part| part.parse().ok())
-                    .collect();
-                (parts.len() == 4)
-                    .then(|| positive_pair(Some(parts[2]), Some(parts[3])))
-                    .flatten()
-            }),
-        _ => None,
-    };
-    // Content-sized form controls carry independent intrinsic dimensions, not an
-    // intrinsic ratio: an automatic height stays the content height at any width.
-    let natural_ratio = if matches!(tag, "img" | "canvas" | "svg") {
-        natural.or(attribute_ratio).map(|(w, h)| w / h)
-    } else {
-        None
-    };
-    let ratio = number(&style.values, sm::StyleProperty::AspectRatio)
-        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
-        .or(natural_ratio);
-    if let Some(reason) = unproven_replaced_size_reason(element, style, env, font_size) {
+    if let Some(reason) = unproven_replaced_size_reason(element, style, env, query.font_size) {
         return Err(reason);
     }
-    let specified = |property: sm::StyleProperty, attribute: &str| match style.values.get(&property)
-    {
-        Some(value) => replaced_length(Some(value), env, font_size),
-        None if presentational => {
-            let attribute_length = if tag == "svg" {
-                svg_dimension_attribute(element, attribute, env, font_size)
-            } else {
-                dimension_attribute(element, attribute)
-            };
-            attribute_length.zoomed(env.zoom)
-        }
-        None => ReplacedLength::Auto,
+    let natural = natural_size(element, style, env);
+    let ratio = number(&style.values, sm::StyleProperty::AspectRatio)
+        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
+        .or_else(|| natural_ratio(element, natural));
+    let sizing = Sizing {
+        element,
+        style,
+        env,
+        query,
+        natural,
+        ratio,
     };
-    let border_box = keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box");
-    let content = |px: f64, extras: f64| {
-        if border_box {
+    let mut sides = sizing.specified_sides()?;
+    sizing.fill_open_sides(&mut sides);
+    if element.tag == "svg" {
+        sizing.fill_open_svg_sides(&mut sides)?;
+    }
+    sizing.resolve_percent_width(&mut sides);
+    let mut used = sizing.proven_size(&sides)?;
+    let limits = sizing.limits()?;
+    let ratio = (!used.width_axis_unproven)
+        .then(|| ratio.or_else(|| (used.height > 0.0).then(|| used.width / used.height)))
+        .flatten();
+    limits.apply(&mut used, &sides, ratio);
+    let (horizontal_extras, vertical_extras) = sizing.query.extras;
+    Ok(ReplacedInline {
+        width: used.width,
+        height: used.height,
+        ratio,
+        height_auto: sides.height_auto,
+        percent_width: sides.percent_width,
+        percent_max_width: limits.percent_max_width,
+        border_box: sizing.border_box(),
+        horizontal_extras: if used.width_axis_unproven {
+            0.0
+        } else {
+            horizontal_extras
+        },
+        vertical_extras,
+        width_axis_unproven: used.width_axis_unproven,
+        margins: (0.0, 0.0),
+        baseline: atomic_baseline::Replaced::default(),
+        align: inline_align::Align::default(),
+        parent_rise: 0.0,
+    })
+}
+
+/// The natural size of an image or a canvas in layout pixels.
+fn natural_size(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> Option<(f64, f64)> {
+    let size = match element.tag.as_str() {
+        "img" => {
+            let (width, height) = image_natural_sides(element, style, env);
+            positive_pair(width, height)
+        }
+        "canvas" => replaced_intrinsic(element, style, env),
+        _ => None,
+    };
+    let zoom = positive_zoom(env.zoom);
+    size.map(|(width, height)| (width * zoom, height * zoom))
+}
+
+/// Content-sized form controls carry independent intrinsic dimensions, not an
+/// intrinsic ratio: an automatic height stays the content height at any width.
+fn natural_ratio(element: &sm::Element, natural: Option<(f64, f64)>) -> Option<f64> {
+    let sides = match element.tag.as_str() {
+        "img" => natural.or_else(|| {
+            positive_pair(
+                number_prop(element, "width"),
+                number_prop(element, "height"),
+            )
+        }),
+        "svg" => natural.or_else(|| view_box_size(element)),
+        "canvas" => natural,
+        _ => None,
+    };
+    sides.map(|(width, height)| width / height)
+}
+
+fn view_box_size(element: &sm::Element) -> Option<(f64, f64)> {
+    let view_box = element.props.get("viewBox").and_then(literal_expr)?;
+    let parts: Vec<f64> = view_box
+        .split(|ch: char| ch.is_whitespace() || ch == ',')
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| part.parse().ok())
+        .collect();
+    (parts.len() == 4)
+        .then(|| positive_pair(Some(parts[2]), Some(parts[3])))
+        .flatten()
+}
+
+impl Sizing<'_> {
+    fn border_box(&self) -> bool {
+        keyword(&self.style.values, sm::StyleProperty::BoxSizing) == Some("border-box")
+    }
+
+    /// The content part of a side that the styles set to `px`.
+    fn content(&self, px: f64, extras: f64) -> f64 {
+        if self.border_box() {
             (px - extras).max(0.0)
         } else {
             px
         }
-    };
-    let mut percent_width = None;
-    let mut width = match specified(sm::StyleProperty::Width, "width") {
-        ReplacedLength::Px(px) => Some(content(px, horizontal_extras)),
-        ReplacedLength::Auto => None,
-        ReplacedLength::Percent(fraction) => {
-            percent_width = Some(fraction);
-            None
-        }
-        ReplacedLength::Unknown => return Err("width is not a proven length".to_owned()),
-    };
-    let width_auto = width.is_none();
-    let mut height = match specified(sm::StyleProperty::Height, "height") {
-        ReplacedLength::Px(px) => Some(content(px, vertical_extras)),
-        ReplacedLength::Auto => None,
-        ReplacedLength::Percent(_) | ReplacedLength::Unknown => {
-            return Err("height is not a proven length".to_owned());
-        }
-    };
-    let height_auto = height.is_none();
-    let control_width = control_intrinsic.and_then(|control| control.width.as_ref().ok().copied());
-    let control_height =
-        control_intrinsic.and_then(|control| control.height.as_ref().ok().copied());
-    if width.is_none() {
-        width = height
-            .zip(ratio)
-            .map(|(height, ratio)| height * ratio)
-            .or(natural.map(|(width, _)| width))
-            .or(control_width);
     }
-    if height.is_none() {
-        height = width
-            .zip(ratio)
-            .map(|(width, ratio)| width / ratio)
-            .or(natural.map(|(_, height)| height))
-            .or(control_height);
+
+    /// The length a style, or else a presentational attribute, sets.
+    fn specified(&self, property: sm::StyleProperty, attribute: &str) -> ReplacedLength {
+        let (env, font_size) = (self.env, self.query.font_size);
+        if let Some(value) = self.style.values.get(&property) {
+            return replaced_length(Some(value), env, font_size);
+        }
+        match self.element.tag.as_str() {
+            "svg" => {
+                svg_dimension_attribute(self.element, attribute, env, font_size).zoomed(env.zoom)
+            }
+            "img" => dimension_attribute(self.element, attribute).zoomed(env.zoom),
+            _ => ReplacedLength::Auto,
+        }
     }
-    if tag == "svg" {
-        // CSS Images 3 §4.3.1: with no intrinsic dimension for a missing axis, the axis
-        // comes from the 300×150 default object size. SVG 2 §8.12 makes the viewBox the
-        // intrinsic ratio; ratio-only unconstrained SVGs use the contain constraint.
-        if width.is_none() && height.is_none() {
-            let Some((default_width, default_height)) =
-                svg_default_object_size(element).map(scale_natural)
+
+    fn specified_sides(&self) -> Result<Sides, String> {
+        let (horizontal_extras, vertical_extras) = self.query.extras;
+        let mut percent_width = None;
+        let width = match self.specified(sm::StyleProperty::Width, "width") {
+            ReplacedLength::Px(px) => Some(self.content(px, horizontal_extras)),
+            ReplacedLength::Auto => None,
+            ReplacedLength::Percent(fraction) => {
+                percent_width = Some(fraction);
+                None
+            }
+            ReplacedLength::Unknown => return Err("width is not a proven length".to_owned()),
+        };
+        let height = match self.specified(sm::StyleProperty::Height, "height") {
+            ReplacedLength::Px(px) => Some(self.content(px, vertical_extras)),
+            ReplacedLength::Auto => None,
+            ReplacedLength::Percent(_) | ReplacedLength::Unknown => {
+                return Err("height is not a proven length".to_owned());
+            }
+        };
+        Ok(Sides {
+            width,
+            height,
+            width_auto: width.is_none(),
+            height_auto: height.is_none(),
+            percent_width,
+        })
+    }
+
+    /// Fills open sides from the ratio, the natural size or the contents of a control.
+    fn fill_open_sides(&self, sides: &mut Sides) {
+        let control = self.query.control_intrinsic;
+        if sides.width.is_none() {
+            sides.width = sides
+                .height
+                .zip(self.ratio)
+                .map(|(height, ratio)| height * ratio)
+                .or(self.natural.map(|(width, _)| width))
+                .or(control.and_then(|control| control.width.as_ref().ok().copied()));
+        }
+        if sides.height.is_none() {
+            sides.height = sides
+                .width
+                .zip(self.ratio)
+                .map(|(width, ratio)| width / ratio)
+                .or(self.natural.map(|(_, height)| height))
+                .or(control.and_then(|control| control.height.as_ref().ok().copied()));
+        }
+    }
+
+    /// CSS Images 3 §4.3.1: with no intrinsic dimension for a missing axis, the axis
+    /// comes from the 300×150 default object size. SVG 2 §8.12 makes the viewBox the
+    /// intrinsic ratio; ratio-only unconstrained SVGs use the contain constraint.
+    fn fill_open_svg_sides(&self, sides: &mut Sides) -> Result<(), String> {
+        let zoom = positive_zoom(self.env.zoom);
+        if sides.width.is_none() && sides.height.is_none() {
+            let Some((default_width, default_height)) = svg_default_object_size(self.element)
             else {
                 return Err("no intrinsic SVG size".to_owned());
             };
             // SVG 2 §8.12: a ratio-only SVG's automatic width negotiates as a percentage
             // width in normal flow. Keep it symbolic so line layout resolves it against the
             // containing block; shrink-to-fit atomic containers reject that circular proof.
-            if ratio.is_some() && percent_width.is_none() {
-                percent_width = Some(1.0);
+            if self.ratio.is_some() && sides.percent_width.is_none() {
+                sides.percent_width = Some(1.0);
             }
-            width = Some(default_width);
-            height = Some(default_height);
-        } else {
-            if width.is_none() {
-                width = Some(300.0 * zoom);
-            }
-            if height.is_none() {
-                height = width
-                    .zip(ratio)
-                    .map(|(width, ratio)| width / ratio)
-                    .or(Some(150.0 * zoom));
-            }
+            sides.width = Some(default_width * zoom);
+            sides.height = Some(default_height * zoom);
+            return Ok(());
         }
+        if sides.width.is_none() {
+            sides.width = Some(300.0 * zoom);
+        }
+        if sides.height.is_none() {
+            sides.height = sides
+                .width
+                .zip(self.ratio)
+                .map(|(width, ratio)| width / ratio)
+                .or(Some(150.0 * zoom));
+        }
+        Ok(())
     }
-    // Keep percent_width for final fitting. This initial width is only the
-    // basis for measurement before the line is fitted to its containing block.
-    if width.is_none()
-        && !height_auto
-        && let (Some(fraction), Some(parent)) = (percent_width, block_parent)
-        && let Some(basis) = definite_block_content_width(parent, style, env, font_size)
-    {
-        width = Some(content(fraction * basis, horizontal_extras));
-    }
-    if width.is_some()
-        && height.is_none()
-        && let Some(Err(reason)) = control_intrinsic.map(|control| &control.height)
-    {
-        return Err(reason.clone());
-    }
-    let mut width_axis_unproven = false;
-    let (mut width, mut height) = match (width, height) {
-        (Some(width), Some(height)) => (width, height),
-        (None, Some(height))
-            if percent_width.is_none()
-                && control_intrinsic.is_some_and(|control| control.width.is_err()) =>
+
+    /// Keeps `percent_width` for final fitting. This initial width is only the
+    /// basis for measurement before the line is fitted to its containing block.
+    fn resolve_percent_width(&self, sides: &mut Sides) {
+        if sides.width.is_none()
+            && !sides.height_auto
+            && let (Some(fraction), Some(parent)) = (sides.percent_width, self.query.block_parent)
+            && let Some(basis) =
+                definite_block_content_width(parent, self.style, self.env, self.query.font_size)
         {
-            // Keep the existing zero-width measure fallback, flagged as evidence
-            // rather than as a proven intrinsic dimension. Ratio transfer would
-            // make the proven height depend on that missing width.
-            if ratio.is_some() {
-                return Err(
-                    "control height depends on its unproven width through aspect-ratio".to_owned(),
-                );
-            }
-            width_axis_unproven = true;
-            (0.0, height)
+            sides.width = Some(self.content(fraction * basis, self.query.extras.0));
         }
-        _ => return Err("no natural size and no definite CSS size".to_owned()),
-    };
-    let mut percent_max_width = None;
-    let mut max_width = None;
-    match replaced_length(
-        style.values.get(&sm::StyleProperty::MaxWidth),
-        env,
-        font_size,
-    ) {
-        ReplacedLength::Px(px) => max_width = Some(content(px, horizontal_extras)),
-        ReplacedLength::Percent(fraction) => percent_max_width = Some(fraction),
-        ReplacedLength::Auto => {}
-        ReplacedLength::Unknown => return Err("max-width is not a proven length".to_owned()),
     }
-    let definite = |property: sm::StyleProperty, extras: f64| -> Result<Option<f64>, String> {
-        match replaced_length(style.values.get(&property), env, font_size) {
-            ReplacedLength::Px(px) => Ok(Some(content(px, extras))),
+
+    fn proven_size(&self, sides: &Sides) -> Result<Used, String> {
+        let control = self.query.control_intrinsic;
+        if sides.width.is_some()
+            && sides.height.is_none()
+            && let Some(Err(reason)) = control.map(|control| &control.height)
+        {
+            return Err(reason.clone());
+        }
+        match (sides.width, sides.height) {
+            (Some(width), Some(height)) => Ok(Used {
+                width,
+                height,
+                width_axis_unproven: false,
+            }),
+            (None, Some(height))
+                if sides.percent_width.is_none()
+                    && control.is_some_and(|control| control.width.is_err()) =>
+            {
+                // Keep the existing zero-width measure fallback, flagged as evidence
+                // rather than as a proven intrinsic dimension. Ratio transfer would
+                // make the proven height depend on that missing width.
+                if self.ratio.is_some() {
+                    return Err(
+                        "control height depends on its unproven width through aspect-ratio"
+                            .to_owned(),
+                    );
+                }
+                Ok(Used {
+                    width: 0.0,
+                    height,
+                    width_axis_unproven: true,
+                })
+            }
+            _ => Err("no natural size and no definite CSS size".to_owned()),
+        }
+    }
+
+    /// The length a limit sets, which must not be a percentage.
+    fn definite(&self, property: sm::StyleProperty, extras: f64) -> Result<Option<f64>, String> {
+        let value = self.style.values.get(&property);
+        match replaced_length(value, self.env, self.query.font_size) {
+            ReplacedLength::Px(px) => Ok(Some(self.content(px, extras))),
             ReplacedLength::Auto => Ok(None),
             ReplacedLength::Percent(_) | ReplacedLength::Unknown => {
                 let name = serde_json::to_string(&property)
@@ -303,59 +417,61 @@ pub(super) fn replaced_inline_size(
                 Err(format!("{name} is not a proven length"))
             }
         }
-    };
-    let min_width = definite(sm::StyleProperty::MinWidth, horizontal_extras)?;
-    let max_height = definite(sm::StyleProperty::MaxHeight, vertical_extras)?;
-    let min_height = definite(sm::StyleProperty::MinHeight, vertical_extras)?;
-    let ratio = (!width_axis_unproven)
-        .then(|| ratio.or_else(|| (height > 0.0).then(|| width / height)))
-        .flatten();
-    if !width_axis_unproven {
-        if let Some(limit) = max_width.filter(|limit| width > *limit) {
-            width = limit;
-            if height_auto && let Some(ratio) = ratio {
-                height = width / ratio;
-            }
+    }
+
+    fn limits(&self) -> Result<Limits, String> {
+        let (horizontal_extras, vertical_extras) = self.query.extras;
+        let mut percent_max_width = None;
+        let mut max_width = None;
+        let value = self.style.values.get(&sm::StyleProperty::MaxWidth);
+        match replaced_length(value, self.env, self.query.font_size) {
+            ReplacedLength::Px(px) => max_width = Some(self.content(px, horizontal_extras)),
+            ReplacedLength::Percent(fraction) => percent_max_width = Some(fraction),
+            ReplacedLength::Auto => {}
+            ReplacedLength::Unknown => return Err("max-width is not a proven length".to_owned()),
         }
-        if let Some(limit) = min_width.filter(|limit| width < *limit) {
-            width = limit;
-            if height_auto && let Some(ratio) = ratio {
-                height = width / ratio;
-            }
+        Ok(Limits {
+            max_width,
+            percent_max_width,
+            min_width: self.definite(sm::StyleProperty::MinWidth, horizontal_extras)?,
+            max_height: self.definite(sm::StyleProperty::MaxHeight, vertical_extras)?,
+            min_height: self.definite(sm::StyleProperty::MinHeight, vertical_extras)?,
+        })
+    }
+}
+
+impl Limits {
+    /// Keeps each side inside its limits. An automatic other side follows by the ratio.
+    fn apply(&self, used: &mut Used, sides: &Sides, ratio: Option<f64>) {
+        if !used.width_axis_unproven {
+            let over = self.max_width.filter(|limit| used.width > *limit);
+            used.limit_width(over, ratio.filter(|_| sides.height_auto));
+            let under = self.min_width.filter(|limit| used.width < *limit);
+            used.limit_width(under, ratio.filter(|_| sides.height_auto));
+        }
+        let over = self.max_height.filter(|limit| used.height > *limit);
+        used.limit_height(over, ratio.filter(|_| sides.width_auto));
+        let under = self.min_height.filter(|limit| used.height < *limit);
+        used.limit_height(under, ratio.filter(|_| sides.width_auto));
+    }
+}
+
+impl Used {
+    fn limit_width(&mut self, limit: Option<f64>, ratio: Option<f64>) {
+        let Some(limit) = limit else { return };
+        self.width = limit;
+        if let Some(ratio) = ratio {
+            self.height = limit / ratio;
         }
     }
-    if let Some(limit) = max_height.filter(|limit| height > *limit) {
-        height = limit;
-        if width_auto && let Some(ratio) = ratio {
-            width = height * ratio;
+
+    fn limit_height(&mut self, limit: Option<f64>, ratio: Option<f64>) {
+        let Some(limit) = limit else { return };
+        self.height = limit;
+        if let Some(ratio) = ratio {
+            self.width = limit * ratio;
         }
     }
-    if let Some(limit) = min_height.filter(|limit| height < *limit) {
-        height = limit;
-        if width_auto && let Some(ratio) = ratio {
-            width = height * ratio;
-        }
-    }
-    Ok(ReplacedInline {
-        width,
-        height,
-        ratio,
-        height_auto,
-        percent_width,
-        percent_max_width,
-        border_box,
-        horizontal_extras: if width_axis_unproven {
-            0.0
-        } else {
-            horizontal_extras
-        },
-        vertical_extras,
-        width_axis_unproven,
-        margins: (0.0, 0.0),
-        baseline: atomic_baseline::Replaced::default(),
-        align: inline_align::Align::default(),
-        parent_rise: 0.0,
-    })
 }
 
 /// Resolve a replaced child's percentage width against an atomic inline ancestor whose

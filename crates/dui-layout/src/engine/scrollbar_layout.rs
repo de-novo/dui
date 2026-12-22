@@ -131,6 +131,261 @@ fn taffy_overflow(value: &str) -> Overflow {
     }
 }
 
+/// Which scroll indicators a box has.
+#[derive(Clone, Copy)]
+struct Indicators {
+    vertical: ScrollbarPresence,
+    horizontal: ScrollbarPresence,
+}
+
+impl Indicators {
+    fn of(
+        width: ScrollbarWidthValue,
+        gutter: ScrollbarGutterValue,
+        overflow_axes: Option<&[String; 2]>,
+    ) -> Self {
+        use ScrollbarPresence::{Absent, Present, Unknown};
+        if width == ScrollbarWidthValue::None {
+            return Self {
+                vertical: Absent,
+                horizontal: Absent,
+            };
+        }
+        let Some([inline, block]) = overflow_axes else {
+            return Self {
+                vertical: Unknown,
+                horizontal: Unknown,
+            };
+        };
+        let stable = matches!(
+            gutter,
+            ScrollbarGutterValue::Stable | ScrollbarGutterValue::StableBothEdges
+        );
+        let vertical = match block.as_str() {
+            "scroll" => Present,
+            "auto" | "hidden" if stable => Present,
+            "auto" => Unknown,
+            "hidden" if gutter == ScrollbarGutterValue::Unknown => Unknown,
+            _ => Absent,
+        };
+        let horizontal = match inline.as_str() {
+            "scroll" => Present,
+            "auto" => Unknown,
+            _ => Absent,
+        };
+        // An unproven width keyword may be `none`, which removes both.
+        let proven = |presence| match presence {
+            Present if width == ScrollbarWidthValue::Unknown => Unknown,
+            presence => presence,
+        };
+        Self {
+            vertical: proven(vertical),
+            horizontal: proven(horizontal),
+        }
+    }
+
+    fn vertical_potential(self) -> bool {
+        self.vertical != ScrollbarPresence::Absent
+    }
+
+    fn horizontal_potential(self) -> bool {
+        self.horizontal != ScrollbarPresence::Absent
+    }
+
+    fn potential(self) -> bool {
+        self.vertical_potential() || self.horizontal_potential()
+    }
+}
+
+/// What is not proven about the space of each axis.
+///
+/// A vertical (inline-edge) scroll indicator consumes inline content-box space, a
+/// horizontal one consumes block space. Each reason is attributed to the axis whose
+/// content box it can change; the outer border box never depends on it.
+#[derive(Default)]
+struct Unproven {
+    inline: bool,
+    block: bool,
+    inline_reasons: Vec<String>,
+    block_reasons: Vec<String>,
+}
+
+impl Unproven {
+    fn inline(&mut self, reason: &str) {
+        self.inline = true;
+        push_scrollbar_reason(&mut self.inline_reasons, reason);
+    }
+
+    fn block(&mut self, reason: &str) {
+        self.block = true;
+        push_scrollbar_reason(&mut self.block_reasons, reason);
+    }
+
+    /// Adds the reason to each axis that an indicator can take space from.
+    fn potential(&mut self, indicators: Indicators, reason: &str) {
+        if indicators.vertical_potential() {
+            self.inline(reason);
+        }
+        if indicators.horizontal_potential() {
+            self.block(reason);
+        }
+    }
+
+    fn presence(&mut self, indicators: Indicators, orientation: WritingModeOrientation) {
+        if indicators.vertical == ScrollbarPresence::Unknown {
+            self.inline(
+                "scrollbarWidth: vertical scrollbar presence depends on unproven content overflow or an unproven gutter value",
+            );
+        }
+        if indicators.horizontal == ScrollbarPresence::Unknown {
+            self.block(
+                "scrollbarWidth: horizontal scrollbar presence depends on unproven content overflow",
+            );
+        }
+        if orientation != WritingModeOrientation::Horizontal && indicators.potential() {
+            self.inline = true;
+            self.block = true;
+            self.potential(
+                indicators,
+                "scrollbarWidth: scrollbar edges in non-horizontal writing mode are not proven",
+            );
+        }
+    }
+}
+
+/// How thick the scrollbars of a box are.
+enum Thickness {
+    Proven(f64),
+    /// No scrollbar takes space.
+    Zero,
+    Unknown,
+}
+
+impl Thickness {
+    /// The thickness, or why it is not proven.
+    fn of(
+        width: ScrollbarWidthValue,
+        environment: Option<sm::ScrollbarEnvironment>,
+        indicators: Indicators,
+        unproven: &mut Unproven,
+    ) -> Self {
+        if !indicators.potential() {
+            return Self::Zero;
+        }
+        if width == ScrollbarWidthValue::Unknown {
+            unproven.potential(
+                indicators,
+                "scrollbarWidth: used width keyword is not proven",
+            );
+            return Self::Unknown;
+        }
+        let Some(environment) = environment else {
+            unproven.potential(
+                indicators,
+                "scrollbarWidth: scrollbar type is not proven by the environment",
+            );
+            return Self::Unknown;
+        };
+        if environment.kind == sm::ScrollbarType::Overlay {
+            return Self::Zero;
+        }
+        let (name, thickness) = if width == ScrollbarWidthValue::Thin {
+            ("thin", environment.thin_thickness)
+        } else {
+            ("auto", environment.auto_thickness)
+        };
+        if let Some(value) = thickness.filter(|value| value.is_finite() && *value > 0.0) {
+            return Self::Proven(value);
+        }
+        unproven.potential(
+            indicators,
+            &format!(
+                "scrollbarWidth: classic {name} scrollbar thickness is not proven by the environment"
+            ),
+        );
+        Self::Unknown
+    }
+
+    fn px(&self) -> f64 {
+        match self {
+            Self::Proven(value) => *value,
+            Self::Zero | Self::Unknown => 0.0,
+        }
+    }
+}
+
+/// The space that proven scrollbars take.
+struct Reserved {
+    taffy_thickness: f64,
+    edges: EdgeSizes,
+    content_shift: (f64, f64),
+}
+
+/// Overflow-dependent presence starts from the specification's no-scrollbar first
+/// pass. Only a proven-present gutter reserves solver space; an unknown presence is
+/// reported through `unresolved` rather than guessed as either present or absent.
+fn reserved_space(
+    style: &ComputedStyle,
+    indicators: Indicators,
+    thickness: f64,
+    both_edges: bool,
+    unproven: &mut Unproven,
+) -> Reserved {
+    let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+    let sides = scrollbar_placement::Sides::of(&style.values, rtl);
+    let vertical = indicators.vertical == ScrollbarPresence::Present;
+    let horizontal = indicators.horizontal == ScrollbarPresence::Present;
+    let mut edges = EdgeSizes::default();
+    let mut content_shift = (0.0, 0.0);
+    let mut taffy_thickness = if vertical || horizontal {
+        thickness
+    } else {
+        0.0
+    };
+    if both_edges {
+        if indicators.horizontal == ScrollbarPresence::Absent {
+            taffy_thickness = thickness * 2.0;
+            edges.left = thickness;
+            edges.right = thickness;
+            content_shift = (if rtl { -thickness } else { thickness }, 0.0);
+        } else {
+            unproven.inline(
+                "scrollbarGutter: stable both-edges with horizontal scrollbar space is not representable in the layout solver",
+            );
+            if rtl {
+                edges.left = thickness;
+            } else {
+                edges.right = thickness;
+            }
+        }
+    } else if vertical {
+        if sides.vertical_left {
+            edges.left = thickness;
+        } else {
+            edges.right = thickness;
+        }
+    }
+    if horizontal {
+        if sides.horizontal_top {
+            edges.top = thickness;
+        } else {
+            edges.bottom = thickness;
+        }
+    }
+    if !both_edges {
+        content_shift = sides.content_shift(
+            rtl,
+            edges.left.max(edges.right),
+            edges.top.max(edges.bottom),
+        );
+    }
+    Reserved {
+        taffy_thickness,
+        edges,
+        content_shift,
+    }
+}
+
 /// Compute the reserved classic-scrollbar space from specification inputs. No value is
 /// guessed: overlay and `scrollbar-width:none` prove zero, a proven classic thickness
 /// proves the nonzero reservation, and every other potentially space-consuming case
@@ -145,236 +400,34 @@ pub(super) fn scrollbar_layout_plan(
     let width = scrollbar_width_value(style);
     let gutter = scrollbar_gutter_value(style);
     let overflow_axes = computed_overflow_axes(style);
-    let stable = matches!(
-        gutter,
-        ScrollbarGutterValue::Stable | ScrollbarGutterValue::StableBothEdges
-    );
-    let mut vertical = ScrollbarPresence::Unknown;
-    let mut horizontal = ScrollbarPresence::Unknown;
-    if width == ScrollbarWidthValue::None {
-        vertical = ScrollbarPresence::Absent;
-        horizontal = ScrollbarPresence::Absent;
-    } else if let Some([inline, block]) = overflow_axes.as_ref() {
-        vertical = match block.as_str() {
-            "scroll" => ScrollbarPresence::Present,
-            "auto" if stable => ScrollbarPresence::Present,
-            "auto" => ScrollbarPresence::Unknown,
-            "hidden" if stable => ScrollbarPresence::Present,
-            "hidden" if gutter == ScrollbarGutterValue::Unknown => ScrollbarPresence::Unknown,
-            "hidden" => ScrollbarPresence::Absent,
-            _ => ScrollbarPresence::Absent,
-        };
-        horizontal = match inline.as_str() {
-            "scroll" => ScrollbarPresence::Present,
-            "auto" => ScrollbarPresence::Unknown,
-            _ => ScrollbarPresence::Absent,
-        };
-        if width == ScrollbarWidthValue::Unknown {
-            if vertical != ScrollbarPresence::Absent {
-                vertical = ScrollbarPresence::Unknown;
-            }
-            if horizontal != ScrollbarPresence::Absent {
-                horizontal = ScrollbarPresence::Unknown;
-            }
-        }
+    let indicators = Indicators::of(width, gutter, overflow_axes.as_ref());
+    let mut unproven = Unproven::default();
+    let thickness = Thickness::of(width, environment, indicators, &mut unproven);
+    if !matches!(thickness, Thickness::Zero) {
+        unproven.presence(indicators, orientation);
     }
-
-    let mut inline_reasons = Vec::new();
-    let mut block_reasons = Vec::new();
-    let mut inline_unknown = false;
-    let mut block_unknown = false;
-    let vertical_potential = vertical != ScrollbarPresence::Absent;
-    let horizontal_potential = horizontal != ScrollbarPresence::Absent;
-    // A vertical (inline-edge) scroll indicator consumes inline content-box space, a
-    // horizontal one consumes block space. Each reason is attributed to the axis whose
-    // content box it can change; the outer border box never depends on it.
-    fn thickness_reason(
-        inline: &mut Vec<String>,
-        block: &mut Vec<String>,
-        reason: &str,
-        vertical_potential: bool,
-        horizontal_potential: bool,
-    ) {
-        if vertical_potential {
-            push_scrollbar_reason(inline, reason);
-        }
-        if horizontal_potential {
-            push_scrollbar_reason(block, reason);
-        }
-    }
-    let mut thickness = 0.0;
-    let mut thickness_unknown = false;
-    let mut zero_proven =
-        width == ScrollbarWidthValue::None || (!vertical_potential && !horizontal_potential);
-    if width == ScrollbarWidthValue::Unknown && (vertical_potential || horizontal_potential) {
-        thickness_unknown = true;
-        thickness_reason(
-            &mut inline_reasons,
-            &mut block_reasons,
-            "scrollbarWidth: used width keyword is not proven",
-            vertical_potential,
-            horizontal_potential,
-        );
-    } else if vertical_potential || horizontal_potential {
-        match environment {
-            Some(sm::ScrollbarEnvironment {
-                kind: sm::ScrollbarType::Overlay,
-                ..
-            }) => {
-                zero_proven = true;
-            }
-            Some(sm::ScrollbarEnvironment {
-                kind: sm::ScrollbarType::Classic,
-                auto_thickness,
-                thin_thickness,
-            }) => {
-                let proven = match width {
-                    ScrollbarWidthValue::Auto => auto_thickness,
-                    ScrollbarWidthValue::Thin => thin_thickness,
-                    _ => None,
-                };
-                if let Some(value) = proven.filter(|value| value.is_finite() && *value > 0.0) {
-                    thickness = value;
-                } else {
-                    thickness_unknown = true;
-                    let value_name = match width {
-                        ScrollbarWidthValue::Thin => "thin",
-                        _ => "auto",
-                    };
-                    thickness_reason(
-                        &mut inline_reasons,
-                        &mut block_reasons,
-                        &format!(
-                            "scrollbarWidth: classic {value_name} scrollbar thickness is not proven by the environment"
-                        ),
-                        vertical_potential,
-                        horizontal_potential,
-                    );
-                }
-            }
-            None => {
-                thickness_unknown = true;
-                thickness_reason(
-                    &mut inline_reasons,
-                    &mut block_reasons,
-                    "scrollbarWidth: scrollbar type is not proven by the environment",
-                    vertical_potential,
-                    horizontal_potential,
-                );
-            }
-        }
-    }
-
-    if thickness_unknown {
-        inline_unknown |= vertical_potential;
-        block_unknown |= horizontal_potential;
-    }
-    if !zero_proven {
-        if vertical == ScrollbarPresence::Unknown {
-            inline_unknown = true;
-            push_scrollbar_reason(
-                &mut inline_reasons,
-                "scrollbarWidth: vertical scrollbar presence depends on unproven content overflow or an unproven gutter value",
-            );
-        }
-        if horizontal == ScrollbarPresence::Unknown {
-            block_unknown = true;
-            push_scrollbar_reason(
-                &mut block_reasons,
-                "scrollbarWidth: horizontal scrollbar presence depends on unproven content overflow",
-            );
-        }
-        if orientation != WritingModeOrientation::Horizontal
-            && (vertical_potential || horizontal_potential)
-        {
-            inline_unknown = true;
-            block_unknown = true;
-            thickness_reason(
-                &mut inline_reasons,
-                &mut block_reasons,
-                "scrollbarWidth: scrollbar edges in non-horizontal writing mode are not proven",
-                vertical_potential,
-                horizontal_potential,
-            );
-        }
-    }
-
-    let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
-    let mut edges = EdgeSizes::default();
-    let mut content_shift = (0.0, 0.0);
-    let sides = scrollbar_placement::Sides::of(&style.values, rtl);
-    // Overflow-dependent presence starts from the specification's no-scrollbar first
-    // pass. Only a proven-present gutter reserves solver space; an unknown presence is
-    // reported through `unresolved` rather than guessed as either present or absent.
-    let mut taffy_thickness =
-        if vertical == ScrollbarPresence::Present || horizontal == ScrollbarPresence::Present {
-            thickness
-        } else {
-            0.0
-        };
+    let thickness = thickness.px();
+    let vertical_space = thickness > 0.0 && indicators.vertical == ScrollbarPresence::Present;
     let both_edges = gutter == ScrollbarGutterValue::StableBothEdges
-        && vertical == ScrollbarPresence::Present
-        && thickness > 0.0
-        && !thickness_unknown
+        && vertical_space
         && orientation == WritingModeOrientation::Horizontal;
-    if both_edges {
-        if horizontal == ScrollbarPresence::Absent {
-            taffy_thickness = thickness * 2.0;
-            edges.left = thickness;
-            edges.right = thickness;
-            content_shift = (if rtl { -thickness } else { thickness }, 0.0);
-        } else {
-            inline_unknown = true;
-            push_scrollbar_reason(
-                &mut inline_reasons,
-                "scrollbarGutter: stable both-edges with horizontal scrollbar space is not representable in the layout solver",
-            );
-            if rtl {
-                edges.left = thickness;
-            } else {
-                edges.right = thickness;
-            }
-        }
-    } else if thickness > 0.0 && vertical == ScrollbarPresence::Present {
-        if sides.vertical_left {
-            edges.left = thickness;
-        } else {
-            edges.right = thickness;
-        }
-    }
-    if thickness > 0.0 && horizontal == ScrollbarPresence::Present {
-        if sides.horizontal_top {
-            edges.top = thickness;
-        } else {
-            edges.bottom = thickness;
-        }
-    }
-    if !both_edges {
-        content_shift = sides.content_shift(
-            rtl,
-            edges.left.max(edges.right),
-            edges.top.max(edges.bottom),
-        );
-    }
-
-    let force_vertical_scroll = thickness > 0.0
-        && vertical == ScrollbarPresence::Present
+    let reserved = reserved_space(style, indicators, thickness, both_edges, &mut unproven);
+    let force_vertical_scroll = vertical_space
         && overflow_axes
             .as_ref()
             .is_some_and(|axes| axes[1] == "hidden");
-
     ScrollbarLayoutPlan {
-        taffy_thickness,
-        edges,
-        content_shift,
-        vertical,
-        horizontal,
+        taffy_thickness: reserved.taffy_thickness,
+        edges: reserved.edges,
+        content_shift: reserved.content_shift,
+        vertical: indicators.vertical,
+        horizontal: indicators.horizontal,
         overflow_axes,
         force_vertical_scroll,
-        inline_unknown,
-        block_unknown,
-        inline_reasons,
-        block_reasons,
+        inline_unknown: unproven.inline,
+        block_unknown: unproven.block,
+        inline_reasons: unproven.inline_reasons,
+        block_reasons: unproven.block_reasons,
     }
 }
 
