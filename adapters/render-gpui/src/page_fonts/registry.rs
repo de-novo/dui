@@ -58,8 +58,8 @@ fn limit(face: &ttf_parser::Face) -> Option<&'static str> {
 }
 
 impl FaceFile {
-    pub(crate) fn read(file: &[u8]) -> Result<Self, String> {
-        let bytes: Rc<[u8]> = font_files::decode(file)?.into();
+    pub(crate) fn read(file: &[u8], origin: font_files::Origin) -> Result<Self, String> {
+        let bytes: Rc<[u8]> = font_files::decode(file, origin)?.into();
         let face = ttf_parser::Face::parse(&bytes, 0)
             .map_err(|error| format!("the font does not parse: {error}"))?;
         let axes = face
@@ -294,7 +294,10 @@ fn asset_file(
             reason: "the archive has no bytes for the file".to_owned(),
             gap: true,
         })?;
-    let file = Rc::new(FaceFile::read(&bytes).map_err(|reason| Failure { reason, gap: false })?);
+    let file = Rc::new(
+        FaceFile::read(&bytes, font_files::Origin::Download)
+            .map_err(|reason| Failure { reason, gap: false })?,
+    );
     FILES.with(|files| {
         files
             .borrow_mut()
@@ -310,7 +313,7 @@ fn local_file(name: &str) -> Result<Rc<FaceFile>, Failure> {
         reason,
         gap: cfg!(target_family = "wasm"),
     })?;
-    FaceFile::read(&bytes)
+    FaceFile::read(&bytes, font_files::Origin::Installed)
         .map(Rc::new)
         .map_err(|reason| Failure { reason, gap: false })
 }
@@ -358,7 +361,11 @@ mod tests {
 
     #[test]
     fn only_colour_glyphs_of_colr_version_1_are_a_limit() {
-        let limit = |name: &str| FaceFile::read(&fixture(name)).expect("face").limit;
+        let limit = |name: &str| {
+            FaceFile::read(&fixture(name), font_files::Origin::Download)
+                .expect("face")
+                .limit
+        };
         assert_eq!(limit("DuiTestColor-COLRv1.ttf"), Some(COLR_V1));
         assert_eq!(limit("DuiTestColor-COLRv0.ttf"), None);
         assert_eq!(limit("DuiTestSans-Regular.woff2"), None);
