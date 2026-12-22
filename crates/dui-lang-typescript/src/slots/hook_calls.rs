@@ -1,6 +1,9 @@
 //! Owns the slots of locals a call initializes: React state, queries and other hooks.
 
-use super::{patterns::is_name, reader::SlotReader};
+use super::{
+    patterns::{destructured_props, is_name},
+    reader::SlotReader,
+};
 use crate::context_values::context_object_initial;
 use crate::declared_types::{type_ref, unknown};
 use crate::mutation::MutationSites;
@@ -127,6 +130,19 @@ fn returns_query_result(files: &Files, file: &File, callee: &str) -> bool {
             })
 }
 
+/// The names bound to fields whose key is only known at run time, as in `{ [key]: name }`.
+fn computed_field_names<'a>(file: &File, pattern: Ast<'a>) -> Vec<Ast<'a>> {
+    children(pattern)
+        .into_iter()
+        .filter(|bind| {
+            bind.kind() == "pair_pattern"
+                && field(*bind, "key").is_none_or(|key| object_key(file, key).is_none())
+        })
+        .filter_map(|bind| field(bind, "value"))
+        .filter(|name| is_name(*name))
+        .collect()
+}
+
 impl SlotReader<'_> {
     pub(super) fn add_hook_call(&mut self, hook: &HookCall<'_>, mutated: &MutationSites) {
         if hook.kind != HookKind::State && hook.pattern.kind() == "object_pattern" {
@@ -138,51 +154,43 @@ impl SlotReader<'_> {
 
     fn add_result_fields(&mut self, hook: &HookCall<'_>) {
         let (files, file) = (self.files, self.file);
-        let destructured: Vec<_> = children(hook.pattern)
-            .into_iter()
-            .filter_map(|bind| match bind.kind() {
-                "shorthand_property_identifier_pattern" => Some(file.text(bind).to_owned()),
-                "pair_pattern" => field(bind, "key").and_then(|key| object_key(file, key)),
-                _ => None,
-            })
-            .collect();
-        let context_initials =
-            context_object_initial(files, file, hook.call, self.id, &destructured);
+        let props = destructured_props(file, hook.pattern);
+        let keys: Vec<_> = props.iter().map(|prop| prop.key.clone()).collect();
+        let context_initials = context_object_initial(files, file, hook.call, self.id, &keys);
         let record =
             hook_record::initial(files, file, self.component, hook.call, self.id, &self.slots);
         let result = self.pure(hook.call);
-        for bind in children(hook.pattern) {
-            let name_node = match bind.kind() {
-                "shorthand_property_identifier_pattern" => Some(bind),
-                "pair_pattern" => field(bind, "value"),
-                "object_assignment_pattern" => field(bind, "left"),
-                _ => None,
-            };
-            let Some(name_node) = name_node.filter(|node| is_name(*node)) else {
-                continue;
-            };
-            let name = file.text(name_node);
-            let key = field(bind, "key")
-                .and_then(|key| object_key(file, key))
-                .unwrap_or_else(|| name.to_owned());
+        for prop in props {
             let recorded = match &record {
-                Some(m::Expr::Record { fields, .. }) => fields.get(&key).cloned(),
+                Some(m::Expr::Record { fields, .. }) => fields.get(&prop.key).cloned(),
                 _ => None,
             };
-            let initial = context_initials
-                .get(name)
+            let known = context_initials
+                .get(&prop.local)
                 .cloned()
                 .or(recorded)
                 .or_else(|| {
                     result.as_ref().map(|result| m::Expr::Index {
                         object: Box::new(result.clone()),
-                        key: Box::new(m::Expr::Literal { value: key.into() }),
+                        key: Box::new(m::Expr::Literal {
+                            value: prop.key.into(),
+                        }),
                     })
                 });
             let slot = m::Slot {
-                initial,
+                initial: known.map(|value| match value {
+                    m::Expr::Literal { .. } => value,
+                    value => self.with_default(value, prop.default),
+                }),
                 source: Some(file.text(hook.call).into()),
-                ..self.bare_slot(name, hook.slot_kind(), name_node)
+                ..self.bare_slot(&prop.local, hook.slot_kind(), prop.name_node)
+            };
+            self.slots.push(slot);
+        }
+        for name in computed_field_names(file, hook.pattern) {
+            let slot = m::Slot {
+                source: Some(file.text(hook.call).into()),
+                ..self.bare_slot(file.text(name), hook.slot_kind(), name)
             };
             self.slots.push(slot);
         }

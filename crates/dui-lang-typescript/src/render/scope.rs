@@ -276,30 +276,40 @@ impl Context<'_> {
         }))
     }
 
-    /// The key an object pattern reads into `name` and the node that introduces the name. A
-    /// default value, a nested pattern and a rest element are not a plain property read.
+    /// The key an object pattern reads into `name` and the node that introduces the name. The key
+    /// is `None` when the read is not a plain property read, because the property has a default or
+    /// a computed key. A nested pattern and a rest element introduce no such name.
     fn destructured_key<'t>(
         &self,
         pattern: Ast<'t>,
         name: &str,
     ) -> Option<(Option<String>, Ast<'t>)> {
+        let introduces = |node: &Ast<'_>| {
+            matches!(
+                node.kind(),
+                "identifier" | "shorthand_property_identifier_pattern"
+            ) && self.file.text(*node) == name
+        };
         children(pattern)
             .into_iter()
             .find_map(|binding| match binding.kind() {
-                "shorthand_property_identifier_pattern" if self.file.text(binding) == name => {
-                    Some((Some(name.to_owned()), binding))
+                "shorthand_property_identifier_pattern" => {
+                    introduces(&binding).then(|| (Some(name.to_owned()), binding))
                 }
+                "object_assignment_pattern" => field(binding, "left")
+                    .filter(introduces)
+                    .map(|left| (None, left)),
                 "pair_pattern" => {
                     let value = field(binding, "value")?;
-                    (matches!(
-                        value.kind(),
-                        "identifier" | "shorthand_property_identifier_pattern"
-                    ) && self.file.text(value) == name)
-                        .then(|| {
-                            let key =
-                                field(binding, "key").and_then(|key| object_key(self.file, key));
-                            (key, value)
-                        })
+                    if value.kind() == "assignment_pattern" {
+                        return field(value, "left")
+                            .filter(introduces)
+                            .map(|left| (None, left));
+                    }
+                    introduces(&value).then(|| {
+                        let key = field(binding, "key").and_then(|key| object_key(self.file, key));
+                        (key, value)
+                    })
                 }
                 _ => None,
             })
