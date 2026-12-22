@@ -6258,6 +6258,21 @@
         {
           "additionalProperties": false,
           "required": [
+            "period"
+          ],
+          "properties": {
+            "kind": {
+              "const": "elastic"
+            },
+            "period": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
             "exponent"
           ],
           "properties": {

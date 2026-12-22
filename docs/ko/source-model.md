@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판 §9의 곡선 목록에 끝점을 중심으로 잦아드는 흔들림 `elastic`(`period`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 여러 단위를 더한 길이 `{"sum": […]}`(length sum)를 채움 레이어, 도형, 그림자, 필터, 점선, 나인 슬라이스, 그리드 트랙이 가질 수 있다는 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 `dui expand --at-time MS,MS,…`(여러 순간을 한 번에 폴더로 내보내기) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 모서리의 세로 반지름 속성 `borderTopLeftRadiusY`, `borderTopRightRadiusY`, `borderBottomRightRadiusY`, `borderBottomLeftRadiusY`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
