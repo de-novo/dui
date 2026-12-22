@@ -379,7 +379,7 @@ pub(super) fn leading(
     let leading = line_height - ascent - descent;
     let above = match share {
         // CSS half-leading; the floor matches the fixed-point line layout verified elsewhere.
-        Some(share) if share == 0.5 => {
+        Some(0.5) => {
             return crate::inline_leading_metrics(ascent, descent, line_height);
         }
         Some(share) => leading * share,

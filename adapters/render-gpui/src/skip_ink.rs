@@ -157,7 +157,7 @@ pub fn gaps(
     skip: Skip,
     clearance: f32,
 ) -> Vec<(f32, f32)> {
-    if skip == Skip::None || !(device > 0.0) || bottom <= top {
+    if skip == Skip::None || device.is_nan() || device <= 0.0 || bottom <= top {
         return Vec::new();
     }
     let mut spans = Vec::new();

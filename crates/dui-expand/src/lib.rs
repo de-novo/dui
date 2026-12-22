@@ -11697,7 +11697,9 @@ mod tests {
 
     #[test]
     fn built_word_break_inherits_and_unsupported_values_stay_unresolved() {
-        for value in ["break-all", "normal", "keep-all"] {
+        // `keep-all` is applied by the shared layout; `auto-phrase` needs a phrase
+        // segmenter and stays unresolved.
+        for value in ["break-all", "normal", "keep-all", "auto-phrase"] {
             let mut source = model(vec![component(
                 "root",
                 element("root@0", "div", vec![element("root@1", "span", vec![])]),
@@ -11717,7 +11719,7 @@ mod tests {
             let root = &root_component(&expanded.model).root;
             let child = find_element(root, "span").expect("child");
             let inherited = style_value(child, sm::StyleProperty::WordBreak);
-            if value == "keep-all" {
+            if value == "auto-phrase" {
                 assert!(matches!(inherited, sm::StyleValue::Unresolved { .. }));
             } else {
                 assert!(
