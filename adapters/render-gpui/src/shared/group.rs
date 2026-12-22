@@ -100,8 +100,11 @@ pub(super) fn own_effect(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<
     if !steps.is_empty() && crate::color_filter::exact(&steps).is_none() {
         return Some("filter");
     }
-    // The block container fades the text of an undecorated inline box by itself.
+    // The block container fades the text of an undecorated inline box by itself. Opacity
+    // composited per drawing step (Android `hasOverlappingRendering` false) is no group:
+    // the GPU path fades every step on its own.
     if number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
+        && keyword(values, "opacityCompositing") != Some("per-draw")
         && (node.inline_fragments.is_empty() || inline_decorated(node, values))
     {
         return Some("opacity");
@@ -2519,7 +2522,13 @@ pub(super) mod tests {
         assert_eq!(case(isolate.clone(), blend.clone()), Some("blendMode"));
         assert_eq!(case(isolate, blur.clone()), None);
         assert_eq!(case(json!([]), blend), None);
-        assert_eq!(case(opacity, blur), Some("opacity"));
+        assert_eq!(case(opacity.clone(), blur), Some("opacity"));
+        // Opacity composited per drawing step fades each step on the GPU path, no group
+        // (Android `View.hasOverlappingRendering()` false).
+        let per_draw = json!([{"property":"opacity","value":{"kind":"number","value":0.5}},
+            {"property":"opacityCompositing","value":keyword("per-draw")}]);
+        assert_eq!(case(per_draw, json!([])), None);
+        assert_eq!(case(opacity, json!([])), Some("opacity"));
     }
 
     #[test]

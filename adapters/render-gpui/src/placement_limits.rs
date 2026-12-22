@@ -5,7 +5,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "embeddedContentSizing" => {
             "an embedded document is not laid out, so its content size is unknown"
         }
-        "subtreeFit" => "dui-layout does not scale a subtree into its box yet",
         "spacePriority" => "dui-layout does not hand out space to siblings by priority yet",
         "scrollMarkerGroup" => "scroll marker boxes are not generated, so their group has no box",
         "topLayer" => {

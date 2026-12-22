@@ -1913,6 +1913,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         // Layout orders the planes of a shared 3D context back to front, or reports the
         // intersecting ones, which keep tree order.
         "transformDepthMode" => true,
+        // Layout composes the fit of the one child into its box matrix, or reports the box.
+        "subtreeFit" => true,
         // Percentages count from the border box (CSS Backgrounds 3 §4.1).
         "borderRadius"
         | "borderTopLeftRadius"

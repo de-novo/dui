@@ -286,6 +286,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::GlyphScaleX
                 | P::TextWidthBasis
                 | P::FontExtentPadding
+                | P::SubtreeFit
                 | P::MinLines
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight

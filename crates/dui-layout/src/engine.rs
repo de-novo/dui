@@ -17559,7 +17559,15 @@ impl Layout {
                 }
             }
         }
-        crate::transform::apply(&mut self.tree.root, &self.transforms);
+        let mut fits = std::collections::BTreeMap::new();
+        if let Some(component) = model
+            .components
+            .iter()
+            .find(|component| component.id == self.tree.component)
+        {
+            crate::subtree_fit::Fits::of(&component.root).place(&mut self.tree.root, &mut fits);
+        }
+        crate::transform::apply(&mut self.tree.root, &self.transforms, fits);
         (self.tree, self.facts)
     }
 }

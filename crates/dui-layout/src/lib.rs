@@ -13,6 +13,7 @@ mod glyph_transform;
 mod measure;
 mod motion;
 mod style;
+mod subtree_fit;
 mod svg_instance;
 mod svg_style;
 pub mod transform;
