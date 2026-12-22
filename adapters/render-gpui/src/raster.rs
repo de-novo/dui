@@ -297,6 +297,16 @@ pub(crate) fn paint_cached(
     window: &mut Window,
     build: impl FnOnce() -> Option<Raster>,
 ) -> Option<()> {
+    paint_cached_with(key, offset, window, |_| build())
+}
+
+/// [`paint_cached`] whose `build` may use the window, for example to shape text.
+pub(crate) fn paint_cached_with(
+    key: String,
+    offset: gpui::Point<Pixels>,
+    window: &mut Window,
+    build: impl FnOnce(&mut Window) -> Option<Raster>,
+) -> Option<()> {
     let cached = CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         cache.tick += 1;
@@ -309,7 +319,7 @@ pub(crate) fn paint_cached(
     let entry = match cached {
         Some(entry) => entry,
         None => {
-            let built: Option<Entry> = build().map(|raster| {
+            let built: Option<Entry> = build(window).map(|raster| {
                 if raster.pixels.iter().all(|pixel| pixel[3] <= 0.0) {
                     // Nothing to paint is a success with no sprite.
                     return None;

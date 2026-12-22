@@ -14,10 +14,9 @@ use std::collections::BTreeMap;
 
 type Values = BTreeMap<String, RValue>;
 
-const MASK_REASON: &str = "a mask on content other than the box's own background needs an \
-     offscreen group, which GPUI does not have";
-const FILTER_REASON: &str = "this filter list needs an offscreen group, and only a box whose \
-     sole paint is its own background is drawn into one";
+const GROUP_REASON: &str = "this effect needs an offscreen group, and the CPU group raster \
+     cannot draw every part of the subtree (text effects, controls, embedded content, \
+     transforms, blend modes or patterned lines)";
 const FILTER_UNREAD: &str = "the filter list has a value the painter cannot read";
 const BLEND_REASON: &str =
     "mixing with what is behind the element needs the backdrop pixels, which GPUI does not expose";
@@ -45,7 +44,7 @@ fn color(values: &Values, name: &str) -> Option<u32> {
     }
 }
 
-fn layers<'a>(values: &'a Values, name: &str) -> &'a [Value] {
+pub(crate) fn layers<'a>(values: &'a Values, name: &str) -> &'a [Value] {
     match values.get(name) {
         Some(RValue::FillLayers(value)) => value
             .get("layers")
@@ -82,8 +81,73 @@ pub(crate) fn glyph_effect(values: &Values, env: &RenderEnv) -> bool {
     crate::glyph_paint::clips_text(values) || matrix(values, env).is_some()
 }
 
+/// Declared properties whose paint the CPU group raster does not draw.
+const GROUP_REFUSED: &[&str] = &[
+    "textShadow",
+    "textStrokeWidth",
+    "textDecorationLine",
+    "textEmphasisStyle",
+    "transform",
+    "transforms",
+    "translate",
+    "rotate",
+    "scale",
+    "backdropBlur",
+    "borderImage",
+    "clipShape",
+];
+
+fn refused_declaration(declaration: &Value) -> bool {
+    let Some(property) = declaration.get("property").and_then(Value::as_str) else {
+        return false;
+    };
+    let word = declaration
+        .get("value")
+        .and_then(|value| value.get("value"))
+        .and_then(Value::as_str);
+    GROUP_REFUSED.contains(&property)
+        || (property == "blendMode" && word.is_some_and(|mode| mode != "normal"))
+        || (property == "visibility" && word.is_some_and(|mode| mode != "visible"))
+        || ((property.ends_with("Style") && property.starts_with("border")
+            || property == "outlineStyle")
+            && word.is_some_and(|style| !matches!(style, "solid" | "none" | "hidden")))
+}
+
+/// Whether the model subtree has paint the CPU group raster of `shared::group` does not
+/// draw. The painter checks the laid-out subtree again before it draws.
+fn group_refusal(node: &Value, values: &Values) -> bool {
+    let own = matches!(values.get("textShadow"), Some(RValue::TextShadows(layers)) if !layers.is_empty())
+        || matches!(values.get("textStrokeWidth"), Some(RValue::Length(crate::LengthValue::Px(width))) if *width > 0.0)
+        || keyword(values, "textDecorationLine").is_some_and(|line| line != "none")
+        || matches!(values.get("borderImage"), Some(RValue::NineSlice(_)));
+    fn inside(node: &Value) -> bool {
+        drawn_children(node).any(|child| {
+            let tag = child.get("tag").and_then(Value::as_str).unwrap_or_default();
+            matches!(
+                tag,
+                "button"
+                    | "input"
+                    | "select"
+                    | "textarea"
+                    | "meter"
+                    | "progress"
+                    | "video"
+                    | "canvas"
+                    | "iframe"
+                    | "object"
+                    | "embed"
+            ) || child
+                .get("style")
+                .and_then(Value::as_array)
+                .is_some_and(|style| style.iter().any(refused_declaration))
+                || inside(child)
+        })
+    }
+    own || inside(node)
+}
+
 /// Whether the box paints nothing but its own background.
-fn background_only(values: &Values, content: bool) -> bool {
+pub(crate) fn background_only(values: &Values, content: bool) -> bool {
     if content
         || values.contains_key("boxShadow")
         || matches!(values.get("borderImage"), Some(RValue::NineSlice(_)))
@@ -191,10 +255,10 @@ pub(crate) fn support(
             let mask = layers(values, "maskLayers");
             if mask.is_empty() {
                 Ok(())
-            } else if !background_only(values, content) {
-                Err(MASK_REASON)
             } else if let Some(reason) = mask.iter().find_map(|layer| unreadable(layer, env)) {
                 Err(reason)
+            } else if !background_only(values, content) && group_refusal(node, values) {
+                Err(GROUP_REASON)
             } else {
                 Ok(())
             }
@@ -207,10 +271,11 @@ pub(crate) fn support(
                 } else if steps.is_empty()
                     || color_filter::exact(&steps).is_some()
                     || background_only(values, content)
+                    || !group_refusal(node, values)
                 {
                     Ok(())
                 } else {
-                    Err(FILTER_REASON)
+                    Err(GROUP_REASON)
                 }
             }
         },
@@ -252,7 +317,7 @@ pub(crate) const EMOJI_REASON: &str =
     "GPUI paints colour emoji without the colour filter, so the filtered text keeps its emoji";
 
 /// Why the painter cannot read one fill or mask layer, if it cannot.
-fn unreadable(layer: &Value, env: &RenderEnv) -> Option<&'static str> {
+pub(crate) fn unreadable(layer: &Value, env: &RenderEnv) -> Option<&'static str> {
     let wrapped = serde_json::json!({ "layers": [layer] });
     if crate::fill_layers::validate(&wrapped, env).is_some() {
         return Some("a mask layer has a paint the painter cannot read");
@@ -366,7 +431,7 @@ pub(crate) fn background(
 }
 
 /// The mask value of every pixel: each layer's alpha or luminance, composited in order.
-fn mask(
+pub(crate) fn mask(
     raster: &Raster,
     bounds: Bounds<Pixels>,
     values: &Values,
@@ -725,9 +790,20 @@ mod tests {
         let parent = json!({"kind":"element","tag":"div","children":[{"kind":"text","text":"a"}]});
         let with = |value: &RValue| values(&[("filter", value.clone())]);
         assert_eq!(support(&leaf, &with(&blur), "filter", &env), Some(Ok(())));
+        assert_eq!(support(&parent, &with(&blur), "filter", &env), Some(Ok(())));
+        let control = json!({"kind":"element","tag":"div","children":[
+            {"kind":"element","tag":"input","children":[]}
+        ]});
         assert_eq!(
-            support(&parent, &with(&blur), "filter", &env),
-            Some(Err(FILTER_REASON))
+            support(&control, &with(&blur), "filter", &env),
+            Some(Err(GROUP_REASON))
+        );
+        let shadowed = json!({"kind":"element","tag":"div","children":[
+            {"kind":"element","tag":"p","style":[{"property":"textShadow"}],"children":[]}
+        ]});
+        assert_eq!(
+            support(&shadowed, &with(&blur), "filter", &env),
+            Some(Err(GROUP_REASON))
         );
         assert_eq!(support(&parent, &with(&grey), "filter", &env), Some(Ok(())));
         let bordered = values(&[
@@ -735,10 +811,7 @@ mod tests {
             ("borderWidth", RValue::Length(crate::LengthValue::Px(1.0))),
             ("borderStyle", RValue::Keyword("solid".into())),
         ]);
-        assert_eq!(
-            support(&leaf, &bordered, "filter", &env),
-            Some(Err(FILTER_REASON))
-        );
+        assert_eq!(support(&leaf, &bordered, "filter", &env), Some(Ok(())));
         let multiply = values(&[("blendMode", RValue::Keyword("multiply".into()))]);
         assert_eq!(
             support(&leaf, &multiply, "blendMode", &env),

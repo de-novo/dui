@@ -32,6 +32,7 @@ use unicode_segmentation::UnicodeSegmentation;
 mod border_image;
 mod box_shadow;
 mod corner_shape;
+mod group;
 mod line_style;
 
 #[cfg(target_family = "wasm")]
@@ -3119,6 +3120,10 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        // Opacity, a filter or a mask over content may be drawn as one CPU group.
+        if self.paint_group(node, window, cx) {
+            return;
+        }
         // A colour filter that never clamps is exact per painted colour; see `color_filter`.
         match self
             .context

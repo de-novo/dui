@@ -41,7 +41,7 @@ fn spread_radius(radius: f32, spread: f32) -> f32 {
     }
 }
 
-fn spread_radii(radii: EllipticalRadii, spread: f32, shape: Rect) -> EllipticalRadii {
+pub(super) fn spread_radii(radii: EllipticalRadii, spread: f32, shape: Rect) -> EllipticalRadii {
     let corner = |r: EllipticalRadius| EllipticalRadius {
         horizontal: spread_radius(r.horizontal, spread),
         vertical: spread_radius(r.vertical, spread),

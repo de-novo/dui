@@ -6395,13 +6395,27 @@ mod tests {
         );
         // Exact colour filters need no group.
         assert!(reasons(json!([decl("filter", grey)]), true).is_empty());
+        // Content the CPU group raster draws is filtered and masked as one group.
         let with_text = reasons(
-            json!([decl("filter", blur), decl("maskLayers", mask)]),
+            json!([
+                decl("filter", blur.clone()),
+                decl("maskLayers", mask.clone())
+            ]),
             true,
         );
-        assert_eq!(with_text.len(), 2, "{with_text:?}");
+        assert!(with_text.is_empty(), "{with_text:?}");
+        let mut with_control =
+            proven_model(json!([decl("filter", blur), decl("maskLayers", mask)]));
+        with_control["components"][0]["root"]["children"] =
+            json!([{"kind":"element","tag":"input","children":[]}]);
+        let with_control = analyze_model(&with_control, &env())
+            .unrenderable
+            .into_iter()
+            .map(|item| (item.property, item.reason))
+            .collect::<Vec<_>>();
+        assert_eq!(with_control.len(), 2, "{with_control:?}");
         assert!(
-            with_text
+            with_control
                 .iter()
                 .all(|(_, reason)| reason.contains("offscreen group"))
         );
