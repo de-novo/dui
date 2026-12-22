@@ -341,6 +341,7 @@ impl TextIndent {
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::Reflection { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => None,
@@ -381,6 +382,7 @@ impl TextIndent {
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::Reflection { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => false,
@@ -1712,6 +1714,12 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::DashPattern { dashes } => {
             dashes.iter().any(|dash| length_metric_unknown(dash, font))
         }
+        sm::StyleValue::Reflection { offset, mask, .. } => {
+            length_metric_unknown(offset, font)
+                || mask
+                    .as_deref()
+                    .is_some_and(|mask| value_has_unknown_font_metric(mask, font))
+        }
         sm::StyleValue::NineSlice { width, outset, .. } => {
             width
                 .iter()
@@ -1934,6 +1942,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => {
@@ -2104,6 +2113,7 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => false,
     }
 }
@@ -2140,6 +2150,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => false,
     }
 }
@@ -3192,6 +3203,7 @@ fn grid_template_areas_style(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -3249,6 +3261,7 @@ fn grid_placement_from_value(value: Option<&sm::StyleValue>) -> Option<GridPlace
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -14317,6 +14330,7 @@ fn resolve_container_value(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
@@ -14820,6 +14834,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => None,
     }
 }

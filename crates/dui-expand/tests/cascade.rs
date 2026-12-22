@@ -16165,3 +16165,89 @@ fn logical_corner_shapes_name_physical_corners_in_a_proven_writing_mode() {
         Some(sm::StyleValue::Number { value: 2.0 })
     );
 }
+
+fn panel_value(css: &str, property: sm::StyleProperty) -> Option<sm::StyleValue> {
+    let panel = keyframe_var_panel(&keyframe_var_source(css));
+    style_value(&panel, property).cloned()
+}
+
+#[test]
+fn mask_box_image_longhands_compose_into_the_mask_border() {
+    // The shorthand keeps the middle slice; a later longhand replaces its part.
+    let value = panel_value(
+        ".panel { -webkit-mask-box-image: url(frame.svg) 10 / 4px round; \
+         -webkit-mask-box-image-outset: 2px }",
+        sm::StyleProperty::MaskBorder,
+    );
+    let Some(sm::StyleValue::NineSlice {
+        slice,
+        fill,
+        width,
+        outset,
+        repeat,
+        ..
+    }) = value
+    else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert!(fill);
+    assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0));
+    let px = |value| {
+        sm::NineSliceAmount::Length(sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        })
+    };
+    assert_eq!(width.left, px(4.0));
+    assert_eq!(outset.top, px(2.0));
+    assert_eq!(repeat.x, sm::NineSliceRepeat::Round);
+    // A source alone takes the reference engine's initials: `0 fill`, width `auto`.
+    let value = panel_value(
+        ".panel { -webkit-mask-box-image-source: url(frame.svg) }",
+        sm::StyleProperty::MaskBorder,
+    );
+    let Some(sm::StyleValue::NineSlice { fill, width, .. }) = value else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert!(fill);
+    assert_eq!(
+        width.top,
+        sm::NineSliceAmount::Keyword(sm::NineSliceKeyword::Auto)
+    );
+    // The unprefixed name is not parsed by the reference engine and adds no value.
+    assert_eq!(
+        panel_value(
+            ".panel { mask-border: url(frame.svg) 10 }",
+            sm::StyleProperty::MaskBorder
+        ),
+        None
+    );
+}
+
+#[test]
+fn box_reflect_reaches_the_reflection() {
+    let value = panel_value(
+        ".panel { -webkit-box-reflect: below 4px linear-gradient(transparent, #000) }",
+        sm::StyleProperty::Reflection,
+    );
+    let Some(sm::StyleValue::Reflection {
+        direction,
+        offset,
+        mask: Some(mask),
+    }) = value
+    else {
+        panic!("reflection: {value:#?}");
+    };
+    assert_eq!(direction, sm::ReflectionDirection::Below);
+    assert_eq!(
+        offset,
+        sm::Length {
+            value: 4.0,
+            unit: sm::LengthUnit::Px
+        }
+    );
+    assert!(matches!(
+        *mask,
+        sm::StyleValue::NineSlice { fill: true, .. }
+    ));
+}

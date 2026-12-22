@@ -170,6 +170,7 @@ fn apply(geometry: Geometry, layers: &mut [sm::FillLayer], value: &sm::StyleValu
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Filters { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }

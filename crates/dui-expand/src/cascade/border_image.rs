@@ -35,6 +35,21 @@ pub(super) fn font_relative(
         })
 }
 
+/// Whether a reflection's offset or its nine-slice mask uses a unit that `compounds`
+/// accepts.
+pub(super) fn reflection_font_relative(
+    value: &sm::StyleValue,
+    compounds: impl Fn(sm::LengthUnit) -> bool,
+) -> bool {
+    let sm::StyleValue::Reflection { offset, mask, .. } = value else {
+        return false;
+    };
+    compounds(offset.unit)
+        || mask
+            .as_deref()
+            .is_some_and(|mask| font_relative(mask, &compounds))
+}
+
 /// The longhands written into the source winner, in shorthand order.
 const PARTS: [&str; 4] = [
     "border-image-slice",
@@ -44,6 +59,7 @@ const PARTS: [&str; 4] = [
 ];
 
 fn part_decision(
+    property: sm::StyleProperty,
     css_property: &str,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -76,11 +92,10 @@ fn part_decision(
     let properties = singleton(css_property);
     let cache_key = Some(rule_ids.identity);
     let decision = decide_simple(ctx(), &rule_ids, &properties, None, None, cache_key);
-    let decision =
-        resolve_custom_properties(decision, sm::StyleProperty::BorderImage, &properties, ctx());
+    let decision = resolve_custom_properties(decision, property, &properties, ctx());
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
-        sm::StyleProperty::BorderImage,
+        property,
         css_property,
         &properties,
         None,
@@ -101,7 +116,11 @@ fn part_decision(
 }
 
 /// The text a longhand winner contributes, or `None` when it is not plain CSS text.
-fn part_text(css_property: &str, value: &sm::StyleValue) -> Option<String> {
+fn part_text(
+    css_property: &str,
+    value: &sm::StyleValue,
+    initial: fn(&str) -> Option<&'static str>,
+) -> Option<String> {
     let text = match value {
         sm::StyleValue::Unresolved { text, .. } => text.clone(),
         sm::StyleValue::Keyword { .. }
@@ -123,6 +142,7 @@ fn part_text(css_property: &str, value: &sm::StyleValue) -> Option<String> {
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -133,12 +153,82 @@ fn part_text(css_property: &str, value: &sm::StyleValue) -> Option<String> {
         lower.as_str(),
         "initial" | "unset" | "revert" | "revert-layer"
     ) {
-        return dui_css::border_image::initial(css_property).map(str::to_owned);
+        return initial(css_property).map(str::to_owned);
     }
     Some(lower)
 }
 
+/// A nine-slice property composed from a source winner and four part longhands.
+struct Family {
+    property: sm::StyleProperty,
+    parts: [&'static str; 4],
+    set_part: fn(&mut sm::StyleValue, &str, &str) -> Option<()>,
+    initial: fn(&str) -> Option<&'static str>,
+    label: &'static str,
+}
+
+const BORDER_IMAGE: Family = Family {
+    property: sm::StyleProperty::BorderImage,
+    parts: PARTS,
+    set_part: dui_css::border_image::set_part,
+    initial: dui_css::border_image::initial,
+    label: "border-image",
+};
+
+/// Mask borders, read from the `-webkit-mask-box-image` longhands (CSS Masking 1 §6).
+const MASK_BORDER: Family = Family {
+    property: sm::StyleProperty::MaskBorder,
+    parts: [
+        "-webkit-mask-box-image-slice",
+        "-webkit-mask-box-image-width",
+        "-webkit-mask-box-image-outset",
+        "-webkit-mask-box-image-repeat",
+    ],
+    set_part: dui_css::mask_border::set_part,
+    initial: dui_css::mask_border::initial,
+    label: "mask-box-image",
+};
+
 pub(super) fn compose(
+    decision: Decision,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    compose_family(
+        &BORDER_IMAGE,
+        decision,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    )
+}
+
+pub(super) fn compose_mask_border(
+    decision: Decision,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    compose_family(
+        &MASK_BORDER,
+        decision,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    )
+}
+
+fn compose_family(
+    family: &Family,
     decision: Decision,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -164,19 +254,27 @@ pub(super) fn compose(
         };
     }
     let mut failure = None;
-    for css_property in PARTS {
-        match part_decision(css_property, table, tree, element, viewport, color_scheme) {
+    for css_property in family.parts {
+        match part_decision(
+            family.property,
+            css_property,
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ) {
             Decision::Absent => {}
             Decision::Unresolved { reason, .. } => {
                 failure = Some((format!("{css_property}: {reason}"), reason));
                 break;
             }
             Decision::Winner { value: part, .. } => {
-                let applied = part_text(css_property, &part).and_then(|text| {
-                    dui_css::border_image::set_part(&mut value, css_property, &text)
-                });
+                let applied = part_text(css_property, &part, family.initial)
+                    .and_then(|text| (family.set_part)(&mut value, css_property, &text));
                 if applied.is_none() {
-                    let reason = format!("{css_property} winner is not a valid border-image part");
+                    let reason =
+                        format!("{css_property} winner is not a valid {} part", family.label);
                     failure = Some((format!("{css_property}: {reason}"), reason));
                     break;
                 }

@@ -2210,6 +2210,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::DashPattern { .. }
             | m::StyleValue::NineSlice { .. }
+            | m::StyleValue::Reflection { .. }
             | m::StyleValue::TextShadows { .. }
             | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
@@ -2911,6 +2912,29 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             raw_unresolved(raw, &format!("Unsupported {css_property} value"))
         };
     }
+    if matches!(
+        css_property,
+        "-webkit-mask-box-image-slice"
+            | "-webkit-mask-box-image-width"
+            | "-webkit-mask-box-image-outset"
+            | "-webkit-mask-box-image-repeat"
+    ) {
+        use crate::border_image as b;
+        let valid = css_wide_keyword(raw).is_some()
+            || match css_property {
+                "-webkit-mask-box-image-slice" => b::parse_slice(raw).is_some(),
+                "-webkit-mask-box-image-width" => b::parse_width(raw).is_some(),
+                "-webkit-mask-box-image-outset" => b::parse_outset(raw).is_some(),
+                _ => b::parse_repeat(raw).is_some(),
+            };
+        return if valid {
+            m::StyleValue::Keyword {
+                value: raw.trim().to_ascii_lowercase(),
+            }
+        } else {
+            raw_unresolved(raw, &format!("Unsupported {css_property} value"))
+        };
+    }
     let implicit_grid = matches!(
         css_property,
         "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
@@ -3434,6 +3458,9 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
                 .map(|(name, _)| name)
                 .to_vec(),
         ),
+        "-webkit-mask-box-image" => {
+            Some(crate::mask_border::LONGHANDS.map(|(name, _)| name).to_vec())
+        }
         "background" => Some(vec![
             "background-color",
             "background-image",
@@ -5265,6 +5292,32 @@ pub fn expand_declaration(
                 );
             }
         }
+        "-webkit-mask-box-image" => {
+            if let Some(parts) = crate::border_image::split_shorthand(value) {
+                for (index, ((property, initial), part)) in
+                    crate::mask_border::LONGHANDS.iter().zip(parts).enumerate()
+                {
+                    match part {
+                        // The shorthand keeps the middle slice.
+                        Some(token)
+                            if index == 1 && !token.to_ascii_lowercase().contains("fill") =>
+                        {
+                            longhands.push(longhand(property, &format!("{token} fill")))
+                        }
+                        Some(token) => longhands.push(longhand(property, &token)),
+                        None => resets.push(m::BuiltCssLonghand {
+                            css_property: (*property).into(),
+                            value: typed_value(property, initial),
+                        }),
+                    }
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &crate::mask_border::LONGHANDS.map(|(name, _)| name.to_owned()),
+                );
+            }
+        }
         "background" => {
             if let Some(parts) = parse_background(value) {
                 let explicit: BTreeSet<String> = parts
@@ -5592,6 +5645,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
         P::BorderImage => "border-image-source",
+        P::MaskBorder => "-webkit-mask-box-image-source",
+        P::Reflection => "-webkit-box-reflect",
         // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
         // together with the box's display (CSS Overflow 4 §line-clamp), never from one
         // CSS longhand of the reference engine.

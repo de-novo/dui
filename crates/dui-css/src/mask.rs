@@ -357,6 +357,7 @@ pub fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
         | V::GridAreas { .. }
         | V::GridLine { .. }
         | V::NineSlice { .. }
+        | V::Reflection { .. }
         | V::Transforms { .. }
         | V::Filters { .. }
         | V::Image { .. }

@@ -470,6 +470,9 @@ pub fn affected(name: &str) -> Vec<P> {
         "all" => direct().map(|(_, p)| p).collect(),
         // A border image's width is the size of its slices, not of the border.
         "border-image" => vec![P::BorderImage],
+        "-webkit-mask-box-image" => vec![P::MaskBorder],
+        n if crate::mask_border::longhand(n) => vec![P::MaskBorder],
+        "-webkit-box-reflect" => vec![P::Reflection],
         // A logical corner names a physical one only once the writing mode is known.
         n if crate::simple::logical_corner_shape(n).is_some()
             || crate::simple_shorthand::targets(n).is_some_and(|targets| {
