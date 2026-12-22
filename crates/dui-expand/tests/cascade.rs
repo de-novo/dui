@@ -9169,7 +9169,8 @@ fn an_element_that_may_get_attributes_later_has_no_focus_ring() {
     // attributes is no reason to doubt the outline of every element.
     let ring = element("ring@0", "button", "ring", vec![], vec![]);
     let root = element("root@0", "main", "", vec![ring], vec![]);
-    let mut source = model(root, vec![], vec![]);
+    let unused = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 10.0);
+    let mut source = model(root, vec![unused], vec![]);
     let sm::Node::Element(root) = &mut source.components[0].root else {
         panic!("root");
     };

@@ -568,6 +568,7 @@ fn measure_cases(
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                glyphs: None,
             },
             line_height,
             white_space: case

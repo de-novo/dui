@@ -1075,10 +1075,7 @@ pub(super) fn font_padding(
         .font_metrics(&natural)
         .glyph_extent
         .ok_or(FONT_EXTENTS)?;
-    Ok((
-        top.ceil() - ascent.round(),
-        bottom.ceil() - descent.round(),
-    ))
+    Ok((top.ceil() - ascent.round(), bottom.ceil() - descent.round()))
 }
 
 /// Whether a box of this `display` is a block container whose own lines `textBoxTrim`

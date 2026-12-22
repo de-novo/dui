@@ -8243,8 +8243,8 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
 
 /// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
 /// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
-/// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the block child, the
-/// unmodeled content visibility and the visible-overflow clamp stay unknown.
+/// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the unmodeled content
+/// visibility and the visible-overflow clamp stay unknown.
 #[test]
 fn legacy_clamp_answers_proven_clamps_from_layout() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -8293,10 +8293,10 @@ for (const [extra, content] of [
         .as_array()
         .expect("measurements");
     assert_eq!(reads.len(), 9);
-    for (index, answer) in [(0, 20), (1, 40), (2, 20), (3, 40), (8, 20)] {
+    for (index, answer) in [(0, 20), (1, 40), (2, 20), (3, 40), (5, 40), (8, 20)] {
         assert_eq!(reads[index]["answer"], answer, "{index}: {reads:?}");
     }
-    for read in &reads[4..8] {
+    for read in [&reads[4], &reads[6], &reads[7]] {
         assert_eq!(read["status"], "unknown", "{read}");
     }
 }
@@ -9635,7 +9635,8 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "two words",
             true,
         ),
-        ("main { word-spacing:25% }", "two words", false),
+        // CSS Text 4 §7.2: a percentage is of the font size.
+        ("main { word-spacing:25% }", "two words", true),
         ("main { hyphens:manual }", "no soft hyphen", true),
         (
             "main { text-rendering:optimizeLegibility; word-spacing:normal }",
@@ -9650,7 +9651,7 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
         (
             "main { word-spacing:normal } span { word-spacing:25% }",
             "text run",
-            false,
+            true,
         ),
         (
             "main { hyphens:none } span { hyphens:auto }",
@@ -9682,11 +9683,12 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "reset image",
             true,
         ),
-        ("ul { list-style:inside disc }", "disc", false),
+        // A text marker is laid out in the line of the item, in the font of the text.
+        ("ul { list-style:inside disc }", "disc", true),
         (
             "ul { list-style:inside none } li::marker {content:'+'}",
             "generated",
-            false,
+            true,
         ),
         ("ul { list-style:none url(dot.png) }", "image", false),
         (
@@ -9697,12 +9699,12 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
         (
             "ul { list-style:none } li { list-style-type:decimal }",
             "number",
-            false,
+            true,
         ),
         (
             "ul { list-style:none } li::marker { content:'+' }",
             "generated",
-            false,
+            true,
         ),
     ] {
         let directory = tempfile::tempdir().expect("tempdir");
@@ -23775,28 +23777,37 @@ fn content_sized_field_and_percentage_scrollport_share_column_space() {
     for (field, change, sizing, extra, expected) in [
         ("", "", "", "", known),
         ("max-height:56px", "field.value='a\\nb\\nc'", "", "", known),
+        // Three lines of 20px and the padding.
         (
             "max-height:80px",
             "field.value='a\\nb\\nc'",
             "",
             "",
-            unknown,
+            "80,280,140,140,NaN,NaN",
         ),
-        ("", "field.value='Hi'", "", "", unknown),
+        // The text of the field sets its height. Chrome sets the text of a text area in 14px
+        // monospace, 30 characters in a line of 256px.
+        ("", "field.value='Hi'", "", "", known),
         ("", "field.textContent='a\\nb\\nc'", "", "", unknown),
         (
             "",
             "field.setAttribute('placeholder','more text '.repeat(12))",
             "",
             "",
-            unknown,
+            "100,280,120,120,NaN,NaN",
         ),
-        ("padding:20px 0", "", "", "", unknown),
-        ("width:50px", "", "", "", unknown),
-        ("width:auto", "", "", "", unknown),
-        ("font-size:36px;line-height:40px", "", "", "", unknown),
-        ("line-height:normal", "", "", "", unknown),
-        ("resize:both", "", "", "", unknown),
+        ("padding:20px 0", "", "", "", "60,280,160,160,NaN,NaN"),
+        ("width:50px", "", "", "", "140,280,80,80,NaN,NaN"),
+        ("width:auto", "", "", "", known),
+        (
+            "font-size:36px;line-height:40px",
+            "",
+            "",
+            "",
+            "100,280,120,120,NaN,NaN",
+        ),
+        ("line-height:normal", "", "", "", known),
+        ("resize:both", "", "", "", known),
         ("", "", "", "textarea::placeholder{font-size:40px}", unknown),
         ("", "", "flex-basis:auto", "", unknown),
         ("", "", "", ".view{min-height:auto}", unknown),

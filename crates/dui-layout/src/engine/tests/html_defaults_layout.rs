@@ -242,6 +242,13 @@ fn a_slider_with_suggestions_has_room_for_their_marks() {
     };
     assert_eq!(slider("l"), (129.0, 22.0));
     assert_eq!(slider("other"), (129.0, 16.0));
+    // A count of marks needs the same room.
+    let own = [("type", "range".into())];
+    for (count, height) in [(0.0, 16.0), (5.0, 22.0)] {
+        let marks = [(P::TickMarks, sm::StyleValue::Number { value: count })];
+        let tree = control("input", &own, &marks);
+        assert_eq!(box_by_id(&tree, "control").height, height, "{count}");
+    }
 }
 
 #[test]

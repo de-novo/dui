@@ -442,13 +442,13 @@ pub(super) fn mark_extent(
     });
     let under = own.and_then(|run| em_box(&run.font)).unwrap_or_else(|| {
         // The line of the font system also has the metrics of the font asked for.
-        let (over, under) = line.runs.first().map_or(
-            (line.ascent.into(), line.descent.into()),
-            |run| {
-                let font = raw_metrics(system, run.font_id, f64::from(size));
-                (font.ascent as f32, font.descent as f32)
-            },
-        );
+        let (over, under) =
+            line.runs
+                .first()
+                .map_or((line.ascent.into(), line.descent.into()), |run| {
+                    let font = raw_metrics(system, run.font_id, f64::from(size));
+                    (font.ascent as f32, font.descent as f32)
+                });
         under / (over + under).max(f32::EPSILON)
     });
     (size * (1.0 - under), size * under)
@@ -465,9 +465,7 @@ fn em_box(font: &Font) -> Option<f32> {
 pub(super) fn water_height(font: &Font, size: f64) -> Option<f64> {
     face_values(font).water_height.map(|height| match height {
         Height::Own(part) => f64::from(part) * size,
-        Height::Line(up, down) => {
-            (f64::from(up) * size).round() + (f64::from(down) * size).round()
-        }
+        Height::Line(up, down) => (f64::from(up) * size).round() + (f64::from(down) * size).round(),
     })
 }
 

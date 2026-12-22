@@ -536,10 +536,9 @@ impl SharedPainter<'_> {
             if let Some(entry) = ancestor.and_then(|id| self.context.nodes.get(id))
                 && entry.get("tag").and_then(Value::as_str) == Some("fieldset")
                 && text_attribute(entry, "disabled").is_some()
+                && entry.get("legend").and_then(Value::as_str) != Some(id)
             {
-                if entry.get("legend").and_then(Value::as_str) != Some(id) {
-                    return true;
-                }
+                return true;
             }
             inside = ancestor;
         }

@@ -153,20 +153,21 @@ pub(super) fn hidden_empty_cell(
 }
 
 /// The cells of a table row or a group of rows with separate borders. Its background is seen
-/// in its cells and not between them (CSS 2.1 §17.5.1).
+/// in its cells and not between them (CSS 2.1 §17.5.1). False when a part is not a cell or, in
+/// a group, not a row.
 fn cells_of<'n>(
     node: &'n BoxNode,
-    cell: &impl Fn(&BoxNode) -> bool,
-    depth: usize,
+    display: &impl Fn(&BoxNode) -> Option<&'static str>,
+    group: bool,
     out: &mut Vec<&'n BoxNode>,
 ) -> bool {
-    node.children.iter().all(|child| {
-        if cell(child) {
+    node.children.iter().all(|child| match display(child) {
+        Some("table-cell") => {
             out.push(child);
             true
-        } else {
-            depth > 0 && cells_of(child, cell, depth - 1, out)
         }
+        Some("table-row") => group && cells_of(child, display, false, out),
+        Some(_) | None => false,
     })
 }
 
@@ -174,17 +175,23 @@ impl super::SharedPainter<'_> {
     /// The places where the background of a row or a group of rows is seen. Nothing for any
     /// other box, or when a part of the row is not a cell.
     pub(super) fn cells_of_row(&self, node: &BoxNode, values: &Values) -> Option<Vec<super::Rect>> {
-        let depth = match keyword(values, "display")? {
-            "table-row" => 0,
-            "table-row-group" | "table-header-group" | "table-footer-group" => 1,
+        let group = match keyword(values, "display")? {
+            "table-row" => false,
+            "table-row-group" | "table-header-group" | "table-footer-group" => true,
             _ => return None,
         };
         if keyword(values, "borderCollapse") == Some("collapse") {
             return None;
         }
-        let cell = |child: &BoxNode| keyword(&self.values(child), "display") == Some("table-cell");
+        let display = |child: &BoxNode| {
+            let values = self.values(child);
+            let display = keyword(&values, "display");
+            ["table-cell", "table-row"]
+                .into_iter()
+                .find(|part| display == Some(*part))
+        };
         let mut cells = Vec::new();
-        cells_of(node, &cell, depth, &mut cells).then(|| {
+        cells_of(node, &display, group, &mut cells).then(|| {
             cells
                 .into_iter()
                 .map(|cell| {
@@ -263,6 +270,31 @@ mod tests {
         assert_eq!(rows(2.0, -12, false), [(-12, 3), (-5, 1)]);
         assert_eq!(rows(2.0, -11, false), [(-13, 3), (-6, 3)]);
         assert_eq!(rows(2.0, -20, false), []);
+    }
+
+    #[test]
+    fn only_rows_of_cells_show_their_background_in_cells() {
+        // CSS 2.1 §17.5.1. A group with other content keeps its own background, as Chrome
+        // draws it for `display: table-row-group` on a box with text.
+        let node = |id: &str, children: serde_json::Value| {
+            serde_json::json!({"id": id, "kind": "element", "tag": "div",
+                "x": 0, "y": 0, "width": 10, "height": 10, "children": children})
+        };
+        let count = |children: serde_json::Value| {
+            let group: BoxNode = serde_json::from_value(node("group", children)).expect("box");
+            let display = |child: &BoxNode| match child.id.as_str() {
+                "cell" => Some("table-cell"),
+                "row" => Some("table-row"),
+                _ => None,
+            };
+            let mut cells = Vec::new();
+            cells_of(&group, &display, true, &mut cells).then_some(cells.len())
+        };
+        let none = || serde_json::json!([]);
+        let cell = || node("cell", none());
+        let row = node("row", serde_json::json!([cell(), cell()]));
+        assert_eq!(count(serde_json::json!([row])), Some(2));
+        assert_eq!(count(serde_json::json!([node("other", none())])), None);
     }
 
     fn hidden(content: serde_json::Value, declarations: &[(&str, &str)]) -> bool {

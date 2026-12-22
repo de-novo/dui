@@ -310,7 +310,7 @@ fn closed_details(element: &sm::Element) -> Option<sm::Element> {
     Some(closed)
 }
 
-fn declared<'e>(element: &'e sm::Element, property: sm::StyleProperty) -> Option<&'e str> {
+fn declared(element: &sm::Element, property: sm::StyleProperty) -> Option<&str> {
     element
         .style
         .iter()

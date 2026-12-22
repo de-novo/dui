@@ -6396,7 +6396,8 @@ mod acceptance_tests {
     }
 
     #[test]
-    fn word_spacing_requires_a_length_without_a_percentage_basis() {
+    fn word_spacing_takes_lengths_and_percentages_of_the_font_size() {
+        // CSS Text 4 §9.1: a percentage counts from the used font size.
         use super::super::LengthUnit;
         let accepts_unit = |unit| {
             accepts(
@@ -6405,7 +6406,7 @@ mod acceptance_tests {
             )
         };
         assert!(accepts_unit(LengthUnit::Px));
-        assert!(!accepts_unit(LengthUnit::Percent));
+        assert!(accepts_unit(LengthUnit::Percent));
     }
 
     #[test]

@@ -53,6 +53,7 @@ pub use font_values::report_layout;
 mod focus_ring;
 mod gap_rule;
 mod generic_family;
+pub(crate) mod page_fonts;
 mod image_content;
 mod line_pattern;
 mod line_style;
@@ -2126,7 +2127,9 @@ fn outline(
     if width <= 0. {
         return None;
     }
-    let expansion = width + length_px_value(values, "outlineOffset").unwrap_or(0.);
+    // Chrome drops the part of the offset below a whole pixel.
+    let offset = length_px_value(values, "outlineOffset").unwrap_or(0.);
+    let expansion = width + (offset / scale).trunc() * scale;
     let outer = rect.dilate(px(expansion));
     if outer.is_empty() {
         return None;
@@ -3158,7 +3161,7 @@ impl SharedPainter<'_> {
         }
         crate::glyph_paint::paint_backgrounds(&line, origin, self.env, window, cx);
         self.shadows(
-            owner,
+            (owner_id, owner),
             color,
             opacity,
             lines
@@ -3380,7 +3383,7 @@ impl SharedPainter<'_> {
 
     fn shadows<'v>(
         &self,
-        values: &'v Values,
+        (id, values): (&str, &'v Values),
         ink: u32,
         opacity: f32,
         decorations: Vec<(i32, i32, i32, i32)>,
@@ -3392,7 +3395,7 @@ impl SharedPainter<'_> {
         };
         crate::text_shadow::Shadows {
             layers,
-            scale: self.scale,
+            scale: self.css_pixel(id),
             ink,
             opacity,
             decorations,

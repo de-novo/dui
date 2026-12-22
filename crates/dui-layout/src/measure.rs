@@ -266,13 +266,11 @@ impl DeterministicTextMeasurer {
 
 impl TextMeasurer for DeterministicTextMeasurer {
     fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
-        word.bytes()
-            .all(|b| b.is_ascii_graphic())
-            .then(|| {
-                let shape = style.font.glyphs.unwrap_or_default();
-                let advance = self.grapheme_width('0', style.font.size.max(0.0) * shape.size);
-                shape.advance(advance) + style.font.letter_spacing
-            })
+        word.bytes().all(|b| b.is_ascii_graphic()).then(|| {
+            let shape = style.font.glyphs.unwrap_or_default();
+            let advance = self.grapheme_width('0', style.font.size.max(0.0) * shape.size);
+            shape.advance(advance) + style.font.letter_spacing
+        })
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {

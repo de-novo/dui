@@ -78,6 +78,19 @@ impl Context<'_> {
             && self.style_keyword(id, P::AlignItems) != Some("baseline")
     }
 
+    /// Whether a field is as large as its text and may show a placeholder that a
+    /// `::placeholder` rule changes. The layout measures the placeholder in the style of the
+    /// field (CSS UI 4 §4.4).
+    pub(super) fn placeholder_may_size(&self, element: &sm::Element) -> bool {
+        self.placeholder_metrics_unknown
+            && matches!(element.tag.as_str(), "input" | "textarea")
+            && matches!(
+                style_value(element, P::FieldSizing),
+                Some(V::Keyword { value }) if value == "content"
+            )
+            && element.props.contains_key("placeholder")
+    }
+
     pub(super) fn content_sizing_clamped(
         &self,
         id: &str,

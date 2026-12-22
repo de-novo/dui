@@ -426,6 +426,8 @@ dark-table-page	<table border=1><tr><td>cell</table>	style='color-scheme:dark'
 dark-iframe-page	<iframe width=100 height=50></iframe>	style='color-scheme:dark'
 zoom-times	<div style='zoom:1.5'><input type=time value=13:45><br><input type=month><br><input type=week><br><input type=datetime-local></div>
 zoom-listbox	<div style='zoom:1.5'><select size=3><option>One<option selected>Two</select></div>
+outline-offsets	<p style='outline:2px solid;outline-offset:2.75px'>one</p><p style='outline:2px solid;outline-offset:-1.5px'>two</p>
+zoom-box	<div style='zoom:1.5'><div style='width:120px;height:40px;margin:10px;border:3px solid #345;border-radius:9px;outline:2px solid red;outline-offset:3px;box-shadow:4px 5px 0 2px #9ac;background:linear-gradient(#fff,#ccd) 5px 6px/40px 20px no-repeat;text-shadow:2px 2px 0 #aaa;padding:4px'><u>zoomed</u></div></div>
 img-broken-block	<img src=missing.png alt="Alt text" style="display:block;background:#eeeeff"><img src=missing.png alt="Alt text of many words" style="display:block;width:60px;height:50px"><img src=missing.png alt="Float" style="float:right"><img src=missing.png style="display:block">
 input-image-broken-size	<input type=image src=missing.png alt=Send width=80 height=40> <input type=image value=Val>
 fieldset-disabled-legend	<fieldset disabled><legend><input value=on> Legend</legend><input value=off> <select><option>One</select></fieldset>

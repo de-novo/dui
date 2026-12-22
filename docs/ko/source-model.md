@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 §5에 `caretColor`, `caretShape`, `caretWidth`, `caretHeight`, `caretCornerRadius`, `selectionHighlightHeight`, `selectionHighlightWidth`, `tickMarks`, `tickMarkSide`와 `outlineStyle: auto`가 추가되었고, `role`을 같은 뜻의 HTML 요소로 읽는 규칙과 `when.expr`를 슬롯 초깃값으로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 §5에 아이콘(`symbol`)과 파티클(`particles`) 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 플랫폼 컨트롤 절이 추가되었다. 요소의 `control` 필드, 룩 표(`rules/controls/<look>.v1.json`)의 구성과 조건·값 표기, 컨트롤을 일반 상자로 펼치는 규칙을 설명한다. 이 번역은 아직 동기화되지 않았다.

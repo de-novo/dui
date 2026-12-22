@@ -830,11 +830,7 @@ pub fn light_dark(text: &str) -> Option<(String, String)> {
         match byte {
             b'(' => depth += 1,
             b')' => depth = depth.checked_sub(1)?,
-            b',' if depth == 0 => {
-                if comma.replace(index).is_some() {
-                    return None;
-                }
-            }
+            b',' if depth == 0 && comma.replace(index).is_some() => return None,
             _ => {}
         }
     }
@@ -3262,7 +3258,11 @@ mod tests {
             light_dark("LIGHT-DARK( Canvas , currentColor )"),
             Some(("canvas".to_owned(), "currentcolor".to_owned()))
         );
-        for text in ["light-dark(red)", "light-dark(red, blue, red)", "light-dark(x, red)"] {
+        for text in [
+            "light-dark(red)",
+            "light-dark(red, blue, red)",
+            "light-dark(x, red)",
+        ] {
             assert_eq!(light_dark(text), None, "{text}");
         }
     }

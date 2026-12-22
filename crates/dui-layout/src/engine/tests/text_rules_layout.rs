@@ -2432,12 +2432,22 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
     // The pieces Chrome draws for Arial, which has no small capitals, at 70% of the size.
     assert_eq!(
         lines(&["smcp"], &[]),
-        [part("A", 1.0), part("B", 0.7), part(" 1", 1.0), part("E\u{301}", 0.7)]
+        [
+            part("A", 1.0),
+            part("B", 0.7),
+            part(" 1", 1.0),
+            part("E\u{301}", 0.7)
+        ]
     );
     assert_eq!(lines(&["c2sc", "smcp"], &[]), [part("AB 1E\u{301}", 0.7)]);
     assert_eq!(
         lines(&["unic"], &[]),
-        [part("A", 0.7), part("b", 1.0), part(" 1", 0.7), part("e\u{301}", 1.0)]
+        [
+            part("A", 0.7),
+            part("b", 1.0),
+            part(" 1", 0.7),
+            part("e\u{301}", 1.0)
+        ]
     );
     assert_eq!(
         lines(&["smcp"], &[(P::FontSynthesisSmallCaps, keyword("none"))]),
@@ -2627,16 +2637,37 @@ fn automatic_text_size_is_the_largest_that_fits_the_box() {
         (node.text_lines[0].style.font.size, node.text_lines.len())
     };
     let limits = "text-fit-minimum:12px;text-fit-maximum:112px";
-    assert_eq!(size(&format!("width:200px;height:200px;{limits}"), "short"), (89.75, 1));
-    assert_eq!(size(&format!("width:200px;height:50px;{limits}"), "short"), (40.0, 1));
-    assert_eq!(size(&format!("width:900px;height:900px;{limits}"), "short"), (112.0, 1));
-    assert_eq!(size(&format!("width:10px;height:900px;{limits}"), "short"), (12.0, 1));
+    assert_eq!(
+        size(&format!("width:200px;height:200px;{limits}"), "short"),
+        (89.75, 1)
+    );
+    assert_eq!(
+        size(&format!("width:200px;height:50px;{limits}"), "short"),
+        (40.0, 1)
+    );
+    assert_eq!(
+        size(&format!("width:900px;height:900px;{limits}"), "short"),
+        (112.0, 1)
+    );
+    assert_eq!(
+        size(&format!("width:10px;height:900px;{limits}"), "short"),
+        (12.0, 1)
+    );
     // Two lines at 40px are larger than one line of the whole width.
-    assert_eq!(size(&format!("width:100px;height:100px;{limits}"), "short short"), (40.0, 2));
+    assert_eq!(
+        size(&format!("width:100px;height:100px;{limits}"), "short short"),
+        (40.0, 2)
+    );
     // A label that only shrinks, to half its size at most, and stays on one line.
     let label = "max-lines:1;text-fit-minimum:50%;text-fit-maximum:100%";
-    assert_eq!(size(&format!("width:80px;{label}"), "short short"), (16.75, 1));
-    assert_eq!(size(&format!("width:200px;{label}"), "short short"), (20.0, 1));
+    assert_eq!(
+        size(&format!("width:80px;{label}"), "short short"),
+        (16.75, 1)
+    );
+    assert_eq!(
+        size(&format!("width:200px;{label}"), "short short"),
+        (20.0, 1)
+    );
 }
 
 /// What stands over the first line of a block uses the free part of the line before it, in

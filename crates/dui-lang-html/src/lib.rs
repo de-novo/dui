@@ -3960,7 +3960,12 @@ html { color: black; }
         let model = &extraction.model;
         let routes = model.screens.iter().filter_map(|s| s.route.as_deref());
         assert_eq!(routes.collect::<Vec<_>>(), ["/", "/#overlay:hidden"]);
-        let page = serde_json::to_string(&model.components[0]).expect("json");
+        let page = model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("page");
+        let page = serde_json::to_string(page).expect("json");
         assert!(page.contains("One"));
         assert!(!page.contains("Two"));
     }

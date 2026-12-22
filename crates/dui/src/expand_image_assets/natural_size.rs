@@ -1,8 +1,8 @@
 //! The natural size of images written into the document as `data:` URLs, and of SVG images.
 
 use super::{
-    MAX_IMAGE_BYTES, intrinsic_dimensions, literal_expr, set_natural_size,
-    svg_absolute_length_px, svg_viewbox_ratio,
+    MAX_IMAGE_BYTES, intrinsic_dimensions, literal_expr, set_natural_size, svg_absolute_length_px,
+    svg_viewbox_ratio,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value};
@@ -116,7 +116,8 @@ mod tests {
         assert_eq!(svg(""), Some((300.0, 150.0)));
         // As wide as its container.
         assert_eq!(svg("viewBox='0 0 24 24'"), None);
-        let gif = "data:image/gif;base64,R0lGODlhAwACAIAAAAAAAP///yH5BAAAAAAALAAAAAADAAIAAAIChF8AOw==";
+        let gif =
+            "data:image/gif;base64,R0lGODlhAwACAIAAAAAAAP///yH5BAAAAAAALAAAAAADAAIAAAIChF8AOw==";
         assert_eq!(size(gif), Some((3.0, 2.0)));
         assert_eq!(size("data:text/plain,a"), None);
         assert_eq!(size("a.png"), None);

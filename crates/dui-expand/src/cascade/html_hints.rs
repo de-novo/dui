@@ -16,10 +16,17 @@ fn dimension(raw: &str) -> Option<String> {
     }
     let mut end = whole;
     if text.as_bytes().get(end) == Some(&b'.') {
-        end += 1 + text[end + 1..].bytes().take_while(u8::is_ascii_digit).count();
+        end += 1 + text[end + 1..]
+            .bytes()
+            .take_while(u8::is_ascii_digit)
+            .count();
     }
     let number = text[..end].trim_end_matches('.').parse::<f64>().ok()?;
-    let unit = if text[end..].starts_with('%') { "%" } else { "px" };
+    let unit = if text[end..].starts_with('%') {
+        "%"
+    } else {
+        "px"
+    };
     Some(format!("{number}{unit}"))
 }
 
@@ -215,7 +222,10 @@ fn table(element: &Element, out: &mut Hints) {
     // The lines of a table are the shades of the text color, not of the light gray that
     // three-dimensional borders have elsewhere (measured in Chrome).
     if border.is_some() || sides.is_some() || ruled || color.is_some() {
-        out.push(("border-color", color.unwrap_or_else(|| "currentcolor".into())));
+        out.push((
+            "border-color",
+            color.unwrap_or_else(|| "currentcolor".into()),
+        ));
     }
     match element.word("align").as_str() {
         "left" => out.push(("float", "left".into())),
@@ -249,7 +259,10 @@ fn cell(element: &Element, out: &mut Hints) {
     };
     out.push(("border-width", "1px".into()));
     out.push(("border-style", style.into()));
-    out.push(("border-color", color.unwrap_or_else(|| "currentcolor".into())));
+    out.push((
+        "border-color",
+        color.unwrap_or_else(|| "currentcolor".into()),
+    ));
 }
 
 fn rule_line(element: &Element, out: &mut Hints) {
@@ -340,8 +353,14 @@ pub(super) fn declarations(elements: &[ElementRecord], at: usize) -> Hints {
                 out.push(("color", color));
             }
             for (names, sides) in [
-                (["marginheight", "topmargin"], ["margin-top", "margin-bottom"]),
-                (["marginwidth", "leftmargin"], ["margin-left", "margin-right"]),
+                (
+                    ["marginheight", "topmargin"],
+                    ["margin-top", "margin-bottom"],
+                ),
+                (
+                    ["marginwidth", "leftmargin"],
+                    ["margin-left", "margin-right"],
+                ),
             ] {
                 let value = names
                     .iter()

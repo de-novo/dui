@@ -13796,10 +13796,9 @@ fn right_to_left_competitors(
         other => {
             if let Some(part) = other.strip_prefix("border-left-") {
                 format!("border-inline-end-{part}")
-            } else if let Some(part) = other.strip_prefix("border-right-") {
-                format!("border-inline-start-{part}")
             } else {
-                return None;
+                let part = other.strip_prefix("border-right-")?;
+                format!("border-inline-start-{part}")
             }
         }
     };

@@ -138,6 +138,7 @@ export function simpleCss(
     textMask: ["-webkit-text-security", same],
     hyphenation: ["hyphens", same],
     hyphenationCharacter: ["hyphenate-character", same],
+    hyphenationLimits: ["hyphenate-limit-chars", same],
     lineBreakStrictness: ["line-break", same],
     contentLanguage: ["-webkit-locale", same],
     fontSynthesisWeight: ["font-synthesis-weight", same],

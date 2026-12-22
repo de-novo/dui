@@ -151,56 +151,61 @@ impl SharedPainter<'_> {
         let scrolled = below.clamp(0.0, (height(&rows) - visible).max(0.0));
         let multiple = text_attribute(entry, "multiple").is_some();
         let last_selected = rows.iter().rposition(|row| row.selected);
-        with_clip(window, content, Default::default(), &mut |window: &mut Window| {
-            let mut y = f64::from(f32::from(content.origin.y)) - scrolled;
-            for (index, row) in rows.iter().enumerate() {
-                if row.rule {
-                    y += gap;
-                    continue;
+        with_clip(
+            window,
+            content,
+            Default::default(),
+            &mut |window: &mut Window| {
+                let mut y = f64::from(f32::from(content.origin.y)) - scrolled;
+                for (index, row) in rows.iter().enumerate() {
+                    if row.rule {
+                        y += gap;
+                        continue;
+                    }
+                    let area = Bounds {
+                        origin: point(content.origin.x, px(y as f32)),
+                        size: size(content.size.width, px(row_height as f32)),
+                    };
+                    y += row_height;
+                    if area.bottom() <= content.top() || area.top() >= content.bottom() {
+                        continue;
+                    }
+                    let mut pen = Pen {
+                        window,
+                        opacity,
+                        unit,
+                    };
+                    let chosen = row.selected && (multiple || last_selected == Some(index));
+                    if chosen {
+                        pen.rectangle(snapped(area), px(0.0), colors.selected.0);
+                    }
+                    let color = if row.disabled || disabled {
+                        Some(colors.disabled)
+                    } else {
+                        chosen.then_some(colors.selected.1)
+                    };
+                    let setting = if row.group { &bold } else { &regular };
+                    let start = if row.grouped && !row.group { 20.0 } else { 2.0 };
+                    let start = start * f64::from(unit);
+                    let left = f64::from(f32::from(area.left()));
+                    let x = if right_to_left {
+                        left + f64::from(f32::from(area.size.width))
+                            - start
+                            - setting.measure(&row.text)
+                    } else {
+                        left + start
+                    };
+                    let line = Line {
+                        text: &row.text,
+                        x,
+                        y: f64::from(f32::from(area.top())),
+                        right_to_left,
+                        color,
+                    };
+                    self.paint_control_line(of, setting, &line, window, cx);
                 }
-                let area = Bounds {
-                    origin: point(content.origin.x, px(y as f32)),
-                    size: size(content.size.width, px(row_height as f32)),
-                };
-                y += row_height;
-                if area.bottom() <= content.top() || area.top() >= content.bottom() {
-                    continue;
-                }
-                let mut pen = Pen {
-                    window,
-                    opacity,
-                    unit,
-                };
-                let chosen = row.selected && (multiple || last_selected == Some(index));
-                if chosen {
-                    pen.rectangle(snapped(area), px(0.0), colors.selected.0);
-                }
-                let color = if row.disabled || disabled {
-                    Some(colors.disabled)
-                } else {
-                    chosen.then_some(colors.selected.1)
-                };
-                let setting = if row.group { &bold } else { &regular };
-                let start = if row.grouped && !row.group { 20.0 } else { 2.0 };
-                let start = start * f64::from(unit);
-                let left = f64::from(f32::from(area.left()));
-                let x = if right_to_left {
-                    left + f64::from(f32::from(area.size.width))
-                        - start
-                        - setting.measure(&row.text)
-                } else {
-                    left + start
-                };
-                let line = Line {
-                    text: &row.text,
-                    x,
-                    y: f64::from(f32::from(area.top())),
-                    right_to_left,
-                    color,
-                };
-                self.paint_control_line(of, setting, &line, window, cx);
-            }
-        });
+            },
+        );
     }
 
     fn paint_date_time(
@@ -233,24 +238,29 @@ impl SharedPainter<'_> {
             origin: content.origin,
             size: size(px(room as f32), content.size.height),
         };
-        with_clip(window, field, Default::default(), &mut |window: &mut Window| {
-            let mut x = left;
-            for part in date_time_parts(kind, live) {
-                let (text, around) = match &part {
-                    DateTimePart::Separator(text) => (*text, 0.0),
-                    DateTimePart::Field { shown, .. } => (shown.as_str(), unit),
-                };
-                let line = Line {
-                    text,
-                    x: x + around,
-                    y,
-                    right_to_left: false,
-                    color: None,
-                };
-                self.paint_control_line(of, &setting, &line, window, cx);
-                x += setting.measure(text) + 2.0 * around;
-            }
-        });
+        with_clip(
+            window,
+            field,
+            Default::default(),
+            &mut |window: &mut Window| {
+                let mut x = left;
+                for part in date_time_parts(kind, live) {
+                    let (text, around) = match &part {
+                        DateTimePart::Separator(text) => (*text, 0.0),
+                        DateTimePart::Field { shown, .. } => (shown.as_str(), unit),
+                    };
+                    let line = Line {
+                        text,
+                        x: x + around,
+                        y,
+                        right_to_left: false,
+                        color: None,
+                    };
+                    self.paint_control_line(of, &setting, &line, window, cx);
+                    x += setting.measure(text) + 2.0 * around;
+                }
+            },
+        );
         let picture = Bounds {
             origin: point(
                 px((left + width - side + icon.padding) as f32),
@@ -341,9 +351,14 @@ impl SharedPainter<'_> {
             right_to_left: false,
             color: None,
         };
-        with_clip(window, content, Default::default(), &mut |window: &mut Window| {
-            self.paint_control_line(of, &setting, &line, window, cx);
-        });
+        with_clip(
+            window,
+            content,
+            Default::default(),
+            &mut |window: &mut Window| {
+                self.paint_control_line(of, &setting, &line, window, cx);
+            },
+        );
     }
 }
 

@@ -1061,6 +1061,13 @@
      ]
     },
     {
+     "as": "androidx.compose.material3.TextFieldColors.cursorColor",
+     "state": "error",
+     "inputs": [
+      "androidx.compose.material3.TextFieldColors.errorCursorColor"
+     ]
+    },
+    {
      "as": "androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerCornerRadius.initialSize",
      "state": "checked",
      "generic": true,
@@ -3822,14 +3829,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "caretColor",
-     "inputs": [
-      "androidx.compose.material3.TextFieldColors.cursorColor",
-      "androidx.compose.material3.TextFieldColors.errorCursorColor"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "strokeWave",
      "inputs": [
       "androidx.compose.material3.WavyProgressIndicatorDefaults.CircularWavelength",
@@ -6341,14 +6340,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "caretColor",
-     "inputs": [
-      "R.attr.cursorVisible",
-      "R.attr.textCursorDrawable"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "the dash lengths of a box outline",
      "inputs": [
       "R.attr.dashGap",
@@ -6365,6 +6356,13 @@
       "R.attr.fastScrollOverlayPosition",
       "R.attr.keyPreviewOffset",
       "R.attr.overlapAnchor"
+     ]
+    },
+    {
+     "reason": "no-model-property",
+     "needs": "the text cursor as a picture",
+     "inputs": [
+      "R.attr.textCursorDrawable"
      ]
     },
     {
@@ -6500,6 +6498,13 @@
      "inputs": [
       "R.attr.viewportHeight",
       "R.attr.viewportWidth"
+     ]
+    },
+    {
+     "reason": "no-model-property",
+     "needs": "whether the text cursor is shown",
+     "inputs": [
+      "R.attr.cursorVisible"
      ]
     },
     {

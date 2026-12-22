@@ -150,10 +150,7 @@ fn clock(text: &str) -> Option<Clock> {
             let (whole, part) = seconds.split_once('.').unwrap_or((seconds, "0"));
             let digit_count = u32::try_from(part.len()).ok()?;
             let part = digits(part, 1..=3)? * 10_u32.pow(3_u32.checked_sub(digit_count)?);
-            (
-                digits(whole, 2..=2).filter(|second| *second < 60)?,
-                part,
-            )
+            (digits(whole, 2..=2).filter(|second| *second < 60)?, part)
         }
     };
     fields.next().is_none().then_some(Clock {
@@ -221,8 +218,7 @@ pub fn date_time_parts(
     let time_parts = |value: Option<Clock>| {
         let whole = |of: f64| (step / of).fract() == 0.0;
         let milliseconds = !whole(1.0) || value.is_some_and(|value| value.millisecond > 0);
-        let seconds =
-            milliseconds || !whole(60.0) || value.is_some_and(|value| value.second > 0);
+        let seconds = milliseconds || !whole(60.0) || value.is_some_and(|value| value.second > 0);
         let mut parts = vec![
             two(value.map(|value| (value.hour + 11) % 12 + 1), "--"),
             Separator(":"),
@@ -487,10 +483,7 @@ mod tests {
         }
         assert_eq!(text(K::Time, &[("step", "1")]), "--:--:-- --");
         assert_eq!(text(K::Time, &[("step", "0.5")]), "--:--:--.--- --");
-        assert_eq!(
-            text(K::Time, &[("value", "01:02:03.5")]),
-            "01:02:03.500 AM"
-        );
+        assert_eq!(text(K::Time, &[("value", "01:02:03.5")]), "01:02:03.500 AM");
     }
 
     #[test]

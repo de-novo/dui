@@ -11758,6 +11758,25 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.material3.TextFieldColors.cursorColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.material3.TextKt.Text",
   "value": {
    "color": {
@@ -18727,6 +18746,81 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.TextField.cursorColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.TextField.cursorHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "caretHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.TextField.cursorRadius",
+  "value": {
+   "x": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "y": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "caretCornerRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.TextField.cursorWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "caretWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.TextField.minLines",
   "value": 1,
   "style": [
@@ -18776,6 +18870,34 @@
     {
      "kind": "keyword",
      "value": "\"*\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.TextField.selectionHeightStyle",
+  "value": "tight",
+  "style": [
+   [
+    "selectionHighlightHeight",
+    {
+     "kind": "keyword",
+     "value": "glyphs"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/material.TextField.selectionWidthStyle",
+  "value": "tight",
+  "style": [
+   [
+    "selectionHighlightWidth",
+    {
+     "kind": "keyword",
+     "value": "glyphs"
     }
    ]
   ],
@@ -42994,6 +43116,24 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:numberOfTicks:)",
+  "value": {
+   "numberOfTicks": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "tickMarks",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UISlider.thumbTintColor",
   "value": null,
   "style": [
@@ -44908,6 +45048,34 @@
     {
      "kind": "keyword",
      "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSSlider.numberOfTickMarks",
+  "value": 1,
+  "style": [
+   [
+    "tickMarks",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSSlider.tickMarkPosition",
+  "value": "above",
+  "style": [
+   [
+    "tickMarkSide",
+    {
+     "kind": "keyword",
+     "value": "before"
     }
    ]
   ],

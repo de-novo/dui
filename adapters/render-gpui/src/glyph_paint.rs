@@ -163,7 +163,10 @@ pub(crate) fn paint_unsmoothed(
         return false;
     }
     let device = window.scale_factor();
-    let key = format!("plain:{hard}|{color:08x}|{}", line_key(line, origin, device));
+    let key = format!(
+        "plain:{hard}|{color:08x}|{}",
+        line_key(line, origin, device)
+    );
     raster::paint_cached(key, window, || {
         let left = f32::from(origin.x) * device;
         let baseline = ((f32::from(origin.y) + f32::from(line.ascent)) * device).round();

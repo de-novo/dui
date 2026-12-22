@@ -20,9 +20,7 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "textDecorationInsetStart" | "textDecorationInsetEnd" => {
             "`auto` and percentage insets have no length CSS defines yet"
         }
-        "textBoxEdge" => {
-            "the ink edges of a font's ideographs are not measured"
-        }
+        "textBoxEdge" => "the ink edges of a font's ideographs are not measured",
         "textAutospace" => {
             "Chrome replaces no spaces and separates no punctuation, so there is no reference for it"
         }

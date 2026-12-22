@@ -141,7 +141,12 @@ fn arc(center: (f32, f32), radius: f32, from: f32, to: f32) -> Vec<(f32, f32)> {
 
 /// The part of a ring right of `left`.
 fn wave(center: (f32, f32), radii: (f32, f32), left: f32) -> Vec<(f32, f32)> {
-    let end = |radius: f32| ((left - center.0) / radius).clamp(-1.0, 1.0).acos().to_degrees();
+    let end = |radius: f32| {
+        ((left - center.0) / radius)
+            .clamp(-1.0, 1.0)
+            .acos()
+            .to_degrees()
+    };
     let (inner, outer) = radii;
     let mut shape = arc(center, outer, -end(outer), end(outer));
     if inner > left - center.0 {
@@ -245,13 +250,23 @@ impl SharedPainter<'_> {
         let play = [(0.0, -5.8), (9.1, 0.0), (0.0, 5.8)];
         let mut icons = vec![play.map(|(x, y)| (places.play + x, middle + y)).to_vec()];
         icons.extend(places.volume.into_iter().flat_map(|x| volume(x, middle)));
-        icons.extend(places.full_screen.into_iter().flat_map(|x| full_screen(x, middle)));
+        icons.extend(
+            places
+                .full_screen
+                .into_iter()
+                .flat_map(|x| full_screen(x, middle)),
+        );
         for icon in icons {
             pen.fill(&[icon.into_iter().map(at).collect()], colors.icon);
         }
         for step in [-5.0, 0.0, 5.0] {
             let side = 3.34;
-            let dot = part(places.more - side / 2.0, middle + step - side / 2.0, side, side);
+            let dot = part(
+                places.more - side / 2.0,
+                middle + step - side / 2.0,
+                side,
+                side,
+            );
             pen.fill(&[rounded(dot, dot.size.width / 2.0)], colors.more);
         }
         let (start, end) = places.track;

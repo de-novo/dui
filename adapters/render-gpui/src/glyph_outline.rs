@@ -400,10 +400,8 @@ pub(crate) fn paint(
             if rows.is_empty() || columns.is_empty() {
                 continue;
             }
-            let mut mask = Pixmap::new(
-                (columns.len() * ACROSS) as u32,
-                (rows.len() * DOWN) as u32,
-            )?;
+            let mut mask =
+                Pixmap::new((columns.len() * ACROSS) as u32, (rows.len() * DOWN) as u32)?;
             let place = Transform::from_translate(
                 -(out.left + columns.start as i32) as f32,
                 -(out.top + rows.start as i32) as f32,
@@ -464,8 +462,9 @@ fn covered(mask: &resvg::tiny_skia::Pixmap, row: usize, column: usize, shares: &
     for row in row * DOWN..(row + 1) * DOWN {
         let line = &mask.pixels()[row * width..(row + 1) * width];
         let inked = |from: usize, to: usize| {
-            line.get(from.min(width)..to.min(width))
-                .map_or(0, |part| part.iter().filter(|pixel| pixel.alpha() > 0).count())
+            line.get(from.min(width)..to.min(width)).map_or(0, |part| {
+                part.iter().filter(|pixel| pixel.alpha() > 0).count()
+            })
         };
         for (step, share) in shares.iter().enumerate() {
             let near = step * quarter;
@@ -610,8 +609,8 @@ pub(crate) fn paint_coverage(
                             }
                             let y = y + dy as f32;
                             let x = (x + dx as f32 - shift(y)) / form.scale_x;
-                            most = most
-                                .max(sample(x.floor() as i32 - left, y.floor() as i32 - top));
+                            most =
+                                most.max(sample(x.floor() as i32 - left, y.floor() as i32 - top));
                         }
                     }
                     sum += most;

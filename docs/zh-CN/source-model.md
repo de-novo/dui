@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增 `caretColor`、`caretShape`、`caretWidth`、`caretHeight`、`caretCornerRadius`、`selectionHighlightHeight`、`selectionHighlightWidth`、`tickMarks`、`tickMarkSide` 与 `outlineStyle: auto`，并说明把 `role` 读作同义 HTML 元素、用插槽初始值判定 `when.expr` 的规则。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增图标（`symbol`）与粒子（`particles`）一节。本译文尚未同步。
 > 2026-12-23：英文版新增平台控件一节，说明元素的 `control` 字段、外观表（`rules/controls/<look>.v1.json`）的结构与条件、取值写法，以及把控件展开为普通盒子的规则。本译文尚未同步。

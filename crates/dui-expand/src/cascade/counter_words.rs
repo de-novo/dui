@@ -36,10 +36,7 @@ pub(super) fn words(name: &str) -> Option<(Words, &'static str)> {
         names_zeros: false,
     };
     Some(match name {
-        "simp-chinese-informal" => (
-            chinese("零", INFORMAL, ["十", "百", "千"], "负"),
-            "、",
-        ),
+        "simp-chinese-informal" => (chinese("零", INFORMAL, ["十", "百", "千"], "负"), "、"),
         "simp-chinese-formal" => (
             chinese(
                 "零",
@@ -49,10 +46,9 @@ pub(super) fn words(name: &str) -> Option<(Words, &'static str)> {
             ),
             "、",
         ),
-        "trad-chinese-informal" | "cjk-ideographic" => (
-            chinese("零", INFORMAL, ["十", "百", "千"], "負"),
-            "、",
-        ),
+        "trad-chinese-informal" | "cjk-ideographic" => {
+            (chinese("零", INFORMAL, ["十", "百", "千"], "負"), "、")
+        }
         "trad-chinese-formal" => (
             chinese(
                 "零",

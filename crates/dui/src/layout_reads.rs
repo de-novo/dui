@@ -4487,6 +4487,12 @@ impl<'a> Context<'a> {
         if let Some(reason) = self.modeled_list_marker_unknown(id, node) {
             return own(Proof::Unproven(reason));
         }
+        if self.placeholder_may_size(element) && !self.content_sizing_clamped(id, element, node) {
+            return own(Proof::Unproven(
+                "the field is as large as its placeholder, whose own style is not proven"
+                    .to_owned(),
+            ));
+        }
         if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {
             ignored_unmodeled.insert("field-sizing".to_owned());
             // CSS UI: none supplies no user-resize mechanism.

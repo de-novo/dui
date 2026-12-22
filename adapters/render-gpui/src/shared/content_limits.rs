@@ -8,7 +8,7 @@
 use crate::RenderIssue;
 use serde_json::Value;
 
-pub(crate) const MATH_REASON: &str = "MathML layout is not implemented (MathML Core §3); <math> content is laid out as plain inline text";
+pub(crate) const MATH_REASON: &str = "MathML layout is not implemented (MathML Core §3); the parts of a <math> formula are stacked like blocks";
 const DOCUMENT_REASON: &str =
     "the document inside the element is not drawn; only its box, background and border are";
 const MARQUEE_REASON: &str = "the text moves; it is drawn where it stands without motion";
@@ -48,7 +48,9 @@ pub(crate) fn follows(values: &super::Values, property: &str) -> bool {
     match property {
         // A marker that cannot be drawn is reported with the list item.
         "listStylePosition" | "listStyleType" | "overflowWrap" => true,
-        "verticalAlign" | "colorScheme" => true,
+        "verticalAlign" | "colorScheme" | "fieldSizing" => true,
+        // The layout scales the boxes and the text, and `Values` the painted lengths.
+        "zoom" => true,
         "display" => word.is_some_and(|word| {
             matches!(
                 word,
