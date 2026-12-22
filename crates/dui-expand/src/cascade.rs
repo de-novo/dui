@@ -5,6 +5,7 @@ mod generated;
 mod grid_areas;
 mod line_clamp;
 mod marker;
+mod settled_animation;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -13584,7 +13585,7 @@ fn decide_declaration_uncached(
     } else {
         decision
     };
-    let decision = if matches!(decision, Decision::Winner { .. })
+    let animated = matches!(decision, Decision::Winner { .. })
         && css_animation_may_override(
             table,
             tree,
@@ -13593,11 +13594,21 @@ fn decide_declaration_uncached(
             color_scheme,
             settled_execution,
             &reference.css_property,
-        ) {
-        animation_uncertainty_decision()
-    } else {
-        decision
-    };
+        );
+    let decision = settled_animation::settle_decision(
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
+        property,
+        &reference.css_property,
+        decision,
+        animated,
+        animation_uncertainty_decision,
+    );
     // `-webkit-match-parent` is the prefixed spelling of `match-parent`; Chromium computes
     // both the same way (CSS Text 3 §7.1 match-parent).
     let decision = match decision {
@@ -13911,6 +13922,7 @@ fn collect_decisions(node: &sm::Node, ctx: &mut CollectDecisionsCtx<'_>) {
                 && property != sm::StyleProperty::Transform
                 && property != sm::StyleProperty::ClipShape
                 && !element_presentation_properties.contains(&property)
+                && !(settled_execution && settled_animation::may_supply(table, &css_property))
             {
                 continue;
             }
@@ -22179,6 +22191,9 @@ fn decide_with_merged_table(
     let mut residue = BTreeMap::new();
     let mut completion_properties = cascade_model_properties(table);
     completion_properties.extend(tree_presentation_properties(&tree));
+    if settled_execution {
+        completion_properties.extend(settled_animation::completion_properties(table));
+    }
     collect_decisions(
         root,
         &mut CollectDecisionsCtx {

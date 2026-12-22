@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-22：英文版新增 `builtCssCascade.keyframes[].frames`（关键帧块的偏移与声明）字段，以及 settled 展开在动画结束并以 forwards 填充时采用最后关键帧值的条件（方向、迭代次数、缓动端点、important 优先、适用属性列表）。本译文尚未同步。
 > 2026-12-22：英文版的分层填充一节新增了渐变的角方向、显式半径、中点提示、插值色彩空间，以及各个 `background-*` 属性的合成规则和 GPUI 对 `space`/`round` 重复的支持。本译文尚未同步。
 > 2026-12-22: 对 Web 模型，`dui expand --all-screens` 默认尝试离线无浏览器执行。`--no-execute` 选择静态展开，单屏检查仍需 `--execute` 才执行。静态回退只显示固定原因类别，不公开原始错误。
 > 2026-12-22: 英文版已将 Chromium 支持数据更新为 `chromium-support-v1.2026-12-22`，并添加了 `(color:lab(0% 0 0))` 的实测结果。

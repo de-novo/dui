@@ -9769,6 +9769,7 @@ mod tests {
                     properties_unknown,
                     unconditional_start_translation: None,
                     unconditional_end_translation: None,
+                    frames: Vec::new(),
                     source_order,
                     location: location(),
                 }

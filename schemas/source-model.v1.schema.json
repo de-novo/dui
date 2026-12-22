@@ -5842,8 +5842,38 @@
             "y": { "$ref": "#/$defs/keyframePixels" }
           }
         },
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssKeyframe"
+          }
+        },
         "location": {
           "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "builtCssKeyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offsets"
+      ],
+      "properties": {
+        "offsets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssDeclaration"
+          }
         }
       }
     },

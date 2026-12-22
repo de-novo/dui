@@ -2262,7 +2262,24 @@ pub struct BuiltCssKeyframes {
     /// Complete, unconditional 100% transform endpoint, only for one px translation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unconditional_end_translation: Option<TranslateAxes>,
+    /// The keyframe blocks in source order, present only when the rule is unconditional,
+    /// parsed without error and every block selector is a proven offset list. Readers
+    /// that need a keyframe's own values, such as the final values of a finished
+    /// animation that fills forwards, read them here; an absent list proves nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub frames: Vec<BuiltCssKeyframe>,
     pub location: Location,
+}
+
+/// One keyframe block (CSS Animations 1 §3): its offsets as fractions of the iteration in
+/// selector order (`from` is 0, `to` is 1) and its declarations as the cascade parsed
+/// them. Declarations marked important are ignored by keyframes and kept only as evidence.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssKeyframe {
+    pub offsets: Vec<f64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub declarations: Vec<BuiltCssDeclaration>,
 }
 
 /// One interned ordered set of rule ids. Identical sets are stored once so declaration

@@ -1941,6 +1941,19 @@ impl<'a> Check<'a> {
                     "an endpoint requires known transform writes and finite px axes",
                 );
             }
+            for (at, frame) in keyframes.frames.iter().enumerate() {
+                if frame.offsets.is_empty()
+                    || frame
+                        .offsets
+                        .iter()
+                        .any(|offset| !(0.0..=1.0).contains(offset))
+                {
+                    self.error(
+                        format!("{pointer}/frames/{at}/offsets"),
+                        "keyframe offsets are fractions in [0, 1]",
+                    );
+                }
+            }
             for (at, property) in keyframes.properties.iter().enumerate() {
                 let property_pointer = format!("{pointer}/properties/{at}");
                 self.non_empty(&property_pointer, property);
