@@ -23675,7 +23675,8 @@ mod tests {
                 .as_ref()
                 .is_some_and(|t| t.shares_depth)
         );
-        // A plane turned through the scene plane crosses it: no order exists.
+        // A plane turned through the scene plane crosses it: it is cut along the line where
+        // they meet and painted on either side of the scene plane.
         let turned = sm::StyleValue::Transforms {
             operations: vec![sm::TransformOperation::Rotate3d(sm::Rotate3dOperation {
                 rotate3d: sm::RotateAxisDegrees {
@@ -23688,18 +23689,12 @@ mod tests {
         };
         let tree = scene(vec![square("turned", turned)]);
         let root = box_by_id(&tree, "scene");
-        assert!(
-            root.transform
-                .as_ref()
-                .is_some_and(|t| t.depth_order.is_empty())
-        );
-        assert!(
-            root.unresolved
-                .iter()
-                .any(|problem| problem.starts_with("transformDepthMode: two planes intersect")),
-            "{:?}",
-            root.unresolved
-        );
+        let transform = root.transform.as_ref().expect("scene");
+        assert_eq!(transform.depth_order, ["turned", "scene", "turned"]);
+        assert_eq!(transform.depth_clips.len(), 3);
+        assert!(transform.depth_clips[1].is_empty());
+        assert!(transform.depth_clips[0].len() >= 3 && transform.depth_clips[2].len() >= 3);
+        assert!(root.unresolved.is_empty(), "{:?}", root.unresolved);
     }
 
     #[test]

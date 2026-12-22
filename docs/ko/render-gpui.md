@@ -1,5 +1,6 @@
 # GPUI 렌더러
 
+> 2026-12-23: 영어판에 서로 교차하는 3D 평면을 교차선을 따라 나눠 그리는 방식(`depthClips`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 그림 비교가 끝낸 항목이 미지원 목록에서 빠졌고, `emptyCells`, `resizeHandle`, 그리기 속성의 글꼴·컨테이너 단위 해석, SVG 이미지 크기, `currentcolor` 기본값 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)

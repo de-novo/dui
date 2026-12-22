@@ -68,6 +68,9 @@ thread_local! {
 /// their own pass (CSS Transforms 2 §6).
 struct Route {
     root: String,
+    /// The part of the page this pass paints in, in layout page coordinates, when its plane
+    /// crosses another and is painted in parts.
+    clip: Option<Vec<(f64, f64)>>,
     planes: std::collections::BTreeSet<String>,
     path: std::collections::BTreeSet<String>,
     target: String,
@@ -101,8 +104,18 @@ fn path_to(node: &BoxNode, target: &str, path: &mut Vec<String>) -> bool {
     false
 }
 
-/// Paint the plane `target` of the context rooted at `root` alone.
-pub(crate) fn with_plane(root: &BoxNode, order: &[String], target: &str, paint: impl FnOnce()) {
+/// Paint the pass `index` of the context rooted at `root` alone: its plane, inside the part
+/// of the page layout gave the pass.
+pub(crate) fn with_plane(root: &BoxNode, order: &[String], index: usize, paint: impl FnOnce()) {
+    let Some(target) = order.get(index) else {
+        return;
+    };
+    let clip = root
+        .transform
+        .as_ref()
+        .and_then(|transform| transform.depth_clips.get(index))
+        .filter(|clip| !clip.is_empty())
+        .map(|clip| clip.iter().map(|&[x, y]| (x, y)).collect());
     let mut path = Vec::new();
     if !path_to(root, target, &mut path) {
         return;
@@ -110,6 +123,7 @@ pub(crate) fn with_plane(root: &BoxNode, order: &[String], target: &str, paint: 
     ROUTES.with(|routes| {
         routes.borrow_mut().push(Route {
             root: root.id.clone(),
+            clip,
             planes: order.iter().cloned().collect(),
             path: path.into_iter().collect(),
             target: target.to_owned(),
@@ -120,6 +134,23 @@ pub(crate) fn with_plane(root: &BoxNode, order: &[String], target: &str, paint: 
     ROUTES.with(|routes| {
         routes.borrow_mut().pop();
     });
+}
+
+/// The page part of the current pass over the context rooted at `node`, scaled to the
+/// painted pixels, as a clip of the screen.
+fn pass_clip(node: &BoxNode, scale: f64) -> Option<Clip> {
+    let polygon = ROUTES.with(|routes| {
+        let routes = routes.borrow();
+        let route = routes.last().filter(|route| route.root == node.id)?;
+        route.clip.clone()
+    })?;
+    Some(Clip {
+        plane: t::plane(&t::IDENTITY),
+        polygon: polygon
+            .into_iter()
+            .map(|(x, y)| (x * scale, y * scale))
+            .collect(),
+    })
 }
 
 /// Whether what is painted now lies on the plane being painted. Always true outside a pass.
@@ -187,9 +218,9 @@ pub(crate) fn front_to_back<T>(
     let Some(order) = depth_order(node) else {
         return enter();
     };
-    order.iter().rev().find_map(|target| {
+    (0..order.len()).rev().find_map(|index| {
         let mut found = None;
-        with_plane(node, order, target, || found = enter());
+        with_plane(node, order, index, || found = enter());
         found
     })
 }
@@ -385,7 +416,8 @@ fn way(
     let plane = t::plane(&total);
     let holds_planes = holds_planes(node);
     let turned_away = turned_away(transform, own, outer.is_some_and(|warp| warp.turned_away));
-    let clips = outer.map_or(&[][..], |warp| &warp.clips);
+    let mut clips = outer.map_or_else(Vec::new, |warp| warp.clips.clone());
+    clips.extend(pass_clip(node, scale));
     if let Some((k, x, y)) = similarity(&plane)
         && (planar(&total) || !holds_planes)
         && clips.is_empty()
@@ -410,7 +442,7 @@ fn way(
         depth: total,
         plane,
         screen,
-        clips: clips.to_vec(),
+        clips,
         local_clips: local_clips.unwrap_or_default(),
         visible,
         turned_away,
@@ -1637,7 +1669,8 @@ mod tests {
         }
         let pass = |target: &str| {
             let mut out = Vec::new();
-            with_plane(&tree, &order, target, || {
+            let index = order.iter().position(|id| id == target).expect("plane");
+            with_plane(&tree, &order, index, || {
                 // The root is not painted again while its own passes run.
                 assert!(depth_order(&tree).is_none());
                 painted(&tree, &mut out);
@@ -1652,6 +1685,42 @@ mod tests {
             [("root".to_owned(), false), ("flat".to_owned(), false)]
         );
         assert!(depth_order(&tree).is_some());
+    }
+
+    #[test]
+    fn a_cut_plane_paints_each_pass_inside_its_part_of_the_page() {
+        // Chrome draws two crossing planes on either side of the line where they meet;
+        // layout gives the passes of the cut plane their page parts.
+        let tree: BoxNode = serde_json::from_value(serde_json::json!({
+            "id": "root", "kind": "element", "x": 0, "y": 0, "width": 100, "height": 100,
+            "transform": {"local": t::IDENTITY, "page": t::plane(&t::IDENTITY),
+                "pageDepth": t::IDENTITY, "depthOrder": ["near", "root", "near"],
+                "depthClips": [[[50, 0], [100, 0], [100, 100], [50, 100]], [],
+                    [[0, 0], [50, 0], [50, 100], [0, 100]]]},
+            "children": [{"id": "near", "kind": "element", "x": 0, "y": 0, "width": 100,
+                "height": 100}]
+        }))
+        .expect("tree");
+        let order = depth_order(&tree).expect("order").to_vec();
+        let clip = |index| {
+            let mut out = None;
+            with_plane(&tree, &order, index, || {
+                out = pass_clip(&tree, 2.0).map(|clip| clip.polygon);
+            });
+            out
+        };
+        assert_eq!(
+            clip(0),
+            Some(vec![
+                (100.0, 0.0),
+                (200.0, 0.0),
+                (200.0, 200.0),
+                (100.0, 200.0)
+            ])
+        );
+        assert_eq!(clip(1), None);
+        assert_eq!(clip(2).map(|polygon| polygon[1]), Some((100.0, 0.0)));
+        assert!(pass_clip(&tree, 1.0).is_none());
     }
 
     #[test]

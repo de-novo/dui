@@ -55,6 +55,7 @@ pub(crate) mod paint_units;
 mod text_font;
 
 pub(crate) mod vector_values;
+mod warped_fill;
 
 #[cfg(target_family = "wasm")]
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
@@ -1552,7 +1553,8 @@ fn paint_fill(
         color_value(values, "backgroundColor").or_else(|| color_value(values, "background"))
     {
         let clip = keyword(values, "backgroundClip").unwrap_or("border-box");
-        let (rect, radii) = background_area(values, bounds, clip);
+        let (rect, radii) =
+            warped_fill::color_area(node, values, clip, background_area(values, bounds, clip));
         let ink = with_opacity(hsla(color), opacity);
         if let Some(circular) = circular_radii(rect, radii) {
             crate::transform::fill_rect(window, rect, circular, ink);
@@ -3943,8 +3945,8 @@ impl<'a> SharedPainter<'a> {
         let Some(order) = crate::transform::depth_order(of.node) else {
             return self.paint_transformed(of, steps, window, cx);
         };
-        for target in order {
-            crate::transform::with_plane(of.node, order, target, || {
+        for index in 0..order.len() {
+            crate::transform::with_plane(of.node, order, index, || {
                 self.paint_transformed(of, steps, window, cx);
             });
         }
