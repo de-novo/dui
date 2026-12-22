@@ -1862,6 +1862,61 @@ pictures(
       ),
     ]),
   ]);
+  // The outline of a path and the view box of a drawing as styles (SVG 2 §9.2, §8.6).
+  const segments = (...points: [number, number][]): Json => ({
+    kind: "clipShape",
+    clips: [
+      {
+        shape: {
+          path: {
+            segments: [
+              ...points.map(([x, y], index) => ({
+                kind: index ? "line" : "move",
+                x,
+                y,
+              })),
+              { kind: "close" },
+            ],
+          },
+        },
+      },
+    ],
+  });
+  const triangle = segments([20, 20], [180, 40], [60, 120]);
+  picture("pathData", "path", [
+    svg([el("path", { fillPaint: "#0080ff", pathData: triangle })]),
+  ]);
+  picture("pathData", "over-the-attribute", [
+    svg([
+      el("path", { fillPaint: "#0080ff", pathData: triangle }, [], {
+        d: "M10 10 H190 V130 H10 Z",
+      }),
+    ]),
+  ]);
+  picture("pathData", "none", [
+    svg([
+      el("path", { fillPaint: "#0080ff", pathData: "none" }, [], {
+        d: "M10 10 H190 V130 H10 Z",
+      }),
+    ]),
+  ]);
+  const viewBox = (x: number, y: number, width: number, height: number): Json => ({
+    kind: "clipShape",
+    clips: [
+      { shape: { xywh: { x: px(x), y: px(y), width: px(width), height: px(height) } } },
+    ],
+  });
+  for (const [name, box] of [
+    ["zoom", viewBox(0, 0, 100, 70)],
+    ["offset", viewBox(-20, -10, 200, 140)],
+    ["letterbox", viewBox(0, 0, 100, 100)],
+  ] as const)
+    picture("vectorViewBox", name, [
+      el("svg", { display: "block", vectorViewBox: box }, [
+        el("path", { fillPaint: "#0080ff", pathData: triangle }),
+        el("circle", { fillPaint: "#ff8000" }, [], { cx: "50", cy: "35", r: "20" }),
+      ], { width: "200", height: "140" }),
+    ]);
   // A drawing takes its text direction from the page around it (SVG 2 §11.10.1).
   for (const anchor of ["start", "end"])
     picture("writingDirection", `page-rtl-into-a-drawing-${anchor}`, [

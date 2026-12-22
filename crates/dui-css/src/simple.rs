@@ -43,6 +43,11 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row("text-anchor", P::TextAnchor, CssInput::Same),
     row("paint-order", P::PaintOrder, CssInput::With(paint_order)),
     row(
+        "d",
+        P::PathData,
+        CssInput::With(crate::motion::path_property),
+    ),
+    row(
         "shape-rendering",
         P::EdgeRendering,
         CssInput::Keywords(&[
@@ -665,7 +670,11 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         return word_set(&lower, groups).map(|value| V::Keyword { value });
     }
     match shape {
-        SimpleValue::Keywords(_) | SimpleValue::Groups { .. } | SimpleValue::Reference(_) => None,
+        // A shape has its own grammar, given by the row.
+        SimpleValue::Keywords(_)
+        | SimpleValue::Groups { .. }
+        | SimpleValue::Reference(_)
+        | SimpleValue::Shape { .. } => None,
         SimpleValue::Text(_) => quoted_text(raw),
         SimpleValue::Color(_) => crate::value::color(raw),
         // `<number> | <percentage>` clamped to the unit interval is one CSS grammar,

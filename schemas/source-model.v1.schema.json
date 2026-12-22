@@ -2708,7 +2708,12 @@
         "grainTexture",
         "materialUnion",
         "surfaceLighting",
-        "shaderEffect"
+        "shaderEffect",
+        "pathData",
+        "vectorViewBox",
+        "strokeAlignment",
+        "strokeWaveAmplitude",
+        "strokeWaveLength"
       ]
     },
     "length": {
