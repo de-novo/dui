@@ -230,7 +230,7 @@ pub struct DeclaredOverlay {
     pub id: String,
     pub name: String,
     pub route: String,
-    component: Value,
+    component: Rc<Value>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -1139,7 +1139,7 @@ pub struct Card {
     pub choices: Vec<Choice>,
     pub lists: Vec<ListControl>,
     pub frame: Result<Rc<Frame>, String>,
-    component: Value,
+    component: Rc<Value>,
     slot_ids: BTreeSet<String>,
     slot_names: BTreeMap<String, String>,
 }
@@ -1384,7 +1384,7 @@ impl Card {
 
     pub(crate) fn model(&self, env: &RenderEnv) -> Value {
         let mut model = (*self.metadata).clone();
-        let mut component = self.component.clone();
+        let mut component = (*self.component).clone();
         let (bindings, slot_presence, list_items) = self.effective_projection();
         let ctx = ProjectionContext {
             bindings: &bindings,
@@ -1432,13 +1432,14 @@ type ViewportSize = (u32, u32);
 struct ViewportCard {
     metadata: Rc<Value>,
     images: super::images::Images,
-    component: Value,
+    component: Rc<Value>,
 }
 
 #[derive(Default)]
 pub struct Archive {
-    active_viewport: Option<ViewportSize>,
+    pub(super) active_viewport: Option<ViewportSize>,
     other_viewports: BTreeMap<ViewportSize, Vec<ViewportCard>>,
+    pub(super) deferred: BTreeSet<ViewportSize>,
     pub cards: Vec<Card>,
     pub edges: Vec<(usize, usize)>,
     pub present_edges: Vec<(usize, usize)>,
@@ -1511,13 +1512,19 @@ impl Archive {
         // Share document facts and project only the current screen into that position.
         let screens = std::mem::take(&mut model.screens);
         let components = std::mem::take(&mut model.components);
-        let _edges = std::mem::take(&mut model.edges);
+        model.edges.clear();
         let mut metadata = serde_json::to_value(&model).map_err(|e| e.to_string())?;
         for key in ["components", "screens", "edges"] {
             metadata[key] = json!([]);
         }
         let metadata = Rc::new(metadata);
-        let components_by_id: BTreeMap<String, dui_core::source_model::Component> =
+        drop(model);
+        // Release each typed tree after its last screen has been converted.
+        let mut remaining = BTreeMap::new();
+        for screen in &screens {
+            *remaining.entry(&screen.component).or_insert(0usize) += 1;
+        }
+        let mut components_by_id: BTreeMap<String, dui_core::source_model::Component> =
             components.into_iter().map(|c| (c.id.clone(), c)).collect();
         let mut cards = Vec::with_capacity(screens.len());
         for screen in &screens {
@@ -1569,11 +1576,17 @@ impl Archive {
                 active_overlay: None,
                 choices,
                 lists,
-                component: serde_json::to_value(component).map_err(|e| e.to_string())?,
+                component: Rc::new(serde_json::to_value(component).map_err(|e| e.to_string())?),
                 frame: Err("Awaiting layout".into()),
                 slot_ids,
                 slot_names,
             });
+            if let Some(count) = remaining.get_mut(&screen.component) {
+                *count -= 1;
+                if *count == 0 {
+                    components_by_id.remove(&screen.component);
+                }
+            }
         }
         let mut archive = Self {
             cards,
@@ -1584,6 +1597,7 @@ impl Archive {
             source_inputs_truncation: None,
             active_viewport: None,
             other_viewports: BTreeMap::new(),
+            deferred: BTreeSet::new(),
         };
         archive.link_declared_overlays();
         Ok(archive)
@@ -1823,7 +1837,7 @@ impl Archive {
                 overlays: vec![],
                 active_overlay: None,
                 frame: Err(message),
-                component: Value::Null,
+                component: Rc::new(Value::Null),
                 metadata: Rc::default(),
                 images: Default::default(),
                 item_schemas: Rc::default(),
@@ -1867,6 +1881,7 @@ impl Archive {
             source_inputs_truncation: None,
             active_viewport: None,
             other_viewports: BTreeMap::new(),
+            deferred: BTreeSet::new(),
         };
         archive.link_declared_overlays();
         if let Some(inline_inputs) = index.get("sourceInputs").filter(|v| v.is_object())
@@ -1888,6 +1903,9 @@ impl Archive {
             }
             return Ok(());
         };
+        if variant.cards.len() != self.cards.len() {
+            return Err("Viewport screen count mismatch".into());
+        }
         let mut by_id: BTreeMap<_, _> = variant
             .cards
             .into_iter()
@@ -1898,7 +1916,10 @@ impl Archive {
             let other = by_id
                 .remove(&card.id)
                 .ok_or_else(|| format!("Missing viewport screen {}", card.id))?;
-            if other.component["id"] != card.component["id"] || other.slot_ids != card.slot_ids {
+            if (variant.active_viewport.is_some() && other.route != card.route)
+                || other.component["id"] != card.component["id"]
+                || other.slot_ids != card.slot_ids
+            {
                 return Err(format!("Viewport component mismatch for {}", card.id));
             }
             models.push(ViewportCard {
