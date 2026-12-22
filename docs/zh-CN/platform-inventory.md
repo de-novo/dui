@@ -15,6 +15,8 @@ node --test scripts/platforms/convert.test.mjs scripts/support-matrix.test.mts
 
 `unchecked` 表示尚未评估，`unmapped` 表示已测 CSS 缺少映射。原生映射仅接受指定形式的值。渲染器分数统计每个概念的[既有模型测试项](support-matrix.md)，空白表示没有测试记录。这些数据不能衡量应用执行情况或像素保真度。
 
+`concepts.csv` 每行对应一个 dui 样式属性。输入列列出已记录的路径，包括 CSS 的间接影响。渲染器列显示支持的测试数与已登记测试数之比。空白表示没有记录。使用 `concept-inputs.csv` 追溯每条关联的声明。一个候选项可影响多个属性。候选 ID 由平台、种类、路径、声明标识及源文件的哈希生成，这些字段变化时需要复核。按共享模型概念组织实现议题。未判定候选项在有证据建立关联之前单独管理。
+
 ## 离线转换
 
 ```sh

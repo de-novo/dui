@@ -130,6 +130,52 @@ def build(directory, sources, bindings):
     return sorted(rows), hashes
 
 
+def candidate_id(row):
+    key = json.dumps(row[:5], ensure_ascii=False).encode()
+    return "api-" + hashlib.sha256(key).hexdigest()[:20]
+
+
+def write_crosswalk(output, rows, concepts, bindings):
+    """Preserve many-to-many edges separately from the per-concept overview."""
+    platforms = sorted({r[0] for r in rows})
+    renderers = sorted({k for c in concepts.values() for k in c["renderers"]})
+    inputs = {name: {} for name in concepts}
+    edges = []
+    for row in rows:
+        platform, kind, path, identity, source, mapping = row
+        if mapping in ("unchecked", "unmapped"):
+            continue
+        for name in mapping.removeprefix("converter:").split(","):
+            if platform == "Web":
+                direct = path in concepts[name]["directChromeCssInputNames"]
+                relation, grammar = ("direct" if direct else "effective"), ""
+            else:
+                binding = bindings[platform + "/" + path]
+                if binding["property"] != name:
+                    raise ValueError("Stale binding for " + path)
+                relation, grammar = "offline-converter", binding["kind"]
+            edges.append([name, platform, path, relation, grammar, kind, identity, source,
+                          candidate_id(row)])
+            inputs[name].setdefault(platform, set()).add(path)
+    with (output / "concept-inputs.csv").open("w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.writer(file)
+        writer.writerow(["property", "platform", "path", "relation", "valueKind", "kind",
+                         "identity", "source", "candidateId"])
+        writer.writerows(sorted(edges))
+    with (output / "concepts.csv").open("w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.writer(file)
+        writer.writerow(["property", *["input/" + p for p in platforms],
+                         *["renderer/" + r for r in renderers]])
+        for name, concept in concepts.items():
+            cells = []
+            for renderer in renderers:
+                proofs = concept["renderers"].get(renderer)
+                cells.append(f"{proofs['supported']}/{proofs['total']}"
+                             if proofs and proofs["total"] else "")
+            writer.writerow([name, *["\n".join(sorted(inputs[name].get(p, ())))
+                                     for p in platforms], *cells])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("snapshots", type=Path)
@@ -147,6 +193,7 @@ if __name__ == "__main__":
     if len(bindings) != len(registry["entries"]):
         raise ValueError("Duplicate native bindings")
     args.output.mkdir(parents=True, exist_ok=True)
+    write_crosswalk(args.output, rows, concepts, bindings)
     with (args.output / "catalog.csv").open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         writer.writerow(["platform", "kind", "path", "identity", "source", "inputMapping"])

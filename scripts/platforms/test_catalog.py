@@ -1,12 +1,33 @@
+import csv
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from catalog import ROOT, build, extract, web_inputs
+from catalog import ROOT, build, extract, web_inputs, write_crosswalk
 
 
 class Inventory(unittest.TestCase):
+    def test_concept_crosswalk_preserves_edges_and_unknowns(self):
+        concepts = {name: {"directChromeCssInputNames": ["x"] if name == "a" else [],
+                           "renderers": {}} for name in ("a", "b", "c")}
+        rows = [("Web", "css", "x", "", "sheet", "a,b"),
+                ("Web", "css", "y", "", "sheet", "unchecked"),
+                ("Kit", "field", "View.x", "one", "sdk", "converter:a"),
+                ("Kit", "field", "View.x", "two", "sdk", "converter:a")]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            write_crosswalk(out, rows, concepts, {"Kit/View.x": {"property": "a", "kind": "px"}})
+            with (out / "concept-inputs.csv").open(encoding="utf-8-sig") as f:
+                links = list(csv.DictReader(f))
+            self.assertEqual(len(links), 4)
+            self.assertEqual(len({r["candidateId"] for r in links}), 3)
+            self.assertEqual([(r["property"], r["relation"]) for r in links if r["platform"] == "Web"],
+                             [("a", "direct"), ("b", "effective")])
+            with (out / "concepts.csv").open(encoding="utf-8-sig") as f:
+                self.assertEqual(list(csv.reader(f))[1:], [["a", "View.x", "x"],
+                                                          ["b", "", "x"], ["c", "", ""]])
+
     def test_web_union_and_gaps(self):
         rows = list(web_inputs())
         self.assertEqual(len(rows), len({row[2] for row in rows}))
