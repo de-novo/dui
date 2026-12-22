@@ -33,6 +33,7 @@ use unicode_segmentation::UnicodeSegmentation;
 mod border_image;
 mod box_extras;
 mod box_shadow;
+pub(crate) mod content_limits;
 mod control_value;
 mod corner_shape;
 pub(crate) mod font_values;

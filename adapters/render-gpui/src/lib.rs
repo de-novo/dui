@@ -4509,6 +4509,9 @@ fn collect_report_node(
         Some("element" | "layer")
     ) {
         let computed = compute_style(node, parent_values, tokens, env);
+        if shared && let Some(item) = shared::content_limits::issue(node) {
+            report.push(item);
+        }
         for item in computed.issues {
             if shared && shared::font_values::layout_resolves(node, &item.property) {
                 continue;
