@@ -10540,7 +10540,8 @@ fn unknown_read_target(read: &Value) -> Option<&str> {
 }
 
 // A size read can first appear after a rectangle was delivered. If the
-// node has moved and its settled box is missing, schedule a live read.
+// node moved without a proven box or was removed before settle, request
+// live geometry. Only explicit null means removal. An absent field does not.
 // The path never identifies a node or supplies a value to the next replay.
 fn schedule_moved_metrics(paths: &mut BTreeSet<String>, reads: &Value, boxes: &Value) {
     for read in reads["reads"].as_array().into_iter().flatten() {
@@ -10551,11 +10552,13 @@ fn schedule_moved_metrics(paths: &mut BTreeSet<String>, reads: &Value, boxes: &V
             read["api"].as_str(),
             Some("clientWidth" | "clientHeight" | "offsetWidth" | "offsetHeight")
         ) && read["status"] == "unknown"
-            && let (Some(path), Some(settled)) =
-                (read["xpath"].as_str(), read["settledXpath"].as_str())
-            && path != settled
+            && let Some(path) = read["xpath"].as_str()
             && path.len() <= 512
-            && boxes.get(settled).is_none()
+            && match read.get("settledXpath") {
+                Some(Value::Null) => true,
+                Some(Value::String(settled)) => path != settled && boxes.get(settled).is_none(),
+                _ => false,
+            }
         {
             paths.insert(path.to_owned());
         }
@@ -13808,19 +13811,24 @@ mod tests {
     }
 
     #[test]
-    fn moved_size_scheduling_only_requests_missing_connected_geometry() {
+    fn size_scheduling_requests_live_geometry_for_moved_or_removed_targets() {
         let mut paths = BTreeSet::new();
         let boxes = json!({"/available": {"clientWidth": 80}});
         let reads = json!({"reads": [
             {"api":"clientWidth","status":"unknown","xpath":"/moved","settledXpath":"/missing"},
             {"api":"offsetHeight","status":"unknown","xpath":"/old","settledXpath":"/available"},
-            {"api":"clientHeight","status":"unknown","xpath":"/detached","settledXpath":null},
+            {"api":"offsetWidth","status":"unknown","xpath":"/removed","settledXpath":null},
+            {"api":"offsetWidth","status":"unknown","xpath":"/absent"},
+            {"api":"offsetWidth","status":"known","xpath":"/knownRemoved","settledXpath":null},
             {"api":"offsetWidth","status":"unknown","xpath":"/same","settledXpath":"/same"},
             {"api":"clientWidth","status":"known","xpath":"/known","settledXpath":"/other"},
             {"api":"scrollWidth","status":"unknown","xpath":"/scroll","settledXpath":"/other"}
         ]});
         schedule_moved_metrics(&mut paths, &reads, &boxes);
-        assert_eq!(paths, BTreeSet::from(["/moved".to_owned()]));
+        assert_eq!(
+            paths,
+            BTreeSet::from(["/moved".to_owned(), "/removed".to_owned()])
+        );
         let many = (0..200).map(|i| json!({
             "api":"offsetWidth","status":"unknown","xpath":format!("/source{i}"),"settledXpath":"/missing"
         })).collect::<Vec<_>>();
