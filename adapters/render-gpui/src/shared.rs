@@ -1533,6 +1533,9 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             .is_some_and(|kinds| !kinds.split(' ').any(|kind| kind == "inline-size")),
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
+        // dui-layout places top-layer boxes against the viewport and paint order draws them
+        // last, but the `::backdrop` box behind them is not drawn.
+        "topLayer" => keyword(values, property) == Some("none"),
         "overflowClipBox" | "overflowClipMargin" => true,
         "wrap" => matches!(
             keyword(values, property),

@@ -809,6 +809,8 @@ struct Record {
     scroll: Option<Box<scroll::ScrollStyle>>,
     /// The anchor names, scopes and anchored placement of the element, if any.
     anchor: Option<Box<anchor::AnchorStyle>>,
+    /// Rendered in the top layer (`topLayer: auto`), against the viewport.
+    top_layer: bool,
     display: Option<String>,
     break_inside: Option<String>,
     column_span: Option<String>,
@@ -8647,6 +8649,7 @@ impl<'a> Builder<'a> {
             contains: crate::containing_block::positioned_container(&style.values),
             scroll: scroll::ScrollStyle::of(style, self.env, font_size),
             anchor: anchor::AnchorStyle::of(style, self.env, font_size),
+            top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9131,6 +9134,7 @@ impl<'a> Builder<'a> {
             contains: crate::containing_block::PositionedContainer::default(),
             scroll: None,
             anchor: None,
+            top_layer: false,
             display: Some("block".to_owned()),
             break_inside: None,
             column_span: None,
@@ -9824,6 +9828,7 @@ impl<'a> Builder<'a> {
             contains: crate::containing_block::positioned_container(&style.values),
             scroll: scroll::ScrollStyle::of(&style, self.env, font_size),
             anchor: anchor::AnchorStyle::of(&style, self.env, font_size),
+            top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))

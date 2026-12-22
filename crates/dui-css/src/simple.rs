@@ -290,6 +290,7 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         P::PlacementFallbackOrder,
         CssInput::Same,
     ),
+    row("overlay", P::TopLayer, CssInput::Same),
     row(
         "scroll-initial-target",
         P::InitialScrollTarget,

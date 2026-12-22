@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-22: 영어판에 `topLayer` 속성과 `dialog`의 사용자 에이전트 스타일, `:modal`, 실행이 기록하는 `data-dui-dialog-modal` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `anchorName`, `anchorScope`, `placementAnchor`, `placementArea`, `placementFallbacks`, `placementFallbackOrder` 속성과 `anchor` 계산 노드, `alignSelf`·`justifySelf`의 `anchorCenter` 값이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `initialScrollTarget`, `initialScrollPosition`, `scrollSnapType`, `scrollSnapAlign`, `scrollPadding*`, `scrollMargin*`, `scrollMarkerGroup` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `willChange` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.

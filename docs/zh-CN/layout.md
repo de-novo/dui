@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-22：英文版 §5 新增了顶层（`topLayer`）的布局与绘制顺序说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了锚点定位（`anchor()`、`anchor-size()`、`placementArea`、`anchorCenter`、`placementFallbacks`）的说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了静止画面的初始滚动位置（`scrollOffset`、`scrollShift`）以及该位置下 sticky 盒的说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了决定定位盒包含块的共用函数（`containsPositioned`）以及放在祖先内的 `fixed` 盒的说明。本译文尚未同步。

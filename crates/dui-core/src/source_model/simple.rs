@@ -282,6 +282,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::PlacementArea
                 | P::PlacementFallbacks
                 | P::PlacementFallbackOrder
+                | P::TopLayer
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
                 | P::TextMask
@@ -565,6 +566,8 @@ simple_styles! {
     PlacementFallbackOrder, "placementFallbackOrder", false, true,
         SimpleInitial::Keyword("normal"), SimpleValue::Keywords(&["normal", "most-width",
         "most-height", "most-block-size", "most-inline-size"]);
+    TopLayer, "topLayer", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "auto"]);
     BlendMode, "blendMode", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten",
         "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",

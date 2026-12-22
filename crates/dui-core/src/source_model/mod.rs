@@ -3296,6 +3296,10 @@ pub enum StyleProperty {
     PlacementFallbacks,
     /// CSS Anchor Positioning 1 position-try-order: which fallback is tried first.
     PlacementFallbackOrder,
+    /// CSS Position 4 overlay: `auto` renders the box in the top layer, above the whole
+    /// document, against the viewport and outside every ancestor clip. Open popovers and
+    /// modal dialogs get it from the user-agent sheet.
+    TopLayer,
     /// How the element mixes with what is behind it: the CSS Compositing 2 blend modes and the
     /// Porter-Duff operators of native canvases.
     BlendMode,

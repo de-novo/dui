@@ -848,3 +848,67 @@ fn an_area_beside_an_anchor_outside_its_containing_block_is_reported() {
             .any(|entry| entry == anchor::ANCHOR_OUTSIDE)
     );
 }
+
+#[test]
+fn a_top_layer_box_is_placed_against_the_viewport() {
+    // Chrome 159, 800×600: a shown manual popover (`position: fixed; inset: 0; margin: auto`)
+    // and a modal dialog center in the viewport although their parent is transformed and
+    // clips (pp 381 284 38×32, dm 361 272 78×56). A shown `position: absolute` popover is
+    // placed against the viewport too (pa 10 10). Here the viewport is 500×500.
+    let centered = |id: &str, top_layer: bool| {
+        let mut style = vec![
+            (P::Position, keyword("fixed")),
+            (P::Top, px(0.0)),
+            (P::Right, px(0.0)),
+            (P::Bottom, px(0.0)),
+            (P::Left, px(0.0)),
+            (P::MarginTop, keyword("auto")),
+            (P::MarginBottom, keyword("auto")),
+            (P::MarginStart, keyword("auto")),
+            (P::MarginEnd, keyword("auto")),
+            (P::Width, px(40.0)),
+            (P::Height, px(30.0)),
+        ];
+        if top_layer {
+            style.push((P::TopLayer, keyword("auto")));
+        }
+        styled(element(id, "div", Vec::new()), style)
+    };
+    let absolute = styled(
+        element("pa", "div", Vec::new()),
+        vec![
+            (P::Position, keyword("absolute")),
+            (P::Left, px(10.0)),
+            (P::Top, px(10.0)),
+            (P::Width, px(30.0)),
+            (P::Height, px(20.0)),
+            (P::TopLayer, keyword("auto")),
+        ],
+    );
+    let parent = styled(
+        element(
+            "t",
+            "div",
+            children(vec![centered("pp", true), absolute, centered("in", false)]),
+        ),
+        vec![
+            (P::WillChange, keyword("transform")),
+            (P::Position, keyword("relative")),
+            (P::OverflowX, keyword("hidden")),
+            (P::OverflowY, keyword("hidden")),
+            (P::MarginTop, px(20.0)),
+            (P::MarginStart, px(50.0)),
+            (P::Width, px(300.0)),
+            (P::Height, px(200.0)),
+        ],
+    );
+    let tree = layout_test_tree(element("root", "div", children(vec![parent])));
+    let rect = |id: &str| {
+        let node = box_by_id(&tree, id);
+        (node.x, node.y, node.width, node.height)
+    };
+    assert_eq!(rect("pp"), (230.0, 235.0, 40.0, 30.0));
+    assert_eq!(rect("pa"), (10.0, 10.0, 30.0, 20.0));
+    // Outside the top layer the same box centers in the transformed parent.
+    assert_eq!(rect("in"), (180.0, 105.0, 40.0, 30.0));
+}

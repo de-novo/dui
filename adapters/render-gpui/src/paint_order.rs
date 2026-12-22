@@ -5,6 +5,10 @@
 //! order. A box that is painted later than its parent still shows only inside the clips
 //! that apply to it, so every step carries its own chain of clips.
 //!
+//! Boxes in the top layer (`topLayer: auto`, CSS Position 4 §4) leave the context they sit
+//! in. They are painted after the whole document, in tree order, each as a stacking context
+//! of its own, outside the clips, opacity and effects of their ancestors.
+//!
 //! This module only orders the steps; [`crate::shared`] paints them.
 use crate::RValue;
 use dui_layout::BoxNode;
@@ -104,6 +108,8 @@ struct Placement {
     atomic: bool,
     /// Painted as a group because of an effect.
     group: bool,
+    /// Painted in the top layer, after the document.
+    top_layer: bool,
 }
 
 fn lays_out_items(values: Option<&Values>) -> bool {
@@ -160,6 +166,8 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         || effect.holds_fixed
         || holds.fixed;
     let holds_fixed = holds.fixed;
+    let top_layer = keyword(values, "topLayer") == Some("auto");
+    let context = context || top_layer;
     let display = keyword(values, "display").unwrap_or_default();
     Placement {
         layered: positioned || context,
@@ -181,6 +189,7 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
                 && node.inline_fragments.is_empty()
                 && (node.children.is_empty() || styles.is_leaf(node)),
         group: effect.group,
+        top_layer,
     }
 }
 
@@ -274,6 +283,9 @@ fn layered<'a, S: Styles<'a>>(
 ) {
     for entry in entries(styles, parent, container, inside) {
         let place = entry.place;
+        if place.top_layer {
+            continue;
+        }
         if place.layered {
             out.push(entry.clone());
         }
@@ -436,6 +448,44 @@ pub(crate) fn order<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Ste
         clips: Clips::default(),
     };
     order_context(styles, &entry, &mut out);
+    for entry in top_layer(styles, root) {
+        order_context(styles, &entry, &mut out);
+    }
+    out
+}
+
+/// The boxes in the top layer, in tree order, with nothing of their ancestors around them.
+fn top_layer<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Entry<'a>> {
+    fn visit<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, out: &mut Vec<Entry<'a>>) {
+        if styles.is_leaf(node) {
+            return;
+        }
+        for child in &node.children {
+            let place = placement(styles, child, false);
+            if place.top_layer {
+                // Only the box's own opacity: the groups of its ancestors do not hold it.
+                let opacity = styles
+                    .style(child)
+                    .and_then(|values| match values.get("opacity") {
+                        Some(RValue::Number(opacity)) => Some(*opacity as f32),
+                        _ => None,
+                    })
+                    .unwrap_or(1.0);
+                out.push(Entry {
+                    of: Painted {
+                        node: child,
+                        opacity,
+                    },
+                    container: child,
+                    place,
+                    clips: Clips::default(),
+                });
+            }
+            visit(styles, child, out);
+        }
+    }
+    let mut out = Vec::new();
+    visit(styles, root, &mut out);
     out
 }
 
@@ -602,6 +652,32 @@ mod tests {
         let mut out = Vec::new();
         describe(&given, &super::order(&&given, &root), &mut out);
         out.join(" ")
+    }
+
+    #[test]
+    fn top_layer_boxes_paint_after_the_document_outside_their_ancestors() {
+        // Chrome 159: an open popover inside a transformed parent that clips stays whole
+        // above a `z-index: 999` sibling of that parent.
+        let tree = |top_layer: &str| {
+            json!(["root", {}, [
+                ["clip", {"overflow": "hidden", "willChange": "transform", "position": "relative",
+                    "zIndex": 1}, [
+                    ["pop", {"position": "fixed", "topLayer": top_layer}, [
+                        ["inner", {"position": "absolute"}, []]
+                    ]],
+                    ["kept", {"position": "absolute"}, []]
+                ]],
+                ["high", {"position": "relative", "zIndex": 999}, []]
+            ]])
+        };
+        assert_eq!(
+            order(tree("auto")),
+            "root (clip clip kept[clip] ) high pop inner"
+        );
+        assert_eq!(
+            order(tree("none")),
+            "root (clip clip pop[clip] inner[clip] kept[clip] ) high"
+        );
     }
 
     #[test]

@@ -273,6 +273,7 @@ fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<Str
         "data-dui-control-selected-index".to_owned(),
         "data-dui-control-value".to_owned(),
         "data-dui-popover-open".to_owned(),
+        "data-dui-dialog-modal".to_owned(),
         "controls".to_owned(),
         "dir".to_owned(),
         "disabled".to_owned(),
@@ -2651,6 +2652,16 @@ fn popover_open_state(element: &ElementRecord) -> Tri {
     .and(Tri::No)
 }
 
+/// HTML §4.16.3 `:modal`: a dialog that `showModal()` opened. Only that call makes one, so
+/// static markup never matches; execution marks the dialog it saw open as modal with
+/// `data-dui-dialog-modal`. Fullscreen elements are never shown.
+fn dialog_modal_state(element: &ElementRecord) -> Tri {
+    if element.tag != "dialog" {
+        return Tri::No;
+    }
+    observed_control_flag(element, "data-dui-dialog-modal").unwrap_or(Tri::No)
+}
+
 fn observed_placeholder_shown(element: &ElementRecord) -> Option<Tri> {
     if !element
         .attrs
@@ -2879,6 +2890,7 @@ fn match_pseudo(
         "autofill" | "-webkit-autofill" => Tri::No,
         "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
         "popover-open" => popover_open_state(element),
+        "modal" => dialog_modal_state(element),
         "dir" => {
             let Some(argument) = pseudo.argument.as_deref() else {
                 return Tri::Maybe;

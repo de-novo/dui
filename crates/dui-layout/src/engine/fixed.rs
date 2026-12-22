@@ -4,6 +4,7 @@
 //! [`crate::containing_block`]), the box is laid out as an absolutely positioned box of that
 //! ancestor: both use its padding box (CSS 2 §10.1). That is exact only when no nearer
 //! ancestor holds absolutely positioned boxes alone, so otherwise the box stays unresolved.
+//! A box in the top layer is always laid out against the viewport (CSS Position 4 §4).
 
 use super::*;
 
@@ -21,6 +22,10 @@ impl Builder<'_> {
             .map(|(index, record)| (u64::from(record.taffy), index))
             .collect();
         for index in 0..self.records.len() {
+            if self.records[index].top_layer {
+                self.lift_to_top_layer(index)?;
+                continue;
+            }
             if self.records[index].position.as_deref() != Some("fixed") {
                 continue;
             }
@@ -61,6 +66,23 @@ impl Builder<'_> {
                     .set_style(node, style)
                     .map_err(|error| LayoutError(error.to_string()))?;
             }
+        }
+        Ok(())
+    }
+}
+
+impl Builder<'_> {
+    /// CSS Position 4 §4: a top-layer box is laid out against the initial containing block,
+    /// whatever its ancestors contain. A position other than `absolute` or `fixed` is used as
+    /// `absolute`. Taffy lays fixed boxes out against the root, which is that block.
+    fn lift_to_top_layer(&mut self, index: usize) -> Result<(), LayoutError> {
+        // Every reader of the record then finds the viewport as its containing block.
+        self.records[index].position = Some("fixed".to_owned());
+        let node = self.records[index].taffy;
+        let mut style = self.tree.style(node)?.clone();
+        if style.position != Position::Fixed {
+            style.position = Position::Fixed;
+            self.tree.set_style(node, style)?;
         }
         Ok(())
     }

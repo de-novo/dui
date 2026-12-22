@@ -2626,6 +2626,7 @@
         "placementArea",
         "placementFallbacks",
         "placementFallbackOrder",
+        "topLayer",
         "blendMode",
         "imageSampling",
         "imageOrientation",

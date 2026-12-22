@@ -2210,9 +2210,12 @@ const CONTROL_STATE_PROPS: [(&str, &str); 5] = [
 ];
 
 const POPOVER_OPEN_PROP: &str = "data-dui-popover-open";
+/// Marks the dialog that execution saw `showModal()` open, which `:modal` matches.
+const DIALOG_MODAL_PROP: &str = "data-dui-dialog-modal";
 
+/// The top-layer state props only execution may write.
 fn reserved_popover_prop(name: &str) -> bool {
-    name.eq_ignore_ascii_case(POPOVER_OPEN_PROP)
+    name.eq_ignore_ascii_case(POPOVER_OPEN_PROP) || name.eq_ignore_ascii_case(DIALOG_MODAL_PROP)
 }
 
 /// Settled popover visibility from the browserless executor. Only a boolean
@@ -5773,6 +5776,16 @@ fn model_with_executed_root(
     // Hash the same wire representation as before decoding the untrusted root.
     // Other screens and the compiled cascade never need a JSON round trip.
     let execution_bytes = serde_json::to_vec(&root).map_err(|error| error.to_string())?;
+    // The mapped activation is proven only when the dialog opened as a modal one.
+    if dialog_binding.is_some()
+        && root["tag"] == "dialog"
+        && let Some(props) = root.get_mut("props").and_then(Value::as_object_mut)
+    {
+        props.insert(
+            DIALOG_MODAL_PROP.into(),
+            literal(Value::String("true".into())),
+        );
+    }
     let root = serde_json::from_value(root)
         .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))?;
     let mut converted = model.with_component_root(selected, root);
@@ -14735,6 +14748,32 @@ mod tests {
             assert!(live.get("style").is_none());
             assert!(live.get("unresolvedStyle").is_none());
         }
+    }
+
+    #[test]
+    fn markup_cannot_mark_a_dialog_modal() {
+        let node = json!({
+            "kind":"element", "tag":"dialog", "xpath":"/dialog[1]",
+            "attributes":{"open":"", "data-dui-dialog-modal":"true", "DATA-DUI-DIALOG-MODAL":"true"}
+        });
+        let mut next_id = 0;
+        let converted = convert_node(
+            &node,
+            &mut next_id,
+            None,
+            "https://dui.local/",
+            &Default::default(),
+            &Default::default(),
+            &Default::default(),
+        )
+        .expect("converted element");
+        let props = converted["props"].as_object().expect("props");
+        assert!(props.contains_key("open"));
+        assert!(
+            !props
+                .keys()
+                .any(|name| name.eq_ignore_ascii_case(DIALOG_MODAL_PROP))
+        );
     }
 
     #[test]
