@@ -2,6 +2,7 @@
 
 use super::{
     Context,
+    nodes::truthy_branch,
     reads::push_direct_reads,
     reidentify::{reidentify_expr, reidentify_values},
     syntax_values::{object_key, object_property, tag},
@@ -26,6 +27,19 @@ struct UseRenderProps<'tree> {
     style: Option<(Ast<'tree>, m::Expr)>,
     children: Option<m::Expr>,
     open_class: bool,
+}
+
+impl<'tree> UseRenderProps<'tree> {
+    fn record(&mut self, key: String, node: Ast<'tree>, expr: m::Expr) {
+        match key.as_str() {
+            "className" => self.class_name = Some((node, expr.clone())),
+            "style" => self.style = Some((node, expr.clone())),
+            "children" => self.children = Some(expr.clone()),
+            _ => {}
+        }
+        self.values.insert(key.clone(), expr.clone());
+        self.trailing_props.insert(key, expr);
+    }
 }
 
 fn object_merge_expr(base: &m::Expr, overlay: &m::Expr) -> m::Expr {
@@ -98,6 +112,66 @@ fn static_class_text(expr: &m::Expr) -> Option<String> {
     }
 }
 
+/// The rendered element's own props win, except that classes join, styles merge and event
+/// handlers both run.
+fn merge_element_props(el: &mut m::Element, hook: &UseRenderProps<'_>) {
+    let render_class = el.props.get("className").cloned();
+    let render_style = el.props.get("style").cloned();
+    let render_has_children = !el.children.is_empty() || el.props.contains_key("children");
+    for (key, value) in &hook.values {
+        let merged = match (key.as_str(), el.props.get(key)) {
+            ("className" | "style", _) => continue,
+            ("children", _) if render_has_children => continue,
+            ("ref", _) => {
+                let mut reads = Vec::new();
+                push_direct_reads(value, &mut reads);
+                m::Expr::Opaque {
+                    text: "useRender ref merging is unresolved".into(),
+                    reads,
+                }
+            }
+            (key, Some(render)) if is_event_prop(key) => event_merge_expr(render, value),
+            (_, Some(_)) => continue,
+            (_, None) => value.clone(),
+        };
+        el.props.insert(key.clone(), merged);
+    }
+    if let Some(class_name) = joined_class_expr(render_class, hook.values.get("className").cloned())
+    {
+        el.props.insert("className".into(), class_name);
+    }
+    if let Some(internal) = hook.values.get("style") {
+        let style = match render_style {
+            Some(render) => object_merge_expr(internal, &render),
+            None => internal.clone(),
+        };
+        el.props.insert("style".into(), style);
+    }
+}
+
+fn is_event_prop(key: &str) -> bool {
+    key.strip_prefix("on")
+        .is_some_and(|event| event.starts_with(char::is_uppercase))
+}
+
+/// A component decides itself what its handlers and ref mean, so only its classes and style merge.
+fn merge_instance_props(instance: &mut m::Instance, hook: &UseRenderProps<'_>) {
+    let render_has_children =
+        !instance.children.is_empty() || instance.props.contains_key("children");
+    for (key, value) in &hook.values {
+        let merged = match (key.as_str(), instance.props.get(key)) {
+            ("children", _) if render_has_children => continue,
+            ("className", Some(render)) => m::Expr::Array {
+                items: vec![render.clone(), value.clone()],
+            },
+            ("style", Some(render)) => object_merge_expr(value, render),
+            (_, Some(_)) => continue,
+            (_, None) => value.clone(),
+        };
+        instance.props.insert(key.clone(), merged);
+    }
+}
+
 impl Context<'_> {
     fn use_render_props<'tree>(
         &mut self,
@@ -112,7 +186,6 @@ impl Context<'_> {
             return Err(());
         }
         let mut spreads = 0usize;
-        let mut trailing = BTreeMap::new();
         for member in children(input) {
             match member.kind() {
                 "pair" => {
@@ -132,15 +205,7 @@ impl Context<'_> {
                     } else {
                         self.expr(value)
                     };
-                    if key == "className" {
-                        out.class_name = Some((value, expr.clone()));
-                    } else if key == "style" {
-                        out.style = Some((value, expr.clone()));
-                    } else if key == "children" {
-                        out.children = Some(expr.clone());
-                    }
-                    out.values.insert(key.clone(), expr.clone());
-                    trailing.insert(key, expr);
+                    out.record(key, value, expr);
                 }
                 "shorthand_property_identifier" => {
                     let key = self.file.text(member).to_owned();
@@ -149,22 +214,14 @@ impl Context<'_> {
                     } else {
                         self.expr(member)
                     };
-                    if key == "className" {
-                        out.class_name = Some((member, expr.clone()));
-                    } else if key == "style" {
-                        out.style = Some((member, expr.clone()));
-                    } else if key == "children" {
-                        out.children = Some(expr.clone());
-                    }
-                    out.values.insert(key.clone(), expr.clone());
-                    trailing.insert(key, expr);
+                    out.record(key, member, expr);
                 }
                 "spread_element" => {
                     out.open_class = true;
                     if let Some(value) = first(member) {
-                        if !trailing.is_empty() {
+                        if !out.trailing_props.is_empty() {
                             out.prop_sources.push(m::Expr::Object {
-                                properties: std::mem::take(&mut trailing),
+                                properties: std::mem::take(&mut out.trailing_props),
                             });
                         }
                         let spread = self.spread_arm(value);
@@ -176,7 +233,6 @@ impl Context<'_> {
                 _ => return Err(()),
             }
         }
-        out.trailing_props = trailing;
         Ok(out)
     }
 
@@ -212,26 +268,10 @@ impl Context<'_> {
             location: location.clone(),
         };
         if let Some((value, _)) = &hook.style {
-            style::value_attribute(
-                self.file,
-                false,
-                Some(*value),
-                self.file.text(*value),
-                self.file.loc(*value),
-                self.stylesheet_needs_build,
-                &mut el,
-            );
+            self.apply_hook_value(false, *value, &mut el);
         }
         if let Some((value, _)) = &hook.class_name {
-            style::value_attribute(
-                self.file,
-                true,
-                Some(*value),
-                self.file.text(*value),
-                self.file.loc(*value),
-                self.stylesheet_needs_build,
-                &mut el,
-            );
+            self.apply_hook_value(true, *value, &mut el);
         }
         let class_text = if hook.open_class {
             None
@@ -241,21 +281,46 @@ impl Context<'_> {
                 Some((_, expr)) => static_class_text(expr),
             }
         };
+        self.apply_hook_classes(open, &mut el, hook, class_text, "useRender props className");
+        m::Node::Element(el)
+    }
+
+    fn apply_hook_value(&self, class: bool, value: Ast<'_>, el: &mut m::Element) {
+        style::value_attribute(
+            self.file,
+            class,
+            Some(value),
+            self.file.text(value),
+            self.file.loc(value),
+            self.stylesheet_needs_build,
+            el,
+        );
+    }
+
+    /// Stylesheet rules for the merged classes; without their text the element keeps one
+    /// unresolved class, named after `missing` where the hook has no class of its own.
+    fn apply_hook_classes(
+        &mut self,
+        open: Ast<'_>,
+        el: &mut m::Element,
+        hook: &UseRenderProps<'_>,
+        class_text: Option<String>,
+        missing: &str,
+    ) {
         if class_text.is_none() {
             let (text, location) = hook.class_name.as_ref().map_or_else(
-                || ("useRender props className".to_owned(), location.clone()),
-                |(value, _)| (self.file.text(*value).to_owned(), self.file.loc(*value)),
+                || (missing, el.location.clone()),
+                |(value, _)| (self.file.text(*value), self.file.loc(*value)),
             );
-            self.ensure_unresolved_class(&mut el, &text, location);
+            self.ensure_unresolved_class(el, text, location);
         }
-        self.apply_sheet_classes(open, &mut el, class_text.as_deref());
+        self.apply_sheet_classes(open, el, class_text.as_deref());
         if class_text.is_some() {
             el.unresolved_style
                 .retain(|item| item.syntax != m::StyleSyntax::Class);
         }
         el.style
             .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
-        m::Node::Element(el)
     }
 
     fn reapply_intrinsic_merge_styles(
@@ -268,15 +333,7 @@ impl Context<'_> {
         el.unresolved_style.clear();
         let open = tag(source);
         if let Some((value, _)) = &hook.style {
-            style::value_attribute(
-                self.file,
-                false,
-                Some(*value),
-                self.file.text(*value),
-                self.file.loc(*value),
-                self.stylesheet_needs_build,
-                el,
-            );
+            self.apply_hook_value(false, *value, el);
         }
         for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
             if attribute.kind() != "jsx_attribute" {
@@ -290,15 +347,7 @@ impl Context<'_> {
             }
         }
         if let Some((value, _)) = &hook.class_name {
-            style::value_attribute(
-                self.file,
-                true,
-                Some(*value),
-                self.file.text(*value),
-                self.file.loc(*value),
-                self.stylesheet_needs_build,
-                el,
-            );
+            self.apply_hook_value(true, *value, el);
         }
         let class_text = if hook.open_class {
             None
@@ -308,20 +357,7 @@ impl Context<'_> {
                 Some(expr) => static_class_text(expr),
             }
         };
-        if class_text.is_none() {
-            let (text, location) = hook.class_name.as_ref().map_or_else(
-                || ("useRender merged className".to_owned(), el.location.clone()),
-                |(value, _)| (self.file.text(*value).to_owned(), self.file.loc(*value)),
-            );
-            self.ensure_unresolved_class(el, &text, location);
-        }
-        self.apply_sheet_classes(open, el, class_text.as_deref());
-        if class_text.is_some() {
-            el.unresolved_style
-                .retain(|item| item.syntax != m::StyleSyntax::Class);
-        }
-        el.style
-            .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
+        self.apply_hook_classes(open, el, hook, class_text, "useRender merged className");
     }
 
     fn merge_rendered_node(
@@ -332,95 +368,14 @@ impl Context<'_> {
     ) -> m::Node {
         match node {
             m::Node::Element(mut el) => {
-                let render_class = el.props.get("className").cloned();
-                let render_style = el.props.get("style").cloned();
-                let render_has_children =
-                    !el.children.is_empty() || el.props.contains_key("children");
-                for (key, value) in &hook.values {
-                    if key == "className" {
-                        continue;
-                    }
-                    if key == "style" {
-                        continue;
-                    }
-                    if key == "children" {
-                        if !render_has_children {
-                            el.props.entry(key.clone()).or_insert_with(|| value.clone());
-                        }
-                        continue;
-                    }
-                    if key == "ref" {
-                        let mut reads = Vec::new();
-                        push_direct_reads(value, &mut reads);
-                        let merged = m::Expr::Opaque {
-                            text: "useRender ref merging is unresolved".into(),
-                            reads,
-                        };
-                        el.props.insert(key.clone(), merged);
-                        continue;
-                    }
-                    if key.starts_with("on")
-                        && key.chars().nth(2).is_some_and(|c| c.is_uppercase())
-                        && el.props.contains_key(key)
-                    {
-                        let render = el.props.get(key).cloned().unwrap_or_else(|| value.clone());
-                        el.props
-                            .insert(key.clone(), event_merge_expr(&render, value));
-                        continue;
-                    }
-                    el.props.entry(key.clone()).or_insert_with(|| value.clone());
-                }
-                if let Some(class_name) =
-                    joined_class_expr(render_class, hook.values.get("className").cloned())
-                {
-                    el.props.insert("className".into(), class_name);
-                }
-                match (hook.values.get("style"), render_style) {
-                    (Some(internal), Some(render)) => {
-                        el.props
-                            .insert("style".into(), object_merge_expr(internal, &render));
-                    }
-                    (Some(internal), None) => {
-                        el.props.insert("style".into(), internal.clone());
-                    }
-                    _ => {}
-                }
+                merge_element_props(&mut el, hook);
                 if el.module.is_none() && el.tag.starts_with(char::is_lowercase) {
                     self.reapply_intrinsic_merge_styles(source, &mut el, hook);
                 }
                 m::Node::Element(el)
             }
             m::Node::Instance(mut instance) => {
-                let render_has_children =
-                    !instance.children.is_empty() || instance.props.contains_key("children");
-                for (key, value) in &hook.values {
-                    if key == "children" {
-                        if !render_has_children {
-                            instance
-                                .props
-                                .entry(key.clone())
-                                .or_insert_with(|| value.clone());
-                        }
-                    } else if key == "className" {
-                        let render = instance.props.get(key).cloned();
-                        if let Some(class_name) = joined_class_expr(render, Some(value.clone())) {
-                            instance.props.insert(key.clone(), class_name);
-                        }
-                    } else if key == "style" {
-                        if let Some(render) = instance.props.get(key).cloned() {
-                            instance
-                                .props
-                                .insert(key.clone(), object_merge_expr(value, &render));
-                        } else {
-                            instance.props.insert(key.clone(), value.clone());
-                        }
-                    } else {
-                        instance
-                            .props
-                            .entry(key.clone())
-                            .or_insert_with(|| value.clone());
-                    }
-                }
+                merge_instance_props(&mut instance, hook);
                 m::Node::Instance(instance)
             }
             other => other,
@@ -433,20 +388,7 @@ impl Context<'_> {
     /// <https://base-ui.com/react/handbook/composition>. Callback renders, ref merging and
     /// conversion of state to data attributes stay outside this syntax-only rule.
     pub(super) fn use_render(&mut self, n: Ast<'_>, id: String) -> Option<m::Node> {
-        self.use_render_rule.as_ref()?;
-        let function = field(n, "function")?;
-        if function.kind() != "identifier" {
-            return None;
-        }
-        let (module, symbol) = self.file.bindings.get(self.file.text(function))?;
-        if module != "@base-ui/react/use-render" || symbol != "useRender" {
-            return None;
-        }
-        let arguments = field(n, "arguments")?;
-        let config = first(arguments).map(unwrap_expr)?;
-        if config.kind() != "object" {
-            return None;
-        }
+        let config = self.use_render_config(n)?;
         let location = self.file.loc(n);
         if object_property(self.file, config, "enabled")
             .and_then(|value| literal(self.file, value))
@@ -459,104 +401,106 @@ impl Context<'_> {
                 location,
             }));
         }
-        let hook = match self.use_render_props(object_property(self.file, config, "props"), &id) {
-            Ok(props) => props,
-            Err(()) => {
-                return Some(self.placeholder(n, id, "useRender props are unresolved"));
-            }
+        let Ok(hook) = self.use_render_props(object_property(self.file, config, "props"), &id)
+        else {
+            return Some(self.placeholder(n, id, "useRender props are unresolved"));
         };
-        let render_value = object_property(self.file, config, "render");
-        let on = render_value
+        let render = object_property(self.file, config, "render");
+        let on = render
             .map(|value| self.expr(value))
             .unwrap_or(m::Expr::Undefined);
-        let default_tag = object_property(self.file, config, "defaultTagName")
+        let default_element = self.default_element(n, config, &hook, &id);
+        let rendered = self.rendered_element(n, render, &hook, format!("{id}.rendered"));
+        Some(truthy_branch(
+            id,
+            location,
+            on,
+            vec![rendered],
+            vec![default_element],
+        ))
+    }
+
+    /// The options object of a `useRender` call.
+    fn use_render_config<'t>(&self, n: Ast<'t>) -> Option<Ast<'t>> {
+        self.use_render_rule.as_ref()?;
+        let function = field(n, "function").filter(|f| f.kind() == "identifier")?;
+        let (module, symbol) = self.file.bindings.get(self.file.text(function))?;
+        if module != "@base-ui/react/use-render" || symbol != "useRender" {
+            return None;
+        }
+        first(field(n, "arguments")?)
+            .map(unwrap_expr)
+            .filter(|config| config.kind() == "object")
+    }
+
+    /// The element for a call without `render`. Its children get identifiers of their own.
+    fn default_element(
+        &mut self,
+        n: Ast<'_>,
+        config: Ast<'_>,
+        hook: &UseRenderProps<'_>,
+        id: &str,
+    ) -> m::Node {
+        let mut values = hook.trailing_props.clone();
+        let mut sources = hook.prop_sources.clone();
+        let old_prefix = format!("{id}.prop.children");
+        let new_prefix = format!("{id}.default.prop.children");
+        reidentify_values(&mut values, &old_prefix, &new_prefix);
+        for source in &mut sources {
+            reidentify_expr(source, &old_prefix, &new_prefix);
+        }
+        let id = format!("{id}.default");
+        let location = self.file.loc(n);
+        let tag = object_property(self.file, config, "defaultTagName");
+        let literal_tag = tag
             .and_then(|value| literal(self.file, value))
             .and_then(|value| value.as_str().map(str::to_owned));
-        let mut default_values = hook.trailing_props.clone();
-        let mut default_sources = hook.prop_sources.clone();
-        reidentify_values(
-            &mut default_values,
-            &format!("{id}.prop.children"),
-            &format!("{id}.default.prop.children"),
-        );
-        for source in &mut default_sources {
-            reidentify_expr(
-                source,
-                &format!("{id}.prop.children"),
-                &format!("{id}.default.prop.children"),
-            );
+        if let Some(tag) = literal_tag {
+            return self.default_render_element(n, (id, tag), sources, values, hook, &location);
         }
-        let default_element = if let Some(default_tag) = default_tag {
-            self.default_render_element(
-                n,
-                (format!("{id}.default"), default_tag),
-                default_sources,
-                default_values,
-                &hook,
-                &location,
-            )
-        } else {
-            m::Node::CreateElement(m::CreateElement {
-                id: format!("{id}.default"),
-                render_delegate: false,
-                tag: object_property(self.file, config, "defaultTagName")
-                    .map(|value| self.expr(value))
-                    .unwrap_or(m::Expr::Undefined),
-                props: if default_sources.is_empty() {
-                    default_values
-                } else {
-                    hook.values.clone()
-                },
-                children: vec![],
-                location: location.clone(),
-            })
-        };
-        let rendered = match render_value.map(unwrap_expr) {
-            Some(value) if matches!(value.kind(), "jsx_element" | "jsx_self_closing_element") => {
-                let lowered = self.node(value, format!("{id}.rendered"));
-                self.merge_rendered_node(value, lowered, &hook)
-            }
-            Some(value) => {
-                let expr = self.expr(value);
-                if let m::Expr::Slot { path, .. } = &expr
-                    && path.is_empty()
-                {
-                    m::Node::CreateElement(m::CreateElement {
-                        id: format!("{id}.rendered"),
-                        render_delegate: true,
-                        tag: expr,
-                        props: hook.values.clone(),
-                        children: vec![],
-                        location: location.clone(),
-                    })
-                } else {
-                    self.placeholder(
-                        value,
-                        format!("{id}.rendered"),
-                        "useRender render value is unresolved",
-                    )
-                }
-            }
-            None => self.placeholder(
-                n,
-                format!("{id}.rendered"),
-                "useRender render value is unresolved",
-            ),
-        };
-        Some(m::Node::Branch(m::Branch {
+        m::Node::CreateElement(m::CreateElement {
             id,
-            on,
-            arms: vec![
-                m::Arm {
-                    when: m::Match::Truthy(true),
-                    children: vec![rendered],
-                },
-                m::Arm {
-                    when: m::Match::Otherwise,
-                    children: vec![default_element],
-                },
-            ],
+            render_delegate: false,
+            tag: tag
+                .map(|value| self.expr(value))
+                .unwrap_or(m::Expr::Undefined),
+            props: if sources.is_empty() {
+                values
+            } else {
+                hook.values.clone()
+            },
+            children: vec![],
             location,
-        }))
+        })
+    }
+
+    /// The element passed as `render`, with the hook's props merged into it.
+    fn rendered_element(
+        &mut self,
+        n: Ast<'_>,
+        render: Option<Ast<'_>>,
+        hook: &UseRenderProps<'_>,
+        id: String,
+    ) -> m::Node {
+        const UNRESOLVED: &str = "useRender render value is unresolved";
+        let Some(value) = render.map(unwrap_expr) else {
+            return self.placeholder(n, id, UNRESOLVED);
+        };
+        if matches!(value.kind(), "jsx_element" | "jsx_self_closing_element") {
+            let lowered = self.node(value, id);
+            return self.merge_rendered_node(value, lowered, hook);
+        }
+        let tag = self.expr(value);
+        if !matches!(&tag, m::Expr::Slot { path, .. } if path.is_empty()) {
+            return self.placeholder(value, id, UNRESOLVED);
+        }
+        m::Node::CreateElement(m::CreateElement {
+            id,
+            render_delegate: true,
+            tag,
+            props: hook.values.clone(),
+            children: vec![],
+            location: self.file.loc(n),
+        })
     }
 }

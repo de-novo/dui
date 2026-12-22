@@ -269,6 +269,65 @@ fn scalar_choice(value: &serde_json::Value) -> Option<String> {
     }
 }
 
+/// The value under `key`, which may be missing but not of another kind.
+fn config_member<'t>(
+    file: &File,
+    config: Ast<'t>,
+    key: &str,
+    kind: &str,
+) -> Option<Option<Ast<'t>>> {
+    match object_pair(file, config, key) {
+        Some(node) if node.kind() != kind => None,
+        member => Some(member),
+    }
+}
+
+/// The classes of every choice, by variant and choice name.
+fn variant_choices(
+    file: &File,
+    node: Ast<'_>,
+) -> Option<BTreeMap<String, BTreeMap<String, String>>> {
+    pair_entries(file, node)
+        .into_iter()
+        .map(|(group, choices)| {
+            if choices.kind() != "object" {
+                return None;
+            }
+            let choices = pair_entries(file, choices)
+                .into_iter()
+                .map(|(choice, node)| {
+                    Some((choice, class_value_text(&static_literal(file, node)?)?))
+                })
+                .collect::<Option<_>>()?;
+            Some((group, choices))
+        })
+        .collect()
+}
+
+/// Classes that apply when each named variant has one of the listed choices.
+fn compound_variant(file: &File, entry: Ast<'_>) -> Option<m::RegistryCvaCompoundVariant> {
+    if entry.kind() != "object" {
+        return None;
+    }
+    let mut variants = BTreeMap::new();
+    let mut classes = Vec::new();
+    for (key, node) in pair_entries(file, entry) {
+        let value = static_literal(file, node)?;
+        if key == "class" || key == "className" {
+            classes.push(class_value_text(&value)?);
+            continue;
+        }
+        let choices = match &value {
+            serde_json::Value::Array(items) => {
+                items.iter().map(scalar_choice).collect::<Option<_>>()?
+            }
+            _ => vec![scalar_choice(&value)?],
+        };
+        variants.insert(key, choices);
+    }
+    Some(m::RegistryCvaCompoundVariant { variants, classes })
+}
+
 pub(super) fn registry_variant_config(
     files: &Files,
     file: &File,
@@ -292,73 +351,25 @@ pub(super) fn registry_variant_config(
         Some(value) => Some(class_value_text(&static_literal(file, value)?)?),
         None => None,
     };
-    let config_node = children(arguments).get(1).copied();
-    if config_node.is_some_and(|node| node.kind() != "object") {
-        return None;
-    }
     let mut variants = BTreeMap::new();
     let mut default_variants = BTreeMap::new();
     let mut compound_variants = Vec::new();
-    if let Some(config_node) = config_node.filter(|node| node.kind() == "object") {
-        if object_pair(file, config_node, "variants").is_some_and(|node| node.kind() != "object")
-            || object_pair(file, config_node, "defaultVariants")
-                .is_some_and(|node| node.kind() != "object")
-            || object_pair(file, config_node, "compoundVariants")
-                .is_some_and(|node| node.kind() != "array")
-        {
+    if let Some(config) = children(arguments).get(1).copied() {
+        if config.kind() != "object" {
             return None;
         }
-        if let Some(node) =
-            object_pair(file, config_node, "variants").filter(|v| v.kind() == "object")
-        {
-            for (group, choices_node) in pair_entries(file, node) {
-                if choices_node.kind() != "object" {
-                    return None;
-                }
-                let mut choices = BTreeMap::new();
-                for (choice, value_node) in pair_entries(file, choices_node) {
-                    let value = static_literal(file, value_node)?;
-                    choices.insert(choice, class_value_text(&value)?);
-                }
-                variants.insert(group, choices);
-            }
+        if let Some(node) = config_member(file, config, "variants", "object")? {
+            variants = variant_choices(file, node)?;
         }
-        if let Some(node) =
-            object_pair(file, config_node, "defaultVariants").filter(|v| v.kind() == "object")
-        {
+        if let Some(node) = config_member(file, config, "defaultVariants", "object")? {
             for (group, value_node) in pair_entries(file, node) {
                 let value = static_literal(file, value_node)?;
                 default_variants.insert(group, scalar_choice(&value)?);
             }
         }
-        if let Some(node) =
-            object_pair(file, config_node, "compoundVariants").filter(|v| v.kind() == "array")
-        {
+        if let Some(node) = config_member(file, config, "compoundVariants", "array")? {
             for entry in children(node) {
-                if entry.kind() != "object" {
-                    return None;
-                }
-                let mut when = BTreeMap::new();
-                let mut classes = Vec::new();
-                for (key, value_node) in pair_entries(file, entry) {
-                    let value = static_literal(file, value_node)?;
-                    if key == "class" || key == "className" {
-                        classes.push(class_value_text(&value)?);
-                        continue;
-                    }
-                    let values = match &value {
-                        serde_json::Value::Array(items) => items
-                            .iter()
-                            .map(scalar_choice)
-                            .collect::<Option<Vec<_>>>()?,
-                        _ => vec![scalar_choice(&value)?],
-                    };
-                    when.insert(key, values);
-                }
-                compound_variants.push(m::RegistryCvaCompoundVariant {
-                    variants: when,
-                    classes,
-                });
+                compound_variants.push(compound_variant(file, entry)?);
             }
         }
     }
