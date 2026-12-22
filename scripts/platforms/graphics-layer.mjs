@@ -8,8 +8,11 @@
 // As Compose documents the properties, the layer is placed at `topLeft`, moved by
 // `translation`, and rotated and scaled about `pivot` (the layer's center when it was
 // not set), with its content clipped to its size when `clip` is set and composited with
-// its alpha and blend mode. Rotation about x or y, color filters, render effects and
-// elevation shadows are reported.
+// its alpha and blend mode. Its render effect and color filter become the layer's filters
+// (layer-filters.mjs), in the layer's own space. Rotation about x or y and elevation
+// shadows are reported.
+
+import { layerFilters } from "./layer-filters.mjs";
 
 const DEGREES = Math.PI / 180;
 
@@ -41,10 +44,6 @@ export function layerMatrix(layer) {
 function refusal(layer) {
   if ((layer.rotationX ?? 0) !== 0 || (layer.rotationY ?? 0) !== 0)
     return "a graphics layer rotated about x or y needs a perspective transform";
-  if (layer.colorFilter)
-    return "a graphics layer's color filter is not modeled";
-  if (layer.renderEffect)
-    return "a graphics layer's render effect is not modeled";
   if ((layer.shadowElevation ?? 0) > 0)
     return "a graphics layer's elevation shadow is not modeled";
   return undefined;
@@ -65,6 +64,12 @@ export function graphicsLayerCommands(v, { convert, unsupported }) {
     ];
   const reason = refusal(layer);
   if (reason) return [unsupported("drawLayer", reason)];
+  const filters = layerFilters({
+    effect: layer.renderEffect,
+    color: layer.colorFilter,
+  });
+  if (typeof filters === "string")
+    return [unsupported("drawLayer", `a graphics layer's ${filters}`)];
   const size = layer.size;
   const clip =
     layer.clip && size
@@ -92,6 +97,7 @@ export function graphicsLayerCommands(v, { convert, unsupported }) {
       op: "beginLayer",
       opacity: layer.alpha ?? 1,
       blend: layer.blendMode ?? "source-over",
+      ...(filters.length ? { localFilters: filters } : {}),
     },
     ...convert(layer.facts),
     { op: "endLayer" },

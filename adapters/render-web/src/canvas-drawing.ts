@@ -189,6 +189,52 @@ export function paintDrawing(
     }
     ctx.restore();
   }
+  /// The canvas `filter` of a layer: an SVG filter in the document with the layer's filters
+  /// in order, over the whole bitmap, in sRGB, as the HTML Standard lets a canvas filter
+  /// name one. A bitmap pixel is one drawing unit, so lengths stay as they are.
+  function layerFilter(
+    filters: Json[] | undefined,
+    bitmap: HTMLCanvasElement,
+  ): string {
+    if (!filters?.length) return "none";
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = doc.createElementNS(ns, "svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.setAttribute("style", "position:absolute");
+    const filter = doc.createElementNS(ns, "filter");
+    const id = `dui-layer-filter-${doc.querySelectorAll("filter").length + 1}`;
+    const attributes: Record<string, string> = {
+      id,
+      filterUnits: "userSpaceOnUse",
+      primitiveUnits: "userSpaceOnUse",
+      x: "0",
+      y: "0",
+      width: String(bitmap.width),
+      height: String(bitmap.height),
+      "color-interpolation-filters": "sRGB",
+    };
+    for (const [name, value] of Object.entries(attributes))
+      filter.setAttribute(name, value);
+    for (const f of filters) {
+      const [tag, values]: [string, Record<string, string>] =
+        f.kind === "blur"
+          ? [
+              "feGaussianBlur",
+              { stdDeviation: `${f.stdDeviationX} ${f.stdDeviationY}` },
+            ]
+          : f.kind === "offset"
+            ? ["feOffset", { dx: String(f.dx), dy: String(f.dy) }]
+            : ["feColorMatrix", { type: "matrix", values: f.values.join(" ") }];
+      const primitive = doc.createElementNS(ns, tag);
+      for (const [name, value] of Object.entries(values))
+        primitive.setAttribute(name, value);
+      filter.appendChild(primitive);
+    }
+    svg.appendChild(filter);
+    doc.body.appendChild(svg);
+    return `url(#${id})`;
+  }
   function draw(data: Json, depth: number): HTMLCanvasElement | undefined {
     if (!data || !finite(data.width) || !finite(data.height) || depth > 4)
       return;
@@ -252,6 +298,7 @@ export function paintDrawing(
         ctx.globalAlpha = look.opacity;
         ctx.globalCompositeOperation = look.blend;
         ctx.shadowColor = "transparent";
+        ctx.filter = layerFilter(look.filters, bitmap);
         ctx.drawImage(bitmap, 0, 0);
         ctx.restore();
       }

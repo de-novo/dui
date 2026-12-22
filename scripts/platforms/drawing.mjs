@@ -32,6 +32,11 @@ import {
 } from "./path-operations.mjs";
 import { pointCommands } from "./draw-points.mjs";
 import { graphicsLayerCommands } from "./graphics-layer.mjs";
+import {
+  layerFilters,
+  maskBlurCommands,
+  placeFilters,
+} from "./layer-filters.mjs";
 import { textBoxCommands } from "./text-box.mjs";
 import { vectorImageCommands } from "./vector-image.mjs";
 
@@ -169,12 +174,17 @@ function painted(path, paint = {}, fillRule = "nonzero", forceStroke = false) {
     return [unsupported("blend", `the blend ${blend} is not modeled`)];
   const look = { source: from, opacity: paint.alpha ?? 1, blend };
   const style = forceStroke ? "stroke" : (paint.style ?? "fill");
-  const out = [];
-  if (style === "fill" || style === "fillAndStroke")
-    out.push({ op: "fill", path, paint: look, fillRule });
-  if (style === "stroke" || style === "fillAndStroke")
-    out.push({ op: "stroke", path, paint: look, stroke: strokeOf(paint) });
-  return out;
+  const shape = (with_) => {
+    const out = [];
+    if (style === "fill" || style === "fillAndStroke")
+      out.push({ op: "fill", path, paint: with_, fillRule });
+    if (style === "stroke" || style === "fillAndStroke")
+      out.push({ op: "stroke", path, paint: with_, stroke: strokeOf(paint) });
+    return out;
+  };
+  return paint.maskFilter
+    ? maskBlurCommands(paint.maskFilter, look, shape)
+    : shape(look);
 }
 
 const unsupported = (name, reason) => ({ op: "unsupported", name, reason });
@@ -341,16 +351,24 @@ function scopeCommands(op, v, layers) {
     case "save":
       layers.push(false);
       return [{ op: "save" }];
-    case "saveLayer":
+    case "saveLayer": {
       layers.push(true);
-      return [
-        { op: "save" },
-        {
-          op: "beginLayer",
-          opacity: v.alpha ?? 1,
-          blend: v.blend ?? "source-over",
-        },
-      ];
+      const filters = layerFilters({
+        effect: v.imageFilter,
+        color: v.colorFilter,
+      });
+      const layer = {
+        op: "beginLayer",
+        opacity: v.alpha ?? 1,
+        blend: v.blend ?? "source-over",
+      };
+      return typeof filters === "string"
+        ? [unsupported("saveLayer", filters), { op: "save" }, layer]
+        : [
+            { op: "save" },
+            filters.length ? { ...layer, localFilters: filters } : layer,
+          ];
+    }
     case "restore":
       if (!layers.length) return [];
       return layers.pop()
@@ -626,7 +644,7 @@ export function convertDrawing(facts, { width, height }) {
     source: sourceOf(first.platform, symbol(first.path)),
     width,
     height,
-    commands: out,
+    commands: placeFilters(out),
   };
   if (!checkDrawing(drawing))
     throw new Error(ajv.errorsText(checkDrawing.errors));

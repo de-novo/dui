@@ -9,7 +9,7 @@
 //! pixels transparent black. A command that this writer cannot draw is left out and named
 //! by [`issues`]; nothing is drawn in its place.
 
-use super::{SharedPainter, draw_composite, draw_shadow, image_content};
+use super::{SharedPainter, draw_composite, draw_filter, draw_shadow, image_content};
 use crate::vector_image::Vector;
 use dui_core::source_model as sm;
 use dui_layout::drawing_text::TextBoxLayout;
@@ -112,6 +112,13 @@ fn font_facts(font: &sm::DrawFont) -> (String, Option<f64>) {
 type Fonts = dyn Fn(&sm::DrawFont) -> (String, Option<f64>);
 
 /// The laid-out text boxes of one drawing by command index (`dui_layout::drawing_text`).
+/// How an open layer is composited when it ends.
+struct Look {
+    opacity: f64,
+    blend: sm::DrawBlend,
+    filters: Vec<sm::DrawFilter>,
+}
+
 type TextBoxes = BTreeMap<usize, Result<TextBoxLayout, String>>;
 
 static NO_BOXES: TextBoxes = BTreeMap::new();
@@ -120,7 +127,7 @@ static NO_BOXES: TextBoxes = BTreeMap::new();
 struct Markup<'f> {
     defs: String,
     /// The open layers; the last one receives the next shape.
-    layers: Vec<(String, Option<(f64, sm::DrawBlend)>)>,
+    layers: Vec<(String, Option<Look>)>,
     state: State,
     saved: Vec<State>,
     next_id: usize,
@@ -244,8 +251,17 @@ impl<'f> Markup<'f> {
                 opacity,
                 blend,
             } => self.image(image, [*x, *y, *width, *height], *opacity, *blend),
-            C::BeginLayer { opacity, blend } => {
-                self.layers.push((String::new(), Some((*opacity, *blend))));
+            C::BeginLayer {
+                opacity,
+                blend,
+                filters,
+            } => {
+                let look = Look {
+                    opacity: *opacity,
+                    blend: *blend,
+                    filters: filters.clone(),
+                };
+                self.layers.push((String::new(), Some(look)));
             }
             C::EndLayer => self.end_layer(),
             C::Unsupported { name, reason } => self.issue(name, reason),
@@ -496,10 +512,20 @@ impl<'f> Markup<'f> {
         let Some((content, look)) = self.layers.pop() else {
             return;
         };
-        let (opacity, blend) = look.unwrap_or((1.0, sm::DrawBlend::SourceOver));
+        let Look {
+            opacity,
+            blend,
+            filters,
+        } = look.unwrap_or(Look {
+            opacity: 1.0,
+            blend: sm::DrawBlend::SourceOver,
+            filters: Vec::new(),
+        });
         let Some(blend) = self.blend(blend) else {
             return;
         };
+        let id = self.id("filter");
+        let content = draw_filter::filtered(&mut self.defs, &id, &filters, self.size, &content);
         let group = format!(
             "<g opacity=\"{opacity}\"{blend}><g style=\"isolation:isolate\">{content}</g></g>"
         );

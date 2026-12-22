@@ -9610,6 +9610,13 @@
             },
             "blend": {
               "$ref": "#/$defs/drawBlend"
+            },
+            "filters": {
+              "description": "Filters the layer's pixels pass through, in order, before it is composited.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/drawFilter"
+              }
             }
           }
         },
@@ -10226,6 +10233,46 @@
             },
             "asset": {
               "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "drawFilter": {
+      "description": "A filter of a layer. Lengths are in the drawing's own space, which the transform does not change; the layer ends at the drawing's edges.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "stdDeviationX", "stdDeviationY"],
+          "properties": {
+            "kind": { "const": "blur" },
+            "stdDeviationX": { "type": "number", "minimum": 0 },
+            "stdDeviationY": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "dx", "dy"],
+          "properties": {
+            "kind": { "const": "offset" },
+            "dx": { "type": "number" },
+            "dy": { "type": "number" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "values"],
+          "properties": {
+            "kind": { "const": "colorMatrix" },
+            "values": {
+              "description": "A 4x5 matrix in rows for unpremultiplied sRGB components in 0..1, offsets in the same unit.",
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 20,
+              "maxItems": 20
             }
           }
         }

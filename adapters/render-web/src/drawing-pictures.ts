@@ -380,6 +380,100 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       }),
     ],
   ],
+  // Layer filters, in the drawing's own units over the drawing's bitmap.
+  ...(
+    [
+      ["blur", [{ kind: "blur", stdDeviationX: 3, stdDeviationY: 3 }]],
+      ["uneven-blur", [{ kind: "blur", stdDeviationX: 6, stdDeviationY: 1 }]],
+      ["offset", [{ kind: "offset", dx: 12, dy: -8 }]],
+      [
+        "color-matrix",
+        [
+          {
+            kind: "colorMatrix",
+            values: [
+              0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33,
+              0, 0.2, 0, 0, 0, 0.8, 0,
+            ],
+          },
+        ],
+      ],
+      [
+        "blur-then-offset",
+        [
+          { kind: "blur", stdDeviationX: 2, stdDeviationY: 2 },
+          { kind: "offset", dx: 6, dy: 6 },
+        ],
+      ],
+    ] as [string, Json[]][]
+  ).map(([name, filters]): [string, Json[]] => [
+    `layer-filter-${name}`,
+    [
+      { op: "save" },
+      { op: "beginLayer", opacity: 1, blend: "source-over", filters },
+      fill(rect(30, 30, 80, 50), color("#3070e0ff")),
+      fill(
+        { segments: [arc(140, 60, 30, 0, Math.PI * 2)] },
+        color("#e04040ff"),
+      ),
+      { op: "endLayer" },
+      { op: "restore" },
+    ],
+  ]),
+  // A paint's blur mask filter as the native converter writes it
+  // (scripts/platforms/layer-filters.mjs): the shape blurred in a layer, and the sharp
+  // shape over it, removing it or keeping only it, by the blur style.
+  ...(
+    [
+      ["normal", []],
+      ["solid", ["source-over", "#3070e0ff"]],
+      ["outer", ["destination-out", "#000000ff"]],
+      ["inner", ["destination-in", "#000000ff"]],
+    ] as [string, string[]][]
+  ).map(([style, sharp]): [string, Json[]] => {
+    const shape = (blend: string, paint: string) => [
+      fill(rect(40, 40, 100, 60), color(paint, 1, blend)),
+      fill(
+        { segments: [arc(190, 70, 35, 0, Math.PI * 2)] },
+        color(paint, 1, blend),
+      ),
+    ];
+    return [
+      `mask-blur-${style}`,
+      [
+        { op: "beginLayer", opacity: 1, blend: "source-over" },
+        {
+          op: "beginLayer",
+          opacity: 1,
+          blend: "source-over",
+          filters: [{ kind: "blur", stdDeviationX: 6, stdDeviationY: 6 }],
+        },
+        ...shape("source-over", "#3070e0ff"),
+        { op: "endLayer" },
+        ...(sharp.length ? shape(sharp[0], sharp[1]) : []),
+        { op: "endLayer" },
+      ],
+    ];
+  }),
+  [
+    "layer-filter-is-not-rotated",
+    [
+      { op: "save" },
+      { op: "transform", matrix: [0.8, 0.6, -0.6, 0.8, 80, 10] },
+      {
+        op: "beginLayer",
+        opacity: 0.8,
+        blend: "source-over",
+        filters: [
+          { kind: "offset", dx: 10, dy: 0 },
+          { kind: "blur", stdDeviationX: 4, stdDeviationY: 0 },
+        ],
+      },
+      fill(rect(10, 10, 80, 40), color("#20a040ff")),
+      { op: "endLayer" },
+      { op: "restore" },
+    ],
+  ],
   // Paths computed from paths, as the native converter paints them
   // (scripts/platforms/path-operations.mjs): boolean combinations as their operands in a
   // layer with the operator that keeps or removes the overlap, and the lines of a path
