@@ -105,6 +105,48 @@ pub(super) fn dots(length: f32, width: f32) -> Vec<f32> {
     (0..count).map(|index| index as f32 * step).collect()
 }
 
+/// The dots of a dotted side `length` long, as spans along it. Square dots are not fitted:
+/// browsers put a whole dot on each end and, between those two, dots one width apart around
+/// the middle, so only the first and the last gap differ. Where the space between takes an
+/// even number of widths the middle is a dot that has no room there: at three device pixels
+/// half a dot then joins each end, and thinner lines move by half a width.
+pub(super) fn dot_spans(length: f32, width: f32, device_width: f32) -> Vec<(f32, f32)> {
+    if round_dots(device_width) || length < 2.0 * width || width <= 0.0 {
+        return dots(length, width)
+            .into_iter()
+            .map(|start| (start, start + width))
+            .collect();
+    }
+    let device = device_width / width;
+    let dot = device_width.round().max(1.0) as i32;
+    let whole = (length * device).round() as i32;
+    let between = whole - 2 * dot;
+    let mut spans = vec![(0, dot)];
+    let slots = (between + dot - 1) / dot;
+    let even = slots % 2 == 0 && between % dot == 0;
+    let joined = even && dot == SQUARE_DOTS as i32 && slots > 0;
+    let count = if even && !joined {
+        slots / 2
+    } else {
+        ((slots - 1) / 2).max(0)
+    };
+    let first = dot + (between - (2 * count - 1) * dot) / 2;
+    if joined {
+        spans[0].1 += dot / 2;
+    }
+    spans.extend((0..count).map(|index| {
+        let start = first + 2 * dot * index;
+        (start, start + dot)
+    }));
+    let last = whole - dot - if joined { dot / 2 } else { 0 };
+    spans.push((last.max(dot), whole));
+    spans
+        .into_iter()
+        .filter(|(start, end)| start < end)
+        .map(|(start, end)| (start as f32 / device, end as f32 / device))
+        .collect()
+}
+
 /// One filled piece of a patterned line.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Shape {
@@ -382,20 +424,46 @@ impl Straight {
         }
         let round = round_dots(device_width);
         let seams = ends.map(|end| end == End::Cut);
-        let mut starts = dots(self.length, width);
+        let mut dots = dot_spans(self.length, width, device_width);
         // The next side draws the dot on the corner they share.
-        if ends[1] == End::Joins && starts.len() > 1 {
-            starts.pop();
+        if ends[1] == End::Joins && dots.len() > 1 {
+            if round {
+                dots.pop();
+            } else if let Some(last) = dots.last_mut() {
+                last.1 = self.length - width;
+            }
         }
-        for start in starts {
-            let centre = self.at(start + width / 2.0, width / 2.0);
-            push_dot(
-                centre,
-                width,
-                round,
-                &cuts(start, start + width, seams),
-                out,
-            );
+        for (from, to) in dots {
+            let cuts = cuts(from, to, seams);
+            if round {
+                push_dot(
+                    self.at((from + to) / 2.0, width / 2.0),
+                    width,
+                    true,
+                    &cuts,
+                    out,
+                );
+            } else if to - from > NEAR {
+                let (a, b) = (self.at(from, 0.0), self.at(to, width));
+                let square = Rect::from_corners(
+                    point(a.x.min(b.x), a.y.min(b.y)),
+                    point(a.x.max(b.x), a.y.max(b.y)),
+                );
+                if cuts.is_empty() {
+                    out.push(Shape::Dot(square, 0.0));
+                    continue;
+                }
+                let mut polygon = vec![
+                    square.origin,
+                    square.top_right(),
+                    square.bottom_right(),
+                    square.bottom_left(),
+                ];
+                for seam in cuts {
+                    polygon = cut(&polygon, seam);
+                }
+                push_polygon(polygon, out);
+            }
         }
     }
 }
@@ -820,6 +888,31 @@ mod tests {
                     .flat_map(|group| &group.shapes)
                     .all(|shape| matches!(shape, Shape::Dot(_, radius) if *radius == expected))
             );
+        }
+        // Chrome, `border-top: 3px dotted` and 2px on short lines, dots as `#`.
+        for (length, width, expected) in [
+            (30, 3, "####...###...###...###....####"),
+            (31, 3, "###..###...###...###...###..###"),
+            (33, 3, "###...###...###...###...###...###"),
+            (35, 3, "###....###...###...###...###....###"),
+            (10, 3, "###....###"),
+            (30, 2, "##..##..##..##..##..##..##..##"),
+            (32, 2, "##.##..##..##..##..##..##..##.##"),
+            (12, 2, "##.##..##.##"),
+            (33, 1, "#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#"),
+        ] {
+            let mut drawn = vec![b'.'; length];
+            for (from, to) in dot_spans(length as f32, width as f32, width as f32) {
+                drawn[from as usize..to as usize].fill(b'#');
+            }
+            let drawn = String::from_utf8(drawn).expect("ascii");
+            // Half a pixel falls to either side.
+            let shifted = drawn
+                .bytes()
+                .zip(expected.bytes())
+                .filter(|(a, b)| a != b)
+                .count();
+            assert!(shifted <= 2, "{length} {width}: {drawn} for {expected}");
         }
         // Equal sides share the dot on their corner.
         let equal = drawn(

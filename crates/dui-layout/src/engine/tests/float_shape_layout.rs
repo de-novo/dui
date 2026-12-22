@@ -354,7 +354,8 @@ fn polygon(points: &[(f64, f64)]) -> sm::StyleValue {
 fn an_edge_that_only_touches_a_line_does_not_push_it_aside() {
     // Chrome 160, 20px lines beside a 100x100 left float: a line above, below or at a
     // step of a polygon only touches its edge there and keeps the room.
-    let cases: [(&[(f64, f64)], f64, [f64; 5]); 4] = [
+    type Case<'a> = (&'a [(f64, f64)], f64, [f64; 5]);
+    let cases: [Case; 4] = [
         (
             &[(0.0, 20.0), (60.0, 20.0), (60.0, 80.0), (0.0, 80.0)],
             0.0,

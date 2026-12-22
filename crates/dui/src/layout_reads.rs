@@ -4235,6 +4235,28 @@ impl<'a> Context<'a> {
         }
     }
 
+    /// Whether an in-flow block breaks this inline box (CSS 2.1 §9.2.1.1). The parts before
+    /// and after the block are lines of their own, even without text.
+    fn broken_around_a_block(&self, element: &sm::Element) -> bool {
+        let mut pending: Vec<&sm::Node> = element.children.iter().collect();
+        while let Some(node) = pending.pop() {
+            let sm::Node::Element(child) = node else {
+                pending.extend(node.children());
+                continue;
+            };
+            match self.display_value(&child.id).as_deref() {
+                Some("inline" | "contents") => pending.extend(&child.children),
+                Some("block" | "flex" | "grid" | "table" | "flow-root" | "list-item")
+                    if self.in_flow(&child.id) && !self.may_float(&child.id) =>
+                {
+                    return true;
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
     fn compute_local_proof(&mut self, id: &str) -> LocalProof {
         self.check_local_box(id, None)
     }
@@ -4453,6 +4475,12 @@ impl<'a> Context<'a> {
         };
         if !finite(node) {
             return own(Proof::Unproven("box is not finite".to_owned()));
+        }
+        if display.as_deref() == Some("inline") && self.broken_around_a_block(element) {
+            return own(Proof::Unproven(
+                "the lines of an inline box broken around a block take their height from a font"
+                    .to_owned(),
+            ));
         }
         if vertical_align_unproven {
             return own(Proof::Unproven(
@@ -9377,6 +9405,7 @@ mod tests {
                 text: "fits".to_owned(),
                 node_id: None,
                 list_marker: false,
+                right_to_left: false,
                 marker_symbol: None,
                 style: dui_layout::TextStyle {
                     font: dui_layout::TextFont {
@@ -10184,6 +10213,7 @@ mod tests {
             text: text.to_owned(),
             node_id: None,
             list_marker: false,
+            right_to_left: false,
             marker_symbol: None,
             style: dui_layout::TextStyle {
                 font: dui_layout::TextFont {

@@ -86,13 +86,47 @@ fn line_break_anywhere_breaks_inside_words() {
 }
 
 #[test]
-fn normal_line_breaking_allows_a_break_before_small_kana() {
+fn only_strict_line_breaking_keeps_small_kana_from_starting_a_line() {
     // Each glyph is 10px: three fit on a 30px line.
     let value = "あああぁ";
-    assert_eq!(lines_of(value, 30.0, &[]), ["ああ", "あぁ"]);
+    assert_eq!(lines_of(value, 30.0, &[]), ["あああ", "ぁ"]);
+    let strictness = |value| [(P::LineBreakStrictness, keyword(value))];
     assert_eq!(
-        lines_of(value, 30.0, &[(P::LineBreakStrictness, keyword("normal"))]),
+        lines_of(value, 30.0, &strictness("normal")),
         ["あああ", "ぁ"]
+    );
+    assert_eq!(
+        lines_of(value, 30.0, &strictness("strict")),
+        ["ああ", "あぁ"]
+    );
+}
+
+#[test]
+fn a_line_starts_with_a_wave_dash_only_in_the_languages_chrome_does_it_in() {
+    let first = |language: &str, strictness: &str| {
+        let styles = [
+            (P::ContentLanguage, keyword(language)),
+            (P::LineBreakStrictness, keyword(strictness)),
+        ];
+        lines_of("漢漢漢〜漢", 30.0, &styles)[0].chars().count()
+    };
+    assert_eq!(first("\"zh\"", "auto"), 3);
+    assert_eq!(first("\"ja\"", "auto"), 2);
+    assert_eq!(first("\"ja\"", "normal"), 3);
+    assert_eq!(first("\"ko\"", "normal"), 3);
+    assert_eq!(first("\"en\"", "loose"), 2);
+    assert_eq!(first("\"zh\"", "strict"), 2);
+}
+
+#[test]
+fn words_that_need_a_dictionary_are_reported() {
+    let tree = layout_test_tree(sized_text_root("root", "สวัสดีครับผม", 60.0));
+    let node = box_by_id(&tree, "root");
+    assert!(
+        node.unresolved
+            .iter()
+            .any(|reason| reason.starts_with("wordBreak:")),
+        "{node:#?}"
     );
 }
 
@@ -266,14 +300,16 @@ fn mask_text_marks_each_utf16_unit_and_keeps_text_without_a_mark() {
 }
 
 #[test]
-fn a_soft_hyphen_before_a_space_is_no_break_and_keeps_the_space() {
-    // The line breaks at the space, so no hyphen shows.
-    assert_eq!(lines_of("aaaa\u{ad} bbbb", 40.0, &[]), ["aaaa", "bbbb"]);
-    // "cccc aaaa" is 44.4px and fits at 50px; the word is not carried down and the space
-    // between the words stays.
+fn a_soft_hyphen_before_a_space_shows_its_hyphen_as_in_chrome() {
+    assert_eq!(
+        lines_of("aaaa\u{ad} bbbb", 40.0, &[]),
+        ["aaaa\u{2010}", "bbbb"]
+    );
+    // "cccc aaaa" is 44.4px and fits at 50px, but not with the hyphen: the word moves down
+    // and keeps its space.
     assert_eq!(
         lines_of("cccc aaaa\u{ad} bbbb", 50.0, &[]),
-        ["cccc aaaa", "bbbb"]
+        ["cccc", "aaaa bbbb"]
     );
 }
 
@@ -378,6 +414,39 @@ fn an_inline_box_includes_the_hyphen_shown_at_its_break() {
     assert!((first.width - 30.8).abs() < 0.01, "{span:?}");
     let line = &box_by_id(&tree, "root").text_lines[0];
     assert!((line.width - 30.8).abs() < 0.01, "{line:?}");
+}
+
+/// CSS 2.1 §8.6, UAX #9: reordering splits a box into the pieces Chrome's client rects show,
+/// and the text between them belongs to no piece.
+#[test]
+fn reordering_splits_an_inline_box_into_its_pieces_as_in_chrome() {
+    // Chrome gives the first box two rects that touch, 179.83 to 222.14 and on to 254.39.
+    let pages: [(&str, &[[f64; 4]]); 2] = [
+        (
+            "<div style='direction:rtl;width:300px;font-size:20px'>שלום <span id='s'>abc עולם</span> def</div>",
+            &[[179.83, 1.0, 74.56, 22.0]],
+        ),
+        (
+            "<div style='direction:rtl;width:300px;font-size:20px'>abc <span id='s'>def עולם</span> שלום</div>",
+            &[[192.06, 1.0, 42.31, 22.0], [272.19, 1.0, 27.81, 22.0]],
+        ),
+    ];
+    for (source, expected) in pages {
+        let tree = page(source);
+        let node = box_by_id(&tree, "s");
+        let got: Vec<_> = node
+            .inline_fragments
+            .iter()
+            .map(|part| [node.x + part.x, node.y + part.y, part.width, part.height])
+            .collect();
+        let same = got.len() == expected.len()
+            && got
+                .iter()
+                .flatten()
+                .zip(expected.iter().flatten())
+                .all(|(a, b)| (a - b).abs() < 0.08);
+        assert!(same, "{source}\n{got:?}, Chrome {expected:?}");
+    }
 }
 
 fn min_content_width(value: &str, styles: &[(P, sm::StyleValue)]) -> f64 {
@@ -753,23 +822,6 @@ fn an_inline_block_scroll_container_aligns_its_margin_edge_only_by_default() {
     assert_eq!(root.text_lines[0].baseline, 28.0);
 }
 
-#[test]
-fn baseline_source_on_an_inline_flex_box_is_reported() {
-    let (_, chip) = inline_block_line(
-        &[
-            (P::Display, keyword("inline-flex")),
-            (P::BaselineSource, keyword("first")),
-        ],
-        "aa",
-    );
-    assert!(
-        chip.unresolved
-            .iter()
-            .any(|reason| reason.starts_with("baselineSource:")),
-        "{chip:#?}"
-    );
-}
-
 fn baseline_offset_box(styles: &[(P, sm::StyleValue)]) -> BoxNode {
     let mut root = sized_text_root("root", "aa", 100.0);
     root.style.extend([
@@ -878,19 +930,170 @@ fn an_isolated_inline_box_keeps_its_content_together() {
 }
 
 #[test]
-fn text_overridden_against_its_direction_is_reported() {
-    let mut root = sized_text_root("root", "abc", 400.0);
-    root.style.extend([
-        declaration(P::WritingDirection, keyword("rtl")),
-        declaration(P::BidiMode, keyword("bidi-override")),
-    ]);
-    let (_, node) = visual_runs(root);
+fn overridden_text_is_split_into_pieces_the_painter_can_reverse() {
+    let overridden = |value: &str, direction: &str| {
+        let mut root = sized_text_root("root", value, 400.0);
+        root.style.extend([
+            declaration(P::WritingDirection, keyword(direction)),
+            declaration(P::BidiMode, keyword("bidi-override")),
+        ]);
+        visual_runs(root)
+    };
+    // Chrome shows "03:21": every piece is marked right-to-left and drawn reversed.
+    let (runs, node) = overridden("12:30", "rtl");
+    assert_eq!(runs, ["30", ":", "12"]);
+    assert!(node.text_lines.iter().all(|part| part.right_to_left));
+    assert!(node.unresolved.is_empty(), "{:?}", node.unresolved);
+    // Digits never share a piece with Hebrew letters, which the font system reverses.
+    let (runs, _) = overridden("אב12", "rtl");
+    assert_eq!(runs, ["12", "אב"]);
+    // Hebrew letters set left to right are placed one by one.
+    let (runs, node) = overridden("אבג", "ltr");
+    assert_eq!(runs, ["א", "ב", "ג"]);
+    assert!(node.unresolved.is_empty(), "{:?}", node.unresolved);
+    // Arabic letters join, so they cannot be drawn apart.
+    let (_, node) = overridden("سلام", "ltr");
     assert!(
         node.unresolved
             .iter()
             .any(|reason| reason.starts_with("bidiMode:")),
         "{node:#?}"
     );
+}
+
+#[test]
+fn a_bracket_beside_left_to_right_text_is_a_right_to_left_piece() {
+    let mut root = sized_text_root("root", "אב (abc) גד", 400.0);
+    root.style
+        .push(declaration(P::WritingDirection, keyword("rtl")));
+    let (runs, node) = visual_runs(root);
+    // Each bracket is drawn mirrored, so the screen shows "(abc)".
+    assert_eq!(runs, ["גד", ")", "abc", "(", "אב"]);
+    for part in &node.text_lines {
+        assert_eq!(part.right_to_left, part.text != "abc", "{part:?}");
+    }
+}
+
+#[test]
+fn an_isolated_box_keeps_its_direction_after_a_forced_break() {
+    let tree = page("<span style='direction:rtl;unicode-bidi:isolate'>abc!<br>abc!</span>");
+    let mut parts: Vec<_> = box_by_id(&tree, "root").text_lines.iter().collect();
+    parts.sort_by(|a, b| (a.line, a.x).partial_cmp(&(b.line, b.x)).expect("finite"));
+    let shown: Vec<_> = parts.iter().map(|part| part.text.as_str()).collect();
+    assert_eq!(shown, ["!", "abc", "!", "abc"]);
+}
+
+#[test]
+fn an_ellipsis_cuts_a_right_to_left_word_at_its_end() {
+    let shown = |direction: &str| {
+        let tree = page(&format!(
+            "<div id='a' style='direction:{direction};width:100px;overflow:hidden;\
+             white-space:nowrap;text-overflow:ellipsis;font-size:20px'>שלום עולם שלום עולם</div>"
+        ));
+        let mut parts: Vec<_> = box_by_id(&tree, "a").text_lines.clone();
+        parts.sort_by(|a, b| a.x.total_cmp(&b.x));
+        parts
+            .into_iter()
+            .filter(|part| !part.text.trim().is_empty())
+            .map(|part| (part.text, (part.x * 10.0).round() / 10.0))
+            .collect::<Vec<_>>()
+    };
+    let part = |text: &str, x: f64| (text.to_owned(), x);
+    // Chrome keeps the first three letters of the second word, at its right end.
+    assert_eq!(
+        shown("rtl"),
+        [part("…", 9.6), part("עול", 29.6), part("שלום", 60.0)]
+    );
+    // In a left-to-right box the right side is cut: the last letters stay, on the left.
+    assert_eq!(
+        shown("ltr"),
+        [part("עולם", 0.0), part("לום", 42.3), part("…", 68.5)]
+    );
+}
+
+#[test]
+fn a_clamped_line_ends_with_an_ellipsis_as_in_chrome() {
+    // The second line of a 100px box in 20px Arial, from left to right.
+    let shown = |styles: &str, content: &str| {
+        let tree = page(&format!(
+            "<div id='a' style='width:100px;font-size:20px;overflow:hidden;max-lines:2;\
+             block-ellipsis:ellipsis;{styles}'>{content}</div>"
+        ));
+        let node = box_by_id(&tree, "a");
+        assert_eq!(node.height, 48.0);
+        let anchor = node.block_ellipsis.as_ref().expect("an ellipsis");
+        let mut parts: Vec<_> = node
+            .text_lines
+            .iter()
+            .filter(|part| part.line == 1)
+            .collect();
+        parts.sort_by(|a, b| a.x.total_cmp(&b.x));
+        assert!(
+            parts
+                .iter()
+                .any(|part| part.text == "…" && part.x == anchor.x)
+        );
+        parts
+            .into_iter()
+            .map(|part| (part.text.clone(), (part.x * 10.0).round() / 10.0))
+            .collect::<Vec<_>>()
+    };
+    let part = |text: &str, x: f64| (text.to_owned(), x);
+    let short = "aaa bbb ccc ddd eee ffff ggg";
+    let long = "aaa bbb ccc dddd eee ffff ggg";
+    assert_eq!(shown("", short), [part("ccc ddd", 0.0), part("…", 68.9)]);
+    assert_eq!(shown("", long), [part("ccc ddd", 0.0), part("…", 68.9)]);
+    // Aligned text stays where it is. The room is counted from its start.
+    assert_eq!(
+        shown("text-align:right", short),
+        [part("ccc ddd", 31.1), part("…", 100.0)]
+    );
+    assert_eq!(
+        shown("text-align:right", long),
+        [part("ccc ddd", 20.0), part("…", 88.9)]
+    );
+    assert_eq!(
+        shown("direction:rtl", "hello world hello world hello"),
+        [part("…", 6.6), part("llo world", 26.6)]
+    );
+    assert_eq!(shown("", "aaa<br><br>bbb"), [part("…", 0.0)]);
+}
+
+#[test]
+fn an_inside_marker_starts_a_right_to_left_line_at_the_right() {
+    let mut item = element("item", "li", vec![text("copy", "hello")]);
+    item.style.extend([
+        declaration(P::Width, px(100.0)),
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::WritingDirection, keyword("rtl")),
+    ]);
+    item.marker = Some(Box::new(list_marker(true, "1. ", 10.0)));
+    let tree = layout_test_tree(item);
+    let node = box_by_id(&tree, "item");
+    let marker = &node.children[0];
+    // The text is 26px wide and the marker 13.2px. Its number is on the right.
+    assert!(
+        (marker.x + marker.width - 100.0).abs() < 1e-6,
+        "{marker:#?}"
+    );
+    assert!((node.text_lines[0].x + 26.0 - marker.x).abs() < 1e-6);
+    let number = marker
+        .text_lines
+        .iter()
+        .max_by(|a, b| a.x.total_cmp(&b.x))
+        .expect("the marker text");
+    assert_eq!(number.text, "1");
+}
+
+#[test]
+fn the_end_trim_belongs_to_the_last_line_a_clamp_shows() {
+    // Chrome: 54.33px. The first line loses 12.67px and the second 13px.
+    let tree = page(
+        "<div id='a' style='font-size:20px;line-height:40px;text-box-trim:trim-both;\
+         text-box-edge:cap alphabetic;max-lines:2;overflow:hidden'>a<br>b<br>c<br>d</div>",
+    );
+    let height = box_by_id(&tree, "a").height;
+    assert!((height - 54.33).abs() < 0.02, "{height}");
 }
 
 fn out_of_flow_after_text(
@@ -962,12 +1165,759 @@ fn an_inset_axis_keeps_its_inset_and_the_other_takes_the_line() {
 }
 
 #[test]
-fn an_out_of_flow_box_on_an_aligned_line_stays_reported() {
-    let (_, abs) = out_of_flow_after_text(&[], &[(P::TextAlign, keyword("center"))]);
-    assert!(
-        abs.unresolved
-            .iter()
-            .any(|reason| reason.starts_with("left:")),
-        "{abs:#?}"
-    );
+fn an_out_of_flow_box_moves_with_an_aligned_line() {
+    let (root, abs) = out_of_flow_after_text(&[], &[(P::TextAlign, keyword("center"))]);
+    let before = root
+        .text_lines
+        .iter()
+        .find(|part| part.text == "dddd ")
+        .expect("second line");
+    assert_eq!((abs.x, abs.y), (before.x + before.width, 10.0), "{root:#?}");
+    assert!(abs.unresolved.is_empty(), "{:?}", abs.unresolved);
+}
+
+/// Arial's advances in 1/2048 em, from its `hmtx` table, and its vertical metrics as Chrome
+/// uses them. The values the tests below expect were measured in Chrome with this font.
+struct Arial;
+
+/// The advances of U+0020 to U+007E.
+const ARIAL_ASCII: [u16; 95] = [
+    569, 569, 727, 1139, 1139, 1821, 1366, 391, 682, 682, 797, 1196, 569, 682, 569, 569, 1139,
+    1139, 1139, 1139, 1139, 1139, 1139, 1139, 1139, 1139, 569, 569, 1196, 1196, 1196, 1139, 2079,
+    1366, 1366, 1479, 1479, 1366, 1251, 1593, 1479, 569, 1024, 1366, 1139, 1706, 1479, 1593, 1366,
+    1593, 1479, 1366, 1251, 1479, 1366, 1933, 1366, 1366, 1251, 569, 569, 569, 961, 1139, 682,
+    1139, 1139, 1024, 1139, 1139, 569, 1139, 1139, 455, 455, 1024, 455, 1706, 1139, 1139, 1139,
+    1139, 682, 1024, 569, 1139, 1024, 1479, 1024, 1024, 1024, 684, 532, 684, 1196,
+];
+
+impl TextMeasurer for Arial {
+    fn measure(&mut self, text: &str, style: &TextStyle, _: Option<f64>) -> TextMeasure {
+        let units = |ch: char| match ch {
+            ' '..='~' => ARIAL_ASCII[ch as usize - 32],
+            'ש' => 1422,
+            'ל' => 948,
+            'ו' => 505,
+            'ם' => 1226,
+            'ע' => 1084,
+            '\u{2010}' => 682,
+            _ => 2048,
+        };
+        let size = style.font.size;
+        // The bold face is wider; no test depends on by how much.
+        let advances: f64 = text.chars().map(|ch| f64::from(units(ch))).sum();
+        // The one kerning pair the tests use.
+        let pairs = text.matches("A ").count() + text.matches(" A").count();
+        let width = (advances - 113.0 * pairs as f64) * size / 2048.0;
+        let (ascent, descent) = ((size * 0.905273).round(), (size * 0.211914).round());
+        TextMeasure {
+            width,
+            height: ascent + descent,
+            ascent,
+        }
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        Some((style.font.size * 0.905273, style.font.size * 0.211914))
+    }
+
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        FontMetrics {
+            cap_height: Some(style.font.size * 0.716309),
+            x_height: Some(style.font.size * 0.519043),
+            ..FontMetrics::default()
+        }
+    }
+}
+
+/// The model properties of one CSS declaration, for the names the tests use.
+fn css(name: &str, value: &str) -> Vec<sm::StyleDeclaration> {
+    let names: &[&str] = match name {
+        "margin-left" => &["marginStart"],
+        "margin-right" => &["marginEnd"],
+        "padding-left" => &["paddingStart"],
+        "padding-right" => &["paddingEnd"],
+        "direction" => &["writingDirection"],
+        "flex-direction" => &["direction"],
+        "unicode-bidi" => &["bidiMode"],
+        "contain" => &["containment"],
+        "overflow" => &["overflowX", "overflowY"],
+        "text-emphasis-style" => &["textEmphasisMark"],
+        "text-overflow" => &["inlineTruncation"],
+        _ => &[],
+    };
+    let camel = name
+        .split('-')
+        .enumerate()
+        .fold(String::new(), |out, (at, part)| {
+            let (first, rest) = part.split_at(usize::from(at > 0));
+            out + &first.to_uppercase() + rest
+        });
+    let own = [camel.as_str()];
+    let names = match name {
+        "border-width" | "font" => &[],
+        _ if names.is_empty() => &own[..],
+        _ => names,
+    };
+    let value = value.strip_prefix("trim-").unwrap_or(value);
+    let number = |unit: &str| value.strip_suffix(unit)?.parse::<f64>().ok();
+    let parsed = if value == "0" {
+        px(0.0)
+    } else if let Some(value) = number("px") {
+        px(value)
+    } else if let Some(value) = number("%") {
+        length(value, sm::LengthUnit::Percent)
+    } else if let Some(value) = number("") {
+        sm::StyleValue::Number { value }
+    } else {
+        keyword(value)
+    };
+    names
+        .iter()
+        .map(|name| {
+            let property = serde_json::from_value(serde_json::json!(name)).expect(name);
+            declaration(property, parsed.clone())
+        })
+        .collect()
+}
+
+/// The model of a small piece of HTML with single-quoted `id` and `style` attributes.
+fn html(source: &mut &str, count: &mut usize) -> Vec<sm::Node> {
+    let mut nodes = Vec::new();
+    while !source.is_empty() {
+        *count += 1;
+        let own = format!("n{count}");
+        let end = source.find('<').unwrap_or(source.len());
+        let (value, rest) = source.split_at(end);
+        *source = rest;
+        if !value.is_empty() {
+            nodes.push(text(&own, value));
+            continue;
+        }
+        let (tag, rest) = source[1..].split_once('>').expect("a closed tag");
+        *source = rest;
+        if tag.starts_with('/') {
+            break;
+        }
+        let attribute = |name: &str| {
+            let (_, value) = tag.split_once(&format!(" {name}='"))?;
+            Some(value.split_once('\'').expect("a closed attribute").0)
+        };
+        let name = tag.split(' ').next().expect("a tag name");
+        let children = match name {
+            "br" | "wbr" | "img" => Vec::new(),
+            _ => html(source, count),
+        };
+        let mut node = element(attribute("id").unwrap_or(&own), name, children);
+        for (name, value) in attribute("style")
+            .into_iter()
+            .flat_map(|style| style.split(';'))
+            .filter_map(|declaration| declaration.split_once(':'))
+        {
+            node.style.extend(css(name, value));
+        }
+        nodes.push(sm::Node::Element(node));
+    }
+    nodes
+}
+
+/// The layout of `source` in a 600px block with `font: 16px/24px Arial`.
+fn page(source: &str) -> BoxTree {
+    let mut root = element("root", "div", html(&mut &*source, &mut 0));
+    for (name, value) in [
+        ("width", "600px"),
+        ("font-size", "16px"),
+        ("line-height", "24px"),
+        ("position", "relative"),
+        ("display", "flow-root"),
+    ] {
+        root.style.extend(css(name, value));
+    }
+    layout_test_tree_with_measurer(root, &mut Arial)
+}
+
+type ChromeBoxes<'a> = &'a [(&'a str, &'a [(&'a str, [f64; 4])])];
+
+/// Every named box has the x, y, width and height Chrome gives it, and no reason.
+fn same_as_chrome(pages: ChromeBoxes<'_>) {
+    for (source, boxes) in pages {
+        let tree = page(source);
+        for (id, expected) in *boxes {
+            let node = box_by_id(&tree, id);
+            let got = [node.x, node.y, node.width, node.height];
+            // Chrome rounds advances to 1/64px, once for each piece of a line.
+            let same = got.iter().zip(expected).all(|(a, b)| (a - b).abs() < 0.08);
+            assert!(same, "{source}\n{id}: {got:?}, Chrome {expected:?}");
+            assert!(
+                node.unresolved.is_empty(),
+                "{source}\n{:?}",
+                node.unresolved
+            );
+        }
+    }
+}
+
+/// CSS 2.1 §10.8: the line box, its boxes and what is aligned inside them.
+#[test]
+fn vertical_align_places_boxes_and_grows_the_line_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "A<span id='s' style='vertical-align:sub;font-size:12px;line-height:14px'>b</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.19]),
+                ("s", [10.67, 10.19, 6.69, 14.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='vertical-align:super;font-size:12px;line-height:14px'>b</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.33]),
+                ("s", [10.67, 0.0, 6.69, 14.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='vertical-align:middle;font-size:12px;line-height:14px'>b<span id='t' style='font-size:40px;line-height:40px'>C</span></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 40.0]),
+                ("s", [10.67, 23.0, 35.58, 14.0]),
+                ("t", [17.36, -2.0, 28.89, 44.0]),
+            ],
+        ),
+        (
+            "A<img id='s' style='vertical-align:middle;width:10px;height:40px;margin-top:3px;margin-bottom:6px'>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 49.0]),
+                ("s", [10.67, 3.0, 10.0, 40.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='vertical-align:text-top;font-size:12px;line-height:14px'>b<span id='t' style='font-size:40px;line-height:40px'>C</span></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 43.0]),
+                ("s", [10.67, 26.0, 35.58, 14.0]),
+                ("t", [17.36, 1.0, 28.89, 44.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='vertical-align:text-bottom;display:inline-block;width:10px;height:40px;margin-bottom:5px'></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 49.0]),
+                ("s", [10.67, 0.0, 10.0, 40.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='vertical-align:top;display:inline-block;width:10px;height:40px'></span><span id='t' style='vertical-align:bottom;display:inline-block;width:10px;height:60px'></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 60.0]),
+                ("s", [10.67, 0.0, 10.0, 40.0]),
+                ("t", [20.67, 0.0, 10.0, 60.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='line-height:50px'>e<span id='t' style='vertical-align:top;font-size:12px;line-height:14px'>b<span id='u' style='vertical-align:super;font-size:10px'>C</span></span></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 50.0]),
+                ("s", [10.67, 16.0, 22.83, 17.0]),
+                ("t", [19.58, 4.0, 13.92, 14.0]),
+                ("u", [26.27, 1.0, 7.23, 11.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='vertical-align:50%;font-size:12px;line-height:14px'>b</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 25.0]),
+                ("s", [10.67, 0.0, 6.69, 14.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='vertical-align:-5px'>b</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 29.0]),
+                ("s", [10.67, 8.0, 8.91, 17.0]),
+            ],
+        ),
+        (
+            "A<span id='s' style='vertical-align:super'>b<span id='t' style='vertical-align:super'>c</span></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 36.66]),
+                ("s", [10.67, 9.33, 16.91, 17.0]),
+                ("t", [19.58, 3.0, 8.0, 17.0]),
+            ],
+        ),
+        (
+            "<span style='line-height:50px'><span id='s' style='line-height:10px'>b</span></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 50.0]),
+                ("s", [0.0, 16.0, 8.91, 17.0]),
+            ],
+        ),
+    ]);
+}
+
+/// The box `x` shows the baseline of the line: 17px below its own top at y = 3.
+#[test]
+fn atomic_boxes_stand_on_their_baseline_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block;width:40px;height:40px'><img style='width:16px;height:16px'></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 40.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 40.0, 40.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block;width:60px'><span style='display:inline-block;width:50px'>a</span> <span style='display:inline-block;width:50px'>b</span> <span style='display:inline-block;width:50px'>c</span></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("x", [0.0, 51.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 60.0, 72.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block;padding-bottom:10px'><div style='overflow:hidden'>aaa</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 34.0]),
+                ("x", [0.0, 10.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 26.7, 34.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block'><div style='display:flex'><div>a</div><div>b<br>c</div></div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 17.81, 48.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block;padding-bottom:10px'><div style='display:flex'><div style='width:20px;height:20px'></div></div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 30.0]),
+                ("x", [0.0, 6.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 20.0, 30.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block;contain:layout'>aa</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 31.0]),
+                ("x", [0.0, 10.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 17.8, 24.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block'>aaa<br><span style='display:inline-block'>bbb</span></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("x", [0.0, 27.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 26.7, 48.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block'><br></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 0.0, 24.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-block;height:20px;overflow:hidden'><span style='display:inline-block;font-size:60px;line-height:80px'>0</span></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 27.0]),
+                ("x", [0.0, 6.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 33.38, 20.0]),
+            ],
+        ),
+        (
+            "<span id='a' style='display:inline-block;width:40px;height:40px'></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 47.0]),
+                ("a", [0.0, 0.0, 40.0, 40.0]),
+            ],
+        ),
+        (
+            "<span id='x' style='font-size:10px;line-height:12px'>small</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("x", [0.0, 8.0, 23.34, 11.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;height:60px;align-items:start'><i>ab</i></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 60.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 17.8, 60.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;flex-direction:column'><i>ab</i><i>cd</i></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 17.8, 48.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;width:40px;height:40px'></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 47.0]),
+                ("x", [0.0, 26.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 40.0, 40.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <button id='a' style='display:inline-block;padding-top:10px;padding-bottom:10px;padding-left:10px;padding-right:10px;border-width:0;overflow:hidden;font:inherit;width:40px;box-sizing:border-box'>aa</button>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 44.0]),
+                ("x", [0.0, 13.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 40.0, 44.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS 2.1 §10.3.7 and §10.6.4: the static position of a box met in or between lines.
+#[test]
+fn an_out_of_flow_box_keeps_its_place_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<div style='text-align:center;width:300px'>Menu<div id='a' style='position:absolute;left:0;width:30px;height:10px'></div></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [0.0, 24.0, 30.0, 10.0]),
+            ],
+        ),
+        (
+            "<div style='width:100px'>hello wor<span id='a' style='position:absolute'>aaa bbb ccc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [64.03, 0.0, 86.28, 24.0]),
+            ],
+        ),
+        (
+            "<div>text<br><span id='a' style='position:absolute'>Z</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [0.0, 24.0, 9.78, 24.0]),
+            ],
+        ),
+        (
+            "<div style='width:60px'>hello <span id='a' style='position:absolute'>Z</span> world</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [33.81, 0.0, 9.78, 24.0]),
+            ],
+        ),
+        (
+            "<div style='text-align:center;width:300px'><span id='a' style='position:absolute'>Z</span>hello</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [133.09, 0.0, 9.78, 24.0]),
+            ],
+        ),
+        (
+            "<div style='text-align:center;width:300px'><span id='a' style='position:absolute'>Z</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 0.0]),
+                ("a", [150.0, 0.0, 9.78, 24.0]),
+            ],
+        ),
+        (
+            "<div style='text-indent:50px;width:300px'><span id='a' style='position:absolute'>Z</span>hello</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [50.0, 0.0, 59.78, 24.0]),
+            ],
+        ),
+        (
+            "<div style='direction:rtl;width:300px'>hello<span id='a' style='position:absolute'>Z</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [256.41, 0.0, 9.78, 24.0]),
+            ],
+        ),
+        (
+            "<div style='direction:rtl;width:300px'><span id='a' style='position:absolute'>Z</span>hello</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [290.22, 0.0, 9.78, 24.0]),
+            ],
+        ),
+        (
+            "<div>שלום<span id='a' style='position:absolute'>Z</span> עולם</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [24.06, 0.0, 9.78, 24.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Text 3 §5: breaks inside and beside `white-space: nowrap`, and the UAX #14 breaks
+/// Chrome keeps or leaves out. The box height counts the lines.
+#[test]
+fn lines_break_where_chrome_breaks_them() {
+    same_as_chrome(&[
+        (
+            "<div id='a' style='width:60px;font-size:20px'><span id='s' style='white-space:nowrap'>aaa bbb ccc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [0.0, 0.0, 60.0, 24.0]),
+                ("s", [0.0, 1.0, 107.86, 22.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:60px;font-size:20px'>aa <span id='s' style='white-space:nowrap'>bbb-ccc-ddd</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 60.0, 48.0]),
+                ("s", [0.0, 25.0, 110.06, 22.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:min-content;font-size:20px'><span id='s' style='white-space:nowrap'>aaa bbb</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [0.0, 0.0, 72.3, 24.0]),
+                ("s", [0.0, 1.0, 72.3, 22.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:60px'><span id='s' style='white-space:nowrap'>aaa-</span><span id='t'>bbbb</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 60.0, 48.0]),
+                ("s", [0.0, 3.0, 32.03, 17.0]),
+                ("t", [0.0, 27.0, 35.59, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:0'>aa <i id='s' style='padding-left:5px;padding-right:5px'>bb </i><span id='t'>cc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("a", [0.0, 0.0, 0.0, 72.0]),
+                ("s", [0.0, 27.0, 27.8, 17.0]),
+                ("t", [0.0, 51.0, 16.0, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:60px;font-size:20px'>word—word</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("a", [0.0, 0.0, 60.0, 72.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:60px;font-size:20px'>aaaaa<wbr>bbbbbbb</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 60.0, 48.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:60px;font-size:20px'>aaaaa/bbbbbbb</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("a", [0.0, 0.0, 60.0, 24.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:60px;font-size:20px'>what?bbbbbbb</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 60.0, 48.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Writing Modes 4 §2.4: the place of the text in lines with right-to-left text.
+#[test]
+fn right_to_left_lines_are_placed_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<div style='direction:rtl;white-space:pre-wrap;width:100px;font-size:20px'><span id='s'>שלום</span> עולם שלום עולם</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("s", [59.94, 1.0, 40.06, 22.0]),
+            ],
+        ),
+        (
+            "<div style='unicode-bidi:plaintext;width:300px;font-size:20px'><span id='s'>שלום</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [259.94, 1.0, 40.06, 22.0]),
+            ],
+        ),
+        (
+            "<div style='direction:rtl;unicode-bidi:plaintext;width:300px;font-size:20px'><span id='s'>hello</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [0.0, 1.0, 42.27, 22.0]),
+            ],
+        ),
+        (
+            "<div style='direction:rtl;overflow-wrap:break-word;width:100px;font-size:20px'>aaaaaaaaaaaaaaaaaa <span id='s'>שלום</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("s", [32.13, 49.0, 40.06, 22.0]),
+            ],
+        ),
+        (
+            "<div style='direction:rtl;width:300px'>שלום <img id='s' style='width:10px;height:10px;margin-left:3px;margin-right:3px'> עולם</div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [250.52, 7.0, 10.0, 10.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Text Decoration 3 §3.4: marks reach into the leading between two lines, so only the
+/// outermost line grows by the full room.
+#[test]
+fn emphasis_marks_use_the_leading_of_the_line_beside_them() {
+    same_as_chrome(&[
+        (
+            "<div id='a' style='text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 76.0]),
+                ("a", [0.0, 0.0, 600.0, 76.0]),
+                ("s", [0.0, 55.0, 25.8, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='font-size:24px;line-height:36px;text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 113.0]),
+                ("a", [0.0, 0.0, 600.0, 113.0]),
+                ("s", [0.0, 81.0, 38.7, 27.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='font-size:24px;line-height:36px;text-emphasis-style:dot;text-emphasis-position:under right'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 115.0]),
+                ("a", [0.0, 0.0, 600.0, 115.0]),
+                ("s", [0.0, 76.0, 38.7, 27.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='font-size:40px;line-height:60px;text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 188.0]),
+                ("a", [0.0, 0.0, 600.0, 188.0]),
+                ("s", [0.0, 136.0, 64.5, 44.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='font-size:40px;line-height:60px;text-emphasis-style:dot;text-emphasis-position:under right'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 192.0]),
+                ("a", [0.0, 0.0, 600.0, 192.0]),
+                ("s", [0.0, 128.0, 64.5, 44.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Inline 3 §text-box-trim on an inline box.
+#[test]
+fn an_inline_box_is_trimmed_to_its_text_edges() {
+    same_as_chrome(&[
+        (
+            "<span id='s' style='text-box-trim:trim-both;text-box-edge:cap alphabetic'>Hxp</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [0.0, 5.53, 28.45, 11.47]),
+            ],
+        ),
+        (
+            "<span id='s' style='padding-top:2px;padding-bottom:2px;text-box-trim:trim-both;text-box-edge:ex alphabetic'>Hxp</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [0.0, 6.7, 28.45, 12.3]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Inline 3 §baseline-source on boxes with items: the last item gives the last baseline.
+#[test]
+fn baseline_source_picks_the_first_or_last_item_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last'><div>one<br>two</div><div>one</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 53.41, 48.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:first'><div>one<br>two</div><div>one</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 53.41, 48.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last;flex-direction:column'><div>one</div><div>one<br>two</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("x", [0.0, 51.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 26.7, 72.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-grid;baseline-source:last'><div>one</div><div>one<br>two</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("x", [0.0, 51.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 26.7, 72.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last;padding-bottom:9px'><div style='width:10px;height:10px'></div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 26.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 7.0, 10.0, 19.0]),
+            ],
+        ),
+    ]);
+}
+
+/// Arial kerns "A" with a space. Text of one style is one run, whatever boxes it is in.
+#[test]
+fn letters_are_kerned_with_the_spaces_beside_them() {
+    same_as_chrome(&[
+        (
+            "A <span id='s'>b</span> A<span id='t'>b</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [14.23, 3.0, 8.91, 17.0]),
+                ("t", [37.38, 3.0, 8.91, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='width:26px'><span id='s'>nA nA</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("a", [0.0, 0.0, 26.0, 48.0]),
+                ("s", [0.0, 3.0, 19.58, 41.0]),
+            ],
+        ),
+        (
+            "A <span id='s' style='padding-left:1px'>A</span> <span id='t'>b</span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 24.0]),
+                ("s", [14.23, 3.0, 10.8, 17.0]),
+                ("t", [29.48, 3.0, 8.91, 17.0]),
+            ],
+        ),
+    ]);
 }

@@ -7,16 +7,18 @@
 //!   painter only leaves them blank.
 //! - `elevation` and its colors: the platform shadow comes from the platform's light
 //!   source and shadow renderer, which no specification gives as formulas.
-//! - `resizeHandle`: the handle's look is platform-defined.
+//! - `resizeHandle`: every box that scrolls or hides its overflow shows the handle
+//!   (CSS UI 4 §4.1). The specification leaves its look open; the painter draws the two
+//!   diagonal lines browsers draw.
 //! - `boxDecorationBreak`: drawn by the inline and block fragment painters. Layout gives
 //!   every cloned fragment its own edges and reports the cases it does not lay out on the
 //!   box itself.
 
-use super::{SharedPaintContext, Values, keyword};
+use super::{SharedPaintContext, Values, edges, frame, inset, keyword};
 use dui_layout::BoxNode;
+use gpui::{Bounds, Corners, Hsla, Window, point, px, rgba};
 
 pub(super) const ELEVATION: &str = "the elevation shadow comes from the platform's light source and shadow renderer, which are not specified as formulas";
-pub(super) const RESIZE: &str = "the resize handle's look is platform-defined";
 
 /// Whether one of these properties is drawn, and why not. `None` for other properties.
 pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
@@ -29,13 +31,99 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
                 .is_some_and(|elevation| elevation > 0.0);
             if raised { Err(ELEVATION) } else { Ok(()) }
         }
-        "resizeHandle" => match keyword(values, property) {
-            None | Some("none") => Ok(()),
-            Some(_) => Err(RESIZE),
-        },
+        "resizeHandle" => Ok(()),
         "boxDecorationBreak" => Ok(()),
         _ => return None,
     })
+}
+
+/// Whether the box shows a resize handle. `resize` applies to boxes that scroll.
+fn resizable(values: &Values) -> bool {
+    let mode = |axis| keyword(values, axis).or_else(|| keyword(values, "overflow"));
+    keyword(values, "resizeHandle").is_some_and(|axes| axes != "none")
+        && ["overflowX", "overflowY"]
+            .iter()
+            .any(|axis| matches!(mode(axis), Some("hidden" | "scroll" | "auto")))
+}
+
+/// A row of device pixels: `(x, y, width)`.
+type Row = (i32, i32, i32);
+
+/// The device pixels of one diagonal line of the handle, as rows from the corner outwards.
+/// `from` is its upper end and `length` its extent on both axes. A pixel is on the line when
+/// its middle is.
+fn handle_line(from: (i32, i32), length: i32, width: i32) -> Vec<Row> {
+    let half = f64::from(width) / 2.0;
+    let mut rows = Vec::new();
+    for y in from.1 - width..=from.1 + length + width {
+        let on = |x: i32| {
+            // Along the line and across it, both measured from the upper end.
+            let (dx, dy) = (f64::from(from.0 - x) - 0.5, f64::from(y - from.1) + 0.5);
+            let along = dx + dy;
+            let across = (dy - dx).abs() * std::f64::consts::FRAC_1_SQRT_2;
+            (0.0..f64::from(2 * length)).contains(&along) && across < half
+        };
+        let columns: Vec<i32> = (from.0 - length - width..=from.0 + width)
+            .filter(|&x| on(x))
+            .collect();
+        if let (Some(first), Some(last)) = (columns.first(), columns.last()) {
+            rows.push((*first, y, last - first + 1));
+        }
+    }
+    rows
+}
+
+/// The handle's lines in device pixels: `(rows, light)`. Distances count from the corner of
+/// the padding box to the left and up; `device` is the device scale.
+fn handle(device: f32) -> Vec<(Vec<Row>, bool)> {
+    let at = |css: f32| (css * device).round() as i32;
+    let width = (device.ceil() as i32).max(1);
+    // The lines cut a 15px square from the middle of its sides, and half way to its corner.
+    let side = at(15.0);
+    let mut out = Vec::new();
+    for start in [0, side * 3 / 4 - side / 2] {
+        let length = side - 1 - side / 2 - start;
+        let from = (-at(2.0), -at(9.0) + start);
+        out.push((handle_line(from, length, width), false));
+        // The light line keeps the dark one visible on a dark background.
+        out.push((
+            handle_line((from.0, from.1 + width), length - width, width),
+            true,
+        ));
+    }
+    out
+}
+
+/// Draws the resize handle of a box over its content.
+pub(super) fn paint_resize_handle(
+    node: &BoxNode,
+    values: &Values,
+    (opacity, scale): (f32, f32),
+    window: &mut Window,
+) {
+    if !resizable(values) {
+        return;
+    }
+    let (padding, _) = inset(frame(node), Default::default(), edges(node.border));
+    let device = window.scale_factor();
+    let left = keyword(values, "writingDirection") == Some("rtl");
+    let edge = if left {
+        padding.left()
+    } else {
+        padding.right()
+    };
+    let pixel = |at: gpui::Pixels| (f32::from(at) * device).round() as i32;
+    let (x0, y0) = (pixel(edge), pixel(padding.bottom()));
+    for (rows, light) in handle(device * scale) {
+        let color = if light { 0xffffff99 } else { 0x00000099 };
+        let ink = super::with_opacity(Hsla::from(rgba(color)), opacity);
+        for (x, y, width) in rows {
+            let x = if left { -x - width } else { x };
+            let at = |x: i32, y: i32| point(px(x as f32 / device), px(y as f32 / device));
+            let row = Bounds::from_corners(at(x0 + x, y0 + y), at(x0 + x + width, y0 + y + 1));
+            crate::transform::fill_rect(window, row, Corners::default(), ink);
+        }
+    }
 }
 
 /// Whether a box is an empty table cell that draws nothing of its own.
@@ -92,6 +180,33 @@ mod tests {
     use super::*;
     use crate::RValue;
     use serde_json::Value;
+
+    #[test]
+    fn the_resize_handle_has_the_lines_browsers_draw() {
+        // Chrome, `width: 30px; height: 20px; overflow: hidden; resize: both` on `#eee`,
+        // the darkened and the lightened pixels of some rows from the corner.
+        let rows = |device: f32, y: i32, light: bool| {
+            let mut spans: Vec<_> = handle(device)
+                .into_iter()
+                .filter(|(_, l)| *l == light)
+                .flat_map(|(rows, _)| rows)
+                .filter(|row| row.1 == y)
+                .map(|(x, _, width)| (x, width))
+                .collect();
+            spans.sort_unstable();
+            spans
+        };
+        assert_eq!(rows(1.0, -9, false), [(-3, 1)]);
+        assert_eq!(rows(1.0, -5, false), [(-7, 1), (-3, 1)]);
+        assert_eq!(rows(1.0, -3, false), [(-9, 1), (-5, 1)]);
+        assert_eq!(rows(1.0, -3, true), [(-8, 1), (-4, 1)]);
+        assert!(rows(1.0, -2, false).is_empty());
+        assert_eq!(rows(2.0, -19, false), [(-5, 1)]);
+        assert_eq!(rows(2.0, -18, false), [(-6, 3)]);
+        assert_eq!(rows(2.0, -12, false), [(-12, 3), (-5, 1)]);
+        assert_eq!(rows(2.0, -11, false), [(-13, 3), (-6, 3)]);
+        assert_eq!(rows(2.0, -20, false), []);
+    }
 
     fn hidden(content: serde_json::Value, declarations: &[(&str, &str)]) -> bool {
         let style: Vec<_> = [("emptyCells", "hide")]
@@ -220,7 +335,11 @@ mod tests {
         );
         assert_eq!(support(&values, "elevationSpotColor"), Some(Err(ELEVATION)));
         values.insert("resizeHandle".into(), RValue::Keyword("both".into()));
-        assert_eq!(support(&values, "resizeHandle"), Some(Err(RESIZE)));
+        assert_eq!(support(&values, "resizeHandle"), Some(Ok(())));
+        // `resize` does not apply to a box that shows its overflow.
+        assert!(!resizable(&values));
+        values.insert("overflow".into(), RValue::Keyword("hidden".into()));
+        assert!(resizable(&values));
         values.insert("boxDecorationBreak".into(), RValue::Keyword("clone".into()));
         assert_eq!(support(&values, "boxDecorationBreak"), Some(Ok(())));
         assert_eq!(support(&values, "color"), None);

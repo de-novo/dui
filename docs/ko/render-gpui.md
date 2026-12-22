@@ -3,6 +3,8 @@
 > 2026-12-22: 영어판에 첫 글자 상자와 첫 줄 색을 그리는 방식이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 단 나눔 입력과 float 모양 입력(`wrapShape`, `wrapShapeMargin`)은 칠할 것이 없어 렌더러가 보고하지 않는다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
+> 2026-12-23: 영어판에서 그림 비교가 끝낸 항목이 미지원 목록에서 빠졌고, `emptyCells`, `resizeHandle`, 그리기 속성의 글꼴·컨테이너 단위 해석, SVG 이미지 크기, `currentcolor` 기본값 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 > 2026-12-22: 영어판에서 `boxDecorationBreak: clone`이 더 이상 unsupported가 아니다. 복제된 줄 안 상자는 줄마다 온전한 상자로 그려진다. 이 번역은 아직 동기화되지 않았다.

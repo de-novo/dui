@@ -238,9 +238,9 @@ fn pieces(line: &Rule, axis: GapAxis, style: &str, device_width: f32) -> Vec<(f3
             .into_iter()
             .map(|(start, end)| place(0.0, 1.0, start, end))
             .collect(),
-        "dotted" => line_pattern::dots(length, width)
+        "dotted" => line_pattern::dot_spans(length, width, device_width)
             .into_iter()
-            .map(|at| place(0.0, 1.0, at, at + width))
+            .map(|(start, end)| place(0.0, 1.0, start, end))
             .collect(),
         // The side only picks shading, which solid and double do not have.
         _ => line_style::bands(style, 0, 1, device_width)

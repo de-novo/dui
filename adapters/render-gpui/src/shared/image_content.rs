@@ -71,6 +71,15 @@ impl Adjust {
     pub(super) fn key(&self) -> String {
         format!("{self:?}")
     }
+
+    /// The sides of the image before (or after) its quarter turns.
+    pub(super) fn upright<T>(&self, (width, height): (T, T)) -> (T, T) {
+        if !self.turns.is_multiple_of(2) {
+            (height, width)
+        } else {
+            (width, height)
+        }
+    }
 }
 
 /// No adjustment but the image's own Exif orientation.

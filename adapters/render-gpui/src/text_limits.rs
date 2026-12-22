@@ -1,5 +1,8 @@
 //! Why the GPUI painter cannot draw some text styles, stated by the API limit that stops it.
 
+/// Why `text-security: none` does not show the value of a password field.
+pub const PASSWORD: &str = "the value of a password field is always painted masked";
+
 /// The reason a text style with a non-initial value is not drawn, when it is one of the
 /// text styles this painter knows a precise limit for.
 pub fn reason(property: &str) -> Option<&'static str> {
@@ -32,9 +35,7 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "textAutospace" | "textSpacingTrim" => {
             "dui-layout inserts no ideograph spacing and trims no full-width punctuation yet"
         }
-        "baselineSource" => {
-            "dui-layout picks the first or last line baseline of an inline-block only; flex, grid and table items keep their own baselines"
-        }
+        "bidiMode" => "text overridden against its own direction is shaped in its natural order",
         "textWidthBasis" | "fontExtentPadding" => "dui-layout does not apply this text metric yet",
         _ => return None,
     })
@@ -47,7 +48,7 @@ mod tests {
     #[test]
     fn known_text_limits_name_their_cause() {
         assert!(reason("fontPalette").is_some_and(|text| text.contains("palette")));
-        assert!(reason("bidiMode").is_none());
+        assert!(reason("bidiMode").is_some_and(|text| text.contains("overridden")));
         assert_eq!(reason("width"), None);
     }
 }

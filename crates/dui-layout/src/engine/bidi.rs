@@ -1,19 +1,34 @@
 //! Bidirectional text (UAX #9 through `unicode-bidi`, CSS Writing Modes 4 §2): the embedding
 //! level of every inline character, and the visual order of the pieces of each line. Glyph
 //! shaping inside one piece stays with the font system, which receives each piece in
-//! logical order with a single direction.
+//! logical order with a single direction. A piece that an override sets against its own
+//! direction holds only such characters, so the painter can reverse it as a whole.
 
 use super::{ComputedStyle, InlineChar, InlineItem, InlineLine, InlineToken, keyword};
 use dui_core::source_model as sm;
-use unicode_bidi::{BidiInfo, Level};
+use unicode_bidi::{BidiClass, BidiInfo, Level};
 
 /// The resolved embedding level of a character and the level of its paragraph.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Levels {
     pub own: u8,
     pub paragraph: u8,
-    /// An override sets this character against its own direction.
-    pub overridden: bool,
+    pub piece: Piece,
+}
+
+/// Which characters of one level may be drawn together.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum Piece {
+    /// The font system finds the direction from the characters.
+    #[default]
+    Natural,
+    /// An override runs left-to-right characters to the left.
+    Reversed,
+    /// An override runs a right-to-left letter to the right: each letter, counted from the
+    /// start of the content, is placed on its own.
+    Letter(u32),
+    /// The same for a script whose letters join, which the font system cannot shape apart.
+    Joined,
 }
 
 /// How the block's own style sets up the bidi paragraphs of its inline content.
@@ -40,6 +55,16 @@ impl Paragraph {
                 "bidi-override" | "isolate-override" => Controls::of(mode, rtl),
                 _ => Controls::default(),
             },
+        }
+    }
+}
+
+impl Paragraph {
+    /// Generated content in the direction of `style`, isolated from the text around it.
+    pub fn isolated(style: &ComputedStyle) -> Self {
+        Self {
+            rtl: rtl(style),
+            ..Self::default()
         }
     }
 }
@@ -93,11 +118,11 @@ impl Controls {
     }
 }
 
-/// The reason kept when a character is overridden against its own direction. The font
-/// system shapes each piece by its characters, so an override that reverses letters needs
-/// glyph order the painter cannot ask for.
+/// The reason kept when joining right-to-left letters are overridden to run left to right.
+/// The font system shapes each piece by its characters, so the joined forms need a glyph
+/// order the painter cannot ask for.
 pub(super) const OVERRIDE: &str =
-    "bidiMode: text overridden against its own direction is shaped in its natural order";
+    "bidiMode: joining letters overridden to run left to right are shaped in their natural order";
 
 /// Resolve the level of every character of one inline formatting context. Characters inside
 /// an atomic inline box form their own paragraph there; outside it the box is one neutral
@@ -155,12 +180,33 @@ pub(super) fn resolve(
             continue;
         }
         last_atomic = None;
+        // The place of an out-of-flow box is a neutral object, like an atomic box.
+        if part.ch == super::static_position::PLACEHOLDER {
+            offsets.push(Some(text.len()));
+            text.push('\u{fffc}');
+            continue;
+        }
         if part.edge.is_some() {
             offsets.push(None);
             continue;
         }
+        // CSS Writing Modes 4 §2.4.2: a bidi paragraph ends at a forced break. The controls of
+        // every open box are closed before it and opened again after it.
+        let separator = unicode_bidi::bidi_class(part.ch) == unicode_bidi::BidiClass::B;
+        if separator {
+            for &index in open.iter().rev() {
+                text.push_str(items[index].bidi.close);
+            }
+            text.push_str(paragraph.controls.close);
+        }
         offsets.push(Some(text.len()));
         text.push(part.ch);
+        if separator {
+            text.push_str(paragraph.controls.open);
+            for &index in &open {
+                text.push_str(items[index].bidi.open);
+            }
+        }
     }
     while let Some(index) = open.pop() {
         text.push_str(items[index].bidi.close);
@@ -182,15 +228,29 @@ pub(super) fn resolve(
             .iter()
             .find(|paragraph| paragraph.range.contains(&offset))
             .map_or(0, |paragraph| paragraph.level.number()),
-        overridden: false,
+        piece: Piece::Natural,
     };
+    let mut letters = 0;
+    let mut previous = Piece::Natural;
     for (part, offset) in chars.iter_mut().zip(&offsets) {
         if let Some(offset) = offset {
             part.bidi = at(*offset);
-            let odd = part.bidi.own % 2 == 1;
-            part.bidi.overridden = part.edge.is_none()
-                && part.item.and_then(&atomic_root).is_none()
-                && ((odd && strong_ltr(part.ch)) || (!odd && strong_rtl(part.ch)));
+            if part.edge.is_none() && part.item.and_then(&atomic_root).is_none() {
+                part.bidi.piece = match unicode_bidi::bidi_class(part.ch) {
+                    BidiClass::L | BidiClass::EN | BidiClass::AN if part.bidi.own % 2 == 1 => {
+                        Piece::Reversed
+                    }
+                    BidiClass::R if part.bidi.own % 2 == 0 => {
+                        letters += 1;
+                        Piece::Letter(letters)
+                    }
+                    BidiClass::AL if part.bidi.own % 2 == 0 => Piece::Joined,
+                    // A combining mark is drawn with its letter.
+                    BidiClass::NSM => previous,
+                    _ => Piece::Natural,
+                };
+            }
+            previous = part.bidi.piece;
         }
     }
     // An inline box edge takes the level of the text it opens or closes.
@@ -213,7 +273,7 @@ pub(super) fn resolve(
         });
         if let Some(neighbour) = neighbour {
             chars[index].bidi = Levels {
-                overridden: false,
+                piece: Piece::Natural,
                 ..chars[neighbour].bidi
             };
         }
@@ -221,54 +281,58 @@ pub(super) fn resolve(
 }
 
 fn strong_rtl(ch: char) -> bool {
-    use unicode_bidi::BidiClass::{AL, R};
-    matches!(unicode_bidi::bidi_class(ch), R | AL)
+    matches!(unicode_bidi::bidi_class(ch), BidiClass::R | BidiClass::AL)
 }
 
-fn strong_ltr(ch: char) -> bool {
-    unicode_bidi::bidi_class(ch) == unicode_bidi::BidiClass::L
-}
-
-/// Whether a segment is a box rather than text: an inline box edge, a margin or an atomic box.
-fn is_box(segment: &super::InlineSegment) -> bool {
-    segment.text.is_empty() && segment.width != 0.0
+/// Whether a token holds the edge or margin of an inline box. An atomic box moves as one
+/// object, edges included.
+fn has_edges(token: &InlineToken) -> bool {
+    let edge = |segment: &super::InlineSegment| segment.text.is_empty() && segment.width != 0.0;
+    token.atomic.is_none() && token.segments.iter().any(edge)
 }
 
 fn reorders(segment: &super::InlineSegment) -> bool {
     segment.bidi.own != segment.bidi.paragraph || segment.bidi.own % 2 == 1
 }
 
-/// The reason kept when right-to-left text shares lines with inline box edges or atomic
-/// boxes: their lines keep the logical order.
-pub(super) const BOXES: &str = "bidiMode: lines that mix reordered text with inline box edges or atomic boxes keep their logical order";
+/// The reason kept when right-to-left text shares lines with inline box edges: their lines
+/// keep the logical order.
+pub(super) const BOXES: &str =
+    "bidiMode: lines that mix reordered text with inline box edges keep their logical order";
 
 /// The reasons the bidi result of these tokens is not drawn as resolved.
 pub(super) fn unresolved(tokens: &[InlineToken]) -> Vec<&'static str> {
     let segments = || tokens.iter().flat_map(|token| &token.segments);
     let mut reasons = Vec::new();
-    if segments().any(|segment| segment.bidi.overridden) {
+    if segments().any(|segment| segment.bidi.piece == Piece::Joined) {
         reasons.push(OVERRIDE);
     }
-    if segments().any(reorders) && segments().any(is_box) {
+    if segments().any(reorders) && tokens.iter().any(has_edges) {
         reasons.push(BOXES);
     }
     reasons
 }
 
+/// The level of the paragraph `line` is part of, when it has any text.
+pub(super) fn paragraph_level(line: &InlineLine, tokens: &[InlineToken]) -> Option<u8> {
+    line.entries
+        .iter()
+        .filter_map(|entry| entry.token.or(entry.end))
+        .flat_map(|token| &tokens[token].segments)
+        .find(|segment| !segment.list_marker)
+        .map(|segment| segment.bidi.paragraph)
+}
+
 /// The x position of every segment of every entry of `line`, in visual order (UAX #9 L1 and
-/// L2), or `None` when the visual order is the logical one. A line with box pieces keeps
+/// L2), or `None` when the visual order is the logical one. A line with box edges keeps
 /// the logical order (see [`BOXES`]).
 pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Option<Vec<Vec<f64>>> {
-    let segments = || {
-        line.entries
-            .iter()
-            .filter_map(|entry| entry.token)
-            .flat_map(|token| &tokens[token].segments)
-    };
-    if !segments().any(reorders) || segments().any(is_box) {
+    let on_line = || line.entries.iter().filter_map(|entry| entry.token);
+    let mut segments = on_line().flat_map(|token| &tokens[token].segments);
+    if !segments.any(reorders) || on_line().any(|token| has_edges(&tokens[token])) {
         return None;
     }
-    struct Piece {
+    struct Part {
         entry: usize,
         /// `None` is the part of the entry that no segment covers.
         segment: Option<usize>,
@@ -276,17 +340,10 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
         level: u8,
     }
     let mut pieces = Vec::new();
-    let paragraph = line
-        .entries
-        .iter()
-        .filter_map(|entry| entry.token)
-        .flat_map(|token| tokens[token].segments.first())
-        .map(|segment| segment.bidi.paragraph)
-        .next()
-        .unwrap_or(0);
+    let paragraph = paragraph_level(line, tokens).unwrap_or(0);
     for (entry_index, entry) in line.entries.iter().enumerate() {
         let Some(token_index) = entry.token else {
-            pieces.push(Piece {
+            pieces.push(Part {
                 entry: entry_index,
                 segment: None,
                 width: entry.width,
@@ -295,13 +352,25 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
             continue;
         };
         let token = &tokens[token_index];
+        if token.atomic.is_some() {
+            pieces.push(Part {
+                entry: entry_index,
+                segment: None,
+                width: entry.width,
+                level: token
+                    .segments
+                    .first()
+                    .map_or(paragraph, |first| first.bidi.own),
+            });
+            continue;
+        }
         let mut covered = 0.0;
         let mut level = paragraph;
         for (segment_index, segment) in token.segments.iter().enumerate() {
             let width = token.segment_width(segment, entry);
             covered += width;
             level = segment.bidi.own;
-            pieces.push(Piece {
+            pieces.push(Part {
                 entry: entry_index,
                 segment: Some(segment_index),
                 width,
@@ -310,7 +379,7 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
         }
         let rest = entry.width - covered;
         if rest.abs() > 1e-9 {
-            pieces.push(Piece {
+            pieces.push(Part {
                 entry: entry_index,
                 segment: None,
                 width: rest,
@@ -319,12 +388,12 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
         }
     }
     // L1: white space at the end of the line, and before a tab, takes the paragraph level.
-    let space = |piece: &Piece| {
+    let space = |piece: &Part| {
         line.entries[piece.entry]
             .token
             .is_some_and(|token| tokens[token].space)
     };
-    let tab = |piece: &Piece| {
+    let tab = |piece: &Part| {
         line.entries[piece.entry]
             .token
             .is_some_and(|token| tokens[token].tab.is_some())
@@ -373,11 +442,21 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
             vec![0.0; count]
         })
         .collect();
-    let mut x = line.x;
+    // Hanging spaces are not in the line's width. They end a right-to-left line, on its left.
+    let mut x = line.x - if paragraph % 2 == 1 { line.hang } else { 0.0 };
     for index in order {
         let piece = &pieces[index];
+        let entry = &line.entries[piece.entry];
         if let Some(segment) = piece.segment {
             positions[piece.entry][segment] = x;
+        } else if let Some(token) = entry.token.map(|token| &tokens[token])
+            && token.atomic.is_some()
+        {
+            let mut at = x;
+            for (segment, position) in token.segments.iter().zip(&mut positions[piece.entry]) {
+                *position = at;
+                at += token.segment_width(segment, entry);
+            }
         }
         x += piece.width;
     }

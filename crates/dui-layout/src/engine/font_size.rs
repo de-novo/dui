@@ -6,7 +6,7 @@ use super::{
     value_has_container_query, value_length_px,
 };
 use crate::measure::{FontMetrics, TextStyle};
-use crate::style::{ContainerUnitBases, QueryContainerAxis, QueryContainers};
+use crate::style::{ContainerUnitBases, QueryContainerAxis, QueryContainers, container_query_unit};
 use dui_core::source_model as sm;
 
 /// The absolute-size keywords in table order (CSS Fonts 4 §2.5).
@@ -146,6 +146,7 @@ pub(super) fn container_bases(
 ) -> ContainerUnitBases {
     let axis = |state: QueryContainerAxis, viewport: f64| match state {
         QueryContainerAxis::None => Some(viewport / 100.0),
+        QueryContainerAxis::Sized(unit) => Some(unit),
         QueryContainerAxis::Present | QueryContainerAxis::Unknown => None,
     };
     ContainerUnitBases {
@@ -391,6 +392,132 @@ pub(super) fn freeze_font_lengths(
                     unit: sm::LengthUnit::Px,
                 },
             );
+        }
+    }
+}
+
+/// Whether the unit counts from the element, so that an inherited length has to be computed
+/// before a child with another font or container reads it.
+fn element_relative_unit(unit: sm::LengthUnit) -> bool {
+    parent_relative_unit(unit) && unit != sm::LengthUnit::Percent || container_query_unit(unit)
+}
+
+/// The expression with its element-relative lengths in pixels. Percentages stay.
+fn frozen_expression(
+    expression: &sm::LengthExpressionNode,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<sm::LengthExpressionNode> {
+    use sm::LengthExpressionNode as Node;
+    let frozen = |node: &Node| frozen_expression(node, env, font_size);
+    let all = |nodes: &[Node]| nodes.iter().map(frozen).collect::<Option<Vec<_>>>();
+    Some(match expression {
+        Node::Dimension { value, unit } if element_relative_unit(*unit) => Node::Dimension {
+            value: value_length_px(
+                &sm::StyleValue::Length {
+                    value: *value,
+                    unit: *unit,
+                },
+                env,
+                font_size,
+                0.0,
+            )?,
+            unit: sm::LengthUnit::Px,
+        },
+        Node::Dimension { .. } | Node::Number { .. } => expression.clone(),
+        Node::Sum { terms } => Node::Sum { terms: all(terms)? },
+        Node::Product { factors } => Node::Product {
+            factors: all(factors)?,
+        },
+        Node::Negate { value } => Node::Negate {
+            value: Box::new(frozen(value)?),
+        },
+        Node::Invert { value } => Node::Invert {
+            value: Box::new(frozen(value)?),
+        },
+        Node::Min { values } => Node::Min {
+            values: all(values)?,
+        },
+        Node::Max { values } => Node::Max {
+            values: all(values)?,
+        },
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => Node::Clamp {
+            min: Box::new(frozen(min)?),
+            preferred: Box::new(frozen(preferred)?),
+            max: Box::new(frozen(max)?),
+        },
+    })
+}
+
+/// Compute the inherited lengths of an element (CSS Cascade 4 §inheriting): a child inherits
+/// the pixels, not the `em` or `cqw` that would count from its own font or container.
+/// A length whose unit is unknown stays as it is and is reported later.
+pub(super) fn freeze_inherited_lengths(style: &mut ComputedStyle, env: LayoutEnvironment) {
+    let env = env.without_zoom();
+    let font_size = super::specified_font_size_of(style, env, env.root_font_size);
+    let frozen_length = |length: &sm::Length| {
+        if !element_relative_unit(length.unit) {
+            return Some(length.clone());
+        }
+        let value = sm::StyleValue::Length {
+            value: length.value,
+            unit: length.unit,
+        };
+        Some(sm::Length {
+            value: value_length_px(&value, env, font_size, 0.0)?,
+            unit: sm::LengthUnit::Px,
+        })
+    };
+    for (property, value) in &mut style.values {
+        if !crate::style::inherited(*property) {
+            continue;
+        }
+        let frozen = match value {
+            sm::StyleValue::Length { value, unit } => frozen_length(&sm::Length {
+                value: *value,
+                unit: *unit,
+            })
+            .map(|length| sm::StyleValue::Length {
+                value: length.value,
+                unit: length.unit,
+            }),
+            sm::StyleValue::Clamp {
+                min,
+                preferred,
+                max,
+            } => match (
+                frozen_length(min),
+                frozen_length(preferred),
+                frozen_length(max),
+            ) {
+                (Some(min), Some(preferred), Some(max)) => Some(sm::StyleValue::Clamp {
+                    min,
+                    preferred,
+                    max,
+                }),
+                _ => None,
+            },
+            sm::StyleValue::LengthExpression { expression } => {
+                frozen_expression(expression, env, font_size)
+                    .map(|expression| sm::StyleValue::LengthExpression { expression })
+            }
+            sm::StyleValue::BorderSpacing {
+                horizontal,
+                vertical,
+            } => frozen_expression(horizontal, env, font_size)
+                .zip(frozen_expression(vertical, env, font_size))
+                .map(|(horizontal, vertical)| sm::StyleValue::BorderSpacing {
+                    horizontal,
+                    vertical,
+                }),
+            _ => None,
+        };
+        if let Some(frozen) = frozen {
+            *value = frozen;
         }
     }
 }
