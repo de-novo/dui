@@ -1434,6 +1434,54 @@ function cornerShapeCases() {
   ];
 }
 
+function borderImageCases() {
+  // A 160×80 border box with 20px solid magenta borders and no background. The source is
+  // a gradient in hard bands: red, green and black thirds across 0–25%, 25–75%, 75–100%.
+  // A gradient has no size of its own, so it is as large as the border image area, and a
+  // 25% slice cuts the red band into the left column and the black band into the right.
+  const GREEN = "#00ff00";
+  const MAGENTA = "#ff00ff";
+  const pct = (value) => ({ value, unit: "percent" });
+  const edges = (amount) => ({ top: amount, right: amount, bottom: amount, left: amount });
+  const source = {
+    kind: "linearGradient", angle: 90, stops: [
+      { color: DECO_RED, start: pct(0), end: pct(25) },
+      { color: GREEN, start: pct(25), end: pct(75) },
+      { color: "#000000", start: pct(75), end: pct(100) },
+    ],
+  };
+  const nineSlice = (extra = {}) => ({
+    kind: "nineSlice", source, slice: edges(pct(25)), width: edges({ value: 20, unit: "px" }),
+    outset: edges(0), repeat: { x: "stretch", y: "stretch" }, ...extra,
+  });
+  const box = (value) => decoratedBox({ background: color("#00000000"), borderWidth: length(20, "px"),
+    borderStyle: keyword("solid"), borderColor: color(MAGENTA), borderImage: value });
+  const right = BOX.left + BOX.width;
+  const midY = BOX.top + BOX.height / 2;
+  const midX = BOX.left + BOX.width / 2;
+  const cell = (variant, value, mapping, points) => ({
+    ...detailCase("borderImage", value, mapping, [box(value)], points),
+    cell: `style.borderImage=${variant}`,
+  });
+  return [
+    cell("nineSlice", nineSlice(), "the slices replace the border lines; the middle is not drawn without fill",
+      [[BOX.left + 10, midY, DECO_RED], [midX, BOX.top + 10, GREEN], [right - 10, midY, "#000000"],
+        [midX, midY, DECO_WHITE]]),
+    cell("nineSlice:fill", nineSlice({ fill: true }), "fill draws the middle slice inside the borders",
+      [[midX, midY, GREEN], [BOX.left + 10, midY, DECO_RED]]),
+    cell("nineSlice:outset", nineSlice({ outset: edges({ value: 10, unit: "px" }) }),
+      "outset grows the border image area beyond the border box",
+      [[BOX.left - 5, midY, DECO_RED], [right + 5, midY, "#000000"], [BOX.left + 25, midY, DECO_WHITE]]),
+    // The top slice is 80×20 and the top edge is 120px long, so one whole tile fits with
+    // 20px of space on each side.
+    cell("nineSlice:space", nineSlice({ repeat: { x: "space", y: "stretch" } }),
+      "space tiles whole slices and shares the remaining length between them",
+      [[BOX.left + 30, BOX.top + 10, DECO_WHITE], [midX, BOX.top + 10, GREEN], [right - 30, BOX.top + 10, DECO_WHITE]]),
+    cell("none", keyword("none"), "none keeps the border lines",
+      [[BOX.left + 10, midY, MAGENTA], [midX, BOX.top + 10, MAGENTA]]),
+  ];
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -1465,5 +1513,6 @@ export function cellCases() {
     ...outlineStyleCases(),
     ...boxShadowCases(),
     ...cornerShapeCases(),
+    ...borderImageCases(),
   ];
 }

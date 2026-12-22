@@ -28,6 +28,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
 
+mod border_image;
 mod box_shadow;
 mod corner_shape;
 mod line_style;
@@ -1409,6 +1410,7 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             keyword(values, property).is_some_and(|s| s == "none" || line_style::draws(s))
         }
         "boxShadow" => box_shadow::paints(values),
+        "borderImage" => border_image::paints(values),
         property if corner_shape::PROPERTIES.contains(&property) => {
             corner_shape::paints(values, property)
         }
@@ -2816,7 +2818,16 @@ impl<'a> SharedPainter<'a> {
             box_shadow::paint_inset(window, padding, padding_radii, &shadows);
         }
         if element && !native {
-            paint_border(node, values, opacity, window);
+            let border = [
+                node.border.top,
+                node.border.right,
+                node.border.bottom,
+                node.border.left,
+            ]
+            .map(|width| width as f32);
+            if !border_image::paint(window, rect, border, values, self.env, opacity) {
+                paint_border(node, values, opacity, window);
+            }
         }
         if matches!(tag, "svg" | "img")
             && let Some(entry) = model_node

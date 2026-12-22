@@ -5244,9 +5244,7 @@ pub fn expand_declaration(
             } else {
                 push_shorthand_failure(
                     &mut longhands,
-                    &crate::border_image::LONGHANDS
-                        .map(|(name, _)| name.to_owned())
-                        .to_vec(),
+                    &crate::border_image::LONGHANDS.map(|(name, _)| name.to_owned()),
                 );
             }
         }

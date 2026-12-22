@@ -377,6 +377,7 @@ mod tests {
         assert_eq!(initial("border-image-outset"), Some("0"));
     }
 
+    #[test]
     fn composed_values_are_nine_slices_or_none() {
         let Some(m::StyleValue::NineSlice {
             slice,

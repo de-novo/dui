@@ -83,9 +83,11 @@ fn style_value(value: &RValue) -> String {
             })
             .collect::<Vec<_>>()
             .join(", "),
-        RValue::Tracks(v) | RValue::Transforms(v) | RValue::Position(v) | RValue::FillLayers(v) => {
-            v.to_string()
-        }
+        RValue::Tracks(v)
+        | RValue::Transforms(v)
+        | RValue::Position(v)
+        | RValue::FillLayers(v)
+        | RValue::NineSlice(v) => v.to_string(),
     }
 }
 

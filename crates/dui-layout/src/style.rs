@@ -898,6 +898,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::OutlineStyle => "outlineStyle",
             sm::StyleProperty::OutlineWidth => "outlineWidth",
             sm::StyleProperty::OutlineOffset => "outlineOffset",
+            sm::StyleProperty::BorderImage => "borderImage",
             dui_core::simple_style_properties!() => {
                 self.property.simple().map_or("unknown", |style| style.name)
             }
@@ -964,6 +965,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::OutlineStyle
         | sm::StyleProperty::OutlineWidth
         | sm::StyleProperty::OutlineOffset
+        // CSS Backgrounds 3 §6.5: a border image outset extends only the ink overflow.
+        | sm::StyleProperty::BorderImage
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint

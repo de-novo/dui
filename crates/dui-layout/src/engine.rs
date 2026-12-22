@@ -1639,6 +1639,15 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::DashPattern { dashes } => {
             dashes.iter().any(|dash| length_metric_unknown(dash, font))
         }
+        sm::StyleValue::NineSlice { width, outset, .. } => {
+            width
+                .iter()
+                .chain(outset.iter())
+                .any(|amount| match amount {
+                    sm::NineSliceAmount::Length(length) => length_metric_unknown(length, font),
+                    sm::NineSliceAmount::Number(_) | sm::NineSliceAmount::Keyword(_) => false,
+                })
+        }
         sm::StyleValue::Position { x, y } => [x, y].into_iter().any(|axis| {
             axis.offset
                 .as_ref()
