@@ -589,3 +589,41 @@ fn a_replaced_box_strut_follows_the_leading_distribution() {
     let block = box_by_id(&tree, "block");
     assert!((block.height - 40.0).abs() < 0.01, "{block:?}");
 }
+
+#[test]
+fn pretty_and_balanced_lines_keep_the_hyphen_of_a_soft_hyphen_break() {
+    for strategy in ["pretty", "balance"] {
+        let rules = [
+            (P::LineBreakStrategy, keyword(strategy)),
+            (P::LineHeight, px(12.0)),
+        ];
+        assert_eq!(
+            lines_of("aaaa\u{ad}bbbb", 40.0, &rules),
+            ["aaaa\u{2010}", "bbbb"],
+            "{strategy}"
+        );
+        let lines = lines_of("cc aaaa\u{ad}bbbb dd", 40.0, &rules);
+        assert!(
+            lines.iter().any(|line| line.ends_with('\u{2010}')),
+            "{strategy}: {lines:?}"
+        );
+    }
+}
+
+#[test]
+fn an_inline_block_breaks_after_a_hyphen_at_its_min_content_width() {
+    for (value, expected) in [("aaaa-bbbb", 26.0), ("aaaa\u{ad}bbbb", 30.8)] {
+        let mut chip = element("chip", "span", vec![text("t", value)]);
+        chip.style
+            .push(declaration(P::Display, keyword("inline-block")));
+        let mut root = element("root", "div", vec![sm::Node::Element(chip)]);
+        root.style.extend([
+            declaration(P::Width, px(10.0)),
+            declaration(P::FontSize, px(10.0)),
+        ]);
+        let tree = layout_test_tree(root);
+        let chip = box_by_id(&tree, "chip");
+        // "aaaa-" is 26px, "aaaa" and a hyphen 30.8px.
+        assert!((chip.width - expected).abs() < 0.01, "{value:?}: {chip:?}");
+    }
+}
