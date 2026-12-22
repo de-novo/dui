@@ -346,10 +346,7 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
         .iter()
         .map(|piece| piece.level)
         .filter(|level| level % 2 == 1)
-        .min();
-    let Some(lowest_odd) = lowest_odd else {
-        return None;
-    };
+        .min()?;
     // L2: from the highest level down to the lowest odd one, reverse every run at that
     // level or higher.
     let mut order: Vec<usize> = (0..pieces.len()).collect();
