@@ -87,7 +87,7 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
       drawn["picture@\(Int(scale))x"] = file
       if scale == scales.max() {
         drawn["ink"] = inkBox(rep, scale: scale)
-        drawn["measured"] = measure(spec.probes, in: rep, scale: scale)
+        drawn["measured"] = measure(spec.probes(view), in: rep, scale: scale)
       }
     }
     window.close()

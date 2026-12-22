@@ -268,4 +268,8 @@ func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   return row
 }
 
-let specs = buttonSpecs + choiceSpecs + valueSpecs + fieldSpecs + containerSpecs
+let specs = (buttonSpecs + choiceSpecs + valueSpecs + fieldSpecs + containerSpecs).map { spec in
+  var spec = spec
+  spec.probes = probes(for: spec.kind)
+  return spec
+}

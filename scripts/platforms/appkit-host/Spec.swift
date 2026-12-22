@@ -13,8 +13,9 @@ struct Spec {
   var states: [[String]] = [[]]
   /// Width for controls that take their width from the layout.
   var width: CGFloat? = nil
-  /// Places to sample the picture at, in points from the frame's top left.
-  var probes: [String: Probe] = [:]
+  /// What to read from the picture, for the laid-out view. Points are from the frame's
+  /// top left.
+  var probes: (NSView) -> [String: Probe] = { _ in [:] }
   /// Why the offscreen picture is not what AppKit shows, by state set (`disabled`,
   /// `checked+disabled`) or `*` for every one. Such pictures are kept but not compared.
   var limits: [String: String] = [:]
@@ -31,6 +32,12 @@ struct Spec {
 enum Probe {
   /// The color at a point.
   case color(CGFloat, CGFloat)
+  /// The rect of the flat color around a point: how far its color reaches in each
+  /// direction before it changes.
+  case extent(CGFloat, CGFloat)
+  /// Along row `y`, rightwards from `x`, the first point whose color is that at `at`: where
+  /// a straight edge begins after a round corner.
+  case edgeStart(y: CGFloat, x: CGFloat, at: (CGFloat, CGFloat))
   /// The radius of the top-left corner of the drawn shape whose flat fill lies at `fill`.
   /// The left edge is found along the fill's row, the top edge along `column`, which lies
   /// right of the corner.

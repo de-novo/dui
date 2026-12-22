@@ -1,0 +1,1616 @@
+{
+  "schemaVersion": 1,
+  "look": "appkit",
+  "textUnit": "dp",
+  "base": {
+    "fontFamily": "system-ui",
+    "fontSize": 13,
+    "fontWeight": 400
+  },
+  "sources": {
+    "measured": "rules/controls/measured/appkit.v1.json (scripts/platforms/appkit-host)",
+    "colors": "https://developer.apple.com/documentation/appkit/nscolor/ui_element_colors",
+    "font": "https://developer.apple.com/documentation/appkit/nsfont/systemfontsize(for:)",
+    "button": "https://developer.apple.com/documentation/appkit/nsbutton",
+    "checkbox": "https://developer.apple.com/documentation/appkit/nsbutton/init(checkboxwithtitle:target:action:)",
+    "radio": "https://developer.apple.com/documentation/appkit/nsbutton/init(radiobuttonwithtitle:target:action:)",
+    "switch": "https://developer.apple.com/documentation/appkit/nsswitch",
+    "slider": "https://developer.apple.com/documentation/appkit/nsslider",
+    "progress": "https://developer.apple.com/documentation/appkit/nsprogressindicator",
+    "field": "https://developer.apple.com/documentation/appkit/nstextfield",
+    "popup": "https://developer.apple.com/documentation/appkit/nspopupbutton",
+    "box": "https://developer.apple.com/documentation/appkit/nsbox",
+    "row": "https://developer.apple.com/documentation/appkit/nstablerowview",
+    "window": "https://developer.apple.com/documentation/appkit/nswindow"
+  },
+  "colors": {
+    "buttonDisabled": {
+      "light": "#f5f5f5",
+      "dark": "#262626",
+      "source": "measured"
+    },
+    "buttonFill": {
+      "light": "#ebebeb",
+      "dark": "#303030",
+      "source": "measured"
+    },
+    "buttonPressed": {
+      "light": "#d4d4d4",
+      "dark": "#444444",
+      "source": "measured"
+    },
+    "checkDisabled": {
+      "light": "#f2f2f2",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "checkFill": {
+      "light": "#e6e6e6",
+      "dark": "#343434",
+      "source": "measured"
+    },
+    "checkOn": {
+      "light": "#0077f9",
+      "dark": "#067dff",
+      "source": "measured"
+    },
+    "checkOnDisabled": {
+      "light": "#8fc2fb",
+      "dark": "#154981",
+      "source": "measured"
+    },
+    "checkPressed": {
+      "light": "#cfcfcf",
+      "dark": "#484848",
+      "source": "measured"
+    },
+    "controlText": {
+      "light": "#000000d8",
+      "dark": "#ffffffd8",
+      "source": "colors"
+    },
+    "defaultFill": {
+      "light": "#007aff",
+      "dark": "#007aff",
+      "source": "measured"
+    },
+    "defaultPressed": {
+      "light": "#006ee6",
+      "dark": "#1987ff",
+      "source": "measured"
+    },
+    "disabledControlText": {
+      "light": "#0000003f",
+      "dark": "#ffffff3f",
+      "source": "colors"
+    },
+    "fieldBorder": {
+      "light": "#e8e8e8",
+      "dark": "#272727",
+      "source": "measured"
+    },
+    "label": {
+      "light": "#000000d8",
+      "dark": "#ffffffd8",
+      "source": "colors"
+    },
+    "onAccent": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "colors"
+    },
+    "placeholderText": {
+      "light": "#0000007f",
+      "dark": "#ffffff8c",
+      "source": "colors"
+    },
+    "progressFilled": {
+      "light": "#007aff",
+      "dark": "#007aff",
+      "source": "measured"
+    },
+    "progressRest": {
+      "light": "#f0f0f0",
+      "dark": "#303030",
+      "source": "measured"
+    },
+    "radioDisabled": {
+      "light": "#f2f2f2",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "radioFill": {
+      "light": "#e6e6e6",
+      "dark": "#343434",
+      "source": "measured"
+    },
+    "radioOn": {
+      "light": "#0077f9",
+      "dark": "#067dff",
+      "source": "measured"
+    },
+    "radioOnDisabled": {
+      "light": "#8fc2fb",
+      "dark": "#154981",
+      "source": "measured"
+    },
+    "radioPressed": {
+      "light": "#cfcfcf",
+      "dark": "#484848",
+      "source": "measured"
+    },
+    "selectedContent": {
+      "light": "#0064e1",
+      "dark": "#0059d1",
+      "source": "colors"
+    },
+    "separator": {
+      "light": "#00000019",
+      "dark": "#ffffff19",
+      "source": "colors"
+    },
+    "sliderFilled": {
+      "light": "#0077f9",
+      "dark": "#067dff",
+      "source": "measured"
+    },
+    "sliderKnob": {
+      "light": "#ffffff",
+      "dark": "#dddddd",
+      "source": "measured"
+    },
+    "sliderRest": {
+      "light": "#e6e6e6",
+      "dark": "#343434",
+      "source": "measured"
+    },
+    "switchKnob": {
+      "light": "#ffffff",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
+    "switchOff": {
+      "light": "#e6e6e6",
+      "dark": "#343434",
+      "source": "measured"
+    },
+    "switchOffDisabled": {
+      "light": "#f2f2f2",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "switchOn": {
+      "light": "#0077f9",
+      "dark": "#067dff",
+      "source": "measured"
+    },
+    "switchOnDisabled": {
+      "light": "#8fc2fb",
+      "dark": "#154981",
+      "source": "measured"
+    },
+    "text": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "colors"
+    },
+    "textBackground": {
+      "light": "#ffffff",
+      "dark": "#1e1e1e",
+      "source": "colors"
+    },
+    "window": {
+      "light": "#ffffff",
+      "dark": "#1e1e1e",
+      "source": "colors"
+    }
+  },
+  "controls": {
+    "button": {
+      "source": "button",
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+        }
+      ],
+      "root": {
+        "name": "bezel",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "color": "$controlText",
+          "background": "$buttonFill",
+          "height": 24,
+          "paddingX": 12,
+          "borderRadius": 6.1436,
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 16,
+              "paddingX": 8,
+              "borderRadius": 4.1312,
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 20,
+              "paddingX": 10,
+              "borderRadius": 5.165,
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 28,
+              "paddingX": 14,
+              "borderRadius": 14.2353
+            }
+          },
+          {
+            "if": [
+              "size:extraLarge"
+            ],
+            "style": {
+              "height": 36,
+              "paddingX": 18,
+              "borderRadius": 18.312
+            }
+          },
+          {
+            "if": [
+              "pressed"
+            ],
+            "style": {
+              "background": "$buttonPressed"
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "background": "$buttonDisabled",
+              "color": "$disabledControlText"
+            }
+          },
+          {
+            "if": [
+              "variant:default"
+            ],
+            "style": {
+              "background": "$defaultFill",
+              "color": "$onAccent",
+              "borderRadius": 5.8741
+            }
+          },
+          {
+            "if": [
+              "variant:default",
+              "pressed"
+            ],
+            "style": {
+              "background": "$defaultPressed"
+            }
+          },
+          {
+            "if": [
+              "variant:default",
+              "disabled"
+            ],
+            "style": {
+              "background": "$buttonDisabled",
+              "color": "$disabledControlText"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "checkbox": {
+      "source": "checkbox",
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+        },
+        {
+          "if": [
+            "checked"
+          ],
+          "what": "The check mark, a symbol AppKit draws, of which the table has no copy"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {
+          "alignItems": "start",
+          "color": "$controlText",
+          "height": 16,
+          "gap": 6,
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 12,
+              "gap": 4,
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 14,
+              "gap": 4,
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "size:extraLarge"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "box",
+            "source": "measured",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "background": "$checkFill",
+              "square": 16,
+              "borderRadius": 5.658,
+              "marginTop": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "square": 12,
+                  "borderRadius": 3.6121,
+                  "marginTop": 0.5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "square": 14,
+                  "borderRadius": 4.6549
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "square": 18,
+                  "borderRadius": 6.6849
+                }
+              },
+              {
+                "if": [
+                  "size:extraLarge"
+                ],
+                "style": {
+                  "square": 18,
+                  "borderRadius": 6.6849
+                }
+              },
+              {
+                "if": [
+                  "checked"
+                ],
+                "style": {
+                  "background": "$checkOn"
+                }
+              },
+              {
+                "if": [
+                  "pressed"
+                ],
+                "style": {
+                  "background": "$checkPressed"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$checkDisabled"
+                }
+              },
+              {
+                "if": [
+                  "checked",
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$checkOnDisabled"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "dash",
+                "source": "measured",
+                "only": [
+                  "mixed"
+                ],
+                "style": {
+                  "width": 6,
+                  "height": 2,
+                  "background": "$onAccent"
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "divider": {
+      "source": "box",
+      "root": {
+        "name": "divider",
+        "style": {
+          "width": "fill",
+          "height": 5
+        },
+        "parts": [
+          {
+            "name": "line",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 1.5,
+              "height": 1,
+              "background": "$separator"
+            }
+          }
+        ]
+      }
+    },
+    "drop-down-list": {
+      "source": "popup",
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+        },
+        {
+          "what": "The up and down arrows, a symbol AppKit draws, of which the table has no copy"
+        }
+      ],
+      "root": {
+        "name": "bezel",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "color": "$controlText",
+          "background": "$buttonFill",
+          "height": 24,
+          "borderRadius": 6.1436,
+          "fontSize": 13,
+          "paddingStart": 12,
+          "paddingEnd": 35.5
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 16,
+              "borderRadius": 4.1312,
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 20,
+              "borderRadius": 5.165,
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 28,
+              "borderRadius": 14.2004
+            }
+          },
+          {
+            "if": [
+              "size:extraLarge"
+            ],
+            "style": {
+              "height": 36,
+              "borderRadius": 18.2818
+            }
+          },
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "paddingStart": 8,
+              "paddingEnd": 23.5
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "paddingStart": 10,
+              "paddingEnd": 29.5
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "paddingStart": 14,
+              "paddingEnd": 41.5
+            }
+          },
+          {
+            "if": [
+              "size:extraLarge"
+            ],
+            "style": {
+              "paddingStart": 18,
+              "paddingEnd": 51.5
+            }
+          },
+          {
+            "if": [
+              "pressed"
+            ],
+            "style": {
+              "background": "$buttonPressed"
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "background": "$buttonDisabled",
+              "color": "$disabledControlText"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "list-row": {
+      "source": "row",
+      "open": [
+        {
+          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+        }
+      ],
+      "root": {
+        "name": "row",
+        "style": {
+          "alignItems": "center",
+          "width": "fill",
+          "minHeight": 24,
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "selected"
+            ],
+            "style": {
+              "background": "$selectedContent"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "progress-bar": {
+      "source": "progress",
+      "defaults": {
+        "minimum": 0,
+        "maximum": 100,
+        "value": 0
+      },
+      "plain": [
+        "regular",
+        "large",
+        "extraLarge"
+      ],
+      "open": [
+        {
+          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {
+          "position": "relative",
+          "width": "fill",
+          "height": 20
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 12
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 12
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "track",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "background": "$progressRest",
+              "top": 6,
+              "height": 8,
+              "borderRadius": 4.0192
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 3,
+                  "height": 6,
+                  "borderRadius": 3.0167
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "top": 3,
+                  "height": 6,
+                  "borderRadius": 3.0167
+                }
+              }
+            ]
+          },
+          {
+            "name": "filled",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "width": {
+                "times": "value",
+                "percent": 100
+              },
+              "background": "$progressFilled",
+              "top": 6,
+              "height": 8,
+              "borderRadius": 4.0192
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 3,
+                  "height": 6,
+                  "borderRadius": 3.0167
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "top": 3,
+                  "height": 6,
+                  "borderRadius": 3.0167
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "radio-button": {
+      "source": "radio",
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {
+          "alignItems": "start",
+          "color": "$controlText",
+          "height": 16,
+          "gap": 6,
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 12,
+              "gap": 4,
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 14,
+              "gap": 4,
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "size:extraLarge"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "box",
+            "source": "measured",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "background": "$radioFill",
+              "square": 16,
+              "borderRadius": 8.1344,
+              "marginTop": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "square": 12,
+                  "borderRadius": 6.1056,
+                  "marginTop": 0.5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "square": 14,
+                  "borderRadius": 7.1268
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "square": 18,
+                  "borderRadius": 9.1482
+                }
+              },
+              {
+                "if": [
+                  "size:extraLarge"
+                ],
+                "style": {
+                  "square": 18,
+                  "borderRadius": 9.1482
+                }
+              },
+              {
+                "if": [
+                  "checked"
+                ],
+                "style": {
+                  "background": "$radioOn"
+                }
+              },
+              {
+                "if": [
+                  "pressed"
+                ],
+                "style": {
+                  "background": "$radioPressed"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$radioDisabled"
+                }
+              },
+              {
+                "if": [
+                  "checked",
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$radioOnDisabled"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "dot",
+                "source": "measured",
+                "only": [
+                  "checked"
+                ],
+                "style": {
+                  "square": 4,
+                  "borderRadius": 2,
+                  "background": "$onAccent"
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "slider": {
+      "source": "slider",
+      "defaults": {
+        "minimum": 0,
+        "maximum": 1,
+        "value": 0
+      },
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+        },
+        {
+          "what": "The shadow of the knob"
+        }
+      ],
+      "root": {
+        "name": "track",
+        "style": {
+          "position": "relative",
+          "width": "fill",
+          "height": 16
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 12
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 14
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "size:extraLarge"
+            ],
+            "style": {
+              "height": 20
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "bar",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "background": "$sliderRest",
+              "top": 5,
+              "height": 6,
+              "borderRadius": 3
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 4,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "size:extraLarge"
+                ],
+                "style": {
+                  "top": 7
+                }
+              }
+            ]
+          },
+          {
+            "name": "filled",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "width": {
+                "times": "value",
+                "percent": 100,
+                "dp": -20,
+                "plus": 10
+              },
+              "background": "$sliderFilled",
+              "top": 5,
+              "height": 6,
+              "borderRadius": 3
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 4,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "size:extraLarge"
+                ],
+                "style": {
+                  "top": 7
+                }
+              }
+            ]
+          },
+          {
+            "name": "knob",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": {
+                "times": "value",
+                "percent": 100,
+                "dp": -20,
+                "plus": 0
+              },
+              "background": "$sliderKnob",
+              "top": 0,
+              "width": 20,
+              "height": 16,
+              "borderRadius": 8
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "width": 16,
+                  "height": 12,
+                  "borderRadius": 6
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "width": 18,
+                  "height": 14,
+                  "borderRadius": 7
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "width": 24,
+                  "height": 20,
+                  "borderRadius": 10
+                }
+              },
+              {
+                "if": [
+                  "size:extraLarge"
+                ],
+                "style": {
+                  "width": 24,
+                  "height": 20,
+                  "borderRadius": 10
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "switch": {
+      "source": "switch",
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+        },
+        {
+          "what": "The shadow and rim of the knob"
+        }
+      ],
+      "root": {
+        "name": "track",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "background": "$switchOff",
+          "width": 54,
+          "height": 24,
+          "borderRadius": 12
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "width": 36,
+              "height": 16,
+              "borderRadius": 8
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "width": 44,
+              "height": 20,
+              "borderRadius": 10
+            }
+          },
+          {
+            "if": [
+              "size:large"
+            ],
+            "style": {
+              "width": 64,
+              "height": 28,
+              "borderRadius": 14
+            }
+          },
+          {
+            "if": [
+              "size:extraLarge"
+            ],
+            "style": {
+              "width": 80,
+              "height": 36,
+              "borderRadius": 18
+            }
+          },
+          {
+            "if": [
+              "checked"
+            ],
+            "style": {
+              "background": "$switchOn"
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "background": "$switchOffDisabled"
+            }
+          },
+          {
+            "if": [
+              "checked",
+              "disabled"
+            ],
+            "style": {
+              "background": "$switchOnDisabled"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "knob",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "background": "$switchKnob",
+              "top": 2,
+              "left": 2,
+              "width": 32,
+              "height": 20,
+              "borderRadius": 10
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 1.5,
+                  "left": 1.5,
+                  "width": 21,
+                  "height": 13,
+                  "borderRadius": 6.5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "width": 26,
+                  "height": 16,
+                  "borderRadius": 8
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "width": 38,
+                  "height": 23.5,
+                  "borderRadius": 11.75
+                }
+              },
+              {
+                "if": [
+                  "size:extraLarge"
+                ],
+                "style": {
+                  "top": 3,
+                  "left": 3,
+                  "width": 47,
+                  "height": 29.5,
+                  "borderRadius": 14.75
+                }
+              },
+              {
+                "if": [
+                  "checked"
+                ],
+                "style": {
+                  "left": 20
+                }
+              },
+              {
+                "if": [
+                  "size:mini",
+                  "checked"
+                ],
+                "style": {
+                  "left": 13.5
+                }
+              },
+              {
+                "if": [
+                  "size:small",
+                  "checked"
+                ],
+                "style": {
+                  "left": 16
+                }
+              },
+              {
+                "if": [
+                  "size:large",
+                  "checked"
+                ],
+                "style": {
+                  "left": 24
+                }
+              },
+              {
+                "if": [
+                  "size:extraLarge",
+                  "checked"
+                ],
+                "style": {
+                  "left": 30
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "text-field": {
+      "source": "field",
+      "plain": [
+        "regular",
+        "large",
+        "extraLarge"
+      ],
+      "open": [
+        {
+          "if": [
+            "focused"
+          ],
+          "what": "The focus ring and the text cursor"
+        }
+      ],
+      "root": {
+        "name": "field",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "width": "fill",
+          "color": "$text",
+          "background": "$textBackground",
+          "borderRadius": 4.87,
+          "boxShadow": "0px 0px 0px 1px $fieldBorder",
+          "height": 24,
+          "paddingX": 4,
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "height": 19,
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "height": 22,
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "text",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "text"
+          },
+          {
+            "name": "placeholder",
+            "style": {
+              "whiteSpace": "nowrap",
+              "color": "$placeholderText"
+            },
+            "slot": "placeholder"
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "text-label": {
+      "source": "field",
+      "plain": [
+        "regular",
+        "large",
+        "extraLarge"
+      ],
+      "root": {
+        "name": "text",
+        "style": {
+          "color": "$label",
+          "paddingX": 2,
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "fontSize": 9
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "fontSize": 11
+            }
+          },
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "color": "$disabledControlText"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "text",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "text"
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "window": {
+      "source": "window",
+      "open": [
+        {
+          "what": "The title bar, its buttons and the window shadow"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "background": "$window",
+          "color": "$label"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {
+              "direction": "column"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    }
+  }
+}
