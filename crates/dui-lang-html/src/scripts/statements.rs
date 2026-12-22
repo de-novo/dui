@@ -2,34 +2,35 @@
 
 use super::{
     interpreter::Interpreter,
-    syntax::{children, field, first_named, named_children, node_text},
-    value::{Env, EnvRef, V, truthiness},
+    syntax::{children, field, first_named, named_children},
+    value::{Env, Scope, V, iterated_values, truthiness},
 };
 use tree_sitter::Node as Ast;
 
 impl<'a> Interpreter<'a> {
     fn bind_pattern(
-        &mut self,
+        &self,
         pattern: Ast<'a>,
         value: V<'a>,
-        env: &EnvRef<'a>,
-        src: &'a str,
+        scope: &Scope<'a>,
         assign_existing: bool,
     ) -> bool {
         let bind_name = |name: &str, bound: V<'a>| {
-            if !assign_existing || !Env::assign(env, name, bound.clone()) {
-                Env::define(env, name, bound);
+            if assign_existing {
+                scope.assign(name, bound);
+            } else {
+                Env::define(&scope.env, name, bound);
             }
         };
         match pattern.kind() {
             "identifier" => {
-                bind_name(node_text(src, pattern), value);
+                bind_name(scope.text(pattern), value);
                 true
             }
             "array_pattern" => {
                 let items = match &value {
                     V::Unknown(reason) => Err(reason.clone()),
-                    _ => match self.element_list_values(value) {
+                    _ => match iterated_values(value) {
                         Some(items) => Ok(items),
                         None => return false,
                     },
@@ -44,7 +45,7 @@ impl<'a> Interpreter<'a> {
                                 Ok(values) => values.get(slot).cloned().unwrap_or(V::Undefined),
                                 Err(reason) => V::unknown(reason.clone()),
                             };
-                            bind_name(node_text(src, child), bound);
+                            bind_name(scope.text(child), bound);
                         }
                         _ => return false,
                     }
@@ -55,7 +56,7 @@ impl<'a> Interpreter<'a> {
         }
     }
 
-    fn declare(&mut self, node: Ast<'a>, env: &EnvRef<'a>, src: &'a str) {
+    fn declare(&mut self, node: Ast<'a>, scope: &Scope<'a>) {
         for declarator in named_children(node) {
             if declarator.kind() != "variable_declarator" {
                 continue;
@@ -64,9 +65,9 @@ impl<'a> Interpreter<'a> {
                 continue;
             };
             let value = field(declarator, "value")
-                .map(|value| self.eval(value, env, src))
+                .map(|value| self.eval(value, scope))
                 .unwrap_or(V::Undefined);
-            if !self.bind_pattern(name_node, value, env, src, false) {
+            if !self.bind_pattern(name_node, value, scope, false) {
                 self.global_unknown_effect(
                     "destructuring declaration is outside bounded first-visit analysis",
                 );
@@ -74,7 +75,7 @@ impl<'a> Interpreter<'a> {
         }
     }
 
-    fn hoist_functions(&mut self, statements: &[Ast<'a>], env: &EnvRef<'a>, src: &'a str) {
+    fn hoist_functions(&mut self, statements: &[Ast<'a>], scope: &Scope<'a>) {
         for statement in statements {
             if statement.kind() != "function_declaration" {
                 continue;
@@ -82,35 +83,35 @@ impl<'a> Interpreter<'a> {
             let Some(name) = field(*statement, "name") else {
                 continue;
             };
-            let value = self.function_value(*statement, env, src);
-            Env::define(env, node_text(src, name), value);
+            let value = self.function_value(*statement, scope);
+            Env::define(&scope.env, scope.text(name), value);
         }
     }
 
-    fn exec_if(&mut self, node: Ast<'a>, env: &EnvRef<'a>, src: &'a str) -> Flow<'a> {
+    fn exec_if(&mut self, node: Ast<'a>, scope: &Scope<'a>) -> Flow<'a> {
         let Some(condition_node) = field(node, "condition") else {
             self.global_unknown_effect("malformed if statement");
             return Flow::Normal;
         };
         let condition_node = first_named(condition_node).unwrap_or(condition_node);
-        let condition = self.eval(condition_node, env, src);
+        let condition = self.eval(condition_node, scope);
         match truthiness(&condition) {
             Some(true) => {
                 if let Some(consequence) = field(node, "consequence") {
-                    return self.exec_statement(consequence, env, src);
+                    return self.exec_statement(consequence, scope);
                 }
             }
             Some(false) => {
                 if let Some(alternative) = field(node, "alternative")
                     && let Some(statement) = first_named(alternative)
                 {
-                    return self.exec_statement(statement, env, src);
+                    return self.exec_statement(statement, scope);
                 }
             }
             None => {
                 self.global_unknown_effect(format!(
                     "unproven script branch condition `{}`",
-                    node_text(src, condition_node)
+                    scope.text(condition_node)
                 ));
                 return Flow::Normal;
             }
@@ -118,13 +119,9 @@ impl<'a> Interpreter<'a> {
         Flow::Normal
     }
 
-    fn iteration_values(&mut self, value: V<'a>) -> Option<Vec<V<'a>>> {
-        self.element_list_values(value)
-    }
-
-    fn exec_for_in(&mut self, node: Ast<'a>, env: &EnvRef<'a>, src: &'a str) -> Flow<'a> {
+    fn exec_for_in(&mut self, node: Ast<'a>, scope: &Scope<'a>) -> Flow<'a> {
         let operator = field(node, "operator")
-            .map(|op| node_text(src, op).to_owned())
+            .map(|op| scope.text(op).to_owned())
             .unwrap_or_else(|| "in".into());
         if operator != "of" {
             self.global_unknown_effect("for-in enumeration is unbounded object evidence");
@@ -144,8 +141,8 @@ impl<'a> Interpreter<'a> {
             );
             return Flow::Normal;
         }
-        let iterable = self.eval(right, env, src);
-        let Some(values) = self.iteration_values(iterable) else {
+        let iterable = self.eval(right, scope);
+        let Some(values) = iterated_values(iterable) else {
             self.global_unknown_effect("unproven for-of iterable");
             return Flow::Normal;
         };
@@ -157,19 +154,19 @@ impl<'a> Interpreter<'a> {
             .iter()
             .any(|child| matches!(child.kind(), "const" | "let"));
         for value in values {
-            let iter_env = if lexical_binding {
-                Env::new(Some(env.clone()))
+            let iteration = if lexical_binding {
+                scope.nested()
             } else {
-                env.clone()
+                scope.clone()
             };
-            if !self.bind_pattern(left, value, &iter_env, src, !lexical_binding) {
+            if !self.bind_pattern(left, value, &iteration, !lexical_binding) {
                 self.global_unknown_effect(
                     "destructuring for-of is outside bounded first-visit analysis",
                 );
                 return Flow::Normal;
             }
             if let Some(body) = field(node, "body") {
-                match self.exec_statement(body, &iter_env, src) {
+                match self.exec_statement(body, &iteration) {
                     Flow::Normal => {}
                     Flow::Break => break,
                     Flow::Continue => continue,
@@ -180,124 +177,123 @@ impl<'a> Interpreter<'a> {
         Flow::Normal
     }
 
-    fn exec_statement(&mut self, node: Ast<'a>, env: &EnvRef<'a>, src: &'a str) -> Flow<'a> {
+    fn exec_for(&mut self, node: Ast<'a>, scope: &Scope<'a>) -> Flow<'a> {
+        if let Some(init) = field(node, "initializer") {
+            if matches!(init.kind(), "lexical_declaration" | "variable_declaration") {
+                self.declare(init, scope);
+            } else if init.kind() != "empty_statement" {
+                self.eval(init, scope);
+            }
+        }
+        let mut completed = true;
+        for _ in 0..256 {
+            let condition = field(node, "condition").and_then(|condition| {
+                let mut cursor = condition.walk();
+                condition
+                    .named_children(&mut cursor)
+                    .find(|child| child.kind() != "empty_statement")
+            });
+            if let Some(condition) = condition {
+                let value = self.eval(condition, scope);
+                match truthiness(&value) {
+                    Some(true) => {}
+                    Some(false) => {
+                        completed = true;
+                        break;
+                    }
+                    None => {
+                        self.global_unknown_effect("unproven for-loop condition");
+                        return Flow::Normal;
+                    }
+                }
+            }
+            if let Some(body) = field(node, "body") {
+                match self.exec_statement(body, scope) {
+                    Flow::Normal => {}
+                    Flow::Break => {
+                        completed = true;
+                        break;
+                    }
+                    Flow::Continue => {}
+                    flow @ Flow::Return(_) => return flow,
+                }
+            }
+            if let Some(update) = field(node, "increment") {
+                self.eval(update, scope);
+            }
+            completed = false;
+        }
+        if !completed {
+            self.global_unknown_effect("for-loop iteration exceeds the bounded analysis limit");
+        }
+        Flow::Normal
+    }
+
+    fn exec_while(&mut self, node: Ast<'a>, scope: &Scope<'a>) -> Flow<'a> {
+        let mut completed = true;
+        for _ in 0..256 {
+            let Some(condition) = field(node, "condition").and_then(|c| first_named(c)) else {
+                return Flow::Normal;
+            };
+            let value = self.eval(condition, scope);
+            match truthiness(&value) {
+                Some(true) => {}
+                Some(false) => {
+                    completed = true;
+                    break;
+                }
+                None => {
+                    self.global_unknown_effect("unproven while-loop condition");
+                    return Flow::Normal;
+                }
+            }
+            if let Some(body) = field(node, "body") {
+                match self.exec_statement(body, scope) {
+                    Flow::Normal => {}
+                    Flow::Break => {
+                        completed = true;
+                        break;
+                    }
+                    Flow::Continue => continue,
+                    flow @ Flow::Return(_) => return flow,
+                }
+            }
+            completed = false;
+        }
+        if !completed {
+            self.global_unknown_effect("while-loop iteration exceeds the bounded analysis limit");
+        }
+        Flow::Normal
+    }
+
+    fn exec_statement(&mut self, node: Ast<'a>, scope: &Scope<'a>) -> Flow<'a> {
         if !self.spend() {
             return Flow::Normal;
         }
         match node.kind() {
             "expression_statement" => {
                 if let Some(expression) = first_named(node) {
-                    self.eval(expression, env, src);
+                    self.eval(expression, scope);
                 }
                 Flow::Normal
             }
             "lexical_declaration" | "variable_declaration" => {
-                self.declare(node, env, src);
+                self.declare(node, scope);
                 Flow::Normal
             }
             "function_declaration" => Flow::Normal,
-            "statement_block" => self.exec_statements(named_children(node), env, src),
-            "if_statement" => self.exec_if(node, env, src),
-            "for_in_statement" => self.exec_for_in(node, env, src),
-            "for_statement" => {
-                if let Some(init) = field(node, "initializer") {
-                    if matches!(init.kind(), "lexical_declaration" | "variable_declaration") {
-                        self.declare(init, env, src);
-                    } else if init.kind() != "empty_statement" {
-                        self.eval(init, env, src);
-                    }
-                }
-                let mut completed = true;
-                for _ in 0..256 {
-                    let condition = field(node, "condition").and_then(|condition| {
-                        let mut cursor = condition.walk();
-                        condition
-                            .named_children(&mut cursor)
-                            .find(|child| child.kind() != "empty_statement")
-                    });
-                    if let Some(condition) = condition {
-                        let value = self.eval(condition, env, src);
-                        match truthiness(&value) {
-                            Some(true) => {}
-                            Some(false) => {
-                                completed = true;
-                                break;
-                            }
-                            None => {
-                                self.global_unknown_effect("unproven for-loop condition");
-                                return Flow::Normal;
-                            }
-                        }
-                    }
-                    if let Some(body) = field(node, "body") {
-                        match self.exec_statement(body, env, src) {
-                            Flow::Normal => {}
-                            Flow::Break => {
-                                completed = true;
-                                break;
-                            }
-                            Flow::Continue => {}
-                            flow @ Flow::Return(_) => return flow,
-                        }
-                    }
-                    if let Some(update) = field(node, "increment") {
-                        self.eval(update, env, src);
-                    }
-                    completed = false;
-                }
-                if !completed {
-                    self.global_unknown_effect(
-                        "for-loop iteration exceeds the bounded analysis limit",
-                    );
-                }
-                Flow::Normal
-            }
-            "while_statement" => {
-                let mut completed = true;
-                for _ in 0..256 {
-                    let Some(condition) = field(node, "condition").and_then(|c| first_named(c))
-                    else {
-                        return Flow::Normal;
-                    };
-                    let value = self.eval(condition, env, src);
-                    match truthiness(&value) {
-                        Some(true) => {}
-                        Some(false) => {
-                            completed = true;
-                            break;
-                        }
-                        None => {
-                            self.global_unknown_effect("unproven while-loop condition");
-                            return Flow::Normal;
-                        }
-                    }
-                    if let Some(body) = field(node, "body") {
-                        match self.exec_statement(body, env, src) {
-                            Flow::Normal => {}
-                            Flow::Break => {
-                                completed = true;
-                                break;
-                            }
-                            Flow::Continue => continue,
-                            flow @ Flow::Return(_) => return flow,
-                        }
-                    }
-                    completed = false;
-                }
-                if !completed {
-                    self.global_unknown_effect(
-                        "while-loop iteration exceeds the bounded analysis limit",
-                    );
-                }
-                Flow::Normal
-            }
+            "statement_block" => self.exec_statements(named_children(node), scope),
+            "if_statement" => self.exec_if(node, scope),
+            "for_in_statement" => self.exec_for_in(node, scope),
+            "for_statement" => self.exec_for(node, scope),
+            "while_statement" => self.exec_while(node, scope),
             "return_statement" => first_named(node)
-                .map(|value| Flow::Return(self.eval(value, env, src)))
+                .map(|value| Flow::Return(self.eval(value, scope)))
                 .unwrap_or(Flow::Return(V::Undefined)),
             "break_statement" => Flow::Break,
             "continue_statement" => Flow::Continue,
             "try_statement" => field(node, "body")
-                .map(|body| self.exec_statement(body, env, src))
+                .map(|body| self.exec_statement(body, scope))
                 .unwrap_or(Flow::Normal),
             "empty_statement" | "comment" => Flow::Normal,
             "throw_statement" => {
@@ -309,7 +305,7 @@ impl<'a> Interpreter<'a> {
             _ => {
                 self.global_unknown_effect(format!(
                     "unsupported script statement `{}`",
-                    node_text(src, node)
+                    scope.text(node)
                 ));
                 Flow::Normal
             }
@@ -319,12 +315,11 @@ impl<'a> Interpreter<'a> {
     pub(super) fn exec_statements(
         &mut self,
         statements: Vec<Ast<'a>>,
-        env: &EnvRef<'a>,
-        src: &'a str,
+        scope: &Scope<'a>,
     ) -> Flow<'a> {
-        self.hoist_functions(&statements, env, src);
+        self.hoist_functions(&statements, scope);
         for statement in statements {
-            match self.exec_statement(statement, env, src) {
+            match self.exec_statement(statement, scope) {
                 Flow::Normal => {}
                 flow => return flow,
             }

@@ -4,18 +4,23 @@
 //! objects from the ECMAScript and DOM specifications; unsupported or unbounded behavior
 //! produces unknown evidence rather than a guessed DOM value.
 
+mod assignments;
 mod calls;
+mod constructors;
 mod document_scripts;
 mod expressions;
 mod facts;
+mod host_methods;
 mod interpreter;
 mod live_dom;
+mod operators;
 mod properties;
 mod selectors;
 mod statements;
 mod syntax;
 mod url_values;
 mod value;
+mod value_methods;
 
 use super::Dom;
 use document_scripts::collect_scripts;

@@ -5,22 +5,14 @@ use super::{
     interpreter::Interpreter,
     live_dom::{AttrRuntime, dataset_name},
     syntax::node_text,
-    value::{Host, V, js_string_value},
+    url_values::UrlData,
+    value::{Host, V, set_item},
 };
 use tree_sitter::Node as Ast;
 
 impl<'a> Interpreter<'a> {
-    pub(super) fn object_key(&mut self, key: V<'a>) -> Option<String> {
-        match key {
-            V::String(text) => Some(text),
-            V::Number(number) => js_string_value(&V::Number(number)),
-            V::Bool(value) => Some(value.to_string()),
-            _ => None,
-        }
-    }
-
     pub(super) fn get_property(
-        &mut self,
+        &self,
         object: &V<'a>,
         property: &str,
         src: &'a str,
@@ -36,40 +28,18 @@ impl<'a> Interpreter<'a> {
                 .unwrap_or(V::Undefined),
             V::Array(items) if property == "length" => V::Number(items.borrow().len() as f64),
             V::String(text) if property == "length" => V::Number(text.chars().count() as f64),
-            V::Element(index) => self.element_property(*index, property),
+            V::Element(index) => self.page.element_property(*index, property),
             V::ElementList(items) if property == "length" => V::Number(items.len() as f64),
             V::Host(Host::Document) => match property {
-                "documentElement" => self
-                    .dom
-                    .nodes
-                    .iter()
-                    .position(|node| node.tag.as_deref() == Some("html"))
-                    .map(V::Element)
-                    .unwrap_or(V::Null),
-                "body" => self
-                    .dom
-                    .nodes
-                    .iter()
-                    .position(|node| node.tag.as_deref() == Some("body"))
-                    .map(V::Element)
-                    .unwrap_or(V::Null),
+                "documentElement" => self.page.first_tag("html"),
+                "body" => self.page.first_tag("body"),
                 "hidden" => V::Bool(false),
                 "baseURI" => V::Host(Host::DocumentBaseUri),
                 _ => V::unknown(format!("unsupported document property {property}")),
             },
-            V::Host(Host::Window) => match property {
-                "document" => V::Host(Host::Document),
-                "localStorage" => V::Host(Host::LocalStorage),
-                "navigator" => V::Host(Host::Navigator),
-                "location" => V::Host(Host::Location),
-                "matchMedia" => V::Host(Host::MatchMedia),
-                "encodeURIComponent" => V::Host(Host::EncodeUriComponent),
-                "decodeURIComponent" => V::Host(Host::DecodeUriComponent),
-                _ => V::unknown(format!("unsupported window property {property}")),
-            },
+            V::Host(Host::Window) => window_property(property),
             V::Host(Host::Location) => match property {
-                "search" => V::String(String::new()),
-                "hash" => V::String(String::new()),
+                "search" | "hash" => V::String(String::new()),
                 "href" => V::unknown("the document URL is host input"),
                 _ => V::unknown(format!("unsupported location property {property}")),
             },
@@ -80,68 +50,10 @@ impl<'a> Interpreter<'a> {
                 _ => V::unknown(format!("unsupported navigator property {property}")),
             },
             V::Host(Host::Dataset(index)) => {
-                let name = dataset_name(property);
-                match self.attr(*index, &name) {
-                    Some(AttrRuntime::Present(text)) => V::String(text.clone()),
-                    Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
-                    Some(AttrRuntime::Absent) | None => V::Undefined,
-                }
+                self.page
+                    .attr_value(*index, &dataset_name(property), V::Undefined)
             }
-            V::Host(Host::Url(url)) => {
-                let data = url.borrow();
-                match property {
-                    "href" => data.href(),
-                    "search" => data.search(),
-                    "searchParams" => V::Host(Host::UrlSearchParams(data.params.clone())),
-                    "hash" => data
-                        .hash
-                        .clone()
-                        .map(V::String)
-                        .unwrap_or_else(|| V::unknown("unproven URL hash")),
-                    "pathname" => data
-                        .absolute
-                        .as_ref()
-                        .map(|parsed| V::String(parsed.path().to_owned()))
-                        .unwrap_or_else(|| {
-                            V::unknown("resolved URL pathname depends on document base URI")
-                        }),
-                    "origin" => data
-                        .absolute
-                        .as_ref()
-                        .map(|parsed| V::String(parsed.origin().ascii_serialization()))
-                        .unwrap_or_else(|| {
-                            V::unknown("resolved URL origin depends on document base URI")
-                        }),
-                    "protocol" => data
-                        .absolute
-                        .as_ref()
-                        .map(|parsed| V::String(format!("{}:", parsed.scheme())))
-                        .unwrap_or_else(|| {
-                            V::unknown("resolved URL protocol depends on document base URI")
-                        }),
-                    "host" => data
-                        .absolute
-                        .as_ref()
-                        .map(|parsed| {
-                            let host = parsed.host_str().unwrap_or_default();
-                            match parsed.port() {
-                                Some(port) => V::String(format!("{host}:{port}")),
-                                None => V::String(host.to_owned()),
-                            }
-                        })
-                        .unwrap_or_else(|| {
-                            V::unknown("resolved URL host depends on document base URI")
-                        }),
-                    "hostname" => data
-                        .absolute
-                        .as_ref()
-                        .map(|parsed| V::String(parsed.host_str().unwrap_or_default().to_owned()))
-                        .unwrap_or_else(|| {
-                            V::unknown("resolved URL hostname depends on document base URI")
-                        }),
-                    _ => V::unknown(format!("unsupported URL property {property}")),
-                }
-            }
+            V::Host(Host::Url(url)) => url_property(&url.borrow(), property),
             V::Host(Host::MediaQueryList(query)) => match property {
                 "media" => V::String(query.clone()),
                 "matches" => {
@@ -164,25 +76,17 @@ impl<'a> Interpreter<'a> {
             }
             V::Array(items) => {
                 if let Ok(index) = property.parse::<usize>() {
-                    let mut items = items.borrow_mut();
-                    if index >= items.len() {
-                        items.resize(index + 1, V::Undefined);
-                    }
-                    items[index] = value;
+                    set_item(&mut items.borrow_mut(), index, value);
                 }
                 true
             }
-            V::Element(index) => self.set_element_property(index, property, value),
+            V::Element(index) => self.page.set_element_property(index, property, value),
             V::Host(Host::Dataset(index)) => {
                 let name = dataset_name(property);
-                self.assign_reflected_attr(index, &name, value);
+                self.page.assign_reflected_attr(index, &name, value);
                 true
             }
-            V::Host(Host::Window) if property == "onload" => {
-                self.load.push(value);
-                true
-            }
-            V::Host(Host::Document) if property == "onload" => {
+            V::Host(Host::Window | Host::Document) if property == "onload" => {
                 self.load.push(value);
                 true
             }
@@ -200,12 +104,12 @@ impl<'a> Interpreter<'a> {
         match object {
             V::Element(index) => {
                 if property == "textContent" {
-                    self.state.text.insert(
+                    self.page.text.insert(
                         index,
                         TextFact::Unknown(format!("unproven assignment to `{property}`")),
                     );
                 } else {
-                    self.set_attr(
+                    self.page.set_attr(
                         index,
                         &property.to_ascii_lowercase(),
                         AttrRuntime::Unknown(format!("unproven assignment to `{property}`")),
@@ -214,7 +118,7 @@ impl<'a> Interpreter<'a> {
             }
             V::Host(Host::Dataset(index)) => {
                 let name = dataset_name(property);
-                self.set_attr(
+                self.page.set_attr(
                     index,
                     &name,
                     AttrRuntime::Unknown(format!("unproven assignment to `dataset.{property}`")),
@@ -226,4 +130,27 @@ impl<'a> Interpreter<'a> {
             )),
         }
     }
+}
+
+fn window_property<'a>(property: &str) -> V<'a> {
+    V::Host(match property {
+        "document" => Host::Document,
+        "localStorage" => Host::LocalStorage,
+        "navigator" => Host::Navigator,
+        "location" => Host::Location,
+        "matchMedia" => Host::MatchMedia,
+        "encodeURIComponent" => Host::EncodeUriComponent,
+        "decodeURIComponent" => Host::DecodeUriComponent,
+        _ => return V::unknown(format!("unsupported window property {property}")),
+    })
+}
+
+fn url_property<'a>(url: &UrlData, property: &str) -> V<'a> {
+    if property == "searchParams" {
+        return V::Host(Host::UrlSearchParams(url.params.clone()));
+    }
+    url.text_property(property).map_or_else(
+        || V::unknown(format!("unsupported URL property {property}")),
+        V::from,
+    )
 }

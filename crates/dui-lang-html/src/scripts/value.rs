@@ -1,6 +1,9 @@
 //! Owns the values a script can hold, and ECMAScript's conversions and comparisons of them.
 
-use super::url_values::{SearchParamsData, UrlData};
+use super::{
+    syntax::node_text,
+    url_values::{Proven, SearchParamsData, UrlData},
+};
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 use tree_sitter::Node as Ast;
 
@@ -67,6 +70,18 @@ impl<'a> V<'a> {
     pub(super) fn unknown(reason: impl Into<String>) -> Self {
         Self::Unknown(reason.into())
     }
+    pub(super) fn array(items: Vec<V<'a>>) -> Self {
+        Self::Array(Rc::new(RefCell::new(items)))
+    }
+    pub(super) fn object(fields: BTreeMap<String, V<'a>>) -> Self {
+        Self::Object(Rc::new(RefCell::new(fields)))
+    }
+    pub(super) fn search_params(params: SearchParamsData) -> Self {
+        Self::Host(Host::UrlSearchParams(Rc::new(RefCell::new(params))))
+    }
+    pub(super) fn url(url: UrlData) -> Self {
+        Self::Host(Host::Url(Rc::new(RefCell::new(url))))
+    }
     pub(super) fn is_unknown(&self) -> bool {
         matches!(self, Self::Unknown(_))
     }
@@ -111,13 +126,46 @@ impl<'a> V<'a> {
     }
 }
 
+impl From<Proven> for V<'_> {
+    fn from(text: Proven) -> Self {
+        text.map_or_else(V::Unknown, V::String)
+    }
+}
+
 pub(super) struct Function<'a> {
     pub(super) parameters: Vec<String>,
     pub(super) body: Ast<'a>,
     pub(super) expression_body: bool,
-    pub(super) env: EnvRef<'a>,
+    /// Where the function was written.
+    pub(super) scope: Scope<'a>,
     pub(super) is_async: bool,
-    pub(super) source: &'a str,
+}
+
+/// The variables in reach of a piece of code, and the source text it is written in.
+#[derive(Clone)]
+pub(super) struct Scope<'a> {
+    pub(super) env: EnvRef<'a>,
+    pub(super) src: &'a str,
+}
+
+impl<'a> Scope<'a> {
+    pub(super) fn nested(&self) -> Self {
+        Self {
+            env: Env::new(Some(self.env.clone())),
+            src: self.src,
+        }
+    }
+
+    pub(super) fn text(&self, node: Ast<'_>) -> &'a str {
+        node_text(self.src, node)
+    }
+
+    /// Writes to the variable in reach, or defines it here when there is none.
+    pub(super) fn assign(&self, name: &str, value: V<'a>) {
+        if !Env::assign(&self.env, name, value.clone()) {
+            Env::define(&self.env, name, value);
+        }
+    }
 }
 
 pub(super) type EnvRef<'a> = Rc<RefCell<Env<'a>>>;
@@ -199,18 +247,8 @@ pub(super) fn js_string_value(value: &V<'_>) -> Option<String> {
             Some(parts.join(","))
         }
         V::Host(Host::DocumentBaseUri | Host::DocumentResolvedUrl(_)) => None,
-        V::Host(Host::Url(url)) => match url.borrow().href() {
-            V::String(text) => Some(text),
-            _ => None,
-        },
-        V::Host(Host::UrlSearchParams(params)) => match &*params.borrow() {
-            SearchParamsData::Known(pairs) => {
-                let mut serializer = url::form_urlencoded::Serializer::new(String::new());
-                serializer.extend_pairs(pairs.iter());
-                Some(serializer.finish())
-            }
-            SearchParamsData::Unknown(_) => None,
-        },
+        V::Host(Host::Url(url)) => url.borrow().href().ok(),
+        V::Host(Host::UrlSearchParams(params)) => params.borrow().serialized().ok(),
         V::Object(_) | V::Element(_) | V::ElementList(_) | V::Host(_) => {
             Some("[object Object]".into())
         }
@@ -262,4 +300,30 @@ pub(super) fn numeric(value: &V<'_>) -> Option<f64> {
         V::Null => Some(0.0),
         _ => None,
     }
+}
+
+pub(super) fn iterated_values<'a>(value: V<'a>) -> Option<Vec<V<'a>>> {
+    match value {
+        V::Array(items) => Some(items.borrow().iter().cloned().collect()),
+        V::ElementList(items) => Some(items.into_iter().map(V::Element).collect()),
+        V::String(text) => Some(text.chars().map(|c| V::String(c.to_string())).collect()),
+        _ => None,
+    }
+}
+
+pub(super) fn object_key(key: V<'_>) -> Option<String> {
+    match key {
+        V::String(text) => Some(text),
+        V::Number(number) => js_string_value(&V::Number(number)),
+        V::Bool(value) => Some(value.to_string()),
+        _ => None,
+    }
+}
+
+/// Writes one array item. Missing items before it become undefined.
+pub(super) fn set_item<'a>(items: &mut Vec<V<'a>>, index: usize, value: V<'a>) {
+    if index >= items.len() {
+        items.resize(index + 1, V::Undefined);
+    }
+    items[index] = value;
 }

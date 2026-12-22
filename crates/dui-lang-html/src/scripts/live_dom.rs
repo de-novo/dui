@@ -3,7 +3,6 @@
 use super::{
     super::Dom,
     facts::TextFact,
-    interpreter::Interpreter,
     selectors::{Tri, parse_simple_compound, selector_compounds, split_selector_list},
     value::{Host, V, js_string_value, truthiness},
 };
@@ -26,64 +25,89 @@ impl AttrRuntime {
     }
 }
 
-#[derive(Clone)]
-pub(super) struct DomState {
+pub(super) struct LiveDom<'a> {
+    pub(super) dom: &'a Dom,
+    parents: BTreeMap<usize, usize>,
     pub(super) attrs: BTreeMap<usize, BTreeMap<String, AttrRuntime>>,
+    /// Text that scripts replaced.
     pub(super) text: BTreeMap<usize, TextFact>,
+    initial_text: BTreeMap<usize, String>,
+    /// The source offset parsing has reached. Later elements do not exist yet.
+    pub(super) cutoff: usize,
 }
 
-fn static_attr_text(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Bool(true) => String::new(),
-        Value::Bool(false) => "false".into(),
-        Value::Number(number) => number.to_string(),
-        Value::Null => "null".into(),
-        other => other.to_string(),
-    }
-}
-
-pub(super) fn initial_attrs(dom: &Dom, index: usize) -> BTreeMap<String, AttrRuntime> {
-    dom.nodes[index]
-        .attrs
-        .iter()
-        .map(|(name, value)| (name.clone(), AttrRuntime::Present(static_attr_text(value))))
-        .collect()
-}
-
-pub(super) fn initial_text(dom: &Dom, index: usize) -> String {
-    fn visit(dom: &Dom, index: usize, out: &mut String) {
-        let node = &dom.nodes[index];
-        if let Some(text) = &node.text {
-            out.push_str(text);
+impl<'a> LiveDom<'a> {
+    pub(super) fn new(dom: &'a Dom) -> Self {
+        let mut parents = BTreeMap::new();
+        let mut attrs = BTreeMap::new();
+        let mut text = BTreeMap::new();
+        for (index, node) in dom.nodes.iter().enumerate() {
+            for child in &node.children {
+                parents.insert(*child, index);
+            }
+            if node.tag.is_some() {
+                attrs.insert(index, initial_attrs(dom, index));
+                text.insert(index, initial_text(dom, index));
+            }
         }
-        for child in &node.children {
-            visit(dom, *child, out);
+        Self {
+            dom,
+            parents,
+            attrs,
+            text: BTreeMap::new(),
+            initial_text: text,
+            cutoff: usize::MAX,
         }
     }
-    let mut out = String::new();
-    visit(dom, index, &mut out);
-    out
-}
 
-impl<'a> Interpreter<'a> {
-    pub(super) fn attr(&self, index: usize, name: &str) -> Option<&AttrRuntime> {
-        self.state
-            .attrs
+    pub(super) fn parent(&self, index: usize) -> Option<usize> {
+        self.parents.get(&index).copied()
+    }
+
+    /// Finds the first element with a tag, whether or not parsing has reached it.
+    pub(super) fn first_tag(&self, tag: &str) -> V<'a> {
+        self.dom
+            .nodes
+            .iter()
+            .position(|node| node.tag.as_deref() == Some(tag))
+            .map(V::Element)
+            .unwrap_or(V::Null)
+    }
+
+    fn attr(&self, index: usize, name: &str) -> Option<&AttrRuntime> {
+        self.attrs
             .get(&index)
             .and_then(|attrs| attrs.get(&name.to_ascii_lowercase()))
     }
 
+    /// Reads an attribute as a string, or as `absent` when the element has none.
+    pub(super) fn attr_value(&self, index: usize, name: &str, absent: V<'a>) -> V<'a> {
+        self.attr_with(index, name, absent, |text| V::String(text.to_owned()))
+    }
+
+    fn attr_with(
+        &self,
+        index: usize,
+        name: &str,
+        absent: V<'a>,
+        read: impl FnOnce(&str) -> V<'a>,
+    ) -> V<'a> {
+        match self.attr(index, name) {
+            Some(AttrRuntime::Present(text)) => read(text),
+            Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
+            Some(AttrRuntime::Absent) | None => absent,
+        }
+    }
+
     pub(super) fn set_attr(&mut self, index: usize, name: &str, value: AttrRuntime) {
-        self.state
-            .attrs
+        self.attrs
             .entry(index)
             .or_default()
             .insert(name.to_ascii_lowercase(), value);
     }
 
     fn element_text(&self, index: usize) -> String {
-        if let Some(text) = self.state.text.get(&index) {
+        if let Some(text) = self.text.get(&index) {
             return match text {
                 TextFact::Value(value) => value.clone(),
                 TextFact::Unknown(_) => return String::new(),
@@ -97,7 +121,7 @@ impl<'a> Interpreter<'a> {
             Some(text) if !value.is_unknown() => TextFact::Value(text),
             _ => TextFact::Unknown(reason),
         };
-        self.state.text.insert(index, fact);
+        self.text.insert(index, fact);
     }
 
     fn visible_element(&self, index: usize) -> bool {
@@ -162,7 +186,7 @@ impl<'a> Interpreter<'a> {
         if result == Tri::No || compounds.len() == 1 {
             return result;
         }
-        let mut current = self.parents.get(&index).copied();
+        let mut current = self.parent(index);
         for (compound, child_combinator) in compounds.iter().rev().skip(1) {
             let mut found = Tri::No;
             while let Some(ancestor) = current {
@@ -170,14 +194,14 @@ impl<'a> Interpreter<'a> {
                 if state != Tri::No {
                     found = found.and(state);
                     if state == Tri::Yes {
-                        current = self.parents.get(&ancestor).copied();
+                        current = self.parent(ancestor);
                         break;
                     }
                 }
                 if *child_combinator {
                     break;
                 }
-                current = self.parents.get(&ancestor).copied();
+                current = self.parent(ancestor);
             }
             result = result.and(found);
             if result == Tri::No {
@@ -210,24 +234,16 @@ impl<'a> Interpreter<'a> {
         }
     }
 
-    pub(super) fn query_all(&mut self, selector: &str, root: Option<usize>) -> V<'a> {
+    pub(super) fn query_all(&self, selector: &str, root: Option<usize>) -> V<'a> {
         let mut out = Vec::new();
         let mut uncertain = false;
         let candidates: Vec<usize> = match root {
             Some(root) => {
                 let mut values = Vec::new();
-                fn descendants(dom: &Dom, index: usize, out: &mut Vec<usize>) {
-                    for child in &dom.nodes[index].children {
-                        if dom.nodes[*child].tag.is_some() {
-                            out.push(*child);
-                        }
-                        descendants(dom, *child, out);
-                    }
-                }
-                descendants(self.dom, root, &mut values);
+                push_descendants(self.dom, root, &mut values);
                 values
             }
-            None => (0..self.dom.nodes.len()).collect::<Vec<_>>(),
+            None => (0..self.dom.nodes.len()).collect(),
         };
         for index in candidates {
             if !self.visible_element(index) {
@@ -248,14 +264,14 @@ impl<'a> Interpreter<'a> {
         }
     }
 
-    pub(super) fn query_one(&mut self, selector: &str, root: Option<usize>) -> V<'a> {
+    pub(super) fn query_one(&self, selector: &str, root: Option<usize>) -> V<'a> {
         match self.query_all(selector, root) {
             V::ElementList(items) => items.first().copied().map(V::Element).unwrap_or(V::Null),
             other => other,
         }
     }
 
-    pub(super) fn get_element_by_id(&mut self, id: &str) -> V<'a> {
+    pub(super) fn get_element_by_id(&self, id: &str) -> V<'a> {
         let mut uncertain = false;
         for index in 0..self.dom.nodes.len() {
             if !self.visible_element(index) || self.dom.nodes[index].tag.is_none() {
@@ -275,56 +291,45 @@ impl<'a> Interpreter<'a> {
     }
 
     pub(super) fn element_property(&self, index: usize, property: &str) -> V<'a> {
+        let empty = || V::String(String::new());
         match property {
             "textContent" => V::String(self.element_text(index)),
             "dataset" => V::Host(Host::Dataset(index)),
             "classList" => V::Host(Host::ClassList(index)),
-            "className" => match self.attr(index, "class") {
-                Some(AttrRuntime::Present(text)) => V::String(text.clone()),
-                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
-                Some(AttrRuntime::Absent) | None => V::String(String::new()),
-            },
-            "href" => match self.attr(index, "href") {
-                Some(AttrRuntime::Present(text)) => {
-                    if url::Url::parse(text).is_ok() {
-                        V::String(text.clone())
-                    } else {
-                        // HTMLHyperlinkElementUtils.href resolves relative URLs against
-                        // document.baseURI; keep the relative reference so `new URL(link.href)`
-                        // can prove RFC 3986 §5.2.2 query/hash parts while base-dependent parts
-                        // stay unresolved.
-                        V::Host(Host::DocumentResolvedUrl(text.clone()))
-                    }
+            "className" => self.attr_value(index, "class", empty()),
+            "href" => self.attr_with(index, "href", empty(), |text| {
+                if url::Url::parse(text).is_ok() {
+                    V::String(text.to_owned())
+                } else {
+                    // HTMLHyperlinkElementUtils.href resolves relative URLs against
+                    // document.baseURI; keep the relative reference so `new URL(link.href)`
+                    // can prove RFC 3986 §5.2.2 query/hash parts while base-dependent parts
+                    // stay unresolved.
+                    V::Host(Host::DocumentResolvedUrl(text.to_owned()))
                 }
-                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
-                Some(AttrRuntime::Absent) | None => V::String(String::new()),
-            },
-            "lang" | "alt" | "src" | "id" | "title" | "type" => match self.attr(index, property) {
-                Some(AttrRuntime::Present(text)) => V::String(text.clone()),
-                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
-                Some(AttrRuntime::Absent) | None => V::String(String::new()),
-            },
-            "tabIndex" => match self.attr(index, "tabindex") {
-                Some(AttrRuntime::Present(text)) => text
-                    .trim()
-                    .parse::<i64>()
-                    .map(|value| V::Number(value as f64))
-                    .unwrap_or_else(|_| V::unknown("non-numeric tabindex attribute")),
-                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
-                Some(AttrRuntime::Absent) | None => {
-                    V::unknown("default tabIndex depends on element focusability")
-                }
-            },
+            }),
+            "lang" | "alt" | "src" | "id" | "title" | "type" => {
+                self.attr_value(index, property, empty())
+            }
+            "tabIndex" => self.attr_with(
+                index,
+                "tabindex",
+                V::unknown("default tabIndex depends on element focusability"),
+                |text| {
+                    text.trim()
+                        .parse::<i64>()
+                        .map(|value| V::Number(value as f64))
+                        .unwrap_or_else(|_| V::unknown("non-numeric tabindex attribute"))
+                },
+            ),
             "value" => self.element_value(index),
-            "hash" => match self.attr(index, "href") {
-                Some(AttrRuntime::Present(href)) => V::String(
+            "hash" => self.attr_with(index, "href", empty(), |href| {
+                V::String(
                     href.split_once('#')
                         .map(|(_, hash)| format!("#{hash}"))
                         .unwrap_or_default(),
-                ),
-                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
-                Some(AttrRuntime::Absent) | None => V::String(String::new()),
-            },
+                )
+            }),
             "open" => V::Bool(matches!(
                 self.attr(index, "open"),
                 Some(AttrRuntime::Present(_))
@@ -337,29 +342,29 @@ impl<'a> Interpreter<'a> {
         if let Some(value) = self.attr(index, "value").and_then(|value| value.text()) {
             return V::String(value.to_owned());
         }
-        if self.dom.nodes[index].tag.as_deref() == Some("select") {
-            for child in &self.dom.nodes[index].children {
-                if self.dom.nodes[*child].tag.as_deref() == Some("option")
-                    && matches!(self.attr(*child, "selected"), Some(AttrRuntime::Present(_)))
-                {
-                    return self
-                        .attr(*child, "value")
-                        .and_then(|value| value.text().map(str::to_owned))
-                        .map(V::String)
-                        .unwrap_or_else(|| V::String(self.element_text(*child)));
-                }
-            }
-            for child in &self.dom.nodes[index].children {
-                if self.dom.nodes[*child].tag.as_deref() == Some("option") {
-                    return self
-                        .attr(*child, "value")
-                        .and_then(|value| value.text().map(str::to_owned))
-                        .map(V::String)
-                        .unwrap_or_else(|| V::String(self.element_text(*child)));
-                }
-            }
+        let node = &self.dom.nodes[index];
+        if node.tag.as_deref() != Some("select") {
+            return V::String(String::new());
         }
-        V::String(String::new())
+        let options = || {
+            node.children
+                .iter()
+                .copied()
+                .filter(|child| self.dom.nodes[*child].tag.as_deref() == Some("option"))
+        };
+        let selected = options()
+            .find(|option| {
+                matches!(
+                    self.attr(*option, "selected"),
+                    Some(AttrRuntime::Present(_))
+                )
+            })
+            .or_else(|| options().next());
+        V::String(selected.map_or_else(String::new, |option| {
+            self.attr(option, "value")
+                .and_then(|value| value.text().map(str::to_owned))
+                .unwrap_or_else(|| self.element_text(option))
+        }))
     }
 
     fn class_tokens(&self, index: usize) -> Option<Vec<String>> {
@@ -475,7 +480,7 @@ impl<'a> Interpreter<'a> {
                 true
             }
             "innerHTML" | "outerHTML" => {
-                self.state.text.insert(
+                self.text.insert(
                     index,
                     TextFact::Unknown(format!("unparsed HTML assigned to {property}")),
                 );
@@ -497,4 +502,47 @@ pub(super) fn dataset_name(property: &str) -> String {
         }
     }
     out
+}
+
+fn static_attr_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Bool(true) => String::new(),
+        Value::Bool(false) => "false".into(),
+        Value::Number(number) => number.to_string(),
+        Value::Null => "null".into(),
+        other => other.to_string(),
+    }
+}
+
+pub(super) fn initial_attrs(dom: &Dom, index: usize) -> BTreeMap<String, AttrRuntime> {
+    dom.nodes[index]
+        .attrs
+        .iter()
+        .map(|(name, value)| (name.clone(), AttrRuntime::Present(static_attr_text(value))))
+        .collect()
+}
+
+fn initial_text(dom: &Dom, index: usize) -> String {
+    fn visit(dom: &Dom, index: usize, out: &mut String) {
+        let node = &dom.nodes[index];
+        if let Some(text) = &node.text {
+            out.push_str(text);
+        }
+        for child in &node.children {
+            visit(dom, *child, out);
+        }
+    }
+    let mut out = String::new();
+    visit(dom, index, &mut out);
+    out
+}
+
+fn push_descendants(dom: &Dom, index: usize, out: &mut Vec<usize>) {
+    for child in &dom.nodes[index].children {
+        if dom.nodes[*child].tag.is_some() {
+            out.push(*child);
+        }
+        push_descendants(dom, *child, out);
+    }
 }
