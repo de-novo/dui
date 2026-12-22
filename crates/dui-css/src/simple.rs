@@ -251,6 +251,31 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         CssInput::With(combine_upright),
     ),
     row("unicode-bidi", P::BidiMode, CssInput::Same),
+    // CSS Writing Modes 4 §3.1.1: the SVG 1.1 keywords compute to the CSS ones.
+    row(
+        "writing-mode",
+        P::WritingMode,
+        CssInput::Keywords(&[
+            ("horizontal-tb", "horizontal-tb"),
+            ("vertical-rl", "vertical-rl"),
+            ("vertical-lr", "vertical-lr"),
+            ("sideways-rl", "sideways-rl"),
+            ("sideways-lr", "sideways-lr"),
+            ("lr", "horizontal-tb"),
+            ("lr-tb", "horizontal-tb"),
+            ("rl", "horizontal-tb"),
+            ("rl-tb", "horizontal-tb"),
+            ("tb", "vertical-rl"),
+            ("tb-rl", "vertical-rl"),
+        ]),
+    ),
+    row(
+        "hanging-punctuation",
+        P::HangingPunctuation,
+        CssInput::Set(&[&["first"], &["force-end", "allow-end"], &["last"]]),
+    ),
+    row("line-snap", P::LineGridSnap, CssInput::Same),
+    row("wrap-inside", P::AvoidLineBreakInside, CssInput::Same),
     row(
         "ruby-position",
         P::RubyPosition,
@@ -501,7 +526,19 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
     ("font-size-adjust", P::FontSizeAdjustMetric),
 ];
 
+/// CSS Sizing 4 §6.2 logical spellings that take the value of a physical row. Expansion
+/// maps them to the physical axis of the element's proven writing mode; the row named
+/// here is the horizontal-tb one.
+const LOGICAL_ROWS: [(&str, &str); 2] = [
+    ("contain-intrinsic-inline-size", "contain-intrinsic-width"),
+    ("contain-intrinsic-block-size", "contain-intrinsic-height"),
+];
+
 fn css(css_property: &str) -> Option<&'static SimpleCss> {
+    let css_property = LOGICAL_ROWS
+        .iter()
+        .find(|(logical, _)| *logical == css_property)
+        .map_or(css_property, |(_, physical)| *physical);
     SIMPLE_CSS
         .iter()
         .find(|row| row.css_property == css_property)
@@ -733,6 +770,7 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         | SimpleValue::Groups { .. }
         | SimpleValue::Sequence { .. }
         | SimpleValue::Reference(_)
+        | SimpleValue::TabStops(_)
         | SimpleValue::Shape { .. } => None,
         SimpleValue::Names { list, .. } => names(raw, list),
         SimpleValue::Text(_) => quoted_text(raw),

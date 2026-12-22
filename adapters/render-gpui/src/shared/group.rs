@@ -288,6 +288,7 @@ fn head<'s, 'a>(step: &'s Step<'a>) -> (&'s Painted<'a>, &'s Chain<'a>) {
         | Step::Content(of, clips, _)
         | Step::Raised(of, _, clips)
         | Step::Outline(of, clips)
+        | Step::Foreground(of, clips)
         | Step::Group(of, clips, _) => (of, clips),
     }
 }
@@ -356,7 +357,9 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
 /// The area one step paints into, before its clips.
 fn step_area(painter: &SharedPainter<'_>, step: &Step<'_>) -> Rect {
     match step {
-        Step::Decoration(of, _) | Step::Outline(of, _) => decoration_area(painter, of.node),
+        Step::Decoration(of, _) | Step::Outline(of, _) | Step::Foreground(of, _) => {
+            decoration_area(painter, of.node)
+        }
         Step::TableLines(of, _) => frame(of.node),
         Step::Content(of, _, _) => of
             .node
@@ -589,6 +592,9 @@ fn step_refusal(
             .as_ref()
             .is_some_and(|lines| !lines.is_empty())
             .then_some("shared table borders inside an effect group are not drawn on the CPU"),
+        Step::Foreground(..) => {
+            Some("foreground layers inside an effect group are not drawn on the CPU")
+        }
         Step::Content(of, _, _) => {
             let node = of.node;
             if is_control_tag(painter.tag(node)) {
@@ -1101,7 +1107,7 @@ impl Drawer<'_, '_> {
                 }
             }
             // Refused by `check`.
-            Step::TableLines(..) => {}
+            Step::TableLines(..) | Step::Foreground(..) => {}
             Step::Content(of, own, inside) => {
                 let node = of.node;
                 if matches!(self.painter.tag(node), "svg" | "img")

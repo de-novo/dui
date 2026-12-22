@@ -2274,6 +2274,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::DashPattern { .. }
             | m::StyleValue::NineSlice { .. }
+            | m::StyleValue::ImageSlice { .. }
             | m::StyleValue::Reflection { .. }
             | m::StyleValue::TextShadows { .. }
             | m::StyleValue::BorderSpacing { .. }
@@ -5750,6 +5751,9 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::MaskLayers => "mask-image",
         P::Filter => "filter",
         P::OffsetPath => "offset-path",
+        P::WrapShape => "shape-outside",
+        P::ImageCrop => "object-view-box",
+        P::BoxShape => "border-shape",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
@@ -5800,6 +5804,12 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         | P::LineSpacing
         | P::MaxLines
         | P::BlockEllipsis => return None,
+        // A content image's nine-part cut is native input (UIKit cap insets, Flutter
+        // `centerSlice`); CSS has no property for it.
+        P::ImageSlice => return None,
+        // Paint over a box's content is native input (Android `foreground`, Flutter
+        // `foregroundDecoration`); CSS has no property for it.
+        P::ForegroundLayers => return None,
         dui_core::simple_style_properties!() => return crate::simple::css_property(property),
     })
 }

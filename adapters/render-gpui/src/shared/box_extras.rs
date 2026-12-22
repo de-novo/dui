@@ -9,14 +9,13 @@
 //! - `resizeHandle`: every box that scrolls or hides its overflow shows the handle
 //!   (CSS UI 4 §4.1). The specification leaves its look open; the painter draws the two
 //!   diagonal lines browsers draw.
-//! - `boxDecorationBreak: clone`: every line fragment needs its own borders and padding
-//!   in layout, which inline layout does not reserve yet.
+//! - `boxDecorationBreak`: drawn by the inline and block fragment painters. Layout gives
+//!   every cloned fragment its own edges and reports the cases it does not lay out on the
+//!   box itself.
 
 use super::{SharedPaintContext, Values, edges, frame, inset, keyword};
 use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Hsla, Window, point, px, rgba};
-
-pub(super) const CLONE: &str = "box-decoration-break: clone needs layout to give every line fragment its own borders and padding";
 
 /// Whether one of these properties is drawn, and why not. `None` for other properties.
 pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
@@ -26,10 +25,7 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
             super::elevation::support(values)
         }
         "resizeHandle" => Ok(()),
-        "boxDecorationBreak" => match keyword(values, property) {
-            Some("clone") => Err(CLONE),
-            Some(_) | None => Ok(()),
-        },
+        "boxDecorationBreak" => Ok(()),
         _ => return None,
     })
 }
@@ -341,7 +337,7 @@ mod tests {
         values.insert("overflow".into(), RValue::Keyword("hidden".into()));
         assert!(resizable(&values));
         values.insert("boxDecorationBreak".into(), RValue::Keyword("clone".into()));
-        assert_eq!(support(&values, "boxDecorationBreak"), Some(Err(CLONE)));
+        assert_eq!(support(&values, "boxDecorationBreak"), Some(Ok(())));
         assert_eq!(support(&values, "color"), None);
     }
 }

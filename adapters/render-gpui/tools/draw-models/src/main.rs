@@ -79,9 +79,12 @@ fn draw(
             asset_dir,
         },
     );
-    let report = analyze_for_layout(&model, &env, true);
+    let mut report = analyze_for_layout(&model, &env, true);
     cx.update_window(window.into(), |view, window, cx| {
         let drawing = drawing(&model, env, window.text_system().clone())?;
+        drawing
+            .context
+            .report_unloaded_images(&drawing.env, &mut report);
         let view = view
             .downcast::<Sheet>()
             .map_err(|_| "the window has another view".to_owned())?;

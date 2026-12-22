@@ -653,6 +653,9 @@ fn set_styles(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutErro
     let (x, y) = table.spacing;
     let (x, y) = (x as f32, y as f32);
     let mut style = builder.tree.style(table.node)?.clone();
+    // CSS 2.2 §17.5: the table's direction orders its columns; a row group or row with
+    // another direction keeps it for its cells' content only (measured in Chrome).
+    let direction = style.direction;
     style.display = Display::Flex;
     style.flex_direction = FlexDirection::Column;
     style.flex_wrap = FlexWrap::NoWrap;
@@ -718,6 +721,7 @@ fn set_styles(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutErro
             && first
         {
             let mut style = plain_box(builder.tree.style(group)?);
+            style.direction = direction;
             style.display = Display::Flex;
             style.flex_direction = FlexDirection::Column;
             style.align_items = AlignItems::STRETCH;
@@ -735,6 +739,7 @@ fn set_styles(builder: &mut Builder<'_>, table: &Table) -> Result<(), LayoutErro
         }
         outer = row.group;
         let mut style = plain_box(builder.tree.style(row.node)?);
+        style.direction = direction;
         style.display = Display::Grid;
         style.margin = if row.group.is_none() {
             Rect {
