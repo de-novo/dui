@@ -3879,6 +3879,7 @@ fn serialize_svg_node(
         attrs.insert("width".into(), width.to_string());
         attrs.insert("height".into(), height.to_string());
     }
+    let anchor = inline_svg::text_anchor::resolve(tag, &mut attrs, scope.anchor);
     let dom_id = svg_dom_id(node);
     inline_svg::trim_attributes(&declarations, &mut attrs, dom_id.as_deref(), walk);
     let wrapper = if depth > 0 {
@@ -3959,6 +3960,7 @@ fn serialize_svg_node(
     }
     out.push('>');
     let mut child_scope = scope.child(node, tag);
+    child_scope.anchor = anchor;
     if depth == 0 && svg_viewbox(node).is_none() {
         child_scope.viewport = walk.root_box;
     }
@@ -4035,6 +4037,7 @@ fn serialize_svg_with(
         droppable: true,
         viewport: None,
         nested: false,
+        anchor: Default::default(),
     };
     serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
     // A `use` came before the element it instantiates moved its transform.

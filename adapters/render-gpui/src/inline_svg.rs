@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 
 use dui_core::source_model as sm;
 
+pub(crate) mod text_anchor;
+
 /// State shared by one serialization of an inline SVG drawing.
 #[derive(Default)]
 pub(crate) struct SvgWalk {
@@ -39,6 +41,8 @@ pub(crate) struct SvgScope {
     pub viewport: Option<(f64, f64)>,
     /// Whether the element is inside the outermost drawing rather than that drawing.
     pub nested: bool,
+    /// The text anchor the element inherits.
+    pub anchor: text_anchor::Anchor,
 }
 
 impl SvgScope {
@@ -81,6 +85,7 @@ impl SvgScope {
             droppable,
             viewport,
             nested: true,
+            anchor: self.anchor,
         }
     }
 }
