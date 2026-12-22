@@ -100,10 +100,14 @@ export function bodyClip(
   // Exclude GPUI's title, rail, tools, inspector, rounded shell and selection stroke.
   const mobile = width < 760;
   assert(!mobile || !state.inspectorOpen, "Mobile inspector covers selected body");
-  const left = Math.ceil(Math.max(x + 10, mobile ? 0 : state.railWidth + 70));
-  const top = Math.ceil(Math.max(y + 10, 60));
-  const right = Math.floor(Math.min(x + w - 10, width - (state.inspectorOpen ? 358 : 10)));
-  const bottom = Math.floor(Math.min(y + h - 10, height - (mobile ? 60 : 10)));
+  // GPUI caps the corner radius at 9px and paints a 2px selection stroke.
+  // Its inner arc reaches 9 - 7/sqrt(2) = 4.06px along the diagonal.
+  // Leave another pixel for antialiasing without clipping small first lines.
+  const inset = 6;
+  const left = Math.ceil(Math.max(x + inset, mobile ? 0 : state.railWidth + 70));
+  const top = Math.ceil(Math.max(y + inset, 60));
+  const right = Math.floor(Math.min(x + w - inset, width - (state.inspectorOpen ? 358 : 10)));
+  const bottom = Math.floor(Math.min(y + h - inset, height - (mobile ? 60 : 10)));
   assert(right - left >= 16 && bottom - top >= 16, "No visible body for " + screen.id);
   return { x: left, y: top, width: right - left, height: bottom - top, scale: 1 };
 }
