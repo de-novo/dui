@@ -1307,6 +1307,9 @@ export function sceneHtml(scene: SceneNode, tokens: Json[], view: View): string 
 function collectModelElements(node: Json, out: Map<string, Json>): void {
   if (node?.kind === "element" && typeof node.id === "string") out.set(node.id, node);
   for (const child of node?.children ?? []) collectModelElements(child, out);
+  if (node?.kind === "element" && node.generatedBoxes)
+    for (const child of [node.generatedBoxes.before, node.generatedBoxes.after])
+      if (child) collectModelElements(child, out);
   if (node?.kind === "element" && node.generatedText) {
     for (const child of node.generatedText.before?.children ?? []) collectModelElements(child, out);
     for (const child of node.generatedText.after?.children ?? []) collectModelElements(child, out);

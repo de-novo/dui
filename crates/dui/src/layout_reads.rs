@@ -584,7 +584,8 @@ fn own_geometry_unknowns(
     float_inapplicable: bool,
 ) -> Vec<(Option<sm::StyleProperty>, String)> {
     let mut out = Vec::new();
-    if element.generated_text.is_some() {
+    // Generated boxes are laid out like any other child. Only text without them is unmeasured.
+    if element.generated_text.is_some() && element.generated_boxes.is_none() {
         out.push((None, "generated CSS text advance is not measured".into()));
     }
     let empty_independent_grid = empty_size_independent_grid_container(element);
@@ -3771,7 +3772,7 @@ impl<'a> Context<'a> {
     }
 
     fn table_context(display: &str) -> bool {
-        display.starts_with("table")
+        display.starts_with("table") || display == "inline-table"
     }
 
     fn in_flow(&self, id: &str) -> bool {
@@ -3954,6 +3955,7 @@ impl<'a> Context<'a> {
                 sm::StyleProperty::Position
                     | sm::StyleProperty::Transform
                     | sm::StyleProperty::BackdropBlur
+                    | sm::StyleProperty::Filter
             ) && value_unresolved(&declaration.value)
         }) || entry.element.unresolved_style.iter().any(|unresolved| {
             let property = unresolved
@@ -5100,7 +5102,9 @@ impl<'a> Context<'a> {
             || entry.element.style.iter().any(|declaration| {
                 matches!(
                     declaration.property,
-                    sm::StyleProperty::Transform | sm::StyleProperty::BackdropBlur
+                    sm::StyleProperty::Transform
+                        | sm::StyleProperty::BackdropBlur
+                        | sm::StyleProperty::Filter
                 )
             })
             || entry
@@ -5609,7 +5613,8 @@ impl<'a> Context<'a> {
                     };
                     if fact.moved
                         || may_transform_overflow(el)
-                        || fact.inline_item != Some(true)
+                        // An out-of-flow box is a block, never an inline item.
+                        || (fact.inline_item != Some(true) && self.position(key) != "absolute")
                         || fact.margin.top != 0.0
                         || fact.margin.bottom != 0.0
                         || item.y < node.y + run.y - EPSILON
@@ -6204,6 +6209,22 @@ pub(crate) fn proven_container_inline_sizes(
         .proven_container_inline_widths()
 }
 
+/// The boxes painted through a transform: transformed boxes and their descendants.
+fn transformed_boxes(root: &BoxNode) -> BTreeSet<&str> {
+    fn walk<'a>(node: &'a BoxNode, inherited: bool, out: &mut BTreeSet<&'a str>) {
+        let transformed = inherited || node.transform.is_some();
+        if transformed {
+            out.insert(node.id.as_str());
+        }
+        for child in &node.children {
+            walk(child, transformed, out);
+        }
+    }
+    let mut out = BTreeSet::new();
+    walk(root, false, &mut out);
+    out
+}
+
 /// Measurement boxes keyed by settled xpath for every element whose layout answers are
 /// proven (or proven hidden), plus the unproven elements with their reason.
 #[cfg(test)]
@@ -6246,6 +6267,7 @@ pub(crate) fn measurement_boxes_with_invariance(
 ) -> (Map<String, Value>, Vec<Value>, Value) {
     let mut ctx = measurement_context(index, tree, facts, estimated_advances_only, cascade);
     let flow_boxes = ctx.verify_scroll_flows();
+    let transformed = transformed_boxes(&tree.root);
     let ids = ctx
         .elements
         .iter()
@@ -6302,6 +6324,11 @@ pub(crate) fn measurement_boxes_with_invariance(
                 }
                 let visual = visuals.get(&id).copied().flatten();
                 let mut value = proven_box_json(&mut ctx, &id, node, visual);
+                // Layout boxes exclude paint transforms. A box under one answers
+                // rectangle reads only from its transformed visual rectangle.
+                if transformed.contains(id.as_str()) {
+                    value["visualRectRequired"] = json!(true);
+                }
                 if id == tree.root.id && xpath == "/html[1]" {
                     ctx.viewport_scroll(tree, &mut value);
                 }
@@ -6406,6 +6433,7 @@ mod tests {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children,
@@ -6939,8 +6967,13 @@ mod tests {
             unresolved: Vec::new(),
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
+            inline_fragments: Vec::new(),
+            collapsed_borders: None,
+            decoration_area: None,
+            gaps: Vec::new(),
             text_lines: Vec::new(),
             children,
+            transform: None,
         }
     }
 
@@ -9322,6 +9355,10 @@ mod tests {
             unresolved: Vec::new(),
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
+            inline_fragments: Vec::new(),
+            collapsed_borders: None,
+            decoration_area: None,
+            gaps: Vec::new(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,
                 x: 0.0,
@@ -9351,6 +9388,7 @@ mod tests {
                 },
             }],
             children: Vec::new(),
+            transform: None,
         }
     }
 

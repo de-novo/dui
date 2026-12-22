@@ -294,9 +294,12 @@ data class DuiModel(
                         UnresolvedStyleEntry(entry.optString("syntax"), entry.optString("text"), entry.optString("reason"))
                     }
                 }.orEmpty(),
-                children = json.optJSONArray("children")?.let { array ->
-                    (0 until array.length()).map { index -> parseNode(array.getJSONObject(index)) }
-                }.orEmpty(),
+                // Generated boxes are drawn as the first and last child of their element.
+                children = listOfNotNull(json.optJSONObject("generatedBoxes")?.optJSONObject("before")?.let(::parseNode)) +
+                    json.optJSONArray("children")?.let { array ->
+                        (0 until array.length()).map { index -> parseNode(array.getJSONObject(index)) }
+                    }.orEmpty() +
+                    listOfNotNull(json.optJSONObject("generatedBoxes")?.optJSONObject("after")?.let(::parseNode)),
                 parts = json.optJSONArray("parts")?.let { array ->
                     (0 until array.length()).map { index -> parseExpr(array.getJSONObject(index)) }
                 }.orEmpty(),

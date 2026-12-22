@@ -264,7 +264,8 @@ fn measure_with_advances_impl(
     mut width_of: impl FnMut(&str) -> Option<f64>,
     mut normal_line_metrics: impl FnMut(&str) -> Option<(f64, f64)>,
 ) -> Option<TextMeasure> {
-    let normalized = if style.white_space.starts_with("pre") {
+    let normalized = if style.white_space.starts_with("pre") || style.white_space == "break-spaces"
+    {
         text.to_owned()
     } else {
         text.split([' ', '\t', '\n', '\r', '\x0c'])

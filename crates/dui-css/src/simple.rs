@@ -228,6 +228,7 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row("empty-cells", P::EmptyCells, CssInput::Same),
     row("resize", P::ResizeHandle, CssInput::Same),
     row("perspective", P::PerspectiveDistance, CssInput::Same),
+    row("offset-distance", P::OffsetDistance, CssInput::Same),
     row(
         "transform-style",
         P::TransformDepthMode,
@@ -433,6 +434,8 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
     ("text-decoration-inset", P::TextDecorationInsetEnd),
     ("initial-letter", P::InitialLetterSize),
     ("initial-letter", P::InitialLetterSink),
+    ("font-size-adjust", P::FontSizeAdjust),
+    ("font-size-adjust", P::FontSizeAdjustMetric),
 ];
 
 fn css(css_property: &str) -> Option<&'static SimpleCss> {
@@ -530,6 +533,50 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
             vec![
                 (P::TextDecorationInsetStart, start),
                 (P::TextDecorationInsetEnd, end),
+            ]
+        }
+        "font-size-adjust" => {
+            // CSS Fonts 5 §2.6: `none` or an optional metric followed by a number or
+            // `from-font`. `from-font` stays a keyword: only the font gives its value.
+            let words: Vec<String> = raw
+                .split_ascii_whitespace()
+                .map(str::to_ascii_lowercase)
+                .collect();
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            let metric = |word: &str| {
+                matches!(
+                    word,
+                    "ex-height" | "cap-height" | "ch-width" | "ic-width" | "ic-height"
+                )
+                .then(|| V::Keyword {
+                    value: word.to_owned(),
+                })
+            };
+            let ratio = |word: &str| match word {
+                "from-font" => Some(V::Keyword {
+                    value: "from-font".into(),
+                }),
+                _ => number(word)
+                    .filter(|value| *value >= 0.0)
+                    .map(|value| V::Number { value }),
+            };
+            let ex = || V::Keyword {
+                value: "ex-height".into(),
+            };
+            let (adjust, metric) = match words.as_slice() {
+                ["none"] => (
+                    V::Keyword {
+                        value: "none".into(),
+                    },
+                    ex(),
+                ),
+                [value] => (ratio(value)?, ex()),
+                [kind, value] => (ratio(value)?, metric(kind)?),
+                _ => return None,
+            };
+            vec![
+                (P::FontSizeAdjust, adjust),
+                (P::FontSizeAdjustMetric, metric),
             ]
         }
         "initial-letter" => {
@@ -677,6 +724,31 @@ fn quoted_text(raw: &str) -> Option<V> {
         return None;
     }
     words(format!("\"{text}\""))
+}
+
+/// The logical corner-shape longhands of CSS Borders 4 and the physical corner each one
+/// names in a horizontal-tb, left-to-right box. The cascade lets a logical longhand
+/// compete with its physical corner only after it proves that writing mode.
+pub const LOGICAL_CORNER_SHAPES: [(&str, &str); 4] = [
+    ("corner-start-start-shape", "corner-top-left-shape"),
+    ("corner-start-end-shape", "corner-top-right-shape"),
+    ("corner-end-start-shape", "corner-bottom-left-shape"),
+    ("corner-end-end-shape", "corner-bottom-right-shape"),
+];
+
+/// Whether a longhand is the shape of one physical corner.
+pub fn physical_corner_shape(css_property: &str) -> bool {
+    LOGICAL_CORNER_SHAPES
+        .iter()
+        .any(|(_, physical)| *physical == css_property)
+}
+
+/// The physical corner-shape longhand whose value grammar a logical one shares.
+pub fn logical_corner_shape(css_property: &str) -> Option<&'static str> {
+    LOGICAL_CORNER_SHAPES
+        .iter()
+        .find(|(logical, _)| *logical == css_property)
+        .map(|(_, physical)| *physical)
 }
 
 /// CSS Borders 4 `<corner-shape-value>`, where every name is a superellipse exponent.
@@ -1142,7 +1214,20 @@ mod tests {
             split("text-decoration-inset", "2px").unwrap()[1],
             (P::TextDecorationInsetEnd, px(2.0))
         );
+        assert_eq!(
+            split("font-size-adjust", "cap-height 0.8"),
+            Some(vec![
+                (P::FontSizeAdjust, V::Number { value: 0.8 }),
+                (P::FontSizeAdjustMetric, keyword("cap-height")),
+            ])
+        );
+        assert_eq!(
+            split("font-size-adjust", "from-font").unwrap()[0],
+            (P::FontSizeAdjust, keyword("from-font"))
+        );
         for (css, raw) in [
+            ("font-size-adjust", "-1"),
+            ("font-size-adjust", "ex-height"),
             ("initial-letter", "2 1.5"),
             ("overflow-clip-margin", "4px 5px"),
             ("text-decoration-inset", "inherit"),

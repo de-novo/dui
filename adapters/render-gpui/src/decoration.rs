@@ -2,10 +2,15 @@
 //!
 //! GPUI can draw only a plain underline and strikethrough with the glyphs of one run. This
 //! module places every line itself, with its thickness, offset, pattern and own strikethrough
-//! paint, and carries the lines of a box to the text of its descendants.
+//! paint, and carries the lines of a box to the text of its descendants. Underlines and
+//! overlines leave gaps where they would cross glyph ink (`crate::skip_ink`), and the lines
+//! of a box stop short of its text start and end by `text-decoration-inset`.
 
-use crate::{LengthValue, RValue};
-use gpui::{Bounds, Hsla, PathBuilder, Pixels, Point, Window, fill, point, px, size};
+use crate::{
+    LengthValue, RValue,
+    skip_ink::{Skip, kept},
+};
+use gpui::{Bounds, Hsla, PathBuilder, Pixels, Point, Window, point, px, size};
 use std::{collections::BTreeMap, rc::Rc};
 
 type Values = BTreeMap<String, RValue>;
@@ -33,7 +38,7 @@ impl Pattern {
 }
 
 /// One decoration line below the top of its text line.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct Line {
     top: f32,
     /// Where the second stroke of a double line goes.
@@ -43,6 +48,8 @@ struct Line {
     color: Option<u32>,
     /// A strikethrough covers the glyphs. The other lines stay below them.
     over: bool,
+    /// Spans along the line, from its own start, where it is interrupted around glyph ink.
+    gaps: Vec<(f32, f32)>,
 }
 
 /// The measurements that place decoration lines, in painted pixels.
@@ -56,6 +63,10 @@ pub struct TextFrame {
     pub scale: f32,
     /// Device pixels in one painted pixel.
     pub device: f32,
+    /// The fragment starts its decorating box, so the start inset applies.
+    pub starts: bool,
+    /// The fragment ends its decorating box, so the end inset applies.
+    pub ends: bool,
 }
 
 /// The decoration lines that one box draws across a text fragment.
@@ -63,8 +74,12 @@ pub struct TextFrame {
 pub struct Lines {
     lines: Vec<Line>,
     thickness: f32,
+    /// Where the lines start after the start inset, from the text start.
+    left: f32,
+    /// The drawn length of the lines.
     width: f32,
     device: f32,
+    skip: Skip,
 }
 
 /// The styles that describe a box's decoration lines.
@@ -73,7 +88,10 @@ const STYLES: &[&str] = &[
     "lineThroughColor",
     "lineThroughStyle",
     "textDecorationColor",
+    "textDecorationInsetEnd",
+    "textDecorationInsetStart",
     "textDecorationLine",
+    "textDecorationSkipInk",
     "textDecorationStyle",
     "textDecorationThickness",
     "textUnderlineOffset",
@@ -144,7 +162,12 @@ pub fn paints(values: &Values, property: &str) -> bool {
         // The side only matters in vertical lines.
         "textUnderlinePosition" => keyword(values, property)
             .is_some_and(|position| !position.split(' ').any(|word| word == "from-font")),
-        "textDecorationSkipInk" => keyword(values, property) == Some("none"),
+        "textDecorationSkipInk" => keyword(values, property).and_then(Skip::parse).is_some(),
+        // `auto` lets the user agent pick an inset, which CSS does not define yet.
+        "textDecorationInsetStart" | "textDecorationInsetEnd" => matches!(
+            values.get(property),
+            Some(RValue::Length(LengthValue::Px(_)))
+        ),
         _ => false,
     }
 }
@@ -197,6 +220,7 @@ impl Lines {
                 second,
                 pattern,
                 color,
+                gaps: Vec::new(),
             });
         };
         if has("underline") {
@@ -225,12 +249,66 @@ impl Lines {
             let top = frame.ascent * 2.0 / 3.0 - thickness / 2.0;
             line(true, top, second, pattern, ink);
         }
+        // CSS Text Decoration 4 §2.5: a positive inset shortens the line at the start or end
+        // of its decorating box, a negative one lengthens it.
+        let inset = |name: &str, applies: bool| match values.get(name) {
+            Some(RValue::Length(LengthValue::Px(value))) if applies => value * frame.scale,
+            _ => 0.0,
+        };
+        let left = inset("textDecorationInsetStart", frame.starts);
+        let right = inset("textDecorationInsetEnd", frame.ends);
+        let skip = keyword(values, "textDecorationSkipInk")
+            .and_then(Skip::parse)
+            .unwrap_or(Skip::Auto);
         (!lines.is_empty()).then_some(Self {
             lines,
             thickness,
-            width: frame.width,
+            left,
+            width: (frame.width - left - right).max(0.0),
             device,
+            skip,
         })
+    }
+
+    /// Interrupt the underlines and overlines where they would cross glyph ink. `ink`
+    /// receives the top and bottom of a stroke below the line top, and returns the spans
+    /// from the text start that it must skip.
+    pub fn skip_ink(&mut self, ink: impl Fn(f32, f32, Skip, f32) -> Vec<(f32, f32)>) {
+        if self.skip == Skip::None {
+            return;
+        }
+        // The spec asks for a small distance on either side of the glyph outline.
+        let clearance = self.thickness.max(1.0 / self.device);
+        for index in 0..self.lines.len() {
+            if self.lines[index].over {
+                continue;
+            }
+            let (low, high) = self.extent(&self.lines[index]);
+            let top = self.lines[index].top;
+            let gaps = ink(top + low, top + high, self.skip, clearance);
+            self.lines[index].gaps = gaps
+                .into_iter()
+                .map(|(start, end)| (start - self.left, end - self.left))
+                .collect();
+        }
+    }
+
+    /// The top and bottom of the painted stroke, from the top of the line.
+    fn extent(&self, line: &Line) -> (f32, f32) {
+        let thickness = self.thickness;
+        match line.pattern {
+            Pattern::Solid | Pattern::Dotted | Pattern::Dashed => (0.0, thickness),
+            Pattern::Double => (
+                line.second.min(0.0),
+                (line.second + thickness).max(thickness),
+            ),
+            Pattern::Wavy => {
+                // The curve swings at most 0.29 control point distances from its middle.
+                let reach = self.wave().1 * 0.29 + thickness / 2.0;
+                let middle = self.wave_middle(line);
+                (middle - reach, middle + reach)
+            }
+        }
     }
 
     /// Paint the lines that go below the glyphs (`over` false) or above them.
@@ -241,41 +319,49 @@ impl Lines {
         ink: &impl Fn(Option<u32>) -> Hsla,
         window: &mut Window,
     ) {
+        let origin = origin + point(px(self.left), px(0.0));
         for line in self.lines.iter().filter(|line| line.over == over) {
             let color = ink(line.color);
             let top = f32::from(origin.y) + line.top;
             let top = (top * self.device).round() / self.device;
             let at = |top: f32| point(origin.x, px(top));
+            let spans = kept(0.0, self.width, &line.gaps);
             match line.pattern {
-                Pattern::Solid => self.solid(at(top), color, window),
+                Pattern::Solid => self.solid(at(top), &spans, color, window),
                 Pattern::Double => {
-                    self.solid(at(top), color, window);
-                    self.solid(at(top + line.second), color, window);
+                    self.solid(at(top), &spans, color, window);
+                    self.solid(at(top + line.second), &spans, color, window);
                 }
                 Pattern::Dotted | Pattern::Dashed | Pattern::Wavy => {
-                    // A wave is a whole number of periods long. Cut it where the text ends.
+                    // A wave is a whole number of periods long. Cut it where the text ends,
+                    // and where it skips glyph ink.
                     let reach = px(self.wave().1 + self.thickness * 3.0);
-                    let bounds = Bounds {
-                        origin: at(top) - point(px(0.0), reach),
-                        size: size(px(self.width), reach * 2.0),
-                    };
-                    let mask = Some(gpui::ContentMask { bounds });
-                    window.with_content_mask(mask, |window| {
-                        if let Ok(path) = self.path(at(top), line).build() {
-                            window.paint_path(path, color);
-                        }
-                    });
+                    for &(start, end) in &spans {
+                        let bounds = Bounds {
+                            origin: at(top) + point(px(start), -reach),
+                            size: size(px(end - start), reach * 2.0),
+                        };
+                        crate::transform::with_mask(window, bounds, &mut |window| {
+                            if let Some(path) =
+                                crate::transform::path(self.path(at(top), line), bounds)
+                            {
+                                window.paint_path(path, color);
+                            }
+                        });
+                    }
                 }
             }
         }
     }
 
-    fn solid(&self, origin: Point<Pixels>, color: Hsla, window: &mut Window) {
-        let bounds = Bounds {
-            origin,
-            size: size(px(self.width), px(self.thickness)),
-        };
-        window.paint_quad(fill(bounds, color));
+    fn solid(&self, origin: Point<Pixels>, spans: &[(f32, f32)], color: Hsla, window: &mut Window) {
+        for &(start, end) in spans {
+            let bounds = Bounds {
+                origin: origin + point(px(start), px(0.0)),
+                size: size(px(end - start), px(self.thickness)),
+            };
+            crate::transform::fill_rect(window, bounds, gpui::Corners::default(), color);
+        }
     }
 
     /// The dash and gap of a broken line, and whether its marks are round.
@@ -351,9 +437,40 @@ impl Lines {
     /// The device pixel rectangles (left, top, width, height) of the lines, for a mask.
     pub fn marks(&self) -> Vec<(i32, i32, i32, i32)> {
         let device = |value: f32| (value * self.device).round() as i32;
-        let (width, thickness) = (device(self.width), device(self.thickness).max(1));
+        let left = device(self.left);
         let mut marks = Vec::new();
         for line in &self.lines {
+            let gaps: Vec<_> = line
+                .gaps
+                .iter()
+                .map(|&(start, end)| (device(start), device(end)))
+                .collect();
+            for (x, top, width, height) in self.line_marks(line) {
+                let mut from = x;
+                let end = x + width;
+                for &(gap_start, gap_end) in &gaps {
+                    if gap_end <= from || gap_start >= end {
+                        continue;
+                    }
+                    if gap_start > from {
+                        marks.push((left + from, top, gap_start - from, height));
+                    }
+                    from = from.max(gap_end);
+                }
+                if from < end {
+                    marks.push((left + from, top, end - from, height));
+                }
+            }
+        }
+        marks
+    }
+
+    /// The device pixel rectangles of one line, from the start of the lines, without gaps.
+    fn line_marks(&self, line: &Line) -> Vec<(i32, i32, i32, i32)> {
+        let device = |value: f32| (value * self.device).round() as i32;
+        let (width, thickness) = (device(self.width), device(self.thickness).max(1));
+        let mut marks = Vec::new();
+        {
             let top = device(line.top);
             match line.pattern {
                 Pattern::Solid => marks.push((0, top, width, thickness)),
@@ -423,6 +540,8 @@ mod tests {
         width: 50.0,
         scale: 1.0,
         device: 2.0,
+        starts: true,
+        ends: true,
     };
 
     fn values(styles: &[(&str, RValue)]) -> Values {
@@ -549,6 +668,57 @@ mod tests {
         let tops = wave.marks().iter().map(|mark| mark.1).collect::<Vec<_>>();
         assert_eq!(tops.len(), 100);
         assert!(tops.iter().max() > tops.iter().min());
+    }
+
+    #[test]
+    fn insets_shorten_the_lines_only_at_the_box_edges() {
+        let styles = [
+            ("textDecorationLine", word("underline")),
+            ("textDecorationInsetStart", pixels(5.0)),
+            ("textDecorationInsetEnd", pixels(-2.0)),
+            ("textDecorationThickness", pixels(1.0)),
+        ];
+        let drawn = lines(&styles).unwrap();
+        assert_eq!((drawn.left, drawn.width), (5.0, 47.0));
+        assert_eq!(drawn.marks(), [(10, 25, 94, 2)]);
+        // A fragment in the middle of its box keeps its full length.
+        let mut frame = FRAME;
+        frame.starts = false;
+        frame.ends = false;
+        let middle = Lines::new(&values(&styles), frame).unwrap();
+        assert_eq!((middle.left, middle.width), (0.0, 50.0));
+        // `auto` has no defined length yet, so it is not drawn as an inset.
+        let auto = values(&[("textDecorationInsetStart", word("auto"))]);
+        assert!(!paints(&auto, "textDecorationInsetStart"));
+        assert!(paints(&values(&styles), "textDecorationInsetStart"));
+    }
+
+    #[test]
+    fn skipped_ink_cuts_underlines_but_never_a_strike() {
+        let mut drawn = lines(&[
+            ("textDecorationLine", word("underline line-through")),
+            ("textDecorationThickness", pixels(1.0)),
+            ("textDecorationInsetStart", pixels(2.0)),
+        ])
+        .unwrap();
+        let asked = std::cell::RefCell::new(Vec::new());
+        drawn.skip_ink(|top, bottom, skip, clearance| {
+            asked.borrow_mut().push((top, bottom, skip, clearance));
+            vec![(10.0, 14.0)]
+        });
+        // One band for the underline, from its top to its thickness.
+        assert_eq!(*asked.borrow(), [(12.5, 13.5, Skip::Auto, 1.0)]);
+        // The gap is moved to the start of the inset line, 2px in.
+        assert_eq!(drawn.lines[0].gaps, [(8.0, 12.0)]);
+        assert!(drawn.lines[1].gaps.is_empty());
+        let underline: Vec<_> = drawn.marks().into_iter().filter(|m| m.1 == 25).collect();
+        assert_eq!(underline, [(4, 25, 16, 2), (28, 25, 72, 2)]);
+        let mut none = lines(&[
+            ("textDecorationLine", word("underline")),
+            ("textDecorationSkipInk", word("none")),
+        ])
+        .unwrap();
+        none.skip_ink(|_, _, _, _| panic!("skip-ink: none reads no glyphs"));
     }
 
     #[test]

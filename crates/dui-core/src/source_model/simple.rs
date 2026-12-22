@@ -246,6 +246,27 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::BalancedLineCount
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
+                | P::TextMask
+                | P::HyphenationCharacter
+                | P::LineBreakStrictness
+                | P::LeadingDistribution
+                | P::ParagraphSpacing
+                | P::TextBoxTrim
+                | P::ImageOrientation
+                // Paint transforms of a motion path.
+                | P::OffsetDistance
+                | P::OffsetRotateMode
+                | P::OffsetRotateAngle
+                | P::OffsetAnchorX
+                | P::OffsetAnchorY
+                | P::OffsetPositionX
+                | P::OffsetPositionY
+                | P::TextEmphasisMark
+                | P::TextEmphasisPosition
+                | P::TruncationPosition
+                | P::FirstBaselineOffset
+                | P::LastBaselineOffset
+                | P::BidiMode
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -278,6 +299,10 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         P::TextJustify => !matches!(value.as_str(), "auto" | "none" | "inter-word"),
         P::Containment => value.split(' ').any(|kind| kind == "inline-size"),
         P::ContentVisibility => value == "auto",
+        // Soft hyphens are applied; automatic hyphenation needs a dictionary.
+        P::Hyphenation => value == "auto",
+        // Ideographic edges need ideographic baselines.
+        P::TextBoxEdge => value.contains("ideographic"),
         _ => true,
     }
 }
@@ -436,6 +461,8 @@ simple_styles! {
         SimpleValue::Keywords(&["flat", "shared"]);
     BackFaceVisibility, "backFaceVisibility", false, true, SimpleInitial::Keyword("visible"),
         SimpleValue::Keywords(&["visible", "hidden"]);
+    TransformOriginZ, "transformOriginZ", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     VerticalGlyphOrientation, "verticalGlyphOrientation", true, true,
         SimpleInitial::Keyword("mixed"), SimpleValue::Keywords(&["mixed", "upright", "sideways"]);
     CombinedUprightText, "combinedUprightText", true, true, SimpleInitial::Keyword("none"),
@@ -526,6 +553,12 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "none"]);
     FontPalette, "fontPalette", true, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "light", "dark"]);
+    FontSizeAdjust, "fontSizeAdjust", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["none",
+        "from-font"] };
+    FontSizeAdjustMetric, "fontSizeAdjustMetric", true, true,
+        SimpleInitial::Keyword("ex-height"), SimpleValue::Keywords(&["ex-height", "cap-height",
+        "ch-width", "ic-width", "ic-height"]);
     TextSizeAdjust, "textSizeAdjust", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["auto",
         "none"] };
@@ -667,6 +700,19 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "solid", "double", "dotted", "dashed", "wavy"]);
     MinLines, "minLines", false, true, SimpleInitial::Number(0.0), SimpleValue::Number { min: 0.0,
         max: f64::MAX, integer: true, keywords: &[] };
+    OffsetDistance, "offsetDistance", false, true, SimpleInitial::Px(0.0), SIGNED_LENGTH;
+    OffsetRotateMode, "offsetRotateMode", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "reverse", "fixed"]);
+    OffsetRotateAngle, "offsetRotateAngle", false, true, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    OffsetAnchorX, "offsetAnchorX", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["auto"] };
+    OffsetAnchorY, "offsetAnchorY", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["auto"] };
+    OffsetPositionX, "offsetPositionX", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
+    OffsetPositionY, "offsetPositionY", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
 }
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {
@@ -791,5 +837,35 @@ mod tests {
         assert!(!length.accepts(&px(-2.0, LengthUnit::Px)));
         assert!(!length.accepts(&px(2.0, LengthUnit::Percent)));
         assert!(length.accepts(&keyword("none")));
+    }
+
+    #[test]
+    fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
+        use StyleProperty as P;
+        for property in [
+            P::TextMask,
+            P::HyphenationCharacter,
+            P::LineBreakStrictness,
+            P::LeadingDistribution,
+            P::ParagraphSpacing,
+            P::TextBoxTrim,
+            P::TextEmphasisMark,
+            P::TextEmphasisPosition,
+            P::TruncationPosition,
+            P::FirstBaselineOffset,
+            P::LastBaselineOffset,
+            P::BidiMode,
+        ] {
+            assert!(!layout_pending(property), "{property:?}");
+        }
+        let hyphens = |value: &str| {
+            let text = r#"{"property":"hyphenation","value":{"kind":"keyword","value":"VALUE"},"from":{"syntax":"inline","text":"","location":{"file":"a","line":1,"column":1,"start":0,"end":0}}}"#;
+            let declaration: StyleDeclaration =
+                serde_json::from_str(&text.replace("VALUE", value)).unwrap();
+            layout_pending_style(&declaration)
+        };
+        assert!(hyphens("auto"));
+        assert!(!hyphens("manual"));
+        assert!(!hyphens("none"));
     }
 }

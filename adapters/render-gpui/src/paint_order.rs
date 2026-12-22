@@ -1,0 +1,707 @@
+//! The order in which one stacking context paints its boxes (CSS 2.2 Appendix E).
+//!
+//! A box tree is painted in layers, not box by box: the backgrounds of blocks come before
+//! any inline content, floats lie between them, and positioned boxes come last in `zIndex`
+//! order. A box that is painted later than its parent still shows only inside the clips
+//! that apply to it, so every step carries its own chain of clips.
+//!
+//! This module only orders the steps; [`crate::shared`] paints them.
+use crate::RValue;
+use dui_layout::BoxNode;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+type Values = BTreeMap<String, RValue>;
+
+/// A box to paint and its opacity, which includes that of its ancestors.
+#[derive(Clone, Copy)]
+pub(crate) struct Painted<'a> {
+    pub node: &'a BoxNode,
+    pub opacity: f32,
+}
+
+/// A box that limits or colours what its descendants paint.
+pub(crate) struct Link<'a> {
+    pub outer: Chain<'a>,
+    pub of: Painted<'a>,
+}
+
+/// The boxes around a step, innermost first.
+pub(crate) type Chain<'a> = Option<Rc<Link<'a>>>;
+
+/// The clips that reach a box, by the containing block its position gives it: an
+/// absolutely positioned box is not clipped by an ancestor below its containing block.
+#[derive(Clone, Default)]
+struct Clips<'a> {
+    flow: Chain<'a>,
+    absolute: Chain<'a>,
+    fixed: Chain<'a>,
+}
+
+/// One step of painting.
+pub(crate) enum Step<'a> {
+    /// Shadow, background and borders.
+    Decoration(Painted<'a>, Chain<'a>),
+    /// The borders that the cells of a table share, over the backgrounds of the cells.
+    TableLines(Painted<'a>, Chain<'a>),
+    /// The image, inline boxes and text of a box. The image is under the first chain. The
+    /// rest is under the second, which also holds the clip of the box itself.
+    Content(Painted<'a>, Chain<'a>, Chain<'a>),
+    /// A non-atomic inline box that is painted later than the text around it, and the block
+    /// container that holds its text.
+    Raised(Painted<'a>, &'a BoxNode, Chain<'a>),
+    Outline(Painted<'a>, Chain<'a>),
+    /// Steps under the effects of one box, such as a filter, all inside the clips.
+    Group(Painted<'a>, Chain<'a>, Vec<Step<'a>>),
+}
+
+/// What an effect of a box means for its descendants.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Effect {
+    /// The box and its descendants are painted as one group.
+    pub group: bool,
+    /// The box is the containing block of every descendant, also of fixed ones.
+    pub holds_fixed: bool,
+}
+
+/// What the order depends on besides the box tree.
+pub(crate) trait Styles<'a> {
+    /// The computed style of an element, `None` for boxes without one of their own.
+    fn style(&self, node: &'a BoxNode) -> Option<&'a Values>;
+    /// The opacity including ancestors, `None` where the box has none of its own.
+    fn opacity(&self, node: &'a BoxNode) -> Option<f32>;
+    /// Whether the box clips its descendants or lends them its background.
+    fn affects_descendants(&self, node: &'a BoxNode) -> bool;
+    /// Whether the box paints its descendants itself, or hides them.
+    fn is_leaf(&self, node: &'a BoxNode) -> bool;
+    fn effect(&self, node: &'a BoxNode) -> Effect;
+}
+
+fn keyword<'v>(values: &'v Values, name: &str) -> Option<&'v str> {
+    match values.get(name) {
+        Some(RValue::Keyword(keyword)) => Some(keyword),
+        _ => None,
+    }
+}
+
+/// Where a box goes in its stacking context.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Placement {
+    /// Painted in the positioned layer.
+    layered: bool,
+    /// A stacking context of its own. Without it, the positioned descendants of a layered
+    /// box still belong to the context around it.
+    context: bool,
+    z: i64,
+    absolute: bool,
+    fixed: bool,
+    /// The containing block of absolutely positioned descendants.
+    holds_absolute: bool,
+    /// The containing block of fixed descendants too.
+    holds_fixed: bool,
+    float: bool,
+    /// Painted as one unit within the inline layer.
+    atomic: bool,
+    /// Painted as a group because of an effect.
+    group: bool,
+}
+
+fn lays_out_items(values: Option<&Values>) -> bool {
+    values
+        .and_then(|values| keyword(values, "display"))
+        .is_some_and(|display| matches!(display, "flex" | "inline-flex" | "grid" | "inline-grid"))
+}
+
+fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Placement {
+    let Some(values) = styles.style(node) else {
+        return Placement {
+            atomic: item,
+            ..Placement::default()
+        };
+    };
+    let position = keyword(values, "position").unwrap_or("static");
+    let positioned = matches!(position, "relative" | "absolute" | "fixed" | "sticky");
+    // `zIndex` acts on positioned boxes and on flex and grid items (CSS Flexbox 1 §5.4,
+    // CSS Grid 1 §9). `auto` is not a number.
+    let z = match values.get("zIndex") {
+        Some(RValue::Number(z)) if positioned || item => Some(*z as i64),
+        _ => None,
+    };
+    let translucent = matches!(values.get("opacity"), Some(RValue::Number(o)) if *o < 1.0);
+    let blended = keyword(values, "blendMode").is_some_and(|mode| mode != "normal");
+    let isolated = keyword(values, "isolation") == Some("isolate");
+    let contained = keyword(values, "containment").is_some_and(|kinds| {
+        kinds
+            .split(' ')
+            .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
+    }) || matches!(
+        keyword(values, "contentVisibility"),
+        Some("auto" | "hidden")
+    );
+    let effect = styles.effect(node);
+    let context = z.is_some()
+        || matches!(position, "fixed" | "sticky")
+        || translucent
+        || blended
+        || isolated
+        || contained
+        || effect.group
+        || effect.holds_fixed;
+    let holds_fixed = contained || effect.holds_fixed;
+    let display = keyword(values, "display").unwrap_or_default();
+    Placement {
+        layered: positioned || context,
+        context,
+        z: z.unwrap_or(0),
+        absolute: position == "absolute",
+        fixed: position == "fixed",
+        holds_absolute: positioned || holds_fixed,
+        holds_fixed,
+        float: !item && matches!(keyword(values, "float"), Some(side) if side != "none"),
+        atomic: item
+            || matches!(
+                display,
+                "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
+            )
+            // A replaced element or a control. Other inline boxes have line fragments, or
+            // are only a wrapper.
+            || display == "inline"
+                && node.inline_fragments.is_empty()
+                && (node.children.is_empty() || styles.is_leaf(node)),
+        group: effect.group,
+    }
+}
+
+impl<'a> Clips<'a> {
+    fn of(&self, place: Placement) -> Chain<'a> {
+        if place.fixed {
+            self.fixed.clone()
+        } else if place.absolute {
+            self.absolute.clone()
+        } else {
+            self.flow.clone()
+        }
+    }
+
+    /// The clips for the children of a box, which itself is painted under `own`.
+    fn inside<S: Styles<'a>>(
+        &self,
+        styles: &S,
+        of: Painted<'a>,
+        place: Placement,
+        own: Chain<'a>,
+    ) -> Self {
+        let flow = if styles.affects_descendants(of.node) {
+            Some(Rc::new(Link { outer: own, of }))
+        } else {
+            own
+        };
+        Self {
+            absolute: if place.holds_absolute {
+                flow.clone()
+            } else {
+                self.absolute.clone()
+            },
+            fixed: if place.holds_fixed {
+                flow.clone()
+            } else {
+                self.fixed.clone()
+            },
+            flow,
+        }
+    }
+}
+
+/// A box with its place and the clips around it.
+#[derive(Clone)]
+struct Entry<'a> {
+    of: Painted<'a>,
+    /// The block container that holds the text of an inline box.
+    container: &'a BoxNode,
+    place: Placement,
+    clips: Clips<'a>,
+}
+
+fn entries<'a, S: Styles<'a>>(
+    styles: &S,
+    parent: Painted<'a>,
+    container: &'a BoxNode,
+    inside: &Clips<'a>,
+) -> Vec<Entry<'a>> {
+    if styles.is_leaf(parent.node) {
+        return Vec::new();
+    }
+    let items = lays_out_items(styles.style(parent.node));
+    parent
+        .node
+        .children
+        .iter()
+        .map(|node| Entry {
+            of: Painted {
+                node,
+                opacity: styles.opacity(node).unwrap_or(parent.opacity),
+            },
+            container: if node.inline_fragments.is_empty() {
+                node
+            } else {
+                container
+            },
+            place: placement(styles, node, items),
+            clips: inside.clone(),
+        })
+        .collect()
+}
+
+/// The layered boxes of the context around a box, in tree order.
+fn layered<'a, S: Styles<'a>>(
+    styles: &S,
+    parent: Painted<'a>,
+    container: &'a BoxNode,
+    inside: &Clips<'a>,
+    out: &mut Vec<Entry<'a>>,
+) {
+    for entry in entries(styles, parent, container, inside) {
+        let place = entry.place;
+        if place.layered {
+            out.push(entry.clone());
+        }
+        if !place.context {
+            let clips = inside.inside(styles, entry.of, place, inside.of(place));
+            layered(styles, entry.of, entry.container, &clips, out);
+        }
+    }
+}
+
+/// The in-flow, non-positioned descendants of one pseudo stacking context, by layer.
+#[derive(Default)]
+struct Flow<'a> {
+    blocks: Vec<Step<'a>>,
+    floats: Vec<Entry<'a>>,
+    inlines: Vec<Entry<'a>>,
+}
+
+fn has_table_lines(node: &BoxNode) -> bool {
+    node.collapsed_borders
+        .as_ref()
+        .is_some_and(|lines| !lines.is_empty())
+}
+
+fn flow<'a, S: Styles<'a>>(
+    styles: &S,
+    parent: Painted<'a>,
+    container: &'a BoxNode,
+    inside: &Clips<'a>,
+    out: &mut Flow<'a>,
+) {
+    for entry in entries(styles, parent, container, inside) {
+        let place = entry.place;
+        if place.layered {
+            continue;
+        }
+        if place.float {
+            out.floats.push(entry);
+        } else if place.atomic {
+            out.inlines.push(entry);
+        } else {
+            let Entry { of, container, .. } = entry;
+            out.blocks.push(Step::Decoration(of, inside.flow.clone()));
+            out.inlines.push(entry);
+            let clips = inside.inside(styles, of, place, inside.flow.clone());
+            flow(styles, of, container, &clips, out);
+            if has_table_lines(of.node) {
+                out.blocks.push(Step::TableLines(of, inside.flow.clone()));
+            }
+        }
+    }
+}
+
+/// Orders a box and the flow inside it. `negative` are the layered boxes that lie between
+/// its background and its content.
+fn order_flow<'a, S: Styles<'a>>(
+    styles: &S,
+    entry: &Entry<'a>,
+    negative: &[Entry<'a>],
+    out: &mut Vec<Step<'a>>,
+) {
+    let Entry {
+        of,
+        container,
+        place,
+        clips,
+    } = entry;
+    let own = clips.of(*place);
+    let inside = clips.inside(styles, *of, *place, own.clone());
+    out.push(Step::Decoration(*of, own.clone()));
+    for entry in negative {
+        order_entry(styles, entry, out);
+    }
+    let mut steps = Flow::default();
+    flow(styles, *of, container, &inside, &mut steps);
+    out.append(&mut steps.blocks);
+    if has_table_lines(of.node) {
+        out.push(Step::TableLines(*of, own.clone()));
+    }
+    for step in &steps.floats {
+        order_flow(styles, step, &[], out);
+    }
+    out.push(if of.node.inline_fragments.is_empty() {
+        Step::Content(*of, own.clone(), inside.flow)
+    } else {
+        Step::Raised(*of, container, inside.flow)
+    });
+    for step in &steps.inlines {
+        if step.place.atomic {
+            order_flow(styles, step, &[], out);
+        } else {
+            let own = step.clips.flow.clone();
+            let inside = step.clips.inside(styles, step.of, step.place, own.clone());
+            out.push(Step::Content(step.of, own, inside.flow));
+        }
+    }
+    for step in &steps.inlines {
+        if !step.place.atomic {
+            out.push(Step::Outline(step.of, step.clips.flow.clone()));
+        }
+    }
+    out.push(Step::Outline(*of, own));
+}
+
+fn order_entry<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
+    if entry.place.context {
+        order_context(styles, entry, out);
+    } else {
+        order_flow(styles, entry, &[], out);
+    }
+}
+
+fn order_context<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
+    let place = entry.place;
+    if place.holds_fixed || place.group {
+        // Nothing escapes a box that contains fixed descendants, so its clips wrap the group.
+        let mut within = entry.clone();
+        let mut around = None;
+        if place.holds_fixed {
+            around = entry.clips.of(place);
+            within.clips = Clips::default();
+        }
+        let mut steps = Vec::new();
+        order_layers(styles, &within, &mut steps);
+        out.push(Step::Group(entry.of, around, steps));
+    } else {
+        order_layers(styles, entry, out);
+    }
+}
+
+fn order_layers<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
+    let Entry {
+        of,
+        container,
+        place,
+        clips,
+    } = entry;
+    let inside = clips.inside(styles, *of, *place, clips.of(*place));
+    let mut entries = Vec::new();
+    layered(styles, *of, container, &inside, &mut entries);
+    entries.sort_by_key(|entry| entry.place.z);
+    let split = entries.partition_point(|entry| entry.place.z < 0);
+    let (negative, rest) = entries.split_at(split);
+    order_flow(styles, entry, negative, out);
+    for entry in rest {
+        order_entry(styles, entry, out);
+    }
+}
+
+/// The steps that paint a whole tree. The root is always a stacking context.
+pub(crate) fn order<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Step<'a>> {
+    let mut out = Vec::new();
+    let entry = Entry {
+        of: Painted {
+            node: root,
+            opacity: styles.opacity(root).unwrap_or(1.0),
+        },
+        container: root,
+        place: placement(styles, root, false),
+        clips: Clips::default(),
+    };
+    order_context(styles, &entry, &mut out);
+    out
+}
+
+/// The steps inside the group of a box, whose effects and transform the caller applies.
+pub(crate) fn order_inside<'a, S: Styles<'a>>(styles: &S, of: Painted<'a>) -> Vec<Step<'a>> {
+    let mut out = Vec::new();
+    let entry = Entry {
+        of,
+        container: of.node,
+        place: placement(styles, of.node, false),
+        clips: Clips::default(),
+    };
+    order_layers(styles, &entry, &mut out);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    struct Given(BTreeMap<String, Values>);
+
+    impl<'a> Styles<'a> for &'a Given {
+        fn style(&self, node: &'a BoxNode) -> Option<&'a Values> {
+            self.0.get(&node.id)
+        }
+        fn opacity(&self, _: &'a BoxNode) -> Option<f32> {
+            None
+        }
+        fn affects_descendants(&self, node: &'a BoxNode) -> bool {
+            self.style(node)
+                .is_some_and(|values| keyword(values, "overflow") == Some("hidden"))
+        }
+        fn is_leaf(&self, _: &'a BoxNode) -> bool {
+            false
+        }
+        fn effect(&self, node: &'a BoxNode) -> Effect {
+            let on = self.style(node).is_some_and(|v| v.contains_key("filter"));
+            Effect {
+                group: on,
+                holds_fixed: on,
+            }
+        }
+    }
+
+    fn chain(clips: &Chain) -> String {
+        let mut names = Vec::new();
+        let mut next = clips.as_ref();
+        while let Some(link) = next {
+            names.push(link.of.node.id.clone());
+            next = link.outer.as_ref();
+        }
+        if names.is_empty() {
+            String::new()
+        } else {
+            format!("[{}]", names.join(" "))
+        }
+    }
+
+    /// The steps as text: `name` for a box, `name:text` for its content, and the clips that
+    /// apply in brackets.
+    fn describe(given: &Given, steps: &[Step], out: &mut Vec<String>) {
+        for step in steps {
+            match step {
+                Step::Decoration(of, clips) => {
+                    out.push(format!("{}{}", of.node.id, chain(clips)));
+                }
+                Step::TableLines(of, clips) => {
+                    out.push(format!("{}:lines{}", of.node.id, chain(clips)));
+                }
+                Step::Content(of, _, inside) => {
+                    if !of.node.text_lines.is_empty() {
+                        out.push(format!("{}:text{}", of.node.id, chain(inside)));
+                    }
+                }
+                Step::Raised(of, container, clips) => out.push(format!(
+                    "{}:raised in {}{}",
+                    of.node.id,
+                    container.id,
+                    chain(clips)
+                )),
+                Step::Outline(of, _) => {
+                    if given.0[&of.node.id].contains_key("outlineStyle") {
+                        out.push(format!("{}:outline", of.node.id));
+                    }
+                }
+                Step::Group(of, clips, steps) => {
+                    out.push(format!("({}{}", of.node.id, chain(clips)));
+                    describe(given, steps, out);
+                    out.push(")".to_owned());
+                }
+            }
+        }
+    }
+
+    /// `[id, style, children]`; an id ending in `!` has a line of text, one starting with `~`
+    /// is an inline box with its text in its block container.
+    fn build(node: &Value, styles: &mut BTreeMap<String, Values>) -> BoxNode {
+        let name = node[0].as_str().unwrap();
+        let id = name.trim_end_matches('!').trim_start_matches('~');
+        let values = node[1]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(name, value)| {
+                let value = match value {
+                    Value::Number(number) => RValue::Number(number.as_f64().unwrap()),
+                    other => RValue::Keyword(other.as_str().unwrap().to_owned()),
+                };
+                (name.clone(), value)
+            })
+            .collect();
+        styles.insert(id.to_owned(), values);
+        let mut out: BoxNode = serde_json::from_value(json!({
+            "id": id, "kind": "element", "x": 0.0, "y": 0.0, "width": 10.0, "height": 10.0,
+            "children": []
+        }))
+        .unwrap();
+        if name.ends_with('!') {
+            out.text_lines = vec![dui_layout::TextLineFragment {
+                line: 0,
+                text: "t".into(),
+                node_id: None,
+                list_marker: false,
+                marker_symbol: None,
+                x: 0.0,
+                y: 0.0,
+                width: 1.0,
+                height: 1.0,
+                baseline: 1.0,
+                style: Default::default(),
+            }];
+        }
+        if name.starts_with('~') {
+            out.inline_fragments = vec![dui_layout::InlineBoxFragment {
+                line: 0,
+                x: 0.0,
+                y: 0.0,
+                width: 1.0,
+                height: 1.0,
+            }];
+        }
+        if out.id == "table" {
+            out.collapsed_borders = Some(vec![dui_layout::CollapsedBorder {
+                x: 0.0,
+                y: 0.0,
+                width: 1.0,
+                height: 1.0,
+                node_id: "cell".into(),
+                side: dui_layout::BorderSide::Top,
+            }]);
+        }
+        out.children = node[2]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|child| build(child, styles))
+            .collect();
+        out
+    }
+
+    fn order(tree: Value) -> String {
+        let mut given = Given(BTreeMap::new());
+        let root = build(&tree, &mut given.0);
+        let mut out = Vec::new();
+        describe(&given, &super::order(&&given, &root), &mut out);
+        out.join(" ")
+    }
+
+    #[test]
+    fn block_backgrounds_come_before_any_text_and_floats_lie_between() {
+        assert_eq!(
+            order(json!(["root", {}, [
+                ["a!", {}, []],
+                ["f!", {"float": "left"}, []],
+                ["b!", {"outlineStyle": "solid"}, [["i!", {"display": "inline-block"}, []]]]
+            ]])),
+            "root a b f f:text a:text b:text i i:text b:outline"
+        );
+    }
+
+    #[test]
+    fn shared_table_borders_are_over_the_backgrounds_of_all_cells() {
+        let cells = json!([["a!", {}, []], ["b!", {}, []]]);
+        assert_eq!(
+            order(json!([
+                "root",
+                {},
+                [["table", {}, cells], ["after", {}, []]]
+            ])),
+            "root table a b table:lines after a:text b:text"
+        );
+        assert_eq!(
+            order(json!(["root", {}, [["table", {"float": "left"}, cells]]])),
+            "root table a b table:lines a:text b:text"
+        );
+    }
+
+    #[test]
+    fn positioned_boxes_come_last_and_z_index_orders_one_context() {
+        assert_eq!(
+            order(json!(["root!", {}, [
+                ["up", {"position": "absolute", "zIndex": 2}, []],
+                ["auto", {"position": "relative"}, [
+                    ["deep", {"position": "absolute", "zIndex": 1}, []],
+                    ["under", {"position": "absolute", "zIndex": -1}, []]
+                ]],
+                ["still!", {"zIndex": 9}, []]
+            ]])),
+            "root under still root:text still:text auto deep up"
+        );
+    }
+
+    #[test]
+    fn a_stacking_context_keeps_its_descendants_together() {
+        assert_eq!(
+            order(json!(["root", {}, [
+                ["fade", {"opacity": 0.5}, [
+                    ["high", {"position": "absolute", "zIndex": 99}, []]
+                ]],
+                ["later", {"position": "relative", "zIndex": 1}, []]
+            ]])),
+            "root fade high later"
+        );
+    }
+
+    #[test]
+    fn z_index_acts_on_flex_items_without_a_position() {
+        assert_eq!(
+            order(json!(["root", {"display": "flex"}, [
+                ["over!", {"zIndex": 1}, []],
+                ["plain!", {}, []]
+            ]])),
+            "root plain plain:text over over:text"
+        );
+    }
+
+    #[test]
+    fn an_absolute_box_leaves_the_clips_below_its_containing_block() {
+        assert_eq!(
+            order(
+                json!(["root", {"position": "relative", "overflow": "hidden"}, [
+                    ["scroll", {"overflow": "hidden"}, [
+                        ["flow!", {}, []],
+                        ["menu", {"position": "absolute"}, []],
+                        ["fixed", {"position": "fixed"}, []]
+                    ]]
+                ]])
+            ),
+            "root scroll[root] flow[scroll root] flow:text[scroll root] menu[root] fixed"
+        );
+    }
+
+    #[test]
+    fn a_filtered_box_holds_fixed_descendants_under_its_own_clips() {
+        assert_eq!(
+            order(json!(["root", {"overflow": "hidden"}, [
+                ["blur", {"filter": "on"}, [
+                    ["fixed", {"position": "fixed"}, []]
+                ]]
+            ]])),
+            "root (blur[root] blur fixed )"
+        );
+    }
+
+    #[test]
+    fn a_positioned_inline_box_is_painted_after_the_text_around_it() {
+        assert_eq!(
+            order(json!(["root", {}, [
+                ["p!", {}, [
+                    ["~link", {"display": "inline"}, [
+                        ["~up", {"display": "inline", "position": "relative"}, []]
+                    ]]
+                ]],
+                ["later!", {}, []]
+            ]])),
+            "root p link later p:text later:text up up:raised in p"
+        );
+    }
+}

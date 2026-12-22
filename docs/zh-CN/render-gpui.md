@@ -3,6 +3,20 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22：英文版新增了图像方向（含 Exif）、着色与镜像、隐藏空表格单元格，以及 elevation、resizeHandle、boxDecorationBreak: clone 仍为 unsupported 的原因。本译文尚未同步。
+> 2026-12-22：英文版新增了间隙装饰仅在网格容器中绘制各草案一致部分的规则。本译文尚未同步。
+> 2026-12-22：英文版的已知实现缺口新增了按边适配虚线与点线、`double` 线的设备像素规则、同色相邻边无接缝、模糊半径、`scoop` 角、边框图像的缩放与报告规则以及进度条形状的说明。本译文尚未同步。
+> 2026-12-22：英文版新增与 Chrome 比较绘制画面的工具 `compare-chrome-pictures.mjs` 的说明。本译文尚未同步。
+> 2026-12-22：英文版新增 CSS 2.2 附录 E 的绘制顺序（层叠上下文、`zIndex`、裁剪、`visibility`）以及 Chrome 盒子比较工具 `compare-chrome-boxes.mjs` 的说明。本译文尚未同步。
+> 2026-12-22：英文版新增了 CSS Motion Path（`offset-*`）定位、`transformDepthMode: shared` 平面的深度排序，以及所有新绘制器经过变换路径的说明。本译文尚未同步。
+>
+> 2026-12-22：英文版新增了 GPUI 绘制变换的说明（平移和等比缩放使用原生绘制，其他矩阵使用精确路径和有界 CPU 栅格）。本译文尚未同步。
+>
+> 2026-12-22：英文版新增 GPUI 仅在结果精确时绘制组效果（蒙版、滤镜、背景混合模式、`background-clip: text`、文字描边）的说明。本译文尚未同步。
+> 2026-12-22：英文版的已知实现缺口新增了控件强调色与轨道颜色的支持，以及间隙装饰仍为 unsupported 的原因。本译文尚未同步。
+
+> 2026-12-22：英文版的已知实现缺口新增了所有线型的边框与轮廓、内阴影和角形状的支持及其限制。本译文尚未同步。
+
 > 状态：单元证明列为 dui 0.4 G3 实验实现（4842 个单元中 472 个已有官方渲染器证明，4370 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。

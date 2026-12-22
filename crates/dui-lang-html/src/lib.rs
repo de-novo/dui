@@ -429,18 +429,6 @@ fn slug(raw: &str) -> String {
     out.trim_matches('-').chars().take(48).collect()
 }
 
-/// CSS Syntax 3 §5.3. A legacy spelling is checked against its own value space.
-fn invalid_declaration(name: &str, value: &str) -> bool {
-    use dui_css::legacy::LegacyValue;
-    match dui_css::legacy::standard_declaration(name, value) {
-        (name, LegacyValue::Standard(value)) => {
-            dui_css::grammar::invalid_at_parse_time(name, &value)
-        }
-        (_, LegacyValue::Unsupported(_)) => false,
-        (_, LegacyValue::Invalid) => true,
-    }
-}
-
 fn inline_style_declarations(
     inline: &str,
     location: &m::Location,
@@ -454,6 +442,7 @@ fn inline_style_declarations(
     let mut unsupported = Vec::new();
     let mut unmodeled = Vec::new();
     let mut background_input = dui_css::cascade::BackgroundInput::default();
+    let mut mask_input = dui_css::mask::MaskInput::default();
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         let Some((name, value)) = piece.split_once(':') else {
@@ -470,14 +459,18 @@ fn inline_style_declarations(
         } else {
             raw_value
         };
-        if invalid_declaration(&name, value) {
+        if dui_css::legacy::invalid_declaration(&name, value) {
             continue;
         }
         background_input.push(&name, value);
+        mask_input.push(&name, value);
     }
     let has_background_input = background_input.present();
     let mut background_values =
         has_background_input.then(|| dui_css::cascade::compose_background(&background_input));
+    // Mask longhands compose into one value, as the background longhands do.
+    let has_mask_input = mask_input.present();
+    let mut mask_value = has_mask_input.then(|| dui_css::mask::compose(&mask_input));
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         if piece.is_empty() {
@@ -506,7 +499,7 @@ fn inline_style_declarations(
         } else {
             raw_value.to_owned()
         };
-        if invalid_declaration(&name, &value) {
+        if dui_css::legacy::invalid_declaration(&name, &value) {
             // The drop is correct per CSS Syntax 3 §5.3, but it is never silent.
             drops.push(dui_css::invalid_css_declaration_diagnostic(
                 &name,
@@ -523,31 +516,55 @@ fn inline_style_declarations(
         let declaration = dui_css::expand_declaration(&name, &value, important, from);
         let shared_background =
             has_background_input && dui_css::cascade::background_input_property(&name);
+        let shared_mask = has_mask_input && dui_css::mask::input_property(&name);
         let mut emitted = false;
         for longhand in declaration
             .longhands
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
+            if dui_css::motion::CSS_PROPERTIES.contains(&longhand.css_property.as_str()) {
+                dui_css::motion::record_inline(
+                    &mut unmodeled,
+                    &mut unsupported,
+                    &longhand.css_property,
+                    &declaration.from.text,
+                    location,
+                );
+                emitted = true;
+                continue;
+            }
             for property in model_properties(&longhand.css_property, &longhand.value) {
                 if shared_background
                     && dui_css::cascade::background_composed_model_property(property)
+                    || shared_mask && property == m::StyleProperty::MaskLayers
                 {
                     continue;
                 }
                 emitted = true;
-                let value =
-                    if dui_core::source_model::accepts_style_value(property, &longhand.value) {
-                        longhand.value.clone()
-                    } else {
-                        m::StyleValue::Unresolved {
-                            text: longhand_text(&longhand.value),
-                            reason:
-                                "CSS value has no neutral typed representation for this property"
-                                    .into(),
-                            refinement: None,
-                        }
-                    };
+                // One CSS declaration can hold several model values, such as the axes of
+                // `transform-origin`. Nothing competes here, so each takes its own part.
+                let part = matches!(longhand.value, m::StyleValue::Unresolved { .. })
+                    .then(|| dui_css::value::shorthand(&longhand.css_property, &value))
+                    .flatten()
+                    .and_then(|parts| {
+                        parts
+                            .into_iter()
+                            .find(|(part, _)| *part == property)
+                            .map(|(_, value)| value)
+                    });
+                let value = if let Some(part) = part {
+                    part
+                } else if dui_core::source_model::accepts_style_value(property, &longhand.value) {
+                    longhand.value.clone()
+                } else {
+                    m::StyleValue::Unresolved {
+                        text: longhand_text(&longhand.value),
+                        reason: "CSS value has no neutral typed representation for this property"
+                            .into(),
+                        refinement: None,
+                    }
+                };
                 style.push(m::StyleDeclaration {
                     important: importance,
                     property,
@@ -576,6 +593,42 @@ fn inline_style_declarations(
                     });
                 }
             }
+        }
+        if shared_mask {
+            emitted = true;
+            if let Some(value) = mask_value.take() {
+                style.push(m::StyleDeclaration {
+                    important: importance,
+                    property: m::StyleProperty::MaskLayers,
+                    value,
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    font_size_evidence: None,
+                    from: declaration.from.clone(),
+                });
+            }
+        }
+        if let Some(property) = dui_css::properties::composition_input(&name)
+            && !style
+                .iter()
+                .any(|entry| entry.property == property && entry.from == declaration.from)
+        {
+            emitted = true;
+            style.push(m::StyleDeclaration {
+                important: importance,
+                property,
+                value: m::StyleValue::Unresolved {
+                    text: value.clone(),
+                    reason: dui_css::syntax::INLINE_COMPOSITION_REASON.into(),
+                    refinement: None,
+                },
+                when: None,
+                provenance: None,
+                cascade: None,
+                font_size_evidence: None,
+                from: declaration.from.clone(),
+            });
         }
         if !emitted && !name.starts_with("--") {
             let effect = dui_css::property_effects::classify(&name);
@@ -629,6 +682,10 @@ fn length_unit_text(unit: m::LengthUnit) -> &'static str {
         m::LengthUnit::Ic => "ic",
         m::LengthUnit::Lh => "lh",
         m::LengthUnit::Rlh => "rlh",
+        m::LengthUnit::Rex => "rex",
+        m::LengthUnit::Rch => "rch",
+        m::LengthUnit::Rcap => "rcap",
+        m::LengthUnit::Ric => "ric",
         m::LengthUnit::Percent => "%",
         m::LengthUnit::Vw => "vw",
         m::LengthUnit::Vh => "vh",
@@ -919,6 +976,7 @@ impl Build<'_> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children,
@@ -2574,6 +2632,75 @@ mod tests {
     }
 
     #[test]
+    fn inline_inputs_of_a_composed_value_keep_their_own_declarations() {
+        use m::StyleProperty as P;
+        let location = m::Location {
+            file: "index.html".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        let read = |css: &str| inline_style_declarations(css, &location, &mut Vec::new());
+        let texts = |css: &str, property: P| {
+            let mut texts: Vec<_> = read(css)
+                .0
+                .into_iter()
+                .filter(|declaration| declaration.property == property)
+                .map(|declaration| declaration.from.text)
+                .collect();
+            texts.dedup();
+            texts
+        };
+        // Expansion composes them with the rules, so each one stays, also `none`.
+        assert_eq!(
+            texts("transform: none; scale: 2; rotate: 10deg", P::Transform),
+            ["transform: none;", "scale: 2;", "rotate: 10deg;"]
+        );
+        assert_eq!(
+            texts(
+                "border-image-slice: 10; border: 1px solid; border-image-width: 3px",
+                P::BorderImage
+            ),
+            [
+                "border-image-slice: 10;",
+                "border: 1px solid;",
+                "border-image-width: 3px;"
+            ]
+        );
+        assert!(read("border-image-slice: 10").2.is_empty());
+        // The offset shorthand sets five longhands. Four have no model property yet, so they
+        // stay visible, and a later declaration replaces an earlier one.
+        let (style, unresolved, unmodeled) = read(
+            "offset-path: path('M0 0 L9 0'); offset-distance: 50%; offset: path('M0 0 L5 0') 10%",
+        );
+        assert!(matches!(
+            style.iter().rfind(|d| d.property == P::OffsetDistance),
+            Some(m::StyleDeclaration { value: m::StyleValue::Length { value, .. }, .. })
+                if *value == 10.0
+        ));
+        let mut names: Vec<_> = unmodeled.iter().map(|e| e.css_property.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(
+            names,
+            [
+                "offset-anchor",
+                "offset-path",
+                "offset-position",
+                "offset-rotate"
+            ]
+        );
+        assert!(unmodeled.iter().all(|entry| entry.text.contains("L5 0")));
+        assert_eq!(unresolved.len(), 4);
+        // An important declaration keeps its place (Chrome 161).
+        let kept = read("offset-path: path('M0 0 L9 0') !important; offset: none").2;
+        assert!(
+            kept.iter()
+                .any(|entry| entry.css_property == "offset-path" && entry.text.contains("L9 0"))
+        );
+    }
+
+    #[test]
     fn inline_grid_projection_depends_on_the_typed_value() {
         use m::StyleProperty as P;
         let location = m::Location {
@@ -2728,6 +2855,44 @@ mod tests {
                 !matches!(&declaration.value, m::StyleValue::Unresolved { text, .. } if text.trim().is_empty())
             }),
             "{thumb:#?}"
+        );
+    }
+
+    #[test]
+    fn inline_transform_origin_gives_each_axis_its_own_value() {
+        let (style, unresolved, unmodeled) = inline_style_declarations(
+            "transform-origin: 0 25% 4px",
+            &m::Location {
+                file: "x.html".into(),
+                start: 0,
+                end: 0,
+                line: 1,
+                column: 1,
+            },
+            &mut Vec::new(),
+        );
+        assert!(unresolved.is_empty() && unmodeled.is_empty());
+        let values: Vec<_> = style
+            .iter()
+            .map(|d| (d.property, d.value.clone()))
+            .collect();
+        let length = |value, unit| m::StyleValue::Length { value, unit };
+        assert_eq!(
+            values,
+            [
+                (
+                    m::StyleProperty::TransformOriginX,
+                    length(0.0, m::LengthUnit::Px)
+                ),
+                (
+                    m::StyleProperty::TransformOriginY,
+                    length(25.0, m::LengthUnit::Percent)
+                ),
+                (
+                    m::StyleProperty::TransformOriginZ,
+                    length(4.0, m::LengthUnit::Px)
+                ),
+            ]
         );
     }
 

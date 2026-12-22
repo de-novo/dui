@@ -65,6 +65,8 @@ impl LeafContext {
             container_strut: InlineStrut {
                 ascent: 0.0,
                 descent: 0.0,
+                trim: super::text_rules::BoxTrim::default(),
+                spacing: (0.0, 0.0),
             },
             intrinsic: None,
             float_rects: Vec::new(),

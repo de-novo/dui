@@ -82,6 +82,22 @@ const PAIRS: &[(&str, [&str; 2])] = &[
         ["corner-top-left-shape", "corner-top-right-shape"],
     ),
     (
+        "corner-block-start-shape",
+        ["corner-start-start-shape", "corner-start-end-shape"],
+    ),
+    (
+        "corner-block-end-shape",
+        ["corner-end-start-shape", "corner-end-end-shape"],
+    ),
+    (
+        "corner-inline-start-shape",
+        ["corner-start-start-shape", "corner-end-start-shape"],
+    ),
+    (
+        "corner-inline-end-shape",
+        ["corner-start-end-shape", "corner-end-end-shape"],
+    ),
+    (
         "column-rule-inset-cap",
         ["column-rule-inset-cap-start", "column-rule-inset-cap-end"],
     ),
@@ -161,6 +177,7 @@ const OTHER: &[(&str, &[&str])] = &[
     ),
     ("corner-shape", CORNERS),
     ("font-synthesis", FONT_SYNTHESIS),
+    ("offset", OFFSET),
     ("text-box", &["text-box-trim", "text-box-edge"]),
     (
         "text-emphasis",
@@ -195,6 +212,14 @@ const FONT_SYNTHESIS: &[&str] = &[
     "font-synthesis-style",
     "font-synthesis-small-caps",
     "font-synthesis-position",
+];
+
+const OFFSET: &[&str] = &[
+    "offset-position",
+    "offset-path",
+    "offset-distance",
+    "offset-rotate",
+    "offset-anchor",
 ];
 
 /// The longhands a shorthand of the simple styles writes.
@@ -283,6 +308,7 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             Some(all(&[a, b, c, d]))
         }
         "font-synthesis" => font_synthesis(targets, &words),
+        "offset" => offset(targets, value),
         // CSS Inline 3 §5.3: a value without a trim trims both edges.
         "text-box" => {
             if value.trim().eq_ignore_ascii_case("normal") {
@@ -360,6 +386,118 @@ fn font_synthesis(targets: &'static [&'static str], words: &[&str]) -> Option<Ve
     )
 }
 
+/// The text a shorthand of this module gives one of its longhands. `None` while the value
+/// holds a `var()` or does not match the grammar.
+pub fn longhand_text(shorthand: &str, value: &str, css_property: &str) -> Option<String> {
+    let covered = targets(shorthand)?.contains(&css_property);
+    if !covered || value.to_ascii_lowercase().contains("var(") {
+        return None;
+    }
+    if let Some(keyword) = crate::cascade::css_wide_keyword(value) {
+        return Some(keyword.to_owned());
+    }
+    let (_, part) = expand(shorthand, value)?
+        .into_iter()
+        .find(|(longhand, _)| *longhand == css_property)?;
+    part.or_else(|| Some(crate::property_values::facts(css_property)?.initial.clone()))
+}
+
+/// Motion Path 1 §2.6:
+/// `[ <offset-position>? [ <offset-path> [ <offset-distance> || <offset-rotate> ]? ]? ]!
+/// [ / <offset-anchor> ]?`.
+fn offset(targets: &[&'static str], value: &str) -> Option<Vec<Part>> {
+    let accepts = |property: &str, value: &str| {
+        crate::grammar::validate_value(property, value) == crate::grammar::GrammarVerdict::Valid
+    };
+    let (main, anchor) = split_slash(value)?;
+    if anchor.is_some_and(|anchor| !accepts("offset-anchor", anchor)) {
+        return None;
+    }
+    // The path is one word, or a shape and its box as two.
+    let words = css_words(main);
+    let path = (0..words.len()).find_map(|start| {
+        [2, 1].into_iter().find_map(|count| {
+            let text = words.get(start..start + count)?.join(" ");
+            accepts("offset-path", &text).then_some((start, start + count, text))
+        })
+    });
+    let (position, path, rest) = match path {
+        Some((start, end, path)) => (&words[..start], Some(path), &words[end..]),
+        None => (words.as_slice(), None, [].as_slice()),
+    };
+    let position = (!position.is_empty()).then(|| position.join(" "));
+    if position
+        .as_deref()
+        .is_some_and(|position| !accepts("offset-position", position))
+        || position.is_none() && path.is_none()
+    {
+        return None;
+    }
+    let mut distance = None;
+    let mut rotate: Vec<&str> = Vec::new();
+    for (index, word) in rest.iter().enumerate() {
+        if accepts("offset-distance", word) && !math_angle(word) {
+            if word.ends_with(')') && crate::value::length(word).is_none() {
+                return None;
+            }
+            // The two words of a rotation stay together.
+            let between = index > 0 && index + 1 < rest.len();
+            if between || distance.replace((*word).to_owned()).is_some() {
+                return None;
+            }
+        } else {
+            rotate.push(word);
+        }
+    }
+    let rotate = (!rotate.is_empty()).then(|| rotate.join(" "));
+    if rotate
+        .as_deref()
+        .is_some_and(|rotate| !accepts("offset-rotate", rotate))
+    {
+        return None;
+    }
+    let parts = [position, path, distance, rotate, anchor.map(str::to_owned)];
+    Some(targets.iter().copied().zip(parts).collect())
+}
+
+/// The grammar matcher does not tell the type of a math function.
+fn math_angle(word: &str) -> bool {
+    crate::value::angle_degrees_public(word).is_some()
+}
+
+/// The text before and after a top-level `/`. `None` when there is more than one, or when a
+/// side is empty.
+fn split_slash(value: &str) -> Option<(&str, Option<&str>)> {
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    let mut slash = None;
+    for (index, c) in value.char_indices() {
+        if escaped {
+            escaped = false;
+        } else if c == '\\' {
+            escaped = true;
+        } else if let Some(mark) = quote {
+            if c == mark {
+                quote = None;
+            }
+        } else {
+            match c {
+                '"' | '\'' => quote = Some(c),
+                '(' => depth += 1,
+                ')' => depth = depth.checked_sub(1)?,
+                '/' if depth == 0 && slash.replace(index).is_some() => return None,
+                _ => {}
+            }
+        }
+    }
+    let Some(slash) = slash else {
+        return Some((value.trim(), None));
+    };
+    let (before, after) = (value[..slash].trim(), value[slash + 1..].trim());
+    (!before.is_empty() && !after.is_empty()).then_some((before, Some(after)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -382,12 +520,86 @@ mod tests {
         {
             for target in targets(name).unwrap() {
                 assert!(
-                    crate::simple::property(target).is_some(),
+                    crate::simple::property(target).is_some()
+                        || crate::simple::logical_corner_shape(target).is_some()
+                        || crate::motion::CSS_PROPERTIES.contains(target),
                     "{name}: {target}"
                 );
             }
             assert!(crate::simple::property(name).is_none(), "{name}");
         }
+    }
+
+    // Specified values of Chromium 161.
+    #[test]
+    fn offset_splits_as_the_browser_does() {
+        let path = "path(\"M 0 0 L 200 0\")";
+        let split = |value: &str| {
+            expand("offset", value).map(|parts| {
+                parts
+                    .into_iter()
+                    .map(|(_, part)| part.unwrap_or_else(|| "-".into()))
+                    .collect::<Vec<_>>()
+                    .join(" ; ")
+            })
+        };
+        for (value, expected) in [
+            ("none", "- ; none ; - ; - ; -"),
+            (path, "- ; PATH ; - ; - ; -"),
+            ("PATH 50%", "- ; PATH ; 50% ; - ; -"),
+            ("PATH 50% 45deg", "- ; PATH ; 50% ; 45deg ; -"),
+            (
+                "PATH reverse 45deg 20px",
+                "- ; PATH ; 20px ; reverse 45deg ; -",
+            ),
+            ("PATH auto 0", "- ; PATH ; 0 ; auto ; -"),
+            (
+                "PATH calc(10px + 5%) calc(1turn / 4)",
+                "- ; PATH ; calc(10px + 5%) ; calc(1turn / 4) ; -",
+            ),
+            ("PATH 50%/center", "- ; PATH ; 50% ; - ; center"),
+            ("10px 20px", "10px 20px ; - ; - ; - ; -"),
+            ("10px 20px / 5px 6px", "10px 20px ; - ; - ; - ; 5px 6px"),
+            ("auto none", "auto ; none ; - ; - ; -"),
+            (
+                "left bottom ray(45deg) 10%",
+                "left bottom ; ray(45deg) ; 10% ; - ; -",
+            ),
+            (
+                "padding-box circle(50px) 10%",
+                "- ; padding-box circle(50px) ; 10% ; - ; -",
+            ),
+            (
+                "5px url(#a) 5px reverse",
+                "5px ; url(#a) ; 5px ; reverse ; -",
+            ),
+        ] {
+            assert_eq!(
+                split(&value.replace("PATH", path)),
+                Some(expected.replace("PATH", path)),
+                "{value}"
+            );
+        }
+        for invalid in [
+            "PATH 45deg 45deg",
+            "PATH 1px 2px",
+            "PATH reverse 5px 45deg",
+            "/ 5px",
+            "path(\"\")",
+            "path(evenodd, \"M 0 0\")",
+            "50% 45deg",
+        ] {
+            assert!(split(&invalid.replace("PATH", path)).is_none(), "{invalid}");
+        }
+        assert_eq!(
+            longhand_text("offset", "10px 20px", "offset-anchor").as_deref(),
+            Some("auto")
+        );
+        assert_eq!(
+            longhand_text("offset", "inherit", "offset-path").as_deref(),
+            Some("inherit")
+        );
+        assert!(longhand_text("offset", "var(--o)", "offset-path").is_none());
     }
 
     #[test]
@@ -446,5 +658,28 @@ mod tests {
             "corner-bottom-left-shape: bevel"
         );
         assert!(expand("font-synthesis", "style oblique-only").is_none());
+        assert_eq!(
+            parts("corner-inline-start-shape", "bevel scoop"),
+            [
+                "corner-start-start-shape: bevel",
+                "corner-end-start-shape: scoop"
+            ]
+        );
+    }
+
+    #[test]
+    fn logical_corner_shapes_share_the_physical_grammar() {
+        assert_eq!(
+            crate::cascade::typed_value("corner-end-end-shape", "superellipse(3)"),
+            dui_core::source_model::StyleValue::Number { value: 3.0 }
+        );
+        assert_eq!(
+            crate::simple::logical_corner_shape("corner-start-end-shape"),
+            Some("corner-top-right-shape")
+        );
+        assert_eq!(
+            crate::simple::logical_corner_shape("corner-top-shape"),
+            None
+        );
     }
 }

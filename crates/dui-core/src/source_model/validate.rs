@@ -235,6 +235,7 @@ fn inert_external_component(element: &super::Element) -> bool {
         && element.unresolved_style.is_empty()
         && element.unmodeled_style.is_empty()
         && element.generated_text.is_none()
+        && element.generated_boxes.is_none()
         && element.children.len() == 1
 }
 
@@ -1319,6 +1320,11 @@ impl<'a> Check<'a> {
                     self.fill_layer(&format!("{pointer}/layers/{index}"), layer);
                 }
             }
+            StyleValue::Filters { operations } => {
+                for (index, operation) in operations.iter().enumerate() {
+                    self.filter_operation(&format!("{pointer}/operations/{index}"), operation);
+                }
+            }
             StyleValue::Image {
                 paint,
                 intrinsic_width,
@@ -1337,6 +1343,9 @@ impl<'a> Check<'a> {
                         repeat: None,
                         clip: None,
                         origin: None,
+                        mode: None,
+                        composite: None,
+                        blend_mode: None,
                     },
                 );
                 for (name, value) in [
@@ -1446,6 +1455,66 @@ impl<'a> Check<'a> {
                     self.clip_length(&format!("{pointer}/dashes/{index}"), dash, true);
                 }
             }
+            StyleValue::NineSlice {
+                source,
+                slice,
+                width,
+                outset,
+                ..
+            } => {
+                if matches!(source, super::FillPaint::Solid { .. }) {
+                    self.error(format!("{pointer}/source"), "must be an image paint");
+                }
+                self.fill_layer(
+                    &format!("{pointer}/source"),
+                    &super::FillLayer {
+                        paint: source.clone(),
+                        size: None,
+                        position: None,
+                        repeat: None,
+                        clip: None,
+                        origin: None,
+                        mode: None,
+                        composite: None,
+                        blend_mode: None,
+                    },
+                );
+                // CSS Backgrounds 3 §5.2-§5.4: no amount is negative; slices are numbers or
+                // percentages, outsets are numbers or absolute lengths, and only a width may
+                // be `auto`.
+                for (name, edges, percent, auto) in [
+                    ("slice", slice, true, false),
+                    ("width", width, true, true),
+                    ("outset", outset, false, false),
+                ] {
+                    for (side, amount) in
+                        ["top", "right", "bottom", "left"].iter().zip(edges.iter())
+                    {
+                        let at = format!("{pointer}/{name}/{side}");
+                        match amount {
+                            super::NineSliceAmount::Number(value) => {
+                                if !value.is_finite() || *value < 0.0 {
+                                    self.error(at, "must be a finite nonnegative number");
+                                }
+                            }
+                            super::NineSliceAmount::Length(length) => {
+                                self.clip_length(&at, length, true);
+                                let is_percent = length.unit == super::LengthUnit::Percent;
+                                if name == "slice" && !is_percent {
+                                    self.error(at, "a slice length must be a percentage");
+                                } else if is_percent && !percent {
+                                    self.error(at, "must not be a percentage");
+                                }
+                            }
+                            super::NineSliceAmount::Keyword(super::NineSliceKeyword::Auto) => {
+                                if !auto {
+                                    self.error(at, "only a width may be auto");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             StyleValue::Position { x, y } => {
                 self.fill_position(
                     &format!("{pointer}/position"),
@@ -1550,6 +1619,65 @@ impl<'a> Check<'a> {
             self.style_value(&format!("{pointer}/color"), color);
         }
         self.location(&format!("{pointer}/location"), &marker.location);
+    }
+
+    fn filter_operation(&mut self, pointer: &str, operation: &super::FilterOperation) {
+        use super::FilterOperation as F;
+        match operation {
+            F::Brightness { amount }
+            | F::Contrast { amount }
+            | F::Grayscale { amount }
+            | F::Invert { amount }
+            | F::Opacity { amount }
+            | F::Saturate { amount }
+            | F::Sepia { amount } => {
+                if !amount.is_finite() || *amount < 0.0 {
+                    self.error(
+                        format!("{pointer}/amount"),
+                        "must be a finite non-negative number",
+                    );
+                }
+                // Filter Effects 1 clamps these amounts to 100% at computed-value time.
+                if matches!(
+                    operation,
+                    F::Grayscale { .. } | F::Invert { .. } | F::Opacity { .. } | F::Sepia { .. }
+                ) && *amount > 1.0
+                {
+                    self.error(format!("{pointer}/amount"), "must be at most 1");
+                }
+            }
+            F::HueRotate { degrees } => {
+                if !degrees.is_finite() {
+                    self.error(format!("{pointer}/degrees"), "must be a finite number");
+                }
+            }
+            F::Blur { radius } => {
+                if !radius.value.is_finite() || radius.value < 0.0 {
+                    self.error(
+                        format!("{pointer}/radius/value"),
+                        "must be a finite non-negative number",
+                    );
+                }
+                if radius.unit == super::LengthUnit::Percent {
+                    self.error(format!("{pointer}/radius/unit"), "must not be a percentage");
+                }
+            }
+            F::DropShadow { x, y, blur, color } => {
+                for (name, length) in [("x", x), ("y", y), ("blur", blur)] {
+                    if !length.value.is_finite() || name == "blur" && length.value < 0.0 {
+                        self.error(format!("{pointer}/{name}/value"), "must be a finite number");
+                    }
+                    if length.unit == super::LengthUnit::Percent {
+                        self.error(format!("{pointer}/{name}/unit"), "must not be a percentage");
+                    }
+                }
+                if let Some(color) = color
+                    && !is_hex_color(color)
+                {
+                    self.error(format!("{pointer}/color"), "must be #rrggbb or #rrggbbaa");
+                }
+            }
+        }
     }
 
     fn fill_layer(&mut self, pointer: &str, layer: &super::FillLayer) {
@@ -1765,6 +1893,71 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+            TransformOperation::Skew(skew) => {
+                self.finite_numbers(
+                    &format!("{pointer}/skew"),
+                    &[("x", skew.skew.x), ("y", skew.skew.y)],
+                );
+            }
+            TransformOperation::Matrix(matrix) => {
+                let m = &matrix.matrix;
+                self.finite_numbers(
+                    &format!("{pointer}/matrix"),
+                    &[
+                        ("a", m.a),
+                        ("b", m.b),
+                        ("c", m.c),
+                        ("d", m.d),
+                        ("e", m.e),
+                        ("f", m.f),
+                    ],
+                );
+            }
+            TransformOperation::Rotate3d(rotate) => {
+                let r = &rotate.rotate3d;
+                self.finite_numbers(
+                    &format!("{pointer}/rotate3d"),
+                    &[("x", r.x), ("y", r.y), ("z", r.z), ("degrees", r.degrees)],
+                );
+            }
+            TransformOperation::Perspective(perspective) => {
+                if let Some(distance) = &perspective.perspective.distance
+                    && (!distance.value.is_finite() || distance.value < 0.0)
+                {
+                    self.error(
+                        format!("{pointer}/perspective/distance/value"),
+                        "must be a finite nonnegative number",
+                    );
+                }
+            }
+            TransformOperation::Matrix3d(matrix) => {
+                if matrix.matrix3d.len() != 16 || !matrix.matrix3d.iter().all(|v| v.is_finite()) {
+                    self.error(format!("{pointer}/matrix3d"), "must list 16 finite numbers");
+                }
+            }
+            TransformOperation::Offset(_) => {}
+        }
+        if let TransformOperation::Translate(translate) = operation
+            && let Some(z) = &translate.translate.z
+            && (!z.value.is_finite() || z.unit == super::LengthUnit::Percent)
+        {
+            self.error(
+                format!("{pointer}/translate/z"),
+                "must be a finite length without percentages",
+            );
+        }
+        if let TransformOperation::Scale(scale) = operation
+            && scale.scale.z.is_some_and(|z| !z.is_finite())
+        {
+            self.error(format!("{pointer}/scale/z"), "must be a finite number");
+        }
+    }
+
+    fn finite_numbers(&mut self, pointer: &str, values: &[(&str, f64)]) {
+        for (name, value) in values {
+            if !value.is_finite() {
+                self.error(format!("{pointer}/{name}"), "must be a finite number");
+            }
         }
     }
 
@@ -1876,6 +2069,28 @@ impl<'a> Check<'a> {
                 }
             }
             super::ClipShape::Box(_) => {}
+            super::ClipShape::Path(path) => {
+                for (index, segment) in path.path.segments.iter().enumerate() {
+                    let numbers = super::path_segment_numbers(segment);
+                    let named: Vec<(&str, f64)> = numbers.iter().map(|(n, v)| (*n, *v)).collect();
+                    self.finite_numbers(&format!("{shape_pointer}/path/segments/{index}"), &named);
+                }
+                if !matches!(
+                    path.path.segments.first(),
+                    None | Some(super::PathSegment::Move { .. })
+                ) {
+                    self.error(
+                        format!("{shape_pointer}/path/segments/0"),
+                        "must start with a move",
+                    );
+                }
+            }
+            super::ClipShape::Ray(ray) => {
+                self.finite_numbers(&format!("{shape_pointer}/ray"), &[("angle", ray.ray.angle)]);
+                if let Some(center) = &ray.ray.center {
+                    self.clip_shape_center(&format!("{shape_pointer}/ray/center"), center);
+                }
+            }
             super::ClipShape::Polygon(polygon) => {
                 if polygon.polygon.points.is_empty() {
                     self.error(
@@ -1919,6 +2134,7 @@ impl<'a> Check<'a> {
             if let Some(start) = &keyframes.unconditional_start_translation
                 && (keyframes.properties_unknown
                     || !keyframes.properties.iter().any(|p| p == "transform")
+                    || start.z.is_some()
                     || [&start.x, &start.y].iter().any(|axis| {
                         !matches!(axis.unit, super::LengthUnit::Px | super::LengthUnit::Rem)
                             || !axis.value.is_finite()
@@ -1926,19 +2142,20 @@ impl<'a> Check<'a> {
             {
                 self.error(
                     format!("{pointer}/unconditionalStartTranslation"),
-                    "a start translation requires known transform writes and finite px or rem axes",
+                    "a start translation requires known transform writes, finite px or rem axes and no depth",
                 );
             }
             if let Some(end) = &keyframes.unconditional_end_translation
                 && (keyframes.properties_unknown
                     || !keyframes.properties.iter().any(|p| p == "transform")
+                    || end.z.is_some()
                     || [&end.x, &end.y]
                         .iter()
                         .any(|axis| axis.unit != super::LengthUnit::Px || !axis.value.is_finite()))
             {
                 self.error(
                     format!("{pointer}/unconditionalEndTranslation"),
-                    "an endpoint requires known transform writes and finite px axes",
+                    "an endpoint requires known transform writes, finite px axes and no depth",
                 );
             }
             for (at, frame) in keyframes.frames.iter().enumerate() {
@@ -2936,6 +3153,22 @@ impl<'a> Check<'a> {
                         }
                     }
                 }
+                if let Some(boxes) = &element.generated_boxes {
+                    if boxes.before.is_none() && boxes.after.is_none() {
+                        self.error(format!("{pointer}/generatedBoxes"), "missing generated box");
+                    }
+                    for (side, tag, node) in [
+                        ("before", super::GENERATED_BEFORE_TAG, &boxes.before),
+                        ("after", super::GENERATED_AFTER_TAG, &boxes.after),
+                    ] {
+                        let Some(node) = node else { continue };
+                        let path = format!("{pointer}/generatedBoxes/{side}");
+                        if !matches!(node, Node::Element(generated) if generated.tag == tag) {
+                            self.error(&path, format!("a generated box must be a {tag} element"));
+                        }
+                        self.node(&path, node, scope);
+                    }
+                }
                 if let Some(marker) = &element.marker {
                     self.list_marker(&format!("{pointer}/marker"), marker);
                 }
@@ -3782,12 +4015,14 @@ impl<'a> Check<'a> {
             | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Filters { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::ScrollbarColor { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
+            | StyleValue::NineSlice { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -3930,12 +4165,14 @@ impl<'a> Check<'a> {
             | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Filters { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::ScrollbarColor { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
+            | StyleValue::NineSlice { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -4050,12 +4287,14 @@ impl<'a> Check<'a> {
             | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Filters { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::ScrollbarColor { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
+            | StyleValue::NineSlice { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
@@ -4375,6 +4614,8 @@ impl FeatureScan {
                     | P::OutlineStyle
                     | P::OutlineWidth
                     | P::OutlineOffset
+                    | P::BorderImage
+                    | P::OffsetPath
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -4393,6 +4634,10 @@ impl FeatureScan {
                 | super::LengthUnit::Ic
                 | super::LengthUnit::Lh
                 | super::LengthUnit::Rlh
+                | super::LengthUnit::Rex
+                | super::LengthUnit::Rch
+                | super::LengthUnit::Rcap
+                | super::LengthUnit::Ric
         ) {
             self.mark(ReaderFeature::FontRelativeLength, pointer);
         }
@@ -4640,6 +4885,7 @@ impl FeatureScan {
                 }
             }
             StyleValue::FillLayers { .. } => {}
+            StyleValue::Filters { .. } => {}
             StyleValue::Image { .. } => {}
             StyleValue::ScrollbarColor { .. } => {}
             StyleValue::ClipShape { clips } => {
@@ -4651,6 +4897,17 @@ impl FeatureScan {
             StyleValue::DashPattern { dashes } => {
                 for (index, dash) in dashes.iter().enumerate() {
                     self.length(&format!("{pointer}/dashes/{index}"), dash);
+                }
+            }
+            StyleValue::NineSlice { width, outset, .. } => {
+                for (name, edges) in [("width", width), ("outset", outset)] {
+                    for (side, amount) in
+                        ["top", "right", "bottom", "left"].iter().zip(edges.iter())
+                    {
+                        if let super::NineSliceAmount::Length(length) = amount {
+                            self.length(&format!("{pointer}/{name}/{side}"), length);
+                        }
+                    }
                 }
             }
             StyleValue::Position { x, y } => {
@@ -4758,7 +5015,12 @@ impl FeatureScan {
                     scan_center(self, center);
                 }
             }
-            super::ClipShape::Box(_) => {}
+            super::ClipShape::Box(_) | super::ClipShape::Path(_) => {}
+            super::ClipShape::Ray(ray) => {
+                if let Some(center) = &ray.ray.center {
+                    scan_center(self, center);
+                }
+            }
             super::ClipShape::Polygon(polygon) => {
                 for point in &polygon.polygon.points {
                     self.length(pointer, &point.x);
@@ -4786,6 +5048,14 @@ impl FeatureScan {
         if let TransformOperation::Translate(translate) = operation {
             self.length(&format!("{pointer}/translate/x"), &translate.translate.x);
             self.length(&format!("{pointer}/translate/y"), &translate.translate.y);
+            if let Some(z) = &translate.translate.z {
+                self.length(&format!("{pointer}/translate/z"), z);
+            }
+        }
+        if let TransformOperation::Perspective(perspective) = operation
+            && let Some(distance) = &perspective.perspective.distance
+        {
+            self.length(&format!("{pointer}/perspective/distance"), distance);
         }
     }
 
@@ -4861,6 +5131,15 @@ impl FeatureScan {
                 }
                 for (index, declaration) in element.style.iter().enumerate() {
                     self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                if let Some(boxes) = &element.generated_boxes {
+                    let path = format!("{pointer}/generatedBoxes");
+                    self.mark(ReaderFeature::GeneratedBoxes, &path);
+                    for (side, node) in [("before", &boxes.before), ("after", &boxes.after)] {
+                        if let Some(node) = node {
+                            self.node(&format!("{path}/{side}"), node);
+                        }
+                    }
                 }
                 if let Some(marker) = &element.marker {
                     self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
@@ -5184,12 +5463,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::GridLine { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Filters { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::ScrollbarColor { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
+                | StyleValue::NineSlice { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5201,9 +5482,30 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             );
         }
         P::FillLayers => {
+            return match value {
+                StyleValue::FillLayers { layers } => layers.iter().all(|layer| {
+                    layer.mode.is_none()
+                        && layer.composite.is_none()
+                        && layer.clip != Some(super::FillBox::NoClip)
+                        && layer.origin != Some(super::FillBox::NoClip)
+                }),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::MaskLayers => {
+            return match value {
+                StyleValue::FillLayers { layers } => layers.iter().all(|layer| {
+                    layer.blend_mode.is_none() && layer.origin != Some(super::FillBox::NoClip)
+                }),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::Filter => {
             return matches!(
                 value,
-                StyleValue::FillLayers { .. } | StyleValue::Unresolved { .. }
+                StyleValue::Filters { .. } | StyleValue::Unresolved { .. }
             );
         }
         P::ListStyleImage => {
@@ -5214,10 +5516,22 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             };
         }
         P::ClipShape => {
-            return matches!(
-                value,
-                StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
-            );
+            return match value {
+                // A ray is a path, not an area, so it clips nothing.
+                StyleValue::ClipShape { clips } => clips
+                    .iter()
+                    .all(|clip| !matches!(clip.shape, super::ClipShape::Ray(_))),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::OffsetPath => {
+            return match value {
+                StyleValue::ClipShape { clips } => clips.len() == 1,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
         }
         P::ScrollbarColor => {
             return match value {
@@ -5240,6 +5554,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             return match value {
                 StyleValue::FontVariationAxes { .. } | StyleValue::Unresolved { .. } => true,
                 StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
+        P::BorderImage => {
+            return match value {
+                StyleValue::NineSlice { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
                 _ => false,
             };
         }
@@ -5331,12 +5652,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::GridAreas { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Filters { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::ScrollbarColor { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
+                | StyleValue::NineSlice { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5368,12 +5691,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::GridAreas { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Filters { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::ScrollbarColor { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
+                | StyleValue::NineSlice { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5396,12 +5721,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::GridLine { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Filters { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::ScrollbarColor { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
+                | StyleValue::NineSlice { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5424,11 +5751,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "flow-root",
                 "contents",
                 "table",
+                "inline-table",
                 "table-cell",
                 "table-row",
                 "table-row-group",
                 "table-header-group",
                 "table-footer-group",
+                "table-column",
+                "table-column-group",
                 "table-caption",
                 "list-item",
                 "none",
@@ -5661,7 +5991,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             false,
-            Some(&["normal", "break-all", "break-word"]),
+            Some(&["normal", "break-all", "keep-all", "break-word"]),
         ),
         P::OverflowWrap => (
             false,
@@ -5813,6 +6143,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::GridRowSpan
         | P::Transform
         | P::FillLayers
+        | P::MaskLayers
+        | P::Filter
+        | P::OffsetPath
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures
@@ -5822,6 +6155,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::ReplacedContentPosition
         | P::BackgroundClip
         | P::StrokeDashArray
+        | P::BorderImage
         | simple_style_properties!() => {
             unreachable!(
                 "grid, transform, fill, clip, font-map, position and background-clip values return before the scalar table"
@@ -5898,12 +6232,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::GridLine { .. }
         | StyleValue::Transforms { .. }
         | StyleValue::FillLayers { .. }
+        | StyleValue::Filters { .. }
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
         | StyleValue::ScrollbarColor { .. }
         | StyleValue::FontFeatures { .. }
         | StyleValue::FontVariationAxes { .. }
         | StyleValue::DashPattern { .. }
+        | StyleValue::NineSlice { .. }
         | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
     }

@@ -2357,6 +2357,8 @@ fn convert_node(
                         for (source, prop) in [
                             ("naturalWidth", "intrinsicWidth"),
                             ("naturalHeight", "intrinsicHeight"),
+                            // Only an image that is not stored upright states it.
+                            ("orientation", "intrinsicOrientation"),
                         ] {
                             if let Some(value) = image.get(source).and_then(Value::as_f64)
                                 && value > 0.0
@@ -10150,7 +10152,11 @@ fn transform_length_px(
         | sm::LengthUnit::Cap
         | sm::LengthUnit::Ic
         | sm::LengthUnit::Lh
-        | sm::LengthUnit::Rlh => return None,
+        | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric => return None,
     };
     (value.is_finite() && zoom.is_finite() && zoom > 0.0).then_some(
         value
@@ -10172,30 +10178,6 @@ fn element_style_value(
         .rev()
         .find(|declaration| declaration.property == property)
         .map(|declaration| &declaration.value)
-}
-
-fn element_translation(
-    element: Option<&sm::Element>,
-    width: f64,
-    height: f64,
-    zoom: f64,
-) -> (f64, f64) {
-    let mut out = (0.0, 0.0);
-    let Some(sm::StyleValue::Transforms { operations }) =
-        element_style_value(element, sm::StyleProperty::Transform)
-    else {
-        return out;
-    };
-    for operation in operations {
-        if let sm::TransformOperation::Translate(translate) = operation {
-            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0, zoom);
-            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0, zoom);
-            if let (Some(x), Some(y)) = (x, y) {
-                out = (x, y);
-            }
-        }
-    }
-    out
 }
 
 fn origin_length(
@@ -10224,6 +10206,36 @@ fn origin_length(
     }
 }
 
+/// The paint transform layout computed for a box, when it keeps the box in its plane. A box
+/// that takes no transform, such as a non-replaced inline box, has none.
+fn layout_planar_matrix(node: &BoxNode) -> Option<Affine> {
+    // Layout leaves a transform it cannot resolve out of the matrix and says so.
+    let unresolved = node.unresolved.iter().any(|reason| {
+        let property = reason.split(':').next().unwrap_or_default();
+        property == "transform"
+            || property.starts_with("transformOrigin")
+            || property.starts_with("perspective")
+            || property.starts_with("offset")
+    });
+    if unresolved {
+        return None;
+    }
+    let Some(transform) = &node.transform else {
+        return Some(Affine::identity());
+    };
+    let full = transform.local;
+    // The points of the box have no depth of their own, so only what they map to counts. The
+    // perspective of the parent does nothing to a box that stays in its plane.
+    let planar = [0, 1, 3]
+        .iter()
+        .all(|&column| full[2][column].abs() <= 1e-9);
+    let [a, b, c, d, e, f] =
+        dui_layout::transform::affine(&dui_layout::transform::plane(&full)).filter(|_| planar)?;
+    Some(Affine { a, b, c, d, e, f })
+}
+
+/// The transform of an element from its style alone, for the content of an `svg`, which the
+/// layout gives no matrix.
 fn element_transform_matrix(
     element: Option<&sm::Element>,
     width: f64,
@@ -10237,51 +10249,25 @@ fn element_transform_matrix(
     match element_style_value(element, sm::StyleProperty::Transform) {
         None => {}
         Some(sm::StyleValue::Transforms { operations }) => {
-            for operation in operations {
-                let operation_matrix = match operation {
-                    sm::TransformOperation::Translate(translate) => {
-                        let x = transform_length_px(
-                            &translate.translate.x,
-                            width,
-                            viewport_width,
-                            viewport_height,
-                            root_font_size,
-                            zoom,
-                        )?;
-                        let y = transform_length_px(
-                            &translate.translate.y,
-                            height,
-                            viewport_width,
-                            viewport_height,
-                            root_font_size,
-                            zoom,
-                        )?;
-                        Affine::translate(x, y)
-                    }
-                    sm::TransformOperation::Scale(scale) => Affine {
-                        a: scale.scale.x,
-                        b: 0.0,
-                        c: 0.0,
-                        d: scale.scale.y,
-                        e: 0.0,
-                        f: 0.0,
-                    },
-                    sm::TransformOperation::Rotate(rotate) => {
-                        let radians = rotate.rotate.degrees.to_radians();
-                        let cos = radians.cos();
-                        let sin = radians.sin();
-                        Affine {
-                            a: cos,
-                            b: sin,
-                            c: -sin,
-                            d: cos,
-                            e: 0.0,
-                            f: 0.0,
-                        }
-                    }
-                };
-                matrix = operation_matrix.multiply(matrix);
-            }
+            let lengths = |length: &sm::Length, basis: f64| {
+                transform_length_px(
+                    length,
+                    basis,
+                    viewport_width,
+                    viewport_height,
+                    root_font_size,
+                    zoom,
+                )
+            };
+            let full =
+                dui_layout::transform::operations_matrix(operations, width, height, &lengths)?;
+            // Only a planar transform keeps the box in its plane without depth evidence.
+            let planar = full[2] == [0.0, 0.0, 1.0, 0.0]
+                && (0..4).all(|row| row == 2 || full[row][2] == 0.0);
+            let [a, b, c, d, e, f] =
+                dui_layout::transform::affine(&dui_layout::transform::plane(&full))
+                    .filter(|_| planar)?;
+            matrix = Affine { a, b, c, d, e, f };
         }
         Some(_) => return None,
     }
@@ -10326,6 +10312,7 @@ fn collect_expanded_elements<'a>(
 fn collect_visual_rects(
     node: &BoxNode,
     parent: Option<(&BoxNode, Option<Affine>)>,
+    inside_svg: bool,
     elements: &std::collections::BTreeMap<String, &sm::Element>,
     facts: &LayoutFacts,
     animation_translations: &std::collections::BTreeMap<String, Option<(f64, f64)>>,
@@ -10340,25 +10327,18 @@ fn collect_visual_rects(
         .and_then(|fact| fact.effective_zoom)
         .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
         .unwrap_or(1.0);
-    let (translate_x, translate_y) = element_translation(element, node.width, node.height, zoom);
     let (relative_x, relative_y, parent_world) = if let Some((parent, world)) = parent {
-        (
-            node.x - parent.x - translate_x,
-            node.y - parent.y - translate_y,
-            world,
-        )
+        (node.x - parent.x, node.y - parent.y, world)
     } else {
-        (
-            node.x - translate_x,
-            node.y - translate_y,
-            Some(Affine::identity()),
-        )
+        (node.x, node.y, Some(Affine::identity()))
     };
     let base = parent_world.map(|world| world.multiply(Affine::translate(relative_x, relative_y)));
     let local = base.and_then(|_| {
         if let Some(translation) = animation_translations.get(&node.id) {
             // Absolute translations commute with transform-origin offsets.
             translation.map(|(x, y)| Affine::translate(x * zoom, y * zoom))
+        } else if !inside_svg {
+            layout_planar_matrix(node)
         } else {
             element_transform_matrix(
                 element,
@@ -10412,6 +10392,7 @@ fn collect_visual_rects(
         collect_visual_rects(
             child,
             Some((node, world)),
+            inside_svg || node.tag.as_deref() == Some("svg"),
             elements,
             facts,
             animation_translations,
@@ -11124,6 +11105,7 @@ fn measurement_feedback(
     collect_visual_rects(
         &tree.root,
         None,
+        false,
         &elements,
         &facts,
         &animation_translations,
@@ -11178,6 +11160,7 @@ fn measurement_feedback(
         collect_visual_rects(
             &tree.root,
             None,
+            false,
             &elements,
             &facts,
             &initial,
@@ -14034,6 +14017,157 @@ mod tests {
             Some(32.0)
         );
         assert_eq!(transform_length_px(&px, 40.0, 0.0, 0.0, 16.0, 0.0), None);
+    }
+
+    /// The visual rectangles of `children` in a block, by element id.
+    fn visual_rects(children: Vec<Value>) -> (BoxNode, BTreeMap<String, Option<VisualRect>>) {
+        let model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0".repeat(64)}],
+            "screens":[],
+            "components":[{"id":"root","name":"root","location":rect_location(),
+                "root":rect_element("root", "div", &[("display", keyword_json("block"))], children)}]
+        }))
+        .expect("valid test source model");
+        let input = LayoutInput {
+            component: "root".to_owned(),
+            width: 800.0,
+            height: 600.0,
+            root_font_size: None,
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        let mut measurer = dui_layout::DeterministicTextMeasurer::default();
+        let (tree, facts) =
+            layout_model_with_inline_containment(&model, &input, &mut measurer, &BTreeSet::new())
+                .expect("layout");
+        let mut elements = BTreeMap::new();
+        collect_expanded_elements(&model.components[0].root, &mut elements);
+        let mut visuals = BTreeMap::new();
+        collect_visual_rects(
+            &tree.root,
+            None,
+            false,
+            &elements,
+            &facts,
+            &BTreeMap::new(),
+            800.0,
+            600.0,
+            16.0,
+            &mut visuals,
+        );
+        (tree.root, visuals)
+    }
+
+    fn rect_location() -> Value {
+        json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1})
+    }
+
+    fn rect_element(id: &str, tag: &str, style: &[(&str, Value)], children: Vec<Value>) -> Value {
+        let style: Vec<_> = style
+            .iter()
+            .map(|(property, value)| {
+                json!({"property":property,"value":value,
+                    "from":{"syntax":"inline","text":property,"location":rect_location()}})
+            })
+            .collect();
+        json!({"kind":"element","id":id,"tag":tag,"props":{},"style":style,
+            "children":children,"location":rect_location()})
+    }
+
+    fn keyword_json(value: &str) -> Value {
+        json!({"kind":"keyword","value":value})
+    }
+
+    fn px_json(value: f64) -> Value {
+        json!({"kind":"length","value":value,"unit":"px"})
+    }
+
+    fn rect_of(visuals: &BTreeMap<String, Option<VisualRect>>, id: &str) -> [f64; 4] {
+        let rect = visuals[id].as_ref().unwrap_or_else(|| panic!("{id}"));
+        [rect.x, rect.y, rect.width, rect.height].map(|value| (value * 1000.0).round() / 1000.0)
+    }
+
+    // Expected rectangles are `getBoundingClientRect()` in Chrome 151.
+    #[test]
+    fn a_transform_moves_the_visual_rectangle_of_transformable_boxes_only() {
+        let translate = |x: f64, y: f64| {
+            json!({"kind":"transforms","operations":[{"translate":{
+                "x":{"value":x,"unit":"px"},"y":{"value":y,"unit":"px"}}}]})
+        };
+        let words = |id: &str| {
+            json!({"kind":"text","id":id,"location":rect_location(),
+                "parts":[{"kind":"literal","value":"inline"}]})
+        };
+        let span = |id: &str, extra: &[(&str, Value)]| {
+            let mut style = vec![("display", keyword_json("inline"))];
+            style.extend_from_slice(extra);
+            rect_element(id, "span", &style, vec![words(&format!("{id}-text"))])
+        };
+        // CSS Transforms 1 §2: a non-replaced inline box takes no transform.
+        let (_, still) = visual_rects(vec![span("plain", &[])]);
+        let (_, moved) = visual_rects(vec![span("plain", &[("transform", translate(50.0, 7.0))])]);
+        assert_eq!(rect_of(&moved, "plain"), rect_of(&still, "plain"));
+
+        let sized = |extra: &[(&'static str, Value)]| {
+            let mut style = vec![("width", px_json(100.0)), ("height", px_json(50.0))];
+            style.extend_from_slice(extra);
+            style
+        };
+        let absolute = sized(&[
+            ("position", keyword_json("absolute")),
+            ("left", px_json(0.0)),
+            ("top", px_json(0.0)),
+            ("transform", translate(50.0, 7.0)),
+        ]);
+        let (_, visuals) = visual_rects(vec![span("out", &absolute)]);
+        assert_eq!(rect_of(&visuals, "out"), [50.0, 7.0, 100.0, 50.0]);
+
+        let picture = |extra: &[(&'static str, Value)]| {
+            let mut style = sized(&[("display", keyword_json("inline"))]);
+            style.extend_from_slice(extra);
+            visual_rects(vec![rect_element("picture", "img", &style, vec![])]).1
+        };
+        let [x, y, width, height] = rect_of(&picture(&[]), "picture");
+        assert_eq!(
+            rect_of(&picture(&[("transform", translate(50.0, 7.0))]), "picture"),
+            [x + 50.0, y + 7.0, width, height]
+        );
+    }
+
+    #[test]
+    fn the_visual_rectangle_turns_about_the_reference_box() {
+        let mut style = vec![
+            ("display", keyword_json("block")),
+            ("width", px_json(100.0)),
+            ("height", px_json(50.0)),
+            ("transformReferenceBox", keyword_json("contentBox")),
+            (
+                "transform",
+                json!({"kind":"transforms","operations":[{"rotate":{"degrees":90.0}}]}),
+            ),
+        ];
+        for (line, side, width) in [
+            ("borderTopStyle", "borderTopWidth", 10.0),
+            ("borderRightStyle", "borderRightWidth", 10.0),
+            ("borderBottomStyle", "borderBottomWidth", 10.0),
+            ("borderLeftStyle", "borderLeftWidth", 30.0),
+        ] {
+            style.push((line, keyword_json("solid")));
+            style.push((side, px_json(width)));
+        }
+        let (_, visuals) = visual_rects(vec![rect_element("turned", "div", &style, vec![])]);
+        assert_eq!(rect_of(&visuals, "turned"), [45.0, -45.0, 70.0, 140.0]);
+    }
+
+    #[test]
+    fn a_transform_that_layout_cannot_resolve_leaves_the_visual_rectangle_unknown() {
+        let (mut root, _) = visual_rects(vec![]);
+        assert!(layout_planar_matrix(&root).is_some());
+        root.unresolved.push("perspective: no value".to_owned());
+        assert!(layout_planar_matrix(&root).is_none());
     }
 
     #[test]

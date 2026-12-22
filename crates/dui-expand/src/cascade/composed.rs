@@ -16,6 +16,35 @@ pub(crate) fn apply(node: &mut sm::Node) {
     }
 }
 
+/// The value a declaration gives one property, also when the declaration is a shorthand of
+/// it. `None` when the shorthand does not split.
+fn longhand_value(css_property: &str, text: &str) -> Option<String> {
+    let value = super::line_clamp::declaration_text(text);
+    let name = text
+        .split_once(':')
+        .map(|(name, _)| name.trim().to_ascii_lowercase())
+        .filter(|name| name != css_property && dui_css::simple_shorthand::targets(name).is_some());
+    match name {
+        Some(name) => dui_css::simple_shorthand::longhand_text(&name, value, css_property),
+        None => Some(value.to_owned()),
+    }
+}
+
+/// Whether the inline style puts the element on a motion path. `None` when it does not set
+/// `offset-path`. A value the model cannot read still counts as a path: its offset transform
+/// has a place in the list even while the path itself is only reported.
+pub(super) fn inline_motion_path(element: &sm::Element) -> Option<bool> {
+    let entry = element.unmodeled_style.iter().find(|entry| {
+        entry.syntax == sm::StyleSyntax::Inline && entry.css_property == "offset-path"
+    })?;
+    let value = longhand_value("offset-path", &entry.text);
+    Some(!value.is_some_and(|value| {
+        ["none", "initial", "unset", "revert"]
+            .iter()
+            .any(|none| value.eq_ignore_ascii_case(none))
+    }))
+}
+
 /// One CSS winner that states several simple styles becomes those styles.
 fn split_winners(element: &mut sm::Element) {
     for index in (0..element.unmodeled_style.len()).rev() {
@@ -23,9 +52,10 @@ fn split_winners(element: &mut sm::Element) {
             continue;
         };
         let css_property = entry.css_property.as_str();
-        if !dui_css::simple::SPLIT_CSS
+        if !(dui_css::simple::SPLIT_CSS
             .iter()
             .any(|(split, _)| *split == css_property)
+            || dui_css::motion::CSS_PROPERTIES.contains(&css_property))
             || !matches!(
                 entry.syntax,
                 sm::StyleSyntax::Stylesheet | sm::StyleSyntax::Inline
@@ -39,8 +69,18 @@ fn split_winners(element: &mut sm::Element) {
         {
             continue;
         }
-        let value = super::line_clamp::declaration_value(&entry.text);
-        let Some(parts) = dui_css::simple::split(css_property, &value) else {
+        // Path data is case-sensitive: `L` and `l` are different commands.
+        let Some(value) = longhand_value(css_property, &entry.text) else {
+            continue;
+        };
+        let value = if dui_css::motion::CSS_PROPERTIES.contains(&css_property) {
+            value
+        } else {
+            value.to_ascii_lowercase()
+        };
+        let Some(parts) = dui_css::simple::split(css_property, &value)
+            .or_else(|| dui_css::motion::split(css_property, &value))
+        else {
             continue;
         };
         let entry = element.unmodeled_style.remove(index);

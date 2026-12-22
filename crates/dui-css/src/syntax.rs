@@ -213,6 +213,37 @@ pub fn literal_content(raw: &str) -> Option<String> {
     None
 }
 
+/// Decode one complete CSS string token, quotes included (CSS Syntax 3 §4.3.5).
+pub(crate) fn decode_string_token(raw: &str) -> Option<String> {
+    let quote = raw.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
+    if raw.len() < 2 || consume_content_string(raw, 0)? != raw.len() {
+        return None;
+    }
+    let body = raw.get(1..raw.len() - quote.len_utf8())?;
+    let mut text = String::new();
+    let mut pos = 0;
+    while let Some(c) = body[pos..].chars().next() {
+        if c != '\\' {
+            text.push(c);
+            pos += c.len_utf8();
+            continue;
+        }
+        // An escaped newline continues the string and adds nothing.
+        let after = &body[pos + 1..];
+        if let Some(newline) = ["\r\n", "\n", "\r", "\x0c"]
+            .into_iter()
+            .find(|newline| after.starts_with(newline))
+        {
+            pos += 1 + newline.len();
+            continue;
+        }
+        let end = consume_css_escape(body, pos)?;
+        text.push_str(&unescape_css(&body[pos..end]));
+        pos = end;
+    }
+    Some(text)
+}
+
 fn consume_string_token(src: &str, start: usize) -> usize {
     let Some(quote) = src[start..].chars().next() else {
         return src.len();
@@ -236,7 +267,7 @@ fn consume_string_token(src: &str, start: usize) -> usize {
     pos
 }
 
-fn consume_ident_token(src: &str, start: usize) -> Option<usize> {
+pub(crate) fn consume_ident_token(src: &str, start: usize) -> Option<usize> {
     let mut pos = start;
     if src[pos..].starts_with("--") {
         pos += 2;
@@ -356,7 +387,7 @@ fn quote_ident_use(ident: &str) -> ContentQuoteUse {
     }
 }
 
-fn consume_content_string(src: &str, start: usize) -> Option<usize> {
+pub(crate) fn consume_content_string(src: &str, start: usize) -> Option<usize> {
     let quote = src.get(start..)?.chars().next()?;
     let mut pos = start + quote.len_utf8();
     while pos < src.len() {
@@ -385,7 +416,7 @@ fn consume_content_string(src: &str, start: usize) -> Option<usize> {
     None
 }
 
-fn consume_content_function(src: &str, open: usize) -> Option<usize> {
+pub(crate) fn consume_content_function(src: &str, open: usize) -> Option<usize> {
     let mut pos = open + 1;
     let mut depth = 1usize;
     while pos < src.len() {
@@ -516,6 +547,11 @@ pub fn split_declaration_importance(value: &str) -> (&str, Option<bool>) {
 /// runtime that assigns the value through the CSSOM may drop it as invalid, and another
 /// may strip the suffix and apply it as important. Which one happens is not a CSS fact.
 pub const STYLE_OBJECT_IMPORTANT_REASON: &str = "a style-object value ending in !important is applied by the UI runtime, which may drop it or apply it as important";
+
+/// Reason for an inline value whose CSS property is only one input of a model value. The
+/// other inputs cascade on their own, so expansion composes them with the rule winners.
+pub const INLINE_COMPOSITION_REASON: &str =
+    "an inline declaration is composed with the other CSS properties of its model value";
 
 pub fn strip_css_comments(src: &str) -> Cow<'_, str> {
     if !src.contains("/*") {

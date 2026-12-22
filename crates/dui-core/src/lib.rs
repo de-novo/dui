@@ -103,6 +103,7 @@ mod html_entities;
 pub mod html_links;
 pub mod html_parser;
 pub mod html_tokenizer;
+pub mod image_header;
 pub mod inspect;
 pub mod ios;
 pub mod locale;

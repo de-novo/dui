@@ -143,7 +143,7 @@ fn split_round_clause(inner: &str) -> Option<(Vec<&str>, Option<m::ClipShapeCorn
     Some((tokens, None))
 }
 
-fn position_center(raw: &str) -> Option<m::ClipShapeCenter> {
+pub(crate) fn position_center(raw: &str) -> Option<m::ClipShapeCenter> {
     let position = crate::fill::parse_position(raw)?;
     let axis = |axis: m::FillAxisPosition| m::ClipShapeCenterAxis {
         alignment: axis.alignment,
@@ -386,7 +386,7 @@ fn polygon_shape(inner: &str) -> Option<m::ClipShape> {
     }))
 }
 
-fn basic_shape(name: &str, inner: &str) -> Option<m::ClipShape> {
+pub(crate) fn basic_shape(name: &str, inner: &str) -> Option<m::ClipShape> {
     match name {
         "inset" => inset_shape(inner),
         "xywh" => xywh_shape(inner),

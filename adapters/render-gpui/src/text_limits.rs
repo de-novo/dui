@@ -1,0 +1,50 @@
+//! Why the GPUI painter cannot draw some text styles, stated by the API limit that stops it.
+
+/// The reason a text style with a non-initial value is not drawn, when it is one of the
+/// text styles this painter knows a precise limit for.
+pub fn reason(property: &str) -> Option<&'static str> {
+    Some(match property {
+        "fontPalette" => {
+            "gpui 0.3 `Font` has no palette selector; color glyphs paint with the font's default palette"
+        }
+        "fontSynthesisWeight"
+        | "fontSynthesisStyle"
+        | "fontSynthesisSmallCaps"
+        | "fontSynthesisPosition" => {
+            "gpui 0.3 `Font` asks the platform for a weight and style and cannot forbid a synthesized face"
+        }
+        "glyphSmoothing" => {
+            "gpui 0.3 picks glyph anti-aliasing per font and size (`recommended_rendering_mode`) with no per-run control"
+        }
+        "textSizeAdjust" => "dui-layout applies no automatic text inflation to adjust",
+        "textDecorationInsetStart" | "textDecorationInsetEnd" => {
+            "`auto` and percentage insets have no length CSS defines yet"
+        }
+        "textBoxEdge" => {
+            "ideographic edges need ideographic baselines the text measurer does not give"
+        }
+        "hyphenation" => {
+            "automatic hyphenation needs a hyphenation dictionary, and none is bundled"
+        }
+        "textAutospace" | "textSpacingTrim" => {
+            "dui-layout inserts no ideograph spacing and trims no full-width punctuation yet"
+        }
+        "baselineSource" => {
+            "dui-layout picks the first or last line baseline of an inline-block only; flex, grid and table items keep their own baselines"
+        }
+        "textWidthBasis" | "fontExtentPadding" => "dui-layout does not apply this text metric yet",
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn known_text_limits_name_their_cause() {
+        assert!(reason("fontPalette").is_some_and(|text| text.contains("palette")));
+        assert!(reason("bidiMode").is_none());
+        assert_eq!(reason("width"), None);
+    }
+}

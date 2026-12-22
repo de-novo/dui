@@ -79,6 +79,7 @@ const pureDirectDeps: Record<string, Set<string>> = {
     "serde",
     "serde_json",
     "taffy",
+    "unicode-bidi",
     "unicode-linebreak",
     "unicode-segmentation",
   ]),

@@ -43,6 +43,7 @@ pub fn activated_by(property: P) -> Option<P> {
         P::TextBoxEdge => P::TextBoxTrim,
         P::TextEmphasisColor | P::TextEmphasisPosition => P::TextEmphasisMark,
         P::InitialLetterSink => P::InitialLetterSize,
+        P::FontSizeAdjustMetric => P::FontSizeAdjust,
         P::ElevationAmbientColor | P::ElevationSpotColor => P::Elevation,
         P::ContentTintMode => P::ContentTintColor,
         P::SurfaceMaterialTint => P::SurfaceMaterial,
@@ -349,6 +350,14 @@ pub fn svg_transform(
             sm::TransformOperation::Rotate(op) => {
                 origin_independent &= op.rotate.degrees % 360.0 == 0.0;
                 parts.push(format!("rotate({})", number(op.rotate.degrees)));
+            }
+            sm::TransformOperation::Skew(_)
+            | sm::TransformOperation::Matrix(_)
+            | sm::TransformOperation::Rotate3d(_)
+            | sm::TransformOperation::Perspective(_)
+            | sm::TransformOperation::Matrix3d(_)
+            | sm::TransformOperation::Offset(_) => {
+                return Some(Unsupported("this transform function is not drawn"));
             }
         }
     }
@@ -670,6 +679,7 @@ mod tests {
                         value: 50.0,
                         unit: sm::LengthUnit::Percent,
                     },
+                    z: None,
                 },
             })],
         };

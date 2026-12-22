@@ -1029,6 +1029,7 @@ dependencies = [
  "serde",
  "serde_json",
  "taffy",
+ "unicode-bidi",
  "unicode-linebreak",
  "unicode-segmentation",
 ]
@@ -1050,6 +1051,8 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "smallvec",
+ "unicode-properties",
+ "unicode-script",
  "unicode-segmentation",
  "usvg 0.45.1",
  "wasm-bindgen",

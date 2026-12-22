@@ -491,7 +491,11 @@ pub fn paint_component(
     };
 
     let mut styles = StyleIndex::new(width, height);
-    styles.walk(&component.root, CANVAS_TEXT_RGBA);
+    let mut root = std::borrow::Cow::Borrowed(&component.root);
+    if root.has_generated_boxes() {
+        root.to_mut().attach_generated_boxes();
+    }
+    styles.walk(&root, CANVAS_TEXT_RGBA);
 
     let mut emitter = Emitter {
         styles: &mut styles,

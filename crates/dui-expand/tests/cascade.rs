@@ -2895,9 +2895,9 @@ fn keyframe_var_longhand_targets_keep_unanimated_properties_proven() {
 
 #[test]
 fn keyframe_unexpanded_shorthand_var_keeps_every_property_unknown() {
-    // `border-image` has no local longhand expansion, so a pending substitution in its
+    // `scroll-timeline` has no local longhand expansion, so a pending substitution in its
     // value cannot be attributed to a proven property set.
-    let css = "@keyframes ring { to { border-image: var(--ring) } }\
+    let css = "@keyframes ring { to { scroll-timeline: var(--ring) } }\
         .panel[data-state=closed] { animation: .3s ease-out ring; height: 120px }\
         [hidden] { display: none }";
     let source = keyframe_var_source(css);
@@ -7547,6 +7547,90 @@ fn independent_background_size_composes_with_the_winning_image_layers() {
     );
 }
 
+/// One built rule whose declaration is expanded exactly as extraction expands it.
+fn built_css_rule(id: &str, order: u32, css_property: &str, text: &str) -> Value {
+    let from = sm::StyleSource {
+        syntax: sm::StyleSyntax::Stylesheet,
+        text: format!("{css_property}:{text}"),
+        location: serde_json::from_value(location()).expect("location"),
+    };
+    let declaration = dui_css::expand_declaration(css_property, text, false, from);
+    let mut rule = width_rule(id, json!({"compounds":[class(&["card"])]}), order, 0.0);
+    rule["declarations"] = json!([serde_json::to_value(declaration).expect("declaration")]);
+    rule
+}
+
+#[test]
+fn mask_longhands_compose_with_the_shorthand_in_one_cascade() {
+    let shorthand = built_css_rule("r1", 1, "mask", "url(icon.svg) center / contain no-repeat");
+    // A prefixed longhand declared later wins over the shorthand's own reset.
+    let size = built_css_rule("r2", 2, "-webkit-mask-size", "50% 50%");
+    let composite = built_css_rule("r3", 3, "mask-composite", "exclude");
+    let filter = built_css_rule("r4", 4, "filter", "grayscale(1) blur(2px)");
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            declaration("maskLayers", "mask-image"),
+            declaration("filter", "filter"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![shorthand, size, composite, filter], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let value = |property| {
+        target
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| declaration.value.clone())
+    };
+    let Some(sm::StyleValue::FillLayers { layers }) = value(sm::StyleProperty::MaskLayers) else {
+        panic!("mask layers did not resolve: {target:#?}")
+    };
+    let [layer] = layers.as_slice() else {
+        panic!("{layers:#?}")
+    };
+    let half = sm::Length {
+        value: 50.0,
+        unit: sm::LengthUnit::Percent,
+    };
+    assert_eq!(
+        layer.size,
+        Some(sm::FillSize::Explicit {
+            width: Some(half.clone()),
+            height: Some(half)
+        })
+    );
+    assert_eq!(layer.composite, Some(sm::MaskComposite::Exclude));
+    assert_eq!(layer.mode, Some(sm::MaskMode::MatchSource));
+    assert_eq!(layer.origin, Some(sm::FillBox::BorderBox));
+    assert_eq!(
+        layer.repeat,
+        Some(sm::FillRepeat {
+            x: sm::FillRepeatMode::NoRepeat,
+            y: sm::FillRepeatMode::NoRepeat
+        })
+    );
+    assert_eq!(
+        value(sm::StyleProperty::Filter),
+        Some(sm::StyleValue::Filters {
+            operations: vec![
+                sm::FilterOperation::Grayscale { amount: 1.0 },
+                sm::FilterOperation::Blur {
+                    radius: sm::Length {
+                        value: 2.0,
+                        unit: sm::LengthUnit::Px
+                    }
+                },
+            ]
+        })
+    );
+}
+
 #[test]
 fn background_size_keywords_compose_into_layer_sizes_without_axis_scalars() {
     for (raw, expected) in [("contain", "contain"), ("cover", "cover")] {
@@ -9147,7 +9231,7 @@ fn outline_shorthand_never_writes_outline_offset() {
 fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_not() {
     let sheet = dui_css::StylesheetFile::parse(
         "styles/app.css",
-        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { filter: blur(4px); }".into(),
+        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { background-blend-mode: multiply; }".into(),
     )
     .expect("parse stylesheet");
     let cascade = dui_css::parse_file(&sheet).model;
@@ -9202,17 +9286,17 @@ fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_n
         exp_painted
             .unmodeled_style
             .iter()
-            .any(|u| u.css_property == "filter"
+            .any(|u| u.css_property == "background-blend-mode"
                 && u.affects_paint
                 && !u.affects_layout
                 && u.location.file == "styles/app.css"),
-        "filter must leave a typed degrading record with source location: {exp_painted:#?}"
+        "background-blend-mode must leave a typed degrading record with source location: {exp_painted:#?}"
     );
     assert!(
         exp_painted
             .unresolved_style
             .iter()
-            .any(|u| u.reason == "unmodeled property filter"),
+            .any(|u| u.reason == "unmodeled property background-blend-mode"),
         "unmodeled paint/layout property must degrade unresolved_style: {exp_painted:#?}"
     );
     assert_eq!(
@@ -12690,6 +12774,208 @@ fn generated_text_does_not_turn_the_host_into_a_nonempty_element() {
     assert!(icon.children.is_empty());
 }
 
+fn generated_side(css: &str, before: bool) -> Option<sm::Element> {
+    let boxes = generated_icon(css, 390.).generated_boxes?;
+    let node = if before { boxes.before } else { boxes.after };
+    match node {
+        Some(sm::Node::Element(element)) => Some(element),
+        _ => None,
+    }
+}
+
+fn generated_box_text(element: &sm::Element) -> String {
+    element
+        .children
+        .iter()
+        .filter_map(|child| match child {
+            sm::Node::Text(text) => match text.parts.as_slice() {
+                [sm::Expr::Literal { value }] => value.as_str().map(str::to_owned),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn generated_boxes_carry_their_own_cascaded_style_and_inherit_from_the_host() {
+    let css = r#"
+      .glyph { color: rgb(1, 2, 3); font-size: 20px }
+      * { width: 99px }
+      .glyph::before { content: ""; position: absolute; width: 8px; height: 1em; background-color: red }
+      .panel .glyph::before { width: 12px }
+      .glyph:after { content: "a" "b"; display: block }"#;
+    let before = generated_side(css, true).expect("before box");
+    assert_eq!(before.tag, sm::GENERATED_BEFORE_TAG);
+    assert_eq!(
+        before.id,
+        format!("{}::before", generated_icon(css, 390.).id)
+    );
+    assert!(before.children.is_empty());
+    assert_eq!(
+        px(style_value(&before, sm::StyleProperty::Width).cloned()),
+        Some(12.),
+        "* never matches a pseudo-element, and the more specific rule wins"
+    );
+    assert_eq!(
+        style_value(&before, sm::StyleProperty::Position),
+        Some(&sm::StyleValue::Keyword {
+            value: "absolute".into()
+        })
+    );
+    assert!(before.unmodeled_style.is_empty());
+    assert!(before.unresolved_style.is_empty());
+    let after = generated_side(css, false).expect("after box");
+    assert_eq!(generated_box_text(&after), "ab");
+    let host = generated_icon(css, 390.);
+    assert!(host.children.is_empty());
+    assert_eq!(
+        px(style_value(&host, sm::StyleProperty::Width).cloned()),
+        Some(99.)
+    );
+}
+
+#[test]
+fn generated_box_content_resolves_custom_properties_and_attributes() {
+    for (css, expected) in [
+        (
+            ".glyph{--c:'x'} .glyph::before{content:var(--c)}",
+            Some("x"),
+        ),
+        (
+            ".glyph{--c:'x'} .glyph::before{--c:'own';content:var(--c)}",
+            Some("own"),
+        ),
+        (
+            "::before{--c:''} .glyph::before{content:var(--c)}",
+            Some(""),
+        ),
+        (".glyph::before{content:var(--missing)}", None),
+        (".glyph::before{content:var(--missing,'f')}", Some("f")),
+        (".glyph::before{content:attr(class) '!'}", Some("glyph!")),
+        (".glyph::before{content:attr(data-none)}", Some("")),
+        (".glyph::before{content:none}", None),
+        (".glyph::before{color:red}", None),
+        (
+            ".glyph::before{content:'a'} .panel .glyph::before{content:none}",
+            None,
+        ),
+    ] {
+        assert_eq!(
+            generated_side(css, true)
+                .as_ref()
+                .map(generated_box_text)
+                .as_deref(),
+            expected,
+            "{css}"
+        );
+    }
+}
+
+#[test]
+fn generated_content_counts_and_quotes_in_tree_order() {
+    for (css, expected) in [
+        (".glyph::before{content:counter(item)}", "0"),
+        (
+            ".panel{counter-reset:item 4} .glyph{counter-increment:item} \
+              .glyph::before{content:counter(item) '/' counter(item,lower-roman)}",
+            "5/v",
+        ),
+        (
+            ".panel{counter-reset:item 1} .glyph{counter-reset:item 2} \
+              .glyph::before{counter-increment:item;content:counters(item,'.')}",
+            "1.3",
+        ),
+        (
+            ".glyph{counter-increment:item 2;counter-set:item 9} .glyph::before{content:counter(item)}",
+            "9",
+        ),
+        (
+            ".glyph{display:contents;counter-increment:item} .glyph::before{content:counter(item)}",
+            "0",
+        ),
+        (
+            ".panel{quotes:'<' '>'} .glyph::before{content:open-quote 'x' close-quote close-quote}",
+            "<x>",
+        ),
+        (
+            ".glyph{quotes:'<' '>' '(' ')'} .glyph::before{content:no-open-quote open-quote}",
+            "(",
+        ),
+        (".glyph{quotes:none} .glyph::before{content:open-quote}", ""),
+    ] {
+        assert_eq!(
+            generated_side(css, true)
+                .as_ref()
+                .map(generated_box_text)
+                .as_deref(),
+            Some(expected),
+            "{css}"
+        );
+    }
+    let css = ".glyph{quotes:'<' '>'} .glyph::before{content:open-quote} .glyph::after{content:close-quote;quotes:'[' ']'}";
+    assert_eq!(
+        generated_side(css, false).as_ref().map(generated_box_text),
+        Some("]".to_owned())
+    );
+}
+
+#[test]
+fn generated_boxes_leave_structural_selectors_alone() {
+    let css = ".glyph:empty::before{content:'A'} .glyph:not(:empty)::after{content:'B'} \
+      .panel::before{content:'P'} .glyph:first-child:last-child{width:7px}";
+    let host = generated_icon(css, 390.);
+    assert_eq!(
+        px(style_value(&host, sm::StyleProperty::Width).cloned()),
+        Some(7.)
+    );
+    let boxes = host.generated_boxes.expect("boxes");
+    assert!(boxes.before.is_some());
+    assert!(boxes.after.is_none());
+}
+
+#[test]
+fn unproven_generated_content_is_reported_on_the_host() {
+    for css in [
+        ".glyph::before{content:counter(item,unknown-style)}",
+        ".glyph::before{content:counter(list-item)}",
+        ".glyph::before{content:url(a.png)}",
+    ] {
+        let host = generated_icon(css, 390.);
+        assert!(host.generated_boxes.is_none(), "{css}");
+        assert!(
+            host.unresolved_style
+                .iter()
+                .any(|style| style.css_property.as_deref() == Some("content")
+                    && style.reason.starts_with("::before box is not drawn")),
+            "{css}: {:?}",
+            host.unresolved_style
+        );
+    }
+}
+
+#[test]
+fn attached_generated_boxes_surround_the_children() {
+    let css = ".panel::before{content:'1'} .panel::after{content:'2'}";
+    let expanded = expand(&generated_source(css), Some(390.)).model;
+    let mut root = expanded.components[0].root.clone();
+    assert!(root.has_generated_boxes());
+    root.attach_generated_boxes();
+    assert!(!root.has_generated_boxes());
+    let tags: Vec<_> = root
+        .children()
+        .into_iter()
+        .map(|child| match child {
+            sm::Node::Element(element) => element.tag.clone(),
+            other => format!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        tags,
+        [sm::GENERATED_BEFORE_TAG, "i", sm::GENERATED_AFTER_TAG]
+    );
+}
+
 fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
     expand_stylesheet_with_media(css, classes, MediaEnvironment::default())
 }
@@ -15565,5 +15851,685 @@ fn inline_background_color_requires_a_proven_variable_and_winning_longhand() {
             sm::StyleValue::Unresolved { .. } => assert_eq!(expected, None, "{name} {rules}"),
             other => panic!("unexpected {other:?}"),
         }
+    }
+}
+
+fn border_image_of(css: &str) -> Option<sm::StyleValue> {
+    let panel = keyframe_var_panel(&keyframe_var_source(css));
+    panel
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderImage)
+        .map(|declaration| declaration.value.clone())
+}
+
+#[test]
+fn border_image_longhands_compose_into_the_source_winner() {
+    // CSS Backgrounds 3 §6: each longhand cascades on its own; a later longhand
+    // overrides the shorthand's part and omitted parts reset to their initial values.
+    let value = border_image_of(
+        ".panel { border-image: linear-gradient(red, blue) 10 fill / 4px / 2px round; \
+         border-image-repeat: space }",
+    );
+    let Some(sm::StyleValue::NineSlice {
+        source,
+        slice,
+        fill,
+        width,
+        outset,
+        repeat,
+    }) = value
+    else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert!(
+        matches!(source, sm::FillPaint::LinearGradient { .. }),
+        "{source:#?}"
+    );
+    assert!(fill);
+    assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0));
+    let px = |value| {
+        sm::NineSliceAmount::Length(sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        })
+    };
+    assert_eq!(width.left, px(4.0));
+    assert_eq!(outset.bottom, px(2.0));
+    assert_eq!(
+        (repeat.x, repeat.y),
+        (sm::NineSliceRepeat::Space, sm::NineSliceRepeat::Space)
+    );
+}
+
+#[test]
+fn a_border_image_source_alone_keeps_initial_parts_and_none_stays_a_keyword() {
+    let value =
+        border_image_of(".panel { border-image-source: url(frame.png); border-image-slice: 30% }");
+    let Some(sm::StyleValue::NineSlice { slice, width, .. }) = value else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert_eq!(
+        slice.left,
+        sm::NineSliceAmount::Length(sm::Length {
+            value: 30.0,
+            unit: sm::LengthUnit::Percent
+        })
+    );
+    assert_eq!(width.top, sm::NineSliceAmount::Number(1.0));
+    assert!(matches!(
+        border_image_of(".panel { border-image: none 10 }"),
+        Some(sm::StyleValue::Keyword { value }) if value == "none"
+    ));
+    // Parts without a source draw nothing and add no value.
+    assert_eq!(border_image_of(".panel { border-image-width: 3px }"), None);
+}
+
+fn corner_shape_of(css: &str, property: sm::StyleProperty) -> Option<sm::StyleValue> {
+    let panel = keyframe_var_panel(&keyframe_var_source(css));
+    style_value(&panel, property).cloned()
+}
+
+#[test]
+fn logical_corner_shapes_name_physical_corners_in_a_proven_writing_mode() {
+    // CSS Borders 4: in horizontal-tb, left-to-right, start-start is the top left.
+    assert_eq!(
+        corner_shape_of(
+            ".panel { corner-start-start-shape: bevel }",
+            sm::StyleProperty::CornerTopLeftShape
+        ),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+    assert_eq!(
+        corner_shape_of(
+            ".panel { corner-block-end-shape: scoop notch }",
+            sm::StyleProperty::CornerBottomRightShape
+        ),
+        Some(sm::StyleValue::Keyword {
+            value: "notch".into()
+        })
+    );
+    // The later declaration wins whichever name it uses.
+    assert_eq!(
+        corner_shape_of(
+            ".panel { corner-start-start-shape: bevel; corner-top-left-shape: squircle }",
+            sm::StyleProperty::CornerTopLeftShape
+        ),
+        Some(sm::StyleValue::Number { value: 2.0 })
+    );
+}
+
+#[test]
+fn the_border_shorthand_resets_the_border_image() {
+    // CSS Backgrounds 3 §4.4: `border` resets all five border-image longhands.
+    assert!(matches!(
+        border_image_of(
+            ".panel { border-image: url(f.png) 30 } .panel[data-state=closed] { border: 1px solid red }"
+        ),
+        Some(sm::StyleValue::Keyword { value }) if value == "none"
+    ));
+    // A side shorthand does not.
+    assert!(matches!(
+        border_image_of(
+            ".panel { border-image: url(f.png) 30 } .panel[data-state=closed] { border-top: 1px solid red }"
+        ),
+        Some(sm::StyleValue::NineSlice { .. })
+    ));
+}
+
+#[test]
+fn substituted_border_image_parts_keep_their_values() {
+    // A part that comes through var() is typed against its own grammar, never dropped.
+    let value = border_image_of(
+        ".panel { --a: red; --b: blue; --s: 30; --w: 4px; \
+         border-image: linear-gradient(var(--a), var(--b)) 1; \
+         border-image-width: var(--w) }",
+    );
+    let Some(sm::StyleValue::NineSlice { slice, width, .. }) = &value else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert_eq!(slice.top, sm::NineSliceAmount::Number(1.0));
+    assert_eq!(
+        width.top,
+        sm::NineSliceAmount::Length(sm::Length {
+            value: 4.0,
+            unit: sm::LengthUnit::Px
+        })
+    );
+    let value = border_image_of(
+        ".panel { --s: 30; border-image: url(f.png); border-image-slice: var(--s) }",
+    );
+    let Some(sm::StyleValue::NineSlice { slice, .. }) = &value else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert_eq!(slice.left, sm::NineSliceAmount::Number(30.0));
+    // An invalid substitution leaves the whole value unresolved with a reason.
+    assert!(matches!(
+        border_image_of(
+            ".panel { --s: -3; border-image: url(f.png); border-image-slice: var(--s) }"
+        ),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+}
+
+#[test]
+fn an_inherited_border_image_source_never_inherits_the_other_parts() {
+    // CSS Backgrounds 3 §6: only the source is inherited; the parts are the child's own.
+    let value = border_image_of(
+        "main { border-image: url(f.png) 30 / 10px round } \
+         .panel { border-image-source: inherit; border-image-slice: 5 }",
+    );
+    match &value {
+        Some(sm::StyleValue::NineSlice {
+            slice,
+            width,
+            repeat,
+            ..
+        }) => {
+            assert_eq!(slice.top, sm::NineSliceAmount::Number(5.0));
+            assert_eq!(width.top, sm::NineSliceAmount::Number(1.0));
+            assert_eq!(repeat.x, sm::NineSliceRepeat::Stretch);
+        }
+        Some(sm::StyleValue::Unresolved { .. }) => {}
+        other => panic!("the parent's parts leaked: {other:#?}"),
+    }
+    // `border-image: inherit` inherits the whole value.
+    let whole = border_image_of(
+        "main { border-image: url(f.png) 30 / 10px round } .panel { border-image: inherit }",
+    );
+    let Some(sm::StyleValue::NineSlice { slice, .. }) = &whole else {
+        panic!("inherited nine slice: {whole:#?}");
+    };
+    assert_eq!(slice.top, sm::NineSliceAmount::Number(30.0));
+}
+
+#[test]
+fn an_animated_border_image_part_invalidates_the_composed_value() {
+    let value = border_image_of(
+        "@keyframes grow { to { border-image-width: 20px } } \
+         .panel { border-image: url(f.png) 30 / 4px; animation: grow 1s forwards }",
+    );
+    assert!(
+        matches!(&value, Some(sm::StyleValue::Unresolved { reason, .. })
+            if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "{value:#?}"
+    );
+}
+
+#[test]
+fn a_physical_corner_shape_needs_no_writing_mode_without_logical_competitors() {
+    assert_eq!(
+        corner_shape_of(
+            "main { direction: rtl } .panel { corner-top-left-shape: bevel }",
+            sm::StyleProperty::CornerTopLeftShape
+        ),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+    // With a logical competitor the right-to-left corner is not proven.
+    assert!(matches!(
+        corner_shape_of(
+            "main { direction: rtl } .panel { corner-top-left-shape: bevel; corner-start-start-shape: scoop }",
+            sm::StyleProperty::CornerTopLeftShape
+        ),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+}
+
+/// The panel with an inline style, as a style object without an order, or as an executed
+/// element, which also keeps its style text.
+fn inline_panel(css: &str, inline: &str, executed: bool) -> sm::Element {
+    let mut source = keyframe_var_source(css);
+    let sm::Node::Element(root) = &mut source.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(panel) = &mut root.children[0] else {
+        panic!("panel");
+    };
+    let properties: serde_json::Map<String, Value> = dui_css::split_declarations(inline)
+        .into_iter()
+        .filter_map(|piece| piece.split_once(':'))
+        .map(|(name, value)| {
+            let mut upper = false;
+            let mut key = String::new();
+            for c in name.trim().chars() {
+                match (c, upper) {
+                    ('-', _) => upper = true,
+                    (c, true) => {
+                        key.push(c.to_ascii_uppercase());
+                        upper = false;
+                    }
+                    (c, false) => key.push(c),
+                }
+            }
+            (key, json!({"kind":"literal","value":value.trim()}))
+        })
+        .collect();
+    let style = json!({"kind":"object","properties":properties});
+    panel.props.insert(
+        "style".into(),
+        serde_json::from_value(style).expect("style object"),
+    );
+    if executed {
+        panel.props.insert(
+            "data-dui-execution-inline-style".into(),
+            serde_json::from_value(json!({"kind":"literal","value":inline})).expect("style text"),
+        );
+    }
+    keyframe_var_panel(&source)
+}
+
+#[test]
+fn an_inline_transform_property_leaves_the_others_to_the_stylesheet() {
+    // Chrome 161: each of the four properties cascades on its own. Paint order is the
+    // reverse of `translate rotate scale transform`.
+    let css = ".panel { transform: translate(7px, 3px); scale: 2 }";
+    let important = ".panel { transform: translate(7px, 3px); scale: 3 !important }";
+    let translate = |x: i32, y: i32| json!({"translate":{"x":{"value":x,"unit":"px"},"y":{"value":y,"unit":"px"}}});
+    let scale = |value: i32| json!({"scale":{"x":value,"y":value}});
+    for (css, inline, expected) in [
+        (
+            css,
+            "rotate: 30deg",
+            vec![translate(7, 3), scale(2), json!({"rotate":{"degrees":30}})],
+        ),
+        (css, "transform: none", vec![scale(2)]),
+        (css, "scale: none", vec![translate(7, 3)]),
+        (css, "transform: none; scale: none", vec![]),
+        // Unitless lengths are invalid in CSS, so the rule applies.
+        (
+            css,
+            "transform: translate(10, 20)",
+            vec![translate(7, 3), scale(2)],
+        ),
+        (
+            css,
+            "transform: translateX(4px)",
+            vec![translate(4, 0), scale(2)],
+        ),
+        (important, "scale: 1.5", vec![translate(7, 3), scale(3)]),
+        (
+            css,
+            "transform: revert-layer",
+            vec![translate(7, 3), scale(2)],
+        ),
+        (css, "transform: initial", vec![scale(2)]),
+        ("", "transform: none", vec![]),
+        (
+            "",
+            "transform: rotate(45deg)",
+            vec![json!({"rotate":{"degrees":45}})],
+        ),
+        (
+            "",
+            "transform: translate(-50%, 10px)",
+            vec![
+                json!({"translate":{"x":{"value":-50,"unit":"percent"},"y":{"value":10,"unit":"px"}}}),
+            ],
+        ),
+        ("", "translate: 5px 6px", vec![translate(5, 6)]),
+    ] {
+        for executed in [false, true] {
+            let panel = inline_panel(css, inline, executed);
+            let value = style_value(&panel, sm::StyleProperty::Transform)
+                .map(|value| serde_json::to_value(value).expect("json"));
+            let expected = (!expected.is_empty())
+                .then(|| json!({"kind":"transforms","operations":expected.clone()}));
+            assert_eq!(value, expected, "{css} | {inline} | {executed}");
+            assert_eq!(
+                panel
+                    .style
+                    .iter()
+                    .filter(|d| d.property == sm::StyleProperty::Transform)
+                    .count(),
+                usize::from(expected.is_some())
+            );
+        }
+    }
+    // The style text of an executed element is CSS, so its importance counts.
+    let panel = inline_panel(
+        css,
+        "transform: translateX(4px) !important; transform: translateX(9px); scale: none",
+        true,
+    );
+    let Some(sm::StyleValue::Transforms { operations }) =
+        style_value(&panel, sm::StyleProperty::Transform)
+    else {
+        panic!("{panel:#?}");
+    };
+    assert_eq!(
+        serde_json::to_value(operations).expect("json"),
+        json!([translate(4, 0)])
+    );
+    // A keyframe effect on the rule's part is not proven.
+    let panel = inline_panel(
+        "@keyframes k { to { transform: none } } \
+         .panel { transform: translate(7px, 3px); animation: k 1s forwards }",
+        "rotate: 30deg",
+        true,
+    );
+    assert!(matches!(
+        style_value(&panel, sm::StyleProperty::Transform),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+}
+
+/// Slice top, width top and horizontal repeat of the border image; `none` as `None`.
+fn inline_border_image(css: &str, inline: &str, executed: bool) -> Option<Value> {
+    let panel = inline_panel(css, inline, executed);
+    let values: Vec<_> = panel
+        .style
+        .iter()
+        .filter(|d| d.property == sm::StyleProperty::BorderImage)
+        .collect();
+    assert!(values.len() < 2, "{css} | {inline}: {values:#?}");
+    if values.is_empty() {
+        return None;
+    }
+    let mut value = serde_json::to_value(&values[0].value).expect("json");
+    match value["kind"].as_str() {
+        Some("nineSlice") => Some(json!([
+            value["source"]["stops"][0]["color"].take(),
+            value["slice"]["top"].take(),
+            value["width"]["top"].take(),
+            value["repeat"]["x"].take()
+        ])),
+        Some("keyword") => None,
+        _ => Some(value["reason"].take()),
+    }
+}
+
+#[test]
+fn an_inline_border_image_part_leaves_the_others_to_the_stylesheet() {
+    // Chrome 161 computed values.
+    let class = ".panel { border: 10px solid gray; \
+                 border-image: linear-gradient(red, blue) 30 / 5px round }";
+    let important = ".panel { border-image-slice: 5 !important }";
+    let px = json!({"value":5,"unit":"px"});
+    for (css, inline, expected) in [
+        (
+            class,
+            "border-image-slice: 10",
+            Some(json!(["#ff0000", 10, px, "round"])),
+        ),
+        (
+            class,
+            "border-image-source: linear-gradient(green, green)",
+            Some(json!(["#008000", 30, px, "round"])),
+        ),
+        (
+            important,
+            "border-image: linear-gradient(red, blue) 1",
+            Some(json!(["#ff0000", 5, 1, "stretch"])),
+        ),
+        (class, "border: 4px solid red", None),
+        (
+            class,
+            "border-image-width: initial",
+            Some(json!(["#ff0000", 30, 1, "round"])),
+        ),
+        (
+            class,
+            "border-image-slice: -3",
+            Some(json!(["#ff0000", 30, px, "round"])),
+        ),
+    ] {
+        for executed in [false, true] {
+            assert_eq!(
+                inline_border_image(css, inline, executed),
+                expected,
+                "{css} | {inline} | {executed}"
+            );
+        }
+    }
+    // A keyframe can still replace a part.
+    assert_eq!(
+        inline_border_image(
+            "@keyframes g { to { border-image-width: 20px } } .panel { animation: g 1s forwards }",
+            "border-image: linear-gradient(red, blue) 1",
+            true
+        ),
+        Some(json!(
+            "CSS animation keyframe effects are not part of the cascade proof"
+        ))
+    );
+}
+
+#[test]
+fn inline_border_and_border_image_need_their_order() {
+    // CSS Backgrounds 3 §4.4: `border` resets a border image that comes before it.
+    let image_first = "border-image: linear-gradient(red, blue) 1; border: 4px solid red";
+    let border_first = "border: 4px solid red; border-image: linear-gradient(red, blue) 1";
+    let image = Some(json!(["#ff0000", 1, 1, "stretch"]));
+    assert_eq!(inline_border_image("", image_first, true), None);
+    assert_eq!(inline_border_image("", border_first, true), image);
+    for inline in [image_first, border_first] {
+        assert_eq!(
+            inline_border_image("", inline, false),
+            Some(json!(dui_css::border_image::UNORDERED_SHORTHAND))
+        );
+    }
+    // An object literal tells the order through its source positions.
+    for (image_at, border_at, expected) in [(1, 9, None), (9, 1, image)] {
+        let mut source = keyframe_var_source("");
+        let sm::Node::Element(root) = &mut source.components[0].root else {
+            panic!("root");
+        };
+        let sm::Node::Element(panel) = &mut root.children[0] else {
+            panic!("panel");
+        };
+        panel.props.insert(
+            "style".into(),
+            serde_json::from_value(json!({"kind":"object","properties":{
+                "border":{"kind":"literal","value":"4px solid red"},
+                "borderImage":{"kind":"literal","value":"linear-gradient(red, blue) 1"}
+            }}))
+            .expect("style"),
+        );
+        for (text, start) in [
+            ("borderImage: 'linear-gradient(red, blue) 1'", image_at),
+            ("border: '4px solid red'", border_at),
+        ] {
+            let mut at: sm::Location = serde_json::from_value(location()).expect("location");
+            (at.start, at.end) = (start, start + 1);
+            panel.unresolved_style.push(sm::UnresolvedStyle {
+                css_property: None,
+                syntax: sm::StyleSyntax::Inline,
+                text: text.into(),
+                reason: "Unsupported style syntax".into(),
+                location: at,
+            });
+        }
+        let panel = keyframe_var_panel(&source);
+        let value = style_value(&panel, sm::StyleProperty::BorderImage);
+        assert_eq!(
+            matches!(value, Some(sm::StyleValue::NineSlice { .. })),
+            expected.is_some(),
+            "{value:#?}"
+        );
+        assert!(!matches!(value, Some(sm::StyleValue::Unresolved { .. })));
+    }
+}
+
+#[test]
+fn an_animated_part_invalidates_an_inherited_border_image() {
+    // Chrome 161 computes a width of 20px here, not the 4px of the parent.
+    let value = border_image_of(
+        "@keyframes grow { to { border-image-width: 20px } } \
+         main { border-image: linear-gradient(red, blue) 30 / 4px round } \
+         .panel { border-image: inherit; animation: grow 1ms forwards }",
+    );
+    assert!(
+        matches!(&value, Some(sm::StyleValue::Unresolved { reason, .. })
+            if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "{value:#?}"
+    );
+}
+
+#[test]
+fn a_logical_corner_in_an_unordered_object_leaves_every_corner_open() {
+    // Chrome 161: the later of the two wins, scoop or bevel.
+    let logical_last = "corner-top-left-shape: bevel; corner-start-start-shape: scoop";
+    let logical_first = "corner-start-start-shape: scoop; corner-top-left-shape: bevel";
+    let corner = |inline, executed| {
+        style_value(
+            &inline_panel("", inline, executed),
+            sm::StyleProperty::CornerTopLeftShape,
+        )
+        .cloned()
+    };
+    for (inline, executed) in [
+        (logical_last, false),
+        (logical_first, false),
+        (logical_last, true),
+    ] {
+        let value = corner(inline, executed);
+        assert!(
+            matches!(&value, Some(sm::StyleValue::Unresolved { reason, .. })
+                if reason.contains("writing mode")),
+            "{inline} {executed}: {value:#?}"
+        );
+    }
+    assert_eq!(
+        corner(logical_first, true),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+}
+
+/// The path text and distance the panel ends with, and whether its transform has a slot for
+/// the offset transform.
+fn motion_of(panel: &sm::Element) -> (Option<String>, Option<f64>, bool) {
+    let path = style_value(panel, sm::StyleProperty::OffsetPath)
+        .map(|value| serde_json::to_string(value).expect("json"));
+    let distance = match style_value(panel, sm::StyleProperty::OffsetDistance) {
+        Some(sm::StyleValue::Length { value, .. }) => Some(*value),
+        _ => None,
+    };
+    let slot = matches!(
+        style_value(panel, sm::StyleProperty::Transform),
+        Some(sm::StyleValue::Transforms { operations })
+            if operations
+                .iter()
+                .any(|operation| matches!(operation, sm::TransformOperation::Offset(_)))
+    );
+    (path, distance, slot)
+}
+
+#[test]
+fn the_offset_shorthand_sets_and_resets_its_longhands() {
+    // Chrome 161 computed values (Motion Path 1 §2.6).
+    let no_path = |path: &Option<String>| path.as_deref().is_none_or(|path| path.contains("none"));
+    let old = "offset-path: path(\"M0 0 L100 0\"); offset-distance: 40%";
+    let transform = "transform: translateX(4px)";
+    let as_rule = |css: &str| keyframe_var_panel(&keyframe_var_source(css));
+    for panel in [
+        as_rule(&format!(".panel {{ {transform}; {old}; offset: none }}")),
+        inline_panel("", &format!("{transform}; {old}; offset: none"), true),
+        inline_panel(
+            &format!(".panel {{ {transform}; {old} }}"),
+            "offset: none",
+            true,
+        ),
+    ] {
+        let (path, distance, slot) = motion_of(&panel);
+        assert!(no_path(&path), "{path:?}");
+        assert_eq!((distance.unwrap_or(0.0), slot), (0.0, false), "{panel:#?}");
+        assert!(
+            !panel.unresolved_style.iter().any(|issue| {
+                issue
+                    .css_property
+                    .as_deref()
+                    .is_some_and(|name| name.starts_with("offset"))
+            }),
+            "{:#?}",
+            panel.unresolved_style
+        );
+    }
+    let new = "offset: path(\"M0 0 L50 0\") 10%";
+    for panel in [
+        as_rule(&format!(".panel {{ {transform}; {old}; {new} }}")),
+        inline_panel("", &format!("{transform}; {old}; {new}"), true),
+        inline_panel(&format!(".panel {{ {transform}; {old} }}"), new, true),
+        inline_panel(&format!(".panel {{ {transform} }}"), new, false),
+    ] {
+        let (path, distance, slot) = motion_of(&panel);
+        let path = path.expect("path");
+        assert!(path.contains("50") && !path.contains("100"), "{path}");
+        assert_eq!((distance, slot), (Some(10.0), true));
+    }
+    // A shorthand without a distance resets it.
+    let (path, distance, _) = motion_of(&as_rule(&format!(
+        ".panel {{ {old}; offset: path(\"M0 0 L50 0\") }}"
+    )));
+    assert!(path.is_some());
+    assert_eq!(distance.unwrap_or(0.0), 0.0);
+}
+
+#[test]
+fn an_invalid_svg_transform_attribute_is_no_declaration() {
+    // Chrome 161: `translate(10px, 5px)` is not in the attribute grammar, and CSS syntax is
+    // the only one of the property. The rule applies, or nothing does.
+    let transform = |css: &str, attribute: &str| {
+        let mut source = keyframe_var_source(css);
+        let sm::Node::Element(root) = &mut source.components[0].root else {
+            panic!("root");
+        };
+        let sm::Node::Element(panel) = &mut root.children[0] else {
+            panic!("panel");
+        };
+        let mut shape = panel.clone();
+        shape.id = "shape@0".into();
+        shape.tag = "rect".into();
+        shape.props.insert(
+            "transform".into(),
+            serde_json::from_value(json!({"kind":"literal","value":attribute})).expect("attribute"),
+        );
+        panel.tag = "svg".into();
+        panel.props.remove("className");
+        panel.children = vec![sm::Node::Element(shape)];
+        let svg = keyframe_var_panel(&source);
+        let sm::Node::Element(shape) = &svg.children[0] else {
+            panic!("shape");
+        };
+        style_value(shape, sm::StyleProperty::Transform)
+            .map(|value| serde_json::to_value(value).expect("json")["operations"].clone())
+    };
+    let translate = |x: i32, y: i32| json!([{"translate":{"x":{"value":x,"unit":"px"},"y":{"value":y,"unit":"px"}}}]);
+    for invalid in ["translate(10px, 5px)", "rotate(45deg)", "bogus", "none"] {
+        assert_eq!(transform("", invalid), None, "{invalid}");
+        assert_eq!(
+            transform(".panel { transform: translate(7px, 3px) }", invalid),
+            Some(translate(7, 3)),
+            "{invalid}"
+        );
+    }
+    assert_eq!(transform("", "translate(10 5)"), Some(translate(10, 5)));
+}
+
+#[test]
+fn a_keyframe_endpoint_with_depth_is_not_a_valid_model() {
+    // A z offset needs the perspective of an ancestor, so it is no flat endpoint.
+    let mut source = keyframe_var_source(
+        "@keyframes k { from { transform: translate(1px, 2px) } to { transform: translate(3px, 4px) } }",
+    );
+    sm::validate(&source).expect("flat endpoints");
+    let depth = Some(sm::Length {
+        value: 5.0,
+        unit: sm::LengthUnit::Px,
+    });
+    for start in [true, false] {
+        let saved = source.clone();
+        let frames = &mut source
+            .built_css_cascade
+            .as_mut()
+            .expect("cascade")
+            .keyframes[0];
+        let axes = if start {
+            &mut frames.unconditional_start_translation
+        } else {
+            &mut frames.unconditional_end_translation
+        };
+        axes.as_mut().expect("endpoint").z = depth.clone();
+        assert!(sm::validate(&source).is_err(), "start: {start}");
+        source = saved;
     }
 }

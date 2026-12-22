@@ -1125,6 +1125,57 @@ function fillLayersCase() {
     ]);
 }
 
+// Four 160×80 boxes whose only paint is their background, so masks and every filter
+// function are drawn whole on the CPU. Box i spans 20..180 by 24 + 80i .. 104 + 80i.
+function effectCases() {
+  const [RED, BLUE, WHITE] = ["#ff0000", "#0000ff", "#ffffff"];
+  const bare = (value, unit = "px") => ({ value, unit });
+  const once = { x: "noRepeat", y: "noRepeat" };
+  const sized = (width, height) => ({ kind: "explicit", width: bare(width), height: bare(height) });
+  const right = { x: { alignment: 1 }, y: { alignment: 0 } };
+  const ink = (extra = {}) => ({ paint: { kind: "solid", color: "#000000ff" }, ...extra });
+  const box = (index, fill, extra) =>
+    element(`node:effect-${index}`, styles({
+      width: length(160, "px"), height: length(80, "px"), marginStart: length(20, "px"), shrink: number(0),
+      background: color(fill), ...extra,
+    }));
+  const masks = [
+    // A gradient mask with a hard stop shows the left half.
+    [{ paint: { kind: "linearGradient", angle: 90, stops: [
+      { color: "#000000ff", start: bare(0), end: bare(80) }, { color: "#00000000", start: bare(80) },
+    ] } }],
+    // The whole box minus a 40px tile in its corner.
+    [ink({ size: sized(40, 40), repeat: once }), ink({ composite: "subtract" })],
+    // White luminance over the right half.
+    [{ paint: { kind: "solid", color: "#ffffffff" }, mode: "luminance", size: sized(80, 80), position: right, repeat: once }],
+    // Where a left and a right 120px tile overlap.
+    [ink({ size: sized(120, 80), repeat: once }), ink({ size: sized(120, 80), position: right, repeat: once, composite: "intersect" })],
+  ];
+  const filters = (...operations) => ({ kind: "filters", operations });
+  return [
+    detailCase("maskLayers", { kind: "fillLayers" },
+      "mask layers composite by mode and operator and multiply the box's paint",
+      masks.map((layers, index) => box(index, BLUE, { maskLayers: { kind: "fillLayers", layers } })), [
+        [60, 64, BLUE], [140, 64, WHITE],
+        [40, 124, WHITE], [140, 164, BLUE],
+        [60, 224, WHITE], [140, 224, BLUE],
+        [40, 304, WHITE], [100, 304, BLUE], [160, 304, WHITE],
+      ]),
+    detailCase("filter", { kind: "filters" },
+      "filter functions apply in list order in sRGB, per painted colour or on the box's raster", [
+        box(0, RED, { filter: filters({ kind: "grayscale", amount: 1 }) }),
+        box(1, BLUE, { filter: filters({ kind: "invert", amount: 1 }) }),
+        box(2, RED, { filter: filters({ kind: "hueRotate", degrees: 180 }) }),
+        box(3, BLUE, { filter: filters({ kind: "dropShadow", x: bare(10), y: bare(10), blur: bare(0), color: RED }) }),
+      ], [
+        [100, 64, "#363636"],
+        [100, 144, "#ffff00"],
+        [100, 224, "#006d6d"],
+        [100, 304, BLUE], [185, 300, RED], [100, 350, RED], [25, 350, WHITE],
+      ]),
+  ];
+}
+
 function detailCases() {
   const px = (value) => length(value, "px");
   const [WHITE, BLUE, RED, NAVY] = ["#ffffff", "#0000ff", "#ff0000", "#123456"];
@@ -1224,6 +1275,12 @@ function detailCases() {
     detailCase("textFillColor", keyword("currentcolor"), "currentcolor fills the glyphs with the text color",
       [label("control", "M", {}), label("filled", "M", { textFillColor: keyword("currentcolor") })], [],
       { glyphTranslations: [same(16, 80, 96)] }),
+    // The background shows only through the glyphs of transparent text.
+    detailCase("backgroundClip", keyword("text"), "the background is painted through the glyph coverage",
+      [label("control", "M", {}), label("clipped", "M", {
+        background: color(BLUE), backgroundClip: keyword("text"), textFillColor: color("#00000000"),
+      })], [],
+      { glyphTranslations: [same(16, 80, 96, 0, BLUE)] }),
 
     decorated(under, "textDecorationLine", keyword("underline"), [[40, 153, BLUE], [40, 73, WHITE], [40, 40, WHITE]], "a line is drawn below the text"),
     decorated(under, "textDecorationLine", keyword("overline"), [[40, 153, WHITE], [40, 40, BLUE]], "a line is drawn at the top of the text"),
@@ -1305,6 +1362,429 @@ function detailCases() {
   ];
 }
 
+// A 100×100 navy box at (20, 24)..(120, 124), centre (70, 74), transformed in paint only.
+// Samples sit well inside or outside the transformed shape, so they are exact.
+function transformCases() {
+  const [WHITE, NAVY, RED] = ["#ffffff", "#123456", "#ff0000"];
+  const px = (value) => ({ value, unit: "px" });
+  const ops = (...operations) => ({ kind: "transforms", operations });
+  const square = (extra, children = []) =>
+    element("node:transformed", styles({
+      width: length(100, "px"), height: length(100, "px"), marginStart: length(20, "px"),
+      alignSelf: keyword("start"), shrink: number(0), background: color(NAVY), ...extra,
+    }), children);
+  const cell = (name, mapping, extra, points, children) => ({
+    cell: name,
+    mapping,
+    model: () => modelFor(rootShell([square(extra, children)], [decl("paddingTop", length(24, "px"))])),
+    assertions: Object.fromEntries(VIEWPORTS.map((viewport) => [
+      `${viewport.width}x${viewport.height}`,
+      assertion(viewport, points.map(([x, y, rgb]) => ({ x: x * SCALE, y: y * SCALE, rgb }))),
+    ])),
+  });
+  return [
+    cell("style.transform=transforms:translate", "the box paints moved by the translation; layout is unchanged",
+      { transform: ops({ translate: { x: px(60), y: px(20) } }) },
+      [[150, 134, NAVY], [100, 60, NAVY], [30, 34, WHITE], [190, 80, WHITE]]),
+    cell("style.transform=transforms:scale", "the box paints scaled around its centre",
+      { transform: ops({ scale: { x: 0.5, y: 0.5 } }) },
+      [[70, 74, NAVY], [50, 55, NAVY], [30, 34, WHITE], [110, 114, WHITE]]),
+    cell("style.transform=transforms:rotate", "the box paints turned around its centre",
+      { transform: ops({ rotate: { degrees: 45 } }) },
+      [[70, 14, NAVY], [135, 74, NAVY], [70, 74, NAVY], [26, 30, WHITE], [114, 118, WHITE]]),
+    cell("style.transform=transforms", "a skew shears the box around its centre",
+      { transform: ops({ skew: { x: 45, y: 0 } }) },
+      [[150, 120, NAVY], [25, 120, WHITE], [10, 28, NAVY], [110, 28, WHITE]]),
+    cell("style.transformOriginX=length:px", "the transform turns around the given horizontal origin",
+      { transform: ops({ rotate: { degrees: 180 } }), transformOriginX: length(0, "px") },
+      [[10, 74, NAVY], [30, 74, WHITE], [70, 74, WHITE]]),
+    cell("style.transformOriginY=length:px", "the transform scales from the given vertical origin",
+      { transform: ops({ scale: { x: 1, y: 0.5 } }), transformOriginY: length(0, "px") },
+      [[70, 30, NAVY], [70, 70, NAVY], [70, 80, WHITE], [70, 120, WHITE]]),
+    cell("style.backFaceVisibility=hidden", "a box turned to show its back face is not painted",
+      { transform: ops({ rotate3d: { x: 0, y: 1, z: 0, degrees: 180 } }), backFaceVisibility: keyword("hidden") },
+      [[70, 74, WHITE], [30, 34, WHITE]]),
+    cell("style.perspectiveDistance=length:px", "children turned about the vertical axis are foreshortened by the perspective",
+      { background: color(WHITE), perspectiveDistance: length(200, "px") },
+      // The child turns 60° about its vertical centre line. Seen from 200px, its near (left)
+      // edge spans about x 38 and y 10..138, its far (right) edge x 90 and y 33..115.
+      [[70, 74, RED], [45, 20, RED], [88, 74, RED], [30, 74, WHITE], [88, 26, WHITE], [100, 74, WHITE]],
+      [element("node:turned", styles({
+        width: length(100, "px"), height: length(100, "px"), shrink: number(0), background: color(RED),
+        transform: ops({ rotate3d: { x: 0, y: 1, z: 0, degrees: 60 } }),
+      }))]),
+    ...motionPathCells(cell, square, px, ops, [WHITE, NAVY, RED]),
+  ];
+}
+
+// CSS Motion Path 1 and the depth order of a preserve-3d context (Transforms 2 §6).
+// Path coordinates are in the border box of the containing block, the root at (0, 0).
+function motionPathCells(cell, square, px, ops, [WHITE, NAVY, RED]) {
+  const path = (...segments) => ({ kind: "clipShape", clips: [{ shape: { path: { segments } } }] });
+  const at = (x, y) => ({ kind: "move", x, y });
+  const to = (x, y) => ({ kind: "line", x, y });
+  const across = path(at(200, 100), to(400, 100));
+  const down = path(at(200, 100), to(200, 300));
+  const len = (value) => length(value, "px");
+  const bar = { width: len(100), height: len(40) };
+  return [
+    // The box centre (offset-anchor auto) sits on the start of the path: x 150..250, y 50..150.
+    cell("style.offsetPath=clipShape:path", "the box centre is placed on the start of the path",
+      { offsetPath: across },
+      [[200, 100, NAVY], [160, 60, NAVY], [70, 74, WHITE], [140, 100, WHITE], [260, 100, WHITE]]),
+    cell("style.offsetDistance=length:px", "the box moves the given distance along the path",
+      { offsetPath: across, offsetDistance: len(100) },
+      [[300, 100, NAVY], [260, 60, NAVY], [240, 100, WHITE], [360, 100, WHITE]]),
+    // A 100x40 bar on a path heading down turns 90°: x 180..220, y 50..150.
+    cell("style.offsetRotateMode=auto", "the box turns with the direction of the path",
+      { ...bar, offsetPath: down },
+      [[200, 60, NAVY], [200, 140, NAVY], [235, 100, WHITE], [165, 100, WHITE]]),
+    cell("style.offsetRotateMode=fixed", "a fixed rotation ignores the direction of the path",
+      { ...bar, offsetPath: down, offsetRotateMode: keyword("fixed") },
+      [[160, 100, NAVY], [240, 100, NAVY], [200, 60, WHITE], [200, 140, WHITE]]),
+    // The anchor at the top-left corner: x 200..300, y 100..200.
+    cell("style.offsetAnchorX=length:px", "the given anchor point is placed on the path",
+      { offsetPath: across, offsetAnchorX: len(0), offsetAnchorY: len(0) },
+      [[210, 110, NAVY], [290, 190, NAVY], [190, 110, WHITE], [210, 90, WHITE]]),
+    // A ray bearing 90° (to the right), 100px along, from the offset position (200, 100)
+    // in the containing block's content box, which starts below the 24px padding: the box
+    // spans x 250..350, y 74..174.
+    cell("style.offsetPath=clipShape:ray", "the box is placed along a ray from its offset position",
+      {
+        offsetPath: { kind: "clipShape", clips: [{ shape: { ray: { angle: 90, contain: false } } }] },
+        offsetPositionX: len(200), offsetPositionY: len(100), offsetDistance: len(100),
+      },
+      [[300, 124, NAVY], [260, 84, NAVY], [240, 124, WHITE], [300, 64, WHITE], [70, 100, WHITE]]),
+    // The first child is 20px in front of the scene, the second, moved over it, 20px
+    // behind: tree order would paint the second on top, depth order paints the first.
+    cell("style.transformDepthMode=shared", "planes of a 3D rendering context paint back to front",
+      { background: color(WHITE), transformDepthMode: keyword("shared") },
+      [[70, 74, RED], [70, 174, WHITE]],
+      [
+        element("node:near", styles({
+          width: len(100), height: len(100), shrink: number(0), background: color(RED),
+          transform: ops({ translate: { x: px(0), y: px(0), z: px(20) } }),
+        })),
+        element("node:far", styles({
+          width: len(100), height: len(100), shrink: number(0), background: color(NAVY),
+          transform: ops({ translate: { x: px(0), y: px(-100), z: px(-20) } }),
+        })),
+      ]),
+  ];
+}
+
+// Text rules the shared layout applies, and the marks and cuts the painter adds to text.
+function textRuleCases() {
+  const px = (value) => length(value, "px");
+  const [WHITE, BLUE, RED, NAVY, BLACK] = ["#ffffff", "#0000ff", "#ff0000", "#123456", "#000000"];
+  const start = { marginStart: px(20), alignSelf: keyword("start"), shrink: number(0) };
+  // The words are 48px tall in a 96px line, as in the decoration cells.
+  const words = (id, value, extra) =>
+    element(`node:${id}`, styles({
+      ...start, lineHeight: px(96), fontSize: px(48), color: color(BLACK), whiteSpace: keyword("nowrap"), ...extra,
+    }), [text(`node:${id}-text`, value)]);
+  const one = (property, value, mapping, content, base, points) =>
+    detailCase(property, value, mapping, [words("line", content, { ...base, [property]: value })], points);
+  // Hidden glyphs, and a 2px underline at 65..67px through the capitals. The first M's stem
+  // is near x 24..28, and its ink ends 3.5px before the next M starts near x 63.
+  const through = {
+    textFillColor: color("#00000000"), textDecorationLine: keyword("underline"), textDecorationColor: color(BLUE),
+    textDecorationThickness: px(2), textUnderlineOffset: px(-20),
+  };
+  // A band below the hidden glyphs that no ink crosses.
+  const below = { ...through, textDecorationThickness: px(16), textUnderlineOffset: px(60) };
+  // A filled box that grows with its lines, and a red box that follows it.
+  const block = (id, width, value, extra) =>
+    element(`node:${id}`, styles({
+      ...start, width: px(width), lineHeight: px(96), fontSize: px(48), color: color(NAVY), background: color(NAVY), ...extra,
+    }), [text(`node:${id}-text`, value)]);
+  const next = element("node:next", styles({ ...start, width: px(100), height: px(20), background: color(RED) }));
+  const stacked = (property, value, mapping, width, content, extra, points) =>
+    detailCase(property, value, mapping, [block("block", width, content, { ...extra, [property]: value }), next], points);
+  const over = [[40, 36, RED], [60, 36, WHITE], [40, 60, WHITE]];
+  return [
+    one("textDecorationSkipInk", keyword("none"), "the underline is drawn across the glyphs", "MMMM", through,
+      [[25.5, 66, BLUE], [60, 66, BLUE]]),
+    one("textDecorationSkipInk", keyword("auto"), "the underline stops where it would cross a glyph", "MMMM", through,
+      [[25.5, 66, WHITE], [60, 66, BLUE]]),
+    one("textDecorationSkipInk", keyword("all"), "the underline stops where it would cross any glyph", "MMMM", through,
+      [[25.5, 66, WHITE], [60, 66, BLUE]]),
+    one("textDecorationInsetStart", px(30), "the line starts this far after the start of the text", "MMMM", below,
+      [[35, 153, WHITE], [60, 153, BLUE]]),
+    one("textDecorationInsetEnd", px(30), "the line ends this far before the end of the text", "MMMM", below,
+      [[135, 153, BLUE], [165, 153, WHITE]]),
+    // Half-size marks centred on each letter, about 36px above or 108px below the top.
+    one("textEmphasisMark", keyword("filled circle"), "a mark is drawn over each letter", "MMMM",
+      { textFillColor: color("#00000000"), textEmphasisColor: color(RED) }, over),
+    one("textEmphasisColor", color(BLUE), "the marks use the emphasis color", "MMMM",
+      { textFillColor: color("#00000000"), textEmphasisMark: keyword("filled circle") }, over.map(([x, y, rgb]) => [x, y, rgb === RED ? BLUE : rgb])),
+    one("textEmphasisPosition", keyword("under right"), "the marks are drawn under the letters", "MMMM",
+      { textFillColor: color("#00000000"), textEmphasisMark: keyword("filled circle"), textEmphasisColor: color(RED) }, [[40, 108, RED], [60, 108, WHITE], [40, 36, WHITE]]),
+    one("textMask", keyword("square"), "each character is shown as a square", "MMMM", {}, [[40, 62, BLACK], [40, 40, WHITE]]),
+    stacked("textBoxTrim", keyword("both"), "the box ends at the text edges of the first and last line", 300, "MMMM", {},
+      [[310, 60, NAVY], [60, 82, RED]]),
+    stacked("textBoxEdge", keyword("cap alphabetic"), "the trimmed box ends at the cap height and the baseline", 300, "MMMM",
+      { textBoxTrim: keyword("both") }, [[310, 45, NAVY], [60, 68, RED]]),
+    stacked("lineSpacing", px(40), "the lines are this far apart", 100, "MM MM", {},
+      [[115, 250, NAVY], [60, 262, RED]]),
+    stacked("lineBreakStrictness", keyword("anywhere"), "a word breaks between any two letters", 100, "MMMMMM", {},
+      [[115, 280, NAVY], [60, 322, RED]]),
+    stacked("hyphenation", keyword("manual"), "a word breaks at its soft hyphen", 150, "MMM\u00adMMM", {},
+      [[165, 180, NAVY], [60, 226, RED]]),
+    stacked("hyphenation", keyword("none"), "a soft hyphen is no break", 150, "MMM\u00adMMM", {},
+      [[165, 100, NAVY], [60, 130, RED]]),
+  ];
+}
+
+// Box decoration. One 160×80 border box at 20,24 with a blue background and 12px lines, so
+// a sample a quarter or three quarters into a line lies inside one band of it.
+const BOX = { left: 20, top: 24, width: 160, height: 80, line: 12 };
+const [DECO_RED, DECO_DARK, DECO_BLUE, DECO_WHITE] = ["#ff0000", "#aa0000", "#0000ff", "#ffffff"];
+
+function decoratedBox(extra, children = []) {
+  return element("node:box", styles({
+    boxSizing: keyword("border-box"), width: length(BOX.width, "px"), height: length(BOX.height, "px"),
+    marginStart: length(BOX.left, "px"), alignSelf: keyword("start"), shrink: number(0),
+    background: color(DECO_BLUE), ...extra,
+  }), children);
+}
+
+// Points `depth` px into a side's line, measured from the outer edge, at the side's middle.
+function sidePoint(side, depth) {
+  const midX = BOX.left + BOX.width / 2;
+  const midY = BOX.top + BOX.height / 2;
+  return {
+    top: [midX, BOX.top + depth],
+    right: [BOX.left + BOX.width - depth, midY],
+    bottom: [midX, BOX.top + BOX.height - depth],
+    left: [BOX.left + depth, midY],
+  }[side];
+}
+
+// The expected color a quarter and three quarters into a side line.
+function lineBands(style, side) {
+  const away = side === "top" || side === "left";
+  const [near, far] = away ? [DECO_DARK, DECO_RED] : [DECO_RED, DECO_DARK];
+  return {
+    solid: [DECO_RED, DECO_RED],
+    double: [DECO_RED, DECO_RED],
+    groove: [near, far],
+    ridge: [far, near],
+    inset: [near, near],
+    outset: [far, far],
+    none: [DECO_BLUE, DECO_BLUE],
+    hidden: [DECO_BLUE, DECO_BLUE],
+  }[style];
+}
+
+// `ring`: every side has a line, so the pattern runs between the middles of the corners;
+// otherwise the one drawn side runs from edge to edge of the box.
+function linePoints(style, side, depthOf = (depth) => depth, ring = true) {
+  const line = BOX.line;
+  if (style === "double") {
+    // Two thirds of the width are lines; the middle third shows the background.
+    return [
+      [...sidePoint(side, depthOf(line / 6)), DECO_RED],
+      [...sidePoint(side, depthOf(line / 2)), DECO_BLUE],
+      [...sidePoint(side, depthOf(line * 5 / 6)), DECO_RED],
+    ];
+  }
+  if (style === "dashed" || style === "dotted") {
+    // Along the top line each side is fitted from corner to corner: 24px dashes with gaps
+    // near 12px, or 12px dots about 24px apart with one on the start corner.
+    const y = BOX.top + depthOf(line / 2);
+    const start = BOX.left + line / 2;
+    if (style === "dotted") return [[start, y, DECO_RED], [start + 25, y, DECO_RED], [start + 12, y, DECO_BLUE]];
+    // In a ring the gaps are 17.3px from x = start + 24; alone they are 10px from x = 44.
+    return ring
+      ? [[start + 12, y, DECO_RED], [start + 32, y, DECO_BLUE]]
+      : [[start + 12, y, DECO_RED], [start + 23, y, DECO_BLUE]];
+  }
+  const [outer, inner] = lineBands(style, side);
+  return [
+    [...sidePoint(side, depthOf(line / 4)), outer],
+    [...sidePoint(side, depthOf(line * 3 / 4)), inner],
+  ];
+}
+
+function patternStart(side) {
+  const half = BOX.line / 2;
+  const [right, bottom] = [BOX.left + BOX.width - half, BOX.top + BOX.height - half];
+  return { right: [right, BOX.top + half + 1], bottom: [right - 1, bottom], left: [BOX.left + half, bottom - 1] }[side];
+}
+
+function borderStyleCases() {
+  const styles4 = ["solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset", "none", "hidden"];
+  const sides = ["top", "right", "bottom", "left"];
+  const cases = [];
+  for (const value of styles4) {
+    // All four sides: check every side for the three-dimensional shades.
+    const checked = value === "dashed" || value === "dotted" ? ["top"] : sides;
+    cases.push(detailCase("borderStyle", keyword(value),
+      value === "none" || value === "hidden"
+        ? "the line is not drawn"
+        : `each side draws the ${value} line in bands of its width, shaded by side`,
+      [decoratedBox({ borderWidth: length(BOX.line, "px"), borderColor: color(DECO_RED), borderStyle: keyword(value) })],
+      [...checked.flatMap((side) => linePoints(value, side)), [100, 64, DECO_BLUE]]));
+    for (const side of sides) {
+      const property = `border${side[0].toUpperCase()}${side.slice(1)}Style`;
+      const own = value === "dashed" || value === "dotted" ? side === "top" : true;
+      cases.push(detailCase(property, keyword(value), `the ${side} side draws the ${value} line; the others draw none`,
+        [decoratedBox({ borderWidth: length(BOX.line, "px"), borderColor: color(DECO_RED), borderStyle: keyword("none"),
+          [property]: keyword(value) })],
+        [
+          // A pattern on another side starts at that side's clockwise start corner.
+          ...(own ? linePoints(value, side, (depth) => depth, false) : [[...patternStart(side), DECO_RED]]),
+          // The opposite side draws nothing.
+          [...sidePoint(sides[(sides.indexOf(side) + 2) % 4], BOX.line / 2), DECO_BLUE],
+        ]));
+    }
+  }
+  return cases;
+}
+
+function outlineStyleCases() {
+  // The outline ring lies outside the border box, from 12px out to the border edge.
+  const outward = (depth) => depth - BOX.line;
+  return ["solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset", "none"].map((value) => {
+    const points = value === "dashed" || value === "dotted"
+      ? linePoints(value, "top", outward).map(([x, y, rgb]) => [x - BOX.line, y, rgb === DECO_BLUE ? DECO_WHITE : rgb])
+      : linePoints(value, "top", outward).concat(linePoints(value, "bottom", outward))
+        .map(([x, y, rgb]) => [x, y, rgb === DECO_BLUE ? DECO_WHITE : rgb]);
+    return detailCase("outlineStyle", keyword(value),
+      value === "none" ? "no outline is drawn" : `the outline draws the ${value} line outside the border box`,
+      [element("node:frame", styles({ paddingTop: length(BOX.line, "px"), paddingStart: length(BOX.line, "px") }), [
+        decoratedBox({ marginStart: length(BOX.left - BOX.line, "px"), outlineWidth: length(BOX.line, "px"),
+          outlineColor: color(DECO_RED), outlineStyle: keyword(value) }),
+      ])],
+      // The frame's padding moves the box 12px down and right; undo that in the samples.
+      [...points.map(([x, y, rgb]) => [x, y + BOX.line, rgb]), [100, 64 + BOX.line, DECO_BLUE]]);
+  });
+}
+
+function boxShadowCases() {
+  // A transparent box: an outer shadow shows only outside it, an inset one only inside.
+  const shadowBox = (shadow, extra = {}) => decoratedBox({ background: color("#00000000"), borderRadius: length(20, "px"),
+    boxShadow: keyword(shadow), ...extra });
+  const right = BOX.left + BOX.width;
+  const bottom = BOX.top + BOX.height;
+  const cell = (variant, mapping, children, points) => ({ ...detailCase("boxShadow", keyword(variant), mapping, children, points),
+    cell: `style.boxShadow=${variant}` });
+  return [
+    cell("text", "layers paint back to front: outer shadows outside the border box with spread radii, inset shadows inside the padding box",
+      [shadowBox("inset 0px 0px 0px 10px #0000ff, 20px 20px #ff0000, 30px 30px 0px 5px #008800")],
+      [
+        // Inset spread: a 10px band inside the padding box; the middle stays clear.
+        [BOX.left + 80, BOX.top + 5, DECO_BLUE], [BOX.left + 80, BOX.top + 40, DECO_WHITE],
+        // The red shadow is on top of the green one beyond the box's bottom right.
+        [right + 10, bottom + 10, DECO_RED],
+        // The green one reaches 5px further than its offset.
+        [right + 33, 90, "#008800"], [right + 37, 90, DECO_WHITE],
+        // Nothing is painted under the transparent box outside the inset band.
+        [right - 25, bottom - 25, DECO_WHITE],
+        // The red shape keeps the box's round corners.
+        [right + 18, bottom + 18, "#008800"], [right + 18.5, BOX.top + 21, DECO_WHITE],
+      ]),
+    // The parent has no height, so its own shadow is empty.
+    cell("inherit", "inherit copies the parent's shadow list", [element("node:parent", styles({ height: length(0, "px"),
+      boxShadow: keyword("20px 20px #ff0000") }), [
+      decoratedBox({ background: color("#00000000"), boxShadow: keyword("inherit") }),
+    ])], [[right + 10, bottom + 10, DECO_RED]]),
+  ];
+}
+
+function cornerShapeCases() {
+  // A 40px radius. At 8px from both outer edges the round curve leaves the corner empty,
+  // a square fills it and a notch empties the whole radius box.
+  const corner = (property, value, mapping, points) => detailCase(property, value, mapping,
+    [decoratedBox({ borderRadius: length(40, "px"), [property]: value })], points);
+  const near = [BOX.left + 8, BOX.top + 8];
+  const inside = [BOX.left + 30, BOX.top + 30];
+  const diagonal = (t) => [BOX.left + t, BOX.top + t];
+  return [
+    corner("cornerTopLeftShape", keyword("square"), "the corner fills its radius box", [[...near, DECO_BLUE]]),
+    corner("cornerTopLeftShape", keyword("notch"), "the corner removes its radius box",
+      [[...inside, DECO_WHITE], [BOX.left + 42, BOX.top + 30, DECO_BLUE], [BOX.left + 30, BOX.top + 42, DECO_BLUE]]),
+    // A 12px red border along a notch: the inner notch is the outer one moved 12px in, so
+    // both notch edges keep the whole line width.
+    { ...detailCase("cornerTopLeftShape", keyword("notch"), "a notch keeps the border's width along its edges",
+      [decoratedBox({ borderRadius: length(40, "px"), cornerTopLeftShape: keyword("notch"),
+        borderWidth: length(BOX.line, "px"), borderStyle: keyword("solid"), borderColor: color(DECO_RED) })],
+      [[BOX.left + 46, BOX.top + 26, DECO_RED], [BOX.left + 30, BOX.top + 46, DECO_RED],
+        [BOX.left + 20, BOX.top + 20, DECO_WHITE], [BOX.left + 70, BOX.top + 60, DECO_BLUE]]),
+    cell: "style.cornerTopLeftShape=notch:bordered" },
+    // bevel: the straight line x + y = 40 from the corner box's outer corner.
+    corner("cornerTopLeftShape", number(0), "the superellipse exponent shapes the curve; 0 is a straight bevel",
+      [[...diagonal(17), DECO_WHITE], [...diagonal(23), DECO_BLUE], [...near, DECO_WHITE]]),
+  ];
+}
+
+function gapDecorationCases() {
+  // A grid of two 70px columns with a 20px gap in the 160×80 box: a 6px column divider is
+  // centred in the gap, 77–83px into the box, and runs the whole row.
+  const tracks = { kind: "tracks", tracks: [{ value: 70, unit: "px" }, { value: 70, unit: "px" }] };
+  const cell = (id) => element(`node:${id}`, styles({ height: length(BOX.height, "px") }));
+  const midY = BOX.top + BOX.height / 2;
+  return [
+    detailCase("columnDividerStyle", keyword("solid"),
+      "a grid column divider is centred in each gap and runs the whole gap",
+      [decoratedBox({ display: keyword("grid"), gridTemplateColumns: tracks, columnGap: length(20, "px"),
+        columnDividerStyle: keyword("solid"), columnDividerWidth: length(6, "px"),
+        columnDividerColor: color(DECO_RED), columnDividerBreak: keyword("none"),
+        columnDividerVisibility: keyword("all") }, [cell("left"), cell("right")])],
+      [[BOX.left + 80, midY, DECO_RED], [BOX.left + 80, BOX.top + 2, DECO_RED],
+        [BOX.left + 74, midY, DECO_BLUE], [BOX.left + 86, midY, DECO_BLUE]]),
+  ];
+}
+
+function borderImageCases() {
+  // A 160×80 border box with 20px solid magenta borders and no background. The source is
+  // a gradient in hard bands: red, green and black thirds across 0–25%, 25–75%, 75–100%.
+  // A gradient has no size of its own, so it is as large as the border image area, and a
+  // 25% slice cuts the red band into the left column and the black band into the right.
+  const GREEN = "#00ff00";
+  const MAGENTA = "#ff00ff";
+  const pct = (value) => ({ value, unit: "percent" });
+  const edges = (amount) => ({ top: amount, right: amount, bottom: amount, left: amount });
+  const source = {
+    kind: "linearGradient", angle: 90, stops: [
+      { color: DECO_RED, start: pct(0), end: pct(25) },
+      { color: GREEN, start: pct(25), end: pct(75) },
+      { color: "#000000", start: pct(75), end: pct(100) },
+    ],
+  };
+  const nineSlice = (extra = {}) => ({
+    kind: "nineSlice", source, slice: edges(pct(25)), width: edges({ value: 20, unit: "px" }),
+    outset: edges(0), repeat: { x: "stretch", y: "stretch" }, ...extra,
+  });
+  const box = (value) => decoratedBox({ background: color("#00000000"), borderWidth: length(20, "px"),
+    borderStyle: keyword("solid"), borderColor: color(MAGENTA), borderImage: value });
+  const right = BOX.left + BOX.width;
+  const midY = BOX.top + BOX.height / 2;
+  const midX = BOX.left + BOX.width / 2;
+  const cell = (variant, value, mapping, points) => ({
+    ...detailCase("borderImage", value, mapping, [box(value)], points),
+    cell: `style.borderImage=${variant}`,
+  });
+  return [
+    cell("nineSlice", nineSlice(), "the slices replace the border lines; the middle is not drawn without fill",
+      [[BOX.left + 10, midY, DECO_RED], [midX, BOX.top + 10, GREEN], [right - 10, midY, "#000000"],
+        [midX, midY, DECO_WHITE]]),
+    cell("nineSlice:fill", nineSlice({ fill: true }), "fill draws the middle slice inside the borders",
+      [[midX, midY, GREEN], [BOX.left + 10, midY, DECO_RED]]),
+    cell("nineSlice:outset", nineSlice({ outset: edges({ value: 10, unit: "px" }) }),
+      "outset grows the border image area beyond the border box",
+      [[BOX.left - 5, midY, DECO_RED], [right + 5, midY, "#000000"], [BOX.left + 25, midY, DECO_WHITE]]),
+    // The top slice is 80×20 and the top edge is 120px long, so one whole tile fits with
+    // 20px of space on each side.
+    cell("nineSlice:space", nineSlice({ repeat: { x: "space", y: "stretch" } }),
+      "space tiles whole slices and shares the remaining length between them",
+      [[BOX.left + 30, BOX.top + 10, DECO_WHITE], [midX, BOX.top + 10, GREEN], [right - 30, BOX.top + 10, DECO_WHITE]]),
+    cell("none", keyword("none"), "none keeps the border lines",
+      [[BOX.left + 10, midY, MAGENTA], [midX, BOX.top + 10, MAGENTA]]),
+  ];
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -1333,5 +1813,14 @@ export function cellCases() {
     ...vectorCompositionCases(),
     ...detailCases(),
     fillLayersCase(),
+    ...transformCases(),
+    ...textRuleCases(),
+    ...effectCases(),
+    ...borderStyleCases(),
+    ...outlineStyleCases(),
+    ...boxShadowCases(),
+    ...cornerShapeCases(),
+    ...borderImageCases(),
+    ...gapDecorationCases(),
   ];
 }

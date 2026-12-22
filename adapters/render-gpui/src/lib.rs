@@ -23,12 +23,25 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+mod blend;
+mod color_filter;
 mod decoration;
+mod effect_group;
+mod effects;
+mod emphasis;
 mod fill_layers;
+mod glyph_paint;
+pub mod glyph_smoothing;
 mod gradient;
 mod inline_svg;
+mod paint_order;
+mod raster;
 mod shared;
+mod skip_ink;
+mod text_limits;
 mod text_shadow;
+mod transform;
+mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 
 /// Register the rasterizer from the same platform that creates the window.
@@ -165,6 +178,7 @@ enum RValue {
     Tracks(Value),
     Transforms(Value),
     FillLayers(Value),
+    NineSlice(Value),
     TextShadows(Arc<[text_shadow::Layer]>),
     Position(Value),
 }
@@ -211,7 +225,8 @@ fn parse_color(text: &str) -> Option<u32> {
 }
 
 fn hsla(color: u32) -> Hsla {
-    rgba(color).into()
+    // Inside a filtered subtree every colour goes through the filter; see `color_filter`.
+    rgba(color_filter::apply_u32(color)).into()
 }
 
 fn eval_expr(expr: &Value) -> Option<Value> {
@@ -466,7 +481,13 @@ fn resolve_style_value(
             .ok_or_else(|| unresolved(property.to_owned(), "invalid color".to_owned())),
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
+        // A motion path is a paint-transform input that layout turns into the box
+        // matrix; it is kept as JSON like a transform list.
+        "clipShape" if property == "offsetPath" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
+        // A filter list is a structured value like fill layers; `effects` reads it.
+        "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
+        "nineSlice" => Ok(RValue::NineSlice(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
             use serde::Deserialize;
             let layers = value
@@ -544,7 +565,8 @@ fn compute_style(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         })
         .unwrap_or(env.root_font_size);
     let mut shadow = None;
@@ -631,6 +653,7 @@ fn compute_style(
             false,
         ));
     }
+    orient_paint_images(&mut values);
     ComputedStyle {
         values,
         issues,
@@ -689,7 +712,8 @@ fn document_inherited_values(
                 | RValue::Transforms(_)
                 | RValue::Position(_)
                 | RValue::TextShadows(_)
-                | RValue::FillLayers(_) => None,
+                | RValue::FillLayers(_)
+                | RValue::NineSlice(_) => None,
             })
             .unwrap_or(env.root_font_size);
         for declaration in model
@@ -736,7 +760,12 @@ fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
             RValue::Keyword("border-box".to_owned()),
         );
     }
-    if role == "link" || tag.eq_ignore_ascii_case("a") {
+    // `:any-link` matches only an anchor that has an `href` (HTML §4.16.3).
+    let anchor_link = tag.eq_ignore_ascii_case("a")
+        && node
+            .get("props")
+            .is_some_and(|props| props.get("href").is_some());
+    if role == "link" || anchor_link {
         if !computed.declared.contains("color") {
             // WHATWG HTML Rendering §15.3.4: `:link { color: LinkText; }`.
             // The web reference realizes the light-scheme Chromium system color as #0000ee.
@@ -765,7 +794,8 @@ fn as_length(value: &RValue) -> Option<LengthValue> {
         | RValue::Transforms(_)
         | RValue::Position(_)
         | RValue::TextShadows(_)
-        | RValue::FillLayers(_) => None,
+        | RValue::FillLayers(_)
+        | RValue::NineSlice(_) => None,
     }
 }
 
@@ -880,7 +910,8 @@ fn letter_spacing_noop(value: &RValue) -> bool {
         | RValue::Transforms(_)
         | RValue::Position(_)
         | RValue::TextShadows(_)
-        | RValue::FillLayers(_) => false,
+        | RValue::FillLayers(_)
+        | RValue::NineSlice(_) => false,
     }
 }
 
@@ -965,7 +996,8 @@ fn set_size(
         | RValue::Transforms(_)
         | RValue::Position(_)
         | RValue::TextShadows(_)
-        | RValue::FillLayers(_) => as_length(value)
+        | RValue::FillLayers(_)
+        | RValue::NineSlice(_) => as_length(value)
             .map(|length| {
                 if uses_content_box_conversion(property) {
                     content_box_length(length, content_extra)
@@ -1066,9 +1098,11 @@ fn shadow_layer(layer: &str, scale: f32, opacity: f32) -> Result<gpui::BoxShadow
     let mut lengths = [0.; 4];
     let mut count = 0;
     let mut color = None;
+    let mut inset = false;
     for part in layer.split_whitespace() {
-        if part == "inset" {
-            return Err("inset shadow layers are unsupported");
+        if part == "inset" && !inset && count == 0 && color.is_none() {
+            inset = true;
+            continue;
         }
         if let Some(ink) = parse_color(part) {
             if color.replace(ink).is_some() {
@@ -1097,7 +1131,7 @@ fn shadow_layer(layer: &str, scale: f32, opacity: f32) -> Result<gpui::BoxShadow
         offset: point(px(lengths[0]), px(lengths[1])),
         blur_radius: px(lengths[2]),
         spread_radius: px(lengths[3]),
-        inset: false,
+        inset,
     })
 }
 
@@ -1252,7 +1286,60 @@ fn image_with_opacity(
     )))
 }
 
-fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
+/// The member of an image paint that keeps its pixels as they are stored.
+const STORED_PIXELS: &str = "storedPixels";
+
+/// Marks the images that backgrounds, masks and borders draw without their Exif orientation:
+/// `image-orientation: none` applies to them too (CSS Images 3 §image-orientation). An image
+/// from another origin keeps its orientation, or the page could read it.
+fn orient_paint_images(values: &mut BTreeMap<String, RValue>) {
+    if !matches!(values.get("imageOrientation"), Some(RValue::Keyword(keyword)) if keyword == "none")
+    {
+        return;
+    }
+    fn mark(paint: Option<&mut Value>) {
+        if let Some(Value::Object(paint)) = paint
+            && paint.get("kind").and_then(Value::as_str) == Some("image")
+            && paint
+                .get("reference")
+                .and_then(|reference| reference.get("kind"))
+                .and_then(Value::as_str)
+                != Some("external")
+        {
+            paint.insert(STORED_PIXELS.into(), true.into());
+        }
+    }
+    for (property, value) in values.iter_mut() {
+        match value {
+            RValue::FillLayers(layers) if property == "fillLayers" || property == "maskLayers" => {
+                for layer in layers
+                    .get_mut("layers")
+                    .and_then(Value::as_array_mut)
+                    .into_iter()
+                    .flatten()
+                {
+                    mark(layer.get_mut("paint"));
+                }
+            }
+            RValue::NineSlice(image) => mark(image.get_mut("source")),
+            RValue::FillLayers(_)
+            | RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::TextShadows(_) => {}
+        }
+    }
+}
+
+/// Decodes raster bytes into straight-alpha BGRA pixels. With `exif` the image's own Exif
+/// orientation is applied (CSS Images 3 `image-orientation: from-image`). Browsers read it
+/// from JPEG and PNG files, not from WebP ones.
+fn decode_raster(bytes: &[u8], exif: bool) -> Option<image::RgbaImage> {
+    use image::ImageDecoder;
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
@@ -1260,13 +1347,30 @@ fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
     limits.max_image_width = Some(8192);
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(128 * 1024 * 1024);
-    reader.limits(limits);
-    let mut data = reader.decode().ok()?.into_rgba8();
+    reader.limits(limits.clone());
+    let exif = exif
+        && matches!(
+            reader.format(),
+            Some(image::ImageFormat::Jpeg | image::ImageFormat::Png)
+        );
+    let mut decoder = reader.into_decoder().ok()?;
+    limits.reserve(decoder.total_bytes()).ok()?;
+    let orientation = decoder.orientation().ok();
+    let mut image = image::DynamicImage::from_decoder(decoder).ok()?;
+    if exif && let Some(orientation) = orientation {
+        image.apply_orientation(orientation);
+    }
+    let mut data = image.into_rgba8();
     for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
-    Some(Arc::new(gpui::RenderImage::new(
-        smallvec::SmallVec::from_elem(image::Frame::new(data), 1),
+    Some(data)
+}
+
+fn render_image(data: image::RgbaImage) -> Arc<gpui::RenderImage> {
+    Arc::new(gpui::RenderImage::new(smallvec::SmallVec::from_elem(
+        image::Frame::new(data),
+        1,
     )))
 }
 
@@ -1323,13 +1427,15 @@ fn fill_paint_image(paint: &Value, env: &RenderEnv) -> Option<Arc<gpui::RenderIm
     match paint.get("kind").and_then(Value::as_str) {
         Some("image") => {
             let reference = paint.get("reference")?;
-            let key = serde_json::to_string(reference).ok()?;
+            let exif = paint.get(STORED_PIXELS).is_none();
+            let key = format!("{exif}{}", serde_json::to_string(reference).ok()?);
             FILL_IMAGE_CACHE.with(|cache| {
                 if let Some(image) = cache.borrow().get(&key) {
                     return image.clone();
                 }
-                let image =
-                    fill_image_bytes(reference, env).and_then(|bytes| decode_fill_image(&bytes));
+                let image = fill_image_bytes(reference, env)
+                    .and_then(|bytes| decode_raster(&bytes, exif))
+                    .map(render_image);
                 cache.borrow_mut().insert(key, image.clone());
                 image
             })
@@ -1397,7 +1503,8 @@ fn dot_pattern_spec(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         }),
         values.get("tileWidth").and_then(px_length_value),
         values.get("tileHeight").and_then(px_length_value),
@@ -1537,7 +1644,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("display", "expected a keyword")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("display", "expected a keyword")),
         }
     }
     if let Some(value) = values.get("direction") {
@@ -1562,7 +1670,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("direction", "expected a keyword")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("direction", "expected a keyword")),
         }
     }
     let grid_layout = matches!(
@@ -1594,7 +1703,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         };
         if let Some(align) = align {
             element.style().align_items = Some(align);
@@ -1621,7 +1731,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         };
         if let Some(align) = align {
             element.style().align_self = align;
@@ -1649,7 +1760,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         };
         if let Some(align) = align {
             element.style().align_content = Some(align);
@@ -1679,7 +1791,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         };
         if let Some(justify) = justify {
             element.style().justify_content = Some(justify);
@@ -1709,7 +1822,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => "unknown inline-alignment keyword",
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => "unknown inline-alignment keyword",
         };
         issues.push(unsupported("justifyItems", reason));
     }
@@ -1732,7 +1846,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => "unknown inline self-alignment keyword",
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => "unknown inline self-alignment keyword",
         };
         issues.push(unsupported("justifySelf", reason));
     }
@@ -1766,7 +1881,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("wrap", "unknown flex wrap value")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("wrap", "unknown flex wrap value")),
         }
     }
     if let Some(value) = values.get("flexBasis") {
@@ -1783,7 +1899,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => match as_length(value) {
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => match as_length(value) {
                 Some(length) => element.style().flex_basis = Some(gpui_length(length)),
                 None => issues.push(unsupported("flexBasis", "expected a length or auto")),
             },
@@ -1814,7 +1931,8 @@ fn apply_values(
                 | RValue::Transforms(_)
                 | RValue::Position(_)
                 | RValue::TextShadows(_)
-                | RValue::FillLayers(_) => None,
+                | RValue::FillLayers(_)
+                | RValue::NineSlice(_) => None,
             };
             if let Some(overflow) = overflow {
                 if axis {
@@ -1847,7 +1965,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("position", "expected a keyword")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("position", "expected a keyword")),
         }
     }
     for (property, side) in [
@@ -1889,7 +2008,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported(
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported(
                 "boxSizing",
                 "expected content-box or border-box",
             )),
@@ -1957,7 +2077,8 @@ fn apply_values(
                 | RValue::Transforms(_)
                 | RValue::Position(_)
                 | RValue::TextShadows(_)
-                | RValue::FillLayers(_) => match as_length(value) {
+                | RValue::FillLayers(_)
+                | RValue::NineSlice(_) => match as_length(value) {
                     Some(length) => {
                         let definite = gpui_definite(length);
                         let gp = gpui_length(length);
@@ -2058,7 +2179,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => {
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => {
                 issues.push(unsupported("fontStyle", "GPUI supports normal and italic"))
             }
         }
@@ -2074,7 +2196,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => {
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => {
                 issues.push(unsupported("lineHeight", "expected a length or number"))
             }
         }
@@ -2095,7 +2218,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("textAlign", "expected a keyword")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("textAlign", "expected a keyword")),
         }
     }
     if let Some(value) = values.get("textDecorationLine") {
@@ -2117,7 +2241,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => {
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => {
                 issues.push(unsupported("textDecorationLine", "expected a keyword"))
             }
         }
@@ -2139,7 +2264,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported(
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported(
                 "whiteSpace",
                 "GPUI supports normal and nowrap only",
             )),
@@ -2276,7 +2402,17 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) => {
                 let (shadows, unsupported) = parse_box_shadow(keyword, 1., 1.);
-                element.style().box_shadow = Some(shadows);
+                // GPUI blurs with the blur as the standard deviation, which CSS defines as
+                // half the blur radius (CSS Backgrounds 3 §7.1).
+                element.style().box_shadow = Some(
+                    shadows
+                        .into_iter()
+                        .map(|shadow| gpui::BoxShadow {
+                            blur_radius: shadow.blur_radius * 0.5,
+                            ..shadow
+                        })
+                        .collect(),
+                );
                 issues.extend(unsupported);
             }
             RValue::Length(_)
@@ -2286,7 +2422,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported(
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported(
                 "boxShadow",
                 "expected canonical serialized shadow keyword",
             )),
@@ -2335,11 +2472,12 @@ fn apply_values(
                         | RValue::Transforms(_)
                         | RValue::Position(_)
                         | RValue::TextShadows(_)
-                        | RValue::FillLayers(_) => None,
+                        | RValue::FillLayers(_)
+                        | RValue::NineSlice(_) => None,
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
                 offset: point(px(x), px(y)),
-                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0)),
+                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0) * 0.5),
                 spread_radius: px(length_or_zero("shadowSpread").unwrap_or(0.0)),
                 inset: false,
             }]);
@@ -2455,7 +2593,8 @@ fn apply_values(
             if css_paint_noop(property, value) || simple_style_shows_nothing(values, property) {
                 continue;
             }
-            issues.push(unsupported(property, "no native GPUI API"));
+            let reason = text_limits::reason(property).unwrap_or("no native GPUI API");
+            issues.push(unsupported(property, reason));
         }
     }
     (element, issues)
@@ -2648,12 +2787,7 @@ fn flatten_inline_node(
             inline_box_exactly_flat(&computed)?;
             let start = accumulator.text.len();
             let mut child_count = 0;
-            for child in node
-                .get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
+            for child in drawn_children(node) {
                 child_count += 1;
                 flatten_inline_node(child, &computed.values, tokens, env, accumulator, depth + 1)?;
             }
@@ -2769,7 +2903,8 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         })
         .and_then(|families| {
             families
@@ -2799,7 +2934,8 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
                 | RValue::Transforms(_)
                 | RValue::Position(_)
                 | RValue::TextShadows(_)
-                | RValue::FillLayers(_) => None,
+                | RValue::FillLayers(_)
+                | RValue::NineSlice(_) => None,
             })
             .unwrap_or_default(),
         style: match values.get("fontStyle") {
@@ -2821,7 +2957,8 @@ fn inline_text_run(values: &BTreeMap<String, RValue>, len: usize) -> TextRun {
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         })
         .unwrap_or_else(|| hsla(0x000000ff));
     let decoration = values.get("textDecorationLine");
@@ -3445,6 +3582,27 @@ fn svg_dom_id(node: &Value) -> Option<String> {
     Some(format!("dui-svg-{:x}", hasher.finish()))
 }
 
+/// The nodes an element draws inside itself, in order: its generated `before` box, its
+/// children and its generated `after` box.
+fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
+    // The content of these is a fallback that is never shown (HTML §4.10.13, §4.10.14).
+    let fallback = matches!(
+        node.get("tag").and_then(Value::as_str),
+        Some("progress" | "meter")
+    );
+    let generated = |side: &str| node.get("generatedBoxes").and_then(|boxes| boxes.get(side));
+    generated("before")
+        .into_iter()
+        .chain(
+            node.get("children")
+                .and_then(Value::as_array)
+                .into_iter()
+                .filter(move |_| !fallback)
+                .flatten(),
+        )
+        .chain(generated("after"))
+}
+
 fn collect_svg_model_ids(node: &Value, out: &mut Vec<(String, String)>) {
     if let (Some(id), Some(dom_id)) = (node.get("id").and_then(Value::as_str), svg_dom_id(node)) {
         out.push((id.to_owned(), dom_id));
@@ -4012,7 +4170,8 @@ fn render_image_or_svg_node(
         | RValue::Transforms(_)
         | RValue::Position(_)
         | RValue::TextShadows(_)
-        | RValue::FillLayers(_) => None,
+        | RValue::FillLayers(_)
+        | RValue::NineSlice(_) => None,
     });
     let serialized_svg = if tag == "svg" {
         serialized_inline_svg(node, color, env).ok()
@@ -4232,11 +4391,7 @@ fn render_node(
                     element = element.child(text);
                 }
             } else {
-                let children = node
-                    .get("children")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
+                let children: Vec<Value> = drawn_children(node).cloned().collect();
                 let overlay = computed.values.get("direction").is_some_and(
                     |value| matches!(value, RValue::Keyword(keyword) if keyword == "overlay"),
                 );
@@ -4483,10 +4638,24 @@ fn collect_report_node(
         Some("element" | "layer")
     ) {
         let computed = compute_style(node, parent_values, tokens, env);
+        if shared && let Some(item) = shared::content_limits::issue(node) {
+            report.push(item);
+        }
         for item in computed.issues {
+            if shared && shared::font_values::layout_resolves(node, &item.property) {
+                continue;
+            }
             report.push(item);
         }
         report_list_marker(node, &computed.values, tokens, env, report);
+        if shared && shared::animated_progress(node, &computed.values) {
+            report.push(issue(
+                "progressValue",
+                "indeterminate progress",
+                "an indeterminate progress bar is animated; only its track is painted",
+                true,
+            ));
+        }
         // The shared painter draws some features directly, outside Div's style API.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         // Inside a drawing, not its root: the SVG serializer draws the transform.
@@ -4496,6 +4665,35 @@ fn collect_report_node(
             inline_svg::report(node, env, report);
         }
         for item in unrenderable {
+            // Group effects the shared painter draws itself, or explains why it cannot.
+            match shared
+                .then(|| effects::support(node, &computed.values, &item.property, env))
+                .flatten()
+            {
+                Some(Ok(())) => continue,
+                Some(Err(reason)) => {
+                    report.push(RenderIssue {
+                        reason: reason.to_owned(),
+                        ..item
+                    });
+                    continue;
+                }
+                None => {}
+            }
+            match shared
+                .then(|| shared::support(&computed.values, &item.property, env))
+                .flatten()
+            {
+                Some(Ok(())) => continue,
+                Some(Err(reason)) => {
+                    report.push(RenderIssue {
+                        reason: reason.to_owned(),
+                        ..item
+                    });
+                    continue;
+                }
+                None => {}
+            }
             // The element that declares an inherited style reports it once.
             let repeated = simple_inherited(&item.property)
                 && !computed.declared.contains(item.property.as_str());
@@ -4507,13 +4705,13 @@ fn collect_report_node(
                 report.push(item);
             }
         }
-        for child in node
-            .get("children")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
+        // Paint transforms of ancestors reach this element's paint too.
+        let outer = shared.then(|| shared::enter_transform(&computed.values, report));
+        for child in drawn_children(node) {
             collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
+        }
+        if let Some(outer) = outer {
+            shared::leave_transform(outer);
         }
     } else {
         for child in node
@@ -4634,6 +4832,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
     if effective_env.color_scheme_unproven {
         report.push(unproven_color_scheme_issue());
     }
+    glyph_smoothing::enter_document(shared.then(|| model_root(model)).flatten());
     if let Some(root) = model_root(model) {
         let document_values = document_inherited_values(model, &tokens, &effective_env);
         collect_report_node(
@@ -4646,6 +4845,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
             &mut report,
         );
     }
+    glyph_smoothing::leave_document();
     report
 }
 
@@ -5430,6 +5630,18 @@ mod tests {
             panic!("maxWidth was not encoded as an absolute length")
         };
         assert_eq!(f32::from(width), 200.0);
+    }
+
+    #[test]
+    fn only_an_anchor_with_an_href_gets_link_defaults() {
+        let link = |props: Value| {
+            let node = json!({"kind": "element", "tag": "a", "props": props, "style": []});
+            let mut computed = compute_style(&node, &BTreeMap::new(), &BTreeMap::new(), &env());
+            apply_ua_defaults(&node, &mut computed);
+            computed.values.contains_key("textDecorationLine")
+        };
+        assert!(link(json!({"href": {"kind": "literal", "value": "/docs"}})));
+        assert!(!link(json!({})));
     }
 
     #[test]
@@ -6375,22 +6587,70 @@ mod tests {
     }
 
     #[test]
+    fn group_effects_report_what_the_shared_painter_draws() {
+        let reasons = |style: Value, children: bool| {
+            let mut model = proven_model(style);
+            if !children {
+                model["components"][0]["root"]["children"] = json!([]);
+            }
+            analyze_model(&model, &env())
+                .unrenderable
+                .into_iter()
+                .map(|item| (item.property, item.reason))
+                .collect::<Vec<_>>()
+        };
+        let blur = json!({"kind":"filters","operations":[{"kind":"blur","radius":{"value":2,"unit":"px"}}]});
+        let grey = json!({"kind":"filters","operations":[{"kind":"grayscale","amount":1}]});
+        let mask =
+            json!({"kind":"fillLayers","layers":[{"paint":{"kind":"solid","color":"#000000ff"}}]});
+        // A box whose only paint is its background is drawn whole on the CPU.
+        assert!(
+            reasons(
+                json!([
+                    decl("filter", blur.clone()),
+                    decl("maskLayers", mask.clone())
+                ]),
+                false
+            )
+            .is_empty()
+        );
+        // Exact colour filters need no group.
+        assert!(reasons(json!([decl("filter", grey)]), true).is_empty());
+        let with_text = reasons(
+            json!([decl("filter", blur), decl("maskLayers", mask)]),
+            true,
+        );
+        assert_eq!(with_text.len(), 2, "{with_text:?}");
+        assert!(
+            with_text
+                .iter()
+                .all(|(_, reason)| reason.contains("offscreen group"))
+        );
+        assert!(
+            reasons(
+                json!([
+                    decl("backgroundClip", keyword_value("text")),
+                    decl(
+                        "textStrokeWidth",
+                        json!({"kind":"length","value":1,"unit":"px"})
+                    ),
+                    decl("isolation", keyword_value("isolate"))
+                ]),
+                true
+            )
+            .is_empty()
+        );
+        let blended = reasons(json!([decl("blendMode", keyword_value("multiply"))]), true);
+        assert!(blended[0].1.contains("backdrop"), "{blended:?}");
+    }
+
+    #[test]
     fn non_default_unsupported_values_stay_unrenderable() {
         let cases = [
             (
                 "lineHeight",
                 keyword_value("large"),
                 "expected a length or number",
-            ),
-            (
-                "letterSpacing",
-                json!({"kind": "length", "value": 2, "unit": "px"}),
-                "letter-spacing",
-            ),
-            (
-                "backgroundClip",
-                keyword_value("text"),
-                "no native GPUI API",
             ),
             (
                 "backgroundClip",
@@ -6402,7 +6662,6 @@ mod tests {
                 keyword_value("content-box"),
                 "no native GPUI API",
             ),
-            ("captionSide", keyword_value("bottom"), "no native GPUI API"),
             (
                 "listStyleImage",
                 json!({
@@ -6429,16 +6688,37 @@ mod tests {
                 "{property} must stay unrenderable: {report:?}"
             );
         }
+        // The shared painter tracks shaped glyphs; only the legacy Div path lacks the field.
+        let spaced = proven_model(json!([decl(
+            "letterSpacing",
+            json!({"kind": "length", "value": 2, "unit": "px"})
+        )]));
+        let shared = analyze_model(&spaced, &env());
+        assert!(
+            !shared
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "letterSpacing"),
+            "{shared:?}"
+        );
+        let legacy = analyze_for_layout(&spaced, &env(), false);
+        assert!(
+            legacy
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "letterSpacing"
+                    && item.reason.contains("letter-spacing")),
+            "{legacy:?}"
+        );
 
         let mut style = initial_style();
         style.as_array_mut().expect("style").push(decl(
             "letterSpacing",
             json!({"kind": "length", "value": 2, "unit": "px"}),
         ));
-        let report = analyze_model(&proven_model(style), &env());
-        assert_eq!(
-            unrenderable_properties(&report),
-            vec!["letterSpacing".to_owned()],
+        let report = analyze_for_layout(&proven_model(style), &env(), false);
+        assert!(
+            unrenderable_properties(&report).contains(&"letterSpacing".to_owned()),
             "a real spacing must survive beside initials: {report:?}"
         );
     }

@@ -1,0 +1,223 @@
+//! Mask layers out of separately cascaded mask longhands (CSS Masking 1 §7).
+//!
+//! `mask-image` decides how many layers exist. Every other mask longhand cascades on its
+//! own and then applies across those layers, the way the background longhands apply to the
+//! background image list. The `mask` shorthand already reached the rule table as its eight
+//! longhands, so each competes with separately declared longhands in one cascade.
+
+use super::{
+    Decision, ElementCascadeCtx, ElementTree, FILL_LONGHAND_DECISION_CACHE, Viewport,
+    cascade_css_property_id, decide_simple, element_context_id, inferred_candidate_rule_ids,
+    resolve_css_wide_keyword_before_mapping, resolve_custom_properties, singleton, sm,
+    style_value_css_text,
+};
+use dui_css::mask::Geometry;
+
+fn longhand_decision(
+    geometry: Geometry,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let css_property = geometry.css_property();
+    let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
+    if rule_ids.is_empty() {
+        return Decision::Absent;
+    }
+    let context = element_context_id(table, tree, element, viewport, color_scheme);
+    // The CSS property is part of the key, so mask and background longhands never meet.
+    let key = (
+        tree.table_identity,
+        context,
+        cascade_css_property_id(css_property),
+    );
+    if let Some(cached) =
+        FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+    {
+        return cached;
+    }
+    let ctx = || ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    };
+    let properties = singleton(css_property);
+    let cache_key = Some(rule_ids.identity);
+    let decision = decide_simple(ctx(), &rule_ids, &properties, None, None, cache_key);
+    let decision =
+        resolve_custom_properties(decision, sm::StyleProperty::MaskLayers, &properties, ctx());
+    let decision = resolve_css_wide_keyword_before_mapping(
+        decision,
+        sm::StyleProperty::MaskLayers,
+        css_property,
+        &properties,
+        None,
+        &rule_ids,
+        None,
+        cache_key,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        0,
+    );
+    FILL_LONGHAND_DECISION_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, decision.clone());
+    });
+    decision
+}
+
+/// Applies one cascaded longhand value to the layers. `None` means the value is outside
+/// the modeled grammar.
+fn apply(geometry: Geometry, layers: &mut [sm::FillLayer], value: &sm::StyleValue) -> Option<()> {
+    match value {
+        sm::StyleValue::FillLayers { layers: from } => {
+            geometry.copy(layers, from);
+            Some(())
+        }
+        sm::StyleValue::Unresolved { text, .. } => geometry.apply(layers, text),
+        sm::StyleValue::Keyword { value: keyword }
+            if matches!(
+                keyword.to_ascii_lowercase().as_str(),
+                "initial" | "unset" | "revert" | "revert-layer"
+            ) =>
+        {
+            geometry.apply(layers, geometry.initial())
+        }
+        sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. } => {
+            style_value_css_text(value).and_then(|text| geometry.apply(layers, &text))
+        }
+        sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::Filters { .. }
+        | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. }
+        | sm::StyleValue::Token { .. } => None,
+    }
+}
+
+/// The winning image list with every mask longhand applied, or an unresolved value naming
+/// the first longhand that cannot be decided or read.
+pub(super) fn compose_decision(
+    decision: Decision,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Decision::Winner {
+        value: sm::StyleValue::FillLayers { mut layers },
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    let mut failure = None;
+    for geometry in Geometry::ALL {
+        if layers.is_empty() {
+            break;
+        }
+        let css_property = geometry.css_property();
+        let applied =
+            match longhand_decision(geometry, table, tree, element, viewport, color_scheme) {
+                Decision::Absent => Some(()),
+                Decision::Unresolved { reason, .. } => {
+                    failure = Some((format!("{css_property}: {reason}"), reason));
+                    break;
+                }
+                Decision::Winner { value, .. } => apply(geometry, &mut layers, &value),
+            };
+        if applied.is_none() {
+            let reason = format!("{css_property} requires unsupported mask-layer evaluation");
+            failure = Some((format!("{css_property}: {reason}"), reason));
+            break;
+        }
+    }
+    let value = match failure {
+        Some((text, reason)) => sm::StyleValue::Unresolved {
+            text,
+            reason,
+            refinement: None,
+        },
+        None => sm::StyleValue::FillLayers { layers },
+    };
+    Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn image_layers() -> Vec<sm::FillLayer> {
+        dui_css::mask::parse_images("url(a.svg), url(b.svg)").expect("images")
+    }
+
+    #[test]
+    fn typed_longhand_values_apply_through_their_css_text() {
+        let mut layers = image_layers();
+        let size = sm::StyleValue::Length {
+            value: 12.0,
+            unit: sm::LengthUnit::Px,
+        };
+        assert_eq!(apply(Geometry::Size, &mut layers, &size), Some(()));
+        assert!(layers.iter().all(|layer| layer.size
+            == Some(sm::FillSize::Explicit {
+                width: Some(sm::Length {
+                    value: 12.0,
+                    unit: sm::LengthUnit::Px
+                }),
+                height: None,
+            })));
+        let mode = sm::StyleValue::Keyword {
+            value: "luminance".into(),
+        };
+        assert_eq!(apply(Geometry::Mode, &mut layers, &mode), Some(()));
+        assert!(
+            layers
+                .iter()
+                .all(|layer| layer.mode == Some(sm::MaskMode::Luminance))
+        );
+        let reset = sm::StyleValue::Keyword {
+            value: "initial".into(),
+        };
+        assert_eq!(apply(Geometry::Mode, &mut layers, &reset), Some(()));
+        assert!(
+            layers
+                .iter()
+                .all(|layer| layer.mode == Some(sm::MaskMode::MatchSource))
+        );
+        let color = sm::StyleValue::Color {
+            value: "#ff0000".into(),
+            css: None,
+        };
+        assert_eq!(apply(Geometry::Composite, &mut layers, &color), None);
+    }
+}
