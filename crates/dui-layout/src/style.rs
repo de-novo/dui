@@ -117,6 +117,92 @@ pub struct ComputedStyle {
     /// element default display). Used only to resolve `display: inherit` on children
     /// when this element has no explicit `StyleProperty::Display` declaration.
     pub inherited_display: Option<String>,
+    /// Font-size and query-container facts that the cascade carries to descendants.
+    pub font_state: FontState,
+}
+
+/// Whether an ancestor establishes a query container on one axis.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum QueryContainerAxis {
+    /// No ancestor does: container-query units use the small viewport (CSS Contain 3 §6).
+    #[default]
+    None,
+    Present,
+    /// An ancestor's container type is unresolved.
+    Unknown,
+}
+
+impl QueryContainerAxis {
+    fn with(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Present, _) | (_, Self::Present) => Self::Present,
+            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
+            (Self::None, Self::None) => Self::None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct QueryContainers {
+    pub inline: QueryContainerAxis,
+    pub block: QueryContainerAxis,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FontState {
+    /// Row of the absolute-size keyword table when the computed font size came from an
+    /// absolute-size keyword, also when it was inherited (CSS Fonts 4 §2.5).
+    pub keyword: Option<usize>,
+    /// The element has its own winning `fontSize` declaration.
+    pub declared: bool,
+    /// Query containers among this element's ancestors.
+    pub containers: QueryContainers,
+    /// Query containers among the ancestors of this element's children.
+    pub containers_below: QueryContainers,
+}
+
+impl FontState {
+    fn child_of(parent: &ComputedStyle) -> Self {
+        let containers = parent.font_state.containers_below;
+        Self {
+            keyword: parent.font_state.keyword,
+            declared: false,
+            containers,
+            containers_below: containers,
+        }
+    }
+
+    fn with_own_container(
+        mut self,
+        values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+        unknown: bool,
+    ) -> Self {
+        let own = if unknown {
+            QueryContainers {
+                inline: QueryContainerAxis::Unknown,
+                block: QueryContainerAxis::Unknown,
+            }
+        } else {
+            match values.get(&sm::StyleProperty::ContainerType) {
+                Some(sm::StyleValue::Keyword { value }) if value == "size" => QueryContainers {
+                    inline: QueryContainerAxis::Present,
+                    block: QueryContainerAxis::Present,
+                },
+                Some(sm::StyleValue::Keyword { value }) if value == "inline-size" => {
+                    QueryContainers {
+                        inline: QueryContainerAxis::Present,
+                        block: QueryContainerAxis::None,
+                    }
+                }
+                _ => QueryContainers::default(),
+            }
+        };
+        self.containers_below = QueryContainers {
+            inline: self.containers.inline.with(own.inline),
+            block: self.containers.block.with(own.block),
+        };
+        self
+    }
 }
 
 pub(crate) fn record_element_display(style: &mut ComputedStyle, default_display: &str) {
@@ -656,6 +742,7 @@ pub fn compute_style(
         }
     }
     let mut font_size_evidence = parent.font_size_evidence;
+    let mut font_state = FontState::child_of(parent);
     let mut unresolved = Vec::new();
     let mut unresolved_values = BTreeMap::new();
     for declaration in declarations {
@@ -667,6 +754,7 @@ pub fn compute_style(
                 unresolved_values.remove(&declaration.property);
                 if declaration.property == sm::StyleProperty::FontSize {
                     font_size_evidence = declaration.font_size_evidence;
+                    font_state.declared = true;
                 }
                 values.insert(declaration.property, value);
             }
@@ -706,12 +794,17 @@ pub fn compute_style(
     {
         unresolved.push(FIT_MINIMUM.to_owned());
     }
+    let font_state = font_state.with_own_container(
+        &values,
+        unresolved_values.contains_key(&sm::StyleProperty::ContainerType),
+    );
     ComputedStyle {
         values,
         font_size_evidence,
         unresolved,
         unresolved_values,
         inherited_display: None,
+        font_state,
     }
 }
 

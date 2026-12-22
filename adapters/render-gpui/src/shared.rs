@@ -35,6 +35,7 @@ mod box_extras;
 mod box_shadow;
 mod control_value;
 mod corner_shape;
+pub(crate) mod font_values;
 mod gap_rule;
 mod image_content;
 mod line_pattern;
@@ -1580,7 +1581,8 @@ pub(super) fn support(
         "borderImage" => Some(border_image::support(values, Some(env))),
         _ => gap_rule::support(values, property)
             .or_else(|| image_content::support(values, property))
-            .or_else(|| box_extras::support(values, property)),
+            .or_else(|| box_extras::support(values, property))
+            .or_else(|| font_values::support(values, property)),
     }
 }
 

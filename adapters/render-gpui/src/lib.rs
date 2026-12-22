@@ -4509,6 +4509,9 @@ fn collect_report_node(
     ) {
         let computed = compute_style(node, parent_values, tokens, env);
         for item in computed.issues {
+            if shared && shared::font_values::layout_resolves(node, &item.property) {
+                continue;
+            }
             report.push(item);
         }
         report_list_marker(node, &computed.values, tokens, env, report);
@@ -6485,11 +6488,6 @@ mod tests {
                 "expected a length or number",
             ),
             (
-                "letterSpacing",
-                json!({"kind": "length", "value": 2, "unit": "px"}),
-                "letter-spacing",
-            ),
-            (
                 "backgroundClip",
                 keyword_value("padding-box"),
                 "no native GPUI API",
@@ -6525,16 +6523,37 @@ mod tests {
                 "{property} must stay unrenderable: {report:?}"
             );
         }
+        // The shared painter tracks shaped glyphs; only the legacy Div path lacks the field.
+        let spaced = proven_model(json!([decl(
+            "letterSpacing",
+            json!({"kind": "length", "value": 2, "unit": "px"})
+        )]));
+        let shared = analyze_model(&spaced, &env());
+        assert!(
+            !shared
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "letterSpacing"),
+            "{shared:?}"
+        );
+        let legacy = analyze_for_layout(&spaced, &env(), false);
+        assert!(
+            legacy
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "letterSpacing"
+                    && item.reason.contains("letter-spacing")),
+            "{legacy:?}"
+        );
 
         let mut style = initial_style();
         style.as_array_mut().expect("style").push(decl(
             "letterSpacing",
             json!({"kind": "length", "value": 2, "unit": "px"}),
         ));
-        let report = analyze_model(&proven_model(style), &env());
-        assert_eq!(
-            unrenderable_properties(&report),
-            vec!["letterSpacing".to_owned()],
+        let report = analyze_for_layout(&proven_model(style), &env(), false);
+        assert!(
+            unrenderable_properties(&report).contains(&"letterSpacing".to_owned()),
             "a real spacing must survive beside initials: {report:?}"
         );
     }
