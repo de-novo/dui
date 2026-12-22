@@ -12789,6 +12789,54 @@ fn generated_box_content_resolves_custom_properties_and_attributes() {
 }
 
 #[test]
+fn generated_content_counts_and_quotes_in_tree_order() {
+    for (css, expected) in [
+        (".glyph::before{content:counter(item)}", "0"),
+        (
+            ".panel{counter-reset:item 4} .glyph{counter-increment:item} \
+              .glyph::before{content:counter(item) '/' counter(item,lower-roman)}",
+            "5/v",
+        ),
+        (
+            ".panel{counter-reset:item 1} .glyph{counter-reset:item 2} \
+              .glyph::before{counter-increment:item;content:counters(item,'.')}",
+            "1.3",
+        ),
+        (
+            ".glyph{counter-increment:item 2;counter-set:item 9} .glyph::before{content:counter(item)}",
+            "9",
+        ),
+        (
+            ".glyph{display:contents;counter-increment:item} .glyph::before{content:counter(item)}",
+            "0",
+        ),
+        (
+            ".panel{quotes:'<' '>'} .glyph::before{content:open-quote 'x' close-quote close-quote}",
+            "<x>",
+        ),
+        (
+            ".glyph{quotes:'<' '>' '(' ')'} .glyph::before{content:no-open-quote open-quote}",
+            "(",
+        ),
+        (".glyph{quotes:none} .glyph::before{content:open-quote}", ""),
+    ] {
+        assert_eq!(
+            generated_side(css, true)
+                .as_ref()
+                .map(generated_box_text)
+                .as_deref(),
+            Some(expected),
+            "{css}"
+        );
+    }
+    let css = ".glyph{quotes:'<' '>'} .glyph::before{content:open-quote} .glyph::after{content:close-quote;quotes:'[' ']'}";
+    assert_eq!(
+        generated_side(css, false).as_ref().map(generated_box_text),
+        Some("]".to_owned())
+    );
+}
+
+#[test]
 fn generated_boxes_leave_structural_selectors_alone() {
     let css = ".glyph:empty::before{content:'A'} .glyph:not(:empty)::after{content:'B'} \
       .panel::before{content:'P'} .glyph:first-child:last-child{width:7px}";
@@ -12805,7 +12853,8 @@ fn generated_boxes_leave_structural_selectors_alone() {
 #[test]
 fn unproven_generated_content_is_reported_on_the_host() {
     for css in [
-        ".glyph::before{content:counter(item)}",
+        ".glyph::before{content:counter(item,unknown-style)}",
+        ".glyph::before{content:counter(list-item)}",
         ".glyph::before{content:url(a.png)}",
     ] {
         let host = generated_icon(css, 390.);

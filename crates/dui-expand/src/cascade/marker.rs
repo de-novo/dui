@@ -1758,10 +1758,18 @@ fn predefined_counter_style(name: &str) -> Option<PredefinedCounterStyle> {
 }
 
 fn predefined_counter_text(name: &str, value: i64) -> Option<String> {
+    let representation = counter_representation(name, value)?;
+    let style = predefined_counter_style(name)?;
+    Some(format!("{representation}{}", style.suffix))
+}
+
+/// A counter's value in a predefined style, without the prefix and suffix a list marker
+/// adds (CSS Counter Styles 3 §2). `None` for a style this does not know.
+pub(super) fn counter_representation(name: &str, value: i64) -> Option<String> {
     let style = predefined_counter_style(name)?;
     let in_range = style.minimum.is_none_or(|minimum| value >= minimum)
         && style.maximum.is_none_or(|maximum| value <= maximum);
-    let representation = if !in_range {
+    Some(if !in_range {
         decimal_representation(value)
     } else {
         match style.system {
@@ -1774,8 +1782,7 @@ fn predefined_counter_text(name: &str, value: i64) -> Option<String> {
                 additive(value, symbols).unwrap_or_else(|| decimal_representation(value))
             }
         }
-    };
-    Some(format!("{representation}{}", style.suffix))
+    })
 }
 
 fn literal_string(raw: &str) -> Option<String> {

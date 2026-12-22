@@ -1,6 +1,7 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
 mod composed;
+mod counters;
 mod generated;
 mod grid_areas;
 mod line_clamp;
@@ -22137,7 +22138,7 @@ fn decide_with_merged_table(
     let mut merged_table = merged_table;
     let generates_boxes = complete_web_input
         && applicable_unknown_sheets(&merged_table, viewport, color_scheme).is_empty()
-        && generated::extend_table(&mut merged_table);
+        && generated::extend_table(&mut merged_table, root);
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     let (table_id, table_digest) = cascade_table_identity(&merged_table);

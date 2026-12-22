@@ -4,6 +4,7 @@
 //! element, so inheritance, `var()`, media and container conditions and every property
 //! rule apply unchanged. It has no DOM position: selectors see neither a child nor a
 //! sibling. `detach_boxes` moves it to `Element::generated_boxes` afterwards.
+use super::counters::Counters;
 use super::{
     ClassEvidence, ElementTree, Rank, Tri, Viewport, contribution, rank, rule_state_uncached, sm,
     subject_mismatch,
@@ -68,11 +69,12 @@ fn declares_content(rule: &sm::BuiltCssRule) -> bool {
         .any(|declaration| declaration.css_property == "content")
 }
 
-/// Add the child-box form of every `::before` and `::after` rule. Returns whether any of
-/// them declares `content`; without one no box can exist and the table stays untouched.
-pub(super) fn extend_table(table: &mut sm::BuiltCssCascade) -> bool {
+/// Add the child-box form of every `::before` and `::after` rule. Returns whether a box can
+/// exist: some rule declares `content`, or the document has default boxes. Otherwise the
+/// table stays untouched.
+pub(super) fn extend_table(table: &mut sm::BuiltCssCascade, root: &sm::Node) -> bool {
     let rules: Vec<_> = table.rules.iter().filter_map(child_box_rule).collect();
-    let generates = rules.iter().any(declares_content);
+    let generates = rules.iter().any(declares_content) || default_boxes(root);
     if generates {
         table.rules.extend(rules);
     }
@@ -131,6 +133,9 @@ pub(super) fn insert_candidates(
     }
     let possible = |element: usize, index: &Index<'_>| {
         let record = tree.element(element);
+        if quotes_itself(record) {
+            return true;
+        }
         let named: Vec<&Candidate> = match &record.classes {
             ClassEvidence::Closed(classes) => classes
                 .iter()
@@ -217,7 +222,7 @@ fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
 
 enum BoxContent {
     None,
-    Text(String, sm::Location),
+    Text(String, Option<sm::Location>),
     Unproven {
         text: String,
         reason: String,
@@ -235,65 +240,144 @@ pub(super) fn resolve_content(
     viewport: Option<Viewport>,
     scheme: Option<sm::ColorScheme>,
 ) {
-    if let sm::Node::Element(host) = root {
-        let mut unproven = Vec::new();
-        host.children.retain_mut(|child| {
-            let sm::Node::Element(generated) = child else {
-                return true;
-            };
-            if !is_generated(&generated.tag) {
-                return true;
-            }
-            let content = tree
-                .by_id
-                .get(&generated.id)
-                .map_or(BoxContent::None, |&at| {
-                    box_content(super::ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: at,
-                        viewport,
-                        color_scheme: scheme,
-                    })
-                });
-            match content {
-                BoxContent::None => false,
-                BoxContent::Text(text, location) => {
-                    generated.location = location.clone();
-                    if !text.is_empty() {
-                        generated.children.push(sm::Node::Text(sm::Text {
-                            id: format!("{}/text", generated.id),
-                            parts: vec![sm::Expr::Literal { value: text.into() }],
-                            location,
-                        }));
-                    }
-                    true
-                }
-                BoxContent::Unproven {
-                    text,
-                    reason,
-                    location,
-                } => {
-                    let pseudo = generated.tag.trim_start_matches("dui:");
-                    unproven.push(sm::UnresolvedStyle {
-                        css_property: Some("content".into()),
-                        syntax: sm::StyleSyntax::Stylesheet,
-                        text,
-                        reason: format!("::{pseudo} box is not drawn: {reason}"),
-                        location: location.unwrap_or_else(|| generated.location.clone()),
-                    });
-                    false
-                }
-            }
-        });
-        host.unresolved_style.extend(unproven);
+    let ctx = super::ElementCascadeCtx {
+        table,
+        tree,
+        element: 0,
+        viewport,
+        color_scheme: scheme,
+    };
+    resolve_node(root, ctx, &mut Counters::new(table), Tri::Yes);
+}
+
+/// Whether an element has a box of its own, and whether its contents can have boxes.
+/// `display: contents` removes only its own.
+fn boxes(ctx: super::ElementCascadeCtx<'_>, parent: Tri) -> (Tri, Tri) {
+    if parent == Tri::No {
+        return (Tri::No, Tri::No);
     }
-    for child in root.children_mut() {
-        resolve_content(child, table, tree, viewport, scheme);
+    match property_text(ctx, "display") {
+        Ok(None) => (parent, parent),
+        Ok(Some(display)) => match display.trim().to_ascii_lowercase().as_str() {
+            "none" => (Tri::No, Tri::No),
+            "contents" => (Tri::No, parent),
+            _ => (parent, parent),
+        },
+        Err(_) => (Tri::Maybe, Tri::Maybe),
     }
 }
 
-fn box_content(ctx: super::ElementCascadeCtx<'_>) -> BoxContent {
+fn resolve_node(
+    node: &mut sm::Node,
+    ctx: super::ElementCascadeCtx<'_>,
+    counters: &mut Counters,
+    parent_rendered: Tri,
+) {
+    let sm::Node::Element(host) = node else {
+        for child in node.children_mut() {
+            resolve_node(child, ctx, counters, parent_rendered);
+        }
+        return;
+    };
+    let mut rendered = parent_rendered;
+    if let Some(&element) = ctx.tree.by_id.get(&host.id) {
+        let ctx = super::ElementCascadeCtx { element, ..ctx };
+        let (own, contents) = boxes(ctx, parent_rendered);
+        rendered = contents;
+        counters.enter(ctx, &host.unmodeled_style, own);
+    }
+    let mut unproven = Vec::new();
+    host.children.retain_mut(|child| {
+        let generated = match child {
+            sm::Node::Element(generated) if is_generated(&generated.tag) => generated,
+            _ => {
+                resolve_node(child, ctx, counters, rendered);
+                return true;
+            }
+        };
+        let content = ctx
+            .tree
+            .by_id
+            .get(&generated.id)
+            .map_or(BoxContent::None, |&element| {
+                let ctx = super::ElementCascadeCtx { element, ..ctx };
+                box_content(ctx, counters, rendered)
+            });
+        match content {
+            BoxContent::None => false,
+            BoxContent::Text(text, location) => {
+                let location = location.unwrap_or_else(|| generated.location.clone());
+                generated.location = location.clone();
+                if !text.is_empty() {
+                    generated.children.push(sm::Node::Text(sm::Text {
+                        id: format!("{}/text", generated.id),
+                        parts: vec![sm::Expr::Literal { value: text.into() }],
+                        location,
+                    }));
+                }
+                true
+            }
+            BoxContent::Unproven {
+                text,
+                reason,
+                location,
+            } => {
+                counters.content_unproven();
+                let pseudo = generated.tag.trim_start_matches("dui:");
+                unproven.push(sm::UnresolvedStyle {
+                    css_property: Some("content".into()),
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text,
+                    reason: format!("::{pseudo} box is not drawn: {reason}"),
+                    location: location.unwrap_or_else(|| generated.location.clone()),
+                });
+                false
+            }
+        }
+    });
+    host.unresolved_style.extend(unproven);
+}
+
+/// The winning value text of a property on this element, with `var()` substituted. `None`
+/// when nothing declares it.
+pub(super) fn property_text(
+    ctx: super::ElementCascadeCtx<'_>,
+    property: &str,
+) -> Result<Option<String>, String> {
+    let rule_ids = super::exact_rule_ids(ctx.table, ctx.tree.table_identity, property);
+    if rule_ids.is_empty() {
+        return Ok(None);
+    }
+    let decision = super::decide_simple(
+        ctx,
+        &rule_ids,
+        &super::singleton_cached(property),
+        None,
+        None,
+        Some(rule_ids.identity),
+    );
+    let unproven = || format!("the {property} value is not proven");
+    let value = match decision {
+        super::Decision::Absent => return Ok(None),
+        super::Decision::Unresolved { reason, .. } => return Err(reason),
+        super::Decision::Winner { value, .. } => value,
+    };
+    let raw = raw_text(&value).ok_or_else(unproven)?;
+    if super::find_var_call(raw).is_none() {
+        return Ok(Some(raw.to_owned()));
+    }
+    match super::substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
+        super::Substitution::Value { text, .. } => Ok(Some(text)),
+        super::Substitution::Invalid => Ok(Some("unset".to_owned())),
+        super::Substitution::Unknown => Err(unproven()),
+    }
+}
+
+fn box_content(
+    ctx: super::ElementCascadeCtx<'_>,
+    counters: &mut Counters,
+    host_rendered: Tri,
+) -> BoxContent {
     let rule_ids = super::exact_rule_ids(ctx.table, ctx.tree.table_identity, "content");
     let decision = super::decide_simple(
         ctx,
@@ -304,7 +388,7 @@ fn box_content(ctx: super::ElementCascadeCtx<'_>) -> BoxContent {
         Some(rule_ids.identity),
     );
     let (value, from) = match decision {
-        super::Decision::Absent => return BoxContent::None,
+        super::Decision::Absent => return default_content(ctx, counters, host_rendered),
         super::Decision::Unresolved {
             reason,
             winner_from,
@@ -325,7 +409,7 @@ fn box_content(ctx: super::ElementCascadeCtx<'_>) -> BoxContent {
         reason,
         location: Some(from.location.clone()),
     };
-    let Some(raw) = quote_content_raw_text(&value) else {
+    let Some(raw) = raw_text(&value) else {
         return unproven("the content value is not text".into());
     };
     let substituted = if super::find_var_call(raw).is_some() {
@@ -351,6 +435,7 @@ fn box_content(ctx: super::ElementCascadeCtx<'_>) -> BoxContent {
         .element(ctx.element)
         .parent
         .map(|parent| ctx.tree.element(parent));
+    counters.enter(ctx, &[], boxes(ctx, host_rendered).0);
     let mut text = String::new();
     for item in items {
         match item {
@@ -367,6 +452,26 @@ fn box_content(ctx: super::ElementCascadeCtx<'_>) -> BoxContent {
                     None => text.push_str(fallback.as_deref().unwrap_or_default()),
                 }
             }
+            dui_css::content::Item::Counter { name, style } => {
+                match counters.text(ctx, &name, None, &style) {
+                    Ok(value) => text.push_str(&value),
+                    Err(reason) => return unproven(reason),
+                }
+            }
+            dui_css::content::Item::Counters {
+                name,
+                separator,
+                style,
+            } => match counters.text(ctx, &name, Some(&separator), &style) {
+                Ok(value) => text.push_str(&value),
+                Err(reason) => return unproven(reason),
+            },
+            dui_css::content::Item::Quote { open, drawn } => {
+                match counters.quote(ctx, open, drawn) {
+                    Ok(value) => text.push_str(&value),
+                    Err(reason) => return unproven(reason),
+                }
+            }
             dui_css::content::Item::Unsupported(what) => {
                 return unproven(format!("{what} content is not modeled"));
             }
@@ -375,7 +480,40 @@ fn box_content(ctx: super::ElementCascadeCtx<'_>) -> BoxContent {
     if text.contains('\0') {
         text = text.replace('\0', "\u{fffd}");
     }
-    BoxContent::Text(text, from.location)
+    BoxContent::Text(text, Some(from.location))
+}
+
+/// Without an author rule only `q` has generated content: `q::before { content: open-quote }`
+/// and `q::after { content: close-quote }` (HTML §15.3.4).
+fn default_content(
+    ctx: super::ElementCascadeCtx<'_>,
+    counters: &mut Counters,
+    host_rendered: Tri,
+) -> BoxContent {
+    let record = ctx.tree.element(ctx.element);
+    let host = record.parent.map(|parent| ctx.tree.element(parent));
+    if !host.is_some_and(quotes_itself) {
+        return BoxContent::None;
+    }
+    counters.enter(ctx, &[], boxes(ctx, host_rendered).0);
+    match counters.quote(ctx, record.tag == TAGS[0], true) {
+        Ok(text) => BoxContent::Text(text, None),
+        Err(reason) => BoxContent::Unproven {
+            text: "content".to_owned(),
+            reason,
+            location: None,
+        },
+    }
+}
+
+fn quotes_itself(record: &super::ElementRecord) -> bool {
+    record.tag == "q" && !record.svg_namespace
+}
+
+/// Whether the document has an element that generates a box without any author rule.
+fn default_boxes(node: &sm::Node) -> bool {
+    matches!(node, sm::Node::Element(element) if element.tag == "q")
+        || node.children().into_iter().any(default_boxes)
 }
 
 /// Rows name the author's rule, not its child-box copy.
@@ -603,13 +741,11 @@ impl Query<'_> {
     }
 }
 
-fn quote_content_raw_text(value: &sm::StyleValue) -> Option<&str> {
+pub(super) fn raw_text(value: &sm::StyleValue) -> Option<&str> {
     match value {
         sm::StyleValue::Keyword { value } => Some(value.as_str()),
         sm::StyleValue::Unresolved { text, .. } => Some(text.as_str()),
-        sm::StyleValue::Token { resolved, .. } => {
-            resolved.as_deref().and_then(quote_content_raw_text)
-        }
+        sm::StyleValue::Token { resolved, .. } => resolved.as_deref().and_then(raw_text),
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
         | sm::StyleValue::LengthExpression { .. }
@@ -633,7 +769,7 @@ fn quote_content_raw_text(value: &sm::StyleValue) -> Option<&str> {
 }
 
 fn quote_content_use(value: &sm::StyleValue) -> QuoteUse {
-    quote_content_raw_text(value).map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use)
+    raw_text(value).map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use)
 }
 
 fn standalone_var_inner(raw: &str) -> Option<&str> {
@@ -822,7 +958,7 @@ impl QuoteScan<'_> {
         if direct != QuoteUse::Unknown {
             return direct;
         }
-        let Some(raw) = quote_content_raw_text(value) else {
+        let Some(raw) = raw_text(value) else {
             return QuoteUse::Unknown;
         };
         if !raw.to_ascii_lowercase().contains("var(") {
