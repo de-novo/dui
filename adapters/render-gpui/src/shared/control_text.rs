@@ -268,6 +268,7 @@ impl SharedPainter<'_> {
                         right_to_left,
                         marker_symbol: None,
                         turn: None,
+                        squeeze: None,
                         x,
                         y,
                         width: taken,

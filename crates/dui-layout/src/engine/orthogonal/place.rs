@@ -6,6 +6,8 @@
 //! advance centered on the middle of the line, where the central baseline of a vertical
 //! line is (CSS Writing Modes 4 §4.2).
 
+use super::advance::UprightAdvances;
+use super::combine;
 use super::transpose::Facts;
 use super::turn::{Flow, Frame, Rect};
 use super::upright::{self, Glyphs};
@@ -30,7 +32,7 @@ pub(super) fn turn(
     root: &BoxNode,
     flow: Flow,
     facts: &Facts,
-    measurer: &mut dyn TextMeasurer,
+    measurer: &mut UprightAdvances<'_>,
 ) -> BoxNode {
     let frame = Frame {
         flow,
@@ -45,7 +47,7 @@ fn turn_box(
     origin: (f64, f64),
     frame: Frame,
     facts: &Facts,
-    measurer: &mut dyn TextMeasurer,
+    measurer: &mut UprightAdvances<'_>,
 ) -> BoxNode {
     let (x, y, width, height) = frame.rect((
         node.x - origin.0,
@@ -69,7 +71,14 @@ fn turn_box(
         .iter()
         .map(|child| turn_box(child, origin, frame, facts, measurer))
         .collect();
-    out.text_lines = Lines::new(node, own, facts).turn(&mut out.unresolved, measurer);
+    out.text_lines = if facts.combined.contains(&node.id) {
+        combine::cell(node, (own, out.height), measurer)
+    } else {
+        Lines::new(node, own, facts).turn(&mut out.unresolved, measurer)
+    };
+    for reason in facts.reports.get(&node.id).into_iter().flatten() {
+        push_once(&mut out.unresolved, reason);
+    }
     turn_inline_fragments(&mut out, own);
     drop_undrawn(&mut out);
     out
@@ -144,7 +153,7 @@ impl<'a> Lines<'a> {
     fn turn(
         &self,
         unresolved: &mut Vec<String>,
-        measurer: &mut dyn TextMeasurer,
+        measurer: &mut UprightAdvances<'_>,
     ) -> Vec<TextLineFragment> {
         if self.mixes_fonts() {
             push_once(unresolved, CENTRAL);
@@ -244,18 +253,19 @@ impl Across {
         out
     }
 
-    /// One upright character in the cell `x .. x + width` of the line.
+    /// One upright character in the cell `x .. x + length` of the line, with its horizontal
+    /// advance `advance` centred on the middle of the text across the line.
     fn upright(
         &self,
         fragment: &TextLineFragment,
-        x: f64,
-        width: f64,
-        ascent: f64,
+        (x, length): (f64, f64),
+        advance: f64,
+        (ascent, descent): (f64, f64),
     ) -> TextLineFragment {
         let mut out = fragment.clone();
-        let center = self.x(fragment.y + fragment.height / 2.0);
-        let (_, top, _, _) = self.rect((x, fragment.y, width, fragment.height));
-        (out.x, out.y, out.width, out.height) = (center - width / 2.0, top, width, width);
+        let center = self.x(central(fragment, (ascent, descent)));
+        let (_, top, _, _) = self.rect((x, fragment.y, length, fragment.height));
+        (out.x, out.y, out.width, out.height) = (center - advance / 2.0, top, advance, length);
         out.baseline = top + ascent;
         out.turn = None;
         out
@@ -267,12 +277,16 @@ impl Across {
         &self,
         fragment: &TextLineFragment,
         runs: &[(std::ops::Range<usize>, bool)],
-        measurer: &mut dyn TextMeasurer,
+        measurer: &mut UprightAdvances<'_>,
     ) -> Vec<TextLineFragment> {
+        // The spaces of a line are already collapsed; a prefix keeps the one it ends with.
+        let mut kept = fragment.style.clone();
+        kept.white_space = "pre".to_owned();
         let mut prefix = |end: usize| {
-            fragment.text.get(..end).map_or(0.0, |text| {
-                measurer.measure(text, &fragment.style, None).width
-            })
+            fragment
+                .text
+                .get(..end)
+                .map_or(0.0, |text| measurer.measure(text, &kept, None).width)
         };
         let whole = prefix(fragment.text.len());
         let scale = if whole > 0.0 {
@@ -284,12 +298,8 @@ impl Across {
         for (range, _) in runs {
             edges.push((prefix(range.start) * scale, prefix(range.end) * scale));
         }
-        let ascent = measurer
-            .first_available_font_metrics(&fragment.style)
-            .map_or_else(
-                || measurer.measure("国", &fragment.style, None).ascent,
-                |(ascent, _)| ascent,
-            );
+        // The glyph stands on the font's ascent below the top of its cell.
+        let metrics = measurer.rounded_metrics(&fragment.style);
         runs.iter()
             .zip(edges)
             .map(|((range, upright), (start, end))| {
@@ -301,13 +311,21 @@ impl Across {
                     .to_owned();
                 let (x, width) = (fragment.x + start, end - start);
                 if *upright {
-                    self.upright(&piece, x, width, ascent)
+                    let advance = measurer.sideways(&piece.text, &piece.style);
+                    self.upright(&piece, (x, width), advance, metrics)
                 } else {
                     self.turned(&piece, x, width)
                 }
             })
             .collect()
     }
+}
+
+/// The logical y of the middle of a fragment's text across its line: the middle of the
+/// font's ascent and descent about the baseline the line gave it. Chrome centres upright
+/// glyphs there, which is off the middle of the line when the leading is odd.
+pub(super) fn central(fragment: &TextLineFragment, (ascent, descent): (f64, f64)) -> f64 {
+    fragment.baseline - (ascent - descent) / 2.0
 }
 
 /// The facts of a box in the vertical subtree, with physical margins and overflow axes.

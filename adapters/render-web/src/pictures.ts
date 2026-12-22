@@ -421,6 +421,26 @@ pictures(
         "国a国bc 12あ",
       ),
     ]);
+  // How the glyphs of a vertical line stand (CSS Writing Modes 4 §5.1): an upright cell
+  // advances by the font's vertical advance, a sideways run by its horizontal advances.
+  pictures("verticalGlyphOrientation", ["mixed", "upright", "sideways"], (style) => [
+    div({ height: "160px", background: "#eeeeee", writingMode: "vertical-rl", ...style }, [
+      div({ background: "#ddddff" }, "Ab 国x"),
+      div({ fontFamily: "Hiragino Sans", background: "#ffdddd" }, "国a12あ"),
+    ]),
+  ]);
+  // Characters squeezed into one upright cell (§8.1).
+  pictures("combinedUprightText", ["none", "all"], (style) => [
+    div(
+      {
+        fontFamily: "Hiragino Sans",
+        height: "140px",
+        background: "#ddddff",
+        writingMode: "vertical-rl",
+      },
+      [run("国"), span(style, "12"), run("国"), span(style, "123"), run("国")],
+    ),
+  ]);
 }
 
 {

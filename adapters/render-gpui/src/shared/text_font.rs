@@ -255,10 +255,7 @@ pub(super) fn face(
 
 /// The part of the em box below the baseline, from the typographic metrics of the font's
 /// `OS/2` table scaled to one em (CSS Inline 3 §A.1). GPUI does not give these metrics.
-#[cfg(not(target_family = "wasm"))]
 fn em_box(font: &Font) -> Option<f32> {
-    use usvg::fontdb::{Database, Family, Query, Style, Weight};
-    static FONTS: std::sync::OnceLock<Database> = std::sync::OnceLock::new();
     thread_local! {
         static KNOWN: RefCell<BTreeMap<String, Option<f32>>> = const { RefCell::new(BTreeMap::new()) };
     }
@@ -266,12 +263,26 @@ fn em_box(font: &Font) -> Option<f32> {
     if let Some(known) = KNOWN.with(|known| known.borrow().get(&key).copied()) {
         return known;
     }
+    let part = with_face_data(font, typographic_descent);
+    KNOWN.with(|known| known.borrow_mut().insert(key, part));
+    part
+}
+
+/// Reads the data of the installed face of `font`, as a font file and the index of the face
+/// in it. GPUI gives no font tables.
+#[cfg(not(target_family = "wasm"))]
+pub(super) fn with_face_data<T>(
+    font: &Font,
+    read: impl FnOnce(&[u8], u32) -> Option<T>,
+) -> Option<T> {
+    use usvg::fontdb::{Database, Family, Query, Style, Weight};
+    static FONTS: std::sync::OnceLock<Database> = std::sync::OnceLock::new();
     let fonts = FONTS.get_or_init(|| {
         let mut fonts = Database::new();
         fonts.load_system_fonts();
         fonts
     });
-    let part = fonts
+    fonts
         .query(&Query {
             families: &[Family::Name(&font.family)],
             weight: Weight(font.weight.0 as u16),
@@ -282,37 +293,40 @@ fn em_box(font: &Font) -> Option<f32> {
                 gpui::FontStyle::Oblique => Style::Oblique,
             },
         })
-        .and_then(|id| fonts.with_face_data(id, typographic_descent)?);
-    KNOWN.with(|known| known.borrow_mut().insert(key, part));
-    part
+        .and_then(|id| fonts.with_face_data(id, read)?)
 }
 
 #[cfg(target_family = "wasm")]
-fn em_box(_: &Font) -> Option<f32> {
+pub(super) fn with_face_data<T>(_: &Font, _: impl FnOnce(&[u8], u32) -> Option<T>) -> Option<T> {
     None
 }
 
-/// `sTypoDescender` as a part of the typographic height (OpenType `OS/2` table).
-#[cfg(not(target_family = "wasm"))]
-fn typographic_descent(data: &[u8], index: u32) -> Option<f32> {
+/// Where the table `tag` of face `index` starts in a font file or collection.
+pub(super) fn table_offset(data: &[u8], index: u32, tag: &[u8; 4]) -> Option<usize> {
     let long = |at: usize| {
         let bytes = data.get(at..at + 4)?;
         Some(u32::from_be_bytes(bytes.try_into().ok()?) as usize)
-    };
-    let short = |at: usize| {
-        let bytes = data.get(at..at + 2)?;
-        Some(i16::from_be_bytes(bytes.try_into().ok()?))
     };
     let start = if data.starts_with(b"ttcf") {
         long(12 + 4 * index as usize)?
     } else {
         0
     };
-    let tables = short(start + 4)? as usize;
-    let table = (0..tables)
+    let count = data.get(start + 4..start + 6)?;
+    let tables = usize::from(u16::from_be_bytes(count.try_into().ok()?));
+    let record = (0..tables)
         .map(|table| start + 12 + 16 * table)
-        .find(|&at| data.get(at..at + 4) == Some(b"OS/2"))?;
-    let table = long(table + 8)?;
+        .find(|&at| data.get(at..at + 4) == Some(tag.as_slice()))?;
+    long(record + 8)
+}
+
+/// `sTypoDescender` as a part of the typographic height (OpenType `OS/2` table).
+fn typographic_descent(data: &[u8], index: u32) -> Option<f32> {
+    let short = |at: usize| {
+        let bytes = data.get(at..at + 2)?;
+        Some(i16::from_be_bytes(bytes.try_into().ok()?))
+    };
+    let table = table_offset(data, index, b"OS/2")?;
     let (up, down) = (short(table + 68)?, short(table + 70)?);
     let (up, down) = (f32::from(up), -f32::from(down));
     (up + down > 0.0).then(|| down / (up + down))

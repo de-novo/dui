@@ -13,6 +13,8 @@
 //! Only a subtree of one vertical writing mode, without replaced elements, is laid out
 //! here; the other vertical boxes keep their `writingMode:` reasons.
 
+mod advance;
+mod combine;
 mod orientation_data;
 mod place;
 mod transpose;
@@ -22,11 +24,14 @@ mod upright;
 pub use turn::GlyphTurn;
 
 use super::{
-    Builder, ComputedStyle, Layout, LayoutInput, RootPercentageBases, RootSizing, RootWidthSpace,
-    default_display, inline_layout_declaration, keyword, layout_impl, units,
+    Builder, ComputedStyle, Layout, LayoutEnvironment, LayoutInput, RootPercentageBases,
+    RootSizing, RootWidthSpace, default_display, inline_layout_declaration, keyword, layout_impl,
+    units,
 };
 use crate::BoxNode;
+use crate::measure::TextMeasurer;
 use crate::transform::TransformStyle;
+use advance::UprightAdvances;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 use taffy::prelude::*;
@@ -176,7 +181,10 @@ pub(super) fn build(
     let glyphs = keyword(&inherited.values, P::VerticalGlyphOrientation)
         .and_then(Glyphs::from_keyword)
         .unwrap_or(Glyphs::Mixed);
-    let (logical, facts) = transpose::root(element, flow, rtl, glyphs);
+    let combine =
+        combine::Combine::from_keyword(keyword(&inherited.values, P::CombinedUprightText))
+            .unwrap_or(combine::Combine::None);
+    let (logical, facts) = transpose::root(element, flow, rtl, (glyphs, combine));
     let available = available_inline(builder, parent);
     let auto_inline = logical
         .style
@@ -186,8 +194,27 @@ pub(super) fn build(
         .is_none_or(|declaration| {
             matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "auto")
         });
-    let laid_out = lay_out(builder, logical, inherited, available, auto_inline).ok()?;
-    let turned = place::turn(&laid_out.tree.root, flow, &facts, &mut *builder.measurer);
+    let root_glyphs = facts.glyphs.get(&element.id).copied().unwrap_or(glyphs);
+    let env = builder.env;
+    let mut advances = UprightAdvances::new(&mut *builder.measurer, root_glyphs);
+    if facts.glyphs.values().any(|glyphs| *glyphs != root_glyphs) {
+        advances.note(advance::MIXED_ORIENTATIONS);
+    }
+    let laid_out = lay_out(
+        &mut advances,
+        env,
+        logical,
+        inherited,
+        available,
+        auto_inline,
+    )
+    .ok()?;
+    let mut turned = place::turn(&laid_out.tree.root, flow, &facts, &mut advances);
+    for reason in advances.unresolved {
+        if !turned.unresolved.iter().any(|known| known == reason) {
+            turned.unresolved.push(reason.to_owned());
+        }
+    }
     let mut sub_facts = laid_out.facts;
     sub_facts.remove(&element.id);
     builder.inline_facts.extend(
@@ -215,14 +242,14 @@ fn available_inline(builder: &Builder<'_>, parent: Option<NodeId>) -> f64 {
 
 /// The logical layout of the subtree: fit-content when its inline size is auto.
 fn lay_out(
-    builder: &mut Builder<'_>,
+    measurer: &mut dyn TextMeasurer,
+    env: LayoutEnvironment,
     logical: sm::Element,
     inherited: &ComputedStyle,
     available: f64,
     auto_inline: bool,
 ) -> Result<Layout, super::LayoutError> {
     let model = super::inline_subtree_model(logical, Vec::new());
-    let env = builder.env;
     let input = LayoutInput {
         component: "inline-subtree".to_owned(),
         width: env.width,
@@ -236,7 +263,7 @@ fn lay_out(
         layout_impl(
             &model,
             &input,
-            &mut *builder.measurer,
+            &mut *measurer,
             &BTreeSet::new(),
             true,
             RootSizing {

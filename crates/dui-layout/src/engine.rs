@@ -90,6 +90,10 @@ pub struct TextLineFragment {
     /// distance across the line from its edge the glyph tops face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn: Option<GlyphTurn>,
+    /// The horizontal scale the glyphs are drawn at about the left edge, for text squeezed
+    /// into a cell narrower than it (`combinedUprightText`). The rectangle is the squeezed one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub squeeze: Option<f64>,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -11202,6 +11206,7 @@ fn inline_text_fragments_with_indent(
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
                             turn: None,
+                            squeeze: None,
                             x: segment_x,
                             y: line_y,
                             width: 0.0,
@@ -11220,6 +11225,7 @@ fn inline_text_fragments_with_indent(
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
                             turn: None,
+                            squeeze: None,
                             x: segment_x,
                             y: line_y,
                             width: token.segment_width(segment, entry),
@@ -16305,6 +16311,7 @@ fn truncate_inline_line(
             right_to_left: false,
             marker_symbol: None,
             turn: None,
+            squeeze: None,
         });
         anchor = Some(ellipsis_anchor);
     }

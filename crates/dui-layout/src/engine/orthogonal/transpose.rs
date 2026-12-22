@@ -3,10 +3,11 @@
 //! ([`super::turn`]). Paint styles keep their physical values: the painter reads them from
 //! the source model for the physical boxes the layout gives back.
 
+use super::combine::{self, Combine};
 use super::turn::{Flow, Side};
 use super::upright::Glyphs;
 use dui_core::source_model as sm;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use sm::StyleProperty as P;
 
@@ -133,23 +134,26 @@ pub(super) fn keyword(element: &sm::Element, property: P) -> Option<&str> {
         })
 }
 
-/// What the subtree's turned text needs from the source: how each element's glyphs stand.
+/// What the subtree's turned text needs from the source: how each element's glyphs stand,
+/// which boxes combine their text upright, and what is reported on a box.
 #[derive(Default)]
 pub(super) struct Facts {
     pub glyphs: BTreeMap<String, Glyphs>,
+    pub combined: BTreeSet<String>,
+    pub reports: BTreeMap<String, Vec<&'static str>>,
 }
 
 /// The vertical root `element` as the root of its logical horizontal layout. `rtl` and
-/// `glyphs` are what it inherits.
+/// `inherited` glyphs and combination are what it inherits.
 pub(super) fn root(
     element: &sm::Element,
     flow: Flow,
     rtl: bool,
-    glyphs: Glyphs,
+    inherited: (Glyphs, Combine),
 ) -> (sm::Element, Facts) {
     let mut facts = Facts::default();
     let mut out = element.clone();
-    transpose(&mut out, flow, rtl, glyphs, &mut facts);
+    transpose(&mut out, flow, rtl, inherited, &mut facts);
     // The root's margins, position and float act in the page around it, which places the
     // box that stands in for it.
     out.style.retain(|declaration| {
@@ -175,7 +179,7 @@ fn transpose(
     element: &mut sm::Element,
     flow: Flow,
     inherited_rtl: bool,
-    inherited: Glyphs,
+    (inherited, inherited_combine): (Glyphs, Combine),
     facts: &mut Facts,
 ) {
     let rtl = match keyword(element, P::WritingDirection) {
@@ -210,10 +214,37 @@ fn transpose(
             declaration.property = property;
         }
     }
+    let combine = Combine::of(element, inherited_combine);
+    combine_text(element, combine, facts);
     for child in &mut element.children {
         if let sm::Node::Element(child) = child {
-            transpose(child, flow, rtl, glyphs, facts);
+            transpose(child, flow, rtl, (glyphs, combine), facts);
         }
+    }
+}
+
+/// Reserves the cell of an element whose text is combined upright, or reports why it is not.
+fn combine_text(element: &mut sm::Element, combine: Combine, facts: &mut Facts) {
+    let has_text = element
+        .children
+        .iter()
+        .any(|child| matches!(child, sm::Node::Text(_)));
+    let report = match combine {
+        Combine::None => None,
+        Combine::All if combine::combinable(element) => {
+            facts.combined.insert(element.id.clone());
+            combine::reserve_cell(element);
+            None
+        }
+        Combine::All => Some(combine::NOT_TEXT),
+        Combine::Digits => Some(combine::DIGITS),
+    };
+    if let Some(report) = report.filter(|_| has_text) {
+        facts
+            .reports
+            .entry(element.id.clone())
+            .or_default()
+            .push(report);
     }
 }
 

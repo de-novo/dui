@@ -52,6 +52,7 @@ mod line_pattern;
 mod line_style;
 pub(crate) mod paint_units;
 mod text_font;
+mod vertical_metrics;
 
 pub(crate) mod vector_values;
 
@@ -557,6 +558,10 @@ impl TextMeasurer for GpuiTextMeasurer {
             zero_advance,
             water_advance,
         }
+    }
+
+    fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
+        vertical_metrics::upright_advance(&self.text_system, ch, style, self.web)
     }
 
     fn measure(
@@ -1829,7 +1834,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "whiteSpace"
         | "writingDirection"
         | "writingMode"
-        | "verticalGlyphOrientation" => true,
+        | "verticalGlyphOrientation"
+        | "combinedUprightText" => true,
         "bidiMode" => {
             !keyword(values, property).is_some_and(|mode| mode.contains("override"))
         }
@@ -2839,8 +2845,7 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if let Some(turn) = fragment.turn {
-            let (flat, pivot, transform) = crate::vertical_text::unturned(node, fragment, turn);
+        if let Some((flat, pivot, transform)) = crate::vertical_text::transformed(node, fragment) {
             let scale = self.scale;
             crate::transform::paint(
                 &pivot,
@@ -4250,6 +4255,7 @@ impl<'a> SharedPainter<'a> {
                 right_to_left: false,
                 marker_symbol: None,
                 turn: None,
+                squeeze: None,
                 x: anchor.x,
                 y: anchor.y,
                 width: anchor.available,
