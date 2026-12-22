@@ -27557,3 +27557,65 @@ START_OBSERVER
         assert_eq!(reads[2]["answer"]["top"].as_f64(), Some(48.0), "{reads}");
     }
 }
+
+#[test]
+fn archive_default_navigation_keeps_requested_route_and_proves_its_destination() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let path = write_observed_redirect_fixture(
+        directory.path(),
+        r#"
+const requested = location.pathname;
+if (requested === '/private') history.replaceState(null, '', '/login?redirect=/private');
+if (requested === '/unknown') history.replaceState(null, '', '/missing');
+const main = document.createElement('main');
+main.textContent = 'request ' + requested + ' landed on ' + location.pathname;
+document.body.replaceChildren(main);
+"#,
+        &[
+            ("/login", "Login"),
+            ("/private", "Private"),
+            ("/unknown", "Unknown"),
+        ],
+        serde_json::json!({"default":{"environment":{}}}),
+    );
+    let out = directory.path().join("archive.json");
+    let result = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .args(["expand", "--all-screens"])
+        .arg(path)
+        .args(["--width", "390", "--height", "844", "--out"])
+        .arg(&out)
+        .arg("--execute")
+        .output()
+        .expect("archive");
+    assert!(result.status.success(), "{result:?}");
+    let summary: Value = serde_json::from_slice(&result.stdout).expect("summary");
+    assert_eq!(summary["execution"]["executed"], 2, "{summary}");
+    assert_eq!(summary["execution"]["staticFallback"], 1);
+    let archive: Value =
+        serde_json::from_slice(&fs::read(out).expect("archive bytes")).expect("model");
+    assert_eq!(archive["screens"].as_array().expect("screens").len(), 3);
+    let private = archive["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|c| c["id"] == "src/routes.ts#Private")
+        .expect("requested component");
+    assert!(
+        private["root"]
+            .to_string()
+            .contains("request /private landed on /login")
+    );
+    assert!(
+        archive["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .any(|d| d["code"] == "browserless-route-navigation"
+                && d["message"] == "route:/private: default state settled at /login")
+    );
+    assert!(
+        archive
+            .get("redirectEdges")
+            .is_none_or(|v| v.as_array().is_some_and(Vec::is_empty))
+    );
+}
