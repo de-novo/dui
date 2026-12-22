@@ -1,5 +1,5 @@
 //! Preserve UI-producing functions in named JSX props and bounded descriptor records.
-use super::{Context, enclosing_const, find_declarator, object_key};
+use super::{Context, enclosing_const, object_key, syntax_values::find_declarator};
 use crate::syntax::{File, children, field, first, unwrap_expr};
 use dui_core::source_model as m;
 use std::collections::BTreeMap;

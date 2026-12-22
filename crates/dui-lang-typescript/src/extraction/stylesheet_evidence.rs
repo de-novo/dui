@@ -1,8 +1,7 @@
 //! Owns recording, per screen, which linked stylesheets the model could read.
 
 use super::{remote_stylesheets::RemoteStylesheets, request::ExtractionRequest};
-use crate::built_css::BuiltCssStylesheetContainer;
-use crate::fonts::DocumentResources;
+use crate::{built_css::BuiltCssStylesheetContainer, fonts::DocumentResources};
 use dui_core::source_model as m;
 use std::{collections::BTreeSet, fs};
 
