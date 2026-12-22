@@ -5,6 +5,7 @@ use dui_core::source_model as m;
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
 
+#[derive(Clone, Copy)]
 pub(crate) struct SemanticStyleFingerprint<'a> {
     pub(crate) artifact: &'a [String],
     pub(crate) sheet_order: &'a [String],

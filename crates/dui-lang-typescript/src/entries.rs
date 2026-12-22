@@ -2,7 +2,7 @@
 
 use super::{
     cascade_sets::{canonicalize_cascade_candidate_sets, for_each_cascade_reference_mut},
-    extraction::{discover_built_css_for_cache, extract_in_context_impl},
+    extraction::{ExtractionRequest, Refresh, discover_built_css_for_cache, extract_request},
     style,
     validation::validate_or_degrade_components,
 };
@@ -180,19 +180,17 @@ pub fn extract_entries_watched_with_oracle_and_defaults<'a>(
                 } else {
                     (&[][..], false)
                 };
-                let (model, next, defaults) = extract_in_context_impl(
-                    project,
-                    entry,
-                    built.as_ref(),
-                    None,
-                    None,
+                let (model, next, defaults) = extract_request(
+                    ExtractionRequest::new(project, entry, built.as_ref()),
+                    Refresh {
+                        imports: dependency_structure_changed,
+                        changed_files: sync_changed,
+                        invalidate_all: sync_invalidate,
+                    },
                     cache,
-                    dependency_structure_changed,
                     oracle
                         .as_mut()
                         .map(|session| &mut **session as &mut dyn dui_ports::TypeOracleSession),
-                    sync_changed,
-                    sync_invalidate,
                 )?;
                 stats.parsed.extend(next.parsed);
                 stats.reused.extend(next.reused);

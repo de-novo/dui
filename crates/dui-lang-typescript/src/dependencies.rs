@@ -45,7 +45,7 @@ pub(crate) fn hash_part(hasher: &mut Sha256, part: &str) {
     hasher.update([0]);
 }
 
-pub(crate) fn dependency_closures(files: &Files) -> BTreeMap<String, Vec<String>> {
+fn dependency_closures(files: &Files) -> BTreeMap<String, Vec<String>> {
     let paths: Vec<String> = files.keys().cloned().collect();
     let indexes: BTreeMap<&str, usize> = paths
         .iter()
@@ -93,31 +93,48 @@ pub(crate) fn dependency_closures(files: &Files) -> BTreeMap<String, Vec<String>
         .collect()
 }
 
-pub(crate) fn dependency_content_hash(files: &Files, closure: &[String]) -> String {
-    let mut hasher = Sha256::new();
-    for dependency in closure {
-        hash_part(&mut hasher, dependency);
-        if let Some(file) = files.get(dependency) {
-            hash_part(&mut hasher, &file.sha256);
-            for module in file.json_modules.values() {
-                hash_part(&mut hasher, &module.path);
-                hash_part(&mut hasher, &module.sha256);
-            }
-            // A config edit can retarget a re-export within the same transitive file set.
-            for (request, target) in &file.reexports {
-                hash_part(&mut hasher, request);
-                hash_part(&mut hasher, target);
-            }
-        }
-    }
-    format!("{:x}", hasher.finalize())
+/// The import closure of every file and the hash of the content it reaches.
+pub(crate) struct Dependencies {
+    closures: BTreeMap<String, Vec<String>>,
+    hashes: BTreeMap<String, String>,
 }
 
-pub(crate) fn dependency_content_hash_excluding(
-    files: &Files,
-    closure: &[String],
-    skip: &BTreeSet<String>,
-) -> String {
+impl Dependencies {
+    /// `default_candidates` names the components other files reach through a default export.
+    pub(crate) fn of(files: &Files, default_candidates: &BTreeMap<String, Vec<String>>) -> Self {
+        let closures = dependency_closures(files);
+        let mut hashes: BTreeMap<String, String> = closures
+            .iter()
+            .map(|(path, closure)| {
+                let hash = dependency_content_hash(files, closure, &BTreeSet::new());
+                (path.clone(), hash)
+            })
+            .collect();
+        for (path, names) in default_candidates {
+            if let Some(hash) = hashes.get_mut(path) {
+                hash.push_str(":default-export-candidates:");
+                hash.push_str(&names.join(","));
+            }
+        }
+        Self { closures, hashes }
+    }
+
+    pub(crate) fn hash(&self, path: &str) -> &str {
+        &self.hashes[path]
+    }
+
+    /// Hash of what `path` reaches without the files in `skip`.
+    pub(crate) fn hash_excluding(
+        &self,
+        files: &Files,
+        path: &str,
+        skip: &BTreeSet<String>,
+    ) -> String {
+        dependency_content_hash(files, &self.closures[path], skip)
+    }
+}
+
+fn dependency_content_hash(files: &Files, closure: &[String], skip: &BTreeSet<String>) -> String {
     let mut hasher = Sha256::new();
     for dependency in closure {
         if skip.contains(dependency) {
@@ -133,6 +150,7 @@ pub(crate) fn dependency_content_hash_excluding(
                 hash_part(&mut hasher, &module.path);
                 hash_part(&mut hasher, &module.sha256);
             }
+            // A config edit can retarget a re-export within the same transitive file set.
             for (request, target) in &file.reexports {
                 hash_part(&mut hasher, request);
                 hash_part(&mut hasher, target);
