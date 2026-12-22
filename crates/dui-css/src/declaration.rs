@@ -1803,7 +1803,45 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 crate::fill::parse_shorthand(raw)
                     .map(|layers| m::StyleValue::FillLayers { layers }),
             ),
+            "mask-image" => (
+                vec![P::MaskLayers],
+                crate::mask::parse_images(raw).map(|layers| m::StyleValue::FillLayers { layers }),
+            ),
+            "mask" => (
+                vec![P::MaskLayers],
+                crate::mask::parse_shorthand(raw)
+                    .map(|layers| m::StyleValue::FillLayers { layers }),
+            ),
+            "filter" => (
+                vec![P::Filter],
+                crate::filter::parse(raw).map(|operations| m::StyleValue::Filters { operations }),
+            ),
             "background-color" => (vec![P::Background], color(raw)),
+            "border-image" => (
+                vec![P::BorderImage],
+                crate::border_image::shorthand_value(raw),
+            ),
+            "border-image-source" => (vec![P::BorderImage], {
+                let [_, slice, width, outset, repeat] =
+                    crate::border_image::LONGHANDS.map(|(_, initial)| initial);
+                crate::border_image::compose([raw, slice, width, outset, repeat])
+            }),
+            // The other parts take effect only together with the winning source, which the
+            // cascade decides separately.
+            "border-image-slice"
+            | "border-image-width"
+            | "border-image-outset"
+            | "border-image-repeat" => {
+                return Some((
+                    vec![P::BorderImage],
+                    V::Unresolved {
+                        text: raw.into(),
+                        reason: "a border-image part applies only to the cascade's winning source"
+                            .into(),
+                        refinement: None,
+                    },
+                ));
+            }
             "border-color" => (vec![P::BorderColor], color(raw)),
             "outline-width" => (vec![P::OutlineWidth], Some(outline_width_value(raw))),
             "outline-style" => (vec![P::OutlineStyle], Some(outline_style_value(raw))),
@@ -1829,6 +1867,9 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     raw,
                     &[
                         ("auto", "greedy"),
+                        // CSS Text 4 §6.2: `stable` differs from `auto` only while text is
+                        // edited, so a static line layout is the greedy one.
+                        ("stable", "greedy"),
                         ("balance", "balance"),
                         ("pretty", "pretty"),
                     ],

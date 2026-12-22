@@ -2202,12 +2202,14 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::GridLine { .. }
             | m::StyleValue::Transforms { .. }
             | m::StyleValue::FillLayers { .. }
+            | m::StyleValue::Filters { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
             | m::StyleValue::ScrollbarColor { .. }
             | m::StyleValue::FontFeatures { .. }
             | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::DashPattern { .. }
+            | m::StyleValue::NineSlice { .. }
             | m::StyleValue::TextShadows { .. }
             | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
@@ -2764,7 +2766,9 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     {
         return value;
     }
-    if let Some((_, value)) = crate::simple::declaration(css_property, raw) {
+    // A logical corner shape has the grammar of the physical corner it competes with.
+    let simple_property = crate::simple::logical_corner_shape(css_property).unwrap_or(css_property);
+    if let Some((_, value)) = crate::simple::declaration(simple_property, raw) {
         return value;
     }
     if matches!(
@@ -2814,14 +2818,18 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "border-spacing"
             | "object-fit"
             | "object-position"
+            | "mask-image"
+            | "filter"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
     }
     if css_property == "word-break" {
         let value = raw.to_ascii_lowercase();
-        return if matches!(value.as_str(), "normal" | "break-all" | "break-word")
-            || css_wide_keyword(raw).is_some()
+        return if matches!(
+            value.as_str(),
+            "normal" | "break-all" | "keep-all" | "break-word"
+        ) || css_wide_keyword(raw).is_some()
         {
             m::StyleValue::Keyword { value }
         } else {
@@ -2881,6 +2889,27 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if css_property == "box-shadow" {
         return box_shadow_typed_value(raw);
+    }
+    // The cascade composes these parts with the winning source; keep their checked text.
+    if matches!(
+        css_property,
+        "border-image-slice" | "border-image-width" | "border-image-outset" | "border-image-repeat"
+    ) {
+        use crate::border_image as b;
+        let valid = css_wide_keyword(raw).is_some()
+            || match css_property {
+                "border-image-slice" => b::parse_slice(raw).is_some(),
+                "border-image-width" => b::parse_width(raw).is_some(),
+                "border-image-outset" => b::parse_outset(raw).is_some(),
+                _ => b::parse_repeat(raw).is_some(),
+            };
+        return if valid {
+            m::StyleValue::Keyword {
+                value: raw.trim().to_ascii_lowercase(),
+            }
+        } else {
+            raw_unresolved(raw, &format!("Unsupported {css_property} value"))
+        };
     }
     let implicit_grid = matches!(
         css_property,
@@ -3399,6 +3428,12 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "text-decoration-color",
             "text-decoration-thickness",
         ]),
+        "mask" => Some(crate::mask::LONGHANDS.to_vec()),
+        "border-image" => Some(
+            crate::border_image::LONGHANDS
+                .map(|(name, _)| name)
+                .to_vec(),
+        ),
         "background" => Some(vec![
             "background-color",
             "background-image",
@@ -5202,6 +5237,25 @@ pub fn expand_declaration(
                 );
             }
         }
+        "border-image" => {
+            if let Some(parts) = crate::border_image::split_shorthand(value) {
+                for ((property, initial), part) in crate::border_image::LONGHANDS.iter().zip(parts)
+                {
+                    match part {
+                        Some(token) => longhands.push(longhand(property, &token)),
+                        None => resets.push(m::BuiltCssLonghand {
+                            css_property: (*property).into(),
+                            value: typed_value(property, initial),
+                        }),
+                    }
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &crate::border_image::LONGHANDS.map(|(name, _)| name.to_owned()),
+                );
+            }
+        }
         "background" => {
             if let Some(parts) = parse_background(value) {
                 let explicit: BTreeSet<String> = parts
@@ -5240,6 +5294,15 @@ pub fn expand_declaration(
                         "background-clip".into(),
                     ],
                 );
+            }
+        }
+        "mask" => {
+            if let Some(parts) = crate::mask::shorthand_longhands(value) {
+                for (property, token) in parts {
+                    longhands.push(longhand(property, &token));
+                }
+            } else {
+                push_shorthand_failure(&mut longhands, &crate::mask::LONGHANDS.map(str::to_owned));
             }
         }
         "text-wrap" => {
@@ -5284,8 +5347,7 @@ pub fn expand_declaration(
                     });
                 }
                 if let Some(wrap_style) = wrap_style {
-                    let value = if matches!(wrap_style.as_str(), "stable" | "avoid-short-last-line")
-                    {
+                    let value = if wrap_style == "avoid-short-last-line" {
                         m::StyleValue::Unresolved {
                             text: wrap_style.clone(),
                             reason: "text-wrap-style line selection is not representable".into(),
@@ -5480,6 +5542,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         | P::ShadowColor => "box-shadow",
         P::FillLayers | P::DotRadius | P::DotColor => "background-image",
         P::BackgroundClip => "background-clip",
+        P::MaskLayers => "mask-image",
+        P::Filter => "filter",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
@@ -5518,6 +5582,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
+        P::BorderImage => "border-image-source",
         // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
         // together with the box's display (CSS Overflow 4 §line-clamp), never from one
         // CSS longhand of the reference engine.
@@ -6895,6 +6960,43 @@ mod tests {
     }
 
     #[test]
+    fn border_image_shorthand_writes_every_part_and_resets_the_omitted_ones() {
+        let declaration = expand_declaration(
+            "border-image",
+            "url(frame.png) 30 fill / 4px round",
+            false,
+            source("border-image: url(frame.png) 30 fill / 4px round;"),
+        );
+        let written = |property: &str| {
+            declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .map(|longhand| longhand.value.clone())
+        };
+        assert!(matches!(
+            written("border-image-source"),
+            Some(m::StyleValue::NineSlice { .. })
+        ));
+        assert_eq!(written("border-image-slice"), Some(keyword("30 fill")));
+        assert_eq!(written("border-image-width"), Some(keyword("4px")));
+        assert_eq!(written("border-image-repeat"), Some(keyword("round")));
+        assert_eq!(
+            declaration
+                .omitted_longhand_resets
+                .iter()
+                .map(|longhand| (longhand.css_property.as_str(), longhand.value.clone()))
+                .collect::<Vec<_>>(),
+            vec![("border-image-outset", keyword("0"))]
+        );
+        assert!(matches!(
+            typed_value("border-image-slice", "30px"),
+            m::StyleValue::Unresolved { .. }
+        ));
+        assert_eq!(typed_value("border-image-source", "none"), keyword("none"));
+    }
+
+    #[test]
     fn logical_border_shorthands_expand_to_logical_longhands() {
         let declaration = expand_declaration(
             "border-inline-start",
@@ -7778,6 +7880,7 @@ mod tests {
         for (raw, expected) in [
             ("BREAK-ALL", "break-all"),
             ("Break-Word", "break-word"),
+            ("keep-all", "keep-all"),
             ("initial", "initial"),
             ("unset", "unset"),
         ] {
@@ -7785,7 +7888,7 @@ mod tests {
                 matches!(typed_value("word-break", raw), m::StyleValue::Keyword { value } if value == expected)
             );
         }
-        for raw in ["keep-all", "auto-phrase", "manual"] {
+        for raw in ["auto-phrase", "manual"] {
             assert!(matches!(
                 typed_value("word-break", raw),
                 m::StyleValue::Unresolved { .. }
@@ -8479,10 +8582,17 @@ mod tests {
         // still exactly the declared longhand (CSS Variables 1 §3.2).
         assert!(!custom.properties_unknown);
         assert!(custom.properties.iter().any(|p| p == "width"));
-        // A shorthand without a local longhand list keeps the set unknown, with or
-        // without `var()` in the value.
-        assert!(table.keyframes[2].properties_unknown);
-        assert!(table.keyframes[3].properties_unknown);
+        // The border-image shorthand decomposes locally into its five longhands (CSS
+        // Backgrounds 3 §6.6), with or without `var()` in the value.
+        for frames in &table.keyframes[2..4] {
+            assert!(!frames.properties_unknown, "{frames:#?}");
+            for (property, _) in crate::border_image::LONGHANDS {
+                assert!(
+                    frames.properties.iter().any(|p| p == property),
+                    "{frames:#?}"
+                );
+            }
+        }
         // The outline shorthand decomposes locally into its three longhands (CSS Basic
         // User Interface 4 §3.1), so the animated property set is exactly enumerated.
         let outline = &table.keyframes[4];
@@ -9033,8 +9143,17 @@ mod tests {
     }
 
     #[test]
+    fn text_wrap_stable_is_greedy_line_breaking() {
+        let declaration = expand_declaration("text-wrap", "stable", false, source("x: y;"));
+        assert!(declaration.longhands.iter().any(|longhand| {
+            longhand.css_property == "text-wrap-style"
+                && matches!(&longhand.value, m::StyleValue::Keyword { value } if value == "greedy")
+        }));
+    }
+
+    #[test]
     fn text_wrap_valid_but_unrepresentable_styles_stay_unresolved() {
-        for raw in ["stable", "nowrap avoid-short-last-line"] {
+        for raw in ["avoid-short-last-line", "nowrap avoid-short-last-line"] {
             let declaration = expand_declaration("text-wrap", raw, false, source("x: y;"));
             let style = declaration
                 .longhands

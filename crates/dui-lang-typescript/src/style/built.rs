@@ -1948,6 +1948,7 @@ impl<'a> Sheet<'a> {
                         unresolved_style: vec![],
                         unmodeled_style: vec![],
                         generated_text: None,
+                        generated_boxes: None,
                         marker: None,
                         omitted_component_ancestors: Vec::new(),
                         children: vec![],
@@ -2446,16 +2447,18 @@ impl<'a> Sheet<'a> {
                     });
                 }
                 let first = layers.first()?.clip.unwrap_or(m::FillBox::BorderBox);
+                let keyword = match first {
+                    m::FillBox::BorderBox => "border-box",
+                    m::FillBox::PaddingBox => "padding-box",
+                    m::FillBox::ContentBox => "content-box",
+                    // Only mask layers leave a layer unclipped.
+                    m::FillBox::NoClip => return None,
+                };
                 return layers
                     .iter()
                     .all(|layer| layer.clip.unwrap_or(m::FillBox::BorderBox) == first)
                     .then(|| V::Keyword {
-                        value: match first {
-                            m::FillBox::BorderBox => "border-box",
-                            m::FillBox::PaddingBox => "padding-box",
-                            m::FillBox::ContentBox => "content-box",
-                        }
-                        .into(),
+                        value: keyword.into(),
                     });
             }
             return None;
@@ -5187,6 +5190,7 @@ mod tests {
             unresolved_style: vec![],
             unmodeled_style: vec![],
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children: vec![],

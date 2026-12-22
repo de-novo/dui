@@ -573,6 +573,7 @@ fn empty_box() -> BoxNode {
         text_lines: Vec::new(),
         block_ellipsis: None,
         inline_ellipses: Vec::new(),
+        inline_fragments: Vec::new(),
         children: Vec::new(),
         transform: None,
     }

@@ -3,6 +3,7 @@
 //! The library is pure: callers pass model values, viewport values and a text measurer.
 //! It performs no file, network, process, clock, environment, or random input access.
 
+mod effects;
 mod engine;
 mod measure;
 mod style;
@@ -11,9 +12,9 @@ pub mod transform;
 
 pub use engine::{
     BlockEllipsisAnchor, BoxNode, BoxTree, CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, EdgeSizes,
-    LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts,
-    Size2, TextLineFragment, default_display, layout_model, layout_model_with_facts,
-    layout_model_with_inline_containment, resolved_text_style,
+    InlineBoxFragment, LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, ListMarkerSymbol,
+    NodeLayoutFacts, Size2, TextLineFragment, default_display, layout_model,
+    layout_model_with_facts, layout_model_with_inline_containment, resolved_text_style,
 };
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,

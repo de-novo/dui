@@ -1,0 +1,557 @@
+//! A bounded CPU raster at device resolution for paint that GPUI cannot composite itself:
+//! fill and mask layers seen through a coverage, glyph coverage filled with a background,
+//! and effect groups. Pixels are premultiplied sRGB in `[0, 1]`, the space GPUI blends in.
+//!
+//! Layers reuse the tile geometry of [`crate::fill_layers::tiles`] and the gradient colours
+//! of [`crate::gradient::sampler`], so a layer lands on the same device pixels the GPU path
+//! paints.
+use crate::{RValue, RenderEnv, fill_layers, gradient, parse_color, pixels_f32, shared};
+use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
+use serde_json::Value;
+use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
+
+/// The most device pixels one raster may hold.
+pub(crate) const MAX_PIXELS: usize = 4 * 1024 * 1024;
+const MAX_SIDE: i32 = 4096;
+/// The most tiles one layer may draw into a raster.
+const MAX_TILES: usize = 65_536;
+
+pub(crate) type Pixel = [f32; 4];
+
+pub(crate) struct Raster {
+    /// The device pixel of the top-left sample.
+    pub(crate) left: i32,
+    pub(crate) top: i32,
+    pub(crate) width: i32,
+    pub(crate) height: i32,
+    pub(crate) scale: f32,
+    pub(crate) pixels: Vec<Pixel>,
+}
+
+pub(crate) fn premultiply([red, green, blue, alpha]: Pixel) -> Pixel {
+    [red * alpha, green * alpha, blue * alpha, alpha]
+}
+
+pub(crate) fn over(destination: &mut Pixel, source: Pixel) {
+    let keep = 1.0 - source[3];
+    for (out, value) in destination.iter_mut().zip(source) {
+        *out = value + *out * keep;
+    }
+}
+
+pub(crate) fn color_pixel(color: u32) -> Pixel {
+    let [red, green, blue, alpha] = color.to_be_bytes().map(|byte| f32::from(byte) / 255.0);
+    premultiply([red, green, blue, alpha])
+}
+
+impl Raster {
+    /// The device pixels that cover `bounds`, or `None` beyond the limits.
+    pub(crate) fn new(bounds: Bounds<Pixels>, scale: f32) -> Option<Self> {
+        let left = (pixels_f32(bounds.left()) * scale).floor();
+        let top = (pixels_f32(bounds.top()) * scale).floor();
+        let right = (pixels_f32(bounds.right()) * scale).ceil();
+        let bottom = (pixels_f32(bounds.bottom()) * scale).ceil();
+        if ![left, top, right, bottom].iter().all(|v| v.abs() < 1.0e7) {
+            return None;
+        }
+        let (width, height) = ((right - left) as i32, (bottom - top) as i32);
+        if width <= 0 || height <= 0 || width > MAX_SIDE || height > MAX_SIDE {
+            return None;
+        }
+        let count = width as usize * height as usize;
+        (count <= MAX_PIXELS).then(|| Self {
+            left: left as i32,
+            top: top as i32,
+            width,
+            height,
+            scale,
+            pixels: vec![[0.0; 4]; count],
+        })
+    }
+
+    pub(crate) fn empty_like(&self) -> Self {
+        Self {
+            pixels: vec![[0.0; 4]; self.pixels.len()],
+            ..*self
+        }
+    }
+
+    /// The logical point at the centre of a device pixel.
+    pub(crate) fn centre(&self, column: i32, row: i32) -> (f32, f32) {
+        (
+            (self.left + column) as f32 / self.scale + 0.5 / self.scale,
+            (self.top + row) as f32 / self.scale + 0.5 / self.scale,
+        )
+    }
+
+    pub(crate) fn bounds(&self) -> Bounds<Pixels> {
+        Bounds {
+            origin: point(
+                px(self.left as f32 / self.scale),
+                px(self.top as f32 / self.scale),
+            ),
+            size: size(
+                px(self.width as f32 / self.scale),
+                px(self.height as f32 / self.scale),
+            ),
+        }
+    }
+
+    /// The device rows and columns of `area`, clipped to the raster.
+    fn span(&self, area: Bounds<Pixels>) -> (i32, i32, i32, i32) {
+        let device = |value: Pixels| (pixels_f32(value) * self.scale).round() as i32;
+        (
+            (device(area.left()) - self.left).clamp(0, self.width),
+            (device(area.right()) - self.left).clamp(0, self.width),
+            (device(area.top()) - self.top).clamp(0, self.height),
+            (device(area.bottom()) - self.top).clamp(0, self.height),
+        )
+    }
+
+    /// Calls `paint` for each device pixel inside `area` rounded by `radii`.
+    pub(crate) fn for_each_in(
+        &mut self,
+        area: Bounds<Pixels>,
+        radii: shared::EllipticalRadii,
+        mut paint: impl FnMut(&mut Pixel, f32, f32),
+    ) {
+        let (_, _, first, last) = self.span(area);
+        for row in first..last {
+            let (start, end) = shared::clip_row(area, radii, self.top + row, self.scale);
+            let start = (start - self.left).clamp(0, self.width);
+            let end = (end - self.left).clamp(0, self.width);
+            for column in start..end {
+                let (x, y) = self.centre(column, row);
+                let index = (row * self.width + column) as usize;
+                paint(&mut self.pixels[index], x, y);
+            }
+        }
+    }
+
+    /// Straight-alpha BGRA, the byte order GPUI's sprite atlas expects.
+    pub(crate) fn image(&self) -> Option<Arc<RenderImage>> {
+        let mut bytes = Vec::with_capacity(self.pixels.len() * 4);
+        for &[red, green, blue, alpha] in &self.pixels {
+            let straight = |value: f32| {
+                if alpha <= 0.0 {
+                    0
+                } else {
+                    ((value / alpha).clamp(0.0, 1.0) * 255.0).round() as u8
+                }
+            };
+            bytes.extend_from_slice(&[
+                straight(blue),
+                straight(green),
+                straight(red),
+                (alpha.clamp(0.0, 1.0) * 255.0).round() as u8,
+            ]);
+        }
+        let buffer = image::RgbaImage::from_raw(self.width as u32, self.height as u32, bytes)?;
+        Some(Arc::new(RenderImage::new(smallvec::SmallVec::from_elem(
+            image::Frame::new(buffer),
+            1,
+        ))))
+    }
+}
+
+type Sprites = Vec<Arc<RenderImage>>;
+/// A rasterized SVG tile: width, height and straight BGRA bytes.
+type SvgTile = Option<(u32, u32, Arc<[u8]>)>;
+
+const CACHE_ENTRIES: usize = 128;
+const CACHE_PIXELS: usize = 2 * MAX_PIXELS;
+
+#[derive(Default)]
+struct Cache {
+    pixels: usize,
+    entries: BTreeMap<String, Option<Entry>>,
+}
+
+thread_local! {
+    static CACHE: RefCell<Cache> = RefCell::default();
+    // Atlas sprites that left a cache, dropped once the frames that drew them are shown.
+    static DISCARDED: RefCell<(Sprites, Sprites)> =
+        const { RefCell::new((Vec::new(), Vec::new())) };
+}
+
+/// Hands an image that left a cache back to the atlas two frames from now.
+pub(crate) fn discard(image: Arc<RenderImage>) {
+    DISCARDED.with(|discarded| discarded.borrow_mut().0.push(image));
+}
+
+/// Call once at the start of each frame.
+pub(crate) fn release(window: &mut Window) {
+    let old = DISCARDED.with(|discarded| {
+        let mut discarded = discarded.borrow_mut();
+        let recent = std::mem::take(&mut discarded.0);
+        std::mem::replace(&mut discarded.1, recent)
+    });
+    for image in old {
+        let _ = window.drop_image(image);
+    }
+}
+
+type Entry = Option<(Arc<RenderImage>, Bounds<Pixels>, usize)>;
+
+/// Paints the raster `build` makes for `key` at its device pixels. A key names everything
+/// the raster depends on. `None` means the raster cannot be built; that is remembered too.
+pub(crate) fn paint_cached(
+    key: String,
+    window: &mut Window,
+    build: impl FnOnce() -> Option<Raster>,
+) -> Option<()> {
+    let cached = CACHE.with(|cache| cache.borrow().entries.get(&key).cloned());
+    let entry = match cached {
+        Some(entry) => entry,
+        None => {
+            let built: Option<Entry> = build().map(|raster| {
+                if raster.pixels.iter().all(|pixel| pixel[3] <= 0.0) {
+                    // Nothing to paint is a success with no sprite.
+                    return None;
+                }
+                raster
+                    .image()
+                    .map(|image| (image, raster.bounds(), raster.pixels.len()))
+            });
+            CACHE.with(|cache| {
+                let mut cache = cache.borrow_mut();
+                let pixels = built.as_ref().and_then(Option::as_ref).map_or(0, |e| e.2);
+                if cache.entries.len() >= CACHE_ENTRIES || cache.pixels + pixels > CACHE_PIXELS {
+                    for (_, old) in std::mem::take(&mut cache.entries) {
+                        if let Some(Some((image, _, _))) = old {
+                            discard(image);
+                        }
+                    }
+                    cache.pixels = 0;
+                }
+                cache.pixels += pixels;
+                cache.entries.insert(key, built.clone());
+            });
+            built
+        }
+    };
+    let Some((image, bounds, _)) = entry? else {
+        return Some(());
+    };
+    let image = crate::color_filter::image(image);
+    window
+        .paint_image(bounds, bounds, gpui::Corners::default(), image, 0, false)
+        .ok()
+}
+
+/// The colour of one paint across a tile.
+pub(crate) enum Sampler<'a> {
+    Solid(Pixel),
+    Gradient(Box<dyn Fn(f32, f32) -> [f32; 4] + 'a>),
+    /// Straight BGRA bytes of an image stretched over the tile.
+    Image {
+        width: u32,
+        height: u32,
+        bytes: Arc<[u8]>,
+    },
+}
+
+impl Sampler<'_> {
+    /// The premultiplied colour at a point of a `width` × `height` tile.
+    pub(crate) fn sample(&self, x: f32, y: f32, width: f32, height: f32) -> Pixel {
+        match self {
+            Sampler::Solid(pixel) => *pixel,
+            Sampler::Gradient(colour) => premultiply(colour(x, y)),
+            Sampler::Image {
+                width: columns,
+                height: rows,
+                bytes,
+            } => {
+                // Bilinear filtering with clamped edges, as the GPU samples a sprite.
+                let u = (x / width * *columns as f32 - 0.5).clamp(0.0, *columns as f32 - 1.0);
+                let v = (y / height * *rows as f32 - 0.5).clamp(0.0, *rows as f32 - 1.0);
+                let (x0, y0) = (u.floor() as u32, v.floor() as u32);
+                let (x1, y1) = ((x0 + 1).min(columns - 1), (y0 + 1).min(rows - 1));
+                let (fx, fy) = (u - x0 as f32, v - y0 as f32);
+                let texel = |x: u32, y: u32| {
+                    let index = ((y * columns + x) * 4) as usize;
+                    let byte = |offset: usize| f32::from(bytes[index + offset]) / 255.0;
+                    premultiply([byte(2), byte(1), byte(0), byte(3)])
+                };
+                let mut out = [0.0; 4];
+                for (weight, texel) in [
+                    ((1.0 - fx) * (1.0 - fy), texel(x0, y0)),
+                    (fx * (1.0 - fy), texel(x1, y0)),
+                    ((1.0 - fx) * fy, texel(x0, y1)),
+                    (fx * fy, texel(x1, y1)),
+                ] {
+                    for (out, value) in out.iter_mut().zip(texel) {
+                        *out += weight * value;
+                    }
+                }
+                out
+            }
+        }
+    }
+}
+
+thread_local! {
+    static SVG_TILES: RefCell<BTreeMap<String, SvgTile>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+const SVG_TILE_CACHE: usize = 64;
+
+fn svg_tree(bytes: &[u8]) -> Option<usvg::Tree> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    if !text.contains("<svg") {
+        return None;
+    }
+    usvg::Tree::from_str(text, &crate::svg_options(text)).ok()
+}
+
+/// An SVG image rasterized at the device size of its tile, so it stays as sharp as a
+/// browser draws it.
+fn svg_tile(reference: &Value, bytes: &[u8], columns: u32, rows: u32) -> Option<Sampler<'static>> {
+    let key = format!("{columns}x{rows}:{reference}");
+    let cached = SVG_TILES.with(|cache| cache.borrow().get(&key).cloned());
+    let entry = match cached {
+        Some(entry) => entry,
+        None => {
+            let entry = (|| {
+                let tree = svg_tree(bytes)?;
+                let mut pixmap = resvg::tiny_skia::Pixmap::new(columns, rows)?;
+                let transform = resvg::tiny_skia::Transform::from_scale(
+                    columns as f32 / tree.size().width(),
+                    rows as f32 / tree.size().height(),
+                );
+                resvg::render(&tree, transform, &mut pixmap.as_mut());
+                let mut data = pixmap.take();
+                // Premultiplied RGBA into straight BGRA.
+                for pixel in data.as_chunks_mut::<4>().0 {
+                    let alpha = u32::from(pixel[3]);
+                    if alpha > 0 && alpha < 255 {
+                        for channel in pixel.iter_mut().take(3) {
+                            *channel =
+                                ((u32::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
+                        }
+                    }
+                    pixel.swap(0, 2);
+                }
+                Some((columns, rows, Arc::<[u8]>::from(data)))
+            })();
+            SVG_TILES.with(|cache| {
+                let mut cache = cache.borrow_mut();
+                if cache.len() >= SVG_TILE_CACHE {
+                    cache.clear();
+                }
+                cache.insert(key, entry.clone());
+            });
+            entry
+        }
+    };
+    let (width, height, bytes) = entry?;
+    Some(Sampler::Image {
+        width,
+        height,
+        bytes,
+    })
+}
+
+/// The natural size of an image paint, in CSS pixels.
+pub(crate) fn intrinsic(paint: &Value, env: &RenderEnv) -> Option<(f32, f32)> {
+    let reference = paint.get("reference")?;
+    if let Some(image) = crate::fill_paint_image(paint, env) {
+        let size = image.size(0);
+        return Some((size.width.0 as f32, size.height.0 as f32));
+    }
+    let tree = svg_tree(&crate::fill_image_bytes(reference, env)?)?;
+    Some((tree.size().width(), tree.size().height()))
+}
+
+/// How to colour one tile of a layer's paint, or `None` when the paint cannot be read.
+pub(crate) fn sampler<'a>(
+    paint: &'a Value,
+    width: f32,
+    height: f32,
+    scale: f32,
+    env: &'a RenderEnv,
+) -> Option<Sampler<'a>> {
+    match paint.get("kind").and_then(Value::as_str)? {
+        "solid" => Some(Sampler::Solid(color_pixel(parse_color(
+            paint.get("color")?.as_str()?,
+        )?))),
+        "linearGradient" | "radialGradient" | "conicGradient" => Some(Sampler::Gradient(Box::new(
+            gradient::sampler(paint, width, height, env)?,
+        ))),
+        "image" => {
+            if let Some(image) = crate::fill_paint_image(paint, env) {
+                let size = image.size(0);
+                return Some(Sampler::Image {
+                    width: u32::try_from(size.width.0).ok()?,
+                    height: u32::try_from(size.height.0).ok()?,
+                    bytes: Arc::from(image.as_bytes(0)?),
+                });
+            }
+            let reference = paint.get("reference")?;
+            let bytes = crate::fill_image_bytes(reference, env)?;
+            let columns = (width * scale).round().clamp(1.0, MAX_SIDE as f32) as u32;
+            let rows = (height * scale).round().clamp(1.0, MAX_SIDE as f32) as u32;
+            svg_tile(reference, &bytes, columns, rows)
+        }
+        _ => None,
+    }
+}
+
+/// Paints one layer's tiles with `paint`, which receives the destination pixel and the
+/// premultiplied layer colour. The layer is clipped to its clip box and to the border box
+/// rounded by `radii`. `boxes` are the default origin and clip boxes.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn layer(
+    raster: &mut Raster,
+    layer: &Value,
+    bounds: Bounds<Pixels>,
+    values: &BTreeMap<String, RValue>,
+    env: &RenderEnv,
+    boxes: (&str, &str),
+    radii: shared::EllipticalRadii,
+    mut paint: impl FnMut(&mut Pixel, Pixel),
+) -> Option<()> {
+    let paint_value = layer.get("paint")?;
+    let intrinsic = (paint_value.get("kind").and_then(Value::as_str) == Some("image"))
+        .then(|| intrinsic(paint_value, env))
+        .flatten();
+    if paint_value.get("kind").and_then(Value::as_str) == Some("image") && intrinsic.is_none() {
+        return None;
+    }
+    let visible = raster.bounds();
+    let Some(tiles) = fill_layers::tiles(layer, bounds, values, env, boxes, intrinsic, visible)
+    else {
+        return Some(());
+    };
+    if tiles.xs.len().saturating_mul(tiles.ys.len()) > MAX_TILES {
+        return None;
+    }
+    let sampler = sampler(paint_value, tiles.width, tiles.height, raster.scale, env)?;
+    // An unclipped mask layer is still bounded by the raster, never by the border box.
+    let clip_radii = if layer.get("clip").and_then(Value::as_str) == Some("noClip") {
+        shared::EllipticalRadii::default()
+    } else {
+        radii
+    };
+    let rounded = if clip_radii == shared::EllipticalRadii::default() {
+        tiles.clip
+    } else {
+        bounds
+    };
+    let clip = tiles.clip;
+    raster.for_each_in(rounded, clip_radii, |pixel, x, y| {
+        if !clip.contains(&point(px(x), px(y))) {
+            return;
+        }
+        // The last tile that starts at or before the point and still covers it.
+        let start = |origins: &[f32], at: f32, extent: f32| {
+            let index = origins.partition_point(|&origin| origin <= at);
+            let origin = *origins.get(index.checked_sub(1)?)?;
+            (at < origin + extent).then_some(origin)
+        };
+        let (Some(x0), Some(y0)) = (
+            start(&tiles.xs, x, tiles.width),
+            start(&tiles.ys, y, tiles.height),
+        ) else {
+            return;
+        };
+        paint(
+            pixel,
+            sampler.sample(x - x0, y - y0, tiles.width, tiles.height),
+        );
+    });
+    Some(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn raster(width: f32, height: f32) -> Raster {
+        Raster::new(
+            Bounds {
+                origin: point(px(0.0), px(0.0)),
+                size: size(px(width), px(height)),
+            },
+            2.0,
+        )
+        .expect("raster")
+    }
+
+    #[test]
+    fn rasters_cover_whole_device_pixels_and_respect_limits() {
+        let raster = Raster::new(
+            Bounds {
+                origin: point(px(0.25), px(1.0)),
+                size: size(px(10.0), px(5.0)),
+            },
+            2.0,
+        )
+        .expect("raster");
+        assert_eq!(
+            (raster.left, raster.top, raster.width, raster.height),
+            (0, 2, 21, 10)
+        );
+        assert_eq!(raster.centre(0, 0), (0.25, 1.25));
+        assert!(
+            Raster::new(
+                Bounds {
+                    origin: point(px(0.0), px(0.0)),
+                    size: size(px(3000.0), px(3000.0)),
+                },
+                2.0
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn repeated_tiles_sample_from_their_own_origin() {
+        let mut out = raster(40.0, 10.0);
+        let bounds = out.bounds();
+        let layer = json!({
+            "paint":{"kind":"linearGradient","angle":90,"stops":[
+                {"color":"#ff0000","end":{"value":5,"unit":"px"}},
+                {"color":"#0000ff","start":{"value":5,"unit":"px"}}]},
+            "size":{"kind":"explicit","width":{"value":10,"unit":"px"},"height":{"value":10,"unit":"px"}},
+            "repeat":{"x":"repeat","y":"noRepeat"}
+        });
+        layer_into(&mut out, &layer, bounds);
+        let at = |x: f32| out.pixels[(x * 2.0) as usize];
+        assert_eq!(at(2.0), [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(at(7.0), [0.0, 0.0, 1.0, 1.0]);
+        assert_eq!(at(12.0), [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(at(37.0), [0.0, 0.0, 1.0, 1.0]);
+    }
+
+    fn layer_into(out: &mut Raster, value: &Value, bounds: Bounds<Pixels>) {
+        layer(
+            out,
+            value,
+            bounds,
+            &BTreeMap::new(),
+            &RenderEnv::default(),
+            ("borderBox", "borderBox"),
+            shared::EllipticalRadii::default(),
+            over,
+        )
+        .expect("layer");
+    }
+
+    #[test]
+    fn a_single_tile_leaves_the_rest_of_the_area_empty() {
+        let mut out = raster(40.0, 10.0);
+        let bounds = out.bounds();
+        let layer = json!({
+            "paint":{"kind":"solid","color":"#00ff0080"},
+            "size":{"kind":"explicit","width":{"value":10,"unit":"px"},"height":{"value":10,"unit":"px"}},
+            "position":{"x":{"alignment":1.0},"y":{"alignment":0.0}},
+            "repeat":{"x":"noRepeat","y":"noRepeat"}
+        });
+        layer_into(&mut out, &layer, bounds);
+        assert_eq!(out.pixels[10][3], 0.0);
+        let inside = out.pixels[75];
+        assert!((inside[1] - 128.0 / 255.0).abs() < 1e-6 && inside[1] == inside[3]);
+    }
+}

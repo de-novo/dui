@@ -1,10 +1,13 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
+mod border_image;
 mod composed;
+mod counters;
 mod generated;
 mod grid_areas;
 mod line_clamp;
 mod marker;
+mod mask;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -1707,7 +1710,8 @@ fn build_tree(
                 let style_source =
                     source.filter(|_| !facts.is_some_and(|facts| facts.style_complete));
                 let index = elements.len();
-                let empty = if element.children.is_empty() {
+                let generated = generated::is_generated(&element.tag);
+                let empty = if generated::source_childless(element) {
                     Tri::Yes
                 } else if element
                     .children
@@ -1753,7 +1757,17 @@ fn build_tree(
                     location: Some(element.location.clone()),
                     presentation_rule: None,
                 });
-                elements[parent].children.push(index);
+                if generated {
+                    // A generated box has a parent to inherit from and match through,
+                    // but no DOM position: it is nobody's child, sibling or attribute owner.
+                    let record = &mut elements[index];
+                    record.classes = ClassEvidence::Closed(BTreeSet::new());
+                    record.attrs = BTreeMap::new();
+                    record.unknown_attrs = BTreeSet::new();
+                    record.attrs_open = false;
+                } else {
+                    elements[parent].children.push(index);
+                }
                 by_id.insert(element.id.clone(), index);
                 for child in &element.children {
                     visit(
@@ -1895,7 +1909,7 @@ fn build_tree(
         });
         elements[html].inline_custom_properties = inline_custom_properties(root_element);
         elements[html].inline_animation_declarations = inline_animation_declarations(root_element);
-        elements[html].empty = if root_element.children.is_empty() {
+        elements[html].empty = if generated::source_childless(root_element) {
             Tri::Yes
         } else {
             Tri::No
@@ -1937,7 +1951,7 @@ fn build_tree(
                 elements[body].inline_custom_properties = inline_custom_properties(body_element);
                 elements[body].inline_animation_declarations =
                     inline_animation_declarations(body_element);
-                elements[body].empty = if body_element.children.is_empty() {
+                elements[body].empty = if generated::source_childless(body_element) {
                     Tri::Yes
                 } else {
                     Tri::No
@@ -1989,7 +2003,7 @@ fn build_tree(
         });
         elements[body].inline_custom_properties = inline_custom_properties(root_element);
         elements[body].inline_animation_declarations = inline_animation_declarations(root_element);
-        elements[body].empty = if root_element.children.is_empty() {
+        elements[body].empty = if generated::source_childless(root_element) {
             Tri::Yes
         } else {
             Tri::No
@@ -2933,6 +2947,9 @@ fn match_compound_uncached(
         return Tri::Maybe;
     }
     let element = tree.element(index);
+    if generated::compound_excluded(compound, &element.tag) {
+        return Tri::No;
+    }
     let mut result = Tri::Yes;
     if let Some(namespace) = &compound.namespace {
         result = result.and(element_namespace_state(tree, index, namespace));
@@ -3815,6 +3832,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
         return true;
     }
     match shorthand {
+        "border-image" => dui_css::border_image::longhand(css_property),
         // CSS Cascading 5 §3.1: `all` resets every property except custom
         // properties, `direction`, and `unicode-bidi`.
         "all" => {
@@ -3856,6 +3874,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
             css_property,
             "inset-block-start" | "inset-block-end" | "top" | "bottom"
         ),
+        "mask" => dui_css::mask::LONGHANDS.contains(&css_property),
         "background" => matches!(
             css_property,
             "background-color"
@@ -4007,6 +4026,9 @@ struct SubjectIndex {
     open_rows: [std::cell::OnceCell<OpenClassRow>; 2],
     unconditional: Vec<usize>,
     by_class: BTreeMap<String, Vec<usize>>,
+    /// Rules for each generated box. No other element can match them, and no
+    /// other rule can match a generated box.
+    generated: BTreeMap<&'static str, Vec<usize>>,
 }
 
 impl SubjectIndex {
@@ -4015,9 +4037,14 @@ impl SubjectIndex {
             open_rows: Default::default(),
             unconditional: Vec::new(),
             by_class: BTreeMap::new(),
+            generated: BTreeMap::new(),
         };
         for (position, rule) in table.rules.iter().enumerate() {
             if dui_css::rule_targets_pseudo_element(rule) {
+                continue;
+            }
+            if let Some(tag) = generated::subject_tag(rule) {
+                index.generated.entry(tag).or_default().push(position);
                 continue;
             }
             match rule
@@ -4079,8 +4106,16 @@ impl SubjectIndex {
         (row.viewport == viewport && row.color_scheme == color_scheme).then_some(row)
     }
 
-    fn candidates(&self, classes: &ClassEvidence) -> Option<Vec<usize>> {
-        let (yes, maybe) = match classes {
+    fn candidates(&self, record: &ElementRecord) -> Option<Vec<usize>> {
+        if generated::is_generated(&record.tag) {
+            return Some(
+                self.generated
+                    .get(record.tag.as_str())
+                    .cloned()
+                    .unwrap_or_default(),
+            );
+        }
+        let (yes, maybe) = match &record.classes {
             ClassEvidence::Closed(names) => (names, None),
             ClassEvidence::Finite { yes, maybe } => (yes, Some(maybe)),
             ClassEvidence::PartiallyKnown(_) => return None,
@@ -4155,6 +4190,9 @@ fn compound_mismatch(
     compound_depth: usize,
 ) -> bool {
     let record = tree.element(element);
+    if generated::compound_excluded(compound, &record.tag) {
+        return true;
+    }
     if let Some(tag) = &compound.tag
         && &record.tag != tag
         && !record.opaque_component
@@ -5931,7 +5969,7 @@ fn element_context_id(
         let candidates = tree
             .subject_index
             .as_ref()
-            .and_then(|indexer| indexer.candidates(&tree.element(index).classes));
+            .and_then(|indexer| indexer.candidates(tree.element(index)));
         let shared = tree.subject_index.as_ref().and_then(|indexer| {
             indexer.shared_open_row(table, tree, index, viewport, color_scheme)
         });
@@ -7094,6 +7132,13 @@ fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> 
             ]);
         }
     }
+    // CSS Borders 4 §corner-shape: each logical corner shape competes with the physical
+    // corner it names in a proven writing mode.
+    for (logical, physical) in dui_css::simple::LOGICAL_CORNER_SHAPES {
+        if css_property == physical || css_property == logical {
+            add(&[css_property, physical, logical, "corner-shape"]);
+        }
+    }
     if out.len() > 1 { Some(out) } else { None }
 }
 
@@ -7440,8 +7485,10 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -9511,6 +9558,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::Background => "background-color",
         P::FillLayers => "background-image",
         P::BackgroundClip => "background-clip",
+        P::MaskLayers => "mask-image",
+        P::Filter => "filter",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
@@ -9607,6 +9656,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
+        P::BorderImage => "border-image-source",
         _ => return dui_css::simple::css_property(property),
     })
 }
@@ -9673,6 +9723,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "color" => P::Color,
         "background-color" => P::Background,
         "background-image" => P::FillLayers,
+        "mask-image" => P::MaskLayers,
+        "filter" => P::Filter,
         "color-scheme" => P::ColorScheme,
         "border-color" => P::BorderColor,
         "border-width" => P::BorderWidth,
@@ -9748,6 +9800,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "outline-style" => P::OutlineStyle,
         "outline-width" => P::OutlineWidth,
         "outline-offset" => P::OutlineOffset,
+        "border-image-source" => P::BorderImage,
         "fill" => P::FillPaint,
         "fill-opacity" => P::FillOpacity,
         "stroke" => P::StrokePaint,
@@ -9789,6 +9842,8 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
         "background-image" => vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => vec![P::FillLayers, P::TileWidth, P::TileHeight],
         "background-clip" => vec![P::FillLayers, P::BackgroundClip],
+        "mask" | "mask-mode" | "mask-position" | "mask-size" | "mask-repeat" | "mask-origin"
+        | "mask-clip" | "mask-composite" => vec![P::MaskLayers],
         "box-shadow" => vec![
             P::BoxShadow,
             P::ShadowX,
@@ -9797,6 +9852,12 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
             P::ShadowSpread,
             P::ShadowColor,
         ],
+        // A logical corner shape is decided as the physical corner it competes with.
+        _ if let Some(physical) = dui_css::simple::logical_corner_shape(css_property) => {
+            model_property_for_css_property(physical)
+                .into_iter()
+                .collect()
+        }
         _ => model_property_for_css_property(css_property)
             .into_iter()
             .collect(),
@@ -10877,12 +10938,14 @@ fn compose_fill_geometry_decision(
                     | sm::StyleValue::GridAreas { .. }
                     | sm::StyleValue::GridLine { .. }
                     | sm::StyleValue::Transforms { .. }
+                    | sm::StyleValue::Filters { .. }
                     | sm::StyleValue::Image { .. }
                     | sm::StyleValue::ClipShape { .. }
                     | sm::StyleValue::ScrollbarColor { .. }
                     | sm::StyleValue::FontFeatures { .. }
                     | sm::StyleValue::FontVariationAxes { .. }
                     | sm::StyleValue::DashPattern { .. }
+                    | sm::StyleValue::NineSlice { .. }
                     | sm::StyleValue::TextShadows { .. }
                     | sm::StyleValue::BorderSpacing { .. }
                     | sm::StyleValue::Position { .. }
@@ -13191,7 +13254,9 @@ fn union_model_rejection_reason(
                 sm::StyleValue::GridLine { .. } => "named grid line",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::Filters { .. } => "filter list",
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
+                sm::StyleValue::NineSlice { .. } => "nine-slice value",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
@@ -13585,6 +13650,13 @@ fn decide_declaration_uncached(
     };
     let decision = if property == sm::StyleProperty::FillLayers {
         compose_fill_geometry_decision(decision, table, tree, element, viewport, color_scheme)
+    } else {
+        decision
+    };
+    let decision = if property == sm::StyleProperty::MaskLayers {
+        mask::compose_decision(decision, table, tree, element, viewport, color_scheme)
+    } else if property == sm::StyleProperty::BorderImage {
+        border_image::compose(decision, table, tree, element, viewport, color_scheme)
     } else {
         decision
     };
@@ -14291,6 +14363,7 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
                 | "grid-row-gap"
                 | "grid-column-gap"
         )
+        || dui_css::border_image::longhand(css_property)
 }
 
 /// Whether the layout already accounts for a CSS property: the model holds it, and it is not
@@ -16482,6 +16555,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -16490,6 +16564,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => {}
     }
@@ -16996,12 +17071,14 @@ fn compute_font_size_inherited(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => (value.clone(), None),
@@ -17139,12 +17216,14 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -17415,6 +17494,20 @@ fn compute_inherited_value(
             }
             (sm::StyleValue::DashPattern { dashes: computed }, first_px)
         }
+        sm::StyleValue::NineSlice { .. } => {
+            if border_image::font_relative(value, length_unit_compounds_on_inheritance) {
+                (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason: border_image::INHERITED_FONT_RELATIVE.into(),
+                        refinement: None,
+                    },
+                    None,
+                )
+            } else {
+                (value.clone(), None)
+            }
+        }
         sm::StyleValue::BorderSpacing {
             horizontal,
             vertical,
@@ -17463,6 +17556,7 @@ fn compute_inherited_value(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -17541,6 +17635,7 @@ fn value_compounds_on_inheritance(
                 .any(|length| compounds(length.unit))
         }),
         sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
+        sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
         sm::StyleValue::LengthExpression { expression } => {
             let mut compounds_on_inheritance = false;
             expression.dimensions(&mut |_, unit| {
@@ -17568,6 +17663,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -22105,6 +22201,10 @@ fn decide_with_merged_table(
         proven_container_inline_sizes,
     } = options;
     let mut report = BuiltCssCascadeReport::default();
+    let mut merged_table = merged_table;
+    let generates_boxes = complete_web_input
+        && applicable_unknown_sheets(&merged_table, viewport, color_scheme).is_empty()
+        && generated::extend_table(&mut merged_table, root);
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     let (table_id, table_digest) = cascade_table_identity(&merged_table);
@@ -22122,38 +22222,52 @@ fn decide_with_merged_table(
         .as_ref()
         .map(|document| document.mount_ancestors.as_slice())
         .unwrap_or(&[]);
-    let mut tree = build_tree(
-        root,
-        &source_index,
-        color_scheme,
-        dom_facts,
-        mount_ancestors,
-        font_minimums,
-        scrollbar,
-    );
-    drop(source_index);
-    tree.subject_index = Some(SubjectIndex::new(table));
-    tree.table_identity = table_id;
-    tree.evaluation_scope = next_evaluation_scope();
-    tree.container_inline_sizes = proven_container_inline_sizes
-        .iter()
-        .filter_map(|(id, width)| {
-            if width.is_finite() && *width >= 0.0 {
-                tree.by_id.get(id).copied().map(|index| (index, *width))
-            } else {
-                None
-            }
-        })
-        .collect();
-    tree.execution_quiet_ms = settled_execution
-        .then(|| {
-            source_model
-                .executed_document
-                .as_ref()
-                .and_then(|document| document.time.as_ref())
-                .and_then(execution_quiet_ms)
-        })
-        .flatten();
+    let prepared_tree = |root: &sm::Node, scrollbar: Option<sm::ScrollbarEnvironment>| {
+        let mut tree = build_tree(
+            root,
+            &source_index,
+            color_scheme,
+            dom_facts,
+            mount_ancestors,
+            font_minimums,
+            scrollbar,
+        );
+        tree.subject_index = Some(SubjectIndex::new(table));
+        tree.table_identity = table_id;
+        tree.evaluation_scope = next_evaluation_scope();
+        tree.container_inline_sizes = proven_container_inline_sizes
+            .iter()
+            .filter_map(|(id, width)| {
+                if width.is_finite() && *width >= 0.0 {
+                    tree.by_id.get(id).copied().map(|index| (index, *width))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        tree.execution_quiet_ms = settled_execution
+            .then(|| {
+                source_model
+                    .executed_document
+                    .as_ref()
+                    .and_then(|document| document.time.as_ref())
+                    .and_then(execution_quiet_ms)
+            })
+            .flatten();
+        tree
+    };
+    let mut tree = prepared_tree(root, scrollbar);
+    if generates_boxes {
+        // Matching originating elements must not leave proofs behind for the
+        // tree that also holds the generated boxes.
+        tree.table_identity = next_table_identity();
+        if generated::insert_candidates(root, table, &tree, viewport, color_scheme) {
+            tree = prepared_tree(root, scrollbar);
+        } else {
+            tree.table_identity = table_id;
+            tree.evaluation_scope = next_evaluation_scope();
+        }
+    }
     let relevant_attrs = cascade_relevant_attribute_names(table);
     let tree_key = tree_cascade_fingerprint(&tree, &relevant_attrs);
     let preserve_tree_caches = LAST_DECISION_TREE.with(|cached| {
@@ -22169,6 +22283,9 @@ fn decide_with_merged_table(
     LAST_DECISION_TREE.with(|cached| {
         *cached.borrow_mut() = Some((table_id, environment_key, tree_key));
     });
+    if generates_boxes {
+        generated::resolve_content(root, table, &tree, viewport, color_scheme);
+    }
     compute_rendered_states(table, &mut tree, viewport, color_scheme);
     let direction_rule_ids: BTreeSet<String> = exact_rule_ids(table, table_id, "direction")
         .iter()
@@ -22418,6 +22535,9 @@ fn decide_with_merged_table(
     report.still_unresolved_by_reason = residue;
     report.undecided_container_rules =
         collect_undecided_container_rules(table, &tree, viewport, color_scheme);
+    if generates_boxes {
+        generated::restore_rule_ids(&mut report);
+    }
     // Only cross-round proof and context caches can be reused after this pass.
     clear_custom_value_cache(true, true);
     report
@@ -22573,6 +22693,8 @@ fn canonicalize_axis_gap_declarations(node: &mut sm::Node) {
         canonicalize_axis_gap_declarations(child);
     }
 }
+
+pub(crate) use generated::detach_boxes as detach_generated_boxes;
 
 pub(crate) fn web_document_input(model: &sm::SourceModel) -> bool {
     matches!(
@@ -23582,7 +23704,7 @@ mod cascade_determinism_tests {
                     };
                     let full: Vec<_> = (0..table.rules.len()).filter_map(evaluate).collect();
                     let candidates = index
-                        .candidates(&tree.element(element).classes)
+                        .candidates(tree.element(element))
                         .unwrap_or_else(|| (0..table.rules.len()).collect());
                     let filtered: Vec<_> = candidates
                         .into_iter()

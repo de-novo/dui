@@ -454,6 +454,7 @@ fn inline_style_declarations(
     let mut unsupported = Vec::new();
     let mut unmodeled = Vec::new();
     let mut background_input = dui_css::cascade::BackgroundInput::default();
+    let mut mask_input = dui_css::mask::MaskInput::default();
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         let Some((name, value)) = piece.split_once(':') else {
@@ -474,10 +475,14 @@ fn inline_style_declarations(
             continue;
         }
         background_input.push(&name, value);
+        mask_input.push(&name, value);
     }
     let has_background_input = background_input.present();
     let mut background_values =
         has_background_input.then(|| dui_css::cascade::compose_background(&background_input));
+    // Mask longhands compose into one value, as the background longhands do.
+    let has_mask_input = mask_input.present();
+    let mut mask_value = has_mask_input.then(|| dui_css::mask::compose(&mask_input));
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         if piece.is_empty() {
@@ -523,6 +528,7 @@ fn inline_style_declarations(
         let declaration = dui_css::expand_declaration(&name, &value, important, from);
         let shared_background =
             has_background_input && dui_css::cascade::background_input_property(&name);
+        let shared_mask = has_mask_input && dui_css::mask::input_property(&name);
         let mut emitted = false;
         for longhand in declaration
             .longhands
@@ -532,6 +538,7 @@ fn inline_style_declarations(
             for property in model_properties(&longhand.css_property, &longhand.value) {
                 if shared_background
                     && dui_css::cascade::background_composed_model_property(property)
+                    || shared_mask && property == m::StyleProperty::MaskLayers
                 {
                     continue;
                 }
@@ -575,6 +582,21 @@ fn inline_style_declarations(
                         from: declaration.from.clone(),
                     });
                 }
+            }
+        }
+        if shared_mask {
+            emitted = true;
+            if let Some(value) = mask_value.take() {
+                style.push(m::StyleDeclaration {
+                    important: importance,
+                    property: m::StyleProperty::MaskLayers,
+                    value,
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    font_size_evidence: None,
+                    from: declaration.from.clone(),
+                });
             }
         }
         if !emitted && !name.starts_with("--") {
@@ -919,6 +941,7 @@ impl Build<'_> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children,

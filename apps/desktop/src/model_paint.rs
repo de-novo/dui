@@ -360,11 +360,36 @@ fn ellipse(rect: Bounds<Pixels>, stroke: Option<f32>) -> Option<gpui_kit::Path<P
     builder.build().ok()
 }
 
+/// Device-pixel rectangles of the lines GPUI draws with a run, for the run's shadow.
+fn decoration_rects(
+    line: &gpui_kit::ShapedLine,
+    decoration: crate::model_card::Decoration,
+    thickness: Pixels,
+    scale: f32,
+) -> Vec<(i32, i32, i32, i32)> {
+    let device = |value: Pixels| (f32::from(value) * scale).round() as i32;
+    let (width, height) = (device(line.width), device(thickness).max(1));
+    if width <= 0 {
+        return Vec::new();
+    }
+    let underline =
+        gpui_kit::underline_y_offset(line.ascent + line.descent, line.ascent, line.descent);
+    [
+        (decoration.overline, px(0.0)),
+        (decoration.underline, underline),
+        (decoration.line_through, line.ascent * 0.75),
+    ]
+    .into_iter()
+    .filter(|(drawn, _)| *drawn)
+    .map(|(_, y)| (0, device(y), width, height))
+    .collect()
+}
+
 fn paint_text_line(
     line: &gpui_kit::ShapedLine,
     // Left edge and baseline of the fragment, in window coordinates.
     anchor: Point<Pixels>,
-    overline: Option<Hsla>,
+    overline: Option<(Hsla, Pixels)>,
     shadows: crate::text_shadow::Shadows<'_>,
     window: &mut Window,
     cx: &mut App,
@@ -375,11 +400,11 @@ fn paint_text_line(
     let descent = line.descent;
     let origin = point(anchor.x, anchor.y - ascent);
     shadows.paint(line, origin, window, cx);
-    if let Some(ink) = overline {
+    if let Some((ink, thickness)) = overline {
         window.paint_quad(fill(
             Bounds {
                 origin,
-                size: size(line.width, px(shadows.decorations.thickness)),
+                size: size(line.width, thickness),
             },
             ink,
         ));
@@ -504,18 +529,18 @@ fn paint_ops(ops: &[PaintOp], frame: Frame, window: &mut Window, cx: &mut App) {
                         px(frame.origin.0 + x * frame.scale),
                         px(frame.origin.1 + baseline * frame.scale),
                     ),
-                    decoration.overline.then_some(line_ink),
+                    decoration.overline.then_some((line_ink, thickness)),
                     crate::text_shadow::Shadows {
                         layers: text_shadows,
                         scale: frame.scale,
                         ink: *rgba,
                         opacity: 1.,
-                        decorations: crate::text_shadow::Decorations {
-                            underline: decoration.underline,
-                            strike: decoration.line_through,
-                            overline: decoration.overline,
-                            thickness: f32::from(thickness),
-                        },
+                        decorations: decoration_rects(
+                            &line,
+                            *decoration,
+                            thickness,
+                            window.scale_factor(),
+                        ),
                     },
                     window,
                     cx,

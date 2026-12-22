@@ -64,6 +64,7 @@ BoxTree
       ],
       blockEllipsis?: { line, x, y, height, baseline, available, style },
       inlineEllipses?: [ { line, x, y, height, baseline, available, style } ],
+      inlineFragments?: [ { line, x, y, width, height } ],
       children
     }
 ```
@@ -73,6 +74,8 @@ Coordinates are CSS pixels in viewport space. Sizes are border-box sizes. The ad
 `blockEllipsis` is additive output for a clamped line-clamp container (see §6): where the ellipsis of the last shown line starts, in the same coordinates as `textLines`. `available` is the inline space left before the line box end. An ellipsis wider than that displaces content at the end of the line ([CSS Overflow 4 §block-ellipsis](https://drafts.csswg.org/css-overflow-4/#block-ellipsis)), which the renderer does with its own font.
 
 `inlineEllipses` is additive output for inline overflow truncation (see §6). It uses the same anchor shape because both concepts place one measured ellipsis on a line, but the inline-overflow fragments in `textLines` have already been clipped or hidden around the ellipsis by layout. A renderer paints the fragments and the ellipsis; it must not displace them again.
+
+`inlineFragments` is additive output for a non-atomic inline box, such as a `span` or `code` in a sentence: the part of the box on each line it is on, relative to the box. The text of such a box is in its block container's `textLines`, so a renderer paints the box's shadow, background and borders, one line at a time, before it paints that text ([CSS 2.1 §E.2](https://www.w3.org/TR/CSS21/zindex.html#painting-order)). A box that wraps is sliced: its side borders and rounded corners are only at its first and last fragment. Horizontal margins, borders and padding of an inline box take space on the line; vertical ones extend the box but not the line ([CSS 2.1 §10.6.1](https://www.w3.org/TR/CSS21/visudet.html#inline-non-replaced)). An absolutely positioned box in inline content does not split its line. When it has no horizontal inset and follows inline content, its static position is not proven and the box says so.
 
 Translation transforms are applied to the emitted visual rectangle because renderer verification compares painted geometry; they must not affect the layout of siblings.
 

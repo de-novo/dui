@@ -120,12 +120,14 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     | V::GridLine { .. }
                     | V::Transforms { .. }
                     | V::FillLayers { .. }
+                    | V::Filters { .. }
                     | V::Image { .. }
                     | V::ClipShape { .. }
                     | V::ScrollbarColor { .. }
                     | V::FontFeatures { .. }
                     | V::FontVariationAxes { .. }
                     | V::DashPattern { .. }
+                    | V::NineSlice { .. }
                     | V::TextShadows { .. }
                     | V::BorderSpacing { .. }
                     | V::Position { .. }

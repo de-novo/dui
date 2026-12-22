@@ -62,6 +62,13 @@ pub fn install(cx: &mut App, fonts: Arc<dyn PlatformTextSystem>) {
     });
 }
 
+/// The platform text system that shaped this window's lines, for other modules that read
+/// glyph coverage.
+pub fn platform_fonts(cx: &App) -> Option<Arc<dyn PlatformTextSystem>> {
+    cx.try_global::<ShadowPainter>()
+        .map(|painter| painter.fonts.clone())
+}
+
 /// The capture harness can add raster failures to its structured paint report.
 pub struct ShadowFailureHandler(pub Box<dyn Fn(&'static str)>);
 impl Global for ShadowFailureHandler {}
@@ -72,12 +79,6 @@ struct ShadowPainter {
     reported: RefCell<BTreeSet<&'static str>>,
 }
 impl Global for ShadowPainter {}
-
-/// The platform text system installed for shadows, for other glyph rasters.
-pub(crate) fn platform_fonts(cx: &App) -> Option<Arc<dyn PlatformTextSystem>> {
-    cx.try_global::<ShadowPainter>()
-        .map(|painter| painter.fonts.clone())
-}
 
 // Bound both temporary allocations and retained images on the single-threaded viewer.
 const PIXELS: usize = 4 * 1024 * 1024;
@@ -302,6 +303,13 @@ impl ShadowPainter {
     }
 }
 
+/// The glyph coverage of a shaped line at `scale` device pixels per CSS pixel, and the
+/// device offset of its top-left corner from the line origin.
+pub(crate) fn coverage(line: &ShapedLine, scale: f32, cx: &App) -> Option<(GrayImage, i32, i32)> {
+    let painter = cx.try_global::<ShadowPainter>()?;
+    Key::new(line, scale, Vec::new())?.mask(painter.fonts.as_ref())
+}
+
 pub struct Shadows<'a> {
     pub layers: &'a [Layer],
     pub scale: f32,
@@ -341,7 +349,7 @@ impl Shadows<'_> {
             .ok_or("text shadow line exceeds raster limits")?;
         let mut offsets = Vec::new();
         for layer in self.layers {
-            let color = layer.color.unwrap_or(self.ink);
+            let color = crate::color_filter::apply_u32(layer.color.unwrap_or(self.ink));
             let alpha = (f32::from(color as u8) * self.opacity.clamp(0., 1.)).round() as u8;
             if alpha == 0 {
                 continue;

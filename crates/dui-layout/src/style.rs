@@ -505,12 +505,14 @@ pub fn value_length_px(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
@@ -623,12 +625,14 @@ fn resolve_value(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
@@ -847,6 +851,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::AlignSelf => "alignSelf",
             sm::StyleProperty::AlignContent => "alignContent",
             sm::StyleProperty::FillLayers => "fillLayers",
+            sm::StyleProperty::MaskLayers => "maskLayers",
+            sm::StyleProperty::Filter => "filter",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -883,6 +889,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::OutlineStyle => "outlineStyle",
             sm::StyleProperty::OutlineWidth => "outlineWidth",
             sm::StyleProperty::OutlineOffset => "outlineOffset",
+            sm::StyleProperty::BorderImage => "borderImage",
             dui_core::simple_style_properties!() => {
                 self.property.simple().map_or("unknown", |style| style.name)
             }
@@ -949,6 +956,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::OutlineStyle
         | sm::StyleProperty::OutlineWidth
         | sm::StyleProperty::OutlineOffset
+        // CSS Backgrounds 3 §6.5: a border image outset extends only the ink overflow.
+        | sm::StyleProperty::BorderImage
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint
@@ -960,6 +969,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::StrokeDashOffset
         | sm::StyleProperty::StrokeOpacity
         | sm::StyleProperty::FillLayers
+        // CSS Masking 1 §7: masks hide painted output and never move a box.
+        | sm::StyleProperty::MaskLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
         | sm::StyleProperty::ReplacedContentFit
@@ -1059,6 +1070,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::GridRowEnd
         | sm::StyleProperty::GridRowSpan
         | sm::StyleProperty::Transform
+        // Filter Effects 1 §5: a filter makes the box contain positioned descendants.
+        | sm::StyleProperty::Filter
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize

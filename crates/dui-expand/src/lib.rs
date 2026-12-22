@@ -1220,6 +1220,26 @@ fn runtime_background_input(
     (input.present() && !runtime_decides_importance).then_some(input)
 }
 
+fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask::MaskInput<'_>> {
+    let mut input = dui_css::mask::MaskInput::default();
+    for (key, value) in &object.fields {
+        let RuntimeValue::String(raw) = value else {
+            continue;
+        };
+        let css_key = runtime_style_css_key(key);
+        if !dui_css::mask::input_property(&css_key) {
+            continue;
+        }
+        let raw_value = raw.trim();
+        if dui_css::syntax::split_declaration_importance(raw_value).1 == Some(true) {
+            // The runtime decides what an `!important` suffix means in a style object.
+            return None;
+        }
+        input.push(&css_key, raw_value);
+    }
+    input.present().then_some(input)
+}
+
 /// Negative keys in a left-to-right object merge. Only keys excluded by every open
 /// spread input remain impossible; an explicit merged field always wins over them.
 fn merged_excluded_keys<'a>(
@@ -5832,6 +5852,8 @@ impl<'a> Expander<'a> {
         let mut background_values = background_input
             .as_ref()
             .map(|input| dui_css::cascade::compose_background(input));
+        let mask_input = runtime_mask_input(object);
+        let mut mask_value = mask_input.as_ref().map(dui_css::mask::compose);
         let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
@@ -5936,6 +5958,8 @@ impl<'a> Expander<'a> {
                     let declaration = dui_css::expand_declaration(&css_key, &raw, false, from);
                     let shared_background = background_input.is_some()
                         && dui_css::cascade::background_input_property(&css_key);
+                    let shared_mask =
+                        mask_input.is_some() && dui_css::mask::input_property(&css_key);
                     for longhand in declaration
                         .longhands
                         .iter()
@@ -5949,6 +5973,7 @@ impl<'a> Expander<'a> {
                         for property in properties {
                             if shared_background
                                 && dui_css::cascade::background_composed_model_property(property)
+                                || shared_mask && property == sm::StyleProperty::MaskLayers
                             {
                                 continue;
                             }
@@ -5976,7 +6001,14 @@ impl<'a> Expander<'a> {
                     if shared_background && let Some(values) = background_values.take() {
                         parsed.extend(values);
                     }
-                    if parsed.is_empty() && !css_key.is_empty() && !shared_background {
+                    if shared_mask && let Some(value) = mask_value.take() {
+                        parsed.push((sm::StyleProperty::MaskLayers, value));
+                    }
+                    if parsed.is_empty()
+                        && !css_key.is_empty()
+                        && !shared_background
+                        && !shared_mask
+                    {
                         let effect = dui_css::property_effects::classify(&css_key);
                         if !unmodeled.iter().any(|entry| entry.css_property == css_key) {
                             unmodeled.push(sm::UnmodeledStyle {
@@ -6791,6 +6823,7 @@ impl<'a> Expander<'a> {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children,
@@ -7512,6 +7545,7 @@ impl<'a> Expander<'a> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children: expanded_children,
@@ -8112,12 +8146,14 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => 0,
@@ -8146,12 +8182,14 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => 0,
@@ -8390,12 +8428,14 @@ fn root_font_value_px(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -8944,6 +8984,7 @@ fn expand_model_inner(
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children: expanded,
@@ -8989,6 +9030,7 @@ fn expand_model_inner(
     );
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);
+    cascade::detach_generated_boxes(&mut root);
     // Match against the full library above, then publish only the selected tree.
     let mut output = model.with_component_root(target, root);
     output.document_ancestry.clear();
@@ -11699,7 +11741,9 @@ mod tests {
 
     #[test]
     fn built_word_break_inherits_and_unsupported_values_stay_unresolved() {
-        for value in ["break-all", "normal", "keep-all"] {
+        // `keep-all` is applied by the shared layout; `auto-phrase` needs a phrase
+        // segmenter and stays unresolved.
+        for value in ["break-all", "normal", "keep-all", "auto-phrase"] {
             let mut source = model(vec![component(
                 "root",
                 element("root@0", "div", vec![element("root@1", "span", vec![])]),
@@ -11719,7 +11763,7 @@ mod tests {
             let root = &root_component(&expanded.model).root;
             let child = find_element(root, "span").expect("child");
             let inherited = style_value(child, sm::StyleProperty::WordBreak);
-            if value == "keep-all" {
+            if value == "auto-phrase" {
                 assert!(matches!(inherited, sm::StyleValue::Unresolved { .. }));
             } else {
                 assert!(

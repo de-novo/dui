@@ -584,7 +584,8 @@ fn own_geometry_unknowns(
     float_inapplicable: bool,
 ) -> Vec<(Option<sm::StyleProperty>, String)> {
     let mut out = Vec::new();
-    if element.generated_text.is_some() {
+    // Generated boxes are laid out like any other child. Only text without them is unmeasured.
+    if element.generated_text.is_some() && element.generated_boxes.is_none() {
         out.push((None, "generated CSS text advance is not measured".into()));
     }
     let empty_independent_grid = empty_size_independent_grid_container(element);
@@ -3954,6 +3955,7 @@ impl<'a> Context<'a> {
                 sm::StyleProperty::Position
                     | sm::StyleProperty::Transform
                     | sm::StyleProperty::BackdropBlur
+                    | sm::StyleProperty::Filter
             ) && value_unresolved(&declaration.value)
         }) || entry.element.unresolved_style.iter().any(|unresolved| {
             let property = unresolved
@@ -5100,7 +5102,9 @@ impl<'a> Context<'a> {
             || entry.element.style.iter().any(|declaration| {
                 matches!(
                     declaration.property,
-                    sm::StyleProperty::Transform | sm::StyleProperty::BackdropBlur
+                    sm::StyleProperty::Transform
+                        | sm::StyleProperty::BackdropBlur
+                        | sm::StyleProperty::Filter
                 )
             })
             || entry
@@ -5609,7 +5613,8 @@ impl<'a> Context<'a> {
                     };
                     if fact.moved
                         || may_transform_overflow(el)
-                        || fact.inline_item != Some(true)
+                        // An out-of-flow box is a block, never an inline item.
+                        || (fact.inline_item != Some(true) && self.position(key) != "absolute")
                         || fact.margin.top != 0.0
                         || fact.margin.bottom != 0.0
                         || item.y < node.y + run.y - EPSILON
@@ -6428,6 +6433,7 @@ mod tests {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children,
@@ -6961,6 +6967,7 @@ mod tests {
             unresolved: Vec::new(),
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
+            inline_fragments: Vec::new(),
             text_lines: Vec::new(),
             children,
             transform: None,
@@ -9345,6 +9352,7 @@ mod tests {
             unresolved: Vec::new(),
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
+            inline_fragments: Vec::new(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,
                 x: 0.0,
