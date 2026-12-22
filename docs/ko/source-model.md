@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판의 `edgeConstraint` 값 문법(선형 규칙, 우선순위, 체인)이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 입력 상태 환경의 `safeArea`(안전 영역 여백)와 `env(safe-area-inset-*)` 치환 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 스타일 속성 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 `marginTrim` 설명에 블록 컨테이너만 여백을 자른다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.

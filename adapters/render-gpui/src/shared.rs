@@ -1899,6 +1899,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "scrollMarkers" => true,
         // dui-layout extends the boxes into the safe area; the painter draws them there.
         "safeAreaInsets" => true,
+        // dui-layout solves the edge constraints and gives the boxes their frames.
+        "edgeConstraint" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them

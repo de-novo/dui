@@ -2,6 +2,7 @@ mod anchor;
 mod atomic_baseline;
 mod balance;
 mod bidi;
+mod constraint_layout;
 mod containment;
 mod fixed;
 mod font_size;
@@ -1131,6 +1132,8 @@ struct Builder<'a> {
     margin_trims: Vec<(NodeId, margin_trim::Trim)>,
     /// The elements that extend into the safe area, by model id.
     safe_area_ignores: BTreeMap<String, safe_area::Ignore>,
+    /// The `edgeConstraint` texts of the elements, by model id.
+    edge_constraints: BTreeMap<String, constraint_layout::Constrained>,
     /// Containers whose own size ignores their contents, by layout node.
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
@@ -8700,10 +8703,14 @@ impl<'a> Builder<'a> {
         crate::transform::transformable(style, tag, blockified)
     }
 
-    /// Remember a box that extends into the safe area (see [`safe_area`]).
-    fn note_safe_area(&mut self, id: &str, style: &ComputedStyle) {
+    /// Remember the placement styles that later passes apply: the safe area a box extends
+    /// into ([`safe_area`]) and its edge constraints ([`constraint_layout`]).
+    fn note_placement(&mut self, id: &str, style: &ComputedStyle) {
         if let Some(ignore) = safe_area::Ignore::of(&style.values) {
             self.safe_area_ignores.insert(id.to_owned(), ignore);
+        }
+        if let Some(constrained) = constraint_layout::Constrained::of(&style.values) {
+            self.edge_constraints.insert(id.to_owned(), constrained);
         }
     }
 
@@ -8743,7 +8750,7 @@ impl<'a> Builder<'a> {
         } = spec;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         let transformable = self.transformable(&id, style, tag.as_deref());
-        self.note_safe_area(&id, style);
+        self.note_placement(&id, style);
         let contains = self.positioned_container(&id, style, tag.as_deref());
         if contains.absolute {
             hold_positioned_descendants(&mut taffy_style);
@@ -10265,7 +10272,7 @@ impl<'a> Builder<'a> {
         if let Some(trim) = margin_trim::Trim::of(&style.values) {
             self.margin_trims.push((node, trim));
         }
-        self.note_safe_area(&element.id, &style);
+        self.note_placement(&element.id, &style);
         if let Some(size) = containment.size {
             self.size_contained.insert(u64::from(node), size);
         } else if containment.inline.is_some() {
@@ -17660,6 +17667,7 @@ fn layout_pass(
         layout_contained: BTreeSet::new(),
         margin_trims: Vec::new(),
         safe_area_ignores: BTreeMap::new(),
+        edge_constraints: BTreeMap::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
@@ -17783,6 +17791,7 @@ fn layout_pass(
             return layout_pass(model, input, measurer, ids, false, root_sizing, containers);
         }
     }
+    constraint_layout::apply(&mut builder, root, available)?;
     fit_static_position_boxes(&mut builder, root, available)?;
     anchor::apply(&mut builder, root, available)?;
     prepare_inline_out_of_flow(&mut builder)?;
@@ -18236,6 +18245,7 @@ mod tests {
 
     mod box_sizes_layout;
     mod containment_layout;
+    mod edge_constraint_layout;
     mod font_size_layout;
     mod margin_trim_layout;
     mod placement_layout;

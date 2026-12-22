@@ -288,6 +288,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MarginTrim
                 | P::PlacementVisibility
                 | P::SafeAreaInsets
+                | P::EdgeConstraint
                 | P::TextMask
                 | P::HyphenationCharacter
                 | P::LineBreakStrictness

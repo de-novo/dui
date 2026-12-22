@@ -20,7 +20,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "the model does not link a native popup to its anchor box, so it is not placed \
              against it"
         }
-        "edgeConstraint" => "dui-layout does not solve edge constraints between boxes yet",
         "slotPlacement" => {
             "a bar lays out its slots itself, and the model does not describe the bar's layout"
         }
@@ -54,7 +53,7 @@ mod tests {
         assert!(reason("scrollMarkerGroup").is_some_and(|text| text.contains("marker")));
         assert_eq!(reason("marginTrim"), None);
         assert!(reason("topLayer").is_some_and(|text| text.contains("::backdrop")));
-        assert!(reason("edgeConstraint").is_some_and(|text| text.contains("constraints")));
+        assert_eq!(reason("edgeConstraint"), None);
         assert!(reason("scrollbarInsetEnd").is_some_and(|text| text.contains("scrollbars")));
         assert_eq!(reason("width"), None);
     }
