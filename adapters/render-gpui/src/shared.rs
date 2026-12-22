@@ -937,6 +937,14 @@ fn collect_parents(child: &Value, parent: &str, context: &mut SharedPaintContext
     }
 }
 
+/// `node` with its generated boxes attached (`Node::attach_generated_boxes`), the tree
+/// layout draws, or `None` when it is not a source model node.
+fn attached_first_letter(node: &Value) -> Option<Value> {
+    let mut node: sm::Node = serde_json::from_value(node.clone()).ok()?;
+    node.attach_generated_boxes();
+    serde_json::to_value(node).ok()
+}
+
 fn collect_shared_styles(
     node: &Value,
     parent_opacity: f32,
@@ -947,6 +955,21 @@ fn collect_shared_styles(
     context: &mut SharedPaintContext,
 ) {
     let kind = node.get("kind").and_then(Value::as_str).unwrap_or_default();
+    // The first letter sits inside the element that holds the first text, as layout puts
+    // it, and inherits colour, opacity and decorations from there (CSS Pseudo 4 §2.3).
+    if node.pointer("/generatedBoxes/firstLetter").is_some()
+        && let Some(attached) = attached_first_letter(node)
+    {
+        return collect_shared_styles(
+            &attached,
+            parent_opacity,
+            parent_values,
+            decorations,
+            tokens,
+            env,
+            context,
+        );
+    }
     match kind {
         "element" | "layer" => {
             let mut computed: ComputedStyle = compute_style(node, parent_values, tokens, env);
@@ -5162,6 +5185,56 @@ mod tests {
         // Not the second line, and not an element that declares its own colour.
         assert_eq!(first_line_color(&context, &node, &fragment(1), "t"), None);
         assert_eq!(first_line_color(&context, &node, &fragment(0), "u"), None);
+    }
+
+    #[test]
+    fn the_first_letter_inherits_from_the_element_that_holds_the_text() {
+        // Chrome 160: `<p><b style="color:blue;opacity:.3">Hello</b> x</p>` with
+        // `p::first-letter{font-size:30px}` and `p::first-line{color:red}` paints a faded
+        // blue H: the letter sits in the <b>, and the <b>'s colour beats the first line's.
+        let at = json!({"file":"app.html","line":1,"column":1,"start":0,"end":0});
+        let text = |id: &str, value: &str| json!({"kind":"text","id":id,"location":at,"parts":[{"kind":"literal","value":value}]});
+        let declare = |property: &str, value: Value| {
+            json!({"property":property,"value":value,
+            "from":{"syntax":"inline","text":"","location":at}})
+        };
+        let bold = json!({"kind":"element","id":"b","tag":"b","location":at,
+            "style":[declare("color", json!({"kind":"color","value":"#0000ff"})),
+                declare("opacity", json!({"kind":"number","value":0.3}))],
+            "children":[text("hello", "Hello")]});
+        let letter = json!({"kind":"element","id":"p::first-letter","tag":sm::GENERATED_FIRST_LETTER_TAG,
+            "location":at,"children":[]});
+        let line = json!({"kind":"element","id":"p::first-line","tag":sm::GENERATED_FIRST_LINE_TAG,
+            "location":at,"style":[declare("color", json!({"kind":"color","value":"#ff0000"}))],"children":[]});
+        let host = json!({"kind":"element","id":"p","tag":"p","location":at,
+            "children":[bold, text("x", " x")],
+            "generatedBoxes":{"firstLetter":letter,"firstLine":line}});
+        assert!(
+            attached_first_letter(&host).is_some(),
+            "a source model node"
+        );
+        let model = json!({"components":[{"root":host}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let letter_text = "p::first-letter/text";
+        assert_eq!(context.parents["p::first-letter"], "b");
+        assert_eq!(
+            color_value(&context.styles[letter_text], "color"),
+            color_value(&context.styles["b"], "color")
+        );
+        assert!((context.opacities[letter_text] - 0.3).abs() < 1e-6);
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment: dui_layout::TextLineFragment = serde_json::from_value(json!({"line":0,"text":"H","x":0,"y":0,"width":5,"height":12,
+            "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+            "whiteSpace":"normal","overflowWrap":"normal"}}))
+        .expect("fragment");
+        assert_eq!(
+            first_line_color(&context, &node, &fragment, letter_text),
+            None
+        );
+        assert!(first_line_color(&context, &node, &fragment, "x").is_some());
     }
 
     #[test]

@@ -553,11 +553,20 @@ fn capsule_max(p: (f64, f64), q: (f64, f64), radius: f64, a: f64, b: f64) -> Opt
     // The parameter range where the segment is within reach of the band.
     let (mut t0, mut t1) = (0.0f64, 1.0f64);
     let dy = q.1 - p.1;
-    if dy.abs() < 1e-12 {
-        if p.1 < low_y || p.1 > high_y {
-            return None;
+    // An edge that only touches the band is outside it, as in Chrome: the line above or
+    // below a polygon, or at one of its steps, is not pushed aside. A zero-height band
+    // keeps the inclusive test.
+    let outside = |y0: f64, y1: f64| {
+        if a < b {
+            y1 <= low_y || y0 >= high_y
+        } else {
+            y1 < low_y || y0 > high_y
         }
-    } else {
+    };
+    if outside(p.1.min(q.1), p.1.max(q.1)) {
+        return None;
+    }
+    if dy.abs() >= 1e-12 {
         let (ta, tb) = ((low_y - p.1) / dy, (high_y - p.1) / dy);
         t0 = t0.max(ta.min(tb));
         t1 = t1.min(ta.max(tb));

@@ -19,6 +19,17 @@ fn words(count: usize, word: &str) -> String {
 
 /// A `width`-wide container whose first child is a 100x100 float with `float_style`.
 fn wrapped(width: f64, side: &str, float_style: Vec<sm::StyleDeclaration>, text: &str) -> BoxTree {
+    wrapped_at(12.0, width, side, float_style, text)
+}
+
+/// `wrapped` with lines `line_height` tall.
+fn wrapped_at(
+    line_height: f64,
+    width: f64,
+    side: &str,
+    float_style: Vec<sm::StyleDeclaration>,
+    text: &str,
+) -> BoxTree {
     let mut float = element("f", "div", vec![]);
     float.style.extend([
         declaration(P::Float, keyword(side)),
@@ -35,7 +46,7 @@ fn wrapped(width: f64, side: &str, float_style: Vec<sm::StyleDeclaration>, text:
     root.style.extend([
         declaration(P::Width, px(width)),
         declaration(P::FontSize, px(10.0)),
-        declaration(P::LineHeight, px(12.0)),
+        declaration(P::LineHeight, px(line_height)),
     ]);
     layout_test_tree(root)
 }
@@ -323,4 +334,68 @@ fn an_image_shape_is_reported_and_the_lines_keep_the_margin_box() {
         "{:?}",
         box_by_id(&tree, "f").unresolved
     );
+}
+
+/// A polygon with `points` (px pairs) in the margin box.
+fn polygon(points: &[(f64, f64)]) -> sm::StyleValue {
+    let points: Vec<String> = points
+        .iter()
+        .map(|(x, y)| {
+            format!(r#"{{"x":{{"value":{x},"unit":"px"}},"y":{{"value":{y},"unit":"px"}}}}"#)
+        })
+        .collect();
+    shape(&format!(
+        r#"{{"kind":"clipShape","clips":[{{"shape":{{"polygon":{{"points":[{}]}}}},"referenceBox":"marginBox"}}]}}"#,
+        points.join(",")
+    ))
+}
+
+#[test]
+fn an_edge_that_only_touches_a_line_does_not_push_it_aside() {
+    // Chrome 160, 20px lines beside a 100x100 left float: a line above, below or at a
+    // step of a polygon only touches its edge there and keeps the room.
+    let cases: [(&[(f64, f64)], f64, [f64; 5]); 4] = [
+        (
+            &[(0.0, 20.0), (60.0, 20.0), (60.0, 80.0), (0.0, 80.0)],
+            0.0,
+            [0.0, 60.0, 60.0, 60.0, 0.0],
+        ),
+        (
+            &[
+                (0.0, 0.0),
+                (60.0, 0.0),
+                (60.0, 40.0),
+                (30.0, 40.0),
+                (30.0, 100.0),
+                (0.0, 100.0),
+            ],
+            0.0,
+            [60.0, 60.0, 30.0, 30.0, 30.0],
+        ),
+        (
+            &[
+                (0.0, 0.0),
+                (30.0, 0.0),
+                (30.0, 40.0),
+                (60.0, 40.0),
+                (60.0, 100.0),
+                (0.0, 100.0),
+            ],
+            0.0,
+            [30.0, 30.0, 60.0, 60.0, 60.0],
+        ),
+        (
+            &[(0.0, 40.0), (60.0, 40.0), (60.0, 60.0), (0.0, 60.0)],
+            20.0,
+            [0.0, 80.0, 80.0, 80.0, 0.0],
+        ),
+    ];
+    for (points, margin, expected) in cases {
+        let mut style = vec![declaration(P::WrapShape, polygon(points))];
+        if margin > 0.0 {
+            style.push(declaration(P::WrapShapeMargin, px(margin)));
+        }
+        let tree = wrapped_at(20.0, 300.0, "left", style, &words(120, "aa"));
+        assert_starts(&tree, &expected, 0.02);
+    }
 }
