@@ -11615,6 +11615,84 @@ fn reflow_ratio_items(
     replay_with_used_widths(builder, root, available, items)
 }
 
+// A non-stretched block in a flex column has a fit-content cross size.
+// Nested formatting contexts can report a max-content contribution even
+// when the column has less space. Only remeasure overflowing auto widths.
+fn reflow_column_blocks(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+) -> Result<(), LayoutError> {
+    let mut candidates = Vec::new();
+    for record in &builder.records {
+        let Some(parent) = record.parent else {
+            continue;
+        };
+        let style = builder.tree.style(record.taffy)?;
+        if style.display != Display::Block
+            || !style.size.width.is_auto()
+            || matches!(style.position, Position::Absolute | Position::Fixed)
+            || style.aspect_ratio.is_some()
+            || style.item_is_compressible_replaced
+            || style.max_size.width.is_auto()
+        {
+            continue;
+        }
+        let column = builder.tree.style(parent)?;
+        if column.display != Display::Flex
+            || column.flex_wrap != FlexWrap::NoWrap
+            || !matches!(
+                column.flex_direction,
+                FlexDirection::Column | FlexDirection::ColumnReverse
+            )
+            || !matches!(
+                style.align_self.unwrap_or(column.align_items),
+                AlignItems::CENTER
+                    | AlignItems::START
+                    | AlignItems::END
+                    | AlignItems::FLEX_START
+                    | AlignItems::FLEX_END
+            )
+        {
+            continue;
+        }
+        let child = builder.tree.layout(record.taffy)?;
+        let room = (layout_content_width(builder.tree.layout(parent)?) as f32
+            - child.margin.left
+            - child.margin.right)
+            .max(0.);
+        if child.size.width > room + 0.001 {
+            let inset = if style.box_sizing == BoxSizing::ContentBox {
+                child.size.width - layout_content_width(child) as f32
+            } else {
+                0.
+            };
+            candidates.push((record.taffy, room, child.size.width, inset, style.clone()));
+        }
+    }
+    if candidates.is_empty() {
+        return Ok(());
+    }
+    for (id, room, original, inset, mut style) in candidates {
+        compute_tree_layout(
+            &mut builder.tree,
+            id,
+            Size {
+                width: AvailableSpace::MinContent,
+                height: AvailableSpace::MaxContent,
+            },
+            builder.measurer,
+        )?;
+        let minimum = builder.tree.layout(id)?.size.width;
+        if minimum.max(room) < original {
+            style.max_size.width =
+                LengthPercentageAuto::length((minimum.max(room) - inset).max(0.));
+        }
+        builder.tree.set_style(id, style)?;
+    }
+    builder.compute_layout(root, available)
+}
+
 // A flex column may negotiate its auto height before its final inline size is
 // known. A percentage cap on a fit-content item can then wrap the child without
 // updating the height of its ancestors. Replay with the resolved column width
@@ -15958,6 +16036,7 @@ fn layout_impl(
     if constrain_multicol_heights(&mut builder)? {
         builder.compute_layout(root, available)?;
     }
+    reflow_column_blocks(&mut builder, root, available)?;
     reflow_percentage_caps(&mut builder, root, available)?;
     reflow_ratio_items(&mut builder, root, available)?;
     replay_inline_atomic_contexts(&mut builder, root, available)?;
@@ -20417,6 +20496,47 @@ mod tests {
         );
         assert_eq!(collapse_leaf_white_space(" · ", "normal", false), "·");
         assert_eq!(collapse_leaf_white_space("\n  a  \n", "normal", true), "a");
+    }
+
+    #[test]
+    fn centered_column_block_wraps_within_available_space_without_stretching_short_copy() {
+        use sm::StyleProperty as P;
+        for (copy, short) in [
+            ("Short", true),
+            (
+                "An extended line of ordinary wrapping words in a nested column with additional content",
+                false,
+            ),
+        ] {
+            let leaf = displayed(element("leaf", "div", vec![text("copy", copy)]), "block");
+            let inner = displayed(
+                element("inner", "div", vec![sm::Node::Element(leaf)]),
+                "flex",
+            );
+            let mut block = displayed(
+                element("block", "div", vec![sm::Node::Element(inner)]),
+                "block",
+            );
+            block.style.push(declaration(P::MaxWidth, px(360.)));
+            let mut outer = displayed(
+                element("outer", "div", vec![sm::Node::Element(block)]),
+                "flex",
+            );
+            outer.style.extend([
+                declaration(P::Direction, keyword("column")),
+                declaration(P::Width, px(180.)),
+                declaration(P::AlignItems, keyword("center")),
+            ]);
+            let tree = layout_test_tree(outer);
+            let child = box_by_id(&tree, "block");
+            assert!(
+                child.x >= 0. && child.x + child.width <= 180.01,
+                "{} {}",
+                child.x,
+                child.width
+            );
+            assert_eq!(child.width < 179.99, short, "{}", child.width);
+        }
     }
 
     #[test]
