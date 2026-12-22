@@ -10,6 +10,7 @@ use gpui::App;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod blend;
+pub mod card;
 mod color_filter;
 mod decoration;
 mod effect_group;
@@ -85,6 +86,7 @@ mod svg_files;
 mod text_transform;
 mod values;
 pub mod viewer;
+pub use card::{ArchiveFiles, Card, begin_frame, card_env, screen_model};
 pub(crate) use colour::{hsla, parse_color, parse_fill_color};
 #[cfg(test)]
 pub(crate) use computed_style::compute_style;
