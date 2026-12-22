@@ -280,7 +280,9 @@ const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
   "strokeDashOffset",
 ]);
 
-const FONT_RELATIVE_UNITS = new Set(["em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh"]);
+const FONT_RELATIVE_UNITS = new Set([
+  "em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh", "rex", "rch", "rcap", "ric",
+]);
 
 function isFontRelativeValue(value: Json | undefined): boolean {
   if (!value || typeof value !== "object") return false;

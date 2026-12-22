@@ -55,11 +55,22 @@ pub fn resolve(
 /// Use the platform instance that shaped this window's lines. Font ids are
 /// local to its text system, including fonts registered after app launch.
 pub fn install(cx: &mut App, fonts: Arc<dyn PlatformTextSystem>) {
+    INSTALLED.with(|installed| *installed.borrow_mut() = Some(fonts.clone()));
     cx.set_global(ShadowPainter {
         fonts,
         cache: RefCell::default(),
         reported: RefCell::default(),
     });
+}
+
+thread_local! {
+    /// The installed platform text system, for text measurement that runs without the app.
+    static INSTALLED: RefCell<Option<Arc<dyn PlatformTextSystem>>> = const { RefCell::new(None) };
+}
+
+/// The platform text system the app installed, read outside an app context.
+pub fn installed_fonts() -> Option<Arc<dyn PlatformTextSystem>> {
+    INSTALLED.with(|installed| installed.borrow().clone())
 }
 
 /// The platform text system that shaped this window's lines, for other modules that read
@@ -380,6 +391,16 @@ impl Shadows<'_> {
                     px(sprite.height as f32 / device),
                 ),
             };
+            if crate::transform::active() {
+                crate::transform::image(
+                    window,
+                    bounds,
+                    bounds,
+                    Corners::default(),
+                    sprite.image.clone(),
+                );
+                continue;
+            }
             window
                 .paint_image(
                     bounds,

@@ -489,6 +489,19 @@ fn top_layer<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Entry<'a>>
     out
 }
 
+/// The steps inside the group of a box, whose effects and transform the caller applies.
+pub(crate) fn order_inside<'a, S: Styles<'a>>(styles: &S, of: Painted<'a>) -> Vec<Step<'a>> {
+    let mut out = Vec::new();
+    let entry = Entry {
+        of,
+        container: of.node,
+        place: placement(styles, of.node, false),
+        clips: Clips::default(),
+    };
+    order_layers(styles, &entry, &mut out);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

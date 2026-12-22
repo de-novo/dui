@@ -558,6 +558,10 @@ pub fn canonical_length(length: m::Length) -> String {
         m::LengthUnit::Ic => "ic",
         m::LengthUnit::Lh => "lh",
         m::LengthUnit::Rlh => "rlh",
+        m::LengthUnit::Rex => "rex",
+        m::LengthUnit::Rch => "rch",
+        m::LengthUnit::Rcap => "rcap",
+        m::LengthUnit::Ric => "ric",
         m::LengthUnit::Pt => "pt",
         m::LengthUnit::Dp => "px",
         m::LengthUnit::Vw => "vw",
@@ -1320,6 +1324,15 @@ mod tests {
             length_unit("calc(1rlh + 1rlh)"),
             Some((2.0, m::LengthUnit::Rlh))
         );
+        // The root units are not mistaken for their element-relative suffixes.
+        for (text, unit) in [
+            ("calc(1rex + 1rex)", m::LengthUnit::Rex),
+            ("calc(1rch + 1rch)", m::LengthUnit::Rch),
+            ("calc(1rcap + 1rcap)", m::LengthUnit::Rcap),
+            ("calc(1ric + 1ric)", m::LengthUnit::Ric),
+        ] {
+            assert_eq!(length_unit(text), Some((2.0, unit)), "{text}");
+        }
     }
 
     #[test]

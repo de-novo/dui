@@ -35,15 +35,27 @@ pub(super) fn font_relative(
         })
 }
 
+/// Why an inherited source with the element's own parts is not composed.
+pub(super) const INHERITED_SOURCE_ONLY: &str =
+    "border-image-source: inherit needs the parent's source without its other parts";
+
+/// The longhand that decides whether there is a border image.
+pub(super) const SOURCE: &str = "border-image-source";
+
 /// The longhands written into the source winner, in shorthand order.
-const PARTS: [&str; 4] = [
+pub(super) const PARTS: [&str; 4] = [
     "border-image-slice",
     "border-image-width",
     "border-image-outset",
     "border-image-repeat",
 ];
 
-fn part_decision(
+/// Whether a longhand is one of the parts written into the source winner.
+pub(super) fn is_part(css_property: &str) -> bool {
+    PARTS.contains(&css_property)
+}
+
+pub(super) fn part_decision(
     css_property: &str,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -138,6 +150,18 @@ fn part_text(css_property: &str, value: &sm::StyleValue) -> Option<String> {
     Some(lower)
 }
 
+/// Whether the parts change the composed value: there is an image, or the whole value comes
+/// from the parent.
+pub(super) fn reads_parts(decision: &Decision) -> bool {
+    match decision {
+        Decision::Winner { value, .. } => {
+            matches!(value, sm::StyleValue::NineSlice { .. })
+                || matches!(value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit"))
+        }
+        Decision::Absent | Decision::Unresolved { .. } => false,
+    }
+}
+
 pub(super) fn compose(
     decision: Decision,
     table: &sm::BuiltCssCascade,
@@ -146,6 +170,13 @@ pub(super) fn compose(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
+    compose_parts(decision, &|css_property| {
+        part_decision(css_property, table, tree, element, viewport, color_scheme)
+    })
+}
+
+/// Writes the winners of the other four longhands into the winner of the source.
+pub(super) fn compose_parts(decision: Decision, part: &dyn Fn(&str) -> Decision) -> Decision {
     let Decision::Winner {
         mut value,
         from,
@@ -155,6 +186,32 @@ pub(super) fn compose(
     else {
         return decision;
     };
+    // Only the source is inherited: the child's own parts still apply (§6). The model has
+    // no value for a parent's source without its parts, so a mixed case stays unresolved.
+    if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("inherit"))
+    {
+        let whole = PARTS.iter().all(|css_property| {
+            matches!(
+                part(css_property),
+                Decision::Winner { value: sm::StyleValue::Keyword { value: keyword }, .. }
+                    if keyword.eq_ignore_ascii_case("inherit")
+            )
+        });
+        if !whole {
+            let reason = INHERITED_SOURCE_ONLY.to_owned();
+            value = sm::StyleValue::Unresolved {
+                text: format!("border-image-source: inherit ({reason})"),
+                reason,
+                refinement: None,
+            };
+        }
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
     if !matches!(value, sm::StyleValue::NineSlice { .. }) {
         return Decision::Winner {
             value,
@@ -165,14 +222,14 @@ pub(super) fn compose(
     }
     let mut failure = None;
     for css_property in PARTS {
-        match part_decision(css_property, table, tree, element, viewport, color_scheme) {
+        match part(css_property) {
             Decision::Absent => {}
             Decision::Unresolved { reason, .. } => {
                 failure = Some((format!("{css_property}: {reason}"), reason));
                 break;
             }
-            Decision::Winner { value: part, .. } => {
-                let applied = part_text(css_property, &part).and_then(|text| {
+            Decision::Winner { value: winner, .. } => {
+                let applied = part_text(css_property, &winner).and_then(|text| {
                     dui_css::border_image::set_part(&mut value, css_property, &text)
                 });
                 if applied.is_none() {

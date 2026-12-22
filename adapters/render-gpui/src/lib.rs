@@ -31,6 +31,7 @@ mod effects;
 mod emphasis;
 mod fill_layers;
 mod glyph_paint;
+pub mod glyph_smoothing;
 mod gradient;
 mod paint_order;
 mod placement_limits;
@@ -39,6 +40,8 @@ mod shared;
 mod skip_ink;
 mod text_limits;
 mod text_shadow;
+mod transform;
+mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 
 /// Register the rasterizer from the same platform that creates the window.
@@ -478,6 +481,9 @@ fn resolve_style_value(
             .ok_or_else(|| unresolved(property.to_owned(), "invalid color".to_owned())),
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
+        // A motion path is a paint-transform input that layout turns into the box
+        // matrix; it is kept as JSON like a transform list.
+        "clipShape" if property == "offsetPath" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
@@ -647,6 +653,7 @@ fn compute_style(
             false,
         ));
     }
+    orient_paint_images(&mut values);
     ComputedStyle {
         values,
         issues,
@@ -1279,7 +1286,60 @@ fn image_with_opacity(
     )))
 }
 
-fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
+/// The member of an image paint that keeps its pixels as they are stored.
+const STORED_PIXELS: &str = "storedPixels";
+
+/// Marks the images that backgrounds, masks and borders draw without their Exif orientation:
+/// `image-orientation: none` applies to them too (CSS Images 3 §image-orientation). An image
+/// from another origin keeps its orientation, or the page could read it.
+fn orient_paint_images(values: &mut BTreeMap<String, RValue>) {
+    if !matches!(values.get("imageOrientation"), Some(RValue::Keyword(keyword)) if keyword == "none")
+    {
+        return;
+    }
+    fn mark(paint: Option<&mut Value>) {
+        if let Some(Value::Object(paint)) = paint
+            && paint.get("kind").and_then(Value::as_str) == Some("image")
+            && paint
+                .get("reference")
+                .and_then(|reference| reference.get("kind"))
+                .and_then(Value::as_str)
+                != Some("external")
+        {
+            paint.insert(STORED_PIXELS.into(), true.into());
+        }
+    }
+    for (property, value) in values.iter_mut() {
+        match value {
+            RValue::FillLayers(layers) if property == "fillLayers" || property == "maskLayers" => {
+                for layer in layers
+                    .get_mut("layers")
+                    .and_then(Value::as_array_mut)
+                    .into_iter()
+                    .flatten()
+                {
+                    mark(layer.get_mut("paint"));
+                }
+            }
+            RValue::NineSlice(image) => mark(image.get_mut("source")),
+            RValue::FillLayers(_)
+            | RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::TextShadows(_) => {}
+        }
+    }
+}
+
+/// Decodes raster bytes into straight-alpha BGRA pixels. With `exif` the image's own Exif
+/// orientation is applied (CSS Images 3 `image-orientation: from-image`). Browsers read it
+/// from JPEG and PNG files, not from WebP ones.
+fn decode_raster(bytes: &[u8], exif: bool) -> Option<image::RgbaImage> {
+    use image::ImageDecoder;
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
@@ -1287,13 +1347,30 @@ fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
     limits.max_image_width = Some(8192);
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(128 * 1024 * 1024);
-    reader.limits(limits);
-    let mut data = reader.decode().ok()?.into_rgba8();
+    reader.limits(limits.clone());
+    let exif = exif
+        && matches!(
+            reader.format(),
+            Some(image::ImageFormat::Jpeg | image::ImageFormat::Png)
+        );
+    let mut decoder = reader.into_decoder().ok()?;
+    limits.reserve(decoder.total_bytes()).ok()?;
+    let orientation = decoder.orientation().ok();
+    let mut image = image::DynamicImage::from_decoder(decoder).ok()?;
+    if exif && let Some(orientation) = orientation {
+        image.apply_orientation(orientation);
+    }
+    let mut data = image.into_rgba8();
     for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
-    Some(Arc::new(gpui::RenderImage::new(
-        smallvec::SmallVec::from_elem(image::Frame::new(data), 1),
+    Some(data)
+}
+
+fn render_image(data: image::RgbaImage) -> Arc<gpui::RenderImage> {
+    Arc::new(gpui::RenderImage::new(smallvec::SmallVec::from_elem(
+        image::Frame::new(data),
+        1,
     )))
 }
 
@@ -1350,13 +1427,15 @@ fn fill_paint_image(paint: &Value, env: &RenderEnv) -> Option<Arc<gpui::RenderIm
     match paint.get("kind").and_then(Value::as_str) {
         Some("image") => {
             let reference = paint.get("reference")?;
-            let key = serde_json::to_string(reference).ok()?;
+            let exif = paint.get(STORED_PIXELS).is_none();
+            let key = format!("{exif}{}", serde_json::to_string(reference).ok()?);
             FILL_IMAGE_CACHE.with(|cache| {
                 if let Some(image) = cache.borrow().get(&key) {
                     return image.clone();
                 }
-                let image =
-                    fill_image_bytes(reference, env).and_then(|bytes| decode_fill_image(&bytes));
+                let image = fill_image_bytes(reference, env)
+                    .and_then(|bytes| decode_raster(&bytes, exif))
+                    .map(render_image);
                 cache.borrow_mut().insert(key, image.clone());
                 image
             })
@@ -2323,7 +2402,17 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) => {
                 let (shadows, unsupported) = parse_box_shadow(keyword, 1., 1.);
-                element.style().box_shadow = Some(shadows);
+                // GPUI blurs with the blur as the standard deviation, which CSS defines as
+                // half the blur radius (CSS Backgrounds 3 §7.1).
+                element.style().box_shadow = Some(
+                    shadows
+                        .into_iter()
+                        .map(|shadow| gpui::BoxShadow {
+                            blur_radius: shadow.blur_radius * 0.5,
+                            ..shadow
+                        })
+                        .collect(),
+                );
                 issues.extend(unsupported);
             }
             RValue::Length(_)
@@ -2388,7 +2477,7 @@ fn apply_values(
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
                 offset: point(px(x), px(y)),
-                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0)),
+                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0) * 0.5),
                 spread_radius: px(length_or_zero("shadowSpread").unwrap_or(0.0)),
                 inset: false,
             }]);
@@ -3498,6 +3587,11 @@ fn svg_dom_id(node: &Value) -> Option<String> {
 /// The nodes an element draws inside itself, in order: its generated `before` box, its
 /// children and its generated `after` box.
 fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
+    // The content of these is a fallback that is never shown (HTML §4.10.13, §4.10.14).
+    let fallback = matches!(
+        node.get("tag").and_then(Value::as_str),
+        Some("progress" | "meter")
+    );
     let generated = |side: &str| node.get("generatedBoxes").and_then(|boxes| boxes.get(side));
     generated("before")
         .into_iter()
@@ -3505,6 +3599,7 @@ fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
             node.get("children")
                 .and_then(Value::as_array)
                 .into_iter()
+                .filter(move |_| !fallback)
                 .flatten(),
         )
         .chain(generated("after"))
@@ -4477,10 +4572,24 @@ fn collect_report_node(
         Some("element" | "layer")
     ) {
         let computed = compute_style(node, parent_values, tokens, env);
+        if shared && let Some(item) = shared::content_limits::issue(node) {
+            report.push(item);
+        }
         for item in computed.issues {
+            if shared && shared::font_values::layout_resolves(node, &item.property) {
+                continue;
+            }
             report.push(item);
         }
         report_list_marker(node, &computed.values, tokens, env, report);
+        if shared && shared::animated_progress(node, &computed.values) {
+            report.push(issue(
+                "progressValue",
+                "indeterminate progress",
+                "an indeterminate progress bar is animated; only its track is painted",
+                true,
+            ));
+        }
         // The shared painter draws some features directly, outside Div's style API.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         let in_svg = in_svg || node["tag"] == "svg";
@@ -4488,6 +4597,20 @@ fn collect_report_node(
             // Group effects the shared painter draws itself, or explains why it cannot.
             match shared
                 .then(|| effects::support(node, &computed.values, &item.property, env))
+                .flatten()
+            {
+                Some(Ok(())) => continue,
+                Some(Err(reason)) => {
+                    report.push(RenderIssue {
+                        reason: reason.to_owned(),
+                        ..item
+                    });
+                    continue;
+                }
+                None => {}
+            }
+            match shared
+                .then(|| shared::support(&computed.values, &item.property, env))
                 .flatten()
             {
                 Some(Ok(())) => continue,
@@ -4510,8 +4633,13 @@ fn collect_report_node(
                 report.push(item);
             }
         }
+        // Paint transforms of ancestors reach this element's paint too.
+        let outer = shared.then(|| shared::enter_transform(&computed.values, report));
         for child in drawn_children(node) {
             collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
+        }
+        if let Some(outer) = outer {
+            shared::leave_transform(outer);
         }
     } else {
         for child in node
@@ -4632,6 +4760,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
     if effective_env.color_scheme_unproven {
         report.push(unproven_color_scheme_issue());
     }
+    glyph_smoothing::enter_document(shared.then(|| model_root(model)).flatten());
     if let Some(root) = model_root(model) {
         let document_values = document_inherited_values(model, &tokens, &effective_env);
         collect_report_node(
@@ -4644,6 +4773,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
             &mut report,
         );
     }
+    glyph_smoothing::leave_document();
     report
 }
 
@@ -6435,11 +6565,6 @@ mod tests {
                 "expected a length or number",
             ),
             (
-                "letterSpacing",
-                json!({"kind": "length", "value": 2, "unit": "px"}),
-                "letter-spacing",
-            ),
-            (
                 "backgroundClip",
                 keyword_value("padding-box"),
                 "no native GPUI API",
@@ -6475,16 +6600,37 @@ mod tests {
                 "{property} must stay unrenderable: {report:?}"
             );
         }
+        // The shared painter tracks shaped glyphs; only the legacy Div path lacks the field.
+        let spaced = proven_model(json!([decl(
+            "letterSpacing",
+            json!({"kind": "length", "value": 2, "unit": "px"})
+        )]));
+        let shared = analyze_model(&spaced, &env());
+        assert!(
+            !shared
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "letterSpacing"),
+            "{shared:?}"
+        );
+        let legacy = analyze_for_layout(&spaced, &env(), false);
+        assert!(
+            legacy
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "letterSpacing"
+                    && item.reason.contains("letter-spacing")),
+            "{legacy:?}"
+        );
 
         let mut style = initial_style();
         style.as_array_mut().expect("style").push(decl(
             "letterSpacing",
             json!({"kind": "length", "value": 2, "unit": "px"}),
         ));
-        let report = analyze_model(&proven_model(style), &env());
-        assert_eq!(
-            unrenderable_properties(&report),
-            vec!["letterSpacing".to_owned()],
+        let report = analyze_for_layout(&proven_model(style), &env(), false);
+        assert!(
+            unrenderable_properties(&report).contains(&"letterSpacing".to_owned()),
             "a real spacing must survive beside initials: {report:?}"
         );
     }

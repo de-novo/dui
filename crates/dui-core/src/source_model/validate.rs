@@ -1909,6 +1909,71 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+            TransformOperation::Skew(skew) => {
+                self.finite_numbers(
+                    &format!("{pointer}/skew"),
+                    &[("x", skew.skew.x), ("y", skew.skew.y)],
+                );
+            }
+            TransformOperation::Matrix(matrix) => {
+                let m = &matrix.matrix;
+                self.finite_numbers(
+                    &format!("{pointer}/matrix"),
+                    &[
+                        ("a", m.a),
+                        ("b", m.b),
+                        ("c", m.c),
+                        ("d", m.d),
+                        ("e", m.e),
+                        ("f", m.f),
+                    ],
+                );
+            }
+            TransformOperation::Rotate3d(rotate) => {
+                let r = &rotate.rotate3d;
+                self.finite_numbers(
+                    &format!("{pointer}/rotate3d"),
+                    &[("x", r.x), ("y", r.y), ("z", r.z), ("degrees", r.degrees)],
+                );
+            }
+            TransformOperation::Perspective(perspective) => {
+                if let Some(distance) = &perspective.perspective.distance
+                    && (!distance.value.is_finite() || distance.value < 0.0)
+                {
+                    self.error(
+                        format!("{pointer}/perspective/distance/value"),
+                        "must be a finite nonnegative number",
+                    );
+                }
+            }
+            TransformOperation::Matrix3d(matrix) => {
+                if matrix.matrix3d.len() != 16 || !matrix.matrix3d.iter().all(|v| v.is_finite()) {
+                    self.error(format!("{pointer}/matrix3d"), "must list 16 finite numbers");
+                }
+            }
+            TransformOperation::Offset(_) => {}
+        }
+        if let TransformOperation::Translate(translate) = operation
+            && let Some(z) = &translate.translate.z
+            && (!z.value.is_finite() || z.unit == super::LengthUnit::Percent)
+        {
+            self.error(
+                format!("{pointer}/translate/z"),
+                "must be a finite length without percentages",
+            );
+        }
+        if let TransformOperation::Scale(scale) = operation
+            && scale.scale.z.is_some_and(|z| !z.is_finite())
+        {
+            self.error(format!("{pointer}/scale/z"), "must be a finite number");
+        }
+    }
+
+    fn finite_numbers(&mut self, pointer: &str, values: &[(&str, f64)]) {
+        for (name, value) in values {
+            if !value.is_finite() {
+                self.error(format!("{pointer}/{name}"), "must be a finite number");
+            }
         }
     }
 
@@ -2020,6 +2085,28 @@ impl<'a> Check<'a> {
                 }
             }
             super::ClipShape::Box(_) => {}
+            super::ClipShape::Path(path) => {
+                for (index, segment) in path.path.segments.iter().enumerate() {
+                    let numbers = super::path_segment_numbers(segment);
+                    let named: Vec<(&str, f64)> = numbers.iter().map(|(n, v)| (*n, *v)).collect();
+                    self.finite_numbers(&format!("{shape_pointer}/path/segments/{index}"), &named);
+                }
+                if !matches!(
+                    path.path.segments.first(),
+                    None | Some(super::PathSegment::Move { .. })
+                ) {
+                    self.error(
+                        format!("{shape_pointer}/path/segments/0"),
+                        "must start with a move",
+                    );
+                }
+            }
+            super::ClipShape::Ray(ray) => {
+                self.finite_numbers(&format!("{shape_pointer}/ray"), &[("angle", ray.ray.angle)]);
+                if let Some(center) = &ray.ray.center {
+                    self.clip_shape_center(&format!("{shape_pointer}/ray/center"), center);
+                }
+            }
             super::ClipShape::Polygon(polygon) => {
                 if polygon.polygon.points.is_empty() {
                     self.error(
@@ -2063,6 +2150,7 @@ impl<'a> Check<'a> {
             if let Some(start) = &keyframes.unconditional_start_translation
                 && (keyframes.properties_unknown
                     || !keyframes.properties.iter().any(|p| p == "transform")
+                    || start.z.is_some()
                     || [&start.x, &start.y].iter().any(|axis| {
                         !matches!(axis.unit, super::LengthUnit::Px | super::LengthUnit::Rem)
                             || !axis.value.is_finite()
@@ -2070,19 +2158,20 @@ impl<'a> Check<'a> {
             {
                 self.error(
                     format!("{pointer}/unconditionalStartTranslation"),
-                    "a start translation requires known transform writes and finite px or rem axes",
+                    "a start translation requires known transform writes, finite px or rem axes and no depth",
                 );
             }
             if let Some(end) = &keyframes.unconditional_end_translation
                 && (keyframes.properties_unknown
                     || !keyframes.properties.iter().any(|p| p == "transform")
+                    || end.z.is_some()
                     || [&end.x, &end.y]
                         .iter()
                         .any(|axis| axis.unit != super::LengthUnit::Px || !axis.value.is_finite()))
             {
                 self.error(
                     format!("{pointer}/unconditionalEndTranslation"),
-                    "an endpoint requires known transform writes and finite px axes",
+                    "an endpoint requires known transform writes, finite px axes and no depth",
                 );
             }
             for (at, property) in keyframes.properties.iter().enumerate() {
@@ -4529,6 +4618,7 @@ impl FeatureScan {
                     | P::OutlineWidth
                     | P::OutlineOffset
                     | P::BorderImage
+                    | P::OffsetPath
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -4547,6 +4637,10 @@ impl FeatureScan {
                 | super::LengthUnit::Ic
                 | super::LengthUnit::Lh
                 | super::LengthUnit::Rlh
+                | super::LengthUnit::Rex
+                | super::LengthUnit::Rch
+                | super::LengthUnit::Rcap
+                | super::LengthUnit::Ric
         ) {
             self.mark(ReaderFeature::FontRelativeLength, pointer);
         }
@@ -4930,7 +5024,12 @@ impl FeatureScan {
                     scan_center(self, center);
                 }
             }
-            super::ClipShape::Box(_) => {}
+            super::ClipShape::Box(_) | super::ClipShape::Path(_) => {}
+            super::ClipShape::Ray(ray) => {
+                if let Some(center) = &ray.ray.center {
+                    scan_center(self, center);
+                }
+            }
             super::ClipShape::Polygon(polygon) => {
                 for point in &polygon.polygon.points {
                     self.length(pointer, &point.x);
@@ -4958,6 +5057,14 @@ impl FeatureScan {
         if let TransformOperation::Translate(translate) = operation {
             self.length(&format!("{pointer}/translate/x"), &translate.translate.x);
             self.length(&format!("{pointer}/translate/y"), &translate.translate.y);
+            if let Some(z) = &translate.translate.z {
+                self.length(&format!("{pointer}/translate/z"), z);
+            }
+        }
+        if let TransformOperation::Perspective(perspective) = operation
+            && let Some(distance) = &perspective.perspective.distance
+        {
+            self.length(&format!("{pointer}/perspective/distance"), distance);
         }
     }
 
@@ -5418,10 +5525,22 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             };
         }
         P::ClipShape => {
-            return matches!(
-                value,
-                StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
-            );
+            return match value {
+                // A ray is a path, not an area, so it clips nothing.
+                StyleValue::ClipShape { clips } => clips
+                    .iter()
+                    .all(|clip| !matches!(clip.shape, super::ClipShape::Ray(_))),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::OffsetPath => {
+            return match value {
+                StyleValue::ClipShape { clips } => clips.len() == 1,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
         }
         P::ScrollbarColor => {
             return match value {
@@ -6043,6 +6162,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::FillLayers
         | P::MaskLayers
         | P::Filter
+        | P::OffsetPath
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures

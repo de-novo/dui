@@ -1099,6 +1099,8 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                                     && let m::StyleValue::Transforms { operations } = &lh.value
                                     && let [m::TransformOperation::Translate(op)] =
                                         operations.as_slice()
+                                    // Depth needs the perspective of an ancestor to project.
+                                    && op.translate.z.is_none()
                                     && [&op.translate.x, &op.translate.y].iter().all(|axis| {
                                         matches!(axis.unit, m::LengthUnit::Px | m::LengthUnit::Rem)
                                             && axis.value.is_finite()
@@ -1115,6 +1117,7 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                                     && let m::StyleValue::Transforms { operations } = &lh.value
                                     && let [m::TransformOperation::Translate(op)] =
                                         operations.as_slice()
+                                    && op.translate.z.is_none()
                                     && [&op.translate.x, &op.translate.y].iter().all(|axis| {
                                         axis.unit == m::LengthUnit::Px && axis.value.is_finite()
                                     })
@@ -2925,6 +2928,19 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
     );
     let whole_math_function = crate::math::complete_math_function_value(raw);
+    // The value of an individual transform property is an operation, so a lone math function
+    // is not the plain length the generic path below makes of it.
+    if whole_math_function && matches!(css_property, "translate" | "rotate" | "scale") {
+        return declaration(css_property, raw)
+            .map(|(_, value)| value)
+            .filter(|value| !matches!(value, m::StyleValue::Unresolved { .. }))
+            .unwrap_or_else(|| {
+                raw_unresolved(
+                    raw,
+                    &format!("CSS {css_property} math does not reduce to one value and unit"),
+                )
+            });
+    }
     if let Some((_, value)) = declaration(css_property, raw)
         && (!matches!(value, m::StyleValue::Unresolved { .. }) && !whole_math_function
             || grid_line_property
@@ -3365,7 +3381,13 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "border-bottom-color",
             "border-left-color",
         ]),
-        "border" => Some(border_sides),
+        // CSS Backgrounds 3 §4.4: `border` also resets every border-image longhand.
+        "border" => Some(
+            border_sides
+                .into_iter()
+                .chain(crate::border_image::LONGHANDS.map(|(name, _)| name))
+                .collect(),
+        ),
         "border-top" => Some(vec![
             "border-top-width",
             "border-top-style",
@@ -4625,7 +4647,18 @@ pub fn expand_declaration(
         if opaque && !fixed_shape_var_shorthand(name, value) {
             let reason =
                 "CSS custom property substitution is required before shorthand decomposition";
+            // CSS Backgrounds 3 §4.4: whatever the variable holds, `border` resets the border
+            // image. A lone `var()` can still become a CSS-wide keyword, which would not.
+            let resets_border_image = name == "border" && css_words(value).len() > 1;
             for property in targets.iter().copied().filter(|p| consumable(p)) {
+                if resets_border_image
+                    && let Some((_, initial)) = crate::border_image::LONGHANDS
+                        .iter()
+                        .find(|(longhand, _)| *longhand == property)
+                {
+                    resets.push(longhand(property, initial));
+                    continue;
+                }
                 longhands.push(m::BuiltCssLonghand {
                     css_property: property.into(),
                     value: raw_unresolved(value, reason),
@@ -4923,6 +4956,14 @@ pub fn expand_declaration(
                             value: typed_value(part, initial),
                         });
                     }
+                }
+            }
+            if name == "border" {
+                for (property, initial) in crate::border_image::LONGHANDS {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: typed_value(property, initial),
+                    });
                 }
             }
         }
@@ -5544,6 +5585,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::BackgroundClip => "background-clip",
         P::MaskLayers => "mask-image",
         P::Filter => "filter",
+        P::OffsetPath => "offset-path",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
@@ -5577,7 +5619,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
-        P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::TransformOriginX | P::TransformOriginY | P::TransformOriginZ => "transform-origin",
         P::OutlineColor => "outline-color",
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
@@ -6930,6 +6972,80 @@ mod tests {
         ));
     }
 
+    // Computed values of Chromium 161.
+    #[test]
+    fn a_lone_math_function_is_a_transform_operation() {
+        let operations = |name: &str, text: &str| {
+            let declaration = expand_declaration(name, text, false, source(text));
+            match &declaration.longhands[0].value {
+                m::StyleValue::Transforms { operations } => operations.clone(),
+                other => panic!("{name}: {text}: {other:?}"),
+            }
+        };
+        for (text, degrees) in [("calc(45deg * -1)", -45.0), ("calc(0.25turn)", 90.0)] {
+            assert!(
+                matches!(operations("rotate", text).as_slice(), [m::TransformOperation::Rotate(r)] if r.rotate.degrees == degrees),
+                "{text}"
+            );
+        }
+        for (text, factor) in [("calc(0.5 * 3)", 1.5), ("calc(110% * -1)", -1.1)] {
+            assert!(
+                matches!(operations("scale", text).as_slice(), [m::TransformOperation::Scale(s)] if (s.scale.x - factor).abs() < 1e-9 && s.scale.x == s.scale.y),
+                "{text}"
+            );
+        }
+        for text in ["calc(10px * 2)", "max(10px, 20px)"] {
+            assert!(
+                matches!(operations("translate", text).as_slice(), [m::TransformOperation::Translate(t)] if t.translate.x.value == 20.0),
+                "{text}"
+            );
+        }
+        let mixed = expand_declaration(
+            "translate",
+            "calc(50% + 10px)",
+            false,
+            source("translate: calc(50% + 10px);"),
+        );
+        assert!(matches!(
+            &mixed.longhands[0].value,
+            m::StyleValue::Unresolved { reason, .. } if reason.contains("translate")
+        ));
+    }
+
+    // Computed longhands of Chromium 161.
+    #[test]
+    fn the_offset_shorthand_writes_its_five_longhands() {
+        let text = "10px 20px path(\"M 0 0 L 200 0\") reverse 45deg 20% / left top";
+        let declaration = expand_declaration("offset", text, false, source(text));
+        assert_eq!(declaration.css_property, "offset");
+        assert_eq!(
+            declaration
+                .longhands
+                .iter()
+                .map(|longhand| longhand.css_property.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "offset-position",
+                "offset-path",
+                "offset-distance",
+                "offset-rotate",
+                "offset-anchor"
+            ]
+        );
+        let none = expand_declaration("offset", "none", false, source("offset: none"));
+        assert_eq!(none.longhands.len(), 1);
+        assert_eq!(none.omitted_longhand_resets.len(), 4);
+        // `path("")` is invalid, so nothing is known about any longhand.
+        let bad = expand_declaration("offset", "path(\"\")", false, source("offset"));
+        assert!(
+            bad.longhands.len() == 5
+                && bad
+                    .longhands
+                    .iter()
+                    .all(|longhand| matches!(longhand.value, m::StyleValue::Unresolved { .. }))
+        );
+    }
+
     #[test]
     fn border_shorthand_with_var_stays_opaque_until_substitution() {
         let declaration = expand_declaration(
@@ -6939,6 +7055,31 @@ mod tests {
             source("border: 1px solid var(--glass-line);"),
         );
         assert_eq!(declaration.longhands.len(), 12);
+        // Chromium 161: `border: 1px solid var(--line)` computes `border-image: none 100% 1 0
+        // stretch`, also when `--line` is missing.
+        assert_eq!(
+            declaration
+                .omitted_longhand_resets
+                .iter()
+                .map(|longhand| longhand.css_property.as_str())
+                .collect::<Vec<_>>(),
+            crate::border_image::LONGHANDS.map(|(name, _)| name)
+        );
+        assert_eq!(
+            declaration.omitted_longhand_resets[0].value,
+            m::StyleValue::Keyword {
+                value: "none".into()
+            }
+        );
+        // `border: var(--b, inherit)` inherits the border image, so nothing is known yet.
+        let lone = expand_declaration(
+            "border",
+            "var(--b, inherit)",
+            false,
+            source("border: var(--b, inherit);"),
+        );
+        assert_eq!(lone.longhands.len(), 17);
+        assert!(lone.omitted_longhand_resets.is_empty());
         assert!(declaration.longhands.iter().all(|longhand| matches!(
             &longhand.value,
             m::StyleValue::Unresolved { reason, .. }
@@ -8515,6 +8656,26 @@ mod tests {
                 .iter()
                 .all(|frame| frame.unconditional_start_translation.is_none())
         );
+    }
+
+    // Chromium 161, a 100x60 box in a parent with `perspective: 200px`: the first end state
+    // draws at -30,-30,200,120 and the second at -50,-30,200,120, not at a flat offset.
+    #[test]
+    fn keyframe_translations_with_depth_are_not_flat_endpoints() {
+        let file = crate::parse_stylesheet("bundle.css", r#"
+            @keyframes a { from { transform:translateX(1px) } to { transform:translate3d(10px, 0, 100px) } }
+            @keyframes b { to { transform:translateZ(100px) } }
+            @keyframes c { from { transform:translateZ(5px) } to { transform:translateX(1px) } }
+            @keyframes d { from { transform:translate3d(1px, 0, 0) } to { transform:translate3d(10px, 0, 0) } }
+        "#.into(), &mut tree_sitter::Parser::new()).expect("parse");
+        let frames = parse_file(&file).model.keyframes;
+        assert!(frames[0].unconditional_end_translation.is_none());
+        assert!(frames[0].unconditional_start_translation.is_none());
+        assert!(frames[1].unconditional_end_translation.is_none());
+        assert!(frames[2].unconditional_start_translation.is_none());
+        assert!(frames[2].unconditional_end_translation.is_some());
+        assert!(frames[3].unconditional_start_translation.is_some());
+        assert!(frames[3].unconditional_end_translation.is_some());
     }
 
     #[test]

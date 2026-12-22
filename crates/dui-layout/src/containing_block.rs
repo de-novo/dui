@@ -6,7 +6,8 @@
 //! CSS 2 §10.1 gives positioned boxes the containing block of absolutely positioned
 //! descendants. These make a box the containing block of fixed ones as well:
 //! - a transform, an individual transform, `perspective`, `transform-style: preserve-3d` and an
-//!   offset path (CSS Transforms 1 §2, CSS Transforms 2 §6 and §7, Motion Path 1 §2);
+//!   offset path (CSS Transforms 1 §2, CSS Transforms 2 §6 and §7, Motion Path 1 §2), on a
+//!   box that takes transforms (CSS Transforms 1 §3);
 //! - a filter other than `none`, also one that changes nothing such as `blur(0)` (Filter
 //!   Effects 1 §5), and `backdrop-filter` (Filter Effects 2 §3);
 //! - layout or paint containment (CSS Containment 2 §3.2 and §3.4), and
@@ -71,20 +72,14 @@ const WILL_CHANGE_ALL: &[&str] = &[
 ];
 
 /// The positioned descendants a box with these computed values is the containing block of.
+/// `transformable` says whether the box takes transforms at all (CSS Transforms 1 §3: a
+/// non-replaced inline box does not), see [`crate::transform`].
 pub fn positioned_container(
     values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    transformable: bool,
 ) -> PositionedContainer {
     use sm::StyleProperty as P;
-    let transformed = matches!(
-        values.get(&P::Transform),
-        Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-    );
-    let perspective = match values.get(&P::PerspectiveDistance) {
-        None => false,
-        Some(sm::StyleValue::Keyword { value }) => value != "none",
-        Some(_) => true,
-    };
-    let shared_depth = keyword(values, P::TransformDepthMode) == Some("shared");
+    let transformed = transformable && crate::transform::transform_stacking_context(values);
     let filtered = crate::effects::filtered(values);
     let backdrop = match values.get(&P::BackdropBlur) {
         None => false,
@@ -102,8 +97,6 @@ pub fn positioned_container(
     let will_change = keyword(values, P::WillChange).unwrap_or("auto");
     let expects = |entry: &str| will_change.split(' ').any(|word| word == entry);
     if transformed
-        || perspective
-        || shared_depth
         || filtered
         || backdrop
         || contained
@@ -174,11 +167,16 @@ mod tests {
             (vec![(P::WillChange, "offset-path")], all),
         ] {
             assert_eq!(
-                positioned_container(&with(&entries)),
+                positioned_container(&with(&entries), true),
                 expected,
                 "{entries:?}"
             );
         }
+        // A non-replaced inline box takes no transform, so its transform holds nothing.
+        assert_eq!(
+            positioned_container(&with(&[(P::TransformDepthMode, "shared")]), false),
+            none
+        );
         let mut values = BTreeMap::new();
         values.insert(
             P::PerspectiveDistance,
@@ -187,7 +185,7 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
         );
-        assert_eq!(positioned_container(&values), all);
+        assert_eq!(positioned_container(&values, true), all);
         values.clear();
         values.insert(
             P::BackdropBlur,
@@ -196,7 +194,7 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
         );
-        assert_eq!(positioned_container(&values), all);
+        assert_eq!(positioned_container(&values, true), all);
         values.clear();
         values.insert(
             P::Filter,
@@ -209,8 +207,8 @@ mod tests {
                 }],
             },
         );
-        assert_eq!(positioned_container(&values), all);
+        assert_eq!(positioned_container(&values, true), all);
         values.insert(P::Filter, sm::StyleValue::Filters { operations: vec![] });
-        assert_eq!(positioned_container(&values), none);
+        assert_eq!(positioned_container(&values, true), none);
     }
 }

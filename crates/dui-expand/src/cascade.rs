@@ -5,6 +5,7 @@ mod composed;
 mod counters;
 mod generated;
 mod grid_areas;
+pub(crate) mod inline;
 mod line_clamp;
 mod marker;
 mod mask;
@@ -989,6 +990,10 @@ fn svg_presentation_attribute_values(
     for (attr, raw) in &element.attrs {
         if let Some(property) = svg_presentation_attribute_name(attr)
             && svg_presentation_attribute_applies(&element.tag, attr, property)
+            // An invalid value is no declaration at all, so the next one applies. The
+            // attribute grammar is not the one of the CSS property (Transforms 1 §8).
+            && (property != "transform"
+                || dui_css::value::svg_transform_attribute_value(raw).is_some())
         {
             properties.insert(property, Some(raw.as_str()));
         }
@@ -3845,6 +3850,8 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
     }
     match shorthand {
         "border-image" => dui_css::border_image::longhand(css_property),
+        // CSS Backgrounds 3 §4.4: `border` resets the border image too.
+        "border" if dui_css::border_image::longhand(css_property) => true,
         // CSS Cascading 5 §3.1: `all` resets every property except custom
         // properties, `direction`, and `unicode-bidi`.
         "all" => {
@@ -7187,11 +7194,68 @@ fn size_logical_competition_may_apply(
         "max-inline-size",
         "max-block-size",
     ];
+    let inline = tree.element(element).inline_logical_size_possible;
+    logical_competition_may_apply(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        settled_execution,
+        &LOGICAL_SIZES,
+        inline,
+    )
+}
+
+/// Whether a logical corner shape can compete with a physical one on this element. A
+/// physical corner does not depend on the writing mode when none can.
+fn corner_logical_competition_may_apply(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+) -> bool {
+    let logical: Vec<&str> = dui_css::simple::LOGICAL_CORNER_SHAPES
+        .iter()
+        .map(|(logical, _)| *logical)
+        .chain([
+            "corner-block-start-shape",
+            "corner-block-end-shape",
+            "corner-inline-start-shape",
+            "corner-inline-end-shape",
+        ])
+        .collect();
+    let inline = tree.element(element).inline_style_possible;
+    logical_competition_may_apply(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        settled_execution,
+        &logical,
+        inline,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn logical_competition_may_apply(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+    logical: &[&str],
+    inline_possible: bool,
+) -> bool {
     let record = tree.element(element);
-    if record.inline_logical_size_possible || record.attrs_open {
+    if inline_possible || record.attrs_open {
         return true;
     }
-    for property in LOGICAL_SIZES {
+    for &property in logical {
         for id in exact_rule_ids(table, tree.table_identity, property).iter() {
             let Some(index) = rule_index_by_id(table, tree.table_identity, id) else {
                 return true;
@@ -7225,7 +7289,7 @@ fn size_logical_competition_may_apply(
         AnimationOverrideEvidence::All => true,
         AnimationOverrideEvidence::Properties(properties) => properties
             .iter()
-            .any(|animated| LOGICAL_SIZES.contains(&animated.as_str())),
+            .any(|animated| logical.contains(&animated.as_str())),
     }
 }
 
@@ -7283,6 +7347,10 @@ fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
         sm::LengthUnit::Ic => "ic",
         sm::LengthUnit::Lh => "lh",
         sm::LengthUnit::Rlh => "rlh",
+        sm::LengthUnit::Rex => "rex",
+        sm::LengthUnit::Rch => "rch",
+        sm::LengthUnit::Rcap => "rcap",
+        sm::LengthUnit::Ric => "ric",
         sm::LengthUnit::Percent => "%",
         sm::LengthUnit::Pt => "pt",
         sm::LengthUnit::Dp => "dp",
@@ -8424,6 +8492,10 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
         ("cqb", sm::LengthUnit::Cqb),
         ("rem", sm::LengthUnit::Rem),
         ("rlh", sm::LengthUnit::Rlh),
+        ("rex", sm::LengthUnit::Rex),
+        ("rch", sm::LengthUnit::Rch),
+        ("rcap", sm::LengthUnit::Rcap),
+        ("ric", sm::LengthUnit::Ric),
         ("em", sm::LengthUnit::Em),
         ("cap", sm::LengthUnit::Cap),
         ("ch", sm::LengthUnit::Ch),
@@ -8724,6 +8796,10 @@ impl CssCalcParser<'_> {
             "ic" => (sm::LengthUnit::Ic, 1.0),
             "lh" => (sm::LengthUnit::Lh, 1.0),
             "rlh" => (sm::LengthUnit::Rlh, 1.0),
+            "rex" => (sm::LengthUnit::Rex, 1.0),
+            "rch" => (sm::LengthUnit::Rch, 1.0),
+            "rcap" => (sm::LengthUnit::Rcap, 1.0),
+            "ric" => (sm::LengthUnit::Ric, 1.0),
             _ => return None,
         };
         Some(CalcNumber {
@@ -9399,6 +9475,10 @@ fn resolve_custom_properties(
                     | "border-right-color"
                     | "border-bottom-color"
                     | "border-left-color"
+                    | "border-image-slice"
+                    | "border-image-width"
+                    | "border-image-outset"
+                    | "border-image-repeat"
             ) {
                 // A custom property's scalar value must still match the consuming grammar.
                 // A single length becomes a one-track implicit pattern, a bare identifier
@@ -9472,11 +9552,17 @@ fn resolve_custom_properties(
                     sm::StyleProperty::Display | sm::StyleProperty::Zoom
                 ) && (css_wide_keyword_name(&typed).is_some()
                     || matches!(typed, sm::StyleValue::Unresolved { .. }));
+                // A border-image part is checked when it is written into the source winner.
+                let border_image_part = property == sm::StyleProperty::BorderImage
+                    && css_properties
+                        .iter()
+                        .any(|name| border_image::is_part(name));
                 if accepts_style_value(property, &typed)
                     || border_width_keyword_value(property, &typed)
                     || outline_width_keyword_value(property, &typed)
                     || fill_scalar_context
                     || display_or_zoom_passthrough
+                    || border_image_part
                 {
                     Decision::Winner {
                         value: typed,
@@ -9589,6 +9675,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::BackgroundClip => "background-clip",
         P::MaskLayers => "mask-image",
         P::Filter => "filter",
+        P::OffsetPath => "offset-path",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
@@ -9680,7 +9767,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
         P::Transform => "transform",
-        P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::TransformOriginX | P::TransformOriginY | P::TransformOriginZ => "transform-origin",
         P::OutlineColor => "outline-color",
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
@@ -9853,7 +9940,11 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
         // Registry for CSS declarations whose computed value is represented by several
         // model properties. Cascade decisions are shared; projection below is per model
         // property, so the shared declaration never becomes one ambiguous scalar.
-        "transform-origin" => vec![P::TransformOriginX, P::TransformOriginY],
+        "transform-origin" => vec![
+            P::TransformOriginX,
+            P::TransformOriginY,
+            P::TransformOriginZ,
+        ],
         "grid-template-columns" => vec![P::GridTemplateColumns, P::GridColumnMinimum],
         "background" => vec![
             P::Background,
@@ -11833,7 +11924,9 @@ fn independent_transform_property_decision(
     css_property: &str,
 ) -> Decision {
     let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
-    if rule_ids.is_empty() {
+    // Only `transform` is also an SVG presentation attribute, which needs no rule.
+    if rule_ids.is_empty() && !(css_property == "transform" && tree.element(element).svg_namespace)
+    {
         return Decision::Absent;
     }
     let properties = singleton(css_property);
@@ -11899,6 +11992,20 @@ fn independent_translate_decision(
     )
 }
 
+/// Whether the `offset-path` decision puts the element on a path. `none` has no offset
+/// transform (Motion Path 1 §2.1).
+fn motion_path_present(decision: &Decision) -> bool {
+    match decision {
+        Decision::Absent => false,
+        Decision::Unresolved { .. } => true,
+        Decision::Winner { value, .. } => !matches!(
+            value,
+            sm::StyleValue::Unresolved { text: value, .. } | sm::StyleValue::Keyword { value }
+                if value.trim().eq_ignore_ascii_case("none")
+        ),
+    }
+}
+
 fn empty_transform_value(value: &sm::StyleValue) -> bool {
     matches!(
         value,
@@ -11917,6 +12024,7 @@ fn compose_transform_decisions(
     scale: Decision,
     translate: Decision,
     rotate: Decision,
+    motion: bool,
 ) -> Decision {
     for decision in [&transform, &scale, &rotate, &translate] {
         if let Decision::Unresolved { .. } = decision {
@@ -11964,6 +12072,28 @@ fn compose_transform_decisions(
             ));
         }
         operations.extend(winner_operations.iter().cloned());
+        // CSS Transforms 2 §6: the offset transform of a motion path composes between
+        // `transform` and the individual transform properties.
+        if motion && std::ptr::eq(decision, &transform) {
+            operations.push(sm::TransformOperation::Offset(sm::OffsetOperation {
+                offset: sm::OffsetSlot::Path,
+            }));
+        }
+    }
+    if motion
+        && !operations.is_empty()
+        && !operations
+            .iter()
+            .any(|operation| matches!(operation, sm::TransformOperation::Offset(_)))
+    {
+        // Only individual transform properties: the offset transform comes after them
+        // in paint order, at the start of the list.
+        operations.insert(
+            0,
+            sm::TransformOperation::Offset(sm::OffsetOperation {
+                offset: sm::OffsetSlot::Path,
+            }),
+        );
     }
     if operations.is_empty() {
         return Decision::Absent;
@@ -13342,7 +13472,7 @@ fn decide_declaration_uncached(
     let mut properties = singleton_cached(&reference.css_property);
     let mut extra_rule_ids = None;
     if let Some(competitors) = logical_competitors(&reference.css_property) {
-        let size_proof_unneeded = physical_size_property(&reference.css_property)
+        let size_proof_unneeded = (physical_size_property(&reference.css_property)
             && !size_logical_competition_may_apply(
                 table,
                 tree,
@@ -13350,7 +13480,18 @@ fn decide_declaration_uncached(
                 viewport,
                 color_scheme,
                 settled_execution,
-            );
+            ))
+            || (dui_css::simple::LOGICAL_CORNER_SHAPES
+                .iter()
+                .any(|(_, physical)| *physical == reference.css_property)
+                && !corner_logical_competition_may_apply(
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                ));
         match writing_proof(
             ElementCascadeCtx {
                 table,
@@ -13621,7 +13762,16 @@ fn decide_declaration_uncached(
             color_scheme,
             "rotate",
         );
-        compose_transform_decisions(decision, scale, translate, rotate)
+        let motion = independent_transform_property_decision(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            "offset-path",
+        );
+        let motion = motion_path_present(&motion);
+        compose_transform_decisions(decision, scale, translate, rotate, motion)
     } else {
         decision
     };
@@ -13681,7 +13831,27 @@ fn decide_declaration_uncached(
     let decision = if property == sm::StyleProperty::MaskLayers {
         mask::compose_decision(decision, table, tree, element, viewport, color_scheme)
     } else if property == sm::StyleProperty::BorderImage {
-        border_image::compose(decision, table, tree, element, viewport, color_scheme)
+        let decision =
+            border_image::compose(decision, table, tree, element, viewport, color_scheme);
+        // Each part is an input of the composed value, so an animated part invalidates it.
+        // An inherited image has its parts from the parent, but a keyframe replaces only one.
+        if border_image::reads_parts(&decision)
+            && border_image::PARTS.iter().any(|part| {
+                css_animation_may_override(
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                    part,
+                )
+            })
+        {
+            animation_uncertainty_decision()
+        } else {
+            decision
+        }
     } else {
         decision
     };
@@ -15719,7 +15889,11 @@ fn resolve_inherited_length_px(
         sm::LengthUnit::Rem => {
             Ok(root_font_size.map(|root| normalize(length.value * root.specified)))
         }
-        sm::LengthUnit::Rlh => Ok(None),
+        sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric => Ok(None),
         sm::LengthUnit::Ch
         | sm::LengthUnit::Ex
         | sm::LengthUnit::Cap
@@ -16155,6 +16329,10 @@ fn eval_computed_math_dimension(
         | U::Ic
         | U::Lh
         | U::Rlh
+        | U::Rex
+        | U::Rch
+        | U::Rcap
+        | U::Ric
         | U::Sp
         | U::Cqw
         | U::Cqh
@@ -16781,6 +16959,10 @@ fn font_size_length_absolutely_sized(
         | sm::LengthUnit::Pt
         | sm::LengthUnit::Rem
         | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric
         | sm::LengthUnit::Vw
         | sm::LengthUnit::Svw
         | sm::LengthUnit::Lvw
@@ -17744,6 +17926,10 @@ fn initial_root_font_size(
             | sm::LengthUnit::Ic
             | sm::LengthUnit::Lh
             | sm::LengthUnit::Rlh
+            | sm::LengthUnit::Rex
+            | sm::LengthUnit::Rch
+            | sm::LengthUnit::Rcap
+            | sm::LengthUnit::Ric
             | sm::LengthUnit::Percent
             | sm::LengthUnit::Sp => {}
         }
@@ -21989,9 +22175,23 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 declaration.from.syntax == sm::StyleSyntax::Inline
                     && declaration.when.is_none()
                     && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+                    && !inline::settles(declaration)
             })
             .map(|declaration| (declaration.property, declaration.important == Some(true)))
             .collect();
+        inline::settle(
+            element,
+            Some(inline::Sheets {
+                ctx: ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
+                settled_execution,
+            }),
+        );
         let mut additions = Vec::new();
         for (property, inline_important) in inline_properties {
             let Some((reference, css_property)) = inferred_reference(property) else {
@@ -23097,6 +23297,7 @@ pub(crate) fn decide_built_css_cascade(
     } = options;
     let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
+        inline::settle_without_sheets(root);
         return BuiltCssCascadeReport::default();
     }
     let mut merged_table =
@@ -24093,6 +24294,61 @@ mod cascade_determinism_tests {
                 "{keyword}: {fit:?}"
             );
         }
+    }
+
+    #[test]
+    fn offset_path_winners_become_motion_styles_and_place_the_offset_transform() {
+        let style = expanded_declaration_style(&[
+            ("offset-path", "ray(90deg closest-side)", false),
+            ("offset-distance", "50%", false),
+            ("offset-rotate", "reverse 10deg", false),
+            ("offset-anchor", "left top", false),
+            ("transform", "scale(2)", false),
+            ("rotate", "45deg", false),
+        ]);
+        let value = |property| {
+            style
+                .iter()
+                .find(|declaration| declaration.property == property)
+                .map(|declaration| declaration.value.clone())
+                .unwrap_or_else(|| panic!("missing {property:?}: {style:?}"))
+        };
+        assert!(matches!(
+            value(sm::StyleProperty::OffsetPath),
+            sm::StyleValue::ClipShape { .. }
+        ));
+        assert_eq!(
+            value(sm::StyleProperty::OffsetRotateMode),
+            sm::StyleValue::Keyword {
+                value: "reverse".into()
+            }
+        );
+        assert_eq!(
+            value(sm::StyleProperty::OffsetRotateAngle),
+            sm::StyleValue::Number { value: 10.0 }
+        );
+        assert!(matches!(
+            value(sm::StyleProperty::OffsetDistance),
+            sm::StyleValue::Length { .. }
+        ));
+        // CSS Transforms 2 §6: `transform` applies first, then the offset transform, then
+        // `rotate`, in paint-time order.
+        let sm::StyleValue::Transforms { operations } = value(sm::StyleProperty::Transform) else {
+            panic!("transforms: {style:?}");
+        };
+        assert!(matches!(operations[0], sm::TransformOperation::Scale(_)));
+        assert!(matches!(operations[1], sm::TransformOperation::Offset(_)));
+        assert!(matches!(operations[2], sm::TransformOperation::Rotate(_)));
+        // Without an offset path no place is recorded.
+        let style = expanded_declaration_style(&[("transform", "scale(2)", false)]);
+        let Some(sm::StyleValue::Transforms { operations }) = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Transform)
+            .map(|declaration| declaration.value.clone())
+        else {
+            panic!("transforms: {style:?}");
+        };
+        assert_eq!(operations.len(), 1);
     }
 
     #[test]

@@ -18,8 +18,8 @@ use dui_layout::{
 use gpui::prelude::*;
 use gpui::{
     App, BorderStyle, Bounds, ContentMask, Corners, Edges, Font, FontFallbacks, FontFeatures,
-    FontStyle, FontWeight, Hsla, Pixels, Point, SharedString, TextAlign, TextRun, Window,
-    WindowTextSystem, fill, point, px, size,
+    FontStyle, FontWeight, Hsla, Pixels, Point, SharedString, TextRun, Window, WindowTextSystem,
+    fill, point, px, size,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -31,14 +31,28 @@ use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
 
 mod border_image;
+mod box_extras;
 mod box_shadow;
+pub(crate) mod content_limits;
+mod control_value;
 mod corner_shape;
+pub(crate) mod font_values;
+mod gap_rule;
+mod generic_family;
+mod image_content;
+mod line_pattern;
 mod line_style;
 
 #[cfg(target_family = "wasm")]
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
 const PLATFORM_SANS_FAMILY: &str = ".SystemUIFont";
+/// The generic `sans-serif` family. Chrome's default on macOS is Helvetica, while
+/// `system-ui` is the platform UI font.
+#[cfg(target_family = "wasm")]
+const GENERIC_SANS_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const GENERIC_SANS_FAMILY: &str = "Helvetica";
 #[cfg(target_family = "wasm")]
 const PLATFORM_MONO_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
@@ -49,6 +63,7 @@ const PLATFORM_SERIF_FAMILY: &str = "Roboto";
 const PLATFORM_SERIF_FAMILY: &str = "Times New Roman";
 
 fn shared_family_names(stack: &str) -> Vec<String> {
+    let stack = &generic_family::chrome_family_stack(stack);
     let mut families = Vec::new();
     for raw in stack.split(',') {
         let name = raw.trim().trim_matches('"').trim_matches('\'');
@@ -57,8 +72,10 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         }
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
-            "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif"
-            | "sans-serif" => PLATFORM_SANS_FAMILY.to_owned(),
+            "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif" => {
+                PLATFORM_SANS_FAMILY.to_owned()
+            }
+            "sans-serif" => GENERIC_SANS_FAMILY.to_owned(),
             "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
                 PLATFORM_MONO_FAMILY.to_owned()
             }
@@ -70,7 +87,7 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         }
     }
     if families.is_empty() {
-        families.push(PLATFORM_SANS_FAMILY.to_owned());
+        families.push(GENERIC_SANS_FAMILY.to_owned());
     }
     families
 }
@@ -144,6 +161,13 @@ thread_local! {
 }
 
 fn family_is_available(text_system: &WindowTextSystem, family: &str) -> bool {
+    // The platform UI font has a virtual name that the font list does not contain.
+    // GPUI resolves a missing family to its fallback, so the UI font is available when it
+    // resolves to another font than a family that does not exist.
+    if family == PLATFORM_SANS_FAMILY && family.starts_with('.') {
+        let font = |name: &str| text_system.resolve_font(&exact_gpui_font(name, 400.0, false));
+        return font(family) != font("dui missing family probe");
+    }
     FONT_FAMILY_NAMES.with(|slot| {
         let names = {
             let mut slot = slot.borrow_mut();
@@ -462,6 +486,36 @@ fn normalized_text(text: &str, white_space: &str) -> String {
     output
 }
 
+impl GpuiTextMeasurer {
+    /// The first available font's line gap, rounded on its own. On macOS Chrome rounds the
+    /// ascent, descent and line gap separately and adds them for `line-height: normal`.
+    /// Without the platform's font tables the gap is unknown and stays zero.
+    fn line_gap(&self, style: &TextStyle) -> f64 {
+        let Some(fonts) = crate::text_shadow::installed_fonts() else {
+            return 0.0;
+        };
+        let Some(run) = styled_runs(&self.text_system, "x", style)
+            .into_iter()
+            .next()
+        else {
+            return 0.0;
+        };
+        let metrics = fonts.font_metrics(self.text_system.resolve_font(&run.font));
+        if metrics.units_per_em == 0 {
+            return 0.0;
+        }
+        let gap = f64::from(metrics.line_gap) / f64::from(metrics.units_per_em)
+            * style.font.size.max(0.0);
+        if gap.is_finite() { gap.max(0.0) } else { 0.0 }
+    }
+}
+
+/// `line-height: normal` from a font's ascent, descent and line gap, each rounded to a
+/// whole pixel before they are added, as Chrome does on macOS.
+fn normal_line_height(ascent: f64, descent: f64, gap: f64) -> f64 {
+    ascent.round() + descent.round() + gap.round()
+}
+
 impl TextMeasurer for GpuiTextMeasurer {
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
         let (_, ascent, descent) = self.shape(text, style);
@@ -499,7 +553,7 @@ impl TextMeasurer for GpuiTextMeasurer {
         dui_layout::FontMetrics {
             normal_line_height: self
                 .first_available_font_metrics(style)
-                .map(|(ascent, descent)| ascent.round() + descent.round()),
+                .map(|(ascent, descent)| normal_line_height(ascent, descent, self.line_gap(style))),
             cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
             x_height: first.and_then(|id| metric(self.text_system.x_height(id, size))),
             zero_advance,
@@ -521,10 +575,15 @@ impl TextMeasurer for GpuiTextMeasurer {
             };
         }
         let size = style.font.size.max(0.0);
+        let gap = if style.line_height.is_none() {
+            self.line_gap(style)
+        } else {
+            0.0
+        };
         let line_height_of = |ascent: f64, descent: f64| -> f64 {
             match style.line_height {
                 None => {
-                    let normal = ascent.round() + descent.round();
+                    let normal = normal_line_height(ascent, descent, gap);
                     if normal > 0.0 {
                         normal
                     } else {
@@ -695,16 +754,23 @@ fn flatten_evidence(
         node: &BoxNode,
         context: Option<&SharedPaintContext>,
         inside_closed_select: bool,
+        page: Option<&dui_layout::transform::Homography>,
         out: &mut BTreeMap<String, LayoutEvidenceBox>,
     ) {
+        // Boxes report their painted bounds, as getBoundingClientRect does: the border box
+        // through the nearest transform's page matrix.
+        let page = node.transform.as_ref().map(|t| &t.page).or(page);
         if node.kind == "placeholder" {
             // Placeholder strips are renderer artifacts, not semantic elements; like the
             // legacy element recorder and the web oracle, they export no geometry box.
             for child in &node.children {
-                walk(child, context, inside_closed_select, out);
+                walk(child, context, inside_closed_select, page, out);
             }
             return;
         }
+        let (x, y, width, height) = page
+            .and_then(|page| dui_layout::transform::painted_bounds(node, page))
+            .unwrap_or((node.x, node.y, node.width, node.height));
         let closed_select = context
             .and_then(|context| context.nodes.get(&node.id))
             .is_some_and(select_is_closed);
@@ -715,25 +781,17 @@ fn flatten_evidence(
                 id: node.id.clone(),
                 kind: node.kind.clone(),
                 tag: node.tag.clone(),
-                x: if inside_closed_select {
-                    0.0
-                } else {
-                    node.x as f32
-                },
-                y: if inside_closed_select {
-                    0.0
-                } else {
-                    node.y as f32
-                },
+                x: if inside_closed_select { 0.0 } else { x as f32 },
+                y: if inside_closed_select { 0.0 } else { y as f32 },
                 width: if inside_closed_select {
                     0.0
                 } else {
-                    node.width as f32
+                    width as f32
                 },
                 height: if inside_closed_select {
                     0.0
                 } else {
-                    node.height as f32
+                    height as f32
                 },
                 border: node.border,
                 padding: node.padding,
@@ -741,12 +799,18 @@ fn flatten_evidence(
             },
         );
         for child in &node.children {
-            walk(child, context, suppressed, out);
+            walk(child, context, suppressed, page, out);
         }
     }
     // The boxes of the frame that is painted: scroll containers at their initial offset
     // and sticky boxes where they stick.
-    walk(&dui_layout::scrolled(&tree.root), context, false, &mut out);
+    walk(
+        &dui_layout::scrolled(&tree.root),
+        context,
+        false,
+        None,
+        &mut out,
+    );
     if let Some(context) = context {
         fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutEvidenceBox>) {
             for child in crate::drawn_children(node) {
@@ -1170,12 +1234,26 @@ fn rounded_rectangle_contour(
     rect: Bounds<Pixels>,
     radii: EllipticalRadii,
 ) {
+    let points = contour_points(rect, radii);
+    if let Some((first, rest)) = points.split_first() {
+        builder.move_to(*first);
+        for &point in rest {
+            builder.line_to(point);
+        }
+    }
+    builder.close();
+}
+
+/// The closed outline of a box with shaped corners, as points.
+fn contour_points(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Vec<Point<Pixels>> {
+    let mut builder = Vec::new();
+    let builder = &mut builder;
     let left = f32::from(rect.origin.x);
     let top = f32::from(rect.origin.y);
     let right = left + f32::from(rect.size.width);
     let bottom = top + f32::from(rect.size.height);
     fn corner_arc(
-        builder: &mut gpui::PathBuilder,
+        builder: &mut Vec<Point<Pixels>>,
         center: Point<Pixels>,
         radius: EllipticalRadius,
         start_degrees: f32,
@@ -1183,7 +1261,7 @@ fn rounded_rectangle_contour(
         end: Point<Pixels>,
     ) {
         if radius.horizontal <= 0.0 || radius.vertical <= 0.0 {
-            builder.line_to(end);
+            builder.push(end);
             return;
         }
         let steps = 32;
@@ -1192,16 +1270,16 @@ fn rounded_rectangle_contour(
                 + (end_degrees - start_degrees) * step as f32 / steps as f32)
                 .to_radians();
             let (x, y) = corner_shape::point_at(angle, radius.curve);
-            builder.line_to(point(
+            builder.push(point(
                 center.x + px(x * radius.horizontal),
                 center.y + px(y * radius.vertical),
             ));
         }
-        builder.line_to(end);
+        builder.push(end);
     }
 
-    builder.move_to(contour_point(left + radii.top_left.horizontal, top));
-    builder.line_to(contour_point(right - radii.top_right.horizontal, top));
+    builder.push(contour_point(left + radii.top_left.horizontal, top));
+    builder.push(contour_point(right - radii.top_right.horizontal, top));
     corner_arc(
         builder,
         contour_point(
@@ -1213,7 +1291,7 @@ fn rounded_rectangle_contour(
         0.0,
         contour_point(right, top + radii.top_right.vertical),
     );
-    builder.line_to(contour_point(right, bottom - radii.bottom_right.vertical));
+    builder.push(contour_point(right, bottom - radii.bottom_right.vertical));
     corner_arc(
         builder,
         contour_point(
@@ -1225,7 +1303,7 @@ fn rounded_rectangle_contour(
         90.0,
         contour_point(right - radii.bottom_right.horizontal, bottom),
     );
-    builder.line_to(contour_point(left + radii.bottom_left.horizontal, bottom));
+    builder.push(contour_point(left + radii.bottom_left.horizontal, bottom));
     corner_arc(
         builder,
         contour_point(
@@ -1237,7 +1315,7 @@ fn rounded_rectangle_contour(
         180.0,
         contour_point(left, bottom - radii.bottom_left.vertical),
     );
-    builder.line_to(contour_point(left, top + radii.top_left.vertical));
+    builder.push(contour_point(left, top + radii.top_left.vertical));
     corner_arc(
         builder,
         contour_point(
@@ -1249,10 +1327,17 @@ fn rounded_rectangle_contour(
         270.0,
         contour_point(left + radii.top_left.horizontal, top),
     );
-    builder.close();
+    std::mem::take(builder)
+}
+
+fn warp_contour(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Vec<(f64, f64)> {
+    crate::transform::points(&contour_points(rect, radii))
 }
 
 fn rounded_rectangle_path(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Option<gpui::Path> {
+    if let Some(path) = crate::transform::polygons(&[warp_contour(rect, radii)]) {
+        return path;
+    }
     let mut builder = gpui::PathBuilder::fill();
     rounded_rectangle_contour(&mut builder, rect, radii);
     builder.build().ok()
@@ -1268,10 +1353,17 @@ fn inset_border_radii(
     let right = f32::from(widths.right);
     let top = f32::from(widths.top);
     let bottom = f32::from(widths.bottom);
-    let inset = |radius: EllipticalRadius, horizontal: f32, vertical: f32| EllipticalRadius {
-        horizontal: (radius.horizontal - horizontal).max(0.0),
-        vertical: (radius.vertical - vertical).max(0.0),
-        ..radius
+    // A notch's edges are straight lines through the radius box, so its inset contour keeps
+    // the radius and its vertex moves by the widths.
+    let inset = |radius: EllipticalRadius, horizontal: f32, vertical: f32| {
+        if corner_shape::notch(radius.curve) {
+            return radius;
+        }
+        EllipticalRadius {
+            horizontal: (radius.horizontal - horizontal).max(0.0),
+            vertical: (radius.vertical - vertical).max(0.0),
+            ..radius
+        }
     };
     scale_radii(
         EllipticalRadii {
@@ -1301,6 +1393,11 @@ fn rounded_border_path(
         size: size(px(inner_width), px(inner_height)),
     };
     let inner_radii = inset_border_radii(radii, widths, inner_width, inner_height);
+    if let Some(path) =
+        crate::transform::polygons(&[warp_contour(rect, radii), warp_contour(inner, inner_radii)])
+    {
+        return path;
+    }
     let mut builder = gpui::PathBuilder::fill();
     rounded_rectangle_contour(&mut builder, rect, radii);
     rounded_rectangle_contour(&mut builder, inner, inner_radii);
@@ -1408,7 +1505,7 @@ fn paint_fill(
     {
         let ink = with_opacity(hsla(color), opacity);
         if let Some(circular) = circular_radii(radii) {
-            window.paint_quad(quad(rect, circular, ink));
+            crate::transform::fill_rect(window, rect, circular, ink);
         } else if let Some(path) = rounded_rectangle_path(rect, radii) {
             window.paint_path(path, ink);
         }
@@ -1430,6 +1527,111 @@ fn edges(e: EdgeSizes) -> Edges<Pixels> {
     }
 }
 
+/// What the transforms and clips around an element do to paint that is exact only on an
+/// upright plane.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Placed {
+    /// The painter warps the paint: a transform does more than move and scale equally.
+    warped: bool,
+    /// Lengths change with their direction: a skew, unequal scales or a 3D transform.
+    distorted: bool,
+    /// The edges of a box are not parallel to those of the screen.
+    turned: bool,
+    /// An overflow clip has such edges.
+    turned_clip: bool,
+}
+
+impl Placed {
+    /// The state inside the transform list of an element.
+    fn transformed(mut self, values: &Values) -> Self {
+        for operation in crate::transform::operations(values) {
+            if let Some(translate) = operation.get("translate") {
+                let deep = translate.get("z").is_some();
+                self.warped |= deep;
+                self.distorted |= deep;
+                self.turned |= deep;
+            } else if let Some(scale) = operation.get("scale") {
+                let even = scale.get("z").is_none() && scale.get("x") == scale.get("y");
+                let mirrored = scale
+                    .get("x")
+                    .and_then(Value::as_f64)
+                    .is_none_or(|x| x <= 0.0);
+                self.warped |= !even || mirrored;
+                self.distorted |= !even;
+            } else if let Some(rotate) = operation.get("rotate") {
+                let quarters = rotate
+                    .get("degrees")
+                    .and_then(Value::as_f64)
+                    .is_some_and(|degrees| degrees % 90.0 == 0.0);
+                self.warped = true;
+                self.turned |= !quarters;
+            } else if operation.get("offset").is_some() {
+                // The offset transform of a motion path is a translation and a rotation.
+                self.warped = true;
+                self.turned = true;
+            } else {
+                self.warped = true;
+                self.distorted = true;
+                self.turned = true;
+            }
+        }
+        self
+    }
+}
+
+thread_local! {
+    /// What is around the element being analysed.
+    static PLACED: std::cell::Cell<Placed> = const {
+        std::cell::Cell::new(Placed { warped: false, distorted: false, turned: false, turned_clip: false })
+    };
+}
+
+/// Report what the transforms of an element and its ancestors do to paint that has no exact
+/// form under them, then enter its subtree. Returns the state to restore.
+pub(super) fn enter_transform(values: &Values, report: &mut crate::RenderReport) -> Placed {
+    let outer = PLACED.with(std::cell::Cell::get);
+    let mut placed = outer.transformed(values);
+    let clips = ["overflowX", "overflowY", "overflow"]
+        .iter()
+        .any(|name| keyword(values, name).is_some_and(|s| s != "visible"));
+    placed.turned_clip |= placed.turned && clips;
+    // Broken borders and outlines are filled shapes, which every transform and clip keeps
+    // exact. Broken text decorations are strokes, which GPUI draws with one width and cuts
+    // only at the edges of a rectangle.
+    if keyword(values, "textDecorationStyle")
+        .is_some_and(|s| matches!(s, "dashed" | "dotted" | "wavy"))
+    {
+        if placed.distorted {
+            report.push(crate::unsupported(
+                "textDecorationStyle",
+                "stroked lines under a distorting transform keep one width",
+            ));
+        } else if placed.turned_clip {
+            report.push(crate::unsupported(
+                "textDecorationStyle",
+                "stroked lines are cut at the bounding box of a rotated clip, not at its edges",
+            ));
+        }
+    }
+    if placed.warped && clips {
+        for name in corner_shape::PROPERTIES {
+            let concave = corner_shape::exponent(values, name).is_some_and(|n| n < 1.0);
+            if concave {
+                report.push(crate::unsupported(
+                    name,
+                    "under a rotation or a distorting transform a concave corner clips by its convex hull",
+                ));
+            }
+        }
+    }
+    PLACED.with(|state| state.set(placed));
+    outer
+}
+
+pub(super) fn leave_transform(outer: Placed) {
+    PLACED.with(|state| state.set(outer));
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Stroke<'a> {
     width: Pixels,
@@ -1437,8 +1639,47 @@ struct Stroke<'a> {
     color: u32,
 }
 
+/// Whether the shared painter draws a property whose support depends on the assets or on
+/// other values, and why not. `None` for the properties `paints_property` decides.
+pub(super) fn support(
+    values: &Values,
+    property: &str,
+    env: &RenderEnv,
+) -> Option<Result<(), &'static str>> {
+    match property {
+        "borderImage" => Some(border_image::support(values, Some(env))),
+        "glyphSmoothing" => crate::glyph_smoothing::support(),
+        _ => gap_rule::support(values, property)
+            .or_else(|| image_content::support(values, property))
+            .or_else(|| box_extras::support(values, property))
+            .or_else(|| font_values::support(values, property)),
+    }
+}
+
 pub(super) fn paints_property(values: &Values, property: &str) -> bool {
     match property {
+        // Paint transforms: see `crate::transform`.
+        "transform"
+        | "transformOriginX"
+        | "transformOriginY"
+        | "transformOriginZ"
+        | "transformReferenceBox"
+        | "perspectiveDistance"
+        | "perspectiveOriginX"
+        | "perspectiveOriginY"
+        | "backFaceVisibility"
+        // Motion path inputs: layout composes the offset transform into the box matrix.
+        | "offsetPath"
+        | "offsetDistance"
+        | "offsetRotateMode"
+        | "offsetRotateAngle"
+        | "offsetAnchorX"
+        | "offsetAnchorY"
+        | "offsetPositionX"
+        | "offsetPositionY" => true,
+        // Layout orders the planes of a shared 3D context back to front, or reports the
+        // intersecting ones, which keep tree order.
+        "transformDepthMode" => true,
         "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(
             values.get(property),
@@ -1585,6 +1826,31 @@ fn stroke_color(values: &Values, name: &str, fallback: &str) -> u32 {
         .unwrap_or(0x000000ff)
 }
 
+/// Whether any side draws a border line of a nonzero width.
+pub(super) fn has_border(values: &Values) -> bool {
+    [
+        ("borderTopStyle", "borderTopWidth"),
+        ("borderRightStyle", "borderRightWidth"),
+        ("borderBottomStyle", "borderBottomWidth"),
+        ("borderLeftStyle", "borderLeftWidth"),
+    ]
+    .iter()
+    .any(|(style, width)| {
+        keyword(values, style)
+            .or_else(|| keyword(values, "borderStyle"))
+            .is_some_and(line_style::draws)
+            && length_px_value(values, width)
+                .or_else(|| length_px_value(values, "borderWidth"))
+                .is_none_or(|width| width > 0.0)
+    })
+}
+
+/// Whether the box draws an outline of a nonzero width.
+pub(super) fn has_outline(values: &Values) -> bool {
+    keyword(values, "outlineStyle").is_some_and(line_style::draws)
+        && length_px_value(values, "outlineWidth").is_none_or(|width| width > 0.0)
+}
+
 fn border_sides(values: &Values, widths: Edges<Pixels>) -> [Stroke<'_>; 4] {
     let side = |style, color, width| {
         let style = keyword(values, style)
@@ -1633,7 +1899,7 @@ fn outline(
         &mut radii.bottom_right,
         &mut radii.bottom_left,
     ] {
-        if r.horizontal > 0. && r.vertical > 0. {
+        if r.horizontal > 0. && r.vertical > 0. && !corner_shape::notch(r.curve) {
             r.horizontal = (r.horizontal + expansion).max(0.);
             r.vertical = (r.vertical + expansion).max(0.);
         }
@@ -1665,27 +1931,42 @@ fn inset(rect: Rect, radii: EllipticalRadii, widths: Edges<Pixels>) -> (Rect, El
 // Split each rounded corner at its diagonal. Matching outer and inner contours
 // give adjoining colors a common seam even when the side widths differ.
 fn side_points(rect: Rect, radii: EllipticalRadii, side: usize) -> Vec<Point<Pixels>> {
+    let mut points = corner_points(rect, radii, side, 0);
+    points.extend(corner_points(rect, radii, side, 1));
+    points
+}
+
+/// The half of the corner before (`end` 0) or after (`end` 1) a side that belongs to it.
+/// A square corner is one point.
+fn corner_points(
+    rect: Rect,
+    radii: EllipticalRadii,
+    side: usize,
+    end: usize,
+) -> Vec<Point<Pixels>> {
     let corners = [
         (rect.origin, radii.top_left, 1., 1.),
         (rect.top_right(), radii.top_right, -1., 1.),
         (rect.bottom_right(), radii.bottom_right, -1., -1.),
         (rect.bottom_left(), radii.bottom_left, 1., -1.),
     ];
-    let mut points = Vec::new();
-    for end in 0..2 {
-        let (corner, r, sx, sy) = corners[(side + end) % 4];
-        if r.horizontal == 0. || r.vertical == 0. {
-            points.push(corner);
-            continue;
-        }
-        for i in 0..=8 {
-            let a = (225. + side as f32 * 90. + (end as f32 + i as f32 / 8.) * 45.).to_radians();
-            let (x, y) = corner_shape::point_at(a, r.curve);
-            points.push(corner + contour_point((sx + x) * r.horizontal, (sy + y) * r.vertical));
-        }
+    let (corner, r, sx, sy) = corners[(side + end) % 4];
+    if r.horizontal <= 0. || r.vertical <= 0. {
+        return vec![corner];
     }
-    points
+    (0..=CORNER_STEPS)
+        .map(|i| {
+            let part = i as f32 / CORNER_STEPS as f32;
+            let a = (225. + side as f32 * 90. + (end as f32 + part) * 45.).to_radians();
+            let (x, y) = corner_shape::point_at(a, r.curve);
+            corner + contour_point((sx + x) * r.horizontal, (sy + y) * r.vertical)
+        })
+        .collect()
 }
+
+/// The steps of half a corner: as fine as `contour_points`, so a line and its background
+/// have the same edge.
+const CORNER_STEPS: usize = 16;
 
 fn paint_ring(
     rect: Rect,
@@ -1714,47 +1995,124 @@ fn paint_ring(
             let mut quad = quad(rect, circular, Hsla::transparent_black());
             quad.border_widths = widths;
             quad.border_color = ink;
-            window.paint_quad(quad);
+            crate::transform::paint_quad(window, quad, None);
         } else if let Some(path) = rounded_border_path(rect, radii, widths) {
             window.paint_path(path, ink);
         }
         return;
     }
-    let (middle, mid_radii) = inset(rect, radii, widths.map(|w| *w * 0.5));
-    for (index, side) in sides.into_iter().enumerate() {
-        if side.width <= px(0.) {
-            continue;
-        }
-        let builder = if !line_style::patterned(side.style) {
-            // Every band keeps the corner seams of the whole line.
-            for (from, to, color) in line_style::bands(side.style, side.color, index) {
-                let (outer, outer_radii) = inset(rect, radii, widths.map(|w| *w * from));
-                let (inner, inner_radii) = inset(rect, radii, widths.map(|w| *w * to));
-                let mut points = side_points(outer, outer_radii, index);
-                points.extend(side_points(inner, inner_radii, index).into_iter().rev());
-                let mut path = gpui::PathBuilder::fill();
-                path.add_polygon(&points, true);
-                if let Ok(path) = path.build() {
-                    window.paint_path(path, with_opacity(hsla(color), opacity));
-                }
-            }
-            continue;
+    let device = window.scale_factor();
+    let bands: [Vec<line_style::Band>; 4] = std::array::from_fn(|index| {
+        let side = sides[index];
+        if side.width <= px(0.) || line_style::patterned(side.style) {
+            Vec::new()
         } else {
-            let mut path = gpui::PathBuilder::stroke(side.width);
-            let step = side.width.max(px(0.5));
-            if side.style == "dotted" {
-                if let gpui::PathStyle::Stroke(options) = &mut path.style {
-                    options.line_cap = gpui::LineCap::Round;
+            line_style::bands(
+                side.style,
+                side.color,
+                index,
+                f32::from(side.width) * device,
+            )
+        }
+    });
+    paint_bands(rect, radii, widths, &bands, opacity, window);
+    let opaque = opacity >= 1.0 && sides.iter().all(|side| side.color & 0xff == 0xff);
+    for group in line_pattern::shapes(rect, radii, sides, (device, opaque)) {
+        let ink = with_opacity(hsla(group.color), opacity);
+        let mut polygons = Vec::new();
+        for shape in group.shapes {
+            match shape {
+                line_pattern::Shape::Dot(bounds, radius) => {
+                    crate::transform::fill_rect(window, bounds, Corners::all(px(radius)), ink);
                 }
-                path = path.dash_array(&[px(0.01), step * 2.]);
-            } else {
-                path = path.dash_array(&[step * 3., step * 2.]);
+                line_pattern::Shape::Polygon(points) => polygons.push(points),
             }
-            path.add_polygon(&side_points(middle, mid_radii, index), false);
-            path
+        }
+        if !polygons.is_empty() {
+            fill_polygons(&polygons, ink, window);
+        }
+    }
+}
+
+/// Fills closed contours by the even-odd rule, through the current transform.
+fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: &mut Window) {
+    if crate::transform::active() {
+        let local: Vec<_> = contours
+            .iter()
+            .map(|points| crate::transform::points(points))
+            .collect();
+        if let Some(Some(path)) = crate::transform::polygons(&local) {
+            window.paint_path(path, ink);
+        }
+        return;
+    }
+    let mut path = gpui::PathBuilder::fill();
+    for points in contours {
+        path.add_polygon(points, true);
+    }
+    if let Ok(path) = path.build() {
+        window.paint_path(path, ink);
+    }
+}
+
+/// The banded sides of a line. Neighbouring sides with the same bands are one path, so no
+/// seam shows between them.
+fn paint_bands(
+    rect: Rect,
+    radii: EllipticalRadii,
+    widths: Edges<Pixels>,
+    bands: &[Vec<line_style::Band>; 4],
+    opacity: f32,
+    window: &mut Window,
+) {
+    let joins = |index: usize| !bands[index].is_empty() && bands[index] == bands[(index + 1) % 4];
+    let mut chains: Vec<Vec<usize>> = Vec::new();
+    let ring = (0..4).all(joins);
+    if ring {
+        chains.push(vec![0, 1, 2, 3]);
+    } else if let Some(start) = (0..4).find(|&index| !joins((index + 3) % 4)) {
+        for step in 0..4 {
+            let index = (start + step) % 4;
+            if bands[index].is_empty() {
+                continue;
+            }
+            match chains.last_mut() {
+                Some(chain)
+                    if chain
+                        .last()
+                        .is_some_and(|&last| (last + 1) % 4 == index && joins(last)) =>
+                {
+                    chain.push(index)
+                }
+                Some(_) | None => chains.push(vec![index]),
+            }
+        }
+    }
+    for chain in chains {
+        let Some(&first) = chain.first() else {
+            continue;
         };
-        if let Ok(path) = builder.build() {
-            window.paint_path(path, with_opacity(hsla(side.color), opacity));
+        for &(from, to, color) in &bands[first] {
+            let (outer, outer_radii) = inset(rect, radii, widths.map(|w| *w * from));
+            let (inner, inner_radii) = inset(rect, radii, widths.map(|w| *w * to));
+            let edge = |area: Rect, area_radii: EllipticalRadii| {
+                let mut points: Vec<Point<Pixels>> = Vec::new();
+                for &index in &chain {
+                    for p in side_points(area, area_radii, index) {
+                        if points.last() != Some(&p) {
+                            points.push(p);
+                        }
+                    }
+                }
+                points
+            };
+            let mut contours = vec![edge(outer, outer_radii)];
+            if ring {
+                contours.push(edge(inner, inner_radii));
+            } else {
+                contours[0].extend(edge(inner, inner_radii).into_iter().rev());
+            }
+            fill_polygons(&contours, with_opacity(hsla(color), opacity), window);
         }
     }
 }
@@ -1865,53 +2223,93 @@ impl SharedPaintContext {
             )
     }
 
-    pub(crate) fn hit<'a>(&self, node: &'a BoxNode, at: Point<Pixels>) -> Option<&'a BoxNode> {
-        let bounds = frame(node);
-        if matches!(
-            self.overflow_x(node),
-            Some("auto" | "scroll" | "hidden" | "clip")
-        ) && (at.x < bounds.left() || at.x >= bounds.right())
-        {
-            return None;
-        }
-        node.children
-            .iter()
-            .rev()
-            .find_map(|child| self.hit(child, at))
-            .or_else(|| bounds.contains(&at).then_some(node))
+    /// Whether the element of a box has a transform of its own.
+    fn transforms(&self, node: &BoxNode) -> bool {
+        self.styles
+            .get(&node.id)
+            .is_some_and(crate::transform::has_own)
     }
 
-    /// Move the deepest proven horizontal scrollport under a layout-space pointer.
+    /// The box that shows at a point of the painted tree.
+    pub(crate) fn hit<'a>(&self, root: &'a BoxNode, at: Point<Pixels>) -> Option<&'a BoxNode> {
+        self.hit_in(root, crate::transform::Pointer::new(at))
+    }
+
+    fn hit_in<'a>(
+        &self,
+        node: &'a BoxNode,
+        pointer: crate::transform::Pointer,
+    ) -> Option<&'a BoxNode> {
+        crate::transform::front_to_back(node, |through| {
+            let pointer = pointer.enter(node, self.transforms(node))?;
+            let at = pointer.local();
+            let bounds = frame(node);
+            if matches!(
+                self.overflow_x(node),
+                Some("auto" | "scroll" | "hidden" | "clip")
+            ) && at.is_none_or(|at| at.x < bounds.left() || at.x >= bounds.right())
+            {
+                return None;
+            }
+            node.children
+                .iter()
+                .rev()
+                .find_map(|child| self.hit_in(child, pointer))
+                .or_else(|| (!through && at.is_some_and(|at| bounds.contains(&at))).then_some(node))
+        })
+    }
+
+    /// Move the deepest proven horizontal scrollport that shows under a pointer.
     /// Return false at a boundary so the surrounding map can handle the gesture.
-    pub fn scroll_horizontal(&self, node: &BoxNode, at: Point<Pixels>, delta: f64) -> bool {
-        if delta == 0. || !delta.is_finite() || !frame(node).contains(&at) {
-            return false;
-        }
-        let offset = self
-            .scroll_x
-            .borrow()
-            .get(&node.id)
-            .copied()
-            .unwrap_or_default();
-        let content_at = at + point(px(offset as f32), px(0.));
-        if node
-            .children
-            .iter()
-            .rev()
-            .any(|child| self.scroll_horizontal(child, content_at, delta))
-        {
-            return true;
-        }
-        if !matches!(self.overflow_x(node), Some("auto" | "scroll")) {
-            return false;
-        }
-        let limit = self.scroll_limit(node);
-        let next = (offset - delta).clamp(0., limit);
-        if next == offset {
-            return false;
-        }
-        self.scroll_x.borrow_mut().insert(node.id.clone(), next);
-        true
+    pub fn scroll_horizontal(&self, root: &BoxNode, at: Point<Pixels>, delta: f64) -> bool {
+        delta != 0.
+            && delta.is_finite()
+            && self
+                .scroll_in(root, crate::transform::Pointer::new(at), delta)
+                .is_some()
+    }
+
+    fn scroll_in(
+        &self,
+        node: &BoxNode,
+        pointer: crate::transform::Pointer,
+        delta: f64,
+    ) -> Option<()> {
+        crate::transform::front_to_back(node, |through| {
+            let pointer = pointer.enter(node, self.transforms(node))?;
+            let inside = pointer.local().is_some_and(|at| frame(node).contains(&at));
+            // The planes of a 3D context can lie outside the box that holds them.
+            if !inside && !crate::transform::holds_planes(node) {
+                return None;
+            }
+            let offset = self
+                .scroll_x
+                .borrow()
+                .get(&node.id)
+                .copied()
+                .unwrap_or_default();
+            let content = pointer.scrolled(offset);
+            if let Some(done) = node
+                .children
+                .iter()
+                .rev()
+                .find_map(|child| self.scroll_in(child, content, delta))
+            {
+                return Some(done);
+            }
+            if through || !inside || !matches!(self.overflow_x(node), Some("auto" | "scroll")) {
+                return None;
+            }
+            // The gesture moves along the screen; the content moves along its own x axis.
+            let delta = pointer.local_delta(delta)?;
+            let limit = self.scroll_limit(node);
+            let next = (offset - delta).clamp(0., limit);
+            if (next - offset).abs() < 1e-6 {
+                return None;
+            }
+            self.scroll_x.borrow_mut().insert(node.id.clone(), next);
+            Some(())
+        })
     }
 
     pub(crate) fn scrolled_root(&self, root: &BoxNode) -> BoxNode {
@@ -1938,6 +2336,10 @@ impl SharedPaintContext {
             for ellipsis in &mut node.inline_ellipses {
                 ellipsis.x -= own;
             }
+            // Gaps are absolute, like the box, and scroll with its content.
+            for gap in &mut node.gaps {
+                gap.x -= inherited + own;
+            }
             for child in &mut node.children {
                 shift(context, child, offsets, inherited + own);
             }
@@ -1959,12 +2361,24 @@ impl SharedPaintContext {
         images.decoded.clear();
     }
 
+    #[cfg(test)]
     fn image(&self, node: &Value, env: &RenderEnv, opacity: f32) -> Option<Image> {
+        self.adjusted_image(node, env, opacity, image_content::FROM_IMAGE)
+    }
+
+    /// A content image with its orientation, tint and mirroring applied.
+    fn adjusted_image(
+        &self,
+        node: &Value,
+        env: &RenderEnv,
+        opacity: f32,
+        adjust: image_content::Adjust,
+    ) -> Option<Image> {
         let asset = crate::string_prop(node, "assetSrc");
         let src = crate::string_prop(node, "src");
         let mut images = self.images.borrow_mut();
         let key = asset.as_ref().or(src.as_ref())?;
-        let cache_key = (key.clone(), opacity.to_bits());
+        let cache_key = (format!("{key}\u{0}{}", adjust.key()), opacity.to_bits());
         if let Some(cached) = images.decoded.get(&cache_key) {
             return cached.clone();
         }
@@ -1989,9 +2403,10 @@ impl SharedPaintContext {
                         return None;
                     }
                     // The shared rasterizer produces two backing pixels per logical pixel.
-                    rasterize_svg(svg, width / 2.)
+                    rasterize_svg(svg, width / 2.).and_then(|image| adjusted(image, adjust))
                 } else {
-                    crate::decode_fill_image(&bytes)
+                    crate::decode_raster(&bytes, adjust.exif)
+                        .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
                 }
             })
             .and_then(|image| crate::image_with_opacity(image, opacity));
@@ -2026,6 +2441,20 @@ impl SharedPaintContext {
 }
 
 const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
+
+/// A rasterized image with the content adjustments other than Exif applied.
+fn adjusted(image: Image, adjust: image_content::Adjust) -> Option<Image> {
+    if adjust == image_content::FROM_IMAGE {
+        return Some(image);
+    }
+    let size = image.size(0);
+    let pixels = image::RgbaImage::from_raw(
+        size.width.0 as u32,
+        size.height.0 as u32,
+        image.as_bytes(0)?.to_vec(),
+    )?;
+    Some(crate::render_image(image_content::apply(pixels, adjust)))
+}
 
 fn data_bytes(src: &str) -> Option<Arc<[u8]>> {
     let url = data_url::DataUrl::process(src).ok()?;
@@ -2117,7 +2546,7 @@ fn paint_image_node(
         let Some(image) = painter.context.svg(
             model_node,
             painter.env,
-            area.size.width.into(),
+            f32::from(area.size.width) * crate::transform::raster_stretch(area),
             color_value(values, "color"),
             opacity,
         ) else {
@@ -2125,7 +2554,11 @@ fn paint_image_node(
         };
         (image, area)
     } else {
-        let Some(image) = painter.context.image(model_node, painter.env, opacity) else {
+        let adjust = image_content::adjust(values);
+        let Some(image) = painter
+            .context
+            .adjusted_image(model_node, painter.env, opacity, adjust)
+        else {
             return;
         };
         let pixels = image.size(0);
@@ -2145,14 +2578,14 @@ fn paint_image_node(
     if area.intersect(&draw) == area
         && let Some(corners) = circular_radii(radii)
     {
-        window.with_content_mask(Some(ContentMask { bounds: area }), |window| {
-            let image = crate::color_filter::image(image);
-            let _ = window.paint_image(area, draw, corners, image, 0, false);
+        crate::transform::with_mask(window, area, &mut |window| {
+            let image = crate::color_filter::image(image.clone());
+            crate::transform::image(window, area, draw, corners, image);
         });
     } else {
         with_clip(window, area, radii, |window| {
             let image = crate::color_filter::image(image.clone());
-            let _ = window.paint_image(area, draw, Corners::default(), image, 0, false);
+            crate::transform::image(window, area, draw, Corners::default(), image);
         });
     }
 }
@@ -2178,7 +2611,7 @@ fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<gpui::Pa
     );
     builder.arc_to(radius, px(0.0), true, true, point(px(center_x), px(top)));
     builder.close();
-    builder.build().ok()
+    crate::transform::path(builder, rect)
 }
 
 fn paint_marker_symbol(
@@ -2198,7 +2631,7 @@ fn paint_marker_symbol(
         size: size(px(symbol.width as f32), px(symbol.height as f32)),
     };
     match symbol.kind.as_str() {
-        "square" => window.paint_quad(fill(rect, ink)),
+        "square" => crate::transform::fill_rect(window, rect, Corners::default(), ink),
         "disc" => {
             if let Some(path) = ellipse_path(rect, None) {
                 window.paint_path(path, ink);
@@ -2299,14 +2732,8 @@ impl SharedPainter<'_> {
             width: line.width.into(),
             scale: self.scale,
             device: window.scale_factor(),
-            starts: !node.text_lines.iter().any(|other| {
-                other.node_id == fragment.node_id
-                    && (other.line, other.x) < (fragment.line, fragment.x)
-            }),
-            ends: !node.text_lines.iter().any(|other| {
-                other.node_id == fragment.node_id
-                    && (other.line, other.x) > (fragment.line, fragment.x)
-            }),
+            starts: true,
+            ends: true,
         };
         // Text without a node of its own, such as a field's value, uses its box's lines.
         let own = [Rc::new(owner.clone())];
@@ -2321,9 +2748,29 @@ impl SharedPainter<'_> {
         } else {
             &own
         };
+        // Insets apply where the decorating box starts and ends: at its first and last
+        // fragment among all the text it decorates, not at each text node's own edges.
         let mut lines = boxes
             .iter()
-            .filter_map(|values| crate::decoration::Lines::new(values, frame))
+            .filter_map(|values| {
+                let (starts, ends) = if Rc::ptr_eq(values, &own[0]) {
+                    (true, true)
+                } else {
+                    box_edges(&node.text_lines, fragment, |other| {
+                        other
+                            .node_id
+                            .as_ref()
+                            .and_then(|id| context.decorations.get(id))
+                            .is_some_and(|boxes| boxes.iter().any(|each| Rc::ptr_eq(each, values)))
+                    })
+                };
+                let frame = crate::decoration::TextFrame {
+                    starts,
+                    ends,
+                    ..frame
+                };
+                crate::decoration::Lines::new(values, frame)
+            })
             .collect::<Vec<_>>();
         if let Some(fonts) = crate::text_shadow::platform_fonts(cx) {
             for lines in &mut lines {
@@ -2355,7 +2802,14 @@ impl SharedPainter<'_> {
         for lines in &lines {
             lines.paint(origin, false, &paint, window);
         }
-        let _ = line.paint(origin, ascent + descent, TextAlign::Left, None, window, cx);
+        crate::transform::line(
+            &line,
+            origin,
+            ascent + descent,
+            paint(color_value(owner, "textFillColor")),
+            window,
+            cx,
+        );
         if let Some(crate::RValue::Length(crate::LengthValue::Px(width))) =
             owner.get("textStrokeWidth")
         {
@@ -2414,15 +2868,19 @@ impl SharedPainter<'_> {
             None,
         );
         let height = mark.ascent + mark.descent;
-        let top = if marks.under {
-            origin.y + line.ascent + line.descent
-        } else {
-            origin.y - height
-        };
+        let baseline = f32::from(origin.y + line.ascent);
+        let mark_baseline = crate::emphasis::mark_baseline(
+            baseline,
+            line.ascent.into(),
+            line.descent.into(),
+            fragment.style.font.size.max(0.0) as f32,
+            marks.under,
+        );
+        let top = px(mark_baseline) - mark.ascent;
         for (start, end) in crate::emphasis::units(&fragment.text) {
             let middle = (line.x_for_index(start) + line.x_for_index(end)) / 2.0;
             let at = point(origin.x + middle - mark.width / 2.0, top);
-            let _ = mark.paint(at, height, TextAlign::Left, None, window, cx);
+            crate::transform::line(&mark, at, height, ink, window, cx);
         }
     }
 
@@ -2448,7 +2906,13 @@ impl SharedPainter<'_> {
     }
 }
 
-fn control_display_text(node: &Value) -> Option<String> {
+/// The text a form control shows, and whether it is the control's own text rather than its
+/// placeholder. Only the control's own text is secret under `textMask`.
+fn control_display_text(node: &Value) -> Option<(String, bool)> {
+    // The content of a value bar is for browsers that do not know the element.
+    if control_value::is_bar(node) {
+        return None;
+    }
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
     match tag {
         "input" | "textarea" => {
@@ -2457,9 +2921,9 @@ fn control_display_text(node: &Value) -> Option<String> {
                 Value::Number(number) => Some(number.to_string()),
                 Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
             });
-            value.or_else(|| {
+            value.map(|text| (text, true)).or_else(|| {
                 literal_prop(node, "placeholder").and_then(|value| match value {
-                    Value::String(text) => Some(text),
+                    Value::String(text) => Some((text, false)),
                     Value::Null
                     | Value::Bool(_)
                     | Value::Number(_)
@@ -2468,11 +2932,49 @@ fn control_display_text(node: &Value) -> Option<String> {
                 })
             })
         }
-        "select" => selected_option_text(node).and_then(Result::ok),
+        "select" => selected_option_text(node)
+            .and_then(Result::ok)
+            .map(|text| (text, true)),
         _ => crate::descendant_text(node)
             .ok()
-            .filter(|text| !text.is_empty()),
+            .filter(|text| !text.is_empty())
+            .map(|text| (text, true)),
     }
+}
+
+/// Whether a node is a progress bar without a value in its native look, which moves.
+pub(crate) fn animated_progress(node: &Value, values: &Values) -> bool {
+    node.get("tag").and_then(Value::as_str) == Some("progress")
+        && control_value::native(node, values)
+        && node.pointer("/props/value").is_none()
+}
+
+/// Whether `fragment` is the first and the last of the fragments a decorating box crosses,
+/// in line and inline order.
+fn box_edges(
+    fragments: &[dui_layout::TextLineFragment],
+    fragment: &dui_layout::TextLineFragment,
+    decorated: impl Fn(&dui_layout::TextLineFragment) -> bool,
+) -> (bool, bool) {
+    let at = (fragment.line, fragment.x);
+    let before = fragments
+        .iter()
+        .any(|other| decorated(other) && (other.line, other.x) < at);
+    let after = fragments
+        .iter()
+        .any(|other| decorated(other) && (other.line, other.x) > at);
+    (!before, !after)
+}
+
+/// The control text as painted: the control's own text masked by `textMask`, the
+/// placeholder as written.
+fn shown_control_text(node: &Value, values: &BTreeMap<String, crate::RValue>) -> Option<String> {
+    let (text, own) = control_display_text(node)?;
+    let text = match keyword(values, "textMask") {
+        Some(mask) if own => dui_layout::mask_text(&text, mask),
+        Some(_) | None => text,
+    };
+    (!text.is_empty()).then_some(text)
 }
 
 fn select_is_closed(node: &Value) -> bool {
@@ -2496,13 +2998,7 @@ fn control_part_color(values: &Values, name: &str) -> Option<u32> {
     color_value(values, name)
 }
 
-fn paint_control_chrome(
-    node: &BoxNode,
-    model_node: &Value,
-    values: &Values,
-    opacity: f32,
-    window: &mut Window,
-) {
+fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window: &mut Window) {
     let rect = frame(node);
     let tag = model_node
         .get("tag")
@@ -2521,44 +3017,33 @@ fn paint_control_chrome(
     };
     match tag {
         "button" | "select" => {
-            window.paint_quad(bordered(0xefefefff, 3.0));
+            crate::transform::paint_quad(
+                window,
+                bordered(0xefefefff, 3.0),
+                Some(hsla(0xefefefff).opacity(opacity)),
+            );
         }
         "input" if input_type == "checkbox" => {
-            window.paint_quad(bordered(0xffffffff, 2.5));
+            crate::transform::paint_quad(
+                window,
+                bordered(0xffffffff, 2.5),
+                Some(hsla(0xffffffff).opacity(opacity)),
+            );
         }
         "input" if input_type == "radio" => {
             let radius = f32::from(rect.size.width.min(rect.size.height)) / 2.0;
-            window.paint_quad(bordered(0xffffffff, radius));
+            crate::transform::paint_quad(
+                window,
+                bordered(0xffffffff, radius),
+                Some(hsla(0xffffffff).opacity(opacity)),
+            );
         }
         "input" | "textarea" => {
-            window.paint_quad(bordered(0xffffffff, 2.5));
-        }
-        "progress" | "meter" => {
-            window.paint_quad(quad(
-                rect,
-                Corners::all(px(2.0)),
-                hsla(control_part_color(values, "controlTrackColor").unwrap_or(0xe5e5eaff))
-                    .opacity(opacity),
-            ));
-            let value = literal_prop(model_node, "value")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0);
-            let max = literal_prop(model_node, "max")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(1.0)
-                .max(f64::EPSILON);
-            let ratio = (value / max).clamp(0.0, 1.0) as f32;
-            if ratio > 0.0 {
-                window.paint_quad(quad(
-                    Bounds {
-                        origin: rect.origin,
-                        size: size(rect.size.width * ratio, rect.size.height),
-                    },
-                    Corners::all(px(2.0)),
-                    hsla(control_part_color(values, "accentColor").unwrap_or(0x0a84ffff))
-                        .opacity(opacity),
-                ));
-            }
+            crate::transform::paint_quad(
+                window,
+                bordered(0xffffffff, 2.5),
+                Some(hsla(0xffffffff).opacity(opacity)),
+            );
         }
         _ => {}
     }
@@ -2624,13 +3109,13 @@ impl SharedPainter<'_> {
         let origin = point(rect.origin.x + px(inset + x_offset), y);
         self.shadows(values, color, opacity, Default::default())
             .paint(&line, origin, window, cx);
-        let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
+        crate::transform::line(&line, origin, line_height, ink, window, cx);
     }
 }
 
 /// Project a completed tree into map space. Box positions are absolute but
 /// fragments and marker symbols are relative to their containing box.
-fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
+pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
     node.x = f32::from(origin.x) as f64 + node.x * scale;
     node.y = f32::from(origin.y) as f64 + node.y * scale;
     node.width *= scale;
@@ -2640,6 +3125,12 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         edges.right *= scale;
         edges.top *= scale;
         edges.bottom *= scale;
+    }
+    for gap in &mut node.gaps {
+        gap.x = f32::from(origin.x) as f64 + gap.x * scale;
+        gap.y = f32::from(origin.y) as f64 + gap.y * scale;
+        gap.width *= scale;
+        gap.height *= scale;
     }
     for fragment in &mut node.inline_fragments {
         fragment.x *= scale;
@@ -2727,7 +3218,9 @@ fn always_empty(clip: &sm::ClipShapeClip) -> bool {
         ClipShape::Box(_)
         | ClipShape::Circle(_)
         | ClipShape::Ellipse(_)
-        | ClipShape::Polygon(_) => false,
+        | ClipShape::Polygon(_)
+        | ClipShape::Path(_)
+        | ClipShape::Ray(_) => false,
     }
 }
 
@@ -2798,7 +3291,9 @@ fn rectangular_clip(clip: &sm::ClipShapeClip, node: &BoxNode, scale: f32) -> Opt
         ClipShape::Box(_)
         | ClipShape::Circle(_)
         | ClipShape::Ellipse(_)
-        | ClipShape::Polygon(_) => return None,
+        | ClipShape::Polygon(_)
+        | ClipShape::Path(_)
+        | ClipShape::Ray(_) => return None,
     };
     Some(Bounds {
         origin: area.origin + point(px(x), px(y)),
@@ -2921,6 +3416,9 @@ pub(super) fn with_clip(
     radii: EllipticalRadii,
     mut paint: impl FnMut(&mut Window),
 ) {
+    if crate::transform::clip(window, warp_contour(area, radii), &mut paint) {
+        return;
+    }
     let visible = area.intersect(&window.content_mask().bounds);
     if visible.is_empty() {
         return;
@@ -2983,16 +3481,6 @@ fn inline_box_part(node: &BoxNode, index: usize) -> (BoxNode, Rect) {
         part.width += overhang;
     }
     (part, visible)
-}
-
-/// Whether `emptyCells: hide` takes the background and borders of a cell without content.
-/// It has no effect on cells that share their borders (CSS 2.2 §17.6.1.1).
-fn hides_empty_cell(node: &BoxNode, values: &Values) -> bool {
-    keyword(values, "emptyCells") == Some("hide")
-        && keyword(values, "display") == Some("table-cell")
-        && node.collapsed_borders.is_none()
-        && node.children.is_empty()
-        && node.text_lines.is_empty()
 }
 
 /// The box that carries the background and borders of `node`: without the captions of a table.
@@ -3083,6 +3571,13 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
         };
         let mut effect = crate::effects::effect(values, self.env);
         effect.group |= self.context.clips.contains_key(&node.id);
+        // An inline box with line fragments takes no transform (CSS Transforms 1 §3).
+        if node.transform.is_some()
+            || node.inline_fragments.is_empty() && crate::transform::forms_stacking_context(values)
+        {
+            effect.group = true;
+            effect.holds_fixed = true;
+        }
         effect
     }
 }
@@ -3121,6 +3616,10 @@ impl<'a> SharedPainter<'a> {
 
     fn paint_steps(&self, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
         for step in steps {
+            // A pass over one plane of a 3D scene leaves out what lies on the others.
+            if !matches!(step, Step::Group(..)) && !crate::transform::in_plane() {
+                continue;
+            }
             match step {
                 Step::Decoration(of, clips) => {
                     if self.decorates(of) {
@@ -3170,7 +3669,7 @@ impl<'a> SharedPainter<'a> {
                 Step::Group(of, clips, steps) => {
                     if of.opacity > 0.0 {
                         self.within(clips, window, &mut |window| {
-                            self.paint_group(of, steps, window, cx)
+                            self.paint_planes(of, steps, window, cx)
                         });
                     }
                 }
@@ -3187,10 +3686,70 @@ impl<'a> SharedPainter<'a> {
             let node = link.of.node;
             let values = self.values(node);
             let _glyphs = crate::glyph_paint::enter(frame(node), &values, link.of.opacity);
-            match overflow_clip(node, &values, window.content_mask().bounds) {
+            match overflow_clip(node, &values, crate::transform::local_mask(window)) {
                 Some((area, radii)) => with_clip(window, area, radii, &mut *paint),
                 None => paint(window),
             }
+        });
+    }
+
+    /// Paints a group once, or once for every plane of the 3D scene it is the root of, from
+    /// back to front (CSS Transforms 2 §6).
+    fn paint_planes(
+        &self,
+        of: &Painted<'a>,
+        steps: &[Step<'a>],
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let Some(order) = crate::transform::depth_order(of.node) else {
+            return self.paint_transformed(of, steps, window, cx);
+        };
+        for target in order {
+            crate::transform::with_plane(of.node, order, target, || {
+                self.paint_transformed(of, steps, window, cx);
+            });
+        }
+    }
+
+    fn paint_transformed(
+        &self,
+        of: &Painted<'a>,
+        steps: &[Step<'a>],
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let node = of.node;
+        crate::transform::enter_plane(node, |_| {
+            let Some(transform) = &node.transform else {
+                return self.paint_group(of, steps, window, cx);
+            };
+            let own = self.style(node).is_some_and(crate::transform::has_own);
+            // The text clip of an ancestor leaves out what has a transform of its own
+            // (measured in Chrome); its own text clip still applies.
+            let _glyphs = own.then(crate::glyph_paint::suspend);
+            crate::transform::paint(
+                node,
+                transform,
+                own,
+                self.scale,
+                window,
+                cx,
+                |target, scale, window, cx| {
+                    if std::ptr::eq(target, node) {
+                        return self.paint_group(of, steps, window, cx);
+                    }
+                    // The boxes moved, so the steps of the old ones no longer apply.
+                    let painter = SharedPainter::new(self.context, self.env, self.coverage, scale);
+                    let of = Painted {
+                        node: target,
+                        opacity: of.opacity,
+                    };
+                    let steps = crate::paint_order::order_inside(&painter, of);
+                    collect_raised(&steps, &mut painter.raised.borrow_mut());
+                    painter.paint_group(&of, &steps, window, cx);
+                },
+            );
         });
     }
 
@@ -3235,16 +3794,8 @@ impl<'a> SharedPainter<'a> {
         }
         for index in 0..=last {
             let (part, visible) = inline_box_part(node, index);
-            let mut clip = window.content_mask().bounds;
-            if index > 0 {
-                clip.size.width = clip.right() - visible.left();
-                clip.origin.x = visible.left();
-            }
-            if index < last {
-                clip.size.width = visible.right() - clip.left();
-            }
             let rect = frame(&part);
-            with_clip(window, clip, Default::default(), |window| {
+            let paint = |window: &mut Window| {
                 let radii = elliptical_radii(&values, rect);
                 let shadows = keyword(&values, "boxShadow")
                     .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
@@ -3254,7 +3805,28 @@ impl<'a> SharedPainter<'a> {
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
                 box_shadow::paint_inset(window, padding, padding_radii, &shadows);
                 self.paint_border_lines(&part, &values, opacity, window);
-            });
+            };
+            if last == 0 {
+                paint(window);
+                continue;
+            }
+            // Only the ends where the box wraps are cut.
+            let mask = crate::transform::local_mask(window);
+            let left = if index > 0 {
+                visible.left()
+            } else {
+                mask.left()
+            };
+            let right = if index < last {
+                visible.right()
+            } else {
+                mask.right()
+            };
+            let clip = Bounds::from_corners(
+                point(left, mask.top()),
+                point(right.max(left), mask.bottom()),
+            );
+            with_clip(window, clip, Default::default(), paint);
         }
     }
 
@@ -3307,7 +3879,12 @@ impl<'a> SharedPainter<'a> {
                     half.size.height *= 0.5;
                     half.origin.y += half.size.height * index as f32;
                 }
-                window.paint_quad(fill(half, with_opacity(hsla(color), of.opacity)));
+                crate::transform::fill_rect(
+                    window,
+                    half,
+                    Default::default(),
+                    with_opacity(hsla(color), of.opacity),
+                );
             }
         }
     }
@@ -3330,7 +3907,14 @@ impl<'a> SharedPainter<'a> {
             node.border.left,
         ]
         .map(|width| width as f32);
-        if !border_image::paint(window, frame(node), border, values, self.env, opacity) {
+        if !border_image::paint(
+            window,
+            frame(node),
+            border,
+            values,
+            self.env,
+            (opacity, self.scale),
+        ) {
             paint_border(node, values, opacity, window);
         }
     }
@@ -3347,9 +3931,11 @@ impl<'a> SharedPainter<'a> {
             .cloned()
             .unwrap_or_default();
         if self.scale != 1.0 {
-            for value in values.values_mut() {
+            for (name, value) in &mut values {
                 if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
                     *length *= self.scale;
+                } else {
+                    crate::fill_layers::scale_value(name, value, self.scale, self.env);
                 }
             }
         }
@@ -3384,20 +3970,23 @@ impl<'a> SharedPainter<'a> {
         if node.kind == "placeholder" {
             let mut marker = gpui::outline(rect, hsla(0xd97706ff), BorderStyle::Dashed);
             marker.background = hsla(0xd9770622).into();
-            window.paint_quad(marker);
+            crate::transform::paint_quad(window, marker, Some(hsla(0xd9770622)));
             return;
         }
         let values = self.values(node);
         let values = values.as_ref();
-        if hidden(values) || hides_empty_cell(node, values) {
+        if hidden(values) {
             return;
         }
         // Avoid submitting off-band boxes when a rounded clip has multiple bands.
         if !values.contains_key("boxShadow")
             && !values.contains_key("filter")
             && !values.contains_key("borderImage")
-            && !rect.intersects(&window.content_mask().bounds)
+            && !rect.intersects(&crate::transform::local_mask(window))
         {
+            return;
+        }
+        if box_extras::hidden_empty_cell(node, values, self.context) {
             return;
         }
         let radii = elliptical_radii(values, rect);
@@ -3405,13 +3994,27 @@ impl<'a> SharedPainter<'a> {
             .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
             .unwrap_or_default();
         box_shadow::paint_outer(window, rect, radii, &shadows);
-        if let Some(entry) = self.native(node, values) {
-            paint_control_chrome(node, entry, values, opacity, window);
+        // A value bar is painted between the background and an inset shadow.
+        let bar = self
+            .context
+            .nodes
+            .get(&node.id)
+            .filter(|entry| control_value::is_bar(entry));
+        if let Some(entry) = bar.filter(|entry| control_value::native(entry, values)) {
+            control_value::paint(node, entry, values, self.env, opacity, window);
+            box_shadow::paint_inset(window, rect, radii, &shadows);
+            return;
+        }
+        if bar.is_none()
+            && let Some(entry) = self.native(node, values)
+        {
+            paint_control_chrome(node, entry, opacity, window);
             return;
         }
         let content = !node.children.is_empty()
             || !node.text_lines.is_empty()
             || !node.inline_ellipses.is_empty()
+            || bar.is_some()
             || matches!(self.tag(node), "svg" | "img");
         if !crate::effects::paint_background(
             node, values, self.env, opacity, self.scale, content, window,
@@ -3421,11 +4024,16 @@ impl<'a> SharedPainter<'a> {
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
         box_shadow::paint_inset(window, padding, padding_radii, &shadows);
         self.paint_border_lines(node, values, opacity, window);
+        if let Some(entry) = bar {
+            control_value::paint(node, entry, values, self.env, opacity, window);
+        }
+        // Gap decorations are painted just above the border (CSS Gaps 1).
+        gap_rule::paint(node, values, (opacity, self.scale), window);
     }
 
     fn paint_image(&self, of: &Painted<'a>, window: &mut Window) {
         let values = self.values(of.node);
-        if hidden(&values) || !frame(of.node).intersects(&window.content_mask().bounds) {
+        if hidden(&values) || !frame(of.node).intersects(&crate::transform::local_mask(window)) {
             return;
         }
         if let Some(entry) = self.context.nodes.get(&of.node.id) {
@@ -3491,7 +4099,7 @@ impl<'a> SharedPainter<'a> {
         cx: &mut App,
     ) {
         for fragment in &container.text_lines {
-            let mask = window.content_mask().bounds;
+            let mask = crate::transform::local_mask(window);
             let baseline = px((container.y + fragment.baseline) as f32);
             let extent = px((fragment.height + fragment.style.font.size) as f32);
             if !fragment.list_marker
@@ -3549,8 +4157,7 @@ impl<'a> SharedPainter<'a> {
             && control
             && !hidden(&values)
             && let Some(entry) = self.context.nodes.get(&node.id)
-            && let Some(text) = control_display_text(entry)
-            && !text.is_empty()
+            && let Some(text) = shown_control_text(entry, &values)
         {
             self.paint_control_text(node, text, &values, opacity, window, cx);
         }
@@ -3559,7 +4166,10 @@ impl<'a> SharedPainter<'a> {
     fn paint_outline(&self, of: &Painted<'a>, window: &mut Window) {
         let values = self.values(of.node);
         let rect = frame(of.node);
-        if hidden(&values) || empty_paint_leaf(of.node) {
+        if hidden(&values)
+            || empty_paint_leaf(of.node)
+            || box_extras::hidden_empty_cell(of.node, &values, self.context)
+        {
             return;
         }
         if let Some((outer, radii, stroke)) =
@@ -3599,6 +4209,113 @@ mod tests {
     use super::*;
 
     #[test]
+    fn broken_borders_are_exact_under_every_transform() {
+        let mut values = Values::new();
+        values.insert(
+            "borderStyle".into(),
+            crate::RValue::Keyword("dashed".into()),
+        );
+        values.insert(
+            "transformDepthMode".into(),
+            crate::RValue::Keyword("shared".into()),
+        );
+        for operation in [
+            serde_json::json!({ "rotate": { "degrees": 30 } }),
+            serde_json::json!({ "skew": { "x": 20, "y": 0 } }),
+            serde_json::json!({ "rotate3d": { "x": 0, "y": 1, "z": 0, "degrees": 40 } }),
+        ] {
+            values.insert(
+                "transform".into(),
+                crate::RValue::Transforms(serde_json::json!({ "operations": [operation] })),
+            );
+            for property in ["transform", "perspectiveDistance", "transformDepthMode"] {
+                assert!(paints_property(&values, property), "{property}");
+            }
+            let mut report = crate::RenderReport::default();
+            leave_transform(enter_transform(&values, &mut report));
+            assert!(report.unrenderable.is_empty());
+        }
+    }
+
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn system_ui_is_the_platform_ui_font_and_sans_serif_is_helvetica() {
+        // Chrome on macOS draws `system-ui` in the platform UI font and the generic
+        // `sans-serif` in Helvetica.
+        assert_eq!(shared_family_names("system-ui"), [".SystemUIFont"]);
+        assert_eq!(
+            shared_family_names("-apple-system, sans-serif"),
+            [".SystemUIFont", "Helvetica"]
+        );
+        assert_eq!(shared_family_names(""), ["Helvetica"]);
+    }
+
+    #[test]
+    fn normal_line_height_rounds_ascent_descent_and_line_gap_apart() {
+        // Arial's hhea metrics per pixel of font size, and Chrome's recorded normal line
+        // heights in crates/dui-layout/tests/fixtures/list-markers/chrome-reference.json.
+        let arial = |size: f64| {
+            let per = size / 16.0;
+            normal_line_height(14.484375 * per, 3.390625 * per, 0.5234375 * per)
+        };
+        assert_eq!(arial(16.0), 18.0);
+        assert_eq!(arial(32.0), 37.0);
+        assert_eq!(arial(13.0), 15.0);
+    }
+
+    #[test]
+    fn insets_apply_at_the_edges_of_the_decorating_box_not_of_each_text_node() {
+        // `<u>foo <b>bar</b> baz</u>`: three text nodes, one decorating box.
+        let part = |id: &str, line: usize, x: f64| -> dui_layout::TextLineFragment {
+            serde_json::from_value(serde_json::json!({
+                "line": line, "text": id, "nodeId": id, "x": x, "y": 0.0, "width": 10.0,
+                "height": 10.0, "baseline": 8.0,
+                "style": {"font": {"family": "sans-serif", "size": 10.0, "weight": 400.0,
+                    "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal",
+                    "overflowWrap": "normal"}
+            }))
+            .unwrap()
+        };
+        let parts = [
+            part("foo", 0, 0.0),
+            part("bar", 0, 20.0),
+            part("baz", 1, 0.0),
+        ];
+        let all = |_: &dui_layout::TextLineFragment| true;
+        assert_eq!(box_edges(&parts, &parts[0], all), (true, false));
+        assert_eq!(box_edges(&parts, &parts[1], all), (false, false));
+        assert_eq!(box_edges(&parts, &parts[2], all), (false, true));
+        // The bold box alone decorates only its own text.
+        let bold = |other: &dui_layout::TextLineFragment| other.text == "bar";
+        assert_eq!(box_edges(&parts, &parts[1], bold), (true, true));
+    }
+
+    #[test]
+    fn a_masked_control_value_is_painted_as_marks_and_its_placeholder_as_written() {
+        let control = |props: serde_json::Value| serde_json::json!({"kind": "element", "tag": "input", "props": props});
+        let literal = |value: &str| serde_json::json!({"kind": "literal", "value": value});
+        let masked: BTreeMap<String, crate::RValue> = [(
+            "textMask".to_owned(),
+            crate::RValue::Keyword("disc".to_owned()),
+        )]
+        .into();
+        let value = control(serde_json::json!({"value": literal("hunter2")}));
+        assert_eq!(
+            shown_control_text(&value, &masked).as_deref(),
+            Some("\u{2022}".repeat(7).as_str())
+        );
+        assert_eq!(
+            shown_control_text(&value, &BTreeMap::new()).as_deref(),
+            Some("hunter2")
+        );
+        let placeholder = control(serde_json::json!({"placeholder": literal("Password")}));
+        assert_eq!(
+            shown_control_text(&placeholder, &masked).as_deref(),
+            Some("Password")
+        );
+    }
+
+    #[test]
     fn a_wrapped_inline_box_is_cut_only_where_it_wraps() {
         let node: BoxNode = serde_json::from_value(serde_json::json!({
             "id": "a", "kind": "element", "x": 10.0, "y": 20.0, "width": 90.0, "height": 44.0,
@@ -3615,6 +4332,42 @@ mod tests {
         let (second, visible) = inline_box_part(&node, 1);
         assert_eq!((second.x, second.width), (-12.0, 52.0));
         assert_eq!((visible.left(), visible.right()), (px(10.0), px(40.0)));
+    }
+
+    #[test]
+    fn stroked_text_lines_are_reported_where_they_are_not_exact() {
+        let reported = |operation: Value, clips: bool| {
+            let mut parent = Values::new();
+            parent.insert(
+                "transform".into(),
+                crate::RValue::Transforms(serde_json::json!({ "operations": [operation] })),
+            );
+            if clips {
+                parent.insert("overflowX".into(), crate::RValue::Keyword("hidden".into()));
+            }
+            let mut child = Values::new();
+            child.insert(
+                "textDecorationStyle".into(),
+                crate::RValue::Keyword("wavy".into()),
+            );
+            let mut report = crate::RenderReport::default();
+            let outer = enter_transform(&parent, &mut report);
+            assert!(report.unrenderable.is_empty());
+            let inner = enter_transform(&child, &mut report);
+            leave_transform(inner);
+            leave_transform(outer);
+            assert_eq!(PLACED.with(std::cell::Cell::get), Placed::default());
+            report.unrenderable.len()
+        };
+        let rotate = |degrees: f64| serde_json::json!({ "rotate": { "degrees": degrees } });
+        let skew = serde_json::json!({ "skew": { "x": 20, "y": 0 } });
+        assert_eq!(reported(skew, false), 1);
+        // A rotation keeps the width of a stroke, but a rotated clip has slanted edges.
+        assert_eq!(reported(rotate(20.0), false), 0);
+        assert_eq!(reported(rotate(45.0), true), 1);
+        assert_eq!(reported(rotate(90.0), true), 0);
+        let double = serde_json::json!({ "scale": { "x": 2, "y": 2 } });
+        assert_eq!(reported(double, true), 0);
     }
 
     fn glyph_run(indices: &[usize]) -> gpui::ShapedRun {
@@ -4208,6 +4961,80 @@ mod tests {
         let projected = SharedPaintContext::default().scrolled_root(&root);
         assert_eq!(projected.y, 0.);
         assert_eq!(projected.children[0].y, 30.);
+    }
+
+    #[test]
+    fn pointers_follow_the_painted_box() {
+        // Chrome, a 400px scroller at `left: 50%` of 1200px with `translateX(-50%)`: its box
+        // is at x 600 in layout and 400 on the screen. `elementFromPoint(450, 270)` is in the
+        // scroller, `elementFromPoint(900, 270)` is not.
+        let node = |transform: Value, extra: Value| {
+            let mut node = serde_json::json!({
+                "id": "port", "kind": "element", "x": 600, "y": 200, "width": 400, "height": 100,
+                "children": [{"id": "wide", "kind": "element", "x": 600, "y": 200,
+                    "width": 900, "height": 100, "children": []}],
+                "transform": {"local": transform,
+                    "page": [[1,0,0],[0,1,0],[0,0,1]],
+                    "pageDepth": dui_layout::transform::IDENTITY}
+            });
+            for (name, value) in extra.as_object().into_iter().flatten() {
+                node["transform"][name] = value.clone();
+            }
+            serde_json::from_value::<BoxNode>(serde_json::json!({
+                "id": "root", "kind": "element", "x": 0, "y": 0, "width": 1200, "height": 500,
+                "children": [node]
+            }))
+            .unwrap()
+        };
+        let context = || {
+            let mut context = SharedPaintContext::default();
+            context.styles.insert(
+                "port".into(),
+                BTreeMap::from([("overflowX".into(), crate::RValue::Keyword("auto".into()))]),
+            );
+            context
+        };
+        let at = |x: f32, y: f32| point(px(x), px(y));
+        let moved = node(
+            serde_json::json!([[1, 0, 0, -200], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]),
+            Value::Null,
+        );
+        let paint = context();
+        let hit = |tree: &BoxNode, x, y| paint.hit(tree, at(x, y)).map(|node| node.id.clone());
+        assert_eq!(hit(&moved, 450., 270.).as_deref(), Some("wide"));
+        assert_eq!(hit(&moved, 900., 270.).as_deref(), Some("root"));
+        assert!(!paint.scroll_horizontal(&moved, at(900., 270.), -50.));
+        assert!(paint.scroll_horizontal(&moved, at(450., 270.), -50.));
+        assert_eq!(paint.scroll_x.borrow()["port"], 50.);
+        // Under `rotate(180deg)` around the centre the content moves against the gesture,
+        // and under `scale(2)` by half of it.
+        let turned = node(
+            serde_json::json!([[-1, 0, 0, 400], [0, -1, 0, 100], [0, 0, 1, 0], [0, 0, 0, 1]]),
+            Value::Null,
+        );
+        let paint = context();
+        assert!(!paint.scroll_horizontal(&turned, at(700., 250.), -50.));
+        assert!(paint.scroll_horizontal(&turned, at(700., 250.), 50.));
+        assert_eq!(paint.scroll_x.borrow()["port"], 50.);
+        let large = node(
+            serde_json::json!([[2, 0, 0, -200], [0, 2, 0, -50], [0, 0, 1, 0], [0, 0, 0, 1]]),
+            Value::Null,
+        );
+        let paint = context();
+        assert!(paint.scroll_horizontal(&large, at(1150., 250.), -50.));
+        assert_eq!(paint.scroll_x.borrow()["port"], 25.);
+        // What does not show cannot be hit.
+        let away = node(
+            serde_json::json!([[-1, 0, 0, 400], [0, 1, 0, 0], [0, 0, -1, 0], [0, 0, 0, 1]]),
+            serde_json::json!({"backFaceHidden": true}),
+        );
+        assert_eq!(
+            context()
+                .hit(&away, at(700., 250.))
+                .map(|node| node.id.clone())
+                .as_deref(),
+            Some("root")
+        );
     }
 
     #[test]

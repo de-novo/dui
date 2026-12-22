@@ -5,9 +5,17 @@
 > 2026-12-22: 영어판에 `willChange` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판의 스타일 표에 CSS Motion Path 속성(`offsetPath`, `offsetDistance`, `offsetRotateMode`, `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`)과 `path`·`ray` 클립 모양, 변환 목록의 `offset` 표시 연산이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 스타일 표에 변환 연산(skew, `matrix`, `rotate3d`, `perspective`, `matrix3d`, 3D 이동·확대)과 `transformOriginZ`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 공유 레이아웃이 적용하는 줄 순서와 위치 규칙(UAX #9 양방향 순서, 인라인 블록의 기준선과 `baselineSource`, `firstBaselineOffset`·`lastBaselineOffset`, `truncationPosition`의 `start`·`middle`, 강조점의 줄 공간, 인라인 텍스트 뒤 절대 위치 상자의 정적 위치) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 `::before`·`::after`가 만드는 상자를 담는 `generatedBoxes`와 리더 기능 `GeneratedBoxes`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 마스크 레이어(`maskLayers`)와 필터 목록(`filter`) 절이 추가되었다. 마스크 모드와 합성 연산자, `-webkit-mask-*` 별칭, 채우기 레이어의 `blendMode`, Filter Effects 1 함수의 값을 설명한다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 `cornerTopLeftShape` 항목에 논리 모서리 모양 속성이 검증된 쓰기 모드에서 물리 모서리와 경쟁한다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 공유 레이아웃이 계산하는 글꼴 크기 규칙(절대 크기 키워드 표, `monospace` 단독일 때 13px 기본값과 크기 환산, `larger`·`smaller`·`math`, 글꼴 속성의 컨테이너 쿼리 단위, 자간·단어 간격 백분율, `lineHeight`의 `lh`, 글꼴보다 낮은 줄 상자)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 길이 단위에 루트 글꼴 단위 `rex`, `rch`, `rcap`, `ric`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 GPUI 페인터의 글꼴 선택 규칙(macOS Chrome의 일반 글꼴 이름 해석, 문서 전체에 하나뿐인 `glyphSmoothing` 값)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 스타일 표에 `fontSizeAdjust`와 `fontSizeAdjustMetric`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 GPUI 페인터가 `<ruby>`와 `<math>`를 그릴 수 없는 이유를 보고하는 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 `borderImage` 속성과 9분할 값 `nineSlice`, 테두리 이미지 플랫폼 매핑 절이 추가되었고, GPUI 외곽선 매핑이 모든 선 스타일을 그리도록 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 레이어드 채우기 절에 그라데이션의 모서리 방향, 명시적 반지름, 중간점 힌트, 보간 색 공간과 `background-*` 개별 속성의 합성 규칙, GPUI의 `space`/`round` 반복 지원이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 웹 모델에서 `dui expand --all-screens`는 기본적으로 오프라인 브라우저리스 실행을 시도한다. `--no-execute`는 정적 확장을 선택하며 단일 화면은 `--execute`로 실행한다. 정적 대체 사유는 원문 없이 고정된 범주로 표시한다.
