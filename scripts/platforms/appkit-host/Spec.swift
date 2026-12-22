@@ -31,8 +31,10 @@ struct Spec {
 enum Probe {
   /// The color at a point.
   case color(CGFloat, CGFloat)
-  /// The radius of the top-left corner of the drawn shape whose flat fill lies at the point.
-  case corner(fill: (CGFloat, CGFloat))
+  /// The radius of the top-left corner of the drawn shape whose flat fill lies at `fill`.
+  /// The left edge is found along the fill's row, the top edge along `column`, which lies
+  /// right of the corner.
+  case corner(fill: (CGFloat, CGFloat), column: CGFloat)
 }
 
 let allSizes: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]
@@ -63,6 +65,7 @@ func apply(_ state: String, to view: NSView) -> Bool {
 
 /// Gives a control the size and, as Interface Builder and SwiftUI do, the matching font.
 func resize(_ view: NSView, to size: NSControl.ControlSize) {
+  if let progress = view as? NSProgressIndicator { progress.controlSize = size }
   guard let control = view as? NSControl else { return }
   control.controlSize = size
   if control.font != nil {

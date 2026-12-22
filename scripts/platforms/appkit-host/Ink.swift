@@ -42,20 +42,23 @@ func color(_ rep: NSBitmapImageRep, scale: CGFloat, at point: (CGFloat, CGFloat)
 /// The radius of the top-left corner of a flat shape: the area the corner leaves out of
 /// its square is r²(1 − π/4). Coverage comes from the channel that differs most between the
 /// fill and the background.
-func corner(_ rep: NSBitmapImageRep, scale: CGFloat, fill point: (CGFloat, CGFloat)) -> Double? {
+func corner(
+  _ rep: NSBitmapImageRep, scale: CGFloat, fill point: (CGFloat, CGFloat), column: CGFloat
+) -> Double? {
   let background = pixel(rep, 0, 0)
-  let (fx, fy) = (Int(((point.0 + margin) * scale)), Int(((point.1 + margin) * scale)))
+  let device = { (value: CGFloat) in Int(((value + margin) * scale).rounded(.down)) }
+  let (fx, fy, cx) = (device(point.0), device(point.1), device(column))
   let fill = pixel(rep, fx, fy)
-  guard let channel = (0..<3).max(by: { abs(fill[$0] - background[$0]) < abs(fill[$1] - background[$1]) }),
-    abs(fill[channel] - background[channel]) > 24
+  let differences = (0..<3).map { abs(fill[$0] - background[$0]) }
+  guard let channel = (0..<3).max(by: { differences[$0] < differences[$1] }),
+    differences[channel] > 24
   else { return nil }
   let coverage = { (x: Int, y: Int) -> Double in
     let value = Double(pixel(rep, x, y)[channel] - background[channel])
     return min(1, max(0, value / Double(fill[channel] - background[channel])))
   }
-  // The shape's edges: the first covered column of the fill's row and row of its column.
   guard let left = (0...fx).first(where: { coverage($0, fy) > 0.5 }),
-    let top = (0...fy).first(where: { coverage(fx, $0) > 0.5 })
+    let top = (0...fy).first(where: { coverage(cx, $0) > 0.5 })
   else { return nil }
   let side = min(fx - left, fy - top)
   var missing = 0.0
@@ -70,7 +73,8 @@ func measure(_ probes: [String: Probe], in rep: NSBitmapImageRep, scale: CGFloat
   for (name, probe) in probes {
     switch probe {
     case .color(let x, let y): facts[name] = color(rep, scale: scale, at: (x, y))
-    case .corner(let fill): facts[name] = corner(rep, scale: scale, fill: fill)
+    case .corner(let fill, let column):
+      facts[name] = corner(rep, scale: scale, fill: fill, column: column)
     }
   }
   return facts

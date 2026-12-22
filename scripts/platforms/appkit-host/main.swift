@@ -33,8 +33,27 @@ func build(_ spec: Spec, size: NSControl.ControlSize?, states: [String], scene: 
   for state in states where !apply(state, to: view) { return nil }
   if let row = view as? NSTableRowView { row.isEmphasized = scene.active }
   if let control = view as? NSControl { control.sizeToFit() }
-  if let width = spec.width { view.setFrameSize(NSSize(width: width, height: view.frame.height)) }
   return view
+}
+
+/// The intrinsic size, whole points, plus the alignment insets: what Auto Layout gives a
+/// control without other constraints. A side without an intrinsic size keeps its frame, and
+/// so do views made with a frame, such as boxes and tab views, which are as large as their
+/// content.
+func frameSize(_ view: NSView, width: CGFloat?) -> NSSize {
+  guard view is NSControl || view.frame.isEmpty else { return view.frame.size }
+  let intrinsic = view.intrinsicContentSize
+  let insets = view.alignmentRectInsets
+  var size = view.frame.size
+  if intrinsic.height != NSView.noIntrinsicMetric {
+    size.height = intrinsic.height.rounded(.up) + insets.top + insets.bottom
+  }
+  if let width {
+    size.width = width
+  } else if intrinsic.width != NSView.noIntrinsicMetric {
+    size.width = intrinsic.width.rounded(.up) + insets.left + insets.right
+  }
+  return size
 }
 
 func caseName(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) -> String {
@@ -54,7 +73,7 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
   var scenes: Facts = [:]
   for scene in Scene.all {
     guard let view = build(spec, size: size, states: states, scene: scene) else { return nil }
-    let window = host(view, in: scene)
+    let window = host(view, in: scene) { frameSize($0, width: spec.width) }
     if scenes.isEmpty {
       facts["geometry"] = geometry(view)
       if let control = view as? NSControl { facts["cell"] = cell(control) }

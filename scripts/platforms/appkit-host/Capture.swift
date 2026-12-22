@@ -24,17 +24,22 @@ struct Scene {
 /// Space around the control's frame in every picture, in points.
 let margin: CGFloat = 8
 
-/// Puts `view` into its own window for `scene`, with `margin` on every side.
-func host(_ view: NSView, in scene: Scene) -> OffscreenWindow {
-  let size = NSSize(width: view.frame.width + 2 * margin, height: view.frame.height + 2 * margin)
+/// Puts `view` into its own window for `scene`, with `margin` on every side. `size` gives
+/// the view its frame once it is in the window, where some controls first know their size.
+func host(_ view: NSView, in scene: Scene, size: (NSView) -> NSSize) -> OffscreenWindow {
   let window = OffscreenWindow(
-    contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled],
+    contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled],
     backing: .buffered, defer: false)
   window.isReleasedWhenClosed = false
   window.appearance = scene.appearance
-  let content = NSView(frame: NSRect(origin: .zero, size: size))
+  let content = NSView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
   window.contentView = content
   content.addSubview(view)
+  content.layoutSubtreeIfNeeded()
+  view.setFrameSize(size(view))
+  let outer = NSSize(width: view.frame.width + 2 * margin, height: view.frame.height + 2 * margin)
+  window.setContentSize(outer)
+  content.setFrameSize(outer)
   view.setFrameOrigin(NSPoint(x: margin, y: margin))
   if scene.active {
     window.key = true
