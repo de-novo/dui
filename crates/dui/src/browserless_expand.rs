@@ -13285,6 +13285,28 @@ fn prepare_model_impl<'a>(
                     }
                 }
             }
+            // Width-only evidence cannot answer rectangle reads. Keep such paths
+            // in the live reply without scheduling unrelated rectangle captures.
+            let mut width_paths = BTreeSet::new();
+            let mut width_reads = 0;
+            for read in reads["reads"].as_array().into_iter().flatten() {
+                if width_paths.len() + rectangle_paths.len() >= 256 {
+                    break;
+                }
+                if read["api"] == "clientWidth"
+                    && read["status"] == "unknown"
+                    && let Some(path) = read["xpath"].as_str()
+                    && path.len() <= 512
+                    && boxes[path]["sizeOnly"] == true
+                    && boxes[path]["clientWidth"].is_number()
+                {
+                    width_paths.insert(path.to_owned());
+                    width_reads += 1;
+                }
+            }
+            // Live DOM mutations can exceed the ordinary six frames. Only
+            // compact documents qualify for the existing bounded retry.
+            compact_retry |= width_reads > 6;
             let scheduled_before = moved_metrics.len() + moved_intersections.len();
             if execution_output["settled"] == true && round < LAYOUT_BRIDGE_MAX_ROUNDS {
                 schedule_moved_metrics(&mut moved_metrics, &reads, &boxes);
@@ -13413,6 +13435,8 @@ fn prepare_model_impl<'a>(
             input_boxes = Some(boxes);
             input_lookups = lookups;
             input_round = round;
+            let mut reply_paths = rectangle_paths.clone();
+            reply_paths.extend(width_paths);
             let mut measure = |snapshot: &Value| {
                 // Recheck authorization even for an identical cached frame.
                 routes.resolve(snapshot)?;
@@ -13445,7 +13469,7 @@ fn prepare_model_impl<'a>(
                 );
                 if rectangle {
                     if snapshot.get("probeTexts").is_none() {
-                        reply = reply.and_then(|boxes| rectangle_reply(boxes, &rectangle_paths));
+                        reply = reply.and_then(|boxes| rectangle_reply(boxes, &reply_paths));
                     }
                     rectangle_cache.insert(key, reply.clone());
                 } else if let Some(boxes) = &reply {
