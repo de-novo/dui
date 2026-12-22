@@ -676,6 +676,48 @@ pictures(
     (style) => [div({ writingDirection: "rtl" }, [image(style)]), image(style)],
     false,
   );
+  // Material `BottomAppBar` cradle, Flutter `BottomAppBar.notchMargin`: a round notch with
+  // tangent fillets in one edge of the box (src/edge-cutout.ts).
+  const notched = (style: Style, children: SceneNode[] = []) => [
+    div(
+      {
+        marginTop: "20px",
+        marginStart: "20px",
+        width: "160px",
+        height: "100px",
+        background: "#2050d0",
+        edgeCutoutEdge: "top",
+        edgeCutoutRadius: "20px",
+        edgeCutoutMargin: "4px",
+        edgeCutoutFilletRadius: "8px",
+        ...style,
+      },
+      children,
+    ),
+  ];
+  pictures("edgeCutoutEdge", ["none", "top", "right", "bottom", "left"], notched, false);
+  picture(
+    "edgeCutoutEdge",
+    "bordered",
+    notched({ borderWidth: "4px", borderStyle: "solid", borderColor: "#c02000" }),
+  );
+  picture("edgeCutoutEdge", "rounded", notched({ borderRadius: "30px" }));
+  picture("edgeCutoutEdge", "wider", notched({ edgeCutoutMargin: "70px" }));
+  picture("edgeCutoutEdge", "shadow", notched({ boxShadow: "0px 4px 8px 0px #00000080" }));
+  picture(
+    "edgeCutoutEdge",
+    "clipped",
+    notched({ overflowX: "hidden", overflowY: "hidden" }, [
+      div({ height: "40px", background: "#f0a000" }),
+    ]),
+  );
+  pictures("edgeCutoutCenter", ["50%", "30%", "40px"], notched, false);
+  pictures("edgeCutoutRadius", ["0px", "12px", "30px"], notched, false);
+  pictures("edgeCutoutMargin", ["0px", "10px"], notched, false);
+  pictures("edgeCutoutFilletRadius", ["0px", "8px", "60px"], (style) =>
+    notched({ edgeCutoutCenter: "50px", ...style }),
+  false);
+  pictures("edgeCutoutOffset", ["0px", "12px", "-10px", "30px"], notched, false);
 }
 
 {

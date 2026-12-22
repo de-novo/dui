@@ -1927,6 +1927,11 @@
       }
     },
     {
+      "input": "Flutter/material.BottomAppBar.notchMargin",
+      "property": "edgeCutoutMargin",
+      "kind": "dp"
+    },
+    {
       "input": "Flutter/material.Material.color",
       "property": "background",
       "kind": "rgba"
@@ -7162,6 +7167,10 @@
     {
       "input": "Compose/androidx.compose.ui.text.TextStyle.textMotion",
       "reason": "no-recipe"
+    },
+    {
+      "input": "Flutter/material.BottomAppBar.shape",
+      "reason": "context"
     },
     {
       "input": "Flutter/material.Divider.color",
