@@ -53,6 +53,9 @@ enum Probe {
   /// A mark on a filled shape inside a rect, such as the arrow of a combo box's button: the
   /// background is the rect's most frequent color.
   case markOnFill(NSRect)
+  /// The edge of the drawn shape seen from one side of the frame, along the row or column
+  /// at a point: its inset, width and color, and the color inside it.
+  case edge(Side, along: CGFloat)
 }
 
 let allSizes: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]

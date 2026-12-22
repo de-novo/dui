@@ -94,6 +94,21 @@ function model(id, one, scene, width, height) {
     }
   }
   if (Object.keys(slots).length) control.slots = slots;
+  // Content the host's own layout placed inside the control, such as the label of a table
+  // row, stands where the host put it: the app's layout, not the look.
+  const placed = one.parts?.contentFrame;
+  if (placed) {
+    const content = children.filter((child) => child.id.startsWith("content."));
+    const holder = {
+      kind: "element",
+      id: "content.placed",
+      tag: "div",
+      location,
+      style: [declare("marginStart", px(placed.x))],
+      children: content,
+    };
+    children.splice(0, children.length, ...children.filter((child) => !content.includes(child)), holder);
+  }
   const element = { kind: "element", id: "control", tag: "Control", location, control };
   // The control takes the frame the host's layout gave it, as a container would: AppKit rounds
   // a fitting size up to whole points, so a 64.5pt button is 65pt wide, and that rounding is
@@ -140,7 +155,7 @@ function item(kind, text, selected, parent) {
 
 /// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
 function textRects(one) {
-  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect;
+  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
   const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
   if (!one.texts) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};

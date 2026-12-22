@@ -139,6 +139,8 @@ func measure(_ probes: [String: Probe], in rep: NSBitmapImageRep, scale: CGFloat
       facts[name] = mark(Bitmap(rep: rep, scale: scale), in: rect, on: background, filled: true)
     case .markOnFill(let rect):
       facts[name] = mark(Bitmap(rep: rep, scale: scale), in: rect, on: (rect.minX, rect.minY), onFill: true)
+    case .edge(let side, let line):
+      facts[name] = edge(Bitmap(rep: rep, scale: scale), from: side, along: line)
     }
   }
   return facts
