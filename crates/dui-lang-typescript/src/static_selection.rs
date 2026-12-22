@@ -21,6 +21,7 @@ mod meta_reads;
 mod resource_effects;
 mod resource_links;
 mod resource_promises;
+mod row_values;
 mod selection_links;
 mod selections;
 mod settlements;
@@ -35,8 +36,11 @@ use fetch_effects::link_static_json_effects;
 pub(crate) use html_meta::{MetaRead, html_meta};
 use manifests::{Manifest, record_source_file, remember};
 use resource_links::link_resource_effects;
-use selection_links::{SelectionEnv, link_direct_props, link_props};
-use selections::{Default, Selection, binding_loc, manifest_for, program_bindings, selection_for};
+use row_values::{SelectedRows, SelectionEnv};
+use selection_links::{link_direct_props, link_props};
+use selections::{
+    DefaultRow, Selection, binding_loc, manifest_for, program_bindings, selection_for,
+};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -75,16 +79,14 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
                 });
                 continue;
             };
-            let rows = match &manifests[id].value {
-                Value::Array(items) => items.clone(),
-                _ => continue,
+            let Value::Array(rows) = &manifests[id].value else {
+                continue;
             };
             let default_row = match &selection.default {
-                Default::IndexZero => rows.first().cloned(),
-                Default::Key(key) => rows
+                DefaultRow::IndexZero => rows.first(),
+                DefaultRow::Key(key) => rows
                     .iter()
-                    .find(|row| row.get(&selection.key_field).and_then(Value::as_str) == Some(key))
-                    .cloned(),
+                    .find(|row| row.get(&selection.key_field).and_then(Value::as_str) == Some(key)),
             };
             if default_row.is_none() {
                 model.diagnostics.push(m::Diagnostic {
@@ -105,11 +107,13 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
                     bindings: &bindings,
                 },
                 model,
-                name,
-                selection,
-                &rows,
-                default_row,
-                &manifests[id],
+                SelectedRows {
+                    binding_name: name,
+                    selection,
+                    rows,
+                    default_row,
+                    manifest: &manifests[id],
+                },
             ) {
                 linked_ids.insert(id);
             }

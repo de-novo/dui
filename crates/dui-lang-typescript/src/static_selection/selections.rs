@@ -17,7 +17,8 @@ use dui_core::source_model as m;
 use std::{collections::BTreeMap, path::Path};
 use tree_sitter::Node as Ast;
 
-pub(super) enum Default {
+/// The row a selection shows without a query.
+pub(super) enum DefaultRow {
     IndexZero,
     Key(String),
 }
@@ -25,7 +26,7 @@ pub(super) enum Default {
 pub(super) struct Selection {
     pub(super) query: String,
     pub(super) key_field: String,
-    pub(super) default: Default,
+    pub(super) default: DefaultRow,
     pub(super) collection: String,
 }
 
@@ -175,12 +176,12 @@ pub(super) fn selection_for(
         return None;
     }
     let default = match default_arm(file, field(node, "consequence")?)? {
-        DefaultArm::Index { collection: name } if name == collection => Default::IndexZero,
+        DefaultArm::Index { collection: name } if name == collection => DefaultRow::IndexZero,
         DefaultArm::Find {
             collection: name,
             key_field: field_name,
             compared: Compared::Literal(key),
-        } if name == collection && field_name == key_field => Default::Key(key),
+        } if name == collection && field_name == key_field => DefaultRow::Key(key),
         _ => return None,
     };
     Some(Selection {

@@ -20,6 +20,20 @@ pub(super) struct Manifest {
     pub(super) inline: bool,
 }
 
+/// A fetched value stays a literal up to 64 KiB, whatever its shape.
+pub(super) fn fetched_expr(asset: &Manifest) -> m::Expr {
+    if asset.bytes.len() <= 64 * 1024 {
+        m::Expr::Literal {
+            value: asset.value.clone(),
+        }
+    } else {
+        m::Expr::StaticAsset {
+            path: asset.path.clone(),
+            sha256: asset.sha256.clone(),
+        }
+    }
+}
+
 pub(super) fn manifest_expr(manifest: &Manifest) -> m::Expr {
     if manifest.inline {
         m::Expr::Literal {
@@ -36,23 +50,27 @@ pub(super) fn manifest_expr(manifest: &Manifest) -> m::Expr {
 /// The linked manifest is an ordinary source file. Its hash is the bytes embedded in the
 /// expression, so a later extract replaces both together and does not leave an old archive copy.
 pub(super) fn record_source_file(model: &mut m::SourceModel, referrer: &str, manifest: &Manifest) {
-    if let Some(existing) = model.files.iter_mut().find(|f| f.path == manifest.path) {
-        existing.language = m::Language::Json;
-        existing.sha256.clone_from(&manifest.sha256);
-    } else {
-        model.files.push(m::SourceFile {
-            path: manifest.path.clone(),
-            language: m::Language::Json,
-            sha256: manifest.sha256.clone(),
-            imports: Vec::new(),
-        });
-    }
+    record_json_file(model, &manifest.path, &manifest.sha256);
     if manifest.imported
         && let Some(owner) = model.files.iter_mut().find(|file| file.path == referrer)
         && !owner.imports.iter().any(|path| path == &manifest.path)
     {
         owner.imports.push(manifest.path.clone());
         owner.imports.sort();
+    }
+}
+
+pub(super) fn record_json_file(model: &mut m::SourceModel, path: &str, sha256: &str) {
+    if let Some(existing) = model.files.iter_mut().find(|file| file.path == path) {
+        existing.language = m::Language::Json;
+        existing.sha256 = sha256.into();
+    } else {
+        model.files.push(m::SourceFile {
+            path: path.into(),
+            language: m::Language::Json,
+            sha256: sha256.into(),
+            imports: Vec::new(),
+        });
     }
 }
 

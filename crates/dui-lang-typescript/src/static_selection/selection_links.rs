@@ -1,23 +1,15 @@
 //! Links manifests and selected rows to the props they are passed to.
 
 use super::{
-    super::{
-        symbols::Files,
-        syntax::{File, children, unwrap_expr},
-    },
-    json_fetch::direct_json_url,
-    manifests::{Manifest, load_url, manifest_expr, record_source_file},
-    selections::{Binding, Default, Selection, binding_loc, walk_program},
-    static_calls::{StaticValue, eval_static_value, static_json},
-    syntax_queries::tree_uses_ident,
+    super::syntax::{File, children, unwrap_expr},
+    manifests::{Manifest, manifest_expr, record_json_file},
+    row_values::{PassedProps, SelectedRows, SelectionEnv, row_json, selected_expr},
+    selections::{DefaultRow, Selection, binding_loc, walk_program},
 };
 use crate::syntax::{field, first};
 use dui_core::source_model as m;
 use serde_json::Value;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::Path,
-};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Link a JSON value passed directly to a component prop. This is the unselected form of
 /// the same evidence: the source proved one project file and the component asked for the
@@ -77,198 +69,59 @@ pub(super) fn link_direct_props(
     linked
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct SelectionEnv<'a> {
-    pub(super) project: &'a Path,
-    pub(super) file: &'a File,
-    pub(super) files: &'a Files,
-    pub(super) html: &'a str,
-    pub(super) bindings: &'a BTreeMap<String, Binding<'a>>,
-}
-
-type RowJsonBinding = (String, m::Expr, Vec<(String, String)>);
-
+/// Links one selection to every component it is passed to, and says whether it reached any.
 pub(super) fn link_props(
     env: SelectionEnv<'_>,
     model: &mut m::SourceModel,
-    binding_name: &str,
-    selection: &Selection,
-    array: &[Value],
-    default_row: Option<Value>,
-    manifest: &Manifest,
+    selected: SelectedRows<'_>,
 ) -> bool {
-    let SelectionEnv { file, bindings, .. } = env;
-    let passes = program_jsx_passes(file);
-    let mut targets: BTreeSet<String> = BTreeSet::new();
-    for (tag, _prop, ident) in &passes {
-        if (ident == binding_name || ident == &selection.collection)
-            && let Some(id) = component_id(file, tag)
-            && model.components.iter().any(|component| component.id == id)
-        {
-            targets.insert(id);
+    let SelectedRows {
+        binding_name,
+        selection,
+        manifest,
+        ..
+    } = selected;
+    let passes = program_jsx_passes(env.file);
+    let targets: BTreeSet<String> = passes
+        .iter()
+        .filter(|(_, _, ident)| ident == binding_name || *ident == selection.collection)
+        .filter_map(|(tag, ..)| component_id(env.file, tag))
+        .collect();
+    let mut links = Links::default();
+    for target in targets {
+        if let Some(component) = model.components.iter_mut().find(|c| c.id == target) {
+            links.link_component(env, component, &passes, selected);
         }
     }
-    let mut linked_components = Vec::new();
-    let mut ambiguous = false;
-    let mut row_files_to_record = Vec::new();
-    for target_id in targets {
-        let Some(component) = model
-            .components
-            .iter_mut()
-            .find(|component| component.id == target_id)
-        else {
-            continue;
-        };
-        let query_id = format!("{}.search.{}", component.id, selection.query);
-        if component.slots.iter().any(|slot| slot.id == query_id) {
-            continue;
-        }
-        if component
-            .slots
-            .iter()
-            .any(|slot| slot.name == format!("search.{}", selection.query))
-        {
-            continue;
-        }
-        let location = bindings
-            .get(binding_name)
-            .map(|binding| binding.file.loc(binding.value))
-            .unwrap_or_else(|| component.location.clone());
-        let collection_expr = manifest_expr(manifest);
-        let selected_expr = selected_expr(
-            &query_id,
-            &selection.key_field,
-            array,
-            default_row.clone(),
-            &collection_expr,
-            manifest.inline,
-            matches!(selection.default, Default::IndexZero),
-        );
-        let mut linked = false;
-        let mut props_for: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for (tag, prop, ident) in &passes {
-            if component_id(file, tag).as_deref() == Some(component.id.as_str()) {
-                props_for
-                    .entry(prop.clone())
-                    .or_default()
-                    .insert(ident.clone());
-            }
-        }
-        for (variable, expr) in [
-            (binding_name, selected_expr),
-            (selection.collection.as_str(), collection_expr),
-        ] {
-            let mut chosen: Option<String> = None;
-            for (prop, idents) in &props_for {
-                if idents.len() != 1 || !idents.contains(variable) {
-                    if idents.contains(variable) {
-                        ambiguous = true;
-                    }
-                    continue;
-                }
-                if component
-                    .slots
-                    .iter()
-                    .any(|slot| slot.name == *prop && slot.initial.is_none())
-                {
-                    chosen = Some(prop.clone());
-                    break;
-                }
-            }
-            if let Some(prop) = chosen
-                && let Some(slot) = component.slots.iter_mut().find(|slot| slot.name == prop)
-                && slot.initial.is_none()
-            {
-                slot.initial = Some(expr);
-                linked = true;
-            }
-        }
-        // A row-dependent JSON read is a finite local input keyed by the same manifest rows.
-        // Link it only when the binding is the fetched JSON value itself. A value passed
-        // through application code stays unresolved because the extractor does not execute or
-        // reproduce application transformations.
-        if let Some((json_prop, json_expr, json_files)) = row_json_expr(
-            env,
-            binding_name,
-            &props_for,
-            array,
-            selection,
-            &component.id,
-        ) {
-            if let Some(slot) = component
-                .slots
-                .iter_mut()
-                .find(|slot| slot.name == json_prop && slot.initial.is_none())
-            {
-                slot.initial = Some(json_expr);
-                linked = true;
-            }
-            row_files_to_record.extend(json_files);
-        }
-        if !linked {
-            continue;
-        }
-        let screen_id = component.id.clone();
-        let screen_name = component.name.clone();
-        let screen_location = component.location.clone();
-        component.slots.insert(
-            0,
-            m::Slot {
-                id: query_id,
-                name: format!("search.{}", selection.query),
-                kind: m::SlotKind::Query,
-                ty: m::TypeRef::String,
-                optional: true,
-                initial: Some(m::Expr::Literal { value: Value::Null }),
-                first_visit: None,
-                measurement: None,
-                source: Some(selection.query.clone()),
-                origin: m::Origin::Syntax,
-                location,
-            },
-        );
-        linked_components.push((screen_id, screen_name, screen_location));
+    for (path, sha256) in links.row_files {
+        record_json_file(model, &path, &sha256);
     }
-    for (path, sha256) in row_files_to_record {
-        record_source_file(
-            model,
-            &file.path,
-            &Manifest {
-                path,
-                bytes: Vec::new(),
-                value: Value::Null,
-                sha256,
-                imported: false,
-                inline: false,
-            },
-        );
-    }
-    if ambiguous {
+    if links.ambiguous {
         model.diagnostics.push(m::Diagnostic {
             code: "static-manifest-ambiguous".into(),
             message: format!(
                 "static manifest {} is not applied because {} is passed to the same prop from unrelated roots",
                 manifest.path, binding_name
             ),
-            location: Some(binding_loc(file, binding_name, bindings)),
+            location: Some(binding_loc(env.file, binding_name, env.bindings)),
         });
     }
-    let linked = !linked_components.is_empty();
-    for (screen_id, screen_name, screen_location) in linked_components {
+    let linked = !links.components.is_empty();
+    for component in links.components {
         if !model
             .screens
             .iter()
-            .any(|screen| screen.component == screen_id || screen.id == screen_id)
+            .any(|screen| screen.component == component.id || screen.id == component.id)
         {
             model.screens.push(m::Screen {
-                id: screen_id.clone(),
-                name: screen_name,
+                id: component.id.clone(),
+                name: component.name,
                 route: None,
                 route_template: None,
-                component: screen_id,
+                component: component.id,
                 layout_chain: Vec::new(),
                 origin: m::Origin::Syntax,
-                location: screen_location.clone(),
+                location: component.location.clone(),
             });
         }
         model.diagnostics.push(m::Diagnostic {
@@ -281,218 +134,131 @@ pub(super) fn link_props(
                 describe_default(selection),
                 selection.query
             ),
-            location: Some(screen_location),
+            location: Some(component.location),
         });
     }
     linked
 }
 
-fn row_json_expr(
-    env: SelectionEnv<'_>,
-    run_binding: &str,
-    props_for: &BTreeMap<String, BTreeSet<String>>,
-    rows: &[Value],
-    selection: &Selection,
-    component_id: &str,
-) -> Option<RowJsonBinding> {
-    let SelectionEnv {
-        project,
-        file,
-        files,
-        html,
-        bindings,
-    } = env;
-    let (json_prop, _, binding) = props_for.iter().find_map(|(prop, idents)| {
-        if idents.len() != 1 {
-            return None;
+struct LinkedComponent {
+    id: String,
+    name: String,
+    location: m::Location,
+}
+
+/// What one selection reached.
+#[derive(Default)]
+struct Links {
+    components: Vec<LinkedComponent>,
+    /// A prop receives the selection from one place and something else from another.
+    ambiguous: bool,
+    row_files: Vec<(String, String)>,
+}
+
+impl Links {
+    fn link_component(
+        &mut self,
+        env: SelectionEnv<'_>,
+        component: &mut m::Component,
+        passes: &[(String, String, String)],
+        selected: SelectedRows<'_>,
+    ) {
+        let selection = selected.selection;
+        let query_id = format!("{}.search.{}", component.id, selection.query);
+        let query_name = format!("search.{}", selection.query);
+        if component
+            .slots
+            .iter()
+            .any(|slot| slot.id == query_id || slot.name == query_name)
+        {
+            return;
         }
-        let ident = idents.iter().next()?;
-        let binding = bindings.get(ident)?;
-        (tree_uses_ident(file, binding.value, run_binding)
-            && direct_json_url(files, file, binding.value, run_binding).is_some())
-        .then(|| (prop.clone(), ident.clone(), binding))
-    })?;
-    let run_props = props_for.iter().find_map(|(prop, idents)| {
-        (idents.len() == 1 && idents.contains(run_binding)).then_some(prop.clone())
-    })?;
-    let url_argument = direct_json_url(files, file, binding.value, run_binding)?;
-    let mut pairs = Vec::new();
-    let mut json_files = Vec::new();
-    for row in rows {
-        let key = row.get(&selection.key_field).and_then(Value::as_str)?;
-        if key.is_empty() || key.contains('/') || key.contains('\\') || key.contains("..") {
-            return None;
+        let mut props = PassedProps::new();
+        for (tag, prop, ident) in passes {
+            if component_id(env.file, tag).as_deref() == Some(component.id.as_str()) {
+                props.entry(prop.clone()).or_default().insert(ident.clone());
+            }
         }
-        let mut environment = BTreeMap::new();
-        environment.insert(run_binding.to_owned(), static_json(row));
-        let StaticValue::Str(url) =
-            eval_static_value(files, file, url_argument, &environment, html, 0)?
-        else {
-            return None;
-        };
-        let asset = load_url(project, &url)?;
-        let value = if asset.bytes.len() <= 64 * 1024 {
-            m::Expr::Literal {
-                value: asset.value.clone(),
+        let row = selected_expr(&query_id, selected);
+        let mut linked = self.link_variable(component, &props, selected.binding_name, row);
+        let rows = manifest_expr(selected.manifest);
+        linked |= self.link_variable(component, &props, &selection.collection, rows);
+        if let Some(json) = row_json(env, selected, &props, &component.id) {
+            if let Some(slot) = component
+                .slots
+                .iter_mut()
+                .find(|slot| slot.name == json.prop && slot.initial.is_none())
+            {
+                slot.initial = Some(json.value);
+                linked = true;
             }
-        } else {
-            m::Expr::StaticAsset {
-                path: asset.path.clone(),
-                sha256: asset.sha256.clone(),
-            }
-        };
-        json_files.push((asset.path.clone(), asset.sha256.clone()));
-        pairs.push(m::Expr::Array {
-            items: vec![m::Expr::Literal { value: key.into() }, value],
+            self.row_files.extend(json.files);
+        }
+        if !linked {
+            return;
+        }
+        let location = env
+            .bindings
+            .get(selected.binding_name)
+            .map(|binding| binding.file.loc(binding.value))
+            .unwrap_or_else(|| component.location.clone());
+        component.slots.insert(
+            0,
+            m::Slot {
+                id: query_id,
+                name: query_name,
+                kind: m::SlotKind::Query,
+                ty: m::TypeRef::String,
+                optional: true,
+                initial: Some(m::Expr::Literal { value: Value::Null }),
+                first_visit: None,
+                measurement: None,
+                source: Some(selection.query.clone()),
+                origin: m::Origin::Syntax,
+                location,
+            },
+        );
+        self.components.push(LinkedComponent {
+            id: component.id.clone(),
+            name: component.name.clone(),
+            location: component.location.clone(),
         });
     }
-    if pairs.is_empty() {
-        return None;
+
+    /// Gives `value` to the first unset prop that only ever receives `variable`.
+    fn link_variable(
+        &mut self,
+        component: &mut m::Component,
+        props: &PassedProps,
+        variable: &str,
+        value: m::Expr,
+    ) -> bool {
+        for (prop, idents) in props {
+            if !idents.contains(variable) {
+                continue;
+            }
+            if idents.len() != 1 {
+                self.ambiguous = true;
+                continue;
+            }
+            if let Some(slot) = component
+                .slots
+                .iter_mut()
+                .find(|slot| slot.name == *prop)
+                .filter(|slot| slot.initial.is_none())
+            {
+                slot.initial = Some(value);
+                return true;
+            }
+        }
+        false
     }
-    let run_slot = m::Expr::Slot {
-        slot: format!("{component_id}.{run_props}"),
-        path: vec![],
-    };
-    let selected_key = m::Expr::Index {
-        object: Box::new(run_slot.clone()),
-        key: Box::new(m::Expr::Literal {
-            value: selection.key_field.clone().into(),
-        }),
-    };
-    let indexed = m::Expr::Index {
-        object: Box::new(m::Expr::Entries {
-            source: Box::new(m::Expr::Array { items: pairs }),
-        }),
-        key: Box::new(selected_key),
-    };
-    let expr = m::Expr::Conditional {
-        condition: Box::new(run_slot),
-        consequent: Box::new(indexed),
-        alternate: Box::new(m::Expr::Undefined),
-    };
-    Some((json_prop, expr, json_files))
 }
 
 fn describe_default(selection: &Selection) -> String {
     match &selection.default {
-        Default::IndexZero => "index 0".into(),
-        Default::Key(key) => format!("key {key}"),
-    }
-}
-
-fn selected_expr(
-    query_id: &str,
-    key_field: &str,
-    rows: &[Value],
-    default_row: Option<Value>,
-    collection_expr: &m::Expr,
-    inline: bool,
-    default_is_index_zero: bool,
-) -> m::Expr {
-    let query = m::Expr::Slot {
-        slot: query_id.into(),
-        path: vec![],
-    };
-    let consequent = if inline {
-        match default_row {
-            Some(row) => m::Expr::Literal { value: row },
-            None => m::Expr::Index {
-                object: Box::new(m::Expr::Object {
-                    properties: BTreeMap::new(),
-                }),
-                key: Box::new(m::Expr::Literal {
-                    value: "missing".into(),
-                }),
-            },
-        }
-    } else {
-        match default_row {
-            Some(_) if default_is_index_zero => m::Expr::Index {
-                object: Box::new(collection_expr.clone()),
-                key: Box::new(m::Expr::Literal { value: 0.into() }),
-            },
-            Some(row) => row
-                .get(key_field)
-                .cloned()
-                .map(|key| m::Expr::SelectRows {
-                    source: Box::new(collection_expr.clone()),
-                    field: key_field.into(),
-                    equals: Box::new(m::Expr::Literal { value: key }),
-                    first: true,
-                })
-                .unwrap_or_else(|| m::Expr::Index {
-                    object: Box::new(m::Expr::Object {
-                        properties: BTreeMap::new(),
-                    }),
-                    key: Box::new(m::Expr::Literal {
-                        value: "missing".into(),
-                    }),
-                }),
-            None => m::Expr::Index {
-                object: Box::new(m::Expr::Object {
-                    properties: BTreeMap::new(),
-                }),
-                key: Box::new(m::Expr::Literal {
-                    value: "missing".into(),
-                }),
-            },
-        }
-    };
-    let keys_are_strings = rows.iter().all(|row| {
-        row.get(key_field)
-            .and_then(Value::as_str)
-            .is_some_and(|key| !key.is_empty())
-    });
-    let source = if inline {
-        m::Expr::Literal {
-            value: Value::Array(rows.to_vec()),
-        }
-    } else {
-        collection_expr.clone()
-    };
-    let alternate = if keys_are_strings {
-        m::Expr::Index {
-            object: Box::new(m::Expr::Entries {
-                source: Box::new(m::Expr::Project {
-                    source: Box::new(source),
-                    parameter: "row".into(),
-                    body: Box::new(m::Expr::Array {
-                        items: vec![
-                            m::Expr::Index {
-                                object: Box::new(m::Expr::Binding {
-                                    name: "row".into(),
-                                    path: vec![],
-                                }),
-                                key: Box::new(m::Expr::Literal {
-                                    value: key_field.into(),
-                                }),
-                            },
-                            m::Expr::Binding {
-                                name: "row".into(),
-                                path: vec![],
-                            },
-                        ],
-                    }),
-                }),
-            }),
-            key: Box::new(query.clone()),
-        }
-    } else {
-        m::Expr::Index {
-            object: Box::new(m::Expr::Object {
-                properties: BTreeMap::new(),
-            }),
-            key: Box::new(query.clone()),
-        }
-    };
-    m::Expr::Conditional {
-        condition: Box::new(m::Expr::Binary {
-            operator: "===".into(),
-            left: Box::new(query),
-            right: Box::new(m::Expr::Literal { value: Value::Null }),
-        }),
-        consequent: Box::new(consequent),
-        alternate: Box::new(alternate),
+        DefaultRow::IndexZero => "index 0".into(),
+        DefaultRow::Key(key) => format!("key {key}"),
     }
 }
 
