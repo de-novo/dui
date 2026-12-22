@@ -6,6 +6,7 @@
 //! represent, so they stay unresolved with a precise reason instead of dropping the clip
 //! or guessing it.
 
+use crate::css_text::split_top_level_commas;
 use dui_core::source_model::{self as m, StyleValue as V};
 
 use crate::length_sum::{has_percentage, length, length_from_zero};
@@ -21,29 +22,6 @@ pub(crate) fn geometry_box(raw: &str) -> Option<m::ClipShapeReferenceBox> {
         "view-box" => m::ClipShapeReferenceBox::ViewBox,
         _ => return None,
     })
-}
-
-fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
-    let mut out = Vec::new();
-    let mut start = 0usize;
-    let mut depth = 0usize;
-    for (index, character) in text.char_indices() {
-        match character {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.checked_sub(1)?,
-            ',' if depth == 0 => {
-                out.push(text[start..index].trim());
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    if depth == 0 {
-        out.push(text[start..].trim());
-        Some(out)
-    } else {
-        None
-    }
 }
 
 // Circular margin-style expansion of one to four values into top/right/bottom/left

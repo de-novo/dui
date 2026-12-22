@@ -1,6 +1,4 @@
 //! Custom properties: the winning value on each element and the substitution of `var()`.
-
-use super::animation_override::animation_override_evidence;
 use super::cache::{
     ANIMATION_CANDIDATE_IDS_CACHE, ANIMATION_OVERRIDE_CACHE, CANDIDATE_RULE_IDS_CACHE,
     CANDIDATE_RULE_INDEX_CACHE, COMPLEX_MATCH_CACHE, COMPOUND_MATCH_CACHE, DECISION_CACHE,
@@ -10,7 +8,6 @@ use super::cache::{
 };
 use super::candidates::Candidates;
 use super::contribution::{Contribution, Rank, contribution};
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{AnimationLookup, AnimationOverrideEvidence, Decision, Tri};
 use super::precedence::rank;
@@ -314,7 +311,7 @@ fn decide_custom_local(
             return Decision::Absent;
         }
     }
-    decide_simple(ctx, Candidates::listed(&set.rule_ids, &properties))
+    ctx.decide_simple(Candidates::listed(&set.rule_ids, &properties))
 }
 
 thread_local! {
@@ -432,7 +429,9 @@ fn custom_property_value_uncached(
             }
         }
         if may_be_animated
-            && match animation_override_evidence(ctx.at(index), AnimationLookup::CustomProperty)
+            && match ctx
+                .at(index)
+                .animation_override_evidence(AnimationLookup::CustomProperty)
                 .as_ref()
             {
                 AnimationOverrideEvidence::None => false,

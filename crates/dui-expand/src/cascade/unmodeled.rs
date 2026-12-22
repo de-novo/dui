@@ -3,16 +3,15 @@
 use super::animation_values::{
     FullRank, animation_declaration_property, animation_entry_names_are_none,
     animation_shorthand_reset_longhand, animation_timing_declaration_property,
-    animation_winner_full_rank, canonical_animation_property, inline_animation_full_rank,
-    substituted_animation_value,
+    animation_winner_full_rank, inline_animation_full_rank, substituted_animation_value,
 };
 use super::cache::{INFERRED_RULE_IDS_CACHE, uniform_shorthand_parts};
 use super::candidates::Candidates;
-use super::decide_simple::decide_simple;
 use super::element_ctx::{CascadePass, ElementCascadeCtx};
 use super::evidence::{CandidateRuleIds, Decision};
 use super::identity::intern_candidate_rule_ids;
 use super::logical_competitors::logical_competitors;
+use super::property_names::canonical_animation_property;
 use super::property_names::model_properties_for_css_property;
 use super::rule_lookup::singleton_cached;
 use super::value_text::custom_declaration_raw_text;
@@ -198,7 +197,7 @@ fn decide_element(
     let mut unresolved = Vec::new();
     let mut animations = AnimationContest {
         inline: &ctx.tree.element(ctx.element).inline_animation_declarations,
-        inline_possible: ctx.tree.element(ctx.element).inline_style_possible,
+        inline_possible: ctx.tree.element(ctx.element).inline_possible.style,
         winners: Vec::new(),
         unresolved_lanes: BTreeSet::new(),
     };
@@ -207,7 +206,7 @@ fn decide_element(
         let candidates = Candidates::interned(&property.rule_ids, &property.itself);
         let lane = canonical_animation_property(css_property);
         let animation = lane == "animation" || lane.starts_with("animation-");
-        match decide_simple(ctx, candidates) {
+        match ctx.decide_simple(candidates) {
             Decision::Winner { from, rule_id, .. } if from.syntax != sm::StyleSyntax::UserAgent => {
                 let style = unmodeled_style(css_property, from, ctx);
                 if animation {

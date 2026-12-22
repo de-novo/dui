@@ -4,7 +4,7 @@
 //! one. The part order and the values of omitted parts are the ones of the cited
 //! specifications.
 
-use crate::cascade::css_words;
+use crate::css_text::css_words;
 
 /// Shorthands that give every longhand the same value, or one value per longhand where a
 /// missing later value repeats an earlier one.
@@ -679,7 +679,7 @@ pub fn longhand_text(shorthand: &str, value: &str, css_property: &str) -> Option
     if !covered || value.to_ascii_lowercase().contains("var(") {
         return None;
     }
-    if let Some(keyword) = crate::cascade::css_wide_keyword(value) {
+    if let Some(keyword) = crate::css_text::css_wide_keyword(value) {
         return Some(keyword.to_owned());
     }
     let (_, part) = expand(shorthand, value)?

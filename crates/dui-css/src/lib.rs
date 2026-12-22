@@ -16,6 +16,7 @@ mod colorspace;
 pub mod combine;
 pub mod content;
 pub mod corner_radius;
+pub mod css_text;
 mod declaration;
 pub mod easing;
 pub mod evaluation;

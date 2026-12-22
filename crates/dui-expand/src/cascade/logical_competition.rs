@@ -1,6 +1,4 @@
 //! Whether logical declarations may compete with a physical property on an element.
-
-use super::animation_override::animation_override_evidence;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{AnimationLookup, AnimationOverrideEvidence, Tri};
 use super::rule_lookup::{exact_rule_ids, rule_index_by_id};
@@ -30,7 +28,7 @@ pub(super) fn size_logical_competition_may_apply(
         "max-inline-size",
         "max-block-size",
     ];
-    let inline = ctx.tree.element(ctx.element).inline_logical_size_possible;
+    let inline = ctx.tree.element(ctx.element).inline_possible.logical_size;
     logical_competition_may_apply(ctx, settled_execution, &LOGICAL_SIZES, inline)
 }
 
@@ -50,7 +48,7 @@ pub(super) fn corner_logical_competition_may_apply(
             "corner-inline-end-shape",
         ])
         .collect();
-    let inline = ctx.tree.element(ctx.element).inline_style_possible;
+    let inline = ctx.tree.element(ctx.element).inline_possible.style;
     logical_competition_may_apply(ctx, settled_execution, &logical, inline)
 }
 
@@ -75,7 +73,9 @@ fn logical_competition_may_apply(
             }
         }
     }
-    match animation_override_evidence(ctx, AnimationLookup::Property { settled_execution }).as_ref()
+    match ctx
+        .animation_override_evidence(AnimationLookup::Property { settled_execution })
+        .as_ref()
     {
         AnimationOverrideEvidence::None => false,
         AnimationOverrideEvidence::All => true,

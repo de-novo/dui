@@ -4,8 +4,9 @@ use crate::animation::{
     AnimationDirection as Direction, AnimationFillMode as Fill, AnimationIterationCount as Count,
     AnimationPlayState, AnimationTimings, SingleAnimationTiming, animation_direction_values,
     animation_fill_mode_values, animation_iteration_count_values, animation_name_values,
-    animation_play_state_values, animation_shorthand_timings, css_words, timing_function_token,
+    animation_play_state_values, animation_shorthand_timings, timing_function_token,
 };
+use crate::css_text::css_words;
 use crate::easing::easing;
 use crate::evaluation::split_top_level;
 use crate::time::milliseconds;

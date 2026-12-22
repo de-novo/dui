@@ -8,18 +8,8 @@
 //! user-unit lengths exactly as the SVG 2 computed-value rules require; in the SVG user
 //! coordinate system one user unit is one CSS px, so the conversion is lossless.
 
+use crate::css_text::css_wide_keyword;
 use dui_core::source_model::{self as m, StyleValue as V};
-
-fn css_wide_keyword(raw: &str) -> Option<String> {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "initial" => Some("initial".into()),
-        "inherit" => Some("inherit".into()),
-        "unset" => Some("unset".into()),
-        "revert" => Some("revert".into()),
-        "revert-layer" => Some("revert-layer".into()),
-        _ => None,
-    }
-}
 
 fn unresolved(text: &str, reason: &str) -> V {
     V::Unresolved {
@@ -77,7 +67,9 @@ fn stroke_length(raw: &str) -> Option<m::Length> {
 /// represents no paint server to decide it with.
 pub fn paint_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     let lower = trimmed.to_ascii_lowercase();
@@ -114,7 +106,9 @@ pub fn paint_value(raw: &str) -> V {
 /// no thinner stroke is invented. The dash offset sign is meaningful and kept.
 pub fn stroke_width_or_offset_value(raw: &str, nonnegative: bool) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     match stroke_length(trimmed) {
@@ -129,7 +123,9 @@ pub fn stroke_width_or_offset_value(raw: &str, nonnegative: bool) -> V {
 /// SVG 2 §13.5.4 stroke-linecap.
 pub fn stroke_linecap_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let lower = raw.trim().to_ascii_lowercase();
     if matches!(lower.as_str(), "butt" | "round" | "square") {
@@ -143,7 +139,9 @@ pub fn stroke_linecap_value(raw: &str) -> V {
 /// rather than approximating the SVG 2 three-keyword grammar.
 pub fn stroke_linejoin_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let lower = raw.trim().to_ascii_lowercase();
     if matches!(lower.as_str(), "miter" | "round" | "bevel") {
@@ -156,7 +154,9 @@ pub fn stroke_linejoin_value(raw: &str) -> V {
 /// reference grammar.
 pub fn stroke_miterlimit_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     let value = trimmed.parse::<f64>().ok().or_else(|| {
@@ -176,7 +176,9 @@ pub fn stroke_miterlimit_value(raw: &str) -> V {
 /// divided by 100, the same scaling CSS Color 4 gives the opacity property.
 pub fn paint_opacity_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     let value = if let Some(percent) = trimmed.strip_suffix('%') {
@@ -211,7 +213,9 @@ pub fn paint_opacity_value(raw: &str) -> V {
 /// in the reference grammar, so the value stays unresolved rather than dropping entries.
 pub fn stroke_dasharray_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let trimmed = raw.trim();
     if trimmed.eq_ignore_ascii_case("none") {

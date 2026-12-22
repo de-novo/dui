@@ -72,7 +72,7 @@ pub(super) fn element_context_id(ctx: ElementCascadeCtx<'_>) -> usize {
                 ctx.tree.element(index).inline_direction.clone(),
                 ctx.tree.element(index).inline_writing_mode.clone(),
             ),
-            inline_style_possible: ctx.tree.element(index).inline_style_possible
+            inline_style_possible: ctx.tree.element(index).inline_possible.style
                 || ctx.tree.element(index).attrs_open,
             inline_custom_properties: ctx.tree.element(index).inline_custom_properties.clone(),
             inline_animation_declarations: ctx
