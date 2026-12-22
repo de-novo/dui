@@ -7,7 +7,24 @@
 > 2026-12-23: 영어판에 인라인 선언을 스타일시트 계단식 전에 실제 변으로 옮기는 순서, 같은 변의 `!important` 인라인 선언, 스타일 객체 숫자의 `px` 변환, 잘리지 않는 `dir` 값 비교, `input` 종류별 `dir=auto`, 문서에 마운트된 컴포넌트가 물려받는 방향, HTML 사용자 에이전트 규칙의 `bidiMode`, 정적 위치 규칙 변경이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `-webkit-border-*-spacing`, `-webkit-transform-origin-x|y|z`의 계단식 처리와 `contain-intrinsic-inline-size`·`contain-intrinsic-block-size` 대응 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `writingMode` 속성이 추가되었고, 요소마다 `direction`과 `writing-mode`(HTML `dir`, `dir=auto`, `<bdi>` 포함)를 먼저 계산한 뒤 논리 속성을 그 방향에 따라 물리 변에 대응시킨다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 GPUI 인라인 SVG의 `fillBox`·`strokeBox` 기준 변환, `strokeScaling: fixed`, 선형 광 그라디언트, 페이지에서 오는 텍스트 방향, HTML 텍스트의 `paintOrder` 그리기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 요소의 `drawing`(캔버스 등 명령으로 그리는 그림을 순서 있는 그리기 명령 목록으로 표현하는 개념)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 끝난 애니메이션 아래의 일반 인라인 선언 처리, 대문자 `@KEYFRAMES` 기록, 키프레임 선언 검증, 스타일 선언의 `inherited` 출처(provenance), `use`가 쓰는 중첩 `svg`·`symbol`의 변환과 크기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 입력 상태 환경의 `safeArea`(안전 영역 여백)와 `env(safe-area-inset-*)` 치환 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 스타일 속성 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 `marginTrim` 설명에 블록 컨테이너만 여백을 자른다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `dialog:modal`의 `visibility: visible`과 `willChange`의 별칭(`-webkit-*`, `offset`, `mask-image` 등) 및 `view-transition-name`·`-webkit-box-reflect` 항목이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `topLayer` 속성과 `dialog`의 사용자 에이전트 스타일, `:modal`, 실행이 기록하는 `data-dui-dialog-modal` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `anchorName`, `anchorScope`, `placementAnchor`, `placementArea`, `placementFallbacks`, `placementFallbackOrder` 속성과 `anchor` 계산 노드, `alignSelf`·`justifySelf`의 `anchorCenter` 값이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `initialScrollTarget`, `initialScrollPosition`, `scrollSnapType`, `scrollSnapAlign`, `scrollPadding*`, `scrollMargin*`, `scrollMarkerGroup` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `willChange` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 스타일 속성 `shadowBlurStyle`, `grainTexture`, `materialUnion`, `surfaceLighting`, `shaderEffect`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 문서 루트 `html`의 필터 예외, `backdrop-filter`와 읽지 못한 필터의 포함 블록 규칙, 변환·필터 조상 안 fixed 상자의 미해결 기록, `-webkit-box-reflect` 무효 값 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 마스크 테두리 `maskBorder`(`-webkit-mask-box-image`)와 반사 `reflection`(`-webkit-box-reflect`) 속성 및 `reflection` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `webkitPrefixed` 키프레임 필드, 끝난 애니메이션 값의 새 규칙(접두사 없는 `@keyframes` 우선, 중간 블록 축약, important 규칙 우선, 논리 속성 짝은 미확정, 채워진 `transform: none`은 항등 변환, `currentcolor`와 인라인 값 처리)과 GPUI 인라인 SVG 변환 규칙(작성 순서의 행렬, 바깥 `svg`는 CSS 상자, 중첩 `svg`는 그룹, `display`·`overflow`, 다른 그림을 가리키는 참조 보고)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 속성과, GPUI 인라인 SVG의 CSS 변환 원점 합성, 마커, 중첩 `svg` 기하, 점선으로 그리는 윤곽 자르기, 표현할 수 없는 요소를 빼고 보고하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `builtCssCascade.keyframes[].frames`(키프레임 블록의 오프셋과 선언) 필드와, 끝난 뒤 forwards로 채우는 애니메이션의 마지막 키프레임 값을 settled 확장이 쓰는 조건(방향, 반복 횟수, easing 끝점, important 우선, 적용 속성 목록)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 스타일 표에 CSS Motion Path 속성(`offsetPath`, `offsetDistance`, `offsetRotateMode`, `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`)과 `path`·`ray` 클립 모양, 변환 목록의 `offset` 표시 연산이 추가되었다. 이 번역은 아직 동기화되지 않았다.

@@ -3,7 +3,7 @@
 //! reference unresolved instead of claiming an incomplete cascade.
 use super::{V, length};
 use crate::{
-    Files,
+    symbols::Files,
     syntax::{File, children, field, unwrap_expr},
 };
 use dui_core::source_model as m;

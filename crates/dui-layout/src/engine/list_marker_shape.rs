@@ -12,9 +12,9 @@ use super::{ComputedStyle, LayoutEnvironment, PreparedListMarker};
 use crate::style::value_length_px;
 use dui_core::source_model as sm;
 
-/// A gap or size given to a marker that is text, not a symbol.
-pub(super) const TEXT_MARKER: &str =
-    "listMarkerSize and listMarkerGap apply to symbol markers; this marker is text";
+/// A gap or size given to a marker that is text or an image, not a symbol.
+pub(super) const NOT_A_SYMBOL: &str =
+    "listMarkerSize and listMarkerGap apply to symbol markers; this marker is text or an image";
 
 /// Sets the shape and gap the item's style gives its marker. A reason when they are set on
 /// a marker they do not apply to.
@@ -37,8 +37,12 @@ pub(super) fn apply(
     if size.is_none() && gap.is_none() {
         return None;
     }
-    let Some(symbol) = marker.symbol.as_mut() else {
-        return Some(TEXT_MARKER);
+    let Some(symbol) = marker
+        .symbol
+        .as_mut()
+        .filter(|symbol| matches!(symbol.kind.as_str(), "disc" | "circle" | "square"))
+    else {
+        return Some(NOT_A_SYMBOL);
     };
     if let Some(size) = size {
         let center = symbol.y + symbol.height / 2.0;

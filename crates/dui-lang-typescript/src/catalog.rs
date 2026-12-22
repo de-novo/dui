@@ -3,7 +3,7 @@
 //! interpolation stays unresolved. Nothing here supplies fallback copy.
 
 use super::{
-    Files, literal, symbol,
+    symbols::{Files, literal, symbol},
     syntax::{File, JsonModule, children, field, first, unwrap_expr},
 };
 use crate::render::object_key;

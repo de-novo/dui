@@ -5,6 +5,10 @@
 //! order. A box that is painted later than its parent still shows only inside the clips
 //! that apply to it, so every step carries its own chain of clips.
 //!
+//! Boxes in the top layer (`topLayer: auto`, CSS Position 4 §4) leave the context they sit
+//! in. They are painted after the whole document, in tree order, each as a stacking context
+//! of its own, outside the clips, opacity and effects of their ancestors.
+//!
 //! This module only orders the steps; [`crate::shared`] paints them.
 use crate::RValue;
 use dui_layout::BoxNode;
@@ -104,12 +108,62 @@ struct Placement {
     atomic: bool,
     /// Painted as a group because of an effect.
     group: bool,
+    /// Painted in the top layer, after the document.
+    top_layer: bool,
 }
 
-fn lays_out_items(values: Option<&Values>) -> bool {
+/// Whether the box lays out its children as flex or grid items.
+pub(crate) fn lays_out_items(values: Option<&Values>) -> bool {
     values
         .and_then(|values| keyword(values, "display"))
         .is_some_and(|display| matches!(display, "flex" | "inline-flex" | "grid" | "inline-grid"))
+}
+
+/// Whether layout or paint containment, which also makes the box a containing block of
+/// fixed descendants, applies (CSS Containment 2 §3.2, §3.3, §4).
+fn contains(values: &Values) -> bool {
+    keyword(values, "containment").is_some_and(|kinds| {
+        kinds
+            .split(' ')
+            .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
+    }) || matches!(
+        keyword(values, "contentVisibility"),
+        Some("auto" | "hidden")
+    )
+}
+
+/// Whether a box with `values` and `effect` is a stacking context (CSS 2.2 §9.9.1, CSS
+/// Positioned Layout 3 §4, CSS Color 4 §3.2, Compositing and Blending 1 §3.4). `item` says
+/// that its parent lays out flex or grid items, on which `zIndex` acts without a position.
+pub(crate) fn stacking_context(values: &Values, item: bool, effect: Effect) -> bool {
+    let position = keyword(values, "position").unwrap_or("static");
+    let positioned = matches!(position, "relative" | "absolute" | "fixed" | "sticky");
+    let z = matches!(values.get("zIndex"), Some(RValue::Number(_))) && (positioned || item);
+    let translucent = matches!(values.get("opacity"), Some(RValue::Number(o)) if *o < 1.0);
+    let blended = keyword(values, "blendMode").is_some_and(|mode| mode != "normal");
+    let isolated = keyword(values, "isolation") == Some("isolate");
+    z || matches!(position, "fixed" | "sticky")
+        || translucent
+        || blended
+        || isolated
+        || contains(values)
+        || anticipated(values, positioned, item)
+        || crate::top_layer::is_top_layer(values)
+        || effect.group
+        || effect.holds_fixed
+}
+
+/// CSS Will Change 1 §2.1: an entry whose non-initial value makes a stacking context makes
+/// one now. Chrome 159 also makes one for `position`, and for `z-index` on a positioned box
+/// or a flex or grid item.
+fn anticipated(values: &Values, positioned: bool, item: bool) -> bool {
+    keyword(values, "willChange").is_some_and(|entries| {
+        entries.split(' ').any(|entry| match entry {
+            "auto" => false,
+            "z-index" => positioned || item,
+            _ => true,
+        })
+    })
 }
 
 fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Placement {
@@ -127,27 +181,13 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         Some(RValue::Number(z)) if positioned || item => Some(*z as i64),
         _ => None,
     };
-    let translucent = matches!(values.get("opacity"), Some(RValue::Number(o)) if *o < 1.0);
-    let blended = keyword(values, "blendMode").is_some_and(|mode| mode != "normal");
-    let isolated = keyword(values, "isolation") == Some("isolate");
-    let contained = keyword(values, "containment").is_some_and(|kinds| {
-        kinds
-            .split(' ')
-            .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
-    }) || matches!(
-        keyword(values, "contentVisibility"),
-        Some("auto" | "hidden")
-    );
     let effect = styles.effect(node);
-    let context = z.is_some()
-        || matches!(position, "fixed" | "sticky")
-        || translucent
-        || blended
-        || isolated
-        || contained
-        || effect.group
-        || effect.holds_fixed;
-    let holds_fixed = contained || effect.holds_fixed;
+    // Layout and paint use one answer for the boxes that hold positioned descendants
+    // (`dui_layout::containing_block`).
+    let holds = node.contains_positioned;
+    let context = stacking_context(values, item, effect) || holds.fixed;
+    let holds_fixed = holds.fixed;
+    let top_layer = crate::top_layer::is_top_layer(values);
     let display = keyword(values, "display").unwrap_or_default();
     Placement {
         layered: positioned || context,
@@ -155,7 +195,7 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         z: z.unwrap_or(0),
         absolute: position == "absolute",
         fixed: position == "fixed",
-        holds_absolute: positioned || holds_fixed,
+        holds_absolute: holds.absolute || holds_fixed,
         holds_fixed,
         float: !item && matches!(keyword(values, "float"), Some(side) if side != "none"),
         atomic: item
@@ -169,6 +209,7 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
                 && node.inline_fragments.is_empty()
                 && (node.children.is_empty() || styles.is_leaf(node)),
         group: effect.group,
+        top_layer,
     }
 }
 
@@ -262,6 +303,9 @@ fn layered<'a, S: Styles<'a>>(
 ) {
     for entry in entries(styles, parent, container, inside) {
         let place = entry.place;
+        if place.top_layer {
+            continue;
+        }
         if place.layered {
             out.push(entry.clone());
         }
@@ -424,6 +468,39 @@ pub(crate) fn order<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Ste
         clips: Clips::default(),
     };
     order_context(styles, &entry, &mut out);
+    for entry in top_layer(styles, root) {
+        order_context(styles, &entry, &mut out);
+    }
+    out
+}
+
+/// The boxes in the top layer, in tree order, with nothing of their ancestors around them.
+fn top_layer<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Entry<'a>> {
+    fn visit<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, out: &mut Vec<Entry<'a>>) {
+        if styles.is_leaf(node) {
+            return;
+        }
+        for child in &node.children {
+            let place = placement(styles, child, false);
+            if place.top_layer {
+                // Only the box's own opacity: the groups of its ancestors do not hold it, and
+                // the shared styles leave them out of a top-layer box's opacity.
+                let opacity = styles.opacity(child).unwrap_or(1.0);
+                out.push(Entry {
+                    of: Painted {
+                        node: child,
+                        opacity,
+                    },
+                    container: child,
+                    place,
+                    clips: Clips::default(),
+                });
+            }
+            visit(styles, child, out);
+        }
+    }
+    let mut out = Vec::new();
+    visit(styles, root, &mut out);
     out
 }
 
@@ -525,7 +602,7 @@ mod tests {
     fn build(node: &Value, styles: &mut BTreeMap<String, Values>) -> BoxNode {
         let name = node[0].as_str().unwrap();
         let id = name.trim_end_matches('!').trim_start_matches('~');
-        let values = node[1]
+        let values: Values = node[1]
             .as_object()
             .unwrap()
             .iter()
@@ -537,12 +614,23 @@ mod tests {
                 (name.clone(), value)
             })
             .collect();
+        // Layout answers which boxes hold positioned descendants; these cases need only
+        // `position`, `filter`, `containment` and `willChange`.
+        let contains_fixed = values.contains_key("filter")
+            || keyword(&values, "containment").is_some_and(|kinds| kinds != "none")
+            || keyword(&values, "willChange") == Some("transform");
+        let contains_absolute = contains_fixed
+            || keyword(&values, "position").is_some_and(|position| position != "static");
         styles.insert(id.to_owned(), values);
         let mut out: BoxNode = serde_json::from_value(json!({
             "id": id, "kind": "element", "x": 0.0, "y": 0.0, "width": 10.0, "height": 10.0,
             "children": []
         }))
         .unwrap();
+        out.contains_positioned = dui_layout::containing_block::PositionedContainer {
+            absolute: contains_absolute,
+            fixed: contains_fixed,
+        };
         if name.ends_with('!') {
             out.text_lines = vec![dui_layout::TextLineFragment {
                 line: 0,
@@ -595,6 +683,32 @@ mod tests {
         let mut out = Vec::new();
         describe(&given, &super::order(&&given, &root), &mut out);
         out.join(" ")
+    }
+
+    #[test]
+    fn top_layer_boxes_paint_after_the_document_outside_their_ancestors() {
+        // Chrome 159: an open popover inside a transformed parent that clips stays whole
+        // above a `z-index: 999` sibling of that parent.
+        let tree = |top_layer: &str| {
+            json!(["root", {}, [
+                ["clip", {"overflow": "hidden", "willChange": "transform", "position": "relative",
+                    "zIndex": 1}, [
+                    ["pop", {"position": "fixed", "topLayer": top_layer}, [
+                        ["inner", {"position": "absolute"}, []]
+                    ]],
+                    ["kept", {"position": "absolute"}, []]
+                ]],
+                ["high", {"position": "relative", "zIndex": 999}, []]
+            ]])
+        };
+        assert_eq!(
+            order(tree("auto")),
+            "root (clip clip kept[clip] ) high pop inner"
+        );
+        assert_eq!(
+            order(tree("none")),
+            "root (clip clip pop[clip] inner[clip] kept[clip] ) high"
+        );
     }
 
     #[test]
@@ -690,6 +804,64 @@ mod tests {
                 ]]
             ]])),
             "root (blur[root] blur fixed )"
+        );
+    }
+
+    #[test]
+    fn a_box_expecting_a_transform_keeps_fixed_descendants_under_its_clips() {
+        // The fixed box escapes the clip of `root` unless `holder` contains it.
+        let tree = |will_change| {
+            json!(["root", {"overflow": "hidden"}, [
+                ["holder", {"willChange": will_change}, [
+                    ["fixed", {"position": "fixed"}, []]
+                ]]
+            ]])
+        };
+        assert_eq!(order(tree("auto")), "root holder[root] fixed");
+        assert_eq!(
+            order(tree("transform")),
+            "root (holder[root] holder fixed )"
+        );
+    }
+
+    #[test]
+    fn expected_position_and_z_index_make_stacking_contexts_as_chrome_does() {
+        // Chrome 159, `elementFromPoint` over a red 50px box holding a `z-index: -1` absolute
+        // child: with `will-change: position` on a static box, and with `will-change: z-index`
+        // on a relative box, the child is on top; with `will-change: z-index` on a static
+        // block or `auto` the box's background is.
+        let tree = |style: Value| {
+            json!(["root", {}, [
+                ["holder", style, [
+                    ["under", {"position": "absolute", "zIndex": -1.0}, []]
+                ]]
+            ]])
+        };
+        // With a stacking context the child paints after the box's background.
+        let inside = "root holder under";
+        assert_eq!(order(tree(json!({"willChange": "position"}))), inside);
+        assert_eq!(
+            order(tree(
+                json!({"willChange": "z-index", "position": "relative"})
+            )),
+            inside
+        );
+        assert_eq!(
+            order(tree(json!({"willChange": "z-index"}))),
+            "root under holder"
+        );
+        assert_eq!(
+            order(tree(json!({"willChange": "auto"}))),
+            "root under holder"
+        );
+        // A flex item with `will-change: z-index` makes one too.
+        assert_eq!(
+            order(json!(["root", {"display": "flex"}, [
+                ["holder", {"willChange": "z-index"}, [
+                    ["under", {"position": "absolute", "zIndex": -1.0}, []]
+                ]]
+            ]])),
+            "root holder under"
         );
     }
 

@@ -101,6 +101,7 @@ fn about(
         page: t::plane(&local),
         page_depth: local,
         depth_order: Vec::new(),
+        depth_clips: Vec::new(),
     };
     (flat, pivot, transform)
 }

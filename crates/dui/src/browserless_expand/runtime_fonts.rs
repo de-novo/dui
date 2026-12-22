@@ -283,7 +283,7 @@ fn runtime_location(face: &Value, project: &Path, files: &[sm::SourceFile]) -> s
     ) else {
         return fallback();
     };
-    let candidate = super::relative_source_file(file, Some(project));
+    let candidate = super::node_conversion::relative_source_file(file, Some(project));
     if line == 0 || line > u32::MAX as u64 || column == 0 || column > u32::MAX as u64 {
         return fallback();
     }

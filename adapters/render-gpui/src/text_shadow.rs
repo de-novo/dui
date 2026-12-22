@@ -146,32 +146,45 @@ impl Key {
         start: f32,
         lines: Vec<(i32, i32, i32, i32)>,
     ) -> Option<Self> {
+        Self::of_glyphs(line, scale, start, lines, 0..usize::MAX)
+    }
+
+    /// The key of the glyphs `range` of the line, counted across its runs.
+    fn of_glyphs(
+        line: &ShapedLine,
+        scale: f32,
+        start: f32,
+        lines: Vec<(i32, i32, i32, i32)>,
+        range: std::ops::Range<usize>,
+    ) -> Option<Self> {
         let mut glyphs = Vec::new();
         if !(0.0..=4096.).contains(&(f32::from(line.font_size) * scale)) {
             return None;
         }
-        for run in &line.runs {
-            for glyph in &run.glyphs {
-                if glyphs.len() == MAX_GLYPHS {
-                    return None;
-                }
-                let (x, shift) = quantized(f32::from(glyph.position.x) * scale + start)?;
-                let params = RenderGlyphParams {
-                    font_id: run.font_id,
-                    glyph_id: glyph.id,
-                    font_size: line.font_size,
-                    subpixel_variant: point(shift, 0),
-                    scale_factor: scale,
-                    is_emoji: glyph.is_emoji,
-                    subpixel_rendering: false,
-                    dilation: 0,
-                };
-                glyphs.push((
-                    params,
-                    x,
-                    coordinate(f32::from(line.ascent + glyph.position.y) * scale)?,
-                ));
+        let all = line
+            .runs
+            .iter()
+            .flat_map(|run| run.glyphs.iter().map(move |glyph| (run, glyph)));
+        for (run, glyph) in all.skip(range.start).take(range.len()) {
+            if glyphs.len() == MAX_GLYPHS {
+                return None;
             }
+            let (x, shift) = quantized(f32::from(glyph.position.x) * scale + start)?;
+            let params = RenderGlyphParams {
+                font_id: run.font_id,
+                glyph_id: glyph.id,
+                font_size: line.font_size,
+                subpixel_variant: point(shift, 0),
+                scale_factor: scale,
+                is_emoji: glyph.is_emoji,
+                subpixel_rendering: false,
+                dilation: 0,
+            };
+            glyphs.push((
+                params,
+                x,
+                coordinate(f32::from(line.ascent + glyph.position.y) * scale)?,
+            ));
         }
         Some(Self {
             glyphs,
@@ -329,6 +342,17 @@ impl ShadowPainter {
 pub(crate) fn coverage(line: &ShapedLine, scale: f32, cx: &App) -> Option<(GrayImage, i32, i32)> {
     let painter = cx.try_global::<ShadowPainter>()?;
     Key::new(line, scale, 0.0, Vec::new())?.mask(painter.fonts.as_ref())
+}
+
+/// [`coverage`] of the glyphs `range` of the line, counted across its runs.
+pub(crate) fn coverage_of(
+    line: &ShapedLine,
+    scale: f32,
+    cx: &App,
+    range: std::ops::Range<usize>,
+) -> Option<(GrayImage, i32, i32)> {
+    let painter = cx.try_global::<ShadowPainter>()?;
+    Key::of_glyphs(line, scale, 0.0, Vec::new(), range)?.mask(painter.fonts.as_ref())
 }
 
 pub struct Shadows<'a> {

@@ -128,6 +128,7 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     | V::FontVariationAxes { .. }
                     | V::DashPattern { .. }
                     | V::NineSlice { .. }
+                    | V::Reflection { .. }
                     | V::TextShadows { .. }
                     | V::BorderSpacing { .. }
                     | V::Position { .. }
@@ -188,7 +189,7 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
     // React spells standard CSS properties in camelCase and numeric lengths in logical pixels.
     let css_name = css_property_name(name);
     if let Some(props) = spacing(&css_name) {
-        let value = match crate::literal(f, raw) {
+        let value = match crate::symbols::literal(f, raw) {
             Some(serde_json::Value::String(_)) => spacing_value(&css_name, value_text?)?,
             _ if matches!(raw.kind(), "number" | "unary_expression") => {
                 let n = f.text(raw).parse::<f64>().ok().filter(|v| v.is_finite())?;
@@ -204,7 +205,7 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
         };
         return Some((props.to_vec(), value));
     }
-    let literal = crate::literal(f, raw);
+    let literal = crate::symbols::literal(f, raw);
     if let Some(property) = size_property(&css_name) {
         let value = literal
             .as_ref()
@@ -492,7 +493,7 @@ pub(crate) fn value_attribute(
         }
         if !class && first(value).is_some() && unwrap_expr(value).kind() == "object" {
             for pair in children(unwrap_expr(value)) {
-                let literal = field(pair, "value").and_then(|raw| crate::literal(f, raw));
+                let literal = field(pair, "value").and_then(|raw| crate::symbols::literal(f, raw));
                 let (value_text, importance) = match literal.as_ref() {
                     Some(serde_json::Value::String(text)) => {
                         let (stripped, importance) =

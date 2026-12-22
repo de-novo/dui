@@ -80,7 +80,7 @@ pub(crate) enum Step {
     DropShadow {
         x: f32,
         y: f32,
-        /// Standard deviation in CSS pixels: half the blur radius.
+        /// Standard deviation in CSS pixels: the function's third length.
         deviation: f32,
         /// `None` takes the element's `color`.
         color: Option<u32>,
@@ -126,11 +126,12 @@ pub(crate) fn steps(value: &Value, length: impl Fn(&Value) -> Option<f32>) -> Op
                 "dropShadow" => Step::DropShadow {
                     x: length(operation.get("x")?)?,
                     y: length(operation.get("y")?)?,
+                    // Filter Effects 1 §drop-shadow(): the third length is the standard
+                    // deviation itself, not a box-shadow blur radius.
                     deviation: operation
                         .get("blur")
                         .map_or(Some(0.0), &length)
-                        .filter(|blur| *blur >= 0.0)?
-                        / 2.0,
+                        .filter(|blur| *blur >= 0.0)?,
                     color: match operation.get("color") {
                         Some(color) => Some(crate::parse_color(color.as_str()?)?),
                         None => None,
@@ -212,6 +213,11 @@ fn active() -> Option<Matrix> {
     ACTIVE.with(|active| *active.borrow())
 }
 
+/// Whether a colour filter applies to what is painted now.
+pub(crate) fn filtering() -> bool {
+    active().is_some()
+}
+
 fn channel(value: f32) -> u8 {
     (value.clamp(0.0, 1.0) * 255.0).round() as u8
 }
@@ -227,16 +233,22 @@ pub(crate) fn apply_u32(color: u32) -> u32 {
 }
 
 const IMAGE_CACHE: usize = 64;
+/// Filtered copies kept at most, in pixels.
+const IMAGE_CACHE_PIXELS: usize = crate::raster::MAX_PIXELS;
 
-struct Filtered {
-    // Keeps the source alive, so its address names it.
-    _source: Arc<RenderImage>,
-    image: Arc<RenderImage>,
+/// A source image id and the filter matrix.
+type ImageKey = (usize, [u32; 12]);
+
+#[derive(Default)]
+struct Images {
+    pixels: usize,
+    tick: u64,
+    // Image ids are never reused, so an id names its source without keeping it alive.
+    entries: BTreeMap<ImageKey, (u64, Arc<RenderImage>, usize)>,
 }
 
 thread_local! {
-    static IMAGES: RefCell<BTreeMap<(usize, [u32; 12]), Filtered>> =
-        const { RefCell::new(BTreeMap::new()) };
+    static IMAGES: RefCell<Images> = RefCell::default();
 }
 
 /// Straight BGRA bytes through `matrix`.
@@ -250,25 +262,35 @@ pub(crate) fn filter_bgra(bytes: &mut [u8], matrix: &Matrix) {
     }
 }
 
-/// An image through the active filter. Results are cached per source image and filter.
+/// An image through the active filter. Results are cached per source image and filter,
+/// within a count and pixel budget; the least recently used copy leaves first.
 pub(crate) fn image(source: Arc<RenderImage>) -> Arc<RenderImage> {
     let Some(matrix) = active() else {
         return source;
     };
-    let key = (Arc::as_ptr(&source) as usize, matrix.key());
-    if let Some(image) = IMAGES.with(|cache| cache.borrow().get(&key).map(|f| f.image.clone())) {
+    let key = (source.id.0, matrix.key());
+    if let Some(image) = IMAGES.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        cache.tick += 1;
+        let tick = cache.tick;
+        cache.entries.get_mut(&key).map(|entry| {
+            entry.0 = tick;
+            entry.1.clone()
+        })
+    }) {
         return image;
     }
     let size = source.size(0);
+    let (Ok(width), Ok(height)) = (u32::try_from(size.width.0), u32::try_from(size.height.0))
+    else {
+        return source;
+    };
+    let pixels = width as usize * height as usize;
     let Some(mut bytes) = source.as_bytes(0).map(<[u8]>::to_vec) else {
         return source;
     };
     filter_bgra(&mut bytes, &matrix);
-    let Some(buffer) = image::RgbaImage::from_raw(
-        u32::try_from(size.width.0).unwrap_or(0),
-        u32::try_from(size.height.0).unwrap_or(0),
-        bytes,
-    ) else {
+    let Some(buffer) = image::RgbaImage::from_raw(width, height, bytes) else {
         return source;
     };
     let image = Arc::new(RenderImage::new(smallvec::SmallVec::from_elem(
@@ -277,18 +299,30 @@ pub(crate) fn image(source: Arc<RenderImage>) -> Arc<RenderImage> {
     )));
     IMAGES.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if cache.len() >= IMAGE_CACHE {
-            for (_, entry) in std::mem::take(&mut *cache) {
-                crate::raster::discard(entry.image);
+        while !cache.entries.is_empty()
+            && (cache.entries.len() >= IMAGE_CACHE || cache.pixels + pixels > IMAGE_CACHE_PIXELS)
+        {
+            let Some(oldest) = cache
+                .entries
+                .iter()
+                .min_by_key(|(_, entry)| entry.0)
+                .map(|(key, _)| *key)
+            else {
+                break;
+            };
+            if let Some((_, old, old_pixels)) = cache.entries.remove(&oldest) {
+                cache.pixels = cache.pixels.saturating_sub(old_pixels);
+                crate::raster::discard(old);
             }
         }
-        cache.insert(
-            key,
-            Filtered {
-                _source: source,
-                image: image.clone(),
-            },
-        );
+        if pixels <= IMAGE_CACHE_PIXELS {
+            cache.pixels += pixels;
+            let tick = cache.tick;
+            cache.entries.insert(key, (tick, image.clone(), pixels));
+        } else {
+            // Too large to keep: drawn this frame only.
+            crate::raster::discard(image.clone());
+        }
     });
     image
 }
@@ -393,7 +427,7 @@ mod tests {
     }
 
     #[test]
-    fn drop_shadow_takes_half_its_blur_as_deviation() {
+    fn drop_shadow_takes_its_third_length_as_the_deviation() {
         assert_eq!(
             list(
                 json!([{"kind":"dropShadow","x":{"value":2,"unit":"px"},"y":{"value":-3,"unit":"px"},"blur":{"value":4,"unit":"px"}}])
@@ -401,7 +435,7 @@ mod tests {
             [Step::DropShadow {
                 x: 2.0,
                 y: -3.0,
-                deviation: 2.0,
+                deviation: 4.0,
                 color: None
             }]
         );

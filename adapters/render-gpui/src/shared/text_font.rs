@@ -255,7 +255,7 @@ pub(super) fn face(
 
 /// The part of the em box below the baseline, from the typographic metrics of the font's
 /// `OS/2` table scaled to one em (CSS Inline 3 §A.1). GPUI does not give these metrics.
-fn em_box(font: &Font) -> Option<f32> {
+pub(super) fn em_box(font: &Font) -> Option<f32> {
     thread_local! {
         static KNOWN: RefCell<BTreeMap<String, Option<f32>>> = const { RefCell::new(BTreeMap::new()) };
     }

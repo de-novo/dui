@@ -765,9 +765,19 @@ impl StyleIndex {
     /// serialized from literal attributes, or an `<img>` whose `src` is a `data:` URL.
     /// Anything unproven is reported, never guessed.
     fn replaced(&mut self, element: &sm::Element, color: u32) -> Option<Replaced> {
+        if element.drawing.is_some() {
+            // The viewer's GPUI painter draws drawings; this card does not yet.
+            self.gap("drawing not painted in the model card".to_owned());
+            return None;
+        }
         match element.tag.as_str() {
             "svg" => match serialize_svg(element, color, self.viewport_width) {
-                Ok(markup) => Some(Replaced::Svg(markup)),
+                Ok((markup, issues)) => {
+                    for issue in issues {
+                        self.gap(format!("inline SVG style not painted: {issue}"));
+                    }
+                    Some(Replaced::Svg(markup))
+                }
                 Err(reason) => {
                     self.gap(format!("inline SVG not painted: {reason}"));
                     None
@@ -1347,18 +1357,31 @@ fn css_hex(rgba: u32) -> String {
 
 /// Serialize an inline `<svg>` model subtree from literal attributes only. The root's
 /// own `width` / `height` are left to the layout box the raster is painted into.
-fn serialize_svg(root: &sm::Element, color: u32, viewport_width: f64) -> Result<String, String> {
+/// The drawing's markup and the styles it cannot show.
+fn serialize_svg(
+    root: &sm::Element,
+    color: u32,
+    viewport_width: f64,
+) -> Result<(String, Vec<String>), String> {
+    #[derive(Default)]
+    struct Walk {
+        viewport_width: f64,
+        issues: Vec<String>,
+        /// What `use` elements take from the elements they instantiate.
+        instances: dui_layout::SvgInstances,
+    }
     fn node(
         node: &sm::Node,
         out: &mut String,
         depth: usize,
-        viewport_width: f64,
+        viewport: Option<(f64, f64)>,
+        walk: &mut Walk,
     ) -> Result<(), String> {
         if depth > 32 {
             return Err("nesting deeper than the renderer bound".to_owned());
         }
         if let sm::Node::Element(element) = node {
-            return element_markup(element, out, depth, viewport_width);
+            return element_markup(element, out, depth, viewport, walk);
         }
         let sm::Node::Text(text) = node else {
             return Err("dynamic SVG content".to_owned());
@@ -1373,21 +1396,77 @@ fn serialize_svg(root: &sm::Element, color: u32, viewport_width: f64) -> Result<
             Err("SVG text content is not serialized".to_owned())
         }
     }
+    fn view_box(element: &sm::Element) -> Option<(f64, f64)> {
+        let sm::Expr::Literal {
+            value: Value::String(text),
+        } = element.props.get("viewBox")?
+        else {
+            return None;
+        };
+        let numbers = text
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .filter_map(|part| part.parse::<f64>().ok())
+            .collect::<Vec<_>>();
+        match numbers.as_slice() {
+            [_, _, width, height] if *width > 0.0 && *height > 0.0 => Some((*width, *height)),
+            _ => None,
+        }
+    }
     fn element_markup(
         element: &sm::Element,
         out: &mut String,
         depth: usize,
-        viewport_width: f64,
+        viewport: Option<(f64, f64)>,
+        walk: &mut Walk,
     ) -> Result<(), String> {
         let tag = element.tag.as_str();
         if !is_serialized_svg_tag(tag) {
             return Err(format!("element <{tag}> is not serialized"));
         }
-        out.push('<');
-        out.push_str(tag);
-        if depth == 0 {
-            out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
-            out.push_str(" xmlns:xlink=\"http://www.w3.org/1999/xlink\"");
+        let declarations: Vec<&sm::StyleDeclaration> = element
+            .style
+            .iter()
+            .filter(|declaration| condition_holds(declaration.when.as_ref(), walk.viewport_width))
+            // Below the root the rasterizer inherits by itself, and an element a `use`
+            // instantiates takes its inherited styles from the `use`.
+            .filter(|declaration| {
+                depth == 0
+                    || declaration.provenance != Some(sm::StyleDeclarationProvenance::Inherited)
+            })
+            .collect();
+        let typed = |property: sm::StyleProperty| {
+            declarations
+                .iter()
+                .rev()
+                .find(|declaration| declaration.property == property)
+                .map(|declaration| resolved_value(&declaration.value, 0))
+        };
+        let px = |length: &sm::Length| {
+            length_px(&sm::StyleValue::Length {
+                value: length.value,
+                unit: length.unit,
+            })
+            .map(f64::from)
+        };
+        let hidden = matches!(
+            typed(sm::StyleProperty::Display),
+            Some(Some(sm::StyleValue::Keyword { ref value })) if value == "none"
+        );
+        // Chrome treats a reference to a hidden resource as missing.
+        if depth > 0
+            && hidden
+            && matches!(
+                tag,
+                "clipPath"
+                    | "mask"
+                    | "linearGradient"
+                    | "radialGradient"
+                    | "pattern"
+                    | "filter"
+                    | "symbol"
+            )
+        {
+            return Ok(());
         }
         let mut attrs = BTreeMap::new();
         for (name, expr) in &element.props {
@@ -1410,30 +1489,130 @@ fn serialize_svg(root: &sm::Element, color: u32, viewport_width: f64) -> Result<
             };
             attrs.insert(attr, text);
         }
+        // The transform: the root's belongs to its CSS box, which the card does not
+        // transform; inside the drawing it composes with its origin in user space.
+        let transform = typed(sm::StyleProperty::Transform);
+        if depth == 0 {
+            attrs.remove("transform");
+            attrs.remove("transform-origin");
+            if transform.is_some() {
+                walk.issues
+                    .push("the outermost drawing's transform is not painted".to_owned());
+            }
+        } else if let Some(transform) = transform {
+            let name = match tag {
+                "linearGradient" | "radialGradient" => "gradientTransform",
+                "pattern" => "patternTransform",
+                _ => "transform",
+            };
+            attrs.remove(name);
+            attrs.remove("transform-origin");
+            let origin_x = typed(sm::StyleProperty::TransformOriginX).flatten();
+            let origin_y = typed(sm::StyleProperty::TransformOriginY).flatten();
+            let reference_box = typed(sm::StyleProperty::TransformReferenceBox).flatten();
+            match transform.and_then(|transform| {
+                dui_layout::svg_transform(
+                    tag,
+                    dui_layout::SvgTransformInput {
+                        transform: Some(&transform),
+                        origin_x: origin_x.as_ref(),
+                        origin_y: origin_y.as_ref(),
+                        reference_box: reference_box.as_ref(),
+                        viewport,
+                        object_box: None,
+                    },
+                    px,
+                )
+            }) {
+                Some(dui_layout::SvgStyle::Attribute(name, text)) => {
+                    attrs.insert(name.to_owned(), text);
+                }
+                Some(dui_layout::SvgStyle::Unsupported(reason)) => {
+                    walk.issues.push(format!("transform: {reason}"));
+                }
+                Some(dui_layout::SvgStyle::Inert) => {}
+                None => walk.issues.push("transform: unresolved".to_owned()),
+            }
+        }
         // Typed winners replace authored attributes. The box path already paints the
         // root's opacity.
-        for declaration in &element.style {
-            if !condition_holds(declaration.when.as_ref(), viewport_width) {
-                continue;
-            }
-            let Some(value) = resolved_value(&declaration.value, 0) else {
-                continue;
-            };
+        for declaration in &declarations {
             if depth == 0 && declaration.property == sm::StyleProperty::Opacity {
                 attrs.remove("opacity");
                 continue;
             }
-            if let Some(dui_layout::SvgStyle::Attribute(name, text)) =
-                dui_layout::svg_style(tag, declaration.property, &value, |length| {
-                    length_px(&sm::StyleValue::Length {
-                        value: length.value,
-                        unit: length.unit,
-                    })
-                    .map(f64::from)
-                })
+            // The layout box places, sizes and shows the outermost drawing.
+            if depth == 0
+                && matches!(
+                    declaration.property,
+                    sm::StyleProperty::Width
+                        | sm::StyleProperty::Height
+                        | sm::StyleProperty::ShapeX
+                        | sm::StyleProperty::ShapeY
+                        | sm::StyleProperty::Display
+                        | sm::StyleProperty::Visibility
+                )
             {
-                attrs.insert(name.to_owned(), text);
+                continue;
             }
+            let Some(value) = resolved_value(&declaration.value, 0) else {
+                if dui_layout::only_affects_vectors(declaration.property) {
+                    walk.issues
+                        .push(format!("{:?}: unresolved", declaration.property));
+                }
+                continue;
+            };
+            match dui_layout::svg_style(tag, declaration.property, &value, px) {
+                Some(dui_layout::SvgStyle::Attribute(name, text)) => {
+                    attrs.insert(name.to_owned(), text);
+                }
+                Some(dui_layout::SvgStyle::Unsupported(reason)) => {
+                    walk.issues
+                        .push(format!("{:?}: {reason}", declaration.property));
+                }
+                Some(dui_layout::SvgStyle::Inert) | None => {}
+            }
+        }
+        let mut instance_issues = Vec::new();
+        let wrapper = if depth > 0 {
+            walk.instances
+                .element(tag, &mut attrs, &mut instance_issues)
+        } else {
+            None
+        };
+        walk.issues.extend(
+            instance_issues
+                .into_iter()
+                .map(|(property, reason)| format!("{property}: {reason}")),
+        );
+        if let Some(group) = &wrapper {
+            out.push_str("<g");
+            for (name, text) in group {
+                out.push_str(&format!(" {name}=\"{}\"", xml_escape(text)));
+            }
+            out.push('>');
+        }
+        if depth > 0 && matches!(tag, "svg" | "symbol" | "marker") {
+            let axis = |property| match typed(property) {
+                Some(Some(sm::StyleValue::Keyword { value })) => Some(value),
+                _ => None,
+            };
+            if let (Some(x), Some(y)) = (
+                axis(sm::StyleProperty::OverflowX),
+                axis(sm::StyleProperty::OverflowY),
+            ) {
+                let visible = x == "visible" && y == "visible";
+                attrs.insert(
+                    "overflow".to_owned(),
+                    if visible { "visible" } else { "hidden" }.to_owned(),
+                );
+            }
+        }
+        out.push('<');
+        out.push_str(tag);
+        if depth == 0 {
+            out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
+            out.push_str(" xmlns:xlink=\"http://www.w3.org/1999/xlink\"");
         }
         for (attr, text) in attrs {
             out.push(' ');
@@ -1442,25 +1621,44 @@ fn serialize_svg(root: &sm::Element, color: u32, viewport_width: f64) -> Result<
             out.push_str(&xml_escape(&text));
             out.push('"');
         }
+        let close = if wrapper.is_some() { "</g>" } else { "" };
         if element.children.is_empty() {
             out.push_str("/>");
+            out.push_str(close);
             return Ok(());
         }
         out.push('>');
+        let viewport = match tag {
+            "svg" => view_box(element).or(if depth == 0 { None } else { viewport }),
+            "symbol" => view_box(element),
+            _ => viewport,
+        };
         for child in &element.children {
-            node(child, out, depth + 1, viewport_width)?;
+            node(child, out, depth + 1, viewport, walk)?;
         }
         out.push_str("</");
         out.push_str(tag);
         out.push('>');
+        out.push_str(close);
         Ok(())
     }
     let mut out = String::new();
-    element_markup(root, &mut out, 0, viewport_width)?;
+    let mut walk = Walk {
+        viewport_width,
+        ..Walk::default()
+    };
+    element_markup(root, &mut out, 0, None, &mut walk)?;
+    // A `use` came before what it takes from its target was known.
+    if walk.instances.needs_second_pass() {
+        out.clear();
+        walk.issues.clear();
+        walk.instances.restart();
+        element_markup(root, &mut out, 0, None, &mut walk)?;
+    }
     if out.contains("currentColor") {
         out = out.replace("currentColor", &css_hex(color));
     }
-    Ok(out)
+    Ok((out, walk.issues))
 }
 
 /// Rasterize serialized SVG markup at `width` x `height` layout pixels (times
@@ -3242,6 +3440,105 @@ mod tests {
             assert!(markup.contains(attribute), "{markup}");
         }
         assert!(!markup.contains("butt"), "{markup}");
+    }
+
+    /// Chrome draws an instance with the transform of the `use`, then its x and y, then
+    /// the target's own transform, and sizes a symbol instance by the symbol when the
+    /// `use` has no size (measured: a symbol with `transform:scale(2)` used at x=10 y=5
+    /// fills 10,5 to 30,25; a nested svg with `transform:translate(50px,20px)` at x=5 y=5
+    /// is drawn at 55,25, and a use of it at x=100 at 155,25).
+    #[test]
+    fn nested_svg_and_symbol_transforms_are_drawn_once_and_in_instances() {
+        let el = |id: &str, tag: &str, props: Value, style: Value, children: Vec<Value>| {
+            let props = props
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(name, value)| (name.clone(), json!({"kind": "literal", "value": value})))
+                .collect::<serde_json::Map<_, _>>();
+            json!({"kind": "element", "id": id, "tag": tag, "props": props, "style": style,
+                   "children": children, "location": loc()})
+        };
+        let transform = |operation: Value| {
+            decl(
+                "transform",
+                json!({"kind": "transforms", "operations": [operation]}),
+            )
+        };
+        let rect = |id: &str| {
+            el(
+                id,
+                "rect",
+                json!({"width": 10, "height": 10}),
+                json!([]),
+                vec![],
+            )
+        };
+        let root: sm::Node = serde_json::from_value(el(
+            "root",
+            "svg",
+            json!({"viewBox": "0 0 200 100"}),
+            json!([]),
+            vec![
+                el(
+                    "u3",
+                    "use",
+                    json!({"href": "#n", "x": 100}),
+                    json!([]),
+                    vec![],
+                ),
+                el(
+                    "n",
+                    "svg",
+                    json!({"id": "n", "x": 5, "y": 5, "width": 10, "height": 10}),
+                    json!([transform(
+                        json!({"translate": {"x": {"value": 50, "unit": "px"},
+                                                          "y": {"value": 20, "unit": "px"}}})
+                    )]),
+                    vec![rect("r3")],
+                ),
+                el(
+                    "s",
+                    "symbol",
+                    json!({"id": "s", "viewBox": "0 0 10 10", "width": 10, "height": 10}),
+                    json!([transform(json!({"scale": {"x": 2, "y": 2}}))]),
+                    vec![rect("r1")],
+                ),
+                el(
+                    "u1",
+                    "use",
+                    json!({"href": "#s", "x": 10, "y": 50}),
+                    json!([]),
+                    vec![],
+                ),
+            ],
+        ))
+        .expect("element");
+        let sm::Node::Element(root) = root else {
+            panic!("an element");
+        };
+        let (markup, issues) = serialize_svg(&root, 0x000000ff, 1440.0).expect("markup");
+        assert!(issues.is_empty(), "{issues:?}");
+        let sized = markup.replacen("<svg ", "<svg width=\"200\" height=\"100\" ", 1);
+        let tree =
+            resvg::usvg::Tree::from_str(&sized, &resvg::usvg::Options::default()).expect("tree");
+        let mut pixmap = resvg::tiny_skia::Pixmap::new(200, 100).expect("pixmap");
+        resvg::render(
+            &tree,
+            resvg::tiny_skia::Transform::identity(),
+            &mut pixmap.as_mut(),
+        );
+        let alpha = |x, y| pixmap.pixel(x, y).map_or(0, |pixel| pixel.alpha());
+        for (x, y, expected) in [
+            (60, 30, 255),
+            (160, 30, 255),
+            (110, 30, 0),
+            (11, 51, 255),
+            (29, 69, 255),
+            (31, 60, 0),
+        ] {
+            assert_eq!(alpha(x, y), expected, "{x},{y} {markup}");
+        }
     }
 
     #[test]

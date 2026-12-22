@@ -214,6 +214,7 @@ fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
         generated_boxes: None,
         marker: None,
         omitted_component_ancestors: Vec::new(),
+        drawing: None,
         children: Vec::new(),
         shadow_root: None,
         location: host.location.clone(),
@@ -766,6 +767,7 @@ pub(super) fn raw_text(value: &sm::StyleValue) -> Option<&str> {
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => None,
     }
 }

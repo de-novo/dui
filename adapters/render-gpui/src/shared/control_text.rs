@@ -279,7 +279,11 @@ impl SharedPainter<'_> {
                             ..style.clone()
                         },
                     };
-                    self.paint_text(node, &fragment, color, opacity, window, cx);
+                    let ink = super::TextInk {
+                        color,
+                        ..super::TextInk::default()
+                    };
+                    self.paint_text(node, &fragment, ink, opacity, window, cx);
                     x += taken;
                 }
             }

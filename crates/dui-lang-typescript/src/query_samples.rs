@@ -1,7 +1,11 @@
 //! Derive a populated preview for a literal resource key from reachable value declarations.
 //! No application or generator code runs. Dynamic values use explicit sample provenance.
-use super::{Files, field, first, literal, object_property_nodes, render, symbol, unwrap_expr};
+use super::{
+    render,
+    symbols::{Files, literal, object_property_nodes, symbol},
+};
 use crate::syntax::{File, children};
+use crate::syntax::{field, first, unwrap_expr};
 use serde_json::{Map, Value, json};
 use tree_sitter::Node as Ast;
 

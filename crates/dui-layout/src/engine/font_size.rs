@@ -228,6 +228,7 @@ fn parent_relative_value(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => false,
@@ -449,6 +450,21 @@ fn frozen_expression(
             min: Box::new(frozen(min)?),
             preferred: Box::new(frozen(preferred)?),
             max: Box::new(frozen(max)?),
+        },
+        // The anchor is measured where the value is used; its fallback is a length.
+        Node::Anchor {
+            size,
+            name,
+            side,
+            fallback,
+        } => Node::Anchor {
+            size: *size,
+            name: name.clone(),
+            side: side.clone(),
+            fallback: match fallback {
+                Some(fallback) => Some(Box::new(frozen(fallback)?)),
+                None => None,
+            },
         },
     })
 }

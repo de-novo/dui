@@ -941,6 +941,7 @@ fn border_spacing_component(raw: &str) -> Option<m::LengthExpressionNode> {
         | V::BorderSpacing { .. }
         | V::DashPattern { .. }
         | V::NineSlice { .. }
+        | V::Reflection { .. }
         | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => return None,
@@ -1104,6 +1105,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
         | V::NineSlice { .. }
+        | V::Reflection { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
@@ -2652,6 +2654,7 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
         | V::NineSlice { .. }
+        | V::Reflection { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
@@ -3049,6 +3052,8 @@ pub fn alignment_keyword(name: &str, value: &str) -> Option<&'static str> {
             Some("baseline")
         }
         ("align-self" | "justify-self", "auto") => Some("auto"),
+        // CSS Anchor Positioning 1 §3.3.1: center on the anchor of an anchored box.
+        ("align-self" | "justify-self", "anchor-center") => Some("anchorCenter"),
         ("justify-content" | "align-content", "start" | "flex-start") => Some("start"),
         ("justify-content" | "align-content", "end" | "flex-end") => Some("end"),
         ("justify-content" | "align-content", "center") => Some("center"),

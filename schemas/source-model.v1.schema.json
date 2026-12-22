@@ -489,6 +489,38 @@
         },
         "scrollbar": {
           "$ref": "#/$defs/scrollbarEnvironment"
+        },
+        "safeArea": {
+          "$ref": "#/$defs/safeAreaInsets"
+        }
+      }
+    },
+    "safeAreaInsets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "description": "How far system bars, display cutouts and rounded corners reach in from each physical edge of the viewport, in CSS pixels.",
+      "properties": {
+        "top": {
+          "type": "number",
+          "minimum": 0
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "left": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -1988,6 +2020,9 @@
                 "$ref": "#/$defs/omittedComponentAncestor"
               }
             },
+            "drawing": {
+              "$ref": "#/$defs/drawing"
+            },
             "children": {
               "$ref": "#/$defs/children"
             },
@@ -2524,6 +2559,8 @@
         "outlineWidth",
         "outlineOffset",
         "borderImage",
+        "maskBorder",
+        "reflection",
         "fillRule",
         "clipFillRule",
         "gradientStopColor",
@@ -2553,6 +2590,9 @@
         "pathTrimStart",
         "pathTrimEnd",
         "pathTrimOffset",
+        "pathMarkerStart",
+        "pathMarkerMid",
+        "pathMarkerEnd",
         "boxDecorationBreak",
         "cornerTopLeftShape",
         "cornerTopRightShape",
@@ -2607,6 +2647,27 @@
         "wrapShapeMargin",
         "wrapShapeImageThreshold",
         "placementVisibility",
+        "willChange",
+        "initialScrollTarget",
+        "initialScrollPosition",
+        "scrollSnapType",
+        "scrollSnapAlign",
+        "scrollPaddingTop",
+        "scrollPaddingRight",
+        "scrollPaddingBottom",
+        "scrollPaddingLeft",
+        "scrollMarginTop",
+        "scrollMarginRight",
+        "scrollMarginBottom",
+        "scrollMarginLeft",
+        "scrollMarkerGroup",
+        "anchorName",
+        "anchorScope",
+        "placementAnchor",
+        "placementArea",
+        "placementFallbacks",
+        "placementFallbackOrder",
+        "topLayer",
         "blendMode",
         "imageSampling",
         "imageOrientation",
@@ -2696,6 +2757,34 @@
         "offsetAnchorY",
         "offsetPositionX",
         "offsetPositionY",
+        "shadowBlurStyle",
+        "grainTexture",
+        "materialUnion",
+        "surfaceLighting",
+        "shaderEffect",
+        "anchorPlacement",
+        "edgeConstraint",
+        "safeAreaInsets",
+        "slotPlacement",
+        "depthAlignment",
+        "fittingAlternative",
+        "maxItemsPerLine",
+        "scrollMarkers",
+        "scrollbarPlacement",
+        "scrollbarInsetTop",
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd",
+        "opticalInsetTop",
+        "opticalInsetBottom",
+        "opticalInsetStart",
+        "opticalInsetEnd",
+        "pixelSnapping",
+        "popoverArrowEdge",
+        "wheelCurvature",
+        "masonryTolerance",
+        "repeatedCopies",
+        "lensMagnification",
         "writingMode",
         "hangingPunctuation",
         "lineGridSnap",
@@ -2946,6 +3035,30 @@
               "$ref": "#/$defs/lengthExpressionNode"
             },
             "max": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "side"
+          ],
+          "properties": {
+            "kind": {
+              "const": "anchor"
+            },
+            "size": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^--"
+            },
+            "side": {
+              "type": "string"
+            },
+            "fallback": {
               "$ref": "#/$defs/lengthExpressionNode"
             }
           }
@@ -3263,6 +3376,9 @@
         },
         {
           "$ref": "#/$defs/nineSliceValue"
+        },
+        {
+          "$ref": "#/$defs/reflectionValue"
         },
         {
           "$ref": "#/$defs/fontFeaturesValue"
@@ -6057,8 +6173,42 @@
             "y": { "$ref": "#/$defs/keyframePixels" }
           }
         },
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssKeyframe"
+          }
+        },
+        "webkitPrefixed": {
+          "type": "boolean"
+        },
         "location": {
           "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "builtCssKeyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offsets"
+      ],
+      "properties": {
+        "offsets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "declarations": {
+          "description": "The block's declarations. A block at neither 0% nor 100% keeps only animation-timing-function and animation-composition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssDeclaration"
+          }
         }
       }
     },
@@ -6172,7 +6322,8 @@
       "type": "string",
       "enum": [
         "viewport",
-        "environment"
+        "environment",
+        "inherited"
       ]
     },
     "fillPaint": {
@@ -8887,6 +9038,34 @@
         }
       }
     },
+    "reflectionValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "direction",
+        "offset"
+      ],
+      "properties": {
+        "kind": {
+          "const": "reflection"
+        },
+        "direction": {
+          "enum": [
+            "above",
+            "below",
+            "left",
+            "right"
+          ]
+        },
+        "offset": {
+          "$ref": "#/$defs/length"
+        },
+        "mask": {
+          "$ref": "#/$defs/nineSliceValue"
+        }
+      }
+    },
     "nineSliceValue": {
       "type": "object",
       "additionalProperties": false,
@@ -9049,6 +9228,877 @@
           }
         }
       }
+    },
+    "drawing": {
+      "description": "A picture the app draws itself: an ordered list of drawing commands in a width by height space mapped onto the element's content box.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "width",
+        "height",
+        "commands"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/drawingSource"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/drawCommand"
+          }
+        }
+      }
+    },
+    "drawingSource": {
+      "enum": [
+        "canvas-2d",
+        "compose-draw-scope",
+        "android-canvas",
+        "swiftui-graphics-context",
+        "core-graphics",
+        "flutter-canvas",
+        "gtk-snapshot",
+        "win2d"
+      ]
+    },
+    "drawCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "save"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "restore"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "matrix"
+          ],
+          "properties": {
+            "op": {
+              "const": "transform"
+            },
+            "matrix": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 6,
+              "maxItems": 6
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "matrix"
+          ],
+          "properties": {
+            "op": {
+              "const": "setTransform"
+            },
+            "matrix": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 6,
+              "maxItems": 6
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "fillRule"
+          ],
+          "properties": {
+            "op": {
+              "const": "clip"
+            },
+            "path": {
+              "$ref": "#/$defs/drawPath"
+            },
+            "fillRule": {
+              "$ref": "#/$defs/drawFillRule"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "paint",
+            "fillRule"
+          ],
+          "properties": {
+            "op": {
+              "const": "fill"
+            },
+            "path": {
+              "$ref": "#/$defs/drawPath"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "fillRule": {
+              "$ref": "#/$defs/drawFillRule"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "paint"
+          ],
+          "properties": {
+            "op": {
+              "const": "stroke"
+            },
+            "path": {
+              "$ref": "#/$defs/drawPath"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "stroke": {
+              "$ref": "#/$defs/drawStroke"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "op": {
+              "const": "clear"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "text",
+            "x",
+            "y",
+            "font",
+            "align",
+            "baseline",
+            "rightToLeft",
+            "paint"
+          ],
+          "properties": {
+            "op": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "font": {
+              "$ref": "#/$defs/drawFont"
+            },
+            "align": {
+              "enum": [
+                "start",
+                "end",
+                "left",
+                "right",
+                "center"
+              ]
+            },
+            "baseline": {
+              "enum": [
+                "alphabetic",
+                "top",
+                "hanging",
+                "middle",
+                "ideographic",
+                "bottom"
+              ]
+            },
+            "rightToLeft": {
+              "type": "boolean"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "stroke": {
+              "$ref": "#/$defs/drawStroke"
+            },
+            "maxWidth": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "image",
+            "x",
+            "y",
+            "width",
+            "height",
+            "opacity",
+            "blend"
+          ],
+          "properties": {
+            "op": {
+              "const": "image"
+            },
+            "image": {
+              "$ref": "#/$defs/drawImageSource"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            },
+            "opacity": {
+              "type": "number"
+            },
+            "blend": {
+              "$ref": "#/$defs/drawBlend"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "opacity",
+            "blend"
+          ],
+          "properties": {
+            "op": {
+              "const": "beginLayer"
+            },
+            "opacity": {
+              "type": "number"
+            },
+            "blend": {
+              "$ref": "#/$defs/drawBlend"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "const": "endLayer"
+            }
+          }
+        },
+        {
+          "description": "A command the recorder saw but the model cannot express yet; renderers report it by name.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "op": {
+              "const": "unsupported"
+            },
+            "name": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "drawPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "segments"
+      ],
+      "properties": {
+        "segments": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "move"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "line"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x1",
+                  "y1",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "quad"
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x1",
+                  "y1",
+                  "x2",
+                  "y2",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "cubic"
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  },
+                  "x2": {
+                    "type": "number"
+                  },
+                  "y2": {
+                    "type": "number"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "description": "An elliptical arc around a center from angle start to end in radians, joined to the current point by a line.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "cx",
+                  "cy",
+                  "rx",
+                  "ry",
+                  "rotation",
+                  "start",
+                  "end",
+                  "counterclockwise"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "arc"
+                  },
+                  "cx": {
+                    "type": "number"
+                  },
+                  "cy": {
+                    "type": "number"
+                  },
+                  "rx": {
+                    "type": "number"
+                  },
+                  "ry": {
+                    "type": "number"
+                  },
+                  "rotation": {
+                    "type": "number"
+                  },
+                  "start": {
+                    "type": "number"
+                  },
+                  "end": {
+                    "type": "number"
+                  },
+                  "counterclockwise": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "close"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "drawFillRule": {
+      "enum": [
+        "nonzero",
+        "evenodd"
+      ]
+    },
+    "drawPaint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "opacity",
+        "blend"
+      ],
+      "properties": {
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "color"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "color"
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-f]{8}$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x0",
+                "y0",
+                "x1",
+                "y1",
+                "stops"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "linearGradient"
+                },
+                "x0": {
+                  "type": "number"
+                },
+                "y0": {
+                  "type": "number"
+                },
+                "x1": {
+                  "type": "number"
+                },
+                "y1": {
+                  "type": "number"
+                },
+                "stops": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/drawStop"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x0",
+                "y0",
+                "r0",
+                "x1",
+                "y1",
+                "r1",
+                "stops"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "radialGradient"
+                },
+                "x0": {
+                  "type": "number"
+                },
+                "y0": {
+                  "type": "number"
+                },
+                "r0": {
+                  "type": "number"
+                },
+                "x1": {
+                  "type": "number"
+                },
+                "y1": {
+                  "type": "number"
+                },
+                "r1": {
+                  "type": "number"
+                },
+                "stops": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/drawStop"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "angle",
+                "x",
+                "y",
+                "stops"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "conicGradient"
+                },
+                "angle": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "stops": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/drawStop"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "opacity": {
+          "type": "number"
+        },
+        "blend": {
+          "$ref": "#/$defs/drawBlend"
+        },
+        "shadow": {
+          "$ref": "#/$defs/drawShadow"
+        }
+      }
+    },
+    "drawStop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offset",
+        "color"
+      ],
+      "properties": {
+        "offset": {
+          "type": "number"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{8}$"
+        }
+      }
+    },
+    "drawBlend": {
+      "enum": [
+        "source-over",
+        "source-in",
+        "source-out",
+        "source-atop",
+        "destination-over",
+        "destination-in",
+        "destination-out",
+        "destination-atop",
+        "copy",
+        "xor",
+        "lighter",
+        "clear",
+        "multiply",
+        "screen",
+        "overlay",
+        "darken",
+        "lighten",
+        "color-dodge",
+        "color-burn",
+        "hard-light",
+        "soft-light",
+        "difference",
+        "exclusion",
+        "hue",
+        "saturation",
+        "color",
+        "luminosity"
+      ]
+    },
+    "drawShadow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "color",
+        "blur",
+        "offsetX",
+        "offsetY"
+      ],
+      "properties": {
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{8}$"
+        },
+        "blur": {
+          "type": "number"
+        },
+        "offsetX": {
+          "type": "number"
+        },
+        "offsetY": {
+          "type": "number"
+        }
+      }
+    },
+    "drawStroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "cap",
+        "join",
+        "miterLimit"
+      ],
+      "properties": {
+        "width": {
+          "type": "number"
+        },
+        "cap": {
+          "enum": [
+            "butt",
+            "round",
+            "square"
+          ]
+        },
+        "join": {
+          "enum": [
+            "miter",
+            "round",
+            "bevel"
+          ]
+        },
+        "miterLimit": {
+          "type": "number"
+        },
+        "dash": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "dashOffset": {
+          "type": "number"
+        }
+      }
+    },
+    "drawFont": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "families",
+        "size",
+        "weight",
+        "italic"
+      ],
+      "properties": {
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "size": {
+          "type": "number"
+        },
+        "weight": {
+          "type": "number"
+        },
+        "italic": {
+          "type": "boolean"
+        }
+      }
+    },
+    "drawImageSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "drawing"
+          ],
+          "properties": {
+            "kind": {
+              "const": "drawing"
+            },
+            "drawing": {
+              "$ref": "#/$defs/drawing"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "asset"
+          ],
+          "properties": {
+            "kind": {
+              "const": "asset"
+            },
+            "asset": {
+              "type": "string"
+            }
+          }
+        }
+      ]
     }
   }
 }

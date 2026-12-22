@@ -1,12 +1,13 @@
 //! Initial values of React `useState` that are literal viewport media queries.
 //! A dynamic query, an unsupported feature, or a shadowed binding stays opaque.
-use super::{children, field, first, literal, syntax::File, unwrap_expr};
-use crate::m;
+use super::{derived_values::SlotReads, symbols::literal, syntax::File};
+use crate::syntax::{children, field, first, unwrap_expr};
+use dui_core::source_model as m;
 use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
 pub(super) fn media_expr_for_query(query: &str) -> m::Expr {
-    if let Some(condition) = super::style::built::width_condition(query) {
+    if let Some(condition) = dui_css::evaluation::width_condition(query) {
         return m::Expr::ViewportMatches {
             min_width: condition.min_width,
             max_width: condition.max_width,
@@ -40,18 +41,17 @@ pub(crate) fn lazy_initializer(
 /// operands. Unlike the direct fast path above, media queries nested inside boolean
 /// fallback logic still become viewport expressions; shadowing is checked at every leaf.
 pub(super) fn initializer_expression(
-    file: &File,
+    slot_reads: SlotReads<'_>,
     component: Ast<'_>,
-    slots: &[m::Slot],
-    props_object: Option<&str>,
     callee: Ast<'_>,
     initializer: Ast<'_>,
 ) -> Option<m::Expr> {
+    let file = slot_reads.file;
     if react_callee_shadowed(file, component, callee) || !synchronous_parameterless(initializer) {
         return None;
     }
     let expression = returned_expression(field(initializer, "body")?)?;
-    let lowered = lower_expression(file, component, slots, props_object, expression, 0);
+    let lowered = lower_expression(slot_reads, component, expression, 0);
     // This media-query lowering is narrower than the general pure initializer. When the
     // whole result is opaque, decline it so constructors and other bounded values can be
     // compiled by that general path instead of being swallowed here.
@@ -62,13 +62,12 @@ pub(super) fn initializer_expression(
 }
 
 fn lower_expression(
-    file: &File,
+    slot_reads: SlotReads<'_>,
     component: Ast<'_>,
-    slots: &[m::Slot],
-    props_object: Option<&str>,
     node: Ast<'_>,
     depth: usize,
 ) -> m::Expr {
+    let file = slot_reads.file;
     let node = unwrap_expr(node);
     if let Some(host) = host_expr(file, component, node) {
         return host;
@@ -82,26 +81,20 @@ fn lower_expression(
     {
         return m::Expr::Conditional {
             condition: Box::new(lower_expression(
-                file,
+                slot_reads,
                 component,
-                slots,
-                props_object,
                 condition,
                 depth + 1,
             )),
             consequent: Box::new(lower_expression(
-                file,
+                slot_reads,
                 component,
-                slots,
-                props_object,
                 consequence,
                 depth + 1,
             )),
             alternate: Box::new(lower_expression(
-                file,
+                slot_reads,
                 component,
-                slots,
-                props_object,
                 alternative,
                 depth + 1,
             )),
@@ -113,14 +106,7 @@ fn lower_expression(
     {
         return m::Expr::Unary {
             operator: "!".into(),
-            value: Box::new(lower_expression(
-                file,
-                component,
-                slots,
-                props_object,
-                argument,
-                depth + 1,
-            )),
+            value: Box::new(lower_expression(slot_reads, component, argument, depth + 1)),
         };
     }
     if node.kind() == "binary_expression"
@@ -133,26 +119,11 @@ fn lower_expression(
     {
         return m::Expr::Binary {
             operator: operator.into(),
-            left: Box::new(lower_expression(
-                file,
-                component,
-                slots,
-                props_object,
-                left,
-                depth + 1,
-            )),
-            right: Box::new(lower_expression(
-                file,
-                component,
-                slots,
-                props_object,
-                right,
-                depth + 1,
-            )),
+            left: Box::new(lower_expression(slot_reads, component, left, depth + 1)),
+            right: Box::new(lower_expression(slot_reads, component, right, depth + 1)),
         };
     }
-    super::derived_expr(file, slots, props_object, node, depth)
-        .unwrap_or_else(|| super::unresolved_operand(file, slots, props_object, node, depth))
+    slot_reads.derived_or_unresolved(node, depth)
 }
 
 fn react_callee_shadowed(file: &File, component: Ast<'_>, callee: Ast<'_>) -> bool {

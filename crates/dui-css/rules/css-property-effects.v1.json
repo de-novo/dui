@@ -634,6 +634,24 @@
       "category": "paint",
       "spec": "SVG 2 §13.5.2 (stroke-opacity): sets the alpha of the stroke without changing its extent without changing CSS box dimensions."
     },
+    "marker-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-start): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
+    "marker-mid": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-mid): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
+    "marker-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-end): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
     "paint-order": {
       "affectsPaint": true,
       "affectsLayout": false,
@@ -723,6 +741,13 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "Non-standard Gecko property (-moz-osx-font-smoothing): selects glyph anti-aliasing on macOS; does not change glyph advances or layout."
+    },
+    "scroll-target-group": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "category": "interaction",
+      "inherited": false,
+      "spec": "CSS Overflow Module Level 5 (scroll-target-group): makes the links in the box the scroll markers of their targets, so that :target-current matches the one for the current target; by itself it neither sizes nor paints anything."
     },
     "accent-color": {
       "affectsPaint": true,

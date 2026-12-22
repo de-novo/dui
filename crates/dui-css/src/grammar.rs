@@ -1608,6 +1608,9 @@ pub fn validate_value(css_property: &str, value_text: &str) -> GrammarVerdict {
         return GrammarVerdict::Valid;
     }
     let lower = css_property.to_ascii_lowercase();
+    if lower == "-webkit-box-reflect" && crate::reflection::invalid(value_text) {
+        return GrammarVerdict::Invalid;
+    }
     if !grammar_trusted(&lower) {
         return GrammarVerdict::Unknown;
     }
@@ -1684,6 +1687,32 @@ mod tests {
             );
         }
         assert_eq!(verdict("writing-mode", "tb-lr"), GrammarVerdict::Invalid);
+    }
+
+    #[test]
+    fn box_reflect_needs_an_offset_before_anything_else() {
+        let property = "-webkit-box-reflect";
+        for invalid in [
+            "none",
+            "below 10",
+            "below none",
+            "below linear-gradient(red, blue)",
+        ] {
+            assert_eq!(
+                verdict(property, invalid),
+                GrammarVerdict::Invalid,
+                "{invalid}"
+            );
+        }
+        for valid in [
+            "below",
+            "right 3px",
+            "below 0px none",
+            "var(--r)",
+            "inherit",
+        ] {
+            assert_ne!(verdict(property, valid), GrammarVerdict::Invalid, "{valid}");
+        }
     }
 
     #[test]

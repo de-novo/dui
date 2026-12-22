@@ -351,6 +351,7 @@ fn pill_part(track: Rect, part: Rect) -> Vec<gpui::Point<gpui::Pixels>> {
         horizontal: radius,
         vertical: radius,
         curve: None,
+        beyond: (0.0, 0.0),
     };
     let radii = super::EllipticalRadii {
         top_left: corner,

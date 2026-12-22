@@ -92,6 +92,7 @@ impl LengthUnits {
             | sm::StyleValue::NineSlice { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
+            | sm::StyleValue::Reflection { .. }
             | sm::StyleValue::Unresolved { .. }
             | sm::StyleValue::Position { .. } => None,
         }

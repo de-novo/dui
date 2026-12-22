@@ -1,0 +1,309 @@
+// Pictures of the model's `drawing` (docs/en/source-model.md, Drawings): one small canvas
+// per kind of command, so each kind is measured against Chrome's own Canvas 2D drawing.
+import type { Json } from "./cells.js";
+
+type Segment = Json;
+const move = (x: number, y: number): Segment => ({ kind: "move", x, y });
+const lineTo = (x: number, y: number): Segment => ({ kind: "line", x, y });
+const close: Segment = { kind: "close" };
+const rect = (x: number, y: number, w: number, h: number): Json => ({
+  segments: [
+    move(x, y),
+    lineTo(x + w, y),
+    lineTo(x + w, y + h),
+    lineTo(x, y + h),
+    close,
+  ],
+});
+const color = (value: string, opacity = 1, blend = "source-over"): Json => ({
+  source: { kind: "color", color: value },
+  opacity,
+  blend,
+});
+const fill = (path: Json, paint: Json, fillRule = "nonzero"): Json => ({
+  op: "fill",
+  path,
+  paint,
+  fillRule,
+});
+const line = (width: number, extra: Json = {}): Json => ({
+  width,
+  cap: "butt",
+  join: "miter",
+  miterLimit: 10,
+  ...extra,
+});
+const stroke = (path: Json, paint: Json, style: Json): Json => ({
+  op: "stroke",
+  path,
+  paint,
+  stroke: style,
+});
+const text = (value: string, x: number, y: number, extra: Json = {}): Json => ({
+  op: "text",
+  text: value,
+  x,
+  y,
+  font: { families: ["sans-serif"], size: 24, weight: 400, italic: false },
+  align: "start",
+  baseline: "alphabetic",
+  rightToLeft: false,
+  paint: color("#202060ff"),
+  ...extra,
+});
+const arc = (
+  cx: number,
+  cy: number,
+  r: number,
+  start: number,
+  end: number,
+  ccw = false,
+) => ({
+  kind: "arc",
+  cx,
+  cy,
+  rx: r,
+  ry: r,
+  rotation: 0,
+  start,
+  end,
+  counterclockwise: ccw,
+});
+const star = {
+  segments: [
+    move(60, 10),
+    lineTo(90, 100),
+    lineTo(15, 45),
+    lineTo(105, 45),
+    lineTo(30, 100),
+    close,
+  ],
+};
+
+/** The drawings by picture name, each 200 by 120 units. */
+export const drawingPictures: [name: string, commands: Json[]][] = [
+  ["fill", [fill(rect(20, 20, 120, 60), color("#3070e0ff"))]],
+  ["fill-evenodd", [fill(star, color("#c03030ff"), "evenodd")]],
+  ["fill-nonzero", [fill(star, color("#c03030ff"))]],
+  ["fill-opacity", [fill(rect(20, 20, 120, 60), color("#3070e080", 0.5))]],
+  [
+    "stroke-caps-and-joins",
+    [
+      stroke(
+        { segments: [move(20, 30), lineTo(80, 90), lineTo(140, 30)] },
+        color("#000000ff"),
+        line(14, { cap: "round", join: "round" }),
+      ),
+      stroke(
+        { segments: [move(40, 100), lineTo(180, 100)] },
+        color("#a02020ff"),
+        line(10, { cap: "square" }),
+      ),
+      stroke(
+        { segments: [move(150, 20), lineTo(170, 80), lineTo(190, 20)] },
+        color("#2020a0ff"),
+        line(8, { join: "bevel" }),
+      ),
+    ],
+  ],
+  [
+    "stroke-dash",
+    [
+      stroke(
+        { segments: [move(10, 60), lineTo(190, 60)] },
+        color("#000000ff"),
+        line(6, { dash: [12, 6, 3, 6], dashOffset: 4 }),
+      ),
+    ],
+  ],
+  [
+    "curves",
+    [
+      stroke(
+        {
+          segments: [
+            move(10, 100),
+            { kind: "quad", x1: 60, y1: 0, x: 100, y: 100 },
+            { kind: "cubic", x1: 130, y1: 0, x2: 170, y2: 120, x: 190, y: 20 },
+          ],
+        },
+        color("#206020ff"),
+        line(4),
+      ),
+    ],
+  ],
+  [
+    "arcs",
+    [
+      fill(
+        { segments: [move(60, 60), arc(60, 60, 45, 0, 4)] },
+        color("#e08020ff"),
+      ),
+      stroke(
+        { segments: [arc(150, 60, 40, 0.5, 5.5, true)] },
+        color("#2050a0ff"),
+        line(6),
+      ),
+      fill(
+        {
+          segments: [
+            {
+              kind: "arc",
+              cx: 150,
+              cy: 60,
+              rx: 25,
+              ry: 10,
+              rotation: 0.6,
+              start: 0,
+              end: 6.3,
+              counterclockwise: false,
+            },
+          ],
+        },
+        color("#a020a0ff"),
+      ),
+    ],
+  ],
+  [
+    "transform",
+    [
+      { op: "transform", matrix: [1, 0, 0, 1, 100, 60] },
+      { op: "transform", matrix: [0.8660254, 0.5, -0.5, 0.8660254, 0, 0] },
+      fill(rect(-50, -25, 100, 50), color("#3070e0ff")),
+      { op: "setTransform", matrix: [1.5, 0, 0.3, 1, 0, 0] },
+      stroke(rect(10, 10, 40, 30), color("#000000ff"), line(2)),
+    ],
+  ],
+  [
+    "clip",
+    [
+      { op: "save" },
+      {
+        op: "clip",
+        path: { segments: [arc(100, 60, 50, 0, 6.2831853)] },
+        fillRule: "nonzero",
+      },
+      fill(rect(0, 0, 100, 120), color("#e04040ff")),
+      fill(rect(100, 0, 100, 120), color("#40a040ff")),
+      { op: "restore" },
+      fill(rect(0, 100, 200, 20), color("#2040c0ff")),
+    ],
+  ],
+  [
+    "gradients",
+    [
+      fill(rect(10, 10, 85, 100), {
+        source: {
+          kind: "linearGradient",
+          x0: 10,
+          y0: 10,
+          x1: 95,
+          y1: 110,
+          stops: [
+            { offset: 0, color: "#ff0000ff" },
+            { offset: 1, color: "#0000ff40" },
+          ],
+        },
+        opacity: 1,
+        blend: "source-over",
+      }),
+      fill(rect(105, 10, 85, 100), {
+        source: {
+          kind: "radialGradient",
+          x0: 130,
+          y0: 40,
+          r0: 5,
+          x1: 147,
+          y1: 60,
+          r1: 45,
+          stops: [
+            { offset: 0, color: "#ffffffff" },
+            { offset: 0.6, color: "#20a020ff" },
+            { offset: 1, color: "#004000ff" },
+          ],
+        },
+        opacity: 1,
+        blend: "source-over",
+      }),
+    ],
+  ],
+  [
+    "clear",
+    [
+      fill(rect(0, 0, 200, 120), color("#3070e0ff")),
+      { op: "transform", matrix: [1, 0, 0, 1, 20, 20] },
+      { op: "clear", x: 20, y: 10, width: 60, height: 40 },
+    ],
+  ],
+  [
+    "text",
+    [
+      text("Start", 100, 30),
+      text("End", 100, 60, { align: "end" }),
+      text("Middle", 100, 95, {
+        align: "center",
+        baseline: "middle",
+        font: { families: ["serif"], size: 20, weight: 700, italic: true },
+      }),
+      text("Top", 10, 95, { baseline: "top", paint: color("#a02020ff") }),
+    ],
+  ],
+  [
+    "text-stroke",
+    [
+      text("Ink", 20, 80, {
+        font: {
+          families: ["sans-serif"],
+          size: 64,
+          weight: 700,
+          italic: false,
+        },
+        stroke: line(2),
+        paint: color("#000000ff"),
+      }),
+    ],
+  ],
+  [
+    "layer",
+    [
+      fill(rect(20, 20, 100, 60), color("#2050e0ff")),
+      { op: "beginLayer", opacity: 0.5, blend: "source-over" },
+      fill(rect(60, 40, 100, 60), color("#e02020ff")),
+      fill(rect(80, 50, 100, 60), color("#e02020ff")),
+      { op: "endLayer" },
+    ],
+  ],
+  [
+    "blend-multiply",
+    [
+      fill(rect(20, 20, 100, 60), color("#40c0ffff")),
+      fill(rect(60, 40, 100, 60), color("#ffc040ff", 1, "multiply")),
+    ],
+  ],
+  [
+    "image",
+    [
+      {
+        op: "image",
+        image: {
+          kind: "drawing",
+          drawing: {
+            source: "canvas-2d",
+            width: 50,
+            height: 30,
+            commands: [
+              fill(rect(0, 0, 50, 30), color("#20a060ff")),
+              fill(rect(10, 5, 20, 20), color("#ffffffff")),
+            ],
+          },
+        },
+        x: 20,
+        y: 20,
+        width: 50,
+        height: 30,
+        opacity: 0.75,
+        blend: "source-over",
+      },
+    ],
+  ],
+];

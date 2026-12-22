@@ -4,6 +4,7 @@
 use super::*;
 use crate::LengthValue::{Fraction, Px};
 use crate::RValue::{Color, Keyword, Length};
+use crate::serialized_inline_svg;
 use serde_json::json;
 
 fn rect(x: f32, y: f32, width: f32, height: f32) -> Rect {
@@ -192,6 +193,44 @@ fn an_svg_drawing_gets_computed_values() {
     assert!(!drawn[3].contains("fill="), "{svg}");
 }
 
+/// Chrome draws `<svg fill="none"><defs><path id="z"/></defs><use fill="red" href="#z"/>`
+/// red: the instance inherits from the `use`, not from where the path is defined.
+#[test]
+fn an_instance_inherits_from_its_use() {
+    let none = json!({"kind": "keyword", "value": "none"});
+    let mut inherited = declaration("fillPaint", none.clone());
+    inherited["provenance"] = json!("inherited");
+    let path = json!({"kind": "element", "id": "z", "tag": "path", "children": [],
+        "style": [inherited],
+        "props": {"id": {"kind": "literal", "value": "z"},
+                  "d": {"kind": "literal", "value": "M0 0H8V8H0Z"}}});
+    let defs = json!({"kind": "element", "id": "defs", "tag": "defs", "children": [path],
+        "style": [], "props": {}});
+    let instance = json!({"kind": "element", "id": "use", "tag": "use", "children": [],
+        "style": [], "props": {"href": {"kind": "literal", "value": "#z"},
+                                "fill": {"kind": "literal", "value": "#ff0000"}}});
+    let svg = json!({"kind": "element", "id": "svg", "tag": "svg", "children": [defs, instance],
+        "style": [declaration("fillPaint", none)], "props": {}});
+    let model = model("div", json!([]), json!([svg]));
+    let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+    let svg =
+        serialized_inline_svg(&context.nodes["svg"], None, &RenderEnv::default()).expect("drawing");
+    let path = svg.split("<path").nth(1).expect("path");
+    assert!(
+        !path.split('>').next().unwrap_or_default().contains("fill="),
+        "{svg}"
+    );
+    let tree = usvg::Tree::from_str(&svg, &crate::svg_options(&svg)).expect("parse");
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(16, 16).expect("pixmap");
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut pixmap.as_mut(),
+    );
+    let pixel = pixmap.pixel(4, 4).expect("pixel");
+    assert_eq!((pixel.red(), pixel.alpha()), (255, 255), "{svg}");
+}
+
 #[test]
 fn units_of_fonts_and_containers_become_pixels_before_painting() {
     let length = |value: f64, unit: &str| json!({"kind": "length", "value": value, "unit": unit});
@@ -285,20 +324,16 @@ fn a_drawing_takes_and_reports_the_vector_styles_of_the_elements_around_it() {
     let svg =
         serialized_inline_svg(&context.nodes["svg"], None, &RenderEnv::default()).expect("drawing");
     assert!(svg.contains(r#"fill-rule="evenodd""#), "{svg}");
+    // Gradients in the drawing interpolate in linear light, as the page declares.
+    assert!(svg.contains(r#"color-interpolation="linearRGB""#), "{svg}");
     let report = crate::analyze_for_layout(&model, &RenderEnv::default(), true);
     let report = serde_json::to_string(&report).expect("report");
-    assert_eq!(
-        report
-            .matches(r#""property":"vectorColorInterpolation""#)
-            .count(),
-        1,
-        "{report}"
-    );
+    assert!(!report.contains("vectorColorInterpolation"), "{report}");
     assert!(!report.contains("fillRule"), "{report}");
 }
 
 #[test]
-fn text_with_its_stroke_below_the_fill_is_reported() {
+fn text_with_its_stroke_below_the_fill_is_drawn() {
     let report = |order: &str, width: f64| {
         let model = model(
             "div",
@@ -316,6 +351,8 @@ fn text_with_its_stroke_below_the_fill_is_reported() {
             .expect("report")
             .contains("paintOrder")
     };
-    assert!(report("stroke", 2.0) && report("markers stroke", 2.0));
-    assert!(!report("markers", 2.0) && !report("normal", 2.0) && !report("stroke", 0.0));
+    // The painter draws the stroke first when the order names it before the fill.
+    for order in ["stroke", "markers stroke", "markers", "normal"] {
+        assert!(!report(order, 2.0), "{order}");
+    }
 }
