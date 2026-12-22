@@ -131,15 +131,55 @@ impl SurfaceAdapter for ElectronDesktopSurface {
 #[cfg(test)]
 mod tests {
     use super::ElectronDesktopSurface;
+    use crate::Reply;
     use dui_core::surface::SURFACE_ELECTRON_DESKTOP;
     use dui_ports::SurfaceAdapter;
     use serde_json::{Value, json};
-    use std::{collections::BTreeSet, fs};
+    use std::{
+        collections::BTreeSet,
+        fs,
+        path::{Path, PathBuf},
+    };
 
-    #[test]
-    fn plans_static_electron_renderer_pages_and_reciprocal_links_without_chromium() {
-        let tmp = tempfile::tempdir().expect("tempdir");
-        let project = tmp.path().join("desktop-app");
+    fn write_manifest(directory: &Path, manifest: &Value) -> PathBuf {
+        let path = directory.join("map.json");
+        fs::write(
+            &path,
+            serde_json::to_vec(manifest).expect("serialize manifest"),
+        )
+        .expect("write manifest");
+        path
+    }
+
+    fn read_graph(out: &Path) -> Value {
+        serde_json::from_slice(&fs::read(out.join("graph.json")).expect("read graph"))
+            .expect("parse graph")
+    }
+
+    fn limitations(report: &Value) -> Vec<&str> {
+        report["screenDiscovery"]["limitations"]
+            .as_array()
+            .expect("limitations")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect()
+    }
+
+    fn links(graph: &Value) -> Vec<(&str, &str)> {
+        let mut links: Vec<(&str, &str)> = graph["edges"]
+            .as_array()
+            .expect("edges")
+            .iter()
+            .filter(|edge| edge["kind"] == "linksTo")
+            .filter_map(|edge| Some((edge["source"].as_str()?, edge["target"].as_str()?)))
+            .collect();
+        links.sort();
+        links
+    }
+
+    /// Maps a renderer with two linked pages, one missing link and one page only a script links.
+    fn map_linked_pages(tmp: &Path) -> (Value, PathBuf) {
+        let project = tmp.join("desktop-app");
         let renderer = project.join("out/renderer");
         fs::create_dir_all(&renderer).expect("renderer dir");
         fs::write(
@@ -184,10 +224,9 @@ mod tests {
         )
         .expect("script-only.html");
 
-        let spec = tmp.path().join("map.json");
-        fs::write(
-            &spec,
-            serde_json::to_vec(&json!({
+        let spec = write_manifest(
+            tmp,
+            &json!({
                 "host": "electron",
                 "rendererRoot": "out/renderer",
                 "widths": [1024, 1440],
@@ -196,15 +235,20 @@ mod tests {
                 "capture": false,
                 "htmlSnapshots": false,
                 "discoverOverlays": false,
-            }))
-            .expect("serialize manifest"),
-        )
-        .expect("write manifest");
+            }),
+        );
 
-        let out = tmp.path().join("out");
+        let out = tmp.join("out");
         let report = ElectronDesktopSurface
             .run(&project, &spec, &out, false)
             .expect("plan-only Electron map should succeed without Chromium");
+        (report, out)
+    }
+
+    #[test]
+    fn plans_static_electron_renderer_pages_without_chromium() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let (report, _) = map_linked_pages(tmp.path());
 
         assert_eq!(report["surface"], SURFACE_ELECTRON_DESKTOP);
         assert!(report["browser"].is_null());
@@ -235,12 +279,7 @@ mod tests {
                 .map(Vec::len),
             Some(1)
         );
-        let limitations: Vec<&str> = report["screenDiscovery"]["limitations"]
-            .as_array()
-            .expect("limitations")
-            .iter()
-            .filter_map(Value::as_str)
-            .collect();
+        let limitations = limitations(&report);
         assert!(
             limitations
                 .iter()
@@ -252,10 +291,14 @@ mod tests {
                 .any(|line| line.contains("window.electronAPI"))
         );
         assert!(limitations.iter().any(|line| line.contains("script-only")));
+    }
 
-        let graph: Value =
-            serde_json::from_slice(&fs::read(out.join("graph.json")).expect("read graph"))
-                .expect("parse graph");
+    #[test]
+    fn static_electron_renderer_pages_become_screens_with_reciprocal_links() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let (_, out) = map_linked_pages(tmp.path());
+
+        let graph = read_graph(&out);
         assert_eq!(graph["sourceModel"], "source-model.json");
         assert_eq!(graph["screenDiscovery"]["kind"], "html-source");
         let screen_nodes: Vec<&Value> = graph["nodes"]
@@ -284,14 +327,7 @@ mod tests {
             "out/renderer/preferences.html"
         );
 
-        let mut links: Vec<(&str, &str)> = graph["edges"]
-            .as_array()
-            .expect("edges")
-            .iter()
-            .filter(|edge| edge["kind"] == "linksTo")
-            .filter_map(|edge| Some((edge["source"].as_str()?, edge["target"].as_str()?)))
-            .collect();
-        links.sort();
+        let links = links(&graph);
         assert_eq!(
             links,
             vec![
@@ -307,128 +343,97 @@ mod tests {
         assert_eq!(model.files.len(), 2);
     }
 
-    #[test]
-    fn plan_only_electron_command_binary_and_missing_root_report_runtime_limitations() {
-        let tmp = tempfile::tempdir().expect("tempdir");
-        let project = tmp.path().join("electron-neg");
+    /// Plans an empty project; the manifest decides what cannot be shown without the runtime.
+    fn plan_empty_project(tmp: &Path, manifest: &Value) -> Reply {
+        let project = tmp.join("electron-neg");
         fs::create_dir_all(&project).expect("project dir");
+        let spec = write_manifest(tmp, manifest);
+        ElectronDesktopSurface.run(&project, &spec, &tmp.join("out"), false)
+    }
 
-        // 1. rendererCommand must never be executed during plan-only discovery.
+    #[test]
+    fn plan_only_electron_never_runs_the_renderer_command() {
+        let tmp = tempfile::tempdir().expect("tempdir");
         let marker = tmp.path().join("command-ran");
-        let cmd_spec = tmp.path().join("cmd.json");
-        fs::write(
-            &cmd_spec,
-            serde_json::to_vec(&json!({
+        let report = plan_empty_project(
+            tmp.path(),
+            &json!({
                 "host": "electron",
                 "rendererCommand": ["sh", "-c", format!("touch {}", marker.display())],
                 "widths": [1024],
                 "capture": false,
-            }))
-            .expect("serialize cmd"),
+            }),
         )
-        .expect("write cmd");
-        let cmd_report = ElectronDesktopSurface
-            .run(&project, &cmd_spec, &tmp.path().join("out-cmd"), false)
-            .expect("plan-only command host succeeds without running command");
+        .expect("plan-only command host succeeds without running command");
         assert!(
             !marker.exists(),
             "rendererCommand must not run without --capture"
         );
         assert!(
-            cmd_report["screenDiscovery"]["limitations"]
-                .as_array()
-                .expect("cmd limitations")
+            limitations(&report)
                 .iter()
-                .filter_map(Value::as_str)
                 .any(|line| line.contains("renderer command"))
         );
+    }
 
-        // 2. Binary mode without a static root plans cleanly and reports the binary limitation.
-        let bin_spec = tmp.path().join("bin.json");
-        fs::write(
-            &bin_spec,
-            serde_json::to_vec(&json!({
+    #[test]
+    fn plan_only_electron_binary_mode_reports_the_binary_limitation() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let report = plan_empty_project(
+            tmp.path(),
+            &json!({
                 "host": "electron",
                 "mode": "binary",
                 "widths": [1024],
                 "capture": false,
-            }))
-            .expect("serialize bin"),
+            }),
         )
-        .expect("write bin");
-        let bin_report = ElectronDesktopSurface
-            .run(&project, &bin_spec, &tmp.path().join("out-bin"), false)
-            .expect("plan-only binary mode succeeds without Electron binary");
+        .expect("plan-only binary mode succeeds without Electron binary");
         assert!(
-            bin_report["screenDiscovery"]["limitations"]
-                .as_array()
-                .expect("bin limitations")
+            limitations(&report)
                 .iter()
-                .filter_map(Value::as_str)
                 .any(|line| line.contains("mode: \"binary\""))
         );
+    }
 
-        // 3. Missing static rendererRoot does not fail with no-browser and reports the limitation.
-        let missing_spec = tmp.path().join("missing.json");
-        fs::write(
-            &missing_spec,
-            serde_json::to_vec(&json!({
+    #[test]
+    fn plan_only_electron_missing_renderer_root_reports_the_limitation() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let report = plan_empty_project(
+            tmp.path(),
+            &json!({
                 "host": "electron",
                 "rendererRoot": "out/renderer",
                 "widths": [1024],
                 "capture": false,
-            }))
-            .expect("serialize missing"),
+            }),
         )
-        .expect("write missing");
-        let missing_report = ElectronDesktopSurface
-            .run(
-                &project,
-                &missing_spec,
-                &tmp.path().join("out-missing"),
-                false,
-            )
-            .expect("plan-only missing rendererRoot plans with limitation");
+        .expect("plan-only missing rendererRoot plans with limitation");
         assert!(
-            missing_report["screenDiscovery"]["limitations"]
-                .as_array()
-                .expect("missing limitations")
+            limitations(&report)
                 .iter()
-                .filter_map(Value::as_str)
                 .any(|line| line.contains("No static HTML entry"))
         );
+    }
 
-        // 4. Escaping rendererRoot is rejected with exit 2.
-        let escape_spec = tmp.path().join("escape.json");
-        fs::write(
-            &escape_spec,
-            serde_json::to_vec(&json!({
+    #[test]
+    fn electron_renderer_root_outside_the_project_is_rejected() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let (code, _) = plan_empty_project(
+            tmp.path(),
+            &json!({
                 "host": "electron",
                 "rendererRoot": "../outside",
                 "widths": [1024],
                 "capture": false,
-            }))
-            .expect("serialize escape"),
+            }),
         )
-        .expect("write escape");
-        let (code, _) = ElectronDesktopSurface
-            .run(
-                &project,
-                &escape_spec,
-                &tmp.path().join("out-escape"),
-                false,
-            )
-            .expect_err("escaping rendererRoot must be rejected");
+        .expect_err("escaping rendererRoot must be rejected");
         assert_eq!(code, 2);
     }
 
     #[test]
-    fn recovers_malformed_static_html_and_uses_browserless_links_for_renderer_url() {
-        use std::{
-            io::{BufRead, BufReader, Write},
-            net::TcpListener,
-        };
-
+    fn recovers_malformed_static_html() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let project = tmp.path().join("malformed-app");
         let renderer = project.join("out/renderer");
@@ -446,18 +451,15 @@ mod tests {
         )
         .expect("preferences");
 
-        let spec = tmp.path().join("malformed.json");
-        fs::write(
-            &spec,
-            serde_json::to_vec(&json!({
+        let spec = write_manifest(
+            tmp.path(),
+            &json!({
                 "host": "electron",
                 "rendererRoot": "out/renderer",
                 "widths": [1024],
                 "capture": false,
-            }))
-            .expect("serialize malformed spec"),
-        )
-        .expect("write malformed spec");
+            }),
+        );
 
         let fallback_out = tmp.path().join("out-fallback");
         let report = ElectronDesktopSurface
@@ -476,18 +478,8 @@ mod tests {
             "{}",
             report["screenDiscovery"]["diagnostics"]
         );
-        let graph: Value = serde_json::from_slice(
-            &fs::read(fallback_out.join("graph.json")).expect("read fallback graph"),
-        )
-        .expect("parse fallback graph");
-        let mut links: Vec<(&str, &str)> = graph["edges"]
-            .as_array()
-            .expect("edges")
-            .iter()
-            .filter(|edge| edge["kind"] == "linksTo")
-            .filter_map(|edge| Some((edge["source"].as_str()?, edge["target"].as_str()?)))
-            .collect();
-        links.sort();
+        let graph = read_graph(&fallback_out);
+        let links = links(&graph);
         assert_eq!(
             links,
             vec![
@@ -495,9 +487,13 @@ mod tests {
                 ("route:/preferences.html", "route:/"),
             ]
         );
+    }
 
-        // Loopback rendererUrl uses browserless HtmlLinks without Chromium.
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+    /// Answers three requests for two pages that link to each other.
+    fn serve_linked_pages() -> (u16, std::thread::JoinHandle<()>) {
+        use std::io::{BufRead, BufReader, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind loopback");
         let port = listener.local_addr().expect("addr").port();
         let server = std::thread::spawn(move || {
             for _ in 0..3 {
@@ -527,18 +523,24 @@ mod tests {
                 );
             }
         });
-        let url_spec = tmp.path().join("url.json");
-        fs::write(
-            &url_spec,
-            serde_json::to_vec(&json!({
+        (port, server)
+    }
+
+    #[test]
+    fn renderer_url_uses_browserless_links_without_chromium() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let project = tmp.path().join("url-app");
+        fs::create_dir_all(&project).expect("project dir");
+        let (port, server) = serve_linked_pages();
+        let url_spec = write_manifest(
+            tmp.path(),
+            &json!({
                 "host": "electron",
                 "rendererUrl": format!("http://127.0.0.1:{port}/"),
                 "widths": [1024],
                 "capture": false,
-            }))
-            .expect("serialize url spec"),
-        )
-        .expect("write url spec");
+            }),
+        );
         let url_out = tmp.path().join("out-url");
         let url_report = ElectronDesktopSurface
             .run(&project, &url_spec, &url_out, false)
