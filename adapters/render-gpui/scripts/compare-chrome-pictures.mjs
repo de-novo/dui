@@ -18,37 +18,10 @@ import path from "node:path";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
 import { adapterRoot, drawInChrome, jobList, option, prepareModels, run } from "./chrome-models.mjs";
+import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/chrome-pictures")));
-
-/// The pixels of `a` that are outside what is around the same place in `b`.
-function outside(a, b, limit, mark) {
-  const { width, height } = a;
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const at = y * width + x;
-      const pa = at * a.channels;
-      const pb = at * b.channels;
-      let same = true;
-      for (let c = 0; c < 3; c += 1) same &&= a.pixels[pa + c] === b.pixels[pb + c];
-      if (same) continue;
-      for (let c = 0; c < 3 && !mark[at]; c += 1) {
-        let low = 255;
-        let high = 0;
-        for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny += 1) {
-          for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx += 1) {
-            const value = b.pixels[(ny * width + nx) * b.channels + c];
-            low = Math.min(low, value);
-            high = Math.max(high, value);
-          }
-        }
-        const value = a.pixels[pa + c];
-        if (value < low - limit || value > high + limit) mark[at] = 1;
-      }
-    }
-  }
-}
 
 function compare(name, limit) {
   const report = JSON.parse(fs.readFileSync(path.join(out, "dui", `${name}.png.json`), "utf8"));
@@ -58,20 +31,7 @@ function compare(name, limit) {
   try {
     const dui = readPng(path.join(out, "dui", `${name}.png`));
     const chrome = readPng(path.join(out, "chrome", `${name}.png`));
-    if (dui.width !== chrome.width || dui.height !== chrome.height) throw new Error("the sizes differ");
-    const mark = new Uint8Array(dui.width * dui.height);
-    outside(dui, chrome, limit, mark);
-    outside(chrome, dui, limit, mark);
-    let pixels = 0;
-    let [left, top, right, bottom] = [dui.width, dui.height, -1, -1];
-    mark.forEach((set, at) => {
-      if (!set) return;
-      const [x, y] = [at % dui.width, Math.floor(at / dui.width)];
-      pixels += 1;
-      [left, top] = [Math.min(left, x), Math.min(top, y)];
-      [right, bottom] = [Math.max(right, x), Math.max(bottom, y)];
-    });
-    const text = pixels ? `${pixels} pixels in ${right - left + 1}x${bottom - top + 1} at ${left},${top}` : "";
+    const { pixels, text } = difference(dui, chrome, limit);
     return { name, pixels, text, reported, ...(undrawn.length ? { undrawn } : {}) };
   } catch (error) {
     return { name, pixels: -1, text: String(error.message ?? error), reported };

@@ -275,13 +275,8 @@ pub(super) fn with_face_data<T>(
     font: &Font,
     read: impl FnOnce(&[u8], u32) -> Option<T>,
 ) -> Option<T> {
-    use usvg::fontdb::{Database, Family, Query, Style, Weight};
-    static FONTS: std::sync::OnceLock<Database> = std::sync::OnceLock::new();
-    let fonts = FONTS.get_or_init(|| {
-        let mut fonts = Database::new();
-        fonts.load_system_fonts();
-        fonts
-    });
+    use usvg::fontdb::{Family, Query, Style, Weight};
+    let fonts = crate::installed_fonts::database();
     fonts
         .query(&Query {
             families: &[Family::Name(&font.family)],
