@@ -5648,7 +5648,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             false,
-            Some(&["normal", "break-all", "break-word"]),
+            Some(&["normal", "break-all", "keep-all", "break-word"]),
         ),
         P::OverflowWrap => (
             false,

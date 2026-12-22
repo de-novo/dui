@@ -2820,8 +2820,10 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if css_property == "word-break" {
         let value = raw.to_ascii_lowercase();
-        return if matches!(value.as_str(), "normal" | "break-all" | "break-word")
-            || css_wide_keyword(raw).is_some()
+        return if matches!(
+            value.as_str(),
+            "normal" | "break-all" | "keep-all" | "break-word"
+        ) || css_wide_keyword(raw).is_some()
         {
             m::StyleValue::Keyword { value }
         } else {
@@ -5284,8 +5286,7 @@ pub fn expand_declaration(
                     });
                 }
                 if let Some(wrap_style) = wrap_style {
-                    let value = if matches!(wrap_style.as_str(), "stable" | "avoid-short-last-line")
-                    {
+                    let value = if wrap_style == "avoid-short-last-line" {
                         m::StyleValue::Unresolved {
                             text: wrap_style.clone(),
                             reason: "text-wrap-style line selection is not representable".into(),
@@ -7778,6 +7779,7 @@ mod tests {
         for (raw, expected) in [
             ("BREAK-ALL", "break-all"),
             ("Break-Word", "break-word"),
+            ("keep-all", "keep-all"),
             ("initial", "initial"),
             ("unset", "unset"),
         ] {
@@ -7785,7 +7787,7 @@ mod tests {
                 matches!(typed_value("word-break", raw), m::StyleValue::Keyword { value } if value == expected)
             );
         }
-        for raw in ["keep-all", "auto-phrase", "manual"] {
+        for raw in ["auto-phrase", "manual"] {
             assert!(matches!(
                 typed_value("word-break", raw),
                 m::StyleValue::Unresolved { .. }
@@ -9033,8 +9035,17 @@ mod tests {
     }
 
     #[test]
+    fn text_wrap_stable_is_greedy_line_breaking() {
+        let declaration = expand_declaration("text-wrap", "stable", false, source("x: y;"));
+        assert!(declaration.longhands.iter().any(|longhand| {
+            longhand.css_property == "text-wrap-style"
+                && matches!(&longhand.value, m::StyleValue::Keyword { value } if value == "greedy")
+        }));
+    }
+
+    #[test]
     fn text_wrap_valid_but_unrepresentable_styles_stay_unresolved() {
-        for raw in ["stable", "nowrap avoid-short-last-line"] {
+        for raw in ["avoid-short-last-line", "nowrap avoid-short-last-line"] {
             let declaration = expand_declaration("text-wrap", raw, false, source("x: y;"));
             let style = declaration
                 .longhands

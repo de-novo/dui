@@ -1829,6 +1829,9 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     raw,
                     &[
                         ("auto", "greedy"),
+                        // CSS Text 4 §6.2: `stable` differs from `auto` only while text is
+                        // edited, so a static line layout is the greedy one.
+                        ("stable", "greedy"),
                         ("balance", "balance"),
                         ("pretty", "pretty"),
                     ],

@@ -1,7 +1,10 @@
 //! Text rules applied while inline content is split into characters: secret-text masks,
 //! soft hyphens, line-break strictness and leading distribution.
 
-use super::{ComputedStyle, InlineLineEntry, InlineToken, keyword};
+use super::{
+    ComputedStyle, InlineLine, InlineLineEntry, InlineToken, LayoutEnvironment, keyword,
+    specified_font_size_of, value_length_px,
+};
 use dui_core::source_model as sm;
 use std::sync::Arc;
 use unicode_linebreak::{BreakClass, break_property};
@@ -16,6 +19,12 @@ pub(super) struct TextRules {
     /// The share of extra line height placed above the glyphs. `None` splits it by the
     /// font's ascent and descent.
     pub leading_share: Option<f64>,
+    /// CSS Text 3 §5.2 `word-break: keep-all`: no break between letters.
+    pub keep_all: bool,
+    /// Extra space between the line boxes of a block (`lineSpacing`).
+    pub line_spacing: f64,
+    /// Extra space between the paragraphs of a block (`paragraphSpacing`).
+    pub paragraph_spacing: f64,
 }
 
 impl Default for TextRules {
@@ -25,6 +34,9 @@ impl Default for TextRules {
             strictness: Strictness::Auto,
             chinese_or_japanese: false,
             leading_share: Some(0.5),
+            keep_all: false,
+            line_spacing: 0.0,
+            paragraph_spacing: 0.0,
         }
     }
 }
@@ -42,7 +54,16 @@ pub(super) enum Strictness {
 }
 
 impl TextRules {
-    pub fn of(style: &ComputedStyle) -> Self {
+    pub fn of(style: &ComputedStyle, env: LayoutEnvironment) -> Self {
+        let font_size = specified_font_size_of(style, env, env.root_font_size);
+        let spacing = |property| {
+            style
+                .values
+                .get(&property)
+                .and_then(|value| value_length_px(value, env, font_size, 0.0))
+                .filter(|value| value.is_finite() && *value >= 0.0)
+                .unwrap_or(0.0)
+        };
         let strictness = match keyword(&style.values, sm::StyleProperty::LineBreakStrictness) {
             Some("loose") => Strictness::Loose,
             Some("normal") => Strictness::Normal,
@@ -66,6 +87,9 @@ impl TextRules {
             strictness,
             chinese_or_japanese,
             leading_share,
+            keep_all: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("keep-all"),
+            line_spacing: spacing(sm::StyleProperty::LineSpacing),
+            paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing),
         }
     }
 }
@@ -245,6 +269,37 @@ pub(super) fn end_line_at_hyphen(
     carried
 }
 
+/// Move the line boxes apart: `line` between every two lines and `paragraph` more after a
+/// line that ends at a forced break. Nothing is added after the last line.
+pub(super) fn space_lines(lines: &mut [InlineLine], line: f64, paragraph: f64) {
+    if line == 0.0 && paragraph == 0.0 {
+        return;
+    }
+    let mut offset = 0.0;
+    for index in 1..lines.len() {
+        offset += line;
+        if lines[index - 1].last {
+            offset += paragraph;
+        }
+        lines[index].y += offset;
+    }
+}
+
+/// Whether `word-break: keep-all` suppresses the default break between two characters: it
+/// keeps typographic letter units together, those of classes NU, AL, AI and ID, including
+/// Hangul syllables and small kana.
+pub(super) fn kept_together(before: char, after: char, rules: TextRules) -> bool {
+    let letter = |ch: char| {
+        let class = class(ch);
+        ideographic(class)
+            || matches!(
+                class,
+                BreakClass::Numeric | BreakClass::Alphabetic | BreakClass::Ambiguous
+            )
+    };
+    rules.keep_all && letter(before) && letter(after)
+}
+
 /// Distribute the leading of one inline font contribution over its ascent and descent.
 pub(super) fn leading(
     ascent: f64,
@@ -274,6 +329,20 @@ pub(super) fn leading(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::style::FontUnitMetrics;
+
+    fn of(style: &ComputedStyle) -> TextRules {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        TextRules::of(style, env)
+    }
 
     fn style(values: &[(sm::StyleProperty, sm::StyleValue)]) -> ComputedStyle {
         let mut style = ComputedStyle::default();
@@ -324,8 +393,20 @@ mod tests {
         TextRules {
             strictness,
             chinese_or_japanese: cj,
-            leading_share: Some(0.5),
+            ..TextRules::default()
         }
+    }
+
+    #[test]
+    fn keep_all_keeps_letters_but_not_punctuation_together() {
+        let keep = TextRules {
+            keep_all: true,
+            ..TextRules::default()
+        };
+        assert!(kept_together('漢', '字', keep));
+        assert!(kept_together('한', '국', keep));
+        assert!(!kept_together('。', '漢', keep));
+        assert!(!kept_together('漢', '字', TextRules::default()));
     }
 
     #[test]
@@ -389,17 +470,38 @@ mod tests {
     #[test]
     fn content_language_selects_chinese_or_japanese_rules() {
         for (tag, cj) in [("\"ja-JP\"", true), ("\"zh\"", true), ("\"ko\"", false)] {
-            let rules = TextRules::of(&style(&[(sm::StyleProperty::ContentLanguage, word(tag))]));
+            let rules = of(&style(&[(sm::StyleProperty::ContentLanguage, word(tag))]));
             assert_eq!(rules.chinese_or_japanese, cj, "{tag}");
         }
-        assert!(!TextRules::of(&style(&[])).chinese_or_japanese);
+        assert!(!of(&style(&[])).chinese_or_japanese);
     }
 
     #[test]
     fn default_rules_split_the_leading_evenly() {
         // Regression: generated characters, such as replaced boxes, use the default rules.
-        assert_eq!(TextRules::default(), TextRules::of(&style(&[])));
+        assert_eq!(TextRules::default(), of(&style(&[])));
         assert_eq!(TextRules::default().leading_share, Some(0.5));
+    }
+
+    #[test]
+    fn spacing_moves_lines_apart_but_not_after_the_last() {
+        let spaced = of(&style(&[
+            (
+                sm::StyleProperty::LineSpacing,
+                sm::StyleValue::Length {
+                    value: 4.0,
+                    unit: sm::LengthUnit::Px,
+                },
+            ),
+            (
+                sm::StyleProperty::ParagraphSpacing,
+                sm::StyleValue::Length {
+                    value: 0.5,
+                    unit: sm::LengthUnit::Em,
+                },
+            ),
+        ]));
+        assert_eq!((spaced.line_spacing, spaced.paragraph_spacing), (4.0, 8.0));
     }
 
     #[test]
@@ -409,12 +511,12 @@ mod tests {
         assert_eq!(leading(10.0, 4.0, 20.0, Some(1.0)), (16.0, 4.0));
         let (above, below) = leading(12.0, 4.0, 24.0, None);
         assert_eq!((above, below), (18.0, 6.0));
-        let proportional = TextRules::of(&style(&[(
+        let proportional = of(&style(&[(
             sm::StyleProperty::LeadingDistribution,
             word("proportional"),
         )]));
         assert_eq!(proportional.leading_share, None);
-        let top = TextRules::of(&style(&[(
+        let top = of(&style(&[(
             sm::StyleProperty::LeadingDistribution,
             sm::StyleValue::Number { value: 0.0 },
         )]));

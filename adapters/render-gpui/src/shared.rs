@@ -1408,7 +1408,9 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "textMask"
         | "hyphenationCharacter"
         | "lineBreakStrictness"
-        | "leadingDistribution" => true,
+        | "leadingDistribution"
+        | "lineSpacing"
+        | "paragraphSpacing" => true,
         // Soft hyphens are placed; automatic hyphenation needs a dictionary.
         "hyphenation" => matches!(keyword(values, property), Some("none" | "manual")),
         "textJustify" => matches!(

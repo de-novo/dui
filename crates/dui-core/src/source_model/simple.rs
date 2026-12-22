@@ -230,6 +230,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::HyphenationCharacter
                 | P::LineBreakStrictness
                 | P::LeadingDistribution
+                | P::ParagraphSpacing
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -781,6 +782,7 @@ mod tests {
             P::HyphenationCharacter,
             P::LineBreakStrictness,
             P::LeadingDistribution,
+            P::ParagraphSpacing,
         ] {
             assert!(!layout_pending(property), "{property:?}");
         }

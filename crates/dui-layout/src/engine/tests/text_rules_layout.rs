@@ -110,3 +110,62 @@ fn leading_distribution_moves_the_baseline() {
     let bottom = baseline(sm::StyleValue::Number { value: 1.0 });
     assert!(top < even && even < bottom, "{top} {even} {bottom}");
 }
+
+#[test]
+fn break_spaces_keeps_spaces_that_never_hang() {
+    let spaces = [(P::WhiteSpace, keyword("break-spaces"))];
+    // "aa " is 13.2px and a space 2.8px. Everything fits in 30px.
+    assert_eq!(lines_of("aa  bb", 30.0, &spaces), ["aa  bb"]);
+    // The second space breaks to the next line instead of hanging.
+    assert_eq!(lines_of("aa  bb", 15.0, &spaces), ["aa ", " bb"]);
+    let lines = {
+        let mut root = sized_text_root("root", "aa  bb", 15.0);
+        root.style
+            .push(declaration(P::WhiteSpace, keyword("break-spaces")));
+        let tree = layout_test_tree(root);
+        box_by_id(&tree, "root").text_lines.clone()
+    };
+    // The space after the word counts toward the line.
+    assert!((lines[0].width - 13.2).abs() < 1e-6, "{:?}", lines[0]);
+    // Collapsible spaces would join into one.
+    assert_eq!(lines_of("aa  bb", 30.0, &[]), ["aa bb"]);
+}
+
+#[test]
+fn keep_all_breaks_cjk_text_only_at_spaces() {
+    // Each glyph is 10px; "漢字" fits a 25px line and the space is 2.8px.
+    let value = "漢字 漢字";
+    assert_eq!(lines_of(value, 25.0, &[]), ["漢字", "漢字"]);
+    assert_eq!(lines_of("漢字漢", 25.0, &[]), ["漢字", "漢"]);
+    assert_eq!(
+        lines_of("漢字漢", 25.0, &[(P::WordBreak, keyword("keep-all"))]),
+        ["漢字漢"]
+    );
+}
+
+#[test]
+fn line_and_paragraph_spacing_move_lines_apart() {
+    let layout = |styles: &[(P, sm::StyleValue)]| {
+        let mut root = sized_text_root("root", "aa bb\ncc", 12.0);
+        root.style.push(declaration(P::LineHeight, px(20.0)));
+        root.style
+            .push(declaration(P::WhiteSpace, keyword("pre-line")));
+        for (property, value) in styles {
+            root.style.push(declaration(*property, value.clone()));
+        }
+        let tree = layout_test_tree(root);
+        let node = box_by_id(&tree, "root");
+        let tops: Vec<f64> = node.text_lines.iter().map(|line| line.y).collect();
+        (tops, node.height)
+    };
+    // "aa" and "bb" wrap; "cc" follows a forced break.
+    assert_eq!(layout(&[]), (vec![0.0, 20.0, 40.0], 60.0));
+    assert_eq!(
+        layout(&[(P::LineSpacing, px(5.0))]),
+        (vec![0.0, 25.0, 50.0], 70.0)
+    );
+    assert_eq!(
+        layout(&[(P::ParagraphSpacing, px(7.0))]),
+        (vec![0.0, 20.0, 47.0], 67.0)
+    );
+}

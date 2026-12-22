@@ -617,6 +617,8 @@ struct InlineToken {
     replaced: Option<ReplacedInline>,
     /// The token ends at a soft hyphen: the text and width a break after it adds.
     hyphen: Option<(std::sync::Arc<str>, f64)>,
+    /// The extra space between lines and between paragraphs of the text.
+    spacing: (f64, f64),
 }
 
 impl InlineToken {
@@ -1240,7 +1242,7 @@ fn wrapping_space(ch: char) -> bool {
 
 fn collapse_white_space(text: &str, white_space: &str) -> String {
     match white_space {
-        "pre" | "pre-wrap" => text.to_owned(),
+        "pre" | "pre-wrap" | "break-spaces" => text.to_owned(),
         "pre-line" => {
             let mut out = String::new();
             let mut pending_space = false;
@@ -1270,7 +1272,12 @@ fn collapse_white_space(text: &str, white_space: &str) -> String {
 
 fn collapse_leaf_white_space(text: &str, white_space: &str, preserve_boundary: bool) -> String {
     let collapsed = collapse_white_space(text, white_space);
-    if !preserve_boundary || matches!(white_space, "pre" | "pre-wrap" | "pre-line") {
+    if !preserve_boundary
+        || matches!(
+            white_space,
+            "pre" | "pre-wrap" | "pre-line" | "break-spaces"
+        )
+    {
         return collapsed;
     }
     let mut out = collapsed;
@@ -5726,7 +5733,7 @@ fn atomic_item_has_prior_content(
         let collapsible_space = wrapping_space(part.ch)
             && !matches!(
                 part.style.white_space.as_str(),
-                "pre" | "pre-wrap" | "pre-line"
+                "pre" | "pre-wrap" | "pre-line" | "break-spaces"
             );
         !collapsible_space
             && part
@@ -6325,6 +6332,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 hyphen: (chunk_index == last_chunk)
                     .then(|| token.hyphen.clone())
                     .flatten(),
+                spacing: token.spacing,
                 tab: None,
                 segments,
                 width,
@@ -6538,6 +6546,9 @@ fn measured_token(
     }
     InlineToken {
         hyphen: None,
+        spacing: chars.first().map_or((0.0, 0.0), |part| {
+            (part.rules.line_spacing, part.rules.paragraph_spacing)
+        }),
         tab: if space && chars.len() == 1 {
             chars[0].tab.clone()
         } else {
@@ -6559,7 +6570,10 @@ fn measured_token(
             wrapping_space(part.ch)
                 && part.ch != '\n'
                 && part.ch != '\r'
-                && matches!(part.style.white_space.as_str(), "pre" | "pre-wrap")
+                && matches!(
+                    part.style.white_space.as_str(),
+                    "pre" | "pre-wrap" | "break-spaces"
+                )
         }),
         segments,
         space,
@@ -6640,14 +6654,16 @@ fn inline_content_for_parts(
                         Some(mask) => text_rules::masked(&content, &mask),
                         None => content,
                     };
-                    let rules = text_rules::TextRules::of(inherited);
+                    let rules = text_rules::TextRules::of(inherited, env);
                     let soft_hyphen = text_rules::soft_hyphen(inherited);
                     let break_all = keyword(&inherited.values, sm::StyleProperty::WordBreak)
                         == Some("break-all")
                         && !matches!(style.white_space.as_str(), "nowrap" | "pre");
                     let tab = if content.contains('\t')
-                        && matches!(style.white_space.as_str(), "pre" | "pre-wrap")
-                    {
+                        && matches!(
+                            style.white_space.as_str(),
+                            "pre" | "pre-wrap" | "break-spaces"
+                        ) {
                         TabStop::resolve(inherited, env, &style, measurer).map(std::sync::Arc::new)
                     } else {
                         None
@@ -7076,7 +7092,10 @@ fn inline_content_for_parts(
     let mut normalized: Vec<InlineChar> = Vec::new();
     let mut pending_space: Option<InlineChar> = None;
     for mut part in chars {
-        let preserve_spaces = matches!(part.style.white_space.as_str(), "pre" | "pre-wrap");
+        let preserve_spaces = matches!(
+            part.style.white_space.as_str(),
+            "pre" | "pre-wrap" | "break-spaces"
+        );
         let preserve_newlines =
             part.node_id.is_none() || preserve_spaces || part.style.white_space == "pre-line";
         if matches!(part.ch, '\n' | '\r') {
@@ -7489,6 +7508,15 @@ fn inline_content_for_parts(
             continue;
         }
         let part = normalized[index].clone();
+        // CSS Text 3 §4.1.3: with `break-spaces` a preserved space never hangs, and the
+        // only break around it is after it. The first space after a word joins the word.
+        if part.ch == ' ' && part.style.white_space == "break-spaces" && !word.is_empty() {
+            word.push(part);
+            tokens.push(measured_token(&items, &word, measurer, false));
+            word.clear();
+            index += 1;
+            continue;
+        }
         if wrapping_space(part.ch) {
             if !word.is_empty() {
                 tokens.push(measured_token(&items, &word, measurer, false));
@@ -7507,7 +7535,11 @@ fn inline_content_for_parts(
             let tailored = word
                 .last()
                 .is_some_and(|prev| text_rules::tailored_break(prev.ch, part.ch, part.rules));
-            if (break_all || tailored || break_before.contains(&index)) && !word.is_empty() {
+            let kept = word
+                .last()
+                .is_some_and(|prev| text_rules::kept_together(prev.ch, part.ch, part.rules));
+            if (break_all || tailored || break_before.contains(&index) && !kept) && !word.is_empty()
+            {
                 let same_atomic_item = part
                     .item
                     .filter(|item_index| items[*item_index].atomic)
@@ -8200,7 +8232,7 @@ impl<'a> Builder<'a> {
             inline_strut_metrics(
                 &text_style,
                 container_normal_line_height,
-                text_rules::TextRules::of(style).leading_share,
+                text_rules::TextRules::of(style, self.env).leading_share,
                 self.measurer,
             )
         } else {
@@ -8413,7 +8445,7 @@ impl<'a> Builder<'a> {
                 if content.trim().is_empty()
                     && !matches!(
                         keyword(&style.values, sm::StyleProperty::WhiteSpace),
-                        Some("pre") | Some("pre-wrap")
+                        Some("pre") | Some("pre-wrap") | Some("break-spaces")
                     )
                 {
                     return Vec::new();
@@ -9094,7 +9126,7 @@ impl<'a> Builder<'a> {
             flatten_fragment_nodes(root_node, &mut flat);
             let preserve_whitespace = matches!(
                 keyword(&inherited.values, sm::StyleProperty::WhiteSpace),
-                Some("pre" | "pre-wrap")
+                Some("pre" | "pre-wrap" | "break-spaces")
             );
             let substantive: Vec<&sm::Node> = flat
                 .iter()
@@ -10335,6 +10367,8 @@ fn layout_inline_tokens_with_indent(
             strut,
         );
     }
+    let (line_spacing, paragraph_spacing) = tokens[0].spacing;
+    text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
     lines
 }
 
@@ -17048,6 +17082,7 @@ mod tests {
     fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
         InlineToken {
             hyphen: None,
+            spacing: (0.0, 0.0),
             tab: None,
             segments: vec![InlineSegment {
                 item,
