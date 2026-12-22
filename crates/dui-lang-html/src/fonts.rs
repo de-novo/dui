@@ -8,7 +8,10 @@
 //! recorded; bytes are never invented.
 
 use super::{
-    Dom, mask_except_range, normalize_relative, project_relative, safe_project_path, sha256,
+    cascade::mask_except_range,
+    dom::Dom,
+    media_assets::sha256,
+    paths::{normalize_relative, project_relative, safe_project_path},
 };
 use dui_built_css::remote;
 use dui_core::source_model as m;
@@ -90,7 +93,7 @@ fn resolve_remote_url(raw: &str, base: Option<&url::Url>) -> Result<url::Url, St
     Ok(url)
 }
 
-fn owner_evidence(node: &super::DomNode) -> m::FontFaceScreenEvidence {
+fn owner_evidence(node: &super::dom::DomNode) -> m::FontFaceScreenEvidence {
     let media = node.attrs.get("media").and_then(Value::as_str);
     let handler = node
         .attrs
