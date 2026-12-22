@@ -20280,6 +20280,37 @@
       "part": "bounds"
     },
     {
+      "input": "iOS/QuartzCore.CALayer.contentsCenter",
+      "writes": [
+        {
+          "property": "imageSlice",
+          "kind": "unitRect",
+          "aspect": "slice"
+        }
+      ],
+      "context": [
+        {
+          "input": "iOS/QuartzCore.CALayer.contentsGravity",
+          "when": {
+            "any": [
+              "resizeAspect",
+              "resizeAspectFill",
+              "center",
+              "top",
+              "bottom",
+              "left",
+              "right",
+              "topLeft",
+              "topRight",
+              "bottomLeft",
+              "bottomRight"
+            ]
+          },
+          "reason": "The cut stretches the image only when contentsGravity resizes it to the whole layer"
+        }
+      ]
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.contentsGravity",
       "writes": [
         {
@@ -20413,6 +20444,16 @@
               }
             }
           }
+        }
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CALayer.contentsRect",
+      "writes": [
+        {
+          "property": "imageCrop",
+          "kind": "unitRect",
+          "aspect": "crop"
         }
       ]
     },
@@ -27542,6 +27583,37 @@
       "kind": "rgba"
     },
     {
+      "input": "macOS/QuartzCore.CALayer.contentsCenter",
+      "writes": [
+        {
+          "property": "imageSlice",
+          "kind": "unitRect",
+          "aspect": "slice"
+        }
+      ],
+      "context": [
+        {
+          "input": "macOS/QuartzCore.CALayer.contentsGravity",
+          "when": {
+            "any": [
+              "resizeAspect",
+              "resizeAspectFill",
+              "center",
+              "top",
+              "bottom",
+              "left",
+              "right",
+              "topLeft",
+              "topRight",
+              "bottomLeft",
+              "bottomRight"
+            ]
+          },
+          "reason": "The cut stretches the image only when contentsGravity resizes it to the whole layer"
+        }
+      ]
+    },
+    {
       "input": "macOS/QuartzCore.CALayer.contentsGravity",
       "writes": [
         {
@@ -27615,6 +27687,16 @@
               }
             }
           }
+        }
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CALayer.contentsRect",
+      "writes": [
+        {
+          "property": "imageCrop",
+          "kind": "unitRect",
+          "aspect": "crop"
         }
       ]
     },

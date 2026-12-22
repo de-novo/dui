@@ -431,3 +431,28 @@ test("a permitted popover arrow direction names the arrow edge and the side of t
   assert.deepEqual(drawn([[permitted, "any"]]), { anchorPlacement: "auto", popoverArrowEdge: "auto" });
   assert.equal(reasons([permitted, ["up", "down"]]).length, 1);
 });
+
+test("contentsRect and contentsCenter are unit rectangles of the contents image", () => {
+  // CALayer.h: contentsRect is "a rectangle, in the unit coordinate space, that defines the
+  // portion of the layer's contents that should be used"; contentsCenter "defines how the
+  // layer contents are scaled": its outside keeps its size while the inside stretches.
+  const one = (path, value, more) => convertElement([fact(path, value, undefined, more)]);
+  const pct = (value) => ({ value, unit: "percent" });
+  const crop = one(L + "contentsRect", { x: 0.5, y: 0, width: 0.5, height: 0.25 }).style[0].value;
+  assert.deepEqual(crop, { kind: "clipShape", clips: [{ shape: { xywh: { x: pct(50), y: pct(0), width: pct(50), height: pct(25) } } }] });
+  const center = one(L + "contentsCenter", { x: 0.25, y: 0.5, width: 0.5, height: 0 }).style[0].value;
+  assert.deepEqual(center, {
+    kind: "imageSlice",
+    slice: { top: pct(50), right: pct(25), bottom: pct(50), left: pct(25) },
+    repeat: { x: "stretch", y: "stretch" },
+  });
+  // The whole image, the default, cuts nothing.
+  assert.deepEqual(drawn([[L + "contentsCenter", { x: 0, y: 0, width: 1, height: 1 }]]), { imageSlice: "none" });
+  // On macOS the unit space has its origin at the bottom unless the geometry is flipped.
+  const mac = (yAxis) => one("macOS/QuartzCore.CALayer.contentsRect", { x: 0, y: 0, width: 1, height: 0.25 }, { yAxis });
+  assert.deepEqual(mac(undefined).style[0].value.clips[0].shape.xywh.y, pct(75));
+  assert.deepEqual(mac("down").style[0].value.clips[0].shape.xywh.y, pct(0));
+  // A rectangle outside the image, or a cut the gravity does not stretch, stays unresolved.
+  assert.equal(reasons([L + "contentsRect", { x: 0.5, y: 0, width: 1, height: 1 }]).length, 1);
+  assert.equal(reasons([L + "contentsCenter", { x: 0.25, y: 0.25, width: 0.5, height: 0.5 }], [L + "contentsGravity", "center"]).length, 1);
+});

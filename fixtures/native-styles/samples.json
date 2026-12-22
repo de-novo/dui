@@ -34681,6 +34681,46 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CALayer.contentsCenter",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageSlice",
+    {
+     "kind": "imageSlice",
+     "slice": {
+      "top": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "right": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "bottom": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "left": {
+       "value": 25,
+       "unit": "percent"
+      }
+     },
+     "repeat": {
+      "x": "stretch",
+      "y": "stretch"
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CALayer.contentsGravity",
   "value": "resize",
   "style": [
@@ -34701,6 +34741,48 @@
      "y": {
       "alignment": 0.5
      }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CALayer.contentsRect",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageCrop",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "xywh": {
+         "x": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "y": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "width": {
+          "value": 50,
+          "unit": "percent"
+         },
+         "height": {
+          "value": 50,
+          "unit": "percent"
+         }
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -47076,6 +47158,46 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/QuartzCore.CALayer.contentsCenter",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageSlice",
+    {
+     "kind": "imageSlice",
+     "slice": {
+      "top": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "right": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "bottom": {
+       "value": 25,
+       "unit": "percent"
+      },
+      "left": {
+       "value": 25,
+       "unit": "percent"
+      }
+     },
+     "repeat": {
+      "x": "stretch",
+      "y": "stretch"
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/QuartzCore.CALayer.contentsGravity",
   "value": "resize",
   "style": [
@@ -47096,6 +47218,48 @@
      "y": {
       "alignment": 0.5
      }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CALayer.contentsRect",
+  "value": {
+   "x": 0.25,
+   "y": 0.25,
+   "width": 0.5,
+   "height": 0.5
+  },
+  "style": [
+   [
+    "imageCrop",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "xywh": {
+         "x": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "y": {
+          "value": 25,
+          "unit": "percent"
+         },
+         "width": {
+          "value": 50,
+          "unit": "percent"
+         },
+         "height": {
+          "value": 50,
+          "unit": "percent"
+         }
+        }
+       }
+      }
+     ]
     }
    ]
   ],

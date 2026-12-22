@@ -3788,7 +3788,6 @@
      "inputs": [
       "androidx.compose.material3.DefaultTooltipCaretShape.caretSize",
       "androidx.compose.material3.DefaultTooltipCaretShape.createOutline",
-      "androidx.compose.material3.DropdownMenuPopupPositionProvider.transformOrigin",
       "androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize",
       "androidx.compose.material3.FabPosition.Companion.Center",
       "androidx.compose.material3.FabPosition.Companion.End",
@@ -3800,7 +3799,6 @@
       "androidx.compose.material3.FloatingToolbarVerticalFabPosition.Companion.Top",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Above",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Below",
-      "androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
       "androidx.compose.material3.MenuAnchorPosition.Companion.End",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Left",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Right",
@@ -3812,8 +3810,7 @@
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Right",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Start",
       "androidx.compose.material3.TooltipDefaults.caretShape",
-      "androidx.compose.material3.TooltipDefaults.caretSize",
-      "androidx.compose.ui.window.PopupPositionProvider.calculatePosition"
+      "androidx.compose.material3.TooltipDefaults.caretSize"
      ]
     },
     {
@@ -4207,6 +4204,21 @@
      "reason": "runtime-state",
      "inputs": [
       "androidx.compose.material3.TextFieldLabelPosition.Attached.alwaysMinimize"
+     ]
+    },
+    {
+     "reason": "measure-code",
+     "needs": "candidate positions computed by code",
+     "inputs": [
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
+      "androidx.compose.ui.window.PopupPositionProvider.calculatePosition"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "the origin of the menu's opening animation",
+     "inputs": [
+      "androidx.compose.material3.DropdownMenuPopupPositionProvider.transformOrigin"
      ]
     }
    ]

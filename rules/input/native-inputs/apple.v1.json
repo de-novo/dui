@@ -3943,7 +3943,6 @@
      "reason": "no-model-property",
      "needs": "imageCrop: the part of an image that is drawn",
      "inputs": [
-      "QuartzCore.CALayer.contentsRect",
       "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
      ]
     },
@@ -3966,22 +3965,6 @@
       "UIKit.UIImage.SymbolConfiguration.configurationWithoutScale()",
       "UIKit.UIImage.SymbolConfiguration.configurationWithoutTextStyle()",
       "UIKit.UIImage.SymbolConfiguration.configurationWithoutWeight()"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "imageSlice: a stretched or tiled middle between fixed edges",
-     "inputs": [
-      "QuartzCore.CALayer.contentsCenter",
-      "UIKit.UIImage.animatedResizableImageNamed(_:capInsets:duration:)",
-      "UIKit.UIImage.animatedResizableImageNamed(_:capInsets:resizingMode:duration:)",
-      "UIKit.UIImage.capInsets",
-      "UIKit.UIImage.leftCapWidth",
-      "UIKit.UIImage.resizableImage(withCapInsets:)",
-      "UIKit.UIImage.resizableImage(withCapInsets:resizingMode:)",
-      "UIKit.UIImage.resizingMode",
-      "UIKit.UIImage.stretchableImage(withLeftCapWidth:topCapHeight:)",
-      "UIKit.UIImage.topCapHeight"
      ]
     },
     {
@@ -5646,6 +5629,21 @@
       "UIKit.UIPopoverBackgroundView.arrowDirection",
       "UIKit.UIPopoverController.arrowDirection",
       "UIKit.UIPopoverPresentationController.arrowDirection"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the scale of the image, which turns its cap insets in points into image pixels",
+     "inputs": [
+      "UIKit.UIImage.animatedResizableImageNamed(_:capInsets:duration:)",
+      "UIKit.UIImage.animatedResizableImageNamed(_:capInsets:resizingMode:duration:)",
+      "UIKit.UIImage.capInsets",
+      "UIKit.UIImage.leftCapWidth",
+      "UIKit.UIImage.resizableImage(withCapInsets:)",
+      "UIKit.UIImage.resizableImage(withCapInsets:resizingMode:)",
+      "UIKit.UIImage.resizingMode",
+      "UIKit.UIImage.stretchableImage(withLeftCapWidth:topCapHeight:)",
+      "UIKit.UIImage.topCapHeight"
      ]
     }
    ]
@@ -7811,13 +7809,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "imageCrop: the part of an image that is drawn",
-     "inputs": [
-      "QuartzCore.CALayer.contentsRect"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "imageResolution: pixels per point of an image",
      "inputs": [
       "SwiftUICore.ImageRenderer.scale"
@@ -7829,16 +7820,6 @@
      "inputs": [
       "SwiftUICore.EnvironmentValues.imageScale",
       "SwiftUICore.View.imageScale(_:)"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "imageSlice: a stretched or tiled middle between fixed edges",
-     "inputs": [
-      "AppKit.NSImage.capInsets",
-      "AppKit.NSImage.resizingMode",
-      "QuartzCore.CALayer.contentsCenter",
-      "SwiftUICore.Image.resizable(capInsets:)"
      ]
     },
     {
@@ -9002,6 +8983,15 @@
      "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
      "inputs": [
       "AppKit.NSPopover.positioningRect"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the scale of the image, which turns its cap insets in points into image pixels",
+     "inputs": [
+      "AppKit.NSImage.capInsets",
+      "AppKit.NSImage.resizingMode",
+      "SwiftUICore.Image.resizable(capInsets:)"
      ]
     }
    ]
