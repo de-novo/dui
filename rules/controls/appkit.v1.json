@@ -253,6 +253,16 @@
       "dark": "#303030",
       "source": "measured"
     },
+    "helpMark": {
+      "light": "#242424",
+      "dark": "#dfdfdf",
+      "source": "measured"
+    },
+    "helpMarkDisabled": {
+      "light": "#b6b6b6",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
     "helpPressed": {
       "light": "#d4d4d4",
       "dark": "#444444",
@@ -624,6 +634,36 @@
       "d": "M0.74 5.76L5.63 0.74L10.26 5.76",
       "source": "drawn",
       "stroke": 1.47
+    },
+    "help-mark-mini": {
+      "viewBox": "0 0 6 10",
+      "d": "M0.72 1.87A2.32 1.15 0 0 1 5.36 1.87L2.76 4.72L2.76 5.78M2.76 9.22L2.76 9.28",
+      "source": "drawn",
+      "stroke": 1.44
+    },
+    "help-mark-small": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "source": "drawn",
+      "stroke": 1.57
+    },
+    "help-mark-regular": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "source": "drawn",
+      "stroke": 1.57
+    },
+    "help-mark-large": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "source": "drawn",
+      "stroke": 1.57
+    },
+    "help-mark-extra-large": {
+      "viewBox": "0 0 7 12",
+      "d": "M0.79 2.42A2.78 1.63 0 0 1 6.35 2.42L3.26 5.79L3.26 7.71M3.26 10.79L3.26 11.21",
+      "source": "drawn",
+      "stroke": 1.57
     },
     "check-mini": {
       "viewBox": "0 0 7.5 7",
@@ -1213,10 +1253,7 @@
           "what": "The title color in an inactive window, which the host does not measure"
         },
         {
-          "if": [
-            "variant:help"
-          ],
-          "what": "The question mark, a symbol AppKit draws"
+          "what": "The help button's question mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         },
         {
           "what": "The push-disclosure chevron is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
@@ -2110,6 +2147,141 @@
                 ],
                 "style": {
                   "color": "$disclosureArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "size:mini"
+            ],
+            "glyph": "help-mark-mini",
+            "style": {
+              "position": "absolute",
+              "left": 5,
+              "top": 3.5,
+              "width": 6,
+              "height": 10,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "size:small"
+            ],
+            "glyph": "help-mark-small",
+            "style": {
+              "position": "absolute",
+              "left": 6.5,
+              "top": 4.5,
+              "width": 7,
+              "height": 12,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "help-mark-regular",
+            "style": {
+              "position": "absolute",
+              "left": 8.5,
+              "top": 6.5,
+              "width": 7,
+              "height": 12,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "size:large"
+            ],
+            "glyph": "help-mark-large",
+            "style": {
+              "position": "absolute",
+              "left": 10.5,
+              "top": 8.5,
+              "width": 7,
+              "height": 12,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "help-mark",
+            "source": "measured",
+            "only": [
+              "variant:help",
+              "size:extra-large"
+            ],
+            "glyph": "help-mark-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 14.5,
+              "top": 12.5,
+              "width": 7,
+              "height": 12,
+              "color": "$helpMark"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$helpMarkDisabled"
                 }
               }
             ]

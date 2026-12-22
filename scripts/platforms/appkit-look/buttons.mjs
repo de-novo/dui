@@ -2,7 +2,7 @@
 import { round, sized } from "./facts.mjs";
 import { inactiveTitle, plain, text, without } from "./shared.mjs";
 import { DRAWN, markParts } from "./marks.mjs";
-import { chevron } from "../shapes.mjs";
+import { chevron, question } from "../shapes.mjs";
 
 /// A push button and the bezels that draw like it: a flat fill around a centered title.
 export function bezel(facts, kind, prefix = kind) {
@@ -137,6 +137,22 @@ function outlinedVariant(facts, name) {
   };
 }
 
+/// The question mark of a help button, from its box and the runs of ink down its middle.
+function helpMark(facts) {
+  const id = (size, ...states) => ["button.help", size, ...states].join("-");
+  return markParts(facts, {
+    name: "help-mark",
+    id,
+    probe: "symbol",
+    draw: (mark, size) => question(mark, facts.probe(id(size), "symbolRuns"), "drawn"),
+    style: { color: facts.color("helpMark", id("regular"), "symbol", "color") },
+    conditions: ["variant:help"],
+    when: [
+      { if: ["disabled"], style: { color: facts.color("helpMarkDisabled", id("regular", "disabled"), "symbol", "color") } },
+    ],
+  });
+}
+
 /// The chevron of a push-disclosure button: down, and up once expanded.
 function disclosure(facts) {
   const id = (size, ...states) => ["button.push-disclosure", size, ...states].join("-");
@@ -177,7 +193,7 @@ export function button(facts) {
     plain: plain(entries),
     open: [
       inactiveTitle("variant:default"),
-      { if: ["variant:help"], what: "The question mark, a symbol AppKit draws" },
+      DRAWN("The help button's question mark"),
       DRAWN("The push-disclosure chevron"),
     ],
     root: {
@@ -232,6 +248,7 @@ export function button(facts) {
         text("content", "content"),
         text("label", "label"),
         ...disclosure(facts),
+        ...helpMark(facts),
       ],
     },
   };

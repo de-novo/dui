@@ -267,7 +267,33 @@ A JSON object on standard input is a tree of widgets. A JSON list stays the fact
 
 The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a Swift program that the installed Xcode builds. It uses public API only and needs no simulator. It draws each standard control offscreen: light and dark, in an active and an inactive window, in every state and size. The window is never shown, takes no focus and asks for no permission. For each case it writes pictures and the facts that AppKit answers: intrinsic size, alignment insets, baselines, cell rects, fonts and the system colors of each appearance. Numbers that no API gives are read from the 2x picture and marked `measured`: a fill color, a corner radius found by the area the corner leaves out, or a sub-pixel edge. `node scripts/platforms/appkit-controls.mjs --write` records the result, with the OS, build and scales, in [`rules/controls/measured/appkit.v1.json`](../../rules/controls/measured/appkit.v1.json). Without `--write` it compares. The pictures are build output and stay out of the repository, and so do SF Symbols, which are named and never stored. `node scripts/platforms/appkit-look.mjs --write` turns the measurements into [`rules/controls/appkit.v1.json`](../../rules/controls/appkit.v1.json). A color that changes in an inactive window gets a second token for the `inactive` state. What the host cannot capture stays in `open` with its reason: layers that Core Animation draws, such as glass bezels and indeterminate spinners.
 
-Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
+Two probes in [`scripts/platforms/host-shared`](../../scripts/platforms/host-shared) read the geometry that no API answers. `Edge.swift` walks inward from one side of the frame along one row or column. It gives the inset of the first pixel unlike the window, the width and color of that run, and the color inside it. The toolbar and small-square bezels draw a box inside their frame, and their four edges give its insets, outline and fill. An unpressed toolbar bezel shows the window inside its outline, so the look draws no fill there. `Runs.swift` reads the runs of ink down one column; down the middle of the help button these are the hook, stem and dot of its question mark. The host also reads the tick marks at both ends of a slider's bar and records how many marks the slider states. A row's label is the app's layout, not the row view's, so the comparison places a row's content at the label's alignment rect.
+
+Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows, the help button's question mark) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
+
+On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame. Limited means the host cannot capture the case.
+
+| Kind | Equal | Near | Different | Limited | What differs |
+|---|---|---|---|---|---|
+| `autocomplete-field` | 26 | 6 | 8 | 0 | in dark mode the field's border, and the whole frame of a mini or small field; a disabled field's text |
+| `button` | 720 | 0 | 0 | 60 | glass bezels are layers the host cannot capture |
+| `checkbox` | 120 | 0 | 0 | 0 | |
+| `divider` | 4 | 0 | 0 | 0 | |
+| `drop-down-list` | 30 | 30 | 0 | 0 | the chevrons in an inactive window |
+| `group-box` | 0 | 4 | 0 | 0 | the title and the top edge beside it |
+| `list-row` | 8 | 0 | 0 | 0 | |
+| `menu-button` | 42 | 18 | 0 | 0 | the chevron in an inactive window |
+| `password-field` | 14 | 4 | 2 | 0 | the field's border in dark mode |
+| `progress-bar` | 20 | 0 | 0 | 0 | |
+| `progress-ring` | 12 | 0 | 8 | 20 | the look does not describe the determinate ring yet; spinners are layers the host cannot capture |
+| `radio-button` | 80 | 16 | 4 | 0 | the dot of a checked, disabled button |
+| `search-field` | 24 | 16 | 0 | 0 | a disabled field's magnifier |
+| `slider` | 40 | 0 | 0 | 40 | a disabled slider's knob is drawn offscreen |
+| `stepper` | 40 | 0 | 0 | 0 | |
+| `switch` | 80 | 0 | 0 | 0 | |
+| `text-field` | 86 | 28 | 6 | 0 | the field's border in dark mode |
+| `text-label` | 40 | 0 | 0 | 0 | |
+| `toggle-button` | 80 | 0 | 0 | 0 | |
 
 `scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. Besides UIKit's own answers, the host reads each kind's insides from the 2x picture: the track, knob and thumb of the switch and slider, a button's fill, title and glass edge, a field's fill and border, the search magnifier, the stepper's symbols and divider, and the segmented control's selected capsule and title weight. `node scripts/platforms/uikit-look.mjs --write` turns them into the `uikit` look, [`rules/controls/uikit.v1.json`](../../rules/controls/uikit.v1.json), which the `ios` bindings give UIKit and SwiftUI. Its `system` is iOS 26; an older iOS would be another table. A color read from a picture becomes a system color token when that token, painted over the window, gives the measured color in both schemes. Otherwise it is a token of its own, marked `measured`.
 
