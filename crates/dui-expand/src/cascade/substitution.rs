@@ -3,7 +3,6 @@
 use super::calc::parse_calc_length_viewport;
 use super::candidates::Candidates;
 use super::custom_properties::{Substitution, find_var_call, substitute_vars};
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::fill_geometry::FillGeometry;
@@ -24,48 +23,50 @@ use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeSet;
 
-pub(super) fn resolve_custom_properties(
-    decision: Decision,
-    property: sm::StyleProperty,
-    css_properties: &BTreeSet<String>,
-    ctx: ElementCascadeCtx<'_>,
-) -> Decision {
-    let Decision::Winner {
-        value: sm::StyleValue::Unresolved { text, reason, .. },
-        from,
-        declaration_css_property,
-        ..
-    } = &decision
-    else {
-        return decision;
-    };
-    if !text.to_ascii_lowercase().contains("var(") {
-        return decision;
-    }
-    let declaration = SubstitutedDeclaration {
-        property,
-        css_properties,
-        css_property: declaration_css_property,
-        from,
-        viewport: ctx.viewport,
-        pending_shorthand: reason
-            == "CSS custom property substitution is required before shorthand decomposition",
-    };
-    let value = match substitute_vars(text, ctx, &mut BTreeSet::new(), 0) {
-        Substitution::Unknown => return decision,
-        Substitution::Invalid => (property == sm::StyleProperty::MaskLayers)
-            .then(|| invalid_mask_geometry(css_properties))
-            .flatten(),
-        // `!important` is declaration metadata, not part of the declaration value
-        // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
-        // remove a trailing flag before substitution-time parsing.
-        Substitution::Value {
-            text, exact_typed, ..
-        } => declaration.value(declaration_value_without_importance(&text), exact_typed),
-    };
-    match value {
-        Some(value) => decision.with_value(value),
-        None => Decision::Absent,
+impl ElementCascadeCtx<'_> {
+    pub(super) fn resolve_custom_properties(
+        self,
+        decision: Decision,
+        property: sm::StyleProperty,
+        css_properties: &BTreeSet<String>,
+    ) -> Decision {
+        let Decision::Winner {
+            value: sm::StyleValue::Unresolved { text, reason, .. },
+            from,
+            declaration_css_property,
+            ..
+        } = &decision
+        else {
+            return decision;
+        };
+        if !text.to_ascii_lowercase().contains("var(") {
+            return decision;
+        }
+        let declaration = SubstitutedDeclaration {
+            property,
+            css_properties,
+            css_property: declaration_css_property,
+            from,
+            viewport: self.viewport,
+            pending_shorthand: reason
+                == "CSS custom property substitution is required before shorthand decomposition",
+        };
+        let value = match substitute_vars(text, self, &mut BTreeSet::new(), 0) {
+            Substitution::Unknown => return decision,
+            Substitution::Invalid => (property == sm::StyleProperty::MaskLayers)
+                .then(|| invalid_mask_geometry(css_properties))
+                .flatten(),
+            // `!important` is declaration metadata, not part of the declaration value
+            // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
+            // remove a trailing flag before substitution-time parsing.
+            Substitution::Value {
+                text, exact_typed, ..
+            } => declaration.value(declaration_value_without_importance(&text), exact_typed),
+        };
+        match value {
+            Some(value) => decision.with_value(value),
+            None => Decision::Absent,
+        }
     }
 }
 
@@ -294,10 +295,7 @@ pub(super) fn property_text(
     if rule_ids.is_empty() {
         return Ok(None);
     }
-    let decision = decide_simple(
-        ctx,
-        Candidates::interned(&rule_ids, &singleton_cached(property)),
-    );
+    let decision = ctx.decide_simple(Candidates::interned(&rule_ids, &singleton_cached(property)));
     let unproven = || format!("the {property} value is not proven");
     let value = match decision {
         Decision::Absent => return Ok(None),

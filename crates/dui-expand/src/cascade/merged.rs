@@ -25,9 +25,9 @@ use super::rendered_state::compute_rendered_states;
 use super::report::{BuiltCssCascadeReport, BuiltCssCascadeRowReport, DecisionLog};
 use super::rule_lookup::{inferred_candidate_rule_ids, inferred_reference};
 use super::rule_state::rule_state_uncached;
+use super::scroll_marker_groups;
 use super::source_index::index_source_nodes;
 use super::style_evidence::web_document_input;
-use super::target_current;
 use super::text_align::{MatchParent, ParentText, direction_contexts};
 use super::unknown_sheets::{applicable_unknown_sheets, unknown_sheet_unresolved};
 use super::unmodeled::{UnmodeledDecisions, apply_unmodeled_decisions, collect_unmodeled};
@@ -209,7 +209,7 @@ fn decision_tree(
     // leave no proofs behind, as the generated-box prepass above.
     tree.table_identity = next_table_identity();
     tree.scroll_markers =
-        target_current::facts(root, table, &tree, options.viewport, options.color_scheme);
+        scroll_marker_groups::facts(root, table, &tree, options.viewport, options.color_scheme);
     tree.table_identity = table_id;
     if !tree.scroll_markers.is_empty() {
         tree.evaluation_scope = next_evaluation_scope();

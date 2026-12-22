@@ -16,15 +16,13 @@ mod nodes;
 mod pairs;
 mod parts;
 mod past;
-mod placed;
-mod probe;
+pub(crate) mod placed;
+pub(crate) mod probe;
 mod tracks;
 mod transitions;
 
 pub(crate) use declared::{is_list_property, is_starting_style};
 pub use keyframes::BEGAN_BEFORE;
-pub(crate) use placed::place;
-pub(crate) use probe::Marks;
 
 use crate::expansion::expand_model_inner;
 use crate::options::{ExpandError, ExpandOptions, ExpandedModel};
@@ -34,6 +32,7 @@ use dui_core::source_model as sm;
 use nodes::Nodes;
 use pairs::Pairs;
 use past::{Past, State};
+use probe::Marks;
 use sm::animation::{Animation, TransformPart};
 use std::collections::{BTreeMap, BTreeSet};
 

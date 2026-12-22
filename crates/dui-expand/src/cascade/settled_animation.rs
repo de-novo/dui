@@ -8,12 +8,11 @@
 //! cascade and leaves every other case to the existing animation uncertainty.
 
 use super::animation_override::{ANIMATION_UNCERTAINTY, shorthand_or_logical_overlap};
-use super::animation_values::{
-    animation_candidate_rule_ids, animation_rule_ranked_values, canonical_animation_property,
-};
+use super::animation_values::{animation_candidate_rule_ids, animation_rule_ranked_values};
 use super::custom_properties::{Substitution, substitute_vars};
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{Decision, Tri};
+use super::property_names::canonical_animation_property;
 use super::rule_lookup::rule_index_by_id;
 use super::rule_state::rule_state_uncached;
 use crate::motion::definitions::definition;

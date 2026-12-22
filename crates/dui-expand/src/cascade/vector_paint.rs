@@ -3,7 +3,6 @@
 use super::animation_override::css_animation_may_override;
 use super::candidates::Candidates;
 use super::custom_properties::{Substitution, substitute_vars};
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::presentation::svg_presentation_attribute_name;
@@ -94,10 +93,10 @@ pub(super) fn resolve_stop_color(
         return;
     }
     let rules = unmodeled_candidate_rule_ids(ctx.table, ctx.tree.table_identity, "stop-color");
-    let decision = decide_simple(
-        ctx,
-        Candidates::interned(&rules, &singleton_cached("stop-color")),
-    );
+    let decision = ctx.decide_simple(Candidates::interned(
+        &rules,
+        &singleton_cached("stop-color"),
+    ));
     if !matches!(decision, Decision::Winner { rule_id, .. } if rule_id == "svg:presentation-attributes")
         || css_animation_may_override(ctx, settled, "stop-color")
     {

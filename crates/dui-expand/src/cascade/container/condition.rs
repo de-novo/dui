@@ -152,24 +152,28 @@ impl Drop for NestedEvaluation {
     }
 }
 
-/// Evaluate one `@container` size condition for one element. CSS Containment 3 §4.4: with
-/// no eligible query container the query never matches, and otherwise every size feature
-/// compares against the container's content-box measured in the axis the feature names.
-pub(in crate::cascade) fn container_condition_state(
-    condition: &sm::BuiltCssContainerCondition,
-    ctx: ElementCascadeCtx<'_>,
-) -> ContainerConditionEvidence {
-    let Some(_nested) = NestedEvaluation::enter() else {
-        return ContainerConditionEvidence::undecided(
-            "container query evidence depends on nested container query evidence",
-        );
-    };
-    match cached_resolution(condition, ctx) {
-        ContainerResolution::Missing => ContainerConditionEvidence::new(Tri::No, Vec::new()),
-        ContainerResolution::Unknown => ContainerConditionEvidence::undecided(
-            "eligibility of an ancestor as query container is unproven",
-        ),
-        ContainerResolution::Found(container) => container_size_state(condition, ctx, container),
+impl ElementCascadeCtx<'_> {
+    /// Evaluate one `@container` size condition for one element. CSS Containment 3 §4.4: with
+    /// no eligible query container the query never matches, and otherwise every size feature
+    /// compares against the container's content-box measured in the axis the feature names.
+    pub(in crate::cascade) fn container_condition_state(
+        self,
+        condition: &sm::BuiltCssContainerCondition,
+    ) -> ContainerConditionEvidence {
+        let Some(_nested) = NestedEvaluation::enter() else {
+            return ContainerConditionEvidence::undecided(
+                "container query evidence depends on nested container query evidence",
+            );
+        };
+        match cached_resolution(condition, self) {
+            ContainerResolution::Missing => ContainerConditionEvidence::new(Tri::No, Vec::new()),
+            ContainerResolution::Unknown => ContainerConditionEvidence::undecided(
+                "eligibility of an ancestor as query container is unproven",
+            ),
+            ContainerResolution::Found(container) => {
+                container_size_state(condition, self, container)
+            }
+        }
     }
 }
 
@@ -339,7 +343,7 @@ pub(in crate::cascade) fn collect_undecided_container_rules(
             }
             let mut waiting = BTreeSet::new();
             for condition in &rule.containers {
-                let evidence = container_condition_state(condition, ctx);
+                let evidence = ctx.container_condition_state(condition);
                 waiting.extend(evidence.waiting_containers);
             }
             undecided.push(BuiltCssUndecidedContainerRule {

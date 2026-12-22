@@ -1,7 +1,7 @@
 //! The longhands a shorthand sets and the ones it resets.
 
 use super::targets::shorthand_targets;
-use super::words::longhand;
+use crate::cascade::typed_value::longhand;
 use crate::cascade::typed_value::typed_value;
 use crate::cascade::unresolved::raw_unresolved;
 use dui_core::source_model as m;

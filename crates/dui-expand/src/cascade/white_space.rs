@@ -2,7 +2,6 @@
 
 use super::animation_override::css_animation_may_override;
 use super::candidates::Candidates;
-use super::decide_simple::decide_simple;
 use super::element_ctx::{CascadePass, ElementCascadeCtx};
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, rule_by_id};
@@ -157,8 +156,8 @@ fn decide(ctx: ElementCascadeCtx<'_>, names: [&str; 2]) -> Decision {
             .is_none_or(|rule| !dui_css::rule_targets_pseudo_element(rule))
     });
     let ids: Vec<_> = ids.into_iter().collect();
-    decide_simple(
-        ctx,
-        Candidates::listed(&ids, &names.map(str::to_owned).into_iter().collect()),
-    )
+    ctx.decide_simple(Candidates::listed(
+        &ids,
+        &names.map(str::to_owned).into_iter().collect(),
+    ))
 }

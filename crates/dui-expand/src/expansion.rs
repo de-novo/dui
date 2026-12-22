@@ -7,10 +7,12 @@ use crate::drawability::model_drawability_counts;
 use crate::equality_conditions::simplify_proven_equality_conditions;
 use crate::expanded_ids::assign_expanded_ids;
 use crate::expander::state::{ComponentExpansionContext, ComponentProps, Expander};
+use crate::motion::placed::place;
+use crate::motion::probe::Marks;
 use crate::options::{ExpandError, ExpandOptions, ExpandedModel, error};
 use crate::page_styles::select_page_styles;
 use crate::refinements::strip_model_refinements;
-use crate::{cascade, controls, document_ancestry, html_content, motion, published, viewport};
+use crate::{cascade, controls, document_ancestry, html_content, published, viewport};
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -201,7 +203,7 @@ pub(crate) fn expand_model_inner(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
     before_observer_delivery: bool,
-    marks: &motion::Marks,
+    marks: &Marks,
 ) -> Result<ExpandedModel, ExpandError> {
     let mut scoped;
     let model = if model
@@ -273,7 +275,7 @@ pub(crate) fn expand_model_inner(
     // Match against the full library above, then publish only the selected tree.
     let mut output = model.with_component_root(target, root);
     output.document_ancestry.clear();
-    motion::place(&mut output.animations, &expander.report.sources);
+    place(&mut output.animations, &expander.report.sources);
     published::keep_component_screens(
         &mut output,
         &options.component,

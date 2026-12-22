@@ -1,11 +1,9 @@
 //! Text decoration lines propagated from ancestors.
 
 use super::candidates::Candidates;
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
-use super::substitution::resolve_custom_properties;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 
@@ -32,12 +30,9 @@ fn computed_text_decoration_line(
             id: "text-decoration-computed-candidates".into(),
             rule_ids: rule_ids.iter().cloned().collect(),
         };
-        decide_simple(
-            ctx,
-            Candidates::listed(&set.rule_ids, &singleton(css_property)),
-        )
+        ctx.decide_simple(Candidates::listed(&set.rule_ids, &singleton(css_property)))
     };
-    let decision = resolve_custom_properties(decision, property, &singleton(css_property), ctx);
+    let decision = ctx.resolve_custom_properties(decision, property, &singleton(css_property));
     match decision {
         Decision::Absent => Some(text_decoration_none()),
         Decision::Unresolved { .. } => None,

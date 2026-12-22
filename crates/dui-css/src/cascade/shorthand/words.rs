@@ -1,15 +1,5 @@
 //! Splits shorthand values into words and sides.
 
-use crate::cascade::typed_value::typed_value;
-use dui_core::source_model as m;
-
-pub(super) fn longhand(css_property: &str, raw: &str) -> m::BuiltCssLonghand {
-    m::BuiltCssLonghand {
-        css_property: css_property.into(),
-        value: typed_value(css_property, raw),
-    }
-}
-
 pub(crate) fn css_words(raw: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = None;

@@ -6,9 +6,13 @@ use super::probe::Side;
 use crate::cascade::{css_initial_value, style_css_property};
 use dui_core::motion::{successor, value_without_animation, writes_part};
 use dui_core::source_model as sm;
-use sm::animation::ColorBlend;
+use sm::animation::{ColorBlend, TransformPart};
 use sm::{StyleDeclaration, StyleProperty, StyleValue};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// The screen with one keyframe of each name of a group in force, by the isolated part of
+/// the transform.
+pub(super) type Probes = BTreeMap<(usize, Option<TransformPart>), Nodes>;
 
 pub(super) struct Styled {
     pub parent: Option<String>,

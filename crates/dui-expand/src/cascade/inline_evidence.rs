@@ -1,7 +1,7 @@
 //! What an element's `style` attribute may declare: custom properties, sizes, containers and
 //! animations.
 
-use super::animation_values::canonical_animation_property;
+use super::property_names::canonical_animation_property;
 use super::shadow::declaration_value_without_importance;
 use super::value_text::custom_declaration_raw_text;
 use dui_core::source_model as sm;

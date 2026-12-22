@@ -1,7 +1,6 @@
 //! Whether each element is rendered at all, from its own and its ancestors' `display`.
 
 use super::candidates::Candidates;
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::{Decision, Tri};
@@ -27,16 +26,14 @@ pub(super) fn compute_rendered_states(
     let mut local = Vec::with_capacity(tree.elements.len());
     for index in 0..tree.elements.len() {
         let properties = singleton("display");
-        let decision = decide_simple(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element: index,
-                viewport,
-                color_scheme,
-            },
-            Candidates::listed(&set.rule_ids, &properties),
-        );
+        let decision = ElementCascadeCtx {
+            table,
+            tree,
+            element: index,
+            viewport,
+            color_scheme,
+        }
+        .decide_simple(Candidates::listed(&set.rule_ids, &properties));
         let explicit_display = matches!(decision, Decision::Winner { .. });
         let mut state = match decision {
             Decision::Absent => Tri::Yes,

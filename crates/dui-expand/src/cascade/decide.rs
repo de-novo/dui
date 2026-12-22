@@ -13,7 +13,6 @@ use super::clip::{
     legacy_clip_applicability,
 };
 use super::current_color::{resolve_current_color, resolve_outline_color_auto};
-use super::decide_simple::decide_simple;
 use super::declaration_projection::{base_candidate_rule_ids, project_shared_css_declaration};
 use super::element_context::element_context_id;
 use super::element_ctx::ElementCascadeCtx;
@@ -329,7 +328,7 @@ fn cascaded_value(
     let candidates = Candidates::interned(rule_ids, &properties);
     let decision = match uniform_shorthand_parts(css_property) {
         Some(parts) => uniform_shorthand_value(ctx, property, css_property, rule_ids, &parts)?,
-        None => decide_simple(ctx, candidates),
+        None => ctx.decide_simple(candidates),
     };
     Ok(Longhand {
         ctx,

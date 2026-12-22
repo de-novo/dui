@@ -1,7 +1,7 @@
 //! `@keyframes` animations of the elements of a screen.
 
 use super::declared::{Lists, Source};
-use super::nodes::Nodes;
+use super::nodes::{Nodes, Probes};
 use super::parts::{PARTS, others_unset, without_important_others};
 use super::probe::{Marks, Rule, Side, with_rules};
 use super::tracks::{Frame, Territory, tracks};
@@ -24,10 +24,6 @@ struct Use {
     /// The effect of a script; without one the style sheet starts the animation.
     script: Option<Animation>,
 }
-
-/// The screen with one keyframe of each name of a group in force, by the isolated part of
-/// the transform.
-pub(super) type Probes = BTreeMap<(usize, Option<TransformPart>), Nodes>;
 
 pub(super) fn animations(
     source: &Source,

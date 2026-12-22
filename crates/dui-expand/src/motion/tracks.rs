@@ -1,8 +1,7 @@
 //! The differences between a screen and its keyframes, as tracks of values.
 
 use super::halfway::changes_halfway;
-use super::keyframes::Probes;
-use super::nodes::{Nodes, telling};
+use super::nodes::{Nodes, Probes, telling};
 use super::parts::PARTS;
 use crate::cascade::{logical_competitors, model_properties_for_css_property};
 use dui_core::motion::{MotionNote, MotionNoteKind};

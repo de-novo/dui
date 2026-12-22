@@ -6,7 +6,6 @@ use crate::cascade::cache::INFERRED_RULE_IDS_CACHE;
 use crate::cascade::candidates::Candidates;
 use crate::cascade::contribution::contribution;
 use crate::cascade::custom_properties::{Substitution, substitute_vars};
-use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
 use crate::cascade::evidence::{CandidateRuleIds, Decision, Tri};
@@ -365,7 +364,7 @@ fn font_input_stylesheet_decision(
 ) -> (Decision, Rc<CandidateRuleIds>) {
     let rule_ids = font_input_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let properties = singleton(css_property);
-    let decision = decide_simple(ctx, Candidates::interned(&rule_ids, &properties));
+    let decision = ctx.decide_simple(Candidates::interned(&rule_ids, &properties));
     let decision = resolve_font_input_custom_properties(decision, css_property, ctx);
     if [css_property, "font", "font-variant", "all"]
         .into_iter()

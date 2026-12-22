@@ -37,6 +37,13 @@ fn round_math_integer(value: f64) -> f64 {
     if rounded == 0.0 { 0.0 } else { rounded }
 }
 
+pub(super) fn longhand(css_property: &str, raw: &str) -> m::BuiltCssLonghand {
+    m::BuiltCssLonghand {
+        css_property: css_property.into(),
+        value: typed_value(css_property, raw),
+    }
+}
+
 pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     let raw = raw.trim();
     if raw.to_ascii_lowercase().contains("var(") {

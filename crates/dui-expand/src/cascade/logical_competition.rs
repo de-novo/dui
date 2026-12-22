@@ -1,6 +1,4 @@
 //! Whether logical declarations may compete with a physical property on an element.
-
-use super::animation_override::animation_override_evidence;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{AnimationLookup, AnimationOverrideEvidence, Tri};
 use super::rule_lookup::{exact_rule_ids, rule_index_by_id};
@@ -75,7 +73,9 @@ fn logical_competition_may_apply(
             }
         }
     }
-    match animation_override_evidence(ctx, AnimationLookup::Property { settled_execution }).as_ref()
+    match ctx
+        .animation_override_evidence(AnimationLookup::Property { settled_execution })
+        .as_ref()
     {
         AnimationOverrideEvidence::None => false,
         AnimationOverrideEvidence::All => true,

@@ -7,6 +7,7 @@ use super::element_ctx::ElementCascadeCtx;
 use super::evidence::CandidateRuleIds;
 use super::identity::intern_candidate_rule_ids;
 use super::precedence::rule_is_user_agent;
+use super::property_names::canonical_animation_property;
 use super::rule_lookup::rule_by_id;
 use super::value_text::custom_declaration_raw_text;
 use dui_core::source_model as sm;
@@ -144,12 +145,6 @@ pub(super) fn inline_animation_full_rank(important: bool, declaration_index: usi
         ),
         declaration_index,
     )
-}
-
-pub(super) fn canonical_animation_property(css_property: &str) -> &str {
-    css_property
-        .strip_prefix("-webkit-")
-        .unwrap_or(css_property)
 }
 
 /// CSS Animations 1 §4.9 & CSS Animations 2: the longhands reset by the `animation`

@@ -3,9 +3,10 @@
 use super::clip_shape::ClipShapeClip;
 use super::fill::{FillAxisPosition, FillLayer, FillPaint, FilterOperation};
 use super::font::{FontFeatureSetting, FontVariationAxis};
-use super::length::{Length, LengthExpressionNode, LengthUnit, TextShadowLayer};
+use super::length::{Length, LengthExpressionNode, LengthUnit};
 use super::length_sum::LengthSum;
 use super::number::{is_false, number};
+use super::text_shadow::TextShadowLayer;
 use super::transform::TransformOperation;
 use serde::{Deserialize, Serialize};
 

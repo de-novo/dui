@@ -3,7 +3,6 @@
 
 use super::evidence::{ClassEvidence, Tri};
 use super::inline_evidence::InlinePossible;
-use super::target_current::ScrollMarkerFacts;
 use crate::cascade::directionality;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
@@ -162,4 +161,36 @@ pub(super) struct SubjectIndex {
     /// Rules for each generated box. No other element can match them, and no
     /// other rule can match a generated box.
     pub(super) generated: BTreeMap<&'static str, Vec<usize>>,
+}
+
+/// What the tree proves about scroll marker groups and fragment targets.
+#[derive(Clone, Debug, Default)]
+pub(super) struct ScrollMarkerFacts {
+    /// Whether each element is a group; empty when no rule or inline style can make one.
+    pub(super) groups: Vec<Tri>,
+    /// The `id` values present in the tree.
+    pub(super) ids: BTreeSet<String>,
+    /// Whether an element may carry an `id` that is not known.
+    pub(super) ids_open: bool,
+}
+
+impl ScrollMarkerFacts {
+    pub(super) fn is_empty(&self) -> bool {
+        self.groups.is_empty()
+    }
+
+    pub(super) fn group(&self, index: usize) -> Tri {
+        self.groups.get(index).copied().unwrap_or(Tri::No)
+    }
+
+    /// Whether an element with this `id` exists.
+    pub(super) fn target_exists(&self, name: &str) -> Tri {
+        if self.ids.contains(name) {
+            Tri::Yes
+        } else if self.ids_open {
+            Tri::Maybe
+        } else {
+            Tri::No
+        }
+    }
 }

@@ -11,7 +11,6 @@ use super::initial::{
 use super::properties::inherited_properties;
 use super::user_agent::user_agent_inherited_uncertainty;
 use crate::cascade::candidates::Candidates;
-use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::{CascadePass, ElementCascadeCtx};
 use crate::cascade::element_tree::{ElementRecord, ElementTree};
 use crate::cascade::evidence::{Decision, Tri};
@@ -20,7 +19,6 @@ use crate::cascade::media::style_condition_state;
 use crate::cascade::property_names::inherited_property_css;
 use crate::cascade::report::UNREADABLE_STYLESHEET_REASON;
 use crate::cascade::rule_lookup::{exact_rule_ids, singleton};
-use crate::cascade::substitution::resolve_custom_properties;
 use crate::cascade::unknown_sheets::applicable_unknown_sheets;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
@@ -314,8 +312,8 @@ impl Ancestor<'_> {
             rule_ids: rule_ids.iter().cloned().collect(),
         };
         let names = singleton(css_property);
-        let decision = decide_simple(ctx, Candidates::listed(&set.rule_ids, &names));
-        let mut decision = resolve_custom_properties(decision, property, &names, ctx);
+        let decision = ctx.decide_simple(Candidates::listed(&set.rule_ids, &names));
+        let mut decision = ctx.resolve_custom_properties(decision, property, &names);
         if let Decision::Winner { from, .. } = &mut decision
             && (from.syntax == sm::StyleSyntax::UserAgent || from.location.file.is_empty())
         {

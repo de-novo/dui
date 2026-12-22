@@ -1,7 +1,6 @@
 //! Font weight keywords, `bolder` and `lighter` included.
 
 use super::candidates::Candidates;
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
@@ -44,10 +43,7 @@ fn inherited_font_weight(ctx: ElementCascadeCtx<'_>, depth: usize) -> Option<f64
         id: "inherited-font-weight".into(),
         rule_ids: rule_ids.iter().cloned().collect(),
     };
-    let decision = decide_simple(
-        ctx,
-        Candidates::listed(&set.rule_ids, &singleton("font-weight")),
-    );
+    let decision = ctx.decide_simple(Candidates::listed(&set.rule_ids, &singleton("font-weight")));
     let Decision::Winner { value, .. } = decision else {
         return fallback(depth);
     };
