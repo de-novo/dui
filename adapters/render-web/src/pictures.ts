@@ -881,6 +881,57 @@ for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
     false,
   );
 
+// The outer edge of an outline around concave corners, and an outline wider than a corner.
+for (const [name, style] of [
+  ["-1-outline", { borderRadius: "30px", outlineWidth: "8px" }],
+  ["-2-outline-offset", { borderRadius: "36px", outlineWidth: "6px", outlineOffset: "5px" }],
+  ["-1-outline-wide", { borderRadius: "8px", outlineWidth: "14px" }],
+] as const)
+  picture("cornerTopLeftShape", name, [
+    div({
+      position: "absolute",
+      left: "40px",
+      top: "34px",
+      width: "130px",
+      height: "80px",
+      background: "#ddddff",
+      outlineStyle: "solid",
+      outlineColor: "#aa0000",
+      cornerTopLeftShape: name.startsWith("-2") ? -2 : -1,
+      cornerBottomRightShape: -1,
+      ...style,
+    }),
+  ]);
+
+{
+  // A raised card: the published Material levels, one height between them, and colors.
+  const card = (style: Style) => [
+    div({
+      position: "absolute",
+      left: "50px",
+      top: "40px",
+      width: "120px",
+      height: "70px",
+      background: "#ffffff",
+      borderRadius: "12px",
+      ...style,
+    }),
+  ];
+  pictures("elevation", ["1px", "3px", "6px", "8px", "12px", "4px"], card, false);
+  pictures(
+    "elevationSpotColor",
+    ["#0000ff"],
+    (style) => card({ elevation: "8px", ...style }),
+    false,
+  );
+  pictures(
+    "elevationAmbientColor",
+    ["#ff0000"],
+    (style) => card({ elevation: "12px", boxShadow: "0 0 0 2px #00aa00", ...style }),
+    false,
+  );
+}
+
 pictures(
   "marginTrim",
   ["none", "block-start", "block-end", "block-start block-end"],

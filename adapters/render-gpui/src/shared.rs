@@ -47,6 +47,7 @@ pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
 pub(crate) mod drawing;
+mod elevation;
 pub(crate) mod font_values;
 mod gap_rule;
 mod generic_family;
@@ -1975,11 +1976,6 @@ pub(super) fn casts_shadow(values: &Values) -> bool {
     box_shadow::casts(values)
 }
 
-/// Whether the box draws an outline of a nonzero width.
-pub(super) fn has_outline(values: &Values) -> bool {
-    keyword(values, "outlineStyle").is_some_and(line_style::draws) && outline_width(values, 1.) > 0.
-}
-
 /// The used width of an outline: `medium` without a width of its own, and whole pixels from
 /// one pixel on, as border widths are (CSS UI 4 §3.2, CSS Backgrounds 3 §3.3). `scale` is
 /// the painted size of one CSS px.
@@ -2063,10 +2059,7 @@ fn outline(
         &mut radii.bottom_right,
         &mut radii.bottom_left,
     ] {
-        if r.horizontal > 0. && r.vertical > 0. && !corner_shape::notch(r.curve) {
-            r.horizontal = (r.horizontal + expansion).max(0.);
-            r.vertical = (r.vertical + expansion).max(0.);
-        }
+        *r = corner_shape::grown(*r, expansion);
     }
     Some((
         outer,
@@ -2118,14 +2111,31 @@ fn corner_points(
     if r.horizontal <= 0. || r.vertical <= 0. {
         return vec![corner];
     }
-    (0..=CORNER_STEPS)
+    let mut points: Vec<Point<Pixels>> = (0..=CORNER_STEPS)
         .map(|i| {
             let part = i as f32 / CORNER_STEPS as f32;
             let a = (225. + side as f32 * 90. + (end as f32 + part) * 45.).to_radians();
             let (x, y) = corner_shape::offset(a, r);
             corner + contour_point(sx * r.horizontal + x, sy * r.vertical + y)
         })
-        .collect()
+        .collect();
+    // A curve anchored inside the box (an outline's) meets its side in a straight step.
+    if r.beyond.0 < 0. || r.beyond.1 < 0. {
+        let on_side = |mut p: Point<Pixels>| {
+            if side.is_multiple_of(2) {
+                p.y = corner.y;
+            } else {
+                p.x = corner.x;
+            }
+            p
+        };
+        if end == 0 {
+            points.extend(points.last().copied().map(on_side));
+        } else if let Some(&first) = points.first() {
+            points.insert(0, on_side(first));
+        }
+    }
+    points
 }
 
 /// The steps of half a corner: as fine as `contour_points`, so a line and its background
@@ -3640,11 +3650,7 @@ fn overflow_clip(node: &BoxNode, values: &Values, parent: Rect) -> Option<(Rect,
 }
 
 fn corner_inset(radius: EllipticalRadius, distance: f32) -> f32 {
-    if distance >= radius.vertical || radius.vertical <= 0. {
-        return 0.;
-    }
-    let t = 1. - distance.max(0.) / radius.vertical;
-    radius.horizontal * (1. - corner_shape::span(t, radius.curve))
+    corner_shape::inset_at(radius, distance)
 }
 
 /// The device columns `[start, end)` of one device row that `with_clip` shows for `area`
@@ -4355,7 +4361,12 @@ impl<'a> SharedPainter<'a> {
             || bar.is_some()
             || self.is_image(node);
         if !crate::effects::paint_background(
-            node, values, self.env, opacity, self.scale, content, window,
+            node,
+            values,
+            self.env,
+            (opacity, self.scale),
+            content,
+            window,
         ) {
             paint_fill(node, values, self.env, opacity, window);
         }

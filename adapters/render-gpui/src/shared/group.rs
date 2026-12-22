@@ -335,14 +335,12 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
     let Some(values) = own(painter, node).map(|_| painter.values(node)) else {
         return area;
     };
-    if let Some(list) = keyword(&values, "boxShadow") {
-        for shadow in crate::parse_box_shadow(list, painter.scale, 1.0).0 {
-            if shadow.inset {
-                continue;
-            }
-            let reach = shadow.blur_radius * 1.5 + shadow.spread_radius.max(px(0.0));
-            area = area.union(&(frame(node) + shadow.offset).dilate(reach));
+    for shadow in box_shadow::layers(&values, painter.scale, 1.0) {
+        if shadow.inset {
+            continue;
         }
+        let reach = shadow.blur_radius * 1.5 + shadow.spread_radius.max(px(0.0));
+        area = area.union(&(frame(node) + shadow.offset).dilate(reach));
     }
     if let Some((outer, _, _)) = outline(
         &values,
@@ -1307,9 +1305,7 @@ impl Drawer<'_, '_> {
         let raw = own(self.painter, node).unwrap_or(&empty);
         let rect = self.at(frame(node));
         let radii = elliptical_radii(&values, rect);
-        let shadows = keyword(&values, "boxShadow")
-            .map(|list| crate::parse_box_shadow(list, self.painter.scale, 1.0).0)
-            .unwrap_or_default();
+        let shadows = box_shadow::layers(&values, self.painter.scale, 1.0);
         for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
             self.outer_shadow(out, rect, radii, shadow, alpha);
         }

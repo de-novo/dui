@@ -39,25 +39,37 @@ const PARTS: [&str; 5] = [
     "shadowColor",
 ];
 
-/// Whether the box has a shadow.
+/// Whether the box has a shadow, its elevation's included.
 pub(super) fn casts(values: &Values) -> bool {
-    match values.get("boxShadow") {
-        Some(RValue::Keyword(list)) => list != "none",
-        Some(_) => false,
-        None => PARTS.iter().any(|part| values.contains_key(*part)),
-    }
+    let raised = values
+        .get("elevation")
+        .and_then(crate::px_length_value)
+        .is_some_and(|height| height > 0.0);
+    raised
+        || match values.get("boxShadow") {
+            Some(RValue::Keyword(list)) => list != "none",
+            Some(_) => false,
+            None => PARTS.iter().any(|part| values.contains_key(*part)),
+        }
 }
 
-/// The shadow layers of a box, back to front. Without a shadow list, the separate shadow
+/// The shadow layers of a box, back to front: the elevation's shadows under the box's own.
+pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
+    let mut layers = super::elevation::layers(values, scale, opacity);
+    layers.extend(own_layers(values, scale, opacity));
+    layers
+}
+
+/// The box's own shadow layers, back to front. Without a shadow list, the separate shadow
 /// values make one outer shadow: a length left out is zero and a color left out is the
 /// text color (CSS Backgrounds 3 §7.1). `values` have the painted `scale` already; the
 /// list does not.
-pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
-    if !casts(values) {
-        return Vec::new();
-    }
+fn own_layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
     if let Some(list) = keyword(values, "boxShadow") {
         return crate::parse_box_shadow(list, scale, opacity).0;
+    }
+    if values.contains_key("boxShadow") || !PARTS.iter().any(|part| values.contains_key(*part)) {
+        return Vec::new();
     }
     let length = |name| px(length_px_value(values, name).unwrap_or(0.0));
     let color = color_value(values, "shadowColor")
@@ -576,13 +588,10 @@ pub(super) fn paint_outer(
         if normal
             && crate::transform::shadow(
                 window,
-                shape,
-                pairs(shape_radii),
-                border_box,
-                pairs(radii),
+                (shape, pairs(shape_radii)),
+                (border_box, pairs(radii)),
                 false,
-                shadow.blur_radius,
-                shadow.color,
+                (shadow.blur_radius, shadow.color),
             )
         {
             continue;
@@ -642,13 +651,10 @@ pub(super) fn paint_inset(
         }
         if crate::transform::shadow(
             window,
-            hole,
-            pairs(hole_radii),
-            padding_box,
-            pairs(radii),
+            (hole, pairs(hole_radii)),
+            (padding_box, pairs(radii)),
             true,
-            shadow.blur_radius,
-            shadow.color,
+            (shadow.blur_radius, shadow.color),
         ) {
             continue;
         }
