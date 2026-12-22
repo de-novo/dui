@@ -9567,15 +9567,17 @@ fn split_inline_proofs_ignore_paint_only_outline_uncertainty() {
         // fragment's strut line: the inline is split around its block child exactly as in
         // a browser, and the union is the child rectangle shifted by that line.
         (".wrap{outline-style:auto}", "0,20,200,20"),
-        // The Tailwind preflight pattern: an undecided pseudo-class keeps the cascade
-        // winner unproven, but every longhand stays paint-only.
+        // An undecided pseudo-class keeps the cascade winner unproven, but every longhand
+        // stays paint-only.
         (
-            ".wrap:-moz-focusring{outline-style:solid;outline-width:2px}",
+            ".wrap:-webkit-drag{outline-style:solid;outline-width:2px}",
             "0,20,200,20",
         ),
+        // Chrome ignores the rule of another browser (Selectors 4 section 3.9).
+        (".wrap:-moz-focusring{width:50px}", "0,20,200,20"),
         // Negative control: the same cascade uncertainty about a geometry-affecting
         // property must keep the read unproven.
-        (".wrap:-moz-focusring{width:50px}", "NaN,NaN,NaN,NaN"),
+        (".wrap:-webkit-drag{width:50px}", "NaN,NaN,NaN,NaN"),
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let script = format!(
@@ -27578,13 +27580,13 @@ fn observer_pretty_inline_runs_distinguish_paint_and_metric_uncertainty() {
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
-        // An unsupported pseudo-class makes the declaration winner uncertain.
+        // An undecided pseudo-class makes the declaration winner uncertain.
         let script = format!(
             r#"
 const host=document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
 document.head.appendChild(document.createElement('style')).textContent=
-  'p {{text-wrap:pretty;line-height:1.5}} {tag}:-moz-focusring {{{declaration}}}';
+  'p {{text-wrap:pretty;line-height:1.5}} {tag}:-webkit-drag {{{declaration}}}';
 host.innerHTML='<section><p>First words <{tag}>middle words</{tag}> last words</p></section>';
 new IntersectionObserver(entries=>{{
   host.dataset.delivered=entries.map(e=>e.target.localName).join(',');

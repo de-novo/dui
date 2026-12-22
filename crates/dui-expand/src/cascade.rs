@@ -25089,16 +25089,14 @@ mod cascade_determinism_tests {
                 && matches!(&d.value, V::Color {value, ..} if value == "#000000")),
             "{style:?}"
         );
-        for raw in ["mysterycolor"] {
-            let style =
-                expanded_declaration_style(&[("color", "white", false), ("color", raw, false)]);
-            assert!(
-                style
-                    .iter()
-                    .any(|d| d.property == P::Color && matches!(d.value, V::Unresolved { .. })),
-                "{style:?}"
-            );
-        }
+        let unknown = [("color", "white", false), ("color", "mysterycolor", false)];
+        let style = expanded_declaration_style(&unknown);
+        assert!(
+            style
+                .iter()
+                .any(|d| d.property == P::Color && matches!(d.value, V::Unresolved { .. })),
+            "{style:?}"
+        );
     }
 
     #[test]
