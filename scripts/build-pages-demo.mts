@@ -19,7 +19,7 @@ import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
 import { stateScreens, verifyStateScreen, verifyStateBytes } from "./lib/pagesStateModels.ts";
 import { verifyApps } from "./lib/pagesApps.ts";
-import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
+import { selectKeepScreenIds, pruneGraphToScreens } from "./lib/pagesGraph.ts";
 import {
   viewportTimeoutMs,
   pruneSourceModelDoc,
@@ -395,28 +395,6 @@ async function captureOssProject(
   }
 }
 
-function selectKeepScreenIds(
-  screens: ModelScreen[],
-  maxScreens: number,
-  preferredRoutes: Set<string>,
-): Set<string> {
-  const chosen: string[] = [];
-  const chosenSet = new Set<string>();
-  const add = (screen: ModelScreen) => {
-    if (chosen.length >= maxScreens || chosenSet.has(screen.id)) return;
-    chosenSet.add(screen.id);
-    chosen.push(screen.id);
-  };
-  for (const screen of screens) {
-    const norm = normalizeRoutePath(screen.route);
-    if (norm && preferredRoutes.has(norm)) add(screen);
-  }
-  for (const screen of screens) {
-    add(screen);
-  }
-  return chosenSet;
-}
-
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
 type PagesModelOptions = { maxScreens?: number; startPath?: string };
@@ -489,23 +467,16 @@ export async function exportMappedModel(
   }
   let keptScreens = totalScreens;
   if (options?.maxScreens && totalScreens > options.maxScreens) {
-    const preferredRoutes = new Set<string>(["/"]);
-    const startNorm = normalizeRoutePath(options.startPath);
-    if (startNorm) preferredRoutes.add(startNorm);
     const capturePath = path.join(dest, "capture.json");
-    if (fs.existsSync(capturePath)) {
-      const captureGraph = JSON.parse(fs.readFileSync(capturePath, "utf8")) as {
-        cells?: Array<{ path?: string }>;
-      };
-      for (const cell of captureGraph.cells ?? []) {
-        const norm = normalizeRoutePath(cell.path);
-        if (norm) preferredRoutes.add(norm);
-      }
-    }
+    const capture = fs.existsSync(capturePath)
+      ? JSON.parse(fs.readFileSync(capturePath, "utf8"))
+      : {};
     const keepScreenIds = selectKeepScreenIds(
       sourceDoc.screens ?? [],
       options.maxScreens,
-      preferredRoutes,
+      options.startPath,
+      capture.cells,
+      graph.screenDiscovery as { navigationTargets?: Record<string, unknown> } | undefined,
     );
     const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
     fs.writeFileSync(expansionInput, JSON.stringify(prunedSource));
