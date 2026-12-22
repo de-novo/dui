@@ -78,6 +78,7 @@ mod tests {
         is_response_body_applicable,
     };
     use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use dui_core::model::{ApiResponseProvenance, ResponseBodyDigest};
     use serde_json::json;
 
     #[test]
@@ -105,65 +106,50 @@ mod tests {
         assert_eq!(decode_cdp_response_body(&json!({})), None);
     }
 
-    #[test]
-    fn response_body_evidence_covers_mock_hybrid_live_and_unavailable_cases() {
-        use dui_core::model::{ApiResponseProvenance, ResponseBodyDigest};
+    const BODY: &[u8] = br#"{"marker":"fixture-exact-response","rune":"live-rune"}"#;
+    const BODY_SHA256: &str = "56ad503573a8c60ce794aaaba3975e63513784c595e1d2b4e796e2294b579d73";
 
-        let fixture_body = br#"{"marker":"fixture-exact-response","rune":"live-rune"}"#;
-        let expected_hash = "56ad503573a8c60ce794aaaba3975e63513784c595e1d2b4e796e2294b579d73";
-
-        // Live API with available CDP body bytes.
-        let live_tracked = TrackedApiRequest {
+    fn tracked(http_method: &str, provenance: ApiResponseProvenance) -> TrackedApiRequest {
+        TrackedApiRequest {
             url: "http://127.0.0.1:4321/api/live-shelf".into(),
-            http_method: "GET".into(),
-            provenance: ApiResponseProvenance::LiveApi,
+            http_method: http_method.into(),
+            provenance,
             fallback_status: None,
             fallback_body: None,
-        };
-        let live_ev = build_api_response_evidence(
-            &live_tracked,
-            Some(&("req-1".into(), 200)),
-            None,
-            Some(200),
-            false,
-            |id| {
+        }
+    }
+
+    #[test]
+    fn live_response_evidence_hashes_the_body_the_browser_still_has() {
+        let live = tracked("GET", ApiResponseProvenance::LiveApi);
+        let id = ("req-1".to_owned(), 200);
+        let evidence = |body: Option<&[u8]>| {
+            build_api_response_evidence(&live, Some(&id), None, Some(200), false, |id| {
                 assert_eq!(id, "req-1");
-                Some(fixture_body.to_vec())
-            },
-        );
-        assert_eq!(live_ev.status, Some(200));
-        assert_eq!(live_ev.provenance, Some(ApiResponseProvenance::LiveApi));
+                body.map(<[u8]>::to_vec)
+            })
+        };
+        let available = evidence(Some(BODY));
+        assert_eq!(available.status, Some(200));
+        assert_eq!(available.provenance, Some(ApiResponseProvenance::LiveApi));
         assert_eq!(
-            live_ev.sha256.as_ref().map(|h| h.as_str()),
-            Some(expected_hash)
+            available.sha256.as_ref().map(|h| h.as_str()),
+            Some(BODY_SHA256)
         );
-        assert_eq!(live_ev.bytes, Some(54));
+        assert_eq!(available.bytes, Some(54));
 
-        // Live API with evicted/unavailable CDP buffer omits sha256 and bytes cleanly.
-        let evicted_ev = build_api_response_evidence(
-            &live_tracked,
-            Some(&("req-2".into(), 200)),
-            None,
-            Some(200),
-            false,
-            |_| None,
-        );
-        assert_eq!(evicted_ev.status, Some(200));
-        assert_eq!(evicted_ev.sha256, None);
-        assert_eq!(evicted_ev.bytes, None);
+        let evicted = evidence(None);
+        assert_eq!(evicted.status, Some(200));
+        assert_eq!(evicted.sha256, None);
+        assert_eq!(evicted.bytes, None);
+    }
 
-        // Redirect (302), 204 No Content, and HEAD responses never fetch or fabricate a body hash.
+    #[test]
+    fn a_response_without_a_body_is_never_read() {
         for (method, status) in [("GET", 302), ("GET", 204), ("HEAD", 200)] {
-            let tracked = TrackedApiRequest {
-                url: "http://127.0.0.1:4321/api/nobod".into(),
-                http_method: method.into(),
-                provenance: ApiResponseProvenance::LiveApi,
-                fallback_status: None,
-                fallback_body: None,
-            };
             let mut called = false;
-            let ev = build_api_response_evidence(
-                &tracked,
+            let evidence = build_api_response_evidence(
+                &tracked(method, ApiResponseProvenance::LiveApi),
                 Some(&("req-nobod".into(), status)),
                 None,
                 Some(status),
@@ -174,59 +160,57 @@ mod tests {
                 },
             );
             assert!(!called, "should not read body for {method} {status}");
-            assert_eq!(ev.status, Some(status));
-            assert_eq!(ev.sha256, None);
-            assert_eq!(ev.bytes, None);
+            assert_eq!(evidence.status, Some(status));
+            assert_eq!(evidence.sha256, None);
+            assert_eq!(evidence.bytes, None);
         }
+    }
 
-        // Mock fulfillment uses CDP body when available and falls back to exact fulfilled mock bytes if CDP buffer is absent.
-        let mock_digest = ResponseBodyDigest::from_bytes(fixture_body);
-        let mock_tracked = TrackedApiRequest {
-            url: "http://127.0.0.1:4321/api/live-shelf".into(),
-            http_method: "GET".into(),
-            provenance: ApiResponseProvenance::Mock,
+    #[test]
+    fn mock_evidence_falls_back_to_the_fulfilled_bytes() {
+        let mock = TrackedApiRequest {
             fallback_status: Some(200),
-            fallback_body: Some(mock_digest),
+            fallback_body: Some(ResponseBodyDigest::from_bytes(BODY)),
+            ..tracked("GET", ApiResponseProvenance::Mock)
         };
-        let mock_ev = build_api_response_evidence(&mock_tracked, None, None, None, true, |_| None);
-        assert_eq!(mock_ev.status, Some(200));
-        assert_eq!(mock_ev.provenance, Some(ApiResponseProvenance::Mock));
+        let evidence = build_api_response_evidence(&mock, None, None, None, true, |_| None);
+        assert_eq!(evidence.status, Some(200));
+        assert_eq!(evidence.provenance, Some(ApiResponseProvenance::Mock));
         assert_eq!(
-            mock_ev.sha256.as_ref().map(|h| h.as_str()),
-            Some(expected_hash)
+            evidence.sha256.as_ref().map(|h| h.as_str()),
+            Some(BODY_SHA256)
         );
-        assert_eq!(mock_ev.bytes, Some(54));
+        assert_eq!(evidence.bytes, Some(54));
+    }
 
-        // Blocked mutation never calls CDP and omits status, sha256, and bytes.
-        let blocked_tracked = TrackedApiRequest {
-            url: "http://127.0.0.1:4321/api/mutate".into(),
-            http_method: "POST".into(),
-            provenance: ApiResponseProvenance::BlockedMutation,
-            fallback_status: None,
-            fallback_body: None,
-        };
+    #[test]
+    fn a_blocked_mutation_has_no_response() {
+        let blocked = tracked("POST", ApiResponseProvenance::BlockedMutation);
         let mut called = false;
-        let blocked_ev =
-            build_api_response_evidence(&blocked_tracked, None, None, None, false, |_| {
-                called = true;
-                Some(b"nope".to_vec())
-            });
+        let evidence = build_api_response_evidence(&blocked, None, None, None, false, |_| {
+            called = true;
+            Some(b"nope".to_vec())
+        });
         assert!(!called);
-        assert_eq!(blocked_ev.status, None);
+        assert_eq!(evidence.status, None);
         assert_eq!(
-            blocked_ev.provenance,
+            evidence.provenance,
             Some(ApiResponseProvenance::BlockedMutation)
         );
-        assert_eq!(blocked_ev.sha256, None);
-        assert_eq!(blocked_ev.bytes, None);
+        assert_eq!(evidence.sha256, None);
+        assert_eq!(evidence.bytes, None);
+    }
 
-        // Applicability rules: 304 Not Modified and 4xx/5xx error bodies remain hashable.
-        assert!(is_response_body_applicable("GET", Some(200)));
-        assert!(is_response_body_applicable("GET", Some(304)));
-        assert!(is_response_body_applicable("GET", Some(401)));
-        assert!(is_response_body_applicable("GET", Some(500)));
-        assert!(!is_response_body_applicable("GET", Some(204)));
-        assert!(!is_response_body_applicable("GET", Some(302)));
-        assert!(!is_response_body_applicable("HEAD", Some(200)));
+    #[test]
+    fn not_modified_and_error_responses_can_carry_a_body() {
+        for status in [200, 304, 401, 500] {
+            assert!(is_response_body_applicable("GET", Some(status)), "{status}");
+        }
+        for (method, status) in [("GET", 204), ("GET", 302), ("HEAD", 200)] {
+            assert!(
+                !is_response_body_applicable(method, Some(status)),
+                "{status}"
+            );
+        }
     }
 }
