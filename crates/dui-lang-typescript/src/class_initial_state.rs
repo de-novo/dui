@@ -27,7 +27,7 @@ pub(crate) fn initial_slot(
         id: format!("{component_id}.state"),
         name: "state".into(),
         kind: m::SlotKind::Local,
-        ty: crate::unknown(),
+        ty: crate::declared_types::unknown(),
         optional: false,
         initial: Some(m::Expr::Literal { value }),
         first_visit: None,

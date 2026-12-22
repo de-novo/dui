@@ -1,7 +1,8 @@
 //! Initial values of React `useState` that are literal viewport media queries.
 //! A dynamic query, an unsupported feature, or a shadowed binding stays opaque.
-use super::{children, field, first, literal, syntax::File, unwrap_expr};
-use crate::m;
+use super::{symbols::literal, syntax::File};
+use crate::syntax::{children, field, first, unwrap_expr};
+use dui_core::source_model as m;
 use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
@@ -151,8 +152,9 @@ fn lower_expression(
             )),
         };
     }
-    super::derived_expr(file, slots, props_object, node, depth)
-        .unwrap_or_else(|| super::unresolved_operand(file, slots, props_object, node, depth))
+    super::derived_values::derived_expr(file, slots, props_object, node, depth).unwrap_or_else(
+        || super::derived_values::unresolved_operand(file, slots, props_object, node, depth),
+    )
 }
 
 fn react_callee_shadowed(file: &File, component: Ast<'_>, callee: Ast<'_>) -> bool {

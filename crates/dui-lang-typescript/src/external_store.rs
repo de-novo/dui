@@ -5,9 +5,13 @@
 //! runs code: a value is proven only when a parameterless project snapshot function returns a
 //! closed literal, a module binding's literal initial value, or a static field of one.
 use super::{
-    Ast, File, Files, children, field, initial_media_query, m, render, symbol, unwrap_expr,
+    initial_media_query, render,
+    symbols::{Files, symbol},
 };
+use crate::syntax::{File, children, field, unwrap_expr};
+use dui_core::source_model as m;
 use serde_json::Value;
+use tree_sitter::Node as Ast;
 
 fn react_store_call(file: &File, call: Ast<'_>) -> bool {
     if call.kind() != "call_expression" {
@@ -111,7 +115,7 @@ fn snapshot_function_value(
         .into_iter()
         .find(|node| target.name(*node, "name") == Some(export))?;
     if declaration.kind() == "function_declaration" {
-        let returned = super::returned(declaration)?;
+        let returned = super::symbols::returned(declaration)?;
         if matches!(returned.kind(), "object" | "array") {
             return None;
         }
@@ -164,7 +168,7 @@ pub(super) fn first_visit(
         if !children(field(declaration, "parameters")?).is_empty() {
             return None;
         }
-        super::returned(declaration)?
+        super::symbols::returned(declaration)?
     } else if declaration.kind() == "variable_declarator" {
         let function = unwrap_expr(field(declaration, "value")?);
         if !matches!(function.kind(), "arrow_function" | "function_expression") {

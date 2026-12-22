@@ -2,11 +2,14 @@
 //! hook must visibly read element geometry, and a first-render value must be the direct React
 //! `useState` initial returned by that hook. No layout or application code runs.
 use super::{
-    Ast, File, Files, children, collect_unresolved_reads, derived_expr, field, first, literal, m,
-    symbol, unwrap_expr,
+    derived_values::{collect_unresolved_reads, derived_expr},
+    symbols::{Files, literal, symbol},
 };
+use crate::syntax::{File, children, field, first, unwrap_expr};
+use dui_core::source_model as m;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node as Ast;
 
 fn react_use_state(file: &File, call: Ast<'_>) -> bool {
     if call.kind() != "call_expression" {

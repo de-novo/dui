@@ -4496,7 +4496,7 @@ fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
             if first(attribute).is_some_and(|key| file.text(key) == "className") {
                 classes = children(attribute)
                     .get(1)
-                    .and_then(|value| crate::literal(file, *value))
+                    .and_then(|value| crate::symbols::literal(file, *value))
                     .and_then(|value| value.as_str().map(str::to_owned));
                 if classes.is_none() {
                     dynamic = true;

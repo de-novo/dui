@@ -1,6 +1,6 @@
 //! Bounded pure project expressions. The compiler lowers syntax to model values; it never runs code.
 use crate::{
-    Files, symbol,
+    symbols::{Files, symbol},
     syntax::{File, children, field, first, unwrap_expr},
 };
 use dui_core::source_model as m;

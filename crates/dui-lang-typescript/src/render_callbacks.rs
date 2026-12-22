@@ -1,5 +1,9 @@
 //! Preserve UI-producing functions in named JSX props and bounded descriptor records.
-use super::*;
+use super::{Context, enclosing_const, find_declarator, object_key};
+use crate::syntax::{File, children, field, first, unwrap_expr};
+use dui_core::source_model as m;
+use std::collections::BTreeMap;
+use tree_sitter::Node as Ast;
 
 /// Only effective fields of the dictionaries referenced by this component are retained.
 pub(crate) struct ReferencedFactories<'tree> {
@@ -40,7 +44,7 @@ impl Context<'_> {
             if !matches!(callback.kind(), "arrow_function" | "function_expression") {
                 return None;
             }
-            value = unwrap_expr(crate::returned(callback)?);
+            value = unwrap_expr(crate::symbols::returned(callback)?);
         }
         let (expression, contains_callback) = self.callback_value(value, id, 0)?;
         contains_callback.then_some(expression)
@@ -58,7 +62,7 @@ impl Context<'_> {
         let value = unwrap_expr(value);
         match value.kind() {
             "arrow_function" | "function_expression" => {
-                let body = unwrap_expr(crate::returned(value)?);
+                let body = unwrap_expr(crate::symbols::returned(value)?);
                 if !matches!(body.kind(), "jsx_element" | "jsx_self_closing_element") {
                     return None;
                 }
@@ -466,7 +470,7 @@ impl Context<'_> {
 
     fn factory_field(&mut self, value: Ast<'_>, id: String) -> m::Expr {
         let value = unwrap_expr(value);
-        if let Some(literal_value) = crate::literal(self.file, value) {
+        if let Some(literal_value) = crate::symbols::literal(self.file, value) {
             return m::Expr::Literal {
                 value: literal_value,
             };
@@ -514,7 +518,7 @@ impl Context<'_> {
             }
             let parts = children(attribute);
             if let Some(value) = parts.get(1)
-                && crate::literal(self.file, unwrap_expr(*value)).is_none()
+                && crate::symbols::literal(self.file, unwrap_expr(*value)).is_none()
             {
                 return false;
             }
@@ -532,7 +536,7 @@ impl Context<'_> {
 
 fn factory_key(file: &File, slots: &[m::Slot], index: Ast<'_>) -> Option<m::Expr> {
     let index = unwrap_expr(index);
-    if let Some(serde_json::Value::String(text)) = crate::literal(file, index) {
+    if let Some(serde_json::Value::String(text)) = crate::symbols::literal(file, index) {
         if text.is_empty() {
             return None;
         }
@@ -621,7 +625,7 @@ fn factory_return(value: Ast<'_>) -> Option<Ast<'_>> {
     if !zero_arg_function(value) {
         return None;
     }
-    let returned = unwrap_expr(crate::returned(value)?);
+    let returned = unwrap_expr(crate::symbols::returned(value)?);
     (returned.kind() == "object").then_some(returned)
 }
 

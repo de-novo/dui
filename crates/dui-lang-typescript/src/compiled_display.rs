@@ -1,6 +1,7 @@
 //! Display rules referenced by pre-rendered Next documents. A route's linked stylesheets
 //! determine its cascade independently of other pages. No source or build script is executed.
-use super::{fonts, m, syntax};
+use super::{fonts, syntax};
+use dui_core::source_model as m;
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
@@ -421,13 +422,13 @@ pub fn attach(project: &Path, model: &mut m::SourceModel) {
 /// Resolve literal width-query hooks only when their source returns the match result directly
 /// or as React's client snapshot. Other return paths and other media features remain opaque.
 pub(crate) fn hook(
-    files: &super::Files,
+    files: &super::symbols::Files,
     file: &syntax::File,
     call: tree_sitter::Node<'_>,
 ) -> Option<m::Expr> {
-    use super::{children, field, first};
+    use crate::syntax::{children, field, first};
     let local = file.name(call, "function")?;
-    let (target, name) = super::symbol(files, file, local)?;
+    let (target, name) = super::symbols::symbol(files, file, local)?;
     let function = target
         .declarations()
         .into_iter()
@@ -481,7 +482,7 @@ pub(crate) fn hook(
     }
     let args = children(field(call, "arguments")?);
     let [arg] = args.as_slice() else { return None };
-    let value = super::literal(file, *arg)?;
+    let value = super::symbols::literal(file, *arg)?;
     Some(super::initial_media_query::media_expr_for_query(
         value.as_str()?,
     ))
