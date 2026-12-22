@@ -56,6 +56,7 @@ mod line_style;
 mod marker_image;
 pub(crate) mod paint_units;
 mod platform_effects;
+mod popover_arrow;
 mod text_font;
 
 pub(crate) mod vector_values;
@@ -1901,6 +1902,10 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "safeAreaInsets" => true,
         // dui-layout solves the edge constraints and gives the boxes their frames.
         "edgeConstraint" => true,
+        // dui-layout places a native popup on its side of the anchor.
+        "anchorPlacement" => true,
+        // dui-layout decides the popover arrow and the painter fills it.
+        "popoverArrowEdge" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
@@ -2179,7 +2184,7 @@ fn paint_ring(
 }
 
 /// Fills closed contours by the even-odd rule, through the current transform.
-fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: &mut Window) {
+pub(super) fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: &mut Window) {
     if crate::transform::active() {
         let local: Vec<_> = contours
             .iter()
@@ -3426,6 +3431,11 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         line.width *= scale;
         line.height *= scale;
     }
+    if let Some(arrow) = &mut node.popover_arrow {
+        arrow.center *= scale;
+        arrow.base *= scale;
+        arrow.height *= scale;
+    }
     if let Some(area) = &mut node.decoration_area {
         area.x *= scale;
         area.y *= scale;
@@ -4309,6 +4319,7 @@ impl<'a> SharedPainter<'a> {
         ) {
             paint_fill(node, values, self.env, opacity, window);
         }
+        popover_arrow::paint(node, values, opacity, window);
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
         box_shadow::paint_inset(window, padding, padding_radii, &shadows);
         self.paint_border_lines(node, values, opacity, window);

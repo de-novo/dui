@@ -1970,6 +1970,7 @@ mod tests {
             scroll_offset: None,
             scroll_shift: None,
             placement_hidden: false,
+            popover_arrow: None,
             gaps: Vec::new(),
             text_lines: Vec::new(),
             children,

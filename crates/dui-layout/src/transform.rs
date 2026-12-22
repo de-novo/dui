@@ -1038,6 +1038,7 @@ fn empty_box() -> BoxNode {
         scroll_offset: None,
         scroll_shift: None,
         placement_hidden: false,
+        popover_arrow: None,
         id: String::new(),
         kind: String::new(),
         tag: None,

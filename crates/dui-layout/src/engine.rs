@@ -189,6 +189,9 @@ pub struct BoxNode {
     /// Positioning 1 §5.1, strongly hidden).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub placement_hidden: bool,
+    /// The arrow of a popover, pointing at its source ([`crate::PopoverArrow`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub popover_arrow: Option<crate::PopoverArrow>,
     /// The gaps of a grid container, for gap decorations ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gaps: Vec<crate::GapSegment>,
@@ -926,6 +929,8 @@ struct Record {
     top_layer: bool,
     /// Hidden by `placementVisibility`; set by the anchor pass.
     placement_hidden: bool,
+    /// The model id of the default anchor the anchor pass placed the box against.
+    placement_anchor: Option<String>,
     display: Option<String>,
     break_inside: Option<String>,
     column_span: Option<String>,
@@ -1134,6 +1139,8 @@ struct Builder<'a> {
     safe_area_ignores: BTreeMap<String, safe_area::Ignore>,
     /// The `edgeConstraint` texts of the elements, by model id.
     edge_constraints: BTreeMap<String, constraint_layout::Constrained>,
+    /// The `popoverArrowEdge` and direction of the boxes that ask for an arrow, by model id.
+    popover_arrows: BTreeMap<String, crate::popover_arrow::Wanted>,
     /// Containers whose own size ignores their contents, by layout node.
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
@@ -8704,13 +8711,24 @@ impl<'a> Builder<'a> {
     }
 
     /// Remember the placement styles that later passes apply: the safe area a box extends
-    /// into ([`safe_area`]) and its edge constraints ([`constraint_layout`]).
+    /// into ([`safe_area`]), its edge constraints ([`constraint_layout`]) and its popover
+    /// arrow ([`crate::popover_arrow`]).
     fn note_placement(&mut self, id: &str, style: &ComputedStyle) {
         if let Some(ignore) = safe_area::Ignore::of(&style.values) {
             self.safe_area_ignores.insert(id.to_owned(), ignore);
         }
         if let Some(constrained) = constraint_layout::Constrained::of(&style.values) {
             self.edge_constraints.insert(id.to_owned(), constrained);
+        }
+        if let Some(edge) = keyword(&style.values, sm::StyleProperty::PopoverArrowEdge)
+            .filter(|edge| *edge != "none")
+        {
+            let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let wanted = crate::popover_arrow::Wanted {
+                edge: edge.to_owned(),
+                rtl,
+            };
+            self.popover_arrows.insert(id.to_owned(), wanted);
         }
     }
 
@@ -9044,6 +9062,7 @@ impl<'a> Builder<'a> {
             anchor: anchor::AnchorStyle::of(style, self.env, font_size),
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             placement_hidden: false,
+            placement_anchor: None,
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9573,6 +9592,7 @@ impl<'a> Builder<'a> {
             anchor: None,
             top_layer: false,
             placement_hidden: false,
+            placement_anchor: None,
             display: Some("block".to_owned()),
             break_inside: None,
             column_span: None,
@@ -10321,6 +10341,7 @@ impl<'a> Builder<'a> {
             anchor: anchor::AnchorStyle::of(&style, self.env, font_size),
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             placement_hidden: false,
+            placement_anchor: None,
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -11701,6 +11722,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
+            popover_arrow: None,
             placement_hidden: false,
             gaps: Vec::new(),
             children: Vec::new(),
@@ -11822,6 +11844,7 @@ fn absolute_box(
         scroll_offset: None,
         scroll_shift: None,
         placement_hidden: record.placement_hidden,
+        popover_arrow: None,
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
         transform: None,
@@ -11993,6 +12016,7 @@ fn absolute_box(
                         contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
+                        popover_arrow: None,
                         placement_hidden: false,
                         gaps: Vec::new(),
                         children: Vec::new(),
@@ -17668,6 +17692,7 @@ fn layout_pass(
         margin_trims: Vec::new(),
         safe_area_ignores: BTreeMap::new(),
         edge_constraints: BTreeMap::new(),
+        popover_arrows: BTreeMap::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
@@ -17850,6 +17875,18 @@ fn layout_pass(
             },
         );
     }
+    let anchors: BTreeMap<String, String> = builder
+        .records
+        .iter()
+        .filter_map(|record| Some((record.model_id.clone(), record.placement_anchor.clone()?)))
+        .collect();
+    crate::popover_arrow::apply(
+        &mut root_box,
+        &crate::popover_arrow::Arrows {
+            wanted: &builder.popover_arrows,
+            anchors: &anchors,
+        },
+    );
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -18243,6 +18280,7 @@ mod tests {
     use super::*;
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
+    mod anchor_placement_layout;
     mod box_sizes_layout;
     mod containment_layout;
     mod edge_constraint_layout;

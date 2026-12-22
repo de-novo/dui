@@ -16,10 +16,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "whether `auto` skips content far from the viewport depends on a viewport position \
              dui-layout does not decide"
         }
-        "anchorPlacement" => {
-            "the model does not link a native popup to its anchor box, so it is not placed \
-             against it"
-        }
         "slotPlacement" => {
             "a bar lays out its slots itself, and the model does not describe the bar's layout"
         }

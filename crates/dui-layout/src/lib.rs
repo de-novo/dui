@@ -10,6 +10,7 @@ mod engine;
 mod gaps;
 mod measure;
 mod motion;
+mod popover_arrow;
 mod style;
 mod svg_style;
 pub mod transform;
@@ -28,6 +29,7 @@ pub use measure::{
     inline_leading_metrics, is_word_separator, measure_with_advances,
     measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
+pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
 pub use svg_style::{
     SvgStyle, activated_by, filters_in_linear_light, is_svg_content_tag, only_affects_vectors,

@@ -284,6 +284,7 @@ impl Builder<'_> {
             anchor: None,
             top_layer: false,
             placement_hidden: false,
+            placement_anchor: None,
             display: None,
             break_inside: None,
             column_span: None,
