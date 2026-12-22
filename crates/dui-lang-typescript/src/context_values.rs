@@ -1,9 +1,9 @@
 //! Owns the initial value a React context gives its consumers.
 
 use super::{
-    derived_values::pure_zero_arg_initializer,
+    derived_values::SlotReads,
     provider, pure, render,
-    symbols::{Files, literal, symbol},
+    symbols::{Files, literal, returned, symbol},
     syntax::{File, children, field, first, unwrap_expr},
 };
 use dui_core::source_model as m;
@@ -38,36 +38,20 @@ fn closed_syntax_expr(files: &Files, file: &File, node: Ast<'_>, depth: usize) -
                         let value = field(child, "value")?;
                         properties.insert(
                             key,
-                            closed_syntax_expr(files, file, value, depth + 1).unwrap_or_else(
-                                || m::Expr::Opaque {
-                                    text: file.text(value).into(),
-                                    reads: vec![],
-                                },
-                            ),
+                            closed_syntax_expr(files, file, value, depth + 1)
+                                .unwrap_or_else(|| opaque(file.text(value))),
                         );
                     }
                     "shorthand_property_identifier" => {
                         let name = file.text(child);
-                        properties.insert(
-                            name.into(),
-                            m::Expr::Opaque {
-                                text: name.into(),
-                                reads: vec![],
-                            },
-                        );
+                        properties.insert(name.into(), opaque(name));
                     }
                     "method_definition" | "arrow_function" | "function_expression" => {
                         if let Some(key) = child
                             .child_by_field_name("name")
                             .and_then(|key| render::object_key(file, key))
                         {
-                            properties.insert(
-                                key,
-                                m::Expr::Opaque {
-                                    text: file.text(child).into(),
-                                    reads: vec![],
-                                },
-                            );
+                            properties.insert(key, opaque(file.text(child)));
                         }
                     }
                     _ => return None,
@@ -78,12 +62,9 @@ fn closed_syntax_expr(files: &Files, file: &File, node: Ast<'_>, depth: usize) -
         "array" => render::static_literal(file, n).map(|value| m::Expr::Literal { value }),
         "arrow_function" | "function_expression" => {
             let mut compiler = pure::Compiler::new(files, None);
-            compiler.compile_render_expression(file, n).or_else(|| {
-                Some(m::Expr::Opaque {
-                    text: file.text(n).into(),
-                    reads: vec![],
-                })
-            })
+            compiler
+                .compile_render_expression(file, n)
+                .or_else(|| Some(opaque(file.text(n))))
         }
         _ => None,
     }
@@ -204,7 +185,12 @@ fn provider_state_initial(
             }
             let initial = field(value, "arguments").and_then(first)?;
             let mut ignored = Vec::new();
-            if let Some(expr) = pure_zero_arg_initializer(files, file, &[], initial, &mut ignored) {
+            let no_slots = SlotReads {
+                file,
+                slots: &[],
+                props_object: None,
+            };
+            if let Some(expr) = no_slots.pure_initializer(files, initial, &mut ignored) {
                 return Some(expr);
             }
             if let Some(value) = render::static_literal(file, initial) {
@@ -216,6 +202,15 @@ fn provider_state_initial(
     None
 }
 
+/// A hook that returns `useContext(context)` and the object its only provider passes.
+struct ContextHook<'a> {
+    files: &'a Files,
+    file: &'a File,
+    provided: Ast<'a>,
+    default_locale: Option<String>,
+}
+
+/// Initial values of the context fields `call` destructures, by field name.
 pub(crate) fn context_object_initial(
     files: &Files,
     file: &File,
@@ -223,153 +218,140 @@ pub(crate) fn context_object_initial(
     component_id: &str,
     destructured: &[String],
 ) -> BTreeMap<String, m::Expr> {
-    let mut out = BTreeMap::new();
-    let Some(callee) = field(call, "function").filter(|node| node.kind() == "identifier") else {
-        return out;
+    let Some(hook) = context_hook(files, file, call) else {
+        return BTreeMap::new();
     };
-    let Some((hook_file, hook_name)) = symbol(files, file, file.text(callee)) else {
-        return out;
-    };
-    let Some(hook) = hook_file
+    children(hook.provided)
+        .into_iter()
+        .filter_map(|property| {
+            let (key, value) = match property.kind() {
+                "shorthand_property_identifier" => {
+                    (hook.file.text(property).to_owned(), Some(property))
+                }
+                "pair" => (
+                    render::object_key(hook.file, field(property, "key")?)?,
+                    field(property, "value").map(unwrap_expr),
+                ),
+                _ => return None,
+            };
+            if !destructured.contains(&key) {
+                return None;
+            }
+            let initial = value
+                .and_then(|value| hook.field_initial(value, component_id, destructured))
+                .or_else(|| hook.default_locale_of(&key))
+                .or_else(|| value.map(|value| opaque(hook.file.text(value))))?;
+            Some((key, initial))
+        })
+        .collect()
+}
+
+fn context_hook<'a>(files: &'a Files, file: &'a File, call: Ast<'_>) -> Option<ContextHook<'a>> {
+    let callee = field(call, "function").filter(|node| node.kind() == "identifier")?;
+    let (hook_file, hook_name) = symbol(files, file, file.text(callee))?;
+    let hook = hook_file
         .declarations()
         .into_iter()
-        .find(|node| hook_file.name(*node, "name") == Some(hook_name))
-    else {
-        return out;
-    };
-    let Some(body) = crate::symbols::returned(hook).filter(|node| node.kind() == "call_expression")
-    else {
-        return out;
-    };
-    let use_context = field(body, "function").is_some_and(|function| {
-        hook_file
-            .bindings
-            .get(hook_file.text(function))
-            .is_some_and(|(module, export)| module == "react" && export == "useContext")
-            || (function.kind() == "member_expression"
-                && hook_file.name(function, "property") == Some("useContext"))
-    });
-    if !use_context {
-        return out;
+        .find(|node| hook_file.name(*node, "name") == Some(hook_name))?;
+    let body = returned(hook).filter(|node| node.kind() == "call_expression")?;
+    let function = field(body, "function")?;
+    let uses_context = hook_file
+        .bindings
+        .get(hook_file.text(function))
+        .is_some_and(|(module, export)| module == "react" && export == "useContext")
+        || (function.kind() == "member_expression"
+            && hook_file.name(function, "property") == Some("useContext"));
+    if !uses_context {
+        return None;
     }
-    let Some(context_node) = field(body, "arguments").and_then(first) else {
-        return out;
-    };
-    let context_name = hook_file.text(context_node);
-    if provider::identity(files, hook_file, context_name).is_none() {
-        return out;
-    }
-    let provider_tag = format!("{context_name}.Provider");
-    let mut pending = vec![hook_file.tree.root_node()];
-    let mut provider_object = None;
+    let context_name = hook_file.text(field(body, "arguments").and_then(first)?);
+    provider::identity(files, hook_file, context_name)?;
+    let provided = sole_provider_value(hook_file, &format!("{context_name}.Provider"))
+        .filter(|value| value.kind() == "object")?;
+    Some(ContextHook {
+        files,
+        file: hook_file,
+        provided,
+        default_locale: create_context_default_string(hook_file, "locale"),
+    })
+}
+
+/// The `value` of the provider elements named `tag`, when the file passes exactly one.
+fn sole_provider_value<'a>(file: &'a File, tag: &str) -> Option<Ast<'a>> {
+    let mut provided = None;
+    let mut pending = vec![file.tree.root_node()];
     while let Some(node) = pending.pop() {
-        if matches!(node.kind(), "jsx_element" | "jsx_self_closing_element") {
-            let open = if node.kind() == "jsx_element" {
-                field(node, "open_tag").unwrap_or(node)
-            } else {
-                node
-            };
-            if hook_file.name(open, "name") == Some(provider_tag.as_str()) {
-                for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
-                    let parts = children(attribute);
-                    if parts
-                        .first()
-                        .is_some_and(|key| hook_file.text(*key) == "value")
-                        && let Some(value) = parts.get(1).map(|node| unwrap_expr(*node))
-                    {
-                        if provider_object.is_some() {
-                            return out;
-                        }
-                        provider_object = Some(value);
-                    }
+        let open = match node.kind() {
+            "jsx_element" => Some(field(node, "open_tag").unwrap_or(node)),
+            "jsx_self_closing_element" => Some(node),
+            _ => None,
+        };
+        if let Some(open) = open.filter(|open| file.name(*open, "name") == Some(tag)) {
+            for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
+                let parts = children(attribute);
+                if let [key, value, ..] = parts.as_slice()
+                    && file.text(*key) == "value"
+                    && provided.replace(unwrap_expr(*value)).is_some()
+                {
+                    return None;
                 }
             }
         }
         pending.extend(children(node));
     }
-    let Some(object) = provider_object.filter(|node| unwrap_expr(*node).kind() == "object") else {
-        return out;
-    };
-    let default_locale = create_context_default_string(hook_file, "locale");
-    for pair in children(unwrap_expr(object)) {
-        let shorthand = pair.kind() == "shorthand_property_identifier";
-        if pair.kind() != "pair" && !shorthand {
-            continue;
-        }
-        let Some(key) = (if shorthand {
-            Some(hook_file.text(pair).to_owned())
-        } else {
-            field(pair, "key").and_then(|node| render::object_key(hook_file, node))
-        }) else {
-            continue;
-        };
-        if !destructured.iter().any(|name| name == &key) {
-            continue;
-        }
-        let value = if shorthand {
-            Some(pair)
-        } else {
-            field(pair, "value").map(unwrap_expr)
-        };
-        let initial = value
-            .and_then(|value| {
-                if (value.kind() == "identifier" || value.kind() == "shorthand_property_identifier")
-                    && let Some(initial) =
-                        provider_state_initial(files, hook_file, object, hook_file.text(value))
-                {
-                    return Some(initial);
-                }
-                if value.kind() == "subscript_expression" {
-                    let object_name =
-                        field(value, "object").filter(|node| node.kind() == "identifier")?;
-                    let index = field(value, "index").filter(|node| node.kind() == "identifier")?;
-                    let catalog = const_object_expr(files, hook_file, hook_file.text(object_name))?;
-                    let index_name = hook_file.text(index);
-                    let key = if destructured.iter().any(|name| name == index_name) {
-                        m::Expr::Slot {
-                            slot: format!("{component_id}.{index_name}"),
-                            path: Vec::new(),
-                        }
-                    } else if let Some(initial) =
-                        provider_state_initial(files, hook_file, object, index_name)
-                    {
-                        initial
-                    } else if index_name == "locale"
-                        && let Some(locale) = &default_locale
-                    {
-                        m::Expr::Literal {
-                            value: json!(locale),
-                        }
-                    } else {
-                        m::Expr::Opaque {
-                            text: index_name.into(),
-                            reads: vec![],
-                        }
-                    };
-                    Some(m::Expr::Index {
-                        object: Box::new(catalog),
-                        key: Box::new(key),
-                    })
+    provided
+}
+
+impl ContextHook<'_> {
+    fn field_initial(
+        &self,
+        value: Ast<'_>,
+        component_id: &str,
+        destructured: &[String],
+    ) -> Option<m::Expr> {
+        match value.kind() {
+            "identifier" | "shorthand_property_identifier" => self
+                .provider_state(self.file.text(value))
+                .or_else(|| closed_syntax_expr(self.files, self.file, value, 0)),
+            "subscript_expression" => {
+                let object = field(value, "object").filter(|node| node.kind() == "identifier")?;
+                let index = field(value, "index").filter(|node| node.kind() == "identifier")?;
+                let catalog = const_object_expr(self.files, self.file, self.file.text(object))?;
+                let index = self.file.text(index);
+                let key = if destructured.iter().any(|name| name == index) {
+                    m::Expr::Slot {
+                        slot: format!("{component_id}.{index}"),
+                        path: Vec::new(),
+                    }
                 } else {
-                    closed_syntax_expr(files, hook_file, value, 0)
-                }
-            })
-            .or_else(|| {
-                if key == "locale"
-                    && let Some(locale) = &default_locale
-                {
-                    return Some(m::Expr::Literal {
-                        value: json!(locale),
-                    });
-                }
-                value.map(|value| m::Expr::Opaque {
-                    text: hook_file.text(value).into(),
-                    reads: vec![],
+                    self.provider_state(index)
+                        .or_else(|| self.default_locale_of(index))
+                        .unwrap_or_else(|| opaque(index))
+                };
+                Some(m::Expr::Index {
+                    object: Box::new(catalog),
+                    key: Box::new(key),
                 })
-            });
-        if let Some(initial) = initial {
-            out.insert(key, initial);
+            }
+            _ => closed_syntax_expr(self.files, self.file, value, 0),
         }
     }
-    out
+
+    fn provider_state(&self, name: &str) -> Option<m::Expr> {
+        provider_state_initial(self.files, self.file, self.provided, name)
+    }
+
+    fn default_locale_of(&self, key: &str) -> Option<m::Expr> {
+        let locale = self.default_locale.as_ref().filter(|_| key == "locale")?;
+        Some(m::Expr::Literal {
+            value: json!(locale),
+        })
+    }
+}
+
+fn opaque(text: &str) -> m::Expr {
+    m::Expr::Opaque {
+        text: text.into(),
+        reads: vec![],
+    }
 }

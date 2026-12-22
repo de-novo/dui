@@ -3473,7 +3473,7 @@ impl Context<'_> {
             return false;
         };
         let props = crate::slots::destructured_props(file, pattern);
-        if props.len() != children(pattern).len() || props.iter().any(|(name, ..)| name == key) {
+        if props.len() != children(pattern).len() || props.iter().any(|prop| prop.key == key) {
             return false;
         }
         let Some(mut ty) = field(param, "type").map(unwrap_expr) else {

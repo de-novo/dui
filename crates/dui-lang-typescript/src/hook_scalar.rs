@@ -3,6 +3,7 @@
 //! and no control flow. Effects are not executed; they cannot change the already created
 //! first-render state value in this model.
 use super::{
+    derived_values::SlotReads,
     initial_media_query,
     symbols::{Files, symbol},
 };
@@ -220,10 +221,12 @@ fn scalar_from_function(
                 })
                 .or_else(|| {
                     initial_media_query::initializer_expression(
-                        file,
+                        SlotReads {
+                            file,
+                            slots: &[],
+                            props_object: None,
+                        },
                         function,
-                        &[],
-                        None,
                         callee,
                         initializer,
                     )
