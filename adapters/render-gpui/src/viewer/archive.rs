@@ -1,9 +1,6 @@
 use super::evidence::{CommentList, DiffReport};
 use super::value_sets::{ListCount, SavedValueSet, slugify};
-use crate::{
-    RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
-    layout_shared, render_env_for_model,
-};
+use crate::RenderEnv;
 use dui_core::source_model::{
     EdgeKind, EdgeTarget, Expr, ItemSchema, Match, Node, Slot, SourceModel, TypeRef,
 };
@@ -1107,13 +1104,8 @@ fn composite_overlay(screen_root: Value, overlay_root: Value, env: &RenderEnv) -
     })
 }
 
-pub struct Frame {
-    pub layout: SharedLayout,
-    pub context: SharedPaintContext,
-    pub background: u32,
-    pub env: RenderEnv,
-    pub report: RenderReport,
-}
+/// A card of the archive, laid out.
+pub type Frame = crate::Card;
 
 #[derive(Clone)]
 pub struct Card {
@@ -1403,32 +1395,11 @@ impl Card {
 
     fn layout(&self, env: &RenderEnv, window: &Window) -> Result<Rc<Frame>, String> {
         let model = self.model(env);
-        let env = render_env_for_model(&model, env);
-        let layout = layout_shared(&model, &env, None, window.text_system().clone())?;
-        let mut context = layout
-            .paint_context(&model, &env)
-            .ok_or("Missing paint context")?;
-        context.archive_only = true;
-        for (name, bytes) in &self
+        let files = &self
             .executed_state()
             .map_or(&self.images, |s| &s.images)
-            .assets
-        {
-            context.insert_image_asset(name.clone(), bytes.clone());
-        }
-        let mut report = analyze_model(&model, &env);
-        crate::report_layout(&mut report, &layout.tree);
-        crate::glyph_smoothing::report_in_shared_window(&model, &mut report);
-        context.report_unloaded_images(&env, &mut report);
-        layout.report_page_fonts(&mut report);
-        let background = canvas_background(&model, &env);
-        Ok(Rc::new(Frame {
-            layout,
-            context,
-            env,
-            background,
-            report,
-        }))
+            .assets;
+        crate::Card::lay_out(&model, env, Some(files), window.text_system().clone()).map(Rc::new)
     }
 }
 
