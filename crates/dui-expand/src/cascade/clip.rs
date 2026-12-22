@@ -3,11 +3,9 @@
 use super::css_wide::resolve_css_wide_keyword_before_mapping;
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// `clip-path: none` and the legacy `clip: auto` are the initial values of their
@@ -44,45 +42,24 @@ pub(super) fn initial_clip_absent_decision(decision: Decision) -> Decision {
 /// the legacy clip rectangle can intersect the clip-path shape regardless of which
 /// declaration the expansion happened to read for the model property.
 pub(super) fn independent_clip_related_decision(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     css_property: &str,
     model_property: sm::StyleProperty,
 ) -> Decision {
-    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     if rule_ids.is_empty() {
         return Decision::Absent;
     }
     let properties = singleton(css_property);
     let decision = decide_simple(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         &rule_ids,
         &properties,
         None,
         None,
         Some(rule_ids.identity),
     );
-    let decision = resolve_custom_properties(
-        decision,
-        model_property,
-        &properties,
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-    );
+    let decision = resolve_custom_properties(decision, model_property, &properties, ctx);
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
         model_property,
@@ -92,11 +69,7 @@ pub(super) fn independent_clip_related_decision(
         &rule_ids,
         None,
         Some(rule_ids.identity),
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ctx,
         0,
     );
     initial_clip_absent_decision(decision)

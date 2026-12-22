@@ -190,40 +190,19 @@ fn inline_wins(
             !winner_is_important(table, table_id, decision)
                 || (inline_important && !winner_is_user_agent_important(table, table_id, decision))
         }
-        Decision::Unresolved { .. } => !important_element_attached_challenger(
-            table,
-            candidates,
-            css_property,
-            inline_important,
-            ctx.tree,
-            ctx.element,
-            ctx.viewport,
-            ctx.color_scheme,
-        ),
+        Decision::Unresolved { .. } => {
+            !important_element_attached_challenger(ctx, candidates, css_property, inline_important)
+        }
     }
 }
 
 fn sheet_decision(property: P, css_property: &str, ctx: ElementCascadeCtx<'_>) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     if property == P::BorderImage {
-        border_image::part_decision(css_property, table, tree, element, viewport, color_scheme)
+        border_image::part_decision(css_property, ctx)
     } else if property == P::MaskBorder {
-        border_image::mask_part_decision(css_property, table, tree, element, viewport, color_scheme)
+        border_image::mask_part_decision(css_property, ctx)
     } else {
-        independent_transform_property_decision(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            css_property,
-        )
+        independent_transform_property_decision(ctx, css_property)
     }
 }
 
@@ -320,15 +299,7 @@ fn transform_decision(
 }
 
 fn animated(sheets: Sheets<'_>, css_property: &str) -> bool {
-    css_animation_may_override(
-        sheets.ctx.table,
-        sheets.ctx.tree,
-        sheets.ctx.element,
-        sheets.ctx.viewport,
-        sheets.ctx.color_scheme,
-        sheets.settled_execution,
-        css_property,
-    )
+    css_animation_may_override(sheets.ctx, sheets.settled_execution, css_property)
 }
 
 fn mask_border_decision(inline: &InlineRules, sheets: Option<Sheets<'_>>) -> Decision {

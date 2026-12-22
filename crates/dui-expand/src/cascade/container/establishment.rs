@@ -1,7 +1,7 @@
 //! Which ancestor establishes the container a query asks about.
 
 use super::size::container_side_decision;
-use crate::cascade::element_tree::ElementTree;
+use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::evidence::{Decision, Tri};
 use crate::options::Viewport;
 use dui_core::source_model as sm;
@@ -62,22 +62,11 @@ pub(super) fn display_supports_inline_size_containment_proof(display: &str) -> b
 /// is the nearest ancestor with size or inline-size containment whose container-name list
 /// includes the queried name.
 fn container_establishment(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
+    ctx: ElementCascadeCtx<'_>,
     name: Option<&str>,
     requires_size: bool,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
 ) -> Tri {
-    let type_decision = container_side_decision(
-        table,
-        tree,
-        element,
-        "container-type",
-        viewport,
-        color_scheme,
-    );
+    let type_decision = container_side_decision(ctx, "container-type");
     let establishes = match &type_decision {
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
@@ -91,7 +80,7 @@ fn container_establishment(
     // built-CSS rule table. Until their order and importance are merged into this proof,
     // any inline declaration that can name the container type makes eligibility unknown;
     // crucially, a nearer inline container must not be skipped for an outer one.
-    if tree.element(element).inline_container_type_possible {
+    if ctx.tree.element(ctx.element).inline_container_type_possible {
         return Tri::Maybe;
     }
     if establishes != Tri::Yes {
@@ -100,15 +89,8 @@ fn container_establishment(
     let Some(name) = name else {
         return Tri::Yes;
     };
-    let name_decision = container_side_decision(
-        table,
-        tree,
-        element,
-        "container-name",
-        viewport,
-        color_scheme,
-    );
-    if tree.element(element).inline_container_name_possible {
+    let name_decision = container_side_decision(ctx, "container-name");
+    if ctx.tree.element(ctx.element).inline_container_name_possible {
         return Tri::Maybe;
     }
     match &name_decision {
@@ -137,25 +119,13 @@ pub(super) enum ContainerResolution {
 }
 
 pub(super) fn query_container_resolution(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
+    ctx: ElementCascadeCtx<'_>,
     name: Option<&str>,
     requires_size: bool,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
 ) -> ContainerResolution {
-    let mut index = element;
-    while let Some(parent) = tree.element(index).parent {
-        match container_establishment(
-            table,
-            tree,
-            parent,
-            name,
-            requires_size,
-            viewport,
-            color_scheme,
-        ) {
+    let mut index = ctx.element;
+    while let Some(parent) = ctx.tree.element(index).parent {
+        match container_establishment(ctx.at(parent), name, requires_size) {
             Tri::Yes => return ContainerResolution::Found(parent),
             Tri::No => {}
             // A nearer ancestor whose eligibility is unknown can turn out to be the

@@ -285,11 +285,7 @@ pub(super) fn resolve_css_wide_keyword_before_mapping(
     candidate_rule_ids: &[String],
     extra_rule_ids: Option<&BTreeSet<String>>,
     candidate_cache_key: Option<usize>,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     depth: u8,
 ) -> Decision {
     let Decision::Winner {
@@ -309,7 +305,7 @@ pub(super) fn resolve_css_wide_keyword_before_mapping(
             declaration_css_property,
         };
     };
-    let parent_exists = tree.element(element).parent.is_some();
+    let parent_exists = ctx.tree.element(ctx.element).parent.is_some();
     match keyword {
         "initial" => {
             return css_initial_decision(
@@ -357,9 +353,9 @@ pub(super) fn resolve_css_wide_keyword_before_mapping(
         return unresolved_css_wide_decision(reason, from);
     }
     let origin = match winning_cascade_origin(
-        table,
-        tree,
-        element,
+        ctx.table,
+        ctx.tree,
+        ctx.element,
         &rule_id,
         css_properties,
         shorthand_alias,
@@ -386,8 +382,8 @@ pub(super) fn resolve_css_wide_keyword_before_mapping(
         return unresolved_css_wide_decision(reason, from);
     }
     if let Err(reason) = rollback_candidate_layers_provable(
-        table,
-        tree,
+        ctx.table,
+        ctx.tree,
         candidate_rule_ids,
         extra_rule_ids,
         css_properties,
@@ -404,13 +400,7 @@ pub(super) fn resolve_css_wide_keyword_before_mapping(
         }
     };
     let rolled_back = decide_simple_with_rollback(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         candidate_rule_ids,
         css_properties,
         shorthand_alias,
@@ -420,18 +410,7 @@ pub(super) fn resolve_css_wide_keyword_before_mapping(
     );
     match rolled_back {
         Decision::Winner { .. } => {
-            let rolled_back = resolve_custom_properties(
-                rolled_back,
-                property,
-                css_properties,
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
-                },
-            );
+            let rolled_back = resolve_custom_properties(rolled_back, property, css_properties, ctx);
             resolve_css_wide_keyword_before_mapping(
                 rolled_back,
                 property,
@@ -441,11 +420,7 @@ pub(super) fn resolve_css_wide_keyword_before_mapping(
                 candidate_rule_ids,
                 extra_rule_ids,
                 candidate_cache_key,
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
+                ctx,
                 depth + 1,
             )
         }

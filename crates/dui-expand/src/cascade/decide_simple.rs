@@ -21,13 +21,6 @@ fn decide_simple_uncached(
     candidate_cache_key: Option<usize>,
     rollback: Option<CascadeRollback>,
 ) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     struct Candidate<'a> {
         state: Tri,
         reasons: Vec<String>,
@@ -36,12 +29,12 @@ fn decide_simple_uncached(
         contribution: Contribution<'a>,
     }
     let cached_rule_indices = candidate_cache_key.map(|key| {
-        cached_candidate_rule_indices(table, tree.table_identity, candidate_rule_ids, key)
+        cached_candidate_rule_indices(ctx.table, ctx.tree.table_identity, candidate_rule_ids, key)
     });
     let state_row = ELEMENT_STATE_ROWS.with(|cache| {
         cache
             .borrow()
-            .get(&(tree.evaluation_scope, element))
+            .get(&(ctx.tree.evaluation_scope, ctx.element))
             .cloned()
     });
     let candidate_rule_ids = match extra_rule_ids {
@@ -57,13 +50,13 @@ fn decide_simple_uncached(
         }
         None => CandidateRuleIdIter::Direct(candidate_rule_ids.iter()),
     };
-    let presentation_rule = tree.element(element).presentation_rule.as_deref();
+    let presentation_rule = ctx.tree.element(ctx.element).presentation_rule.as_deref();
     let mut candidates = Vec::new();
     for (candidate_position, rule_id) in candidate_rule_ids.enumerate() {
         let rule_index = cached_rule_indices
             .as_ref()
             .and_then(|indices| indices.get(candidate_position).copied().flatten())
-            .or_else(|| rule_index_by_id(table, tree.table_identity, rule_id));
+            .or_else(|| rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id));
         let Some(rule_index) = rule_index else {
             return Decision::Unresolved {
                 reason: format!("candidate rule {rule_id} is missing from the cascade table"),
@@ -73,7 +66,7 @@ fn decide_simple_uncached(
                 winner_from: None,
             };
         };
-        let rule = &table.rules[rule_index];
+        let rule = &ctx.table.rules[rule_index];
         // Reject impossible selectors before walking declarations. A computed
         // row contains every Yes and Unknown rule in table order, including
         // competing rules whose value cannot be decomposed.
@@ -83,12 +76,13 @@ fn decide_simple_uncached(
             };
             Some(&row[position])
         } else {
-            if rightmost_positive_definitely_no(rule, tree, element) {
+            if rightmost_positive_definitely_no(rule, ctx.tree, ctx.element) {
                 continue;
             }
             None
         };
-        if rollback.is_some_and(|rollback| rollback_excludes_rule(rollback, table, rule, false)) {
+        if rollback.is_some_and(|rollback| rollback_excludes_rule(rollback, ctx.table, rule, false))
+        {
             continue;
         }
         let Some(contribution) = contribution(rule, css_properties, shorthand_alias) else {
@@ -96,15 +90,7 @@ fn decide_simple_uncached(
         };
         let (state, reasons) = match cached_state {
             Some((_, state, reasons)) => (*state, reasons.as_ref().clone()),
-            None => rule_state(
-                rule,
-                rule_index,
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            ),
+            None => rule_state(rule, rule_index, ctx),
         };
         if state == Tri::No {
             continue;
@@ -112,13 +98,13 @@ fn decide_simple_uncached(
         candidates.push(Candidate {
             state,
             reasons,
-            rank: rank(table, rule, &contribution),
+            rank: rank(ctx.table, rule, &contribution),
             rule_id: rule.id.clone(),
             contribution,
         });
     }
     if let Some(rule) = presentation_rule.as_ref()
-        && !rollback.is_some_and(|rollback| rollback_excludes_rule(rollback, table, rule, true))
+        && !rollback.is_some_and(|rollback| rollback_excludes_rule(rollback, ctx.table, rule, true))
         && let Some(contribution) = contribution(rule, css_properties, shorthand_alias)
     {
         candidates.push(Candidate {
@@ -212,21 +198,8 @@ pub(super) fn decide_simple(
     extra_rule_ids: Option<&BTreeSet<String>>,
     candidate_cache_key: Option<usize>,
 ) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     let decision = decide_simple_uncached(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         candidate_rule_ids,
         css_properties,
         shorthand_alias,
@@ -234,7 +207,13 @@ pub(super) fn decide_simple(
         candidate_cache_key,
         None,
     );
-    degrade_unknown_sheet_decision(table, tree.table_identity, decision, viewport, color_scheme)
+    degrade_unknown_sheet_decision(
+        ctx.table,
+        ctx.tree.table_identity,
+        decision,
+        ctx.viewport,
+        ctx.color_scheme,
+    )
 }
 
 pub(super) fn decide_simple_with_rollback(
@@ -246,21 +225,8 @@ pub(super) fn decide_simple_with_rollback(
     candidate_cache_key: Option<usize>,
     rollback: CascadeRollback,
 ) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     let decision = decide_simple_uncached(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         candidate_rule_ids,
         css_properties,
         shorthand_alias,
@@ -268,5 +234,11 @@ pub(super) fn decide_simple_with_rollback(
         candidate_cache_key,
         Some(rollback),
     );
-    degrade_unknown_sheet_decision(table, tree.table_identity, decision, viewport, color_scheme)
+    degrade_unknown_sheet_decision(
+        ctx.table,
+        ctx.tree.table_identity,
+        decision,
+        ctx.viewport,
+        ctx.color_scheme,
+    )
 }

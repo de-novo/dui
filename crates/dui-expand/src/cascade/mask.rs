@@ -17,26 +17,18 @@ use super::rule_lookup::{inferred_candidate_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
 use super::user_agent::{winner_is_important, winner_is_user_agent_important};
 use super::value_text::style_value_css_text;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_css::mask::Geometry;
 
-fn longhand_decision(
-    css_property: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
-    let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
+fn longhand_decision(css_property: &str, ctx: ElementCascadeCtx<'_>) -> Decision {
+    let rule_ids = inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     if rule_ids.is_empty() {
         return Decision::Absent;
     }
-    let context = element_context_id(table, tree, element, viewport, color_scheme);
+    let context = element_context_id(ctx);
     // The CSS property is part of the key, so mask and background longhands never meet.
     let key = (
-        tree.table_identity,
+        ctx.tree.table_identity,
         context,
         cascade_css_property_id(css_property),
     );
@@ -45,18 +37,11 @@ fn longhand_decision(
     {
         return cached;
     }
-    let ctx = || ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    };
     let properties = singleton(css_property);
     let cache_key = Some(rule_ids.identity);
-    let decision = decide_simple(ctx(), &rule_ids, &properties, None, None, cache_key);
+    let decision = decide_simple(ctx, &rule_ids, &properties, None, None, cache_key);
     let decision =
-        resolve_custom_properties(decision, sm::StyleProperty::MaskLayers, &properties, ctx());
+        resolve_custom_properties(decision, sm::StyleProperty::MaskLayers, &properties, ctx);
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
         sm::StyleProperty::MaskLayers,
@@ -66,11 +51,7 @@ fn longhand_decision(
         &rule_ids,
         None,
         cache_key,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ctx,
         0,
     );
     FILL_LONGHAND_DECISION_CACHE.with(|cache| {
@@ -127,14 +108,7 @@ fn apply(geometry: Geometry, layers: &mut [sm::FillLayer], value: &sm::StyleValu
 
 /// The winning image list with every mask longhand applied, or an unresolved value naming
 /// the first longhand that cannot be decided or read.
-pub(super) fn compose_decision(
-    decision: Decision,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
+pub(super) fn compose_decision(decision: Decision, ctx: ElementCascadeCtx<'_>) -> Decision {
     let Decision::Winner {
         value: sm::StyleValue::FillLayers { mut layers },
         from,
@@ -150,15 +124,14 @@ pub(super) fn compose_decision(
             break;
         }
         let css_property = geometry.css_property();
-        let applied =
-            match longhand_decision(css_property, table, tree, element, viewport, color_scheme) {
-                Decision::Absent => Some(()),
-                Decision::Unresolved { reason, .. } => {
-                    failure = Some((format!("{css_property}: {reason}"), reason));
-                    break;
-                }
-                Decision::Winner { value, .. } => apply(geometry, &mut layers, &value),
-            };
+        let applied = match longhand_decision(css_property, ctx) {
+            Decision::Absent => Some(()),
+            Decision::Unresolved { reason, .. } => {
+                failure = Some((format!("{css_property}: {reason}"), reason));
+                break;
+            }
+            Decision::Winner { value, .. } => apply(geometry, &mut layers, &value),
+        };
         if applied.is_none() {
             let reason = format!("{css_property} requires unsupported mask-layer evaluation");
             failure = Some((format!("{css_property}: {reason}"), reason));
@@ -197,18 +170,10 @@ fn sheet_wins(
 }
 
 /// Whether the stylesheet wins any mask longhand over an inline block of `important`.
-pub(super) fn sheet_wins_a_longhand(
-    important: bool,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> bool {
+pub(super) fn sheet_wins_a_longhand(important: bool, ctx: ElementCascadeCtx<'_>) -> bool {
     dui_css::mask::LONGHANDS.iter().any(|css_property| {
-        let decision =
-            longhand_decision(css_property, table, tree, element, viewport, color_scheme);
-        sheet_wins(&decision, important, table, tree)
+        let decision = longhand_decision(css_property, ctx);
+        sheet_wins(&decision, important, ctx.table, ctx.tree)
     })
 }
 
@@ -217,11 +182,7 @@ pub(super) fn sheet_wins_a_longhand(
 pub(super) fn compose_inline(
     text: &str,
     important: bool,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> sm::StyleValue {
     let input = dui_css::mask::MaskInput::parse(text);
     let unresolved = |text: String, reason: String| sm::StyleValue::Unresolved {
@@ -229,14 +190,12 @@ pub(super) fn compose_inline(
         reason,
         refinement: None,
     };
-    let decided = |css_property: &str| {
-        longhand_decision(css_property, table, tree, element, viewport, color_scheme)
-    };
+    let decided = |css_property: &str| longhand_decision(css_property, ctx);
     // An inline longhand counts only where the stylesheet does not win it.
     let declared = |css_property: &str| {
         input
             .declared(css_property)
-            .filter(|_| !sheet_wins(&decided(css_property), important, table, tree))
+            .filter(|_| !sheet_wins(&decided(css_property), important, ctx.table, ctx.tree))
     };
     let mut layers = match declared("mask-image") {
         Some(raw) => match dui_css::mask::parse_images(raw) {

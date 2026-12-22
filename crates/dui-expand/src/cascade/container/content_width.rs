@@ -9,9 +9,8 @@ use super::layout_evidence::{
 };
 use super::size::{container_horizontal_side_decision, container_side_decision};
 use crate::cascade::animation_override::css_animation_may_override;
-use crate::cascade::element_tree::ElementTree;
+use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::evidence::Decision;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// Prove the content-box inline size of a query container whose writing mode is horizontal.
@@ -19,25 +18,15 @@ use dui_core::source_model as sm;
 /// min/max-width, padding and border subtract under border-box sizing, and flex/grid item
 /// shrink makes a fixed width only a maximum rather than the final size.
 pub(super) fn proven_container_content_width(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    container: usize,
+    ctx: ElementCascadeCtx<'_>,
     root_font_size: Option<f64>,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
 ) -> Option<f64> {
-    let record = tree.element(container);
+    let record = ctx.tree.element(ctx.element);
     if record.inline_style_possible
         || record.attrs_open
-        || container_compile_animation_uncertain(table, tree, container, viewport, color_scheme)
-        || container_unmodeled_animation_layout_uncertain(
-            table,
-            tree,
-            container,
-            viewport,
-            color_scheme,
-        )
-        || container_unmodeled_layout_uncertain(table, tree, container, viewport, color_scheme)
+        || container_compile_animation_uncertain(ctx)
+        || container_unmodeled_animation_layout_uncertain(ctx)
+        || container_unmodeled_layout_uncertain(ctx)
     {
         return None;
     }
@@ -48,7 +37,9 @@ pub(super) fn proven_container_content_width(
             Decision::Winner {
                 value: sm::StyleValue::Length { value, unit },
                 ..
-            } => query_length_px(&sm::Length { value, unit }, root_font_size, viewport).map(Some),
+            } => {
+                query_length_px(&sm::Length { value, unit }, root_font_size, ctx.viewport).map(Some)
+            }
             Decision::Winner {
                 value: sm::StyleValue::Keyword { value },
                 ..
@@ -56,22 +47,14 @@ pub(super) fn proven_container_content_width(
             _ => None,
         }
     };
-    let width = match container_horizontal_side_decision(
-        table,
-        tree,
-        container,
-        "width",
-        viewport,
-        color_scheme,
-    ) {
+    let width = match container_horizontal_side_decision(ctx, "width") {
         Decision::Winner {
             value: sm::StyleValue::Length { value, unit },
             ..
-        } => query_length_px(&sm::Length { value, unit }, root_font_size, viewport)?,
+        } => query_length_px(&sm::Length { value, unit }, root_font_size, ctx.viewport)?,
         _ => return None,
     };
-    if container_scrollbar_may_consume_inline_space(table, tree, container, viewport, color_scheme)
-    {
+    if container_scrollbar_may_consume_inline_space(ctx) {
         return None;
     }
     // A fixed width is only the final inline size when the box exists and nothing can
@@ -79,24 +62,16 @@ pub(super) fn proven_container_content_width(
     // first generated ancestor decides whether the container is a flex/grid item; every
     // ancestor still has to be checked for a proven non-`none` display.
     let mut formatting_display = None;
-    let mut current = tree.element(container).parent;
+    let mut current = ctx.tree.element(ctx.element).parent;
     while let Some(index) = current {
-        let record = tree.element(index);
+        let record = ctx.tree.element(index);
         if record.inline_style_possible
             || record.attrs_open
-            || css_animation_may_override(
-                table,
-                tree,
-                index,
-                viewport,
-                color_scheme,
-                false,
-                "display",
-            )
+            || css_animation_may_override(ctx.at(index), false, "display")
         {
             return None;
         }
-        match container_side_decision(table, tree, index, "display", viewport, color_scheme) {
+        match container_side_decision(ctx.at(index), "display") {
             Decision::Winner {
                 value: sm::StyleValue::Keyword { value },
                 ..
@@ -119,28 +94,14 @@ pub(super) fn proven_container_content_width(
     }
     if let Some(display) = formatting_display {
         if display_has_inner_type(&display, "flex") || display_has_inner_type(&display, "grid") {
-            match container_horizontal_side_decision(
-                table,
-                tree,
-                container,
-                "min-width",
-                viewport,
-                color_scheme,
-            ) {
+            match container_horizontal_side_decision(ctx, "min-width") {
                 Decision::Winner {
                     value: sm::StyleValue::Length { .. },
                     ..
                 } => {}
                 _ => return None,
             }
-            let shrink = container_horizontal_side_decision(
-                table,
-                tree,
-                container,
-                "flex-shrink",
-                viewport,
-                color_scheme,
-            );
+            let shrink = container_horizontal_side_decision(ctx, "flex-shrink");
             match shrink {
                 Decision::Winner {
                     value: sm::StyleValue::Number { value: 0.0 },
@@ -158,14 +119,7 @@ pub(super) fn proven_container_content_width(
                 // §7.2.3). Direction and writing-mode proof live in the layout bridge,
                 // so the compile-time subset stays conservative here.
                 for property in ["flex-grow", "flex-basis"] {
-                    match container_horizontal_side_decision(
-                        table,
-                        tree,
-                        container,
-                        property,
-                        viewport,
-                        color_scheme,
-                    ) {
+                    match container_horizontal_side_decision(ctx, property) {
                         Decision::Absent => {}
                         Decision::Winner {
                             value: sm::StyleValue::Number { value },
@@ -188,14 +142,7 @@ pub(super) fn proven_container_content_width(
     let mut minimum = None;
     let mut maximum = None;
     for (property, is_min) in [("min-width", true), ("max-width", false)] {
-        match container_horizontal_side_decision(
-            table,
-            tree,
-            container,
-            property,
-            viewport,
-            color_scheme,
-        ) {
+        match container_horizontal_side_decision(ctx, property) {
             Decision::Absent => {}
             decision => {
                 let limit = length_of(decision, !is_min)?;
@@ -213,14 +160,7 @@ pub(super) fn proven_container_content_width(
     if let Some(minimum) = minimum {
         width = width.max(minimum);
     }
-    let sizing = container_horizontal_side_decision(
-        table,
-        tree,
-        container,
-        "box-sizing",
-        viewport,
-        color_scheme,
-    );
+    let sizing = container_horizontal_side_decision(ctx, "box-sizing");
     let border_box = match sizing {
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
@@ -244,14 +184,7 @@ pub(super) fn proven_container_content_width(
             // Border widths collapse to zero when the matching style is none or hidden.
             let deduction = if matches!(property, "border-left-width" | "border-right-width") {
                 let style_property = property.replace("-width", "-style");
-                match container_horizontal_side_decision(
-                    table,
-                    tree,
-                    container,
-                    &style_property,
-                    viewport,
-                    color_scheme,
-                ) {
+                match container_horizontal_side_decision(ctx, &style_property) {
                     Decision::Absent => Some(0.0),
                     Decision::Winner {
                         value: sm::StyleValue::Keyword { value },
@@ -272,14 +205,7 @@ pub(super) fn proven_container_content_width(
                             | "outset"
                     ) =>
                     {
-                        match container_horizontal_side_decision(
-                            table,
-                            tree,
-                            container,
-                            property,
-                            viewport,
-                            color_scheme,
-                        ) {
+                        match container_horizontal_side_decision(ctx, property) {
                             Decision::Absent => Some(3.0),
                             Decision::Winner {
                                 value: sm::StyleValue::Length { value, unit },
@@ -287,7 +213,7 @@ pub(super) fn proven_container_content_width(
                             } => query_length_px(
                                 &sm::Length { value, unit },
                                 root_font_size,
-                                viewport,
+                                ctx.viewport,
                             ),
                             Decision::Winner {
                                 value: sm::StyleValue::Keyword { value },
@@ -299,17 +225,7 @@ pub(super) fn proven_container_content_width(
                     Decision::Winner { .. } | Decision::Unresolved { .. } => None,
                 }
             } else {
-                match length_of(
-                    container_horizontal_side_decision(
-                        table,
-                        tree,
-                        container,
-                        property,
-                        viewport,
-                        color_scheme,
-                    ),
-                    false,
-                ) {
+                match length_of(container_horizontal_side_decision(ctx, property), false) {
                     Some(length) => length.or(Some(0.0)),
                     None => None,
                 }

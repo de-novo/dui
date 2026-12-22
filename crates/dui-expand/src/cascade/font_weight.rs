@@ -2,10 +2,8 @@
 
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 fn relative_font_weight(inherited: f64, bolder: bool) -> f64 {
@@ -30,36 +28,23 @@ fn relative_font_weight(inherited: f64, bolder: bool) -> f64 {
     }
 }
 
-fn inherited_font_weight(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-    depth: usize,
-) -> Option<f64> {
+fn inherited_font_weight(ctx: ElementCascadeCtx<'_>, depth: usize) -> Option<f64> {
     if depth > 32 {
         return None;
     }
-    let parent = tree.element(element).parent;
+    let parent = ctx.tree.element(ctx.element).parent;
     let fallback = move |depth: usize| {
         parent.map_or(Some(400.0), |parent| {
-            inherited_font_weight(table, tree, parent, viewport, color_scheme, depth + 1)
+            inherited_font_weight(ctx.at(parent), depth + 1)
         })
     };
-    let rule_ids = exact_rule_ids(table, tree.table_identity, "font-weight");
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, "font-weight");
     let set = sm::BuiltCssCandidateSet {
         id: "inherited-font-weight".into(),
         rule_ids: rule_ids.iter().cloned().collect(),
     };
     let decision = decide_simple(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         &set.rule_ids,
         &singleton("font-weight"),
         None,
@@ -105,11 +90,7 @@ pub(super) fn absolute_font_weight_number(keyword: &str) -> Option<f64> {
 
 pub(super) fn resolve_font_weight_keywords(
     decision: Decision,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
     let Decision::Winner {
         value,
@@ -131,11 +112,10 @@ pub(super) fn resolve_font_weight_keywords(
     let resolved = if let Some(value) = absolute_font_weight_number(keyword) {
         Some(value)
     } else if keyword.eq_ignore_ascii_case("bolder") || keyword.eq_ignore_ascii_case("lighter") {
-        tree.element(element)
+        ctx.tree
+            .element(ctx.element)
             .parent
-            .and_then(|parent| {
-                inherited_font_weight(table, tree, parent, viewport, color_scheme, 0)
-            })
+            .and_then(|parent| inherited_font_weight(ctx.at(parent), 0))
             .map(|inherited| {
                 relative_font_weight(inherited, keyword.eq_ignore_ascii_case("bolder"))
             })

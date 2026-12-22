@@ -25,13 +25,6 @@ pub(super) fn resolve_custom_properties(
     css_properties: &BTreeSet<String>,
     ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     let Decision::Winner {
         value,
         from,
@@ -60,18 +53,7 @@ pub(super) fn resolve_custom_properties(
     let pending_shorthand =
         reason == "CSS custom property substitution is required before shorthand decomposition";
     let mut active = BTreeSet::new();
-    let substitution = substitute_vars(
-        text,
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-        &mut active,
-        0,
-    );
+    let substitution = substitute_vars(text, ctx, &mut active, 0);
     match substitution {
         Substitution::Invalid => match (property == sm::StyleProperty::MaskLayers)
             .then(|| super::substitution::invalid_substitution(css_properties))
@@ -172,7 +154,7 @@ pub(super) fn resolve_custom_properties(
                         &text,
                         css_properties,
                         &from,
-                        viewport,
+                        ctx.viewport,
                     )
                     .unwrap_or_else(|| sm::StyleValue::Unresolved {
                         text: text.clone(),
@@ -232,17 +214,17 @@ pub(super) fn resolve_custom_properties(
                         .then(|| normalize_font_family_list(&text))
                         .flatten()
                         .map(|value| sm::StyleValue::Keyword { value }),
-                    parse_calc_length_viewport(&text, viewport),
+                    parse_calc_length_viewport(&text, ctx.viewport),
                     typed_math_substitution(&declaration_css_property, &text).and_then(Result::ok),
                     dui_css::declaration(&declaration_css_property, &text)
                         .map(|(_, value)| value)
                         .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. })),
-                    parse_substituted_value(&text, viewport),
+                    parse_substituted_value(&text, ctx.viewport),
                     (property == sm::StyleProperty::BoxShadow)
                         .then(|| parse_box_shadow_text(&text))
                         .flatten(),
                     (property == sm::StyleProperty::BackdropBlur)
-                        .then(|| parse_backdrop_blur_text(&text, viewport))
+                        .then(|| parse_backdrop_blur_text(&text, ctx.viewport))
                         .flatten(),
                 ]
                 .into_iter()

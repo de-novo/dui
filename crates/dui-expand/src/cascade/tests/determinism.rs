@@ -7,6 +7,7 @@ use crate::cascade::cache::{
     SELECTOR_NODE_INTERNS, SIGNATURE_INTERNS, STATE_REASONS, TABLE_CONTENT_IDS,
 };
 use crate::cascade::custom_properties::clear_custom_value_cache;
+use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::{ElementTree, MAX_SELECTOR_DEPTH, SubjectIndex};
 use crate::cascade::evidence::{AnimationLookup, ClassEvidence, Tri};
 use crate::cascade::identity::{cascade_table_identity, rule_selector_identity, shared_reasons};
@@ -159,25 +160,66 @@ fn open_class_rows_preserve_rule_state_reasons_and_environment() {
             node.attrs_open = open;
         }
         let first = index
-            .shared_open_row(&table, &tree, 0, None, None)
+            .shared_open_row(ElementCascadeCtx {
+                table: &table,
+                tree: &tree,
+                element: 0,
+                viewport: None,
+                color_scheme: None,
+            })
             .expect("first");
         let second = index
-            .shared_open_row(&table, &tree, 1, None, None)
+            .shared_open_row(ElementCascadeCtx {
+                table: &table,
+                tree: &tree,
+                element: 1,
+                viewport: None,
+                color_scheme: None,
+            })
             .expect("second");
         assert!(std::ptr::eq(first, second));
         for (i, rule) in table.rules.iter().enumerate() {
             let Some((state, reasons)) = &second.states[i] else {
                 continue;
             };
-            let expected = rule_state_uncached(rule, i, &table, &tree, 1, None, None);
-            assert_eq!(rule_state(rule, i, &table, &tree, 1, None, None), expected);
+            let expected = rule_state_uncached(
+                rule,
+                i,
+                ElementCascadeCtx {
+                    table: &table,
+                    tree: &tree,
+                    element: 1,
+                    viewport: None,
+                    color_scheme: None,
+                },
+            );
+            assert_eq!(
+                rule_state(
+                    rule,
+                    i,
+                    ElementCascadeCtx {
+                        table: &table,
+                        tree: &tree,
+                        element: 1,
+                        viewport: None,
+                        color_scheme: None
+                    }
+                ),
+                expected
+            );
             assert!(RULE_STATE_CACHE.with(|cache| cache.borrow().is_empty()));
             assert_eq!((*state, reasons.as_ref()), (expected.0, &expected.1));
             assert_eq!(reasons.iter().any(|r| r.contains("attributes")), open);
         }
         assert!(
             index
-                .shared_open_row(&table, &tree, 0, None, Some(sm::ColorScheme::Dark))
+                .shared_open_row(ElementCascadeCtx {
+                    table: &table,
+                    tree: &tree,
+                    element: 0,
+                    viewport: None,
+                    color_scheme: Some(sm::ColorScheme::Dark)
+                })
                 .is_none()
         );
         let narrow = Viewport {
@@ -189,7 +231,13 @@ fn open_class_rows_preserve_rule_state_reasons_and_environment() {
         };
         assert!(
             index
-                .shared_open_row(&table, &tree, 0, Some(narrow), None)
+                .shared_open_row(ElementCascadeCtx {
+                    table: &table,
+                    tree: &tree,
+                    element: 0,
+                    viewport: Some(narrow),
+                    color_scheme: None
+                })
                 .is_none()
         );
     }
@@ -204,7 +252,13 @@ fn open_class_rows_preserve_rule_state_reasons_and_environment() {
         tree.elements[0].classes = classes;
         assert!(
             index
-                .shared_open_row(&table, &tree, 0, None, None)
+                .shared_open_row(ElementCascadeCtx {
+                    table: &table,
+                    tree: &tree,
+                    element: 0,
+                    viewport: None,
+                    color_scheme: None
+                })
                 .is_none()
         );
     }
@@ -277,8 +331,17 @@ fn indexed_subjects_and_ancestor_filters_preserve_exhaustive_rule_states() {
             tree.elements.extend([parent, leaf]);
             for element in 0..3 {
                 let evaluate = |i: usize| {
-                    let state =
-                        rule_state_uncached(&table.rules[i], i, &table, &tree, element, None, None);
+                    let state = rule_state_uncached(
+                        &table.rules[i],
+                        i,
+                        ElementCascadeCtx {
+                            table: &table,
+                            tree: &tree,
+                            element,
+                            viewport: None,
+                            color_scheme: None,
+                        },
+                    );
                     (state.0 != Tri::No).then_some((i, state))
                 };
                 let full: Vec<_> = (0..table.rules.len()).filter_map(evaluate).collect();
@@ -380,11 +443,13 @@ fn attribute_open_animation_evidence_is_repeatable_across_allocations() {
         drop(noise);
         drop(table.clone());
         let evidence = animation_override_evidence_uncached(
-            &table,
-            &tree,
-            0,
-            None,
-            None,
+            ElementCascadeCtx {
+                table: &table,
+                tree: &tree,
+                element: 0,
+                viewport: None,
+                color_scheme: None,
+            },
             AnimationLookup::Property {
                 settled_execution: true,
             },

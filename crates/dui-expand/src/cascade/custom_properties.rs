@@ -11,7 +11,6 @@ use super::cache::{
 use super::contribution::{Contribution, Rank, contribution};
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
 use super::evidence::{AnimationLookup, AnimationOverrideEvidence, Decision, Tri};
 use super::precedence::rank;
 use super::rule_lookup::{exact_rule_ids, rule_index_by_id, singleton};
@@ -20,7 +19,6 @@ use super::substituted_value::parse_substituted_value;
 use super::value_text::{
     CustomEnvironmentValue, custom_declaration_raw_text, style_value_css_text,
 };
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -213,13 +211,6 @@ fn decide_custom_local(
     name: &str,
     registration: RegistrationSemantics<'_>,
 ) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     struct Candidate<'a> {
         state: Tri,
         rank: Rank,
@@ -229,7 +220,7 @@ fn decide_custom_local(
     let properties = singleton(name);
     let mut candidates = Vec::new();
     for rule_id in &set.rule_ids {
-        let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
+        let Some(rule_index) = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id) else {
             return Decision::Unresolved {
                 reason: format!("candidate rule {rule_id} is missing from the cascade table"),
                 reasons: vec![format!(
@@ -238,25 +229,17 @@ fn decide_custom_local(
                 winner_from: None,
             };
         };
-        let rule = &table.rules[rule_index];
+        let rule = &ctx.table.rules[rule_index];
         let Some(contribution) = contribution(rule, &properties, None) else {
             continue;
         };
-        let (state, _) = rule_state(
-            rule,
-            rule_index,
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        );
+        let (state, _) = rule_state(rule, rule_index, ctx);
         if state == Tri::No {
             continue;
         }
         candidates.push(Candidate {
             state,
-            rank: rank(table, rule, &contribution),
+            rank: rank(ctx.table, rule, &contribution),
             rule_id: rule.id.clone(),
             contribution,
         });
@@ -330,20 +313,7 @@ fn decide_custom_local(
             return Decision::Absent;
         }
     }
-    decide_simple(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-        &set.rule_ids,
-        &properties,
-        None,
-        None,
-        None,
-    )
+    decide_simple(ctx, &set.rule_ids, &properties, None, None, None)
 }
 
 thread_local! {
@@ -362,19 +332,15 @@ fn same_custom_property(property: &str, name: &str) -> bool {
 }
 
 fn custom_property_value_uncached(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
+    ctx: ElementCascadeCtx<'_>,
     name: &str,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     registration: RegistrationSemantics<'_>,
 ) -> CustomEnvironmentValue {
     let mut chain = Vec::new();
-    let mut current = Some(element);
+    let mut current = Some(ctx.element);
     while let Some(index) = current {
         chain.push(index);
-        current = tree.element(index).parent;
+        current = ctx.tree.element(index).parent;
     }
     chain.reverse();
     if matches!(registration, RegistrationSemantics::Unknown) {
@@ -386,7 +352,7 @@ fn custom_property_value_uncached(
         RegistrationSemantics::Unknown => unreachable!(),
     };
     let initial = custom_initial_value(registration);
-    let rule_ids: Vec<String> = exact_rule_ids(table, tree.table_identity, name)
+    let rule_ids: Vec<String> = exact_rule_ids(ctx.table, ctx.tree.table_identity, name)
         .as_slice()
         .to_vec();
     let custom_properties = singleton(name);
@@ -394,16 +360,17 @@ fn custom_property_value_uncached(
         let mut certain = false;
         let mut possible = false;
         for rule_id in &rule_ids {
-            let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
+            let Some(rule_index) = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id)
+            else {
                 continue;
             };
-            let rule = &table.rules[rule_index];
+            let rule = &ctx.table.rules[rule_index];
             let important = contribution(rule, &custom_properties, None)
                 .is_some_and(|contribution| contribution.important);
             if !important {
                 continue;
             }
-            match rule_state(rule, rule_index, table, tree, index, viewport, color_scheme).0 {
+            match rule_state(rule, rule_index, ctx.at(index)).0 {
                 Tri::Yes => {
                     certain = true;
                     possible = true;
@@ -421,7 +388,7 @@ fn custom_property_value_uncached(
     // An animation may supply a value even if the static cascade has no
     // declaration. Unknown is distinct from missing: var() must not select
     // its fallback based on a value that can change over time.
-    let may_be_animated = table.keyframes.iter().any(|frame| {
+    let may_be_animated = ctx.table.keyframes.iter().any(|frame| {
         frame
             .properties
             .iter()
@@ -429,18 +396,7 @@ fn custom_property_value_uncached(
     });
     let mut state = initial.clone();
     for index in chain {
-        let local_decision = decide_custom_local(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element: index,
-                viewport,
-                color_scheme,
-            },
-            &set,
-            name,
-            registration,
-        );
+        let local_decision = decide_custom_local(ctx.at(index), &set, name, registration);
         match local_decision {
             Decision::Absent => {
                 if !inherits {
@@ -466,7 +422,7 @@ fn custom_property_value_uncached(
             }
             Decision::Unresolved { .. } => state = CustomEnvironmentValue::Unknown,
         }
-        if let Some(raw) = tree.element(index).inline_custom_properties.get(name) {
+        if let Some(raw) = ctx.tree.element(index).inline_custom_properties.get(name) {
             let (important_certain, important_possible) = important_states(index);
             if important_possible && !important_certain {
                 state = CustomEnvironmentValue::Unknown;
@@ -475,15 +431,8 @@ fn custom_property_value_uncached(
             }
         }
         if may_be_animated
-            && match animation_override_evidence(
-                table,
-                tree,
-                index,
-                viewport,
-                color_scheme,
-                AnimationLookup::CustomProperty,
-            )
-            .as_ref()
+            && match animation_override_evidence(ctx.at(index), AnimationLookup::CustomProperty)
+                .as_ref()
             {
                 AnimationOverrideEvidence::None => false,
                 AnimationOverrideEvidence::All => true,
@@ -498,32 +447,17 @@ fn custom_property_value_uncached(
     state
 }
 
-fn custom_property_value(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    name: &str,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> CustomEnvironmentValue {
+fn custom_property_value(ctx: ElementCascadeCtx<'_>, name: &str) -> CustomEnvironmentValue {
     let key = (
-        tree.evaluation_scope,
-        tree.table_identity,
+        ctx.tree.evaluation_scope,
+        ctx.tree.table_identity,
         name.to_owned(),
-        element,
+        ctx.element,
     );
     if let Some(value) = CUSTOM_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return value;
     }
-    let value = custom_property_value_uncached(
-        table,
-        tree,
-        element,
-        name,
-        viewport,
-        color_scheme,
-        registration_semantics(table, name),
-    );
+    let value = custom_property_value_uncached(ctx, name, registration_semantics(ctx.table, name));
     CUSTOM_VALUE_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, value.clone());
     });
@@ -635,36 +569,25 @@ thread_local! {
 /// validates the computed type before exposing the value; every other consumer
 /// keeps the conservative unregistered-or-unknown environment.
 pub(super) fn custom_property_value_for_substitution(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
+    ctx: ElementCascadeCtx<'_>,
     name: &str,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
 ) -> CustomEnvironmentValue {
-    let Some(registration) = length_registration(table, name) else {
-        return custom_property_value(table, tree, element, name, viewport, color_scheme);
+    let Some(registration) = length_registration(ctx.table, name) else {
+        return custom_property_value(ctx, name);
     };
     let key = (
-        tree.evaluation_scope,
-        tree.table_identity,
+        ctx.tree.evaluation_scope,
+        ctx.tree.table_identity,
         name.to_owned(),
-        element,
+        ctx.element,
     );
     if let Some(value) =
         LENGTH_REGISTERED_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned())
     {
         return value;
     }
-    let value = custom_property_value_uncached(
-        table,
-        tree,
-        element,
-        name,
-        viewport,
-        color_scheme,
-        RegistrationSemantics::Valid(registration),
-    );
+    let value =
+        custom_property_value_uncached(ctx, name, RegistrationSemantics::Valid(registration));
     LENGTH_REGISTERED_VALUE_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, value.clone());
     });
@@ -746,13 +669,6 @@ pub(super) fn substitute_vars(
     active: &mut BTreeSet<String>,
     depth: usize,
 ) -> Substitution {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     if depth > 24 {
         return Substitution::Unknown;
     }
@@ -812,14 +728,7 @@ pub(super) fn substitute_vars(
         let environment = if active.contains(name) {
             CustomEnvironmentValue::Invalid
         } else {
-            custom_property_value_for_substitution(
-                table,
-                tree,
-                element,
-                name,
-                viewport,
-                color_scheme,
-            )
+            custom_property_value_for_substitution(ctx, name)
         };
         let replacement = match environment {
             CustomEnvironmentValue::Value {
@@ -831,13 +740,7 @@ pub(super) fn substitute_vars(
                 let nested = if raw.contains("var(") {
                     substitute_vars(
                         &raw,
-                        ElementCascadeCtx {
-                            table,
-                            tree,
-                            element: custom_element.unwrap_or(element),
-                            viewport,
-                            color_scheme,
-                        },
+                        ctx.at(custom_element.unwrap_or(ctx.element)),
                         active,
                         depth + 1,
                     )
@@ -849,24 +752,13 @@ pub(super) fn substitute_vars(
                     }
                 };
                 active.remove(name);
-                let nested = match length_registration(table, name) {
+                let nested = match length_registration(ctx.table, name) {
                     Some(registration) => validate_registered_length(nested, registration),
                     None => nested,
                 };
                 if matches!(nested, Substitution::Invalid) {
                     if let Some(fallback) = fallback {
-                        substitute_vars(
-                            fallback,
-                            ElementCascadeCtx {
-                                table,
-                                tree,
-                                element,
-                                viewport,
-                                color_scheme,
-                            },
-                            active,
-                            depth + 1,
-                        )
+                        substitute_vars(fallback, ctx, active, depth + 1)
                     } else {
                         Substitution::Invalid
                     }
@@ -876,18 +768,7 @@ pub(super) fn substitute_vars(
             }
             CustomEnvironmentValue::Missing | CustomEnvironmentValue::Invalid => {
                 if let Some(fallback) = fallback {
-                    substitute_vars(
-                        fallback,
-                        ElementCascadeCtx {
-                            table,
-                            tree,
-                            element,
-                            viewport,
-                            color_scheme,
-                        },
-                        active,
-                        depth + 1,
-                    )
+                    substitute_vars(fallback, ctx, active, depth + 1)
                 } else {
                     Substitution::Invalid
                 }

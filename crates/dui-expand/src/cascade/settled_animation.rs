@@ -402,17 +402,7 @@ fn important_declared(ctx: ElementCascadeCtx<'_>, css_property: &str) -> Option<
         if !declares || dui_css::rule_targets_pseudo_element(rule) {
             continue;
         }
-        match rule_state_uncached(
-            rule,
-            index,
-            ctx.table,
-            ctx.tree,
-            ctx.element,
-            ctx.viewport,
-            ctx.color_scheme,
-        )
-        .0
-        {
+        match rule_state_uncached(rule, index, ctx).0 {
             Tri::No => {}
             Tri::Maybe => return None,
             Tri::Yes => important = true,
@@ -483,17 +473,7 @@ fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<ListedAnimation>
         if values.is_empty() {
             continue;
         }
-        match rule_state_uncached(
-            rule,
-            index,
-            ctx.table,
-            ctx.tree,
-            ctx.element,
-            ctx.viewport,
-            ctx.color_scheme,
-        )
-        .0
-        {
+        match rule_state_uncached(rule, index, ctx).0 {
             Tri::No => continue,
             Tri::Maybe => return None,
             Tri::Yes => entries.extend(values),

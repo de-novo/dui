@@ -2,12 +2,10 @@
 
 use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
-use crate::cascade::element_tree::ElementTree;
 use crate::cascade::evidence::{Decision, Tri, WritingProof, unresolved_decision};
 use crate::cascade::logical_competitors::{logical_competitors, logical_competitors_in};
 use crate::cascade::rule_lookup::{exact_rule_ids, inferred_candidate_rule_ids, singleton};
 use crate::cascade::writing_proof::writing_proof;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -22,24 +20,11 @@ thread_local! {
 
 /// Decide one non-inherited keyword/length property on one element as container-establishing
 /// evidence. Only proven winners or proven absence count; everything else is uncertainty.
-pub(super) fn container_side_decision(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    css_property: &str,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
-    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+pub(super) fn container_side_decision(ctx: ElementCascadeCtx<'_>, css_property: &str) -> Decision {
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let properties = singleton(css_property);
     decide_simple(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         &rule_ids,
         &properties,
         None,
@@ -49,30 +34,20 @@ pub(super) fn container_side_decision(
 }
 
 pub(super) fn container_horizontal_side_decision(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
+    ctx: ElementCascadeCtx<'_>,
     css_property: &str,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
+    let rule_ids = inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let mut properties = singleton(css_property);
     if logical_competitors(css_property).is_some() {
         let rule_ids_of = |property| {
-            exact_rule_ids(table, tree.table_identity, property)
+            exact_rule_ids(ctx.table, ctx.tree.table_identity, property)
                 .iter()
                 .cloned()
                 .collect()
         };
         match writing_proof(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
+            ctx,
             rule_ids_of("direction"),
             rule_ids_of("writing-mode"),
             false,
@@ -89,13 +64,7 @@ pub(super) fn container_horizontal_side_decision(
         }
     }
     decide_simple(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         &rule_ids,
         &properties,
         Some(css_property),

@@ -186,11 +186,13 @@ pub(super) fn collect_unmodeled_decisions(
                     {
                         substituted_animation_value(
                             &from.text,
-                            table,
-                            tree,
-                            element_index,
-                            viewport,
-                            color_scheme,
+                            ElementCascadeCtx {
+                                table,
+                                tree,
+                                element: element_index,
+                                viewport,
+                                color_scheme,
+                            },
                         )
                     } else {
                         None

@@ -23,31 +23,20 @@ fn effective_system_color_scheme(
 /// `color-scheme`, and the light one of the browser where nothing names a scheme. The
 /// proven scheme of the document and the preference answer for a tree without its root.
 pub(super) fn used_color_scheme(ctx: ElementCascadeCtx<'_>) -> Option<sm::ColorScheme> {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
-    let key = (tree.evaluation_scope, tree.table_identity, element);
+    let key = (
+        ctx.tree.evaluation_scope,
+        ctx.tree.table_identity,
+        ctx.element,
+    );
     if let Some(cached) = USED_COLOR_SCHEMES.with(|cache| cache.borrow().get(&key).copied()) {
         return cached;
     }
-    let fallback = effective_system_color_scheme(color_scheme, viewport);
-    let rules = exact_rule_ids(table, tree.table_identity, "color-scheme")
+    let fallback = effective_system_color_scheme(ctx.color_scheme, ctx.viewport);
+    let rules = exact_rule_ids(ctx.table, ctx.tree.table_identity, "color-scheme")
         .iter()
         .cloned()
         .collect();
-    let used = match inherited_keyword(
-        table,
-        rules,
-        tree,
-        element,
-        "color-scheme",
-        viewport,
-        color_scheme,
-    ) {
+    let used = match inherited_keyword(ctx, rules, "color-scheme") {
         InheritedKeyword::Value(value) => {
             let named = |name: &str| value.split_ascii_whitespace().any(|part| part == name);
             match (named("light"), named("dark")) {
@@ -58,12 +47,13 @@ pub(super) fn used_color_scheme(ctx: ElementCascadeCtx<'_>) -> Option<sm::ColorS
         }
         // `normal` is the light scheme whatever the user prefers, once the root is known.
         InheritedKeyword::Initial
-            if tree
+            if ctx
+                .tree
                 .by_id
                 .values()
-                .any(|index| tree.element(*index).tag == "html") =>
+                .any(|index| ctx.tree.element(*index).tag == "html") =>
         {
-            color_scheme.or(Some(sm::ColorScheme::Light))
+            ctx.color_scheme.or(Some(sm::ColorScheme::Light))
         }
         InheritedKeyword::Initial => fallback.or(Some(sm::ColorScheme::Light)),
         InheritedKeyword::Unknown => fallback,

@@ -8,7 +8,6 @@ use super::evidence::Decision;
 use super::presentation::{svg_presentation_attribute_applies, svg_presentation_attribute_name};
 use super::rule_lookup::{exact_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// `translate(0px, 0px)`, the identity as a model transform list.
@@ -105,46 +104,27 @@ pub(super) fn initial_grid_template_none_decision(
 /// or `rotate`) evaluated on its own, so it can compose with the `transform` list winner
 /// in the spec-defined order regardless of which declaration expansion happened to read.
 pub(super) fn independent_transform_property_decision(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     css_property: &str,
 ) -> Decision {
-    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     // Only `transform` is also an SVG presentation attribute, which needs no rule.
-    if rule_ids.is_empty() && !(css_property == "transform" && tree.element(element).svg_namespace)
+    if rule_ids.is_empty()
+        && !(css_property == "transform" && ctx.tree.element(ctx.element).svg_namespace)
     {
         return Decision::Absent;
     }
     let properties = singleton(css_property);
     let decision = decide_simple(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         &rule_ids,
         &properties,
         None,
         None,
         Some(rule_ids.identity),
     );
-    let decision = resolve_custom_properties(
-        decision,
-        sm::StyleProperty::Transform,
-        &properties,
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-    );
+    let decision =
+        resolve_custom_properties(decision, sm::StyleProperty::Transform, &properties, ctx);
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
         sm::StyleProperty::Transform,
@@ -154,31 +134,14 @@ pub(super) fn independent_transform_property_decision(
         &rule_ids,
         None,
         Some(rule_ids.identity),
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ctx,
         0,
     );
     initial_transform_none_decision(decision)
 }
 
-pub(super) fn independent_translate_decision(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
-    independent_transform_property_decision(
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-        "translate",
-    )
+pub(super) fn independent_translate_decision(ctx: ElementCascadeCtx<'_>) -> Decision {
+    independent_transform_property_decision(ctx, "translate")
 }
 
 /// Whether the `offset-path` decision puts the element on a path. `none` has no offset

@@ -205,11 +205,7 @@ fn expanded_font_input_value(
 fn resolve_font_input_custom_properties(
     decision: Decision,
     css_property: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
     let Decision::Winner {
         value,
@@ -238,18 +234,7 @@ fn resolve_font_input_custom_properties(
     }
     let pending_shorthand =
         reason == "CSS custom property substitution is required before shorthand decomposition";
-    let substitution = substitute_vars(
-        text,
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-        &mut BTreeSet::new(),
-        0,
-    );
+    let substitution = substitute_vars(text, ctx, &mut BTreeSet::new(), 0);
     match substitution {
         Substitution::Invalid => Decision::Absent,
         Substitution::Unknown => Decision::Winner {
@@ -323,11 +308,7 @@ fn font_inline_contributions(
 fn resolve_inline_font_input_value(
     contribution: FontInlineContribution,
     css_property: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> FontInputLocal {
     let from = contribution.from.clone();
     if let Some(reason) = contribution.invalid_reason {
@@ -340,18 +321,7 @@ fn resolve_inline_font_input_value(
     if let sm::StyleValue::Unresolved { text, .. } = &value
         && text.contains("var(")
     {
-        match substitute_vars(
-            text,
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
-            &mut BTreeSet::new(),
-            0,
-        ) {
+        match substitute_vars(text, ctx, &mut BTreeSet::new(), 0) {
             Substitution::Invalid => return FontInputLocal::Inherit,
             Substitution::Unknown => {
                 return FontInputLocal::Unresolved {
@@ -388,52 +358,24 @@ fn resolve_inline_font_input_value(
 
 #[allow(clippy::too_many_arguments)]
 fn font_input_stylesheet_decision(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     settled_execution: bool,
     css_property: &str,
 ) -> (Decision, Rc<CandidateRuleIds>) {
-    let rule_ids = font_input_candidate_rule_ids(table, tree.table_identity, css_property);
+    let rule_ids = font_input_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let properties = singleton(css_property);
     let decision = decide_simple(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         &rule_ids,
         &properties,
         None,
         None,
         Some(rule_ids.identity),
     );
-    let decision = resolve_font_input_custom_properties(
-        decision,
-        css_property,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    );
+    let decision = resolve_font_input_custom_properties(decision, css_property, ctx);
     if [css_property, "font", "font-variant", "all"]
         .into_iter()
-        .any(|animated| {
-            css_animation_may_override(
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-                settled_execution,
-                animated,
-            )
-        })
+        .any(|animated| css_animation_may_override(ctx, settled_execution, animated))
     {
         let reason = format!(
             "{css_property} may be changed by CSS animation keyframe effects, which are not part of the font shaping proof"
@@ -452,11 +394,7 @@ fn font_input_stylesheet_decision(
 
 #[allow(clippy::too_many_arguments)]
 fn resolve_font_input_local(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     settled_execution: bool,
     complete_web_input: bool,
     evidence: &FontInlineEvidence,
@@ -470,15 +408,8 @@ fn resolve_font_input_local(
             from: None,
         };
     }
-    let (stylesheet, rule_ids) = font_input_stylesheet_decision(
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-        settled_execution,
-        css_property,
-    );
+    let (stylesheet, rule_ids) =
+        font_input_stylesheet_decision(ctx, settled_execution, css_property);
     if evidence.open {
         return FontInputLocal::Unresolved {
             reason: format!(
@@ -496,32 +427,21 @@ fn resolve_font_input_local(
         return font_input_local_from_decision(css_property, stylesheet);
     };
     let inline_important = inline.important;
-    let inline_local = resolve_inline_font_input_value(
-        inline,
-        css_property,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    );
+    let inline_local = resolve_inline_font_input_value(inline, css_property, ctx);
     let inline_wins = match &stylesheet {
         Decision::Absent => true,
         Decision::Winner { .. } => {
-            !winner_is_important(table, tree.table_identity, &stylesheet)
+            !winner_is_important(ctx.table, ctx.tree.table_identity, &stylesheet)
                 || (inline_important
-                    && !winner_is_user_agent_important(table, tree.table_identity, &stylesheet))
+                    && !winner_is_user_agent_important(
+                        ctx.table,
+                        ctx.tree.table_identity,
+                        &stylesheet,
+                    ))
         }
-        Decision::Unresolved { .. } => !important_element_attached_challenger(
-            table,
-            &rule_ids,
-            css_property,
-            inline_important,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        ),
+        Decision::Unresolved { .. } => {
+            !important_element_attached_challenger(ctx, &rule_ids, css_property, inline_important)
+        }
     };
     if inline_wins {
         inline_local
@@ -559,11 +479,13 @@ pub(in crate::cascade) fn compute_font_input_states(
         let shell = !real_indices.contains(&index);
         for css_property in FONT_SHAPING_INPUT_PROPERTIES {
             let local = resolve_font_input_local(
-                table,
-                tree,
-                index,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: index,
+                    viewport,
+                    color_scheme,
+                },
                 settled_execution,
                 complete_web_input,
                 evidence,

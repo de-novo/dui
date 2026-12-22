@@ -180,11 +180,13 @@ pub(super) fn collect_decisions(node: &sm::Node, ctx: &mut CollectDecisionsCtx<'
                     candidate_ids,
                     None,
                     cache_key,
-                    table,
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
                     0,
                 );
                 // The fallback bypasses the shared decision pipeline, so apply its two
@@ -300,14 +302,16 @@ pub(super) fn collect_decisions(node: &sm::Node, ctx: &mut CollectDecisionsCtx<'
                 && dui_css::properties::grid_column_projection(&inline.value)
                     == Some(inline.property)
                 && !important_element_attached_challenger(
-                    table,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
                     &rule_ids,
                     &css_property,
                     inline.important == Some(true),
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
                 )
             {
                 continue;

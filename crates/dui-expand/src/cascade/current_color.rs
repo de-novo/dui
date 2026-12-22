@@ -4,70 +4,46 @@ use super::animation_override::{animation_uncertainty_decision, css_animation_ma
 use super::css_wide::css_initial_value;
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
 use super::system_color::{system_color_value, used_color_scheme};
 use crate::cascade::inherit::user_agent::user_agent_inherited_uncertainty;
 use crate::cascade::settled_animation;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 
-fn current_color_value(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Option<sm::StyleValue> {
+fn current_color_value(ctx: ElementCascadeCtx<'_>) -> Option<sm::StyleValue> {
     // `currentcolor` uses the element's computed color. Walk the local cascade one
     // element at a time so an author `color` declaration on a link (including explicit
     // `inherit`) is honored while an unmodeled UA link color still keeps the value
     // unknown instead of silently inheriting through the link.
-    let mut at = Some(element);
+    let mut at = Some(ctx.element);
     while let Some(index) = at {
-        let rule_ids = exact_rule_ids(table, tree.table_identity, "color");
+        let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, "color");
         let set = sm::BuiltCssCandidateSet {
             id: "current-color-candidates".into(),
             rule_ids: rule_ids.iter().cloned().collect(),
         };
         let decision = decide_simple(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element: index,
-                viewport,
-                color_scheme,
-            },
+            ctx.at(index),
             &set.rule_ids,
             &singleton("color"),
             None,
             None,
             None,
         );
-        let ctx = ElementCascadeCtx {
-            table,
-            tree,
-            element: index,
-            viewport,
-            color_scheme,
-        };
+        let ctx = ctx.at(index);
         let decision =
             resolve_custom_properties(decision, sm::StyleProperty::Color, &singleton("color"), ctx);
         // An animated `color` is the color `currentcolor` uses: its settled keyframe value
         // when proven, otherwise unknown (CSS Color 4 §4.2 uses the computed value).
         let animated = (matches!(decision, Decision::Winner { .. })
             || (matches!(decision, Decision::Absent)
-                && settled_animation::keyframes_may_set(table, "color")))
+                && settled_animation::keyframes_may_set(ctx.table, "color")))
             && css_animation_may_override(
-                table,
-                tree,
-                index,
-                viewport,
-                color_scheme,
-                tree.execution_quiet_ms.is_some(),
+                ctx.at(index),
+                ctx.tree.execution_quiet_ms.is_some(),
                 "color",
             );
         let decision = settled_animation::settle_decision(
@@ -87,7 +63,7 @@ fn current_color_value(
                         || value.eq_ignore_ascii_case("unset")
                         || value.eq_ignore_ascii_case("currentcolor") =>
                 {
-                    at = tree.element(index).parent;
+                    at = ctx.tree.element(index).parent;
                     continue;
                 }
                 sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("initial") => {
@@ -98,13 +74,8 @@ fn current_color_value(
                 // A system color keyword resolves through the measured UA profile
                 // before the generic acceptance check sees it.
                 sm::StyleValue::Keyword { ref value }
-                    if let Some(scheme) = used_color_scheme(ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: index,
-                        viewport,
-                        color_scheme,
-                    }) && let Some(color) = system_color_value(value, Some(scheme)) =>
+                    if let Some(scheme) = used_color_scheme(ctx.at(index))
+                        && let Some(color) = system_color_value(value, Some(scheme)) =>
                 {
                     return Some(color)
                         .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
@@ -115,7 +86,7 @@ fn current_color_value(
                 _ => return None,
             },
             Decision::Absent => {
-                let record = tree.element(index);
+                let record = ctx.tree.element(index);
                 let tag_lower = record.tag.to_ascii_lowercase();
                 if (tag_lower == "a" && record.attrs.contains_key("href"))
                     || (tag_lower != "a"
@@ -129,20 +100,15 @@ fn current_color_value(
         }
     }
     // CSS Color 4 §6.1: the initial color is `CanvasText` in the scheme of the root.
-    let root = tree
+    let root = ctx
+        .tree
         .by_id
         .values()
         .copied()
-        .find(|index| tree.element(*index).tag == "html");
+        .find(|index| ctx.tree.element(*index).tag == "html");
     let scheme = match root {
-        Some(element) => used_color_scheme(ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        }),
-        None => color_scheme,
+        Some(root) => used_color_scheme(ctx.at(root)),
+        None => ctx.color_scheme,
     };
     system_color_value("canvastext", scheme)
 }
@@ -154,11 +120,7 @@ fn current_color_value(
 /// precise unresolved auto value.
 pub(super) fn resolve_outline_color_auto(
     decision: Decision,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
     let is_auto = matches!(
         &decision,
@@ -171,37 +133,20 @@ pub(super) fn resolve_outline_color_auto(
         return decision;
     }
     let css_property = "outline-style";
-    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let style_decision = if rule_ids.is_empty() {
         Decision::Absent
     } else {
         let properties = singleton(css_property);
         let decided = decide_simple(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
+            ctx,
             &rule_ids,
             &properties,
             None,
             None,
             Some(rule_ids.identity),
         );
-        resolve_custom_properties(
-            decided,
-            sm::StyleProperty::OutlineStyle,
-            &properties,
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
-        )
+        resolve_custom_properties(decided, sm::StyleProperty::OutlineStyle, &properties, ctx)
     };
     let proven_style = match &style_decision {
         Decision::Winner {
@@ -237,7 +182,7 @@ pub(super) fn resolve_outline_color_auto(
     else {
         return decision;
     };
-    match current_color_value(table, tree, element, viewport, color_scheme) {
+    match current_color_value(ctx) {
         Some(color) => Decision::Winner {
             value: color,
             from,
@@ -293,11 +238,7 @@ fn bevelled_side(property: sm::StyleProperty, ctx: ElementCascadeCtx<'_>) -> boo
 pub(super) fn resolve_current_color(
     decision: Decision,
     property: sm::StyleProperty,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
     use sm::StyleProperty as P;
     // CSS Color 4 §4.2: currentcolor computes to the value of the color property on
@@ -332,28 +273,17 @@ pub(super) fn resolve_current_color(
                 // On the color property itself currentcolor is treated as inherit, so
                 // the walk starts at the parent instead of the element.
                 let start = if property == P::Color {
-                    tree.element(element).parent
+                    ctx.tree.element(ctx.element).parent
                 } else {
-                    Some(element)
+                    Some(ctx.element)
                 };
-                let color = if bevelled_side(
-                    property,
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element,
-                        viewport,
-                        color_scheme,
-                    },
-                ) {
+                let color = if bevelled_side(property, ctx) {
                     Some(sm::StyleValue::Color {
                         value: "#eeeeee".into(),
                         css: None,
                     })
                 } else {
-                    start.and_then(|start| {
-                        current_color_value(table, tree, start, viewport, color_scheme)
-                    })
+                    start.and_then(|start| current_color_value(ctx.at(start)))
                 };
                 if let Some(color) = color {
                     Decision::Winner {

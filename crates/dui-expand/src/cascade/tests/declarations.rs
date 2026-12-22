@@ -3,6 +3,7 @@
 use super::selectors::namespace_test_record;
 use super::support::{expansion_model, location};
 use crate::cascade::contribution::shorthand_covers;
+use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
 use dui_core::source_model as sm;
 use serde_json::json;
@@ -67,13 +68,15 @@ fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
         for depth in [2, 32, 33, 67] {
             assert_eq!(
                 crate::cascade::inherited_keyword::inherited_keyword(
-                    &table,
+                    ElementCascadeCtx {
+                        table: &table,
+                        tree: &tree,
+                        element: depth,
+                        viewport: None,
+                        color_scheme: None
+                    },
                     ids.clone(),
-                    &tree,
-                    depth,
-                    property,
-                    None,
-                    None
+                    property
                 ),
                 expected,
                 "{property} {keyword} at {depth}"

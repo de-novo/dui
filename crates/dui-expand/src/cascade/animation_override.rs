@@ -20,7 +20,6 @@ use super::rule_lookup::{exact_rule_ids, rule_index_by_id};
 use super::rule_state::rule_state_uncached;
 use super::writing_proof::writing_proof;
 use crate::cascade::writing_mode;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -105,18 +104,14 @@ fn finished_without_effect(
 /// a value all keep the existing override evidence rather than guessing the winner.
 fn animations_finished_without_effect(
     values: &[(String, Option<String>)],
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     evaluation_tree: &ElementTree,
 ) -> bool {
-    let Some(quiet_ms) = tree.execution_quiet_ms else {
+    let Some(quiet_ms) = ctx.tree.execution_quiet_ms else {
         return false;
     };
-    if !table.unknown_sheets.is_empty()
-        || tree.element(element).inline_style_possible
+    if !ctx.table.unknown_sheets.is_empty()
+        || ctx.tree.element(ctx.element).inline_style_possible
         || values.is_empty()
     {
         return false;
@@ -146,11 +141,11 @@ fn animations_finished_without_effect(
             let Substitution::Value { text, .. } = substitute_vars(
                 raw,
                 ElementCascadeCtx {
-                    table,
+                    table: ctx.table,
                     tree: evaluation_tree,
-                    element,
-                    viewport,
-                    color_scheme,
+                    element: ctx.element,
+                    viewport: ctx.viewport,
+                    color_scheme: ctx.color_scheme,
                 },
                 &mut BTreeSet::new(),
                 0,
@@ -286,28 +281,25 @@ fn animations_finished_without_effect(
 }
 
 pub(super) fn animation_override_evidence_uncached(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     lookup: AnimationLookup,
 ) -> AnimationOverrideEvidence {
-    let rule_ids = animation_candidate_rule_ids(table, tree.table_identity);
+    let rule_ids = animation_candidate_rule_ids(ctx.table, ctx.tree.table_identity);
     if rule_ids.is_empty() {
         return AnimationOverrideEvidence::None;
     }
 
-    let use_uncertain_attributes = !matches!(
-        lookup,
-        AnimationLookup::Property {
-            settled_execution: false
-        }
-    ) && unresolved_intersection_observer_measurement(tree, element);
+    let use_uncertain_attributes =
+        !matches!(
+            lookup,
+            AnimationLookup::Property {
+                settled_execution: false
+            }
+        ) && unresolved_intersection_observer_measurement(ctx.tree, ctx.element);
     let uncertain_tree;
     let (evaluation_table, evaluation_tree) = if use_uncertain_attributes {
-        let mut elements = tree.elements.clone();
-        let record = &mut elements[element];
+        let mut elements = ctx.tree.elements.clone();
+        let record = &mut elements[ctx.element];
         let attribute_names = record.attrs.keys().cloned().collect::<Vec<_>>();
         record.unknown_attrs.extend(attribute_names);
         record.attrs_open = true;
@@ -315,24 +307,24 @@ pub(super) fn animation_override_evidence_uncached(
             subject_index: None,
             autofocus: Default::default(),
             elements,
-            by_id: tree.by_id.clone(),
-            table_identity: tree.table_identity,
+            by_id: ctx.tree.by_id.clone(),
+            table_identity: ctx.tree.table_identity,
             evaluation_scope: next_evaluation_scope(),
-            container_inline_sizes: tree.container_inline_sizes.clone(),
-            font_minimums: tree.font_minimums,
-            scrollbar: tree.scrollbar,
-            execution_quiet_ms: tree.execution_quiet_ms,
+            container_inline_sizes: ctx.tree.container_inline_sizes.clone(),
+            font_minimums: ctx.tree.font_minimums,
+            scrollbar: ctx.tree.scrollbar,
+            execution_quiet_ms: ctx.tree.execution_quiet_ms,
         };
-        (table, &uncertain_tree)
+        (ctx.table, &uncertain_tree)
     } else {
-        (table, tree)
+        (ctx.table, ctx.tree)
     };
 
     let mut ranked_entries: Vec<(bool, String, Option<String>, FullRank)> = Vec::new();
     let mut best_yes_name_rank: Option<FullRank> = None;
     let mut best_yes_lane_rank: BTreeMap<String, FullRank> = BTreeMap::new();
     for rule_id in rule_ids.iter() {
-        let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
+        let Some(rule_index) = rule_index_by_id(ctx.table, ctx.tree.table_identity, rule_id) else {
             return AnimationOverrideEvidence::All;
         };
         let rule = &evaluation_table.rules[rule_index];
@@ -346,11 +338,13 @@ pub(super) fn animation_override_evidence_uncached(
         let state = rule_state_uncached(
             rule,
             rule_index,
-            evaluation_table,
-            evaluation_tree,
-            element,
-            viewport,
-            color_scheme,
+            ElementCascadeCtx {
+                table: evaluation_table,
+                tree: evaluation_tree,
+                element: ctx.element,
+                viewport: ctx.viewport,
+                color_scheme: ctx.color_scheme,
+            },
         )
         .0;
         if state == Tri::No {
@@ -375,8 +369,9 @@ pub(super) fn animation_override_evidence_uncached(
             ranked_entries.push((definitely_matches, property, raw, full_rank));
         }
     }
-    for (index, (property, value, important)) in tree
-        .element(element)
+    for (index, (property, value, important)) in ctx
+        .tree
+        .element(ctx.element)
         .inline_animation_declarations
         .iter()
         .enumerate()
@@ -433,9 +428,9 @@ pub(super) fn animation_override_evidence_uncached(
                     ElementCascadeCtx {
                         table: evaluation_table,
                         tree: evaluation_tree,
-                        element,
-                        viewport,
-                        color_scheme,
+                        element: ctx.element,
+                        viewport: ctx.viewport,
+                        color_scheme: ctx.color_scheme,
                     },
                     &mut BTreeSet::new(),
                     0,
@@ -455,52 +450,33 @@ pub(super) fn animation_override_evidence_uncached(
             return AnimationOverrideEvidence::All;
         }
     }
-    if animations_finished_without_effect(
-        &timing_values,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-        evaluation_tree,
-    ) {
+    if animations_finished_without_effect(&timing_values, ctx, evaluation_tree) {
         return AnimationOverrideEvidence::None;
     }
     match merged {
         dui_css::animation::AnimationNames::None => AnimationOverrideEvidence::None,
         dui_css::animation::AnimationNames::Unknown => AnimationOverrideEvidence::All,
         dui_css::animation::AnimationNames::Names(names) => {
-            keyframes_override_evidence(table, &names)
+            keyframes_override_evidence(ctx.table, &names)
         }
     }
 }
 
 pub(super) fn animation_override_evidence(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     lookup: AnimationLookup,
 ) -> Rc<AnimationOverrideEvidence> {
     let key = (
-        tree.evaluation_scope,
-        tree.table_identity,
-        element,
-        tree_cascade_environment_key(tree, viewport, color_scheme),
+        ctx.tree.evaluation_scope,
+        ctx.tree.table_identity,
+        ctx.element,
+        tree_cascade_environment_key(ctx.tree, ctx.viewport, ctx.color_scheme),
         lookup,
     );
     if let Some(cached) = ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return cached;
     }
-    let result = Rc::new(animation_override_evidence_uncached(
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-        lookup,
-    ));
+    let result = Rc::new(animation_override_evidence_uncached(ctx, lookup));
     ANIMATION_OVERRIDE_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, result.clone());
     });
@@ -551,23 +527,11 @@ fn shorthand_or_logical_overlap_in(
 }
 
 pub(super) fn css_animation_may_override(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     settled_execution: bool,
     css_property: &str,
 ) -> bool {
-    match animation_override_evidence(
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-        AnimationLookup::Property { settled_execution },
-    )
-    .as_ref()
+    match animation_override_evidence(ctx, AnimationLookup::Property { settled_execution }).as_ref()
     {
         AnimationOverrideEvidence::None => false,
         AnimationOverrideEvidence::All => true,
@@ -581,18 +545,12 @@ pub(super) fn css_animation_may_override(
             // A logical property reaches one physical side in a proven writing mode
             // (CSS Logical 1 §4); the union over every mode is only for an unproven one.
             let proof = writing_proof(
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
-                },
-                exact_rule_ids(table, tree.table_identity, "direction")
+                ctx,
+                exact_rule_ids(ctx.table, ctx.tree.table_identity, "direction")
                     .iter()
                     .cloned()
                     .collect(),
-                exact_rule_ids(table, tree.table_identity, "writing-mode")
+                exact_rule_ids(ctx.table, ctx.tree.table_identity, "writing-mode")
                     .iter()
                     .cloned()
                     .collect(),
@@ -614,23 +572,11 @@ pub(super) fn css_animation_may_override(
 /// property is explicitly animated. Logical-only animation still needs the writing
 /// proof and is handled by the ordinary cascade path.
 pub(super) fn css_animation_overrides_without_axis_mapping(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     settled_execution: bool,
     css_property: &str,
 ) -> bool {
-    match animation_override_evidence(
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-        AnimationLookup::Property { settled_execution },
-    )
-    .as_ref()
+    match animation_override_evidence(ctx, AnimationLookup::Property { settled_execution }).as_ref()
     {
         AnimationOverrideEvidence::None => false,
         AnimationOverrideEvidence::All => true,

@@ -5,14 +5,12 @@ use super::css_wide::resolve_css_wide_keyword_before_mapping;
 use super::decide_simple::decide_simple;
 use super::element_context::element_context_id;
 use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::fill_geometry::FillGeometry;
 use super::property_names::cascade_css_property_id;
 use super::rule_lookup::{inferred_candidate_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
 use super::value_text::style_value_css_text;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 
@@ -52,20 +50,16 @@ fn fill_scalar_value(
 
 pub(super) fn raw_fill_geometry_decision(
     geometry: FillGeometry,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
     let css_property = geometry.css_property();
-    let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
+    let rule_ids = inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     if rule_ids.is_empty() {
         return Decision::Absent;
     }
-    let context = element_context_id(table, tree, element, viewport, color_scheme);
+    let context = element_context_id(ctx);
     let key = (
-        tree.table_identity,
+        ctx.tree.table_identity,
         context,
         cascade_css_property_id(css_property),
     );
@@ -74,26 +68,19 @@ pub(super) fn raw_fill_geometry_decision(
     {
         return cached;
     }
-    let ctx = || ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    };
     let mut properties = singleton(css_property);
     // `background-position` is the shorthand of its two axes and competes with each.
     let shorthand_rule_ids = matches!(geometry, FillGeometry::PositionX | FillGeometry::PositionY)
         .then(|| {
             properties.insert("background-position".to_owned());
-            inferred_candidate_rule_ids(table, tree.table_identity, "background-position")
+            inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, "background-position")
                 .iter()
                 .cloned()
                 .collect::<BTreeSet<_>>()
         });
     let cache_key = shorthand_rule_ids.is_none().then_some(rule_ids.identity);
     let decision = decide_simple(
-        ctx(),
+        ctx,
         &rule_ids,
         &properties,
         None,
@@ -101,7 +88,7 @@ pub(super) fn raw_fill_geometry_decision(
         cache_key,
     );
     let decision =
-        resolve_custom_properties(decision, sm::StyleProperty::FillLayers, &properties, ctx());
+        resolve_custom_properties(decision, sm::StyleProperty::FillLayers, &properties, ctx);
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
         sm::StyleProperty::FillLayers,
@@ -111,11 +98,7 @@ pub(super) fn raw_fill_geometry_decision(
         &rule_ids,
         shorthand_rule_ids.as_ref(),
         cache_key,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ctx,
         0,
     );
     FILL_LONGHAND_DECISION_CACHE.with(|cache| {
@@ -126,11 +109,7 @@ pub(super) fn raw_fill_geometry_decision(
 
 pub(super) fn compose_fill_geometry_decision(
     decision: Decision,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
     let Decision::Winner {
         value: sm::StyleValue::FillLayers { mut layers },
@@ -147,14 +126,7 @@ pub(super) fn compose_fill_geometry_decision(
             break;
         }
         let css_property = geometry.css_property();
-        let applied = match raw_fill_geometry_decision(
-            geometry,
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        ) {
+        let applied = match raw_fill_geometry_decision(geometry, ctx) {
             Decision::Absent => Some(()),
             Decision::Unresolved { reason, .. } => {
                 failure = Some((format!("{css_property}: {reason}"), reason));

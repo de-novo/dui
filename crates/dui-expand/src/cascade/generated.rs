@@ -8,6 +8,7 @@
 //! sibling. `detach_boxes` moves it to `Element::generated_boxes` afterwards.
 use super::contribution::{Rank, contribution};
 use super::counters::Counters;
+use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::{ClassEvidence, Tri};
 use super::generated_tags::{
@@ -160,11 +161,13 @@ pub(super) fn insert_candidates(
                     rule_state_uncached(
                         owner,
                         table.rules.len() + candidate.rule_index,
-                        table,
-                        tree,
-                        element,
-                        viewport,
-                        scheme,
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element,
+                            viewport,
+                            color_scheme: scheme,
+                        },
                     )
                     .0 != Tri::No
                 })
@@ -911,11 +914,13 @@ impl Query<'_> {
             let state = rule_state_uncached(
                 owner,
                 self.table.rules.len() + i,
-                self.table,
-                self.tree,
-                element,
-                self.viewport,
-                self.scheme,
+                ElementCascadeCtx {
+                    table: self.table,
+                    tree: self.tree,
+                    element,
+                    viewport: self.viewport,
+                    color_scheme: self.scheme,
+                },
             )
             .0;
             if state == Tri::No {
@@ -1113,11 +1118,13 @@ impl QuoteScan<'_> {
                 let state = rule_state_uncached(
                     owner,
                     self.table.rules.len() + i,
-                    self.table,
-                    self.tree,
-                    element,
-                    self.viewport,
-                    self.scheme,
+                    ElementCascadeCtx {
+                        table: self.table,
+                        tree: self.tree,
+                        element,
+                        viewport: self.viewport,
+                        color_scheme: self.scheme,
+                    },
                 )
                 .0;
                 match state {
@@ -1152,12 +1159,14 @@ impl QuoteScan<'_> {
         // CSS Custom Properties 1 §2: no matching rule targets this pseudo-element for
         // `name`, so its value inherits directly from the originating element.
         match super::custom_properties::custom_property_value_for_substitution(
-            self.table,
-            self.tree,
-            element,
+            ElementCascadeCtx {
+                table: self.table,
+                tree: self.tree,
+                element,
+                viewport: self.viewport,
+                color_scheme: self.scheme,
+            },
             name,
-            self.viewport,
-            self.scheme,
         ) {
             super::value_text::CustomEnvironmentValue::Value { raw: inherited, .. } => {
                 if inherited.to_ascii_lowercase().contains("var(") {
@@ -1235,11 +1244,13 @@ impl QuoteScan<'_> {
             let state = rule_state_uncached(
                 owner,
                 self.table.rules.len() + i,
-                self.table,
-                self.tree,
-                element,
-                self.viewport,
-                self.scheme,
+                ElementCascadeCtx {
+                    table: self.table,
+                    tree: self.tree,
+                    element,
+                    viewport: self.viewport,
+                    color_scheme: self.scheme,
+                },
             )
             .0;
             match state {

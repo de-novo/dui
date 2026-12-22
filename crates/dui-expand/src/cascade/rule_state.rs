@@ -1,6 +1,7 @@
 //! Whether a whole rule applies to an element: selector, media, containers and browser support.
 
 use super::cache::{ELEMENT_STATE_ROWS, RULE_STATE_CACHE};
+use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::{ClassEvidence, Tri};
 use super::identity::rule_selector_identity;
@@ -9,7 +10,6 @@ use super::precedence::rule_is_user_agent;
 use crate::cascade::container::condition::container_condition_state;
 use crate::cascade::selectors::matching::match_complex;
 use crate::cascade::selectors::state::focus_state;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 pub(super) fn class_only_subject(rule: &sm::BuiltCssRule) -> bool {
@@ -55,24 +55,20 @@ fn is_for_another_browser(rule: &sm::BuiltCssRule) -> bool {
 pub(super) fn rule_state_uncached(
     rule: &sm::BuiltCssRule,
     rule_index: usize,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> (Tri, Vec<String>) {
     let mut state = if dui_css::rule_targets_pseudo_element(rule)
         || crate::motion::is_starting_style(rule)
-        || is_unproven_focus_ring(rule, tree, element)
+        || is_unproven_focus_ring(rule, ctx.tree, ctx.element)
         || is_for_another_browser(rule)
     {
         Tri::No
     } else {
         match_complex(
             &rule.selector_ast,
-            rule_selector_identity(tree.table_identity, rule_index),
-            tree,
-            element,
+            rule_selector_identity(ctx.tree.table_identity, rule_index),
+            ctx.tree,
+            ctx.element,
             0,
         )
     };
@@ -81,7 +77,7 @@ pub(super) fn rule_state_uncached(
         reasons.push("unsupported selector syntax".into());
     }
     if state == Tri::Maybe {
-        let record = tree.element(element);
+        let record = ctx.tree.element(ctx.element);
         if matches!(record.classes, ClassEvidence::PartiallyKnown(_)) {
             reasons.push("element class list is not fully proven".into());
         }
@@ -90,13 +86,12 @@ pub(super) fn rule_state_uncached(
         }
     }
     for condition in &rule.when {
-        let (media, media_reasons) = media_state(condition, viewport, color_scheme);
+        let (media, media_reasons) = media_state(condition, ctx.viewport, ctx.color_scheme);
         state = state.and(media);
         reasons.extend(media_reasons);
     }
     for condition in &rule.containers {
-        let container =
-            container_condition_state(condition, table, tree, element, viewport, color_scheme);
+        let container = container_condition_state(condition, ctx);
         state = state.and(container.state);
         reasons.extend(container.reasons);
     }
@@ -132,18 +127,14 @@ pub(super) fn rule_state_uncached(
 pub(super) fn rule_state(
     rule: &sm::BuiltCssRule,
     rule_index: usize,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> (Tri, Vec<String>) {
     // A completed row is exhaustive for this evaluation scope. Missing
     // rules are definite negatives, whose diagnostics are never consumed.
     if let Some(row) = ELEMENT_STATE_ROWS.with(|cache| {
         cache
             .borrow()
-            .get(&(tree.evaluation_scope, element))
+            .get(&(ctx.tree.evaluation_scope, ctx.element))
             .cloned()
     }) {
         return match row.binary_search_by_key(&rule_index, |(i, _, _)| *i) {
@@ -155,32 +146,25 @@ pub(super) fn rule_state(
     // Reuse the same shared entry here, so a second copy per element does
     // not survive in RULE_STATE_CACHE for the duration of the pass.
     if class_only_subject(rule)
-        && let Some((state, reasons)) = tree
+        && let Some((state, reasons)) = ctx
+            .tree
             .subject_index
             .as_ref()
-            .and_then(|index| index.shared_open_row(table, tree, element, viewport, color_scheme))
+            .and_then(|index| index.shared_open_row(ctx))
             .and_then(|row| row.states.get(rule_index))
             .and_then(Option::as_ref)
     {
         return (*state, reasons.as_ref().clone());
     }
     let key = (
-        tree.evaluation_scope,
-        rule_selector_identity(tree.table_identity, rule_index),
-        element,
+        ctx.tree.evaluation_scope,
+        rule_selector_identity(ctx.tree.table_identity, rule_index),
+        ctx.element,
     );
     if let Some(cached) = RULE_STATE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return cached;
     }
-    let state = rule_state_uncached(
-        rule,
-        rule_index,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    );
+    let state = rule_state_uncached(rule, rule_index, ctx);
     RULE_STATE_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, state.clone());
     });

@@ -459,32 +459,23 @@ pub(super) fn decide_with_merged_table(
 }
 
 fn user_agent_important_could_apply(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     property: sm::StyleProperty,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
 ) -> bool {
     let Some(css_property) = style_css_property(property) else {
         return true;
     };
     let css_properties = BTreeSet::from([css_property.to_owned()]);
-    table.rules.iter().enumerate().any(|(rule_index, rule)| {
-        rule.important
-            && contribution(rule, &css_properties, None)
-                .is_some_and(|candidate| candidate.from.syntax == sm::StyleSyntax::UserAgent)
-            && rule_state_uncached(
-                rule,
-                rule_index,
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            )
-            .0 != Tri::No
-    })
+    ctx.table
+        .rules
+        .iter()
+        .enumerate()
+        .any(|(rule_index, rule)| {
+            rule.important
+                && contribution(rule, &css_properties, None)
+                    .is_some_and(|candidate| candidate.from.syntax == sm::StyleSyntax::UserAgent)
+                && rule_state_uncached(rule, rule_index, ctx).0 != Tri::No
+        })
 }
 
 struct DegradeAttachedCtx<'a> {
@@ -527,12 +518,14 @@ fn degrade_element_attached_declarations(node: &mut sm::Node, ctx: &mut DegradeA
             if declaration.important == Some(true)
                 && element_index.is_some_and(|index| {
                     !user_agent_important_could_apply(
-                        table,
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element: index,
+                            viewport,
+                            color_scheme,
+                        },
                         declaration.property,
-                        tree,
-                        index,
-                        viewport,
-                        color_scheme,
                     )
                 })
             {

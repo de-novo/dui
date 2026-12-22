@@ -36,18 +36,29 @@ pub(super) fn proven_root_font_size(
     if record.inline_style_possible
         || record.attrs_open
         || css_animation_may_override(
-            table,
-            tree,
-            root,
-            viewport,
-            color_scheme,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element: root,
+                viewport,
+                color_scheme,
+            },
             false,
             "font-size",
         )
     {
         return None;
     }
-    match container_side_decision(table, tree, root, "font-size", viewport, color_scheme) {
+    match container_side_decision(
+        ElementCascadeCtx {
+            table,
+            tree,
+            element: root,
+            viewport,
+            color_scheme,
+        },
+        "font-size",
+    ) {
         Decision::Absent => fallback,
         Decision::Winner {
             value:
@@ -61,22 +72,8 @@ pub(super) fn proven_root_font_size(
     }
 }
 
-fn container_overflow_keyword(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    container: usize,
-    css_property: &str,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Option<String> {
-    match container_horizontal_side_decision(
-        table,
-        tree,
-        container,
-        css_property,
-        viewport,
-        color_scheme,
-    ) {
+fn container_overflow_keyword(ctx: ElementCascadeCtx<'_>, css_property: &str) -> Option<String> {
+    match container_horizontal_side_decision(ctx, css_property) {
         Decision::Absent => Some("visible".to_owned()),
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
@@ -99,14 +96,9 @@ fn container_overflow_keyword(
 /// writing mode the inline-edge gutter is controlled by `overflow-y` (the block axis) and
 /// `scrollbar-gutter` (§5.1/§5.2). Overlay scrollbars consume no space, but their use is
 /// UA-defined; any state that permits a classic gutter is outside the compile-time proof.
-pub(super) fn container_scrollbar_may_consume_inline_space(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    container: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> bool {
-    if tree
+pub(super) fn container_scrollbar_may_consume_inline_space(ctx: ElementCascadeCtx<'_>) -> bool {
+    if ctx
+        .tree
         .scrollbar
         .as_ref()
         .is_some_and(|environment| environment.kind == sm::ScrollbarType::Overlay)
@@ -116,22 +108,14 @@ pub(super) fn container_scrollbar_may_consume_inline_space(
     if let Decision::Winner {
         value: sm::StyleValue::Keyword { value },
         ..
-    } = container_horizontal_side_decision(
-        table,
-        tree,
-        container,
-        "scrollbar-width",
-        viewport,
-        color_scheme,
-    ) && value.eq_ignore_ascii_case("none")
+    } = container_horizontal_side_decision(ctx, "scrollbar-width")
+        && value.eq_ignore_ascii_case("none")
     {
         return false;
     }
     let mut axes = Vec::new();
     for property in ["overflow-x", "overflow-y"] {
-        let Some(value) =
-            container_overflow_keyword(table, tree, container, property, viewport, color_scheme)
-        else {
+        let Some(value) = container_overflow_keyword(ctx, property) else {
             return true;
         };
         axes.push(if value == "overlay" {
@@ -159,14 +143,7 @@ pub(super) fn container_scrollbar_may_consume_inline_space(
     if matches!(block, "auto" | "scroll") {
         return true;
     }
-    let gutter = match container_horizontal_side_decision(
-        table,
-        tree,
-        container,
-        "scrollbar-gutter",
-        viewport,
-        color_scheme,
-    ) {
+    let gutter = match container_horizontal_side_decision(ctx, "scrollbar-gutter") {
         Decision::Absent => "auto".to_owned(),
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
@@ -185,13 +162,7 @@ pub(super) fn container_scrollbar_may_consume_inline_space(
     true
 }
 
-pub(super) fn container_compile_animation_uncertain(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    container: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> bool {
+pub(super) fn container_compile_animation_uncertain(ctx: ElementCascadeCtx<'_>) -> bool {
     [
         "all",
         "width",
@@ -241,17 +212,7 @@ pub(super) fn container_compile_animation_uncertain(
         "direction",
     ]
     .into_iter()
-    .any(|property| {
-        css_animation_may_override(
-            table,
-            tree,
-            container,
-            viewport,
-            color_scheme,
-            false,
-            property,
-        )
-    })
+    .any(|property| css_animation_may_override(ctx, false, property))
 }
 
 fn animation_control_css_property(css_property: &str) -> bool {
@@ -265,19 +226,9 @@ fn animation_control_css_property(css_property: &str) -> bool {
 /// winner is fully modeled. Those writes are outside the compile-time proof; custom
 /// properties are excluded here because every substitution consumer applies its own
 /// animated-custom-property guard.
-pub(super) fn container_unmodeled_animation_layout_uncertain(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    container: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> bool {
+pub(super) fn container_unmodeled_animation_layout_uncertain(ctx: ElementCascadeCtx<'_>) -> bool {
     match animation_override_evidence(
-        table,
-        tree,
-        container,
-        viewport,
-        color_scheme,
+        ctx,
         AnimationLookup::Property {
             settled_execution: false,
         },
@@ -297,14 +248,8 @@ pub(super) fn container_unmodeled_animation_layout_uncertain(
 /// Compile-time width proof cannot inspect the rendering effect of an unmodeled winner.
 /// Evaluate the same author-cascade subset that later materializes `unmodeledStyle`; any
 /// winner or unresolved candidate whose property can affect layout invalidates the proof.
-pub(super) fn container_unmodeled_layout_uncertain(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    container: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> bool {
-    author_css_properties(table, is_layout_applied_css_property)
+pub(super) fn container_unmodeled_layout_uncertain(ctx: ElementCascadeCtx<'_>) -> bool {
+    author_css_properties(ctx.table, is_layout_applied_css_property)
         .into_iter()
         .filter(|css_property| {
             // Scrollbar and logical-overflow effects are already part of the explicit
@@ -322,20 +267,15 @@ pub(super) fn container_unmodeled_layout_uncertain(
                 && dui_css::property_effects::classify(css_property).affects_layout
         })
         .any(|css_property| {
-            let rule_ids = unmodeled_candidate_rule_ids(table, tree.table_identity, &css_property);
+            let rule_ids =
+                unmodeled_candidate_rule_ids(ctx.table, ctx.tree.table_identity, &css_property);
             if rule_ids.is_empty() {
                 return false;
             }
             let properties = singleton_cached(&css_property);
             !matches!(
                 decide_simple(
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: container,
-                        viewport,
-                        color_scheme
-                    },
+                    ctx,
                     &rule_ids,
                     &properties,
                     None,

@@ -4,13 +4,11 @@ use super::cache::ANIMATION_CANDIDATE_IDS_CACHE;
 use super::contribution::{Rank, layer_rank};
 use super::custom_properties::{Substitution, substitute_vars};
 use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
 use super::evidence::CandidateRuleIds;
 use super::identity::intern_candidate_rule_ids;
 use super::precedence::rule_is_user_agent;
 use super::rule_lookup::rule_by_id;
 use super::value_text::custom_declaration_raw_text;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -88,28 +86,14 @@ pub(super) fn animation_timing_declaration_property(css_property: &str) -> bool 
 
 pub(super) fn substituted_animation_value(
     text: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Option<String> {
     let raw = custom_declaration_raw_text(text)?;
     if !raw.to_ascii_lowercase().contains("var(") {
         return None;
     }
-    let Substitution::Value { text, .. } = substitute_vars(
-        raw,
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-        &mut BTreeSet::new(),
-        0,
-    ) else {
+    let Substitution::Value { text, .. } = substitute_vars(raw, ctx, &mut BTreeSet::new(), 0)
+    else {
         return None;
     };
     (text.chars().count() <= 512).then_some(text)

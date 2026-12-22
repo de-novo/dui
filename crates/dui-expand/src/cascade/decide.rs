@@ -16,7 +16,6 @@ use super::decide_simple::decide_simple;
 use super::declaration_projection::{base_candidate_rule_ids, project_shared_css_declaration};
 use super::element_context::element_context_id;
 use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
 use super::evidence::{CandidateRuleIds, Decision, Tri, WritingProof, unresolved_decision};
 use super::fill::{compose_fill_geometry_decision, derive_fill_scalar_decision};
 use super::font_weight::resolve_font_weight_keywords;
@@ -44,7 +43,6 @@ use super::transform::{
 use super::value_text::style_value_css_text;
 use super::writing_proof::writing_proof;
 use crate::cascade::{border_image, mask, settled_animation};
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeSet;
@@ -59,26 +57,13 @@ pub(super) fn decide_declaration(
     inferred_rule_ids: Option<Rc<CandidateRuleIds>>,
     settled_execution: bool,
 ) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     let candidate_key = inferred_rule_ids
         .as_ref()
         .map(|rule_ids| rule_ids.identity)
         .unwrap_or(0);
     if inferred_rule_ids.is_none() {
         return decide_declaration_uncached(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
+            ctx,
             direction_rule_ids,
             writing_mode_rule_ids,
             property,
@@ -87,9 +72,9 @@ pub(super) fn decide_declaration(
             settled_execution,
         );
     }
-    let context = element_context_id(table, tree, element, viewport, color_scheme);
+    let context = element_context_id(ctx);
     let key = (
-        tree.table_identity,
+        ctx.tree.table_identity,
         context,
         property,
         cascade_css_property_id(&reference.css_property),
@@ -101,13 +86,7 @@ pub(super) fn decide_declaration(
         return cached;
     }
     let decision = decide_declaration_uncached(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         direction_rule_ids,
         writing_mode_rule_ids,
         property,
@@ -124,45 +103,20 @@ pub(super) fn decide_declaration(
 /// CSS Overflow 3 §3.1. Physical axes need no mapping unless a logical
 /// declaration could compete. Either logical axis may map to either physical
 /// axis, so checking only the horizontal-tb candidate set would be unsound.
-fn physical_overflow_independent(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-    settled_execution: bool,
-) -> bool {
-    let record = tree.element(element);
-    if record.attrs_open || record.inline_style_possible || !table.unknown_sheets.is_empty() {
+fn physical_overflow_independent(ctx: ElementCascadeCtx<'_>, settled_execution: bool) -> bool {
+    let record = ctx.tree.element(ctx.element);
+    if record.attrs_open || record.inline_style_possible || !ctx.table.unknown_sheets.is_empty() {
         return false;
     }
     for property in ["overflow-inline", "overflow-block", "all"] {
-        if css_animation_may_override(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            settled_execution,
-            property,
-        ) {
+        if css_animation_may_override(ctx, settled_execution, property) {
             return false;
         }
-        for id in exact_rule_ids(table, tree.table_identity, property).iter() {
-            let Some(index) = rule_index_by_id(table, tree.table_identity, id) else {
+        for id in exact_rule_ids(ctx.table, ctx.tree.table_identity, property).iter() {
+            let Some(index) = rule_index_by_id(ctx.table, ctx.tree.table_identity, id) else {
                 return false;
             };
-            if rule_state(
-                &table.rules[index],
-                index,
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            )
-            .0 != Tri::No
-            {
+            if rule_state(&ctx.table.rules[index], index, ctx).0 != Tri::No {
                 return false;
             }
         }
@@ -307,22 +261,17 @@ fn decide_declaration_uncached(
     inferred_rule_ids: Option<Rc<CandidateRuleIds>>,
     settled_execution: bool,
 ) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     let base_rule_ids;
     let candidate_cache_key;
     let candidate_rule_ids: &[String] = if let Some(rule_ids) = inferred_rule_ids.as_ref() {
         candidate_cache_key = Some(rule_ids.identity);
         rule_ids.as_slice()
     } else {
-        let Some(ids) =
-            base_candidate_rule_ids(table, tree.table_identity, &reference.candidate_set_id)
-        else {
+        let Some(ids) = base_candidate_rule_ids(
+            ctx.table,
+            ctx.tree.table_identity,
+            &reference.candidate_set_id,
+        ) else {
             return unresolved_decision(
                 "candidate set is missing from the built-CSS cascade table".into(),
                 vec!["candidate set is missing from the built-CSS cascade table".into()],
@@ -338,33 +287,13 @@ fn decide_declaration_uncached(
         properties = competitors;
     } else if let Some(competitors) = logical_competitors(&reference.css_property) {
         let size_proof_unneeded = (physical_size_property(&reference.css_property)
-            && !size_logical_competition_may_apply(
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-                settled_execution,
-            ))
+            && !size_logical_competition_may_apply(ctx, settled_execution))
             || (dui_css::simple::LOGICAL_CORNER_SHAPES
                 .iter()
                 .any(|(_, physical)| *physical == reference.css_property)
-                && !corner_logical_competition_may_apply(
-                    table,
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
-                    settled_execution,
-                ));
+                && !corner_logical_competition_may_apply(ctx, settled_execution));
         match writing_proof(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
+            ctx,
             direction_rule_ids.clone(),
             writing_mode_rule_ids.clone(),
             false,
@@ -382,24 +311,13 @@ fn decide_declaration_uncached(
             }
             WritingProof::Unknown
                 if matches!(reference.css_property.as_str(), "overflow-x" | "overflow-y")
-                    && physical_overflow_independent(
-                        table,
-                        tree,
-                        element,
-                        viewport,
-                        color_scheme,
-                        settled_execution,
-                    ) =>
+                    && physical_overflow_independent(ctx, settled_execution) =>
             {
                 properties = competitors.clone();
             }
             WritingProof::Unknown => {
                 if css_animation_overrides_without_axis_mapping(
-                    table,
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
+                    ctx,
                     settled_execution,
                     &reference.css_property,
                 ) {
@@ -415,13 +333,7 @@ fn decide_declaration_uncached(
         for part in parts.iter() {
             let part_properties = if let Some(competitors) = logical_competitors(part) {
                 match writing_proof(
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element,
-                        viewport,
-                        color_scheme,
-                    },
+                    ctx,
                     direction_rule_ids.clone(),
                     writing_mode_rule_ids.clone(),
                     false,
@@ -439,31 +351,15 @@ fn decide_declaration_uncached(
                 singleton_cached(part)
             };
             let outcome = decide_simple(
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
-                },
+                ctx,
                 candidate_rule_ids,
                 part_properties.as_ref(),
                 Some(&reference.css_property),
                 extra_rule_ids.as_ref(),
                 candidate_cache_key,
             );
-            let outcome = resolve_custom_properties(
-                outcome,
-                property,
-                part_properties.as_ref(),
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
-                },
-            );
+            let outcome =
+                resolve_custom_properties(outcome, property, part_properties.as_ref(), ctx);
             outcomes.push(resolve_css_wide_keyword_before_mapping(
                 outcome,
                 property,
@@ -473,11 +369,7 @@ fn decide_declaration_uncached(
                 candidate_rule_ids,
                 extra_rule_ids.as_ref(),
                 candidate_cache_key,
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
+                ctx,
                 0,
             ));
         }
@@ -523,13 +415,7 @@ fn decide_declaration_uncached(
         }
     } else {
         decide_simple(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
+            ctx,
             candidate_rule_ids,
             properties.as_ref(),
             None,
@@ -537,18 +423,7 @@ fn decide_declaration_uncached(
             candidate_cache_key,
         )
     };
-    let decision = resolve_custom_properties(
-        decision,
-        property,
-        properties.as_ref(),
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-    );
+    let decision = resolve_custom_properties(decision, property, properties.as_ref(), ctx);
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
         property,
@@ -558,11 +433,7 @@ fn decide_declaration_uncached(
         candidate_rule_ids,
         extra_rule_ids.as_ref(),
         candidate_cache_key,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ctx,
         0,
     );
     // A `none` winner over the transform attribute of an element inside a drawing must
@@ -573,36 +444,18 @@ fn decide_declaration_uncached(
             Decision::Absent
         )
         && matches!(decision, Decision::Winner { .. })
-        && svg_child_with_transform_attribute(tree, element))
+        && svg_child_with_transform_attribute(ctx.tree, ctx.element))
     .then(|| decision.clone());
     let decision = initial_transform_none_decision(decision);
     let decision = initial_grid_template_none_decision(decision, property);
-    let decision = project_shared_css_declaration(decision, property, viewport);
+    let decision = project_shared_css_declaration(decision, property, ctx.viewport);
     let decision = derive_grid_span_decision(decision, property);
-    let decision = resolve_system_color(
-        decision,
-        property,
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-    );
-    let decision = resolve_current_color(
-        decision,
-        property,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    );
+    let decision = resolve_system_color(decision, property, ctx);
+    let decision = resolve_current_color(decision, property, ctx);
     let decision = if property == sm::StyleProperty::TextDecorationLine {
-        resolve_text_decoration_inherit(decision, table, tree, element, viewport, color_scheme)
+        resolve_text_decoration_inherit(decision, ctx)
     } else if property == sm::StyleProperty::FontWeight {
-        resolve_font_weight_keywords(decision, table, tree, element, viewport, color_scheme)
+        resolve_font_weight_keywords(decision, ctx)
     } else {
         decision
     };
@@ -612,58 +465,18 @@ fn decide_declaration_uncached(
     // Scalar colors derived out of composite winners (shadow layers) surface only
     // after the derive steps, so the color-keyword resolutions run once more for
     // them. Both passes are idempotent: resolved colors no longer match the keywords.
-    let decision = resolve_system_color(
-        decision,
-        property,
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-    );
-    let decision = resolve_current_color(
-        decision,
-        property,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    );
+    let decision = resolve_system_color(decision, property, ctx);
+    let decision = resolve_current_color(decision, property, ctx);
     let decision = if property == sm::StyleProperty::OutlineColor {
-        resolve_outline_color_auto(decision, table, tree, element, viewport, color_scheme)
+        resolve_outline_color_auto(decision, ctx)
     } else {
         decision
     };
     let decision = if property == sm::StyleProperty::Transform {
-        let translate =
-            independent_translate_decision(table, tree, element, viewport, color_scheme);
-        let scale = independent_transform_property_decision(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            "scale",
-        );
-        let rotate = independent_transform_property_decision(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            "rotate",
-        );
-        let motion = independent_transform_property_decision(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            "offset-path",
-        );
+        let translate = independent_translate_decision(ctx);
+        let scale = independent_transform_property_decision(ctx, "scale");
+        let rotate = independent_transform_property_decision(ctx, "rotate");
+        let motion = independent_transform_property_decision(ctx, "offset-path");
         let motion = motion_path_present(&motion);
         match (
             compose_transform_decisions(decision, scale, translate, rotate, motion),
@@ -690,45 +503,16 @@ fn decide_declaration_uncached(
     };
     let decision = if property == sm::StyleProperty::ClipShape {
         let decision = initial_clip_absent_decision(decision);
-        let legacy = independent_clip_related_decision(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            "clip",
-            sm::StyleProperty::ClipShape,
-        );
-        let position = independent_clip_related_decision(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            "position",
-            sm::StyleProperty::Position,
-        );
+        let legacy = independent_clip_related_decision(ctx, "clip", sm::StyleProperty::ClipShape);
+        let position =
+            independent_clip_related_decision(ctx, "position", sm::StyleProperty::Position);
         // Keyframe effects are outside the cascade proof for every input of this
         // composition: an animated clip-path invalidates the composed value through the
         // reference property below, but the legacy rectangle and the position proof it
         // gates on need the same guard here.
-        if css_animation_may_override(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            settled_execution,
-            "clip",
-        ) || css_animation_may_override(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            settled_execution,
-            "position",
-        ) {
+        if css_animation_may_override(ctx, settled_execution, "clip")
+            || css_animation_may_override(ctx, settled_execution, "position")
+        {
             animation_uncertainty_decision()
         } else {
             compose_clip_decisions(decision, legacy, legacy_clip_applicability(&position))
@@ -737,43 +521,27 @@ fn decide_declaration_uncached(
         decision
     };
     let decision = if property == sm::StyleProperty::FillLayers {
-        compose_fill_geometry_decision(decision, table, tree, element, viewport, color_scheme)
+        compose_fill_geometry_decision(decision, ctx)
     } else {
         decision
     };
     let decision = if property == sm::StyleProperty::MaskLayers {
-        mask::compose_decision(decision, table, tree, element, viewport, color_scheme)
+        mask::compose_decision(decision, ctx)
     } else if property == sm::StyleProperty::BorderImage {
-        let decision =
-            border_image::compose(decision, table, tree, element, viewport, color_scheme);
+        let decision = border_image::compose(decision, ctx);
         // Each part is an input of the composed value, so an animated part invalidates it.
         // An inherited image has its parts from the parent, but a keyframe replaces only one.
         if border_image::reads_parts(&decision)
-            && super::property_names::PARTS.iter().any(|part| {
-                css_animation_may_override(
-                    table,
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
-                    settled_execution,
-                    part,
-                )
-            })
+            && super::property_names::PARTS
+                .iter()
+                .any(|part| css_animation_may_override(ctx, settled_execution, part))
         {
             animation_uncertainty_decision()
         } else {
             decision
         }
     } else if property == sm::StyleProperty::MaskBorder {
-        let decision = border_image::compose_mask_border(
-            decision,
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        );
+        let decision = border_image::compose_mask_border(decision, ctx);
         // Each `-webkit-mask-box-image` part is an input of the composed value too.
         if matches!(
             decision,
@@ -781,17 +549,10 @@ fn decide_declaration_uncached(
                 value: sm::StyleValue::NineSlice { .. },
                 ..
             }
-        ) && dui_css::mask_border::LONGHANDS.iter().any(|(part, _)| {
-            css_animation_may_override(
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-                settled_execution,
-                part,
-            )
-        }) {
+        ) && dui_css::mask_border::LONGHANDS
+            .iter()
+            .any(|(part, _)| css_animation_may_override(ctx, settled_execution, part))
+        {
             animation_uncertainty_decision()
         } else {
             decision
@@ -800,17 +561,8 @@ fn decide_declaration_uncached(
         decision
     };
     // Every mask longhand shapes the composed mask layers, not only `mask-image`.
-    let may_override = |css_property: &str| {
-        css_animation_may_override(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            settled_execution,
-            css_property,
-        )
-    };
+    let may_override =
+        |css_property: &str| css_animation_may_override(ctx, settled_execution, css_property);
     // In a settled capture an absent base is animated too when a keyframes rule may set
     // the property: the filled value then replaces the initial one. An absent transform
     // keeps the layout reads' own keyframe proof (the retained translation).
@@ -818,7 +570,7 @@ fn decide_declaration_uncached(
         || (settled_execution
             && matches!(decision, Decision::Absent)
             && property != sm::StyleProperty::Transform
-            && settled_animation::keyframes_may_set(table, &reference.css_property)))
+            && settled_animation::keyframes_may_set(ctx.table, &reference.css_property)))
         && (may_override(&reference.css_property)
             || (property == sm::StyleProperty::MaskLayers
                 && dui_css::mask::LONGHANDS
@@ -826,13 +578,7 @@ fn decide_declaration_uncached(
                     .chain(&["mask"])
                     .any(|css_property| may_override(css_property))));
     let decision = settled_animation::settle_decision(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
+        ctx,
         property,
         &reference.css_property,
         decision,

@@ -68,11 +68,13 @@ pub(super) fn apply_inline_cascade_competition(
                 .chain(&["mask"])
                 .any(|css_property| {
                     css_animation_may_override(
-                        table,
-                        tree,
-                        element_index,
-                        viewport,
-                        color_scheme,
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element: element_index,
+                            viewport,
+                            color_scheme,
+                        },
                         settled_execution,
                         css_property,
                     )
@@ -109,11 +111,13 @@ pub(super) fn apply_inline_cascade_competition(
                 None if matches!(declaration.value, sm::StyleValue::FillLayers { .. })
                     && mask::sheet_wins_a_longhand(
                         important,
-                        table,
-                        tree,
-                        element_index,
-                        viewport,
-                        color_scheme,
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element: element_index,
+                            viewport,
+                            color_scheme,
+                        },
                     ) =>
                 {
                     let mut input = dui_css::mask::MaskInput::default();
@@ -134,11 +138,13 @@ pub(super) fn apply_inline_cascade_competition(
             declaration.value = mask::compose_inline(
                 &text,
                 important,
-                table,
-                tree,
-                element_index,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
             );
             mask_composed = true;
         }
@@ -183,11 +189,13 @@ pub(super) fn apply_inline_cascade_competition(
                 continue;
             }
             if css_animation_may_override(
-                table,
-                tree,
-                element_index,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
                 settled_execution,
                 css,
             ) {
@@ -232,11 +240,13 @@ pub(super) fn apply_inline_cascade_competition(
                 .chain(["background", "background-image"])
                 .any(|css_property| {
                     css_animation_may_override(
-                        table,
-                        tree,
-                        element_index,
-                        viewport,
-                        color_scheme,
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element: element_index,
+                            viewport,
+                            color_scheme,
+                        },
                         settled_execution,
                         css_property,
                     )
@@ -286,11 +296,13 @@ pub(super) fn apply_inline_cascade_competition(
             if let sm::StyleValue::FillLayers { layers } = &mut declaration.value
                 && background::keep_sheet_blend_mode(
                     layers,
-                    table,
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
                 )
                 .is_none()
             {
@@ -336,11 +348,13 @@ pub(super) fn apply_inline_cascade_competition(
             // CSS Cascade 5 §6.1: the animation origin outranks normal inline declarations.
             if !inline_important
                 && css_animation_may_override(
-                    table,
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
                     settled_execution,
                     &css_property,
                 )
@@ -411,14 +425,16 @@ pub(super) fn apply_inline_cascade_competition(
                             ))
                 }
                 Decision::Unresolved { .. } => !important_element_attached_challenger(
-                    table,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
                     &rule_ids,
                     &css_property,
                     inline_important,
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
                 ),
             };
             if inline_wins {

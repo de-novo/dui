@@ -1,5 +1,6 @@
 //! `text-align: match-parent` and the inherited direction it depends on.
 
+use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::{InheritedKeyword, SelectorDirectionality};
 use super::inherited_keyword::inherited_keyword;
@@ -10,26 +11,14 @@ use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn inherited_direction_value(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     direction_rule_ids: BTreeSet<String>,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
 ) -> Option<String> {
-    match inherited_keyword(
-        table,
-        direction_rule_ids,
-        tree,
-        element,
-        "direction",
-        viewport,
-        color_scheme,
-    ) {
+    match inherited_keyword(ctx, direction_rule_ids, "direction") {
         InheritedKeyword::Value(value) if value == "ltr" || value == "rtl" => Some(value),
         InheritedKeyword::Unknown => None,
         InheritedKeyword::Initial | InheritedKeyword::Value(_) => {
-            match selector_directionality(tree, element) {
+            match selector_directionality(ctx.tree, ctx.element) {
                 SelectorDirectionality::Ltr => Some("ltr".to_owned()),
                 SelectorDirectionality::Rtl => Some("rtl".to_owned()),
                 SelectorDirectionality::Unknown => None,
@@ -48,12 +37,14 @@ pub(super) fn direction_contexts(
     let mut contexts = BTreeMap::new();
     for (id, element) in &tree.by_id {
         let value = inherited_direction_value(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element: *element,
+                viewport,
+                color_scheme,
+            },
             direction_rule_ids.clone(),
-            tree,
-            *element,
-            viewport,
-            color_scheme,
         );
         contexts.insert(id.clone(), value);
     }
@@ -63,12 +54,14 @@ pub(super) fn direction_contexts(
         .position(|element| element.tag == "body")
         .unwrap_or(0);
     let initial = inherited_direction_value(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element: body,
+            viewport,
+            color_scheme,
+        },
         direction_rule_ids,
-        tree,
-        body,
-        viewport,
-        color_scheme,
     );
     (contexts, initial)
 }

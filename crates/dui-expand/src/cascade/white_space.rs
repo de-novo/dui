@@ -105,11 +105,13 @@ impl WrapCascade<'_> {
         };
         if ["white-space", PARTS[0], PARTS[1]].iter().any(|name| {
             css_animation_may_override(
-                self.table,
-                self.tree,
-                index,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table: self.table,
+                    tree: self.tree,
+                    element: index,
+                    viewport,
+                    color_scheme,
+                },
                 self.settled,
                 name,
             )

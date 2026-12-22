@@ -147,11 +147,7 @@ fn container_logic_state(
 /// compares against the container's content-box measured in the axis the feature names.
 pub(in crate::cascade) fn container_condition_state(
     condition: &sm::BuiltCssContainerCondition,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> ContainerConditionEvidence {
     let mut reasons = Vec::new();
     if CONTAINER_EVAL_DEPTH.with(|depth| depth.get()) >= 8 {
@@ -175,8 +171,8 @@ pub(in crate::cascade) fn container_condition_state(
     let _guard = DepthGuard::enter();
     let requires_size = container_condition_requires_size(condition);
     let resolution_key = (
-        tree.evaluation_scope,
-        element,
+        ctx.tree.evaluation_scope,
+        ctx.element,
         condition.name.clone(),
         requires_size,
     );
@@ -187,29 +183,13 @@ pub(in crate::cascade) fn container_condition_state(
             Tri::Yes => {
                 // Cached yes cannot reconstruct which ancestor, so recompute the walk; the
                 // per-property decisions are cached and make this cheap.
-                query_container_resolution(
-                    table,
-                    tree,
-                    element,
-                    condition.name.as_deref(),
-                    requires_size,
-                    viewport,
-                    color_scheme,
-                )
+                query_container_resolution(ctx, condition.name.as_deref(), requires_size)
             }
             Tri::No => ContainerResolution::Missing,
             Tri::Maybe => ContainerResolution::Unknown,
         }
     } else {
-        let resolution = query_container_resolution(
-            table,
-            tree,
-            element,
-            condition.name.as_deref(),
-            requires_size,
-            viewport,
-            color_scheme,
-        );
+        let resolution = query_container_resolution(ctx, condition.name.as_deref(), requires_size);
         let tri = match resolution {
             ContainerResolution::Found(_) => Tri::Yes,
             ContainerResolution::Missing => Tri::No,
@@ -232,8 +212,7 @@ pub(in crate::cascade) fn container_condition_state(
             // `display: contents` do not generate one; the element still selects the
             // query, so evaluation is unknown rather than skipping to an outer container
             // (CSS Containment 3 §4.4, WPT size-container-no-principal-box).
-            match container_side_decision(table, tree, container, "display", viewport, color_scheme)
-            {
+            match container_side_decision(ctx.at(container), "display") {
                 Decision::Winner {
                     value: sm::StyleValue::Keyword { value },
                     ..
@@ -247,7 +226,7 @@ pub(in crate::cascade) fn container_condition_state(
                     value: sm::StyleValue::Keyword { value },
                     ..
                 } if !display_supports_inline_size_containment_proof(&value)
-                    || tree.element(container).svg_namespace =>
+                    || ctx.tree.element(container).svg_namespace =>
                 {
                     return ContainerConditionEvidence::new(
                         Tri::Maybe,
@@ -276,23 +255,18 @@ pub(in crate::cascade) fn container_condition_state(
                     .as_ref()
                     .is_some_and(container_logic_needs_width);
             if needs_width {
-                let direction_rule_ids = exact_rule_ids(table, tree.table_identity, "direction")
-                    .iter()
-                    .cloned()
-                    .collect();
+                let direction_rule_ids =
+                    exact_rule_ids(ctx.table, ctx.tree.table_identity, "direction")
+                        .iter()
+                        .cloned()
+                        .collect();
                 let writing_mode_rule_ids =
-                    exact_rule_ids(table, tree.table_identity, "writing-mode")
+                    exact_rule_ids(ctx.table, ctx.tree.table_identity, "writing-mode")
                         .iter()
                         .cloned()
                         .collect();
                 match writing_proof(
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: container,
-                        viewport,
-                        color_scheme,
-                    },
+                    ctx.at(container),
                     direction_rule_ids,
                     writing_mode_rule_ids,
                     true,
@@ -318,26 +292,19 @@ pub(in crate::cascade) fn container_condition_state(
                 }
             }
             if needs_width {
-                let root_font_size = proven_root_font_size(table, tree, viewport, color_scheme);
-                let width = tree
+                let root_font_size =
+                    proven_root_font_size(ctx.table, ctx.tree, ctx.viewport, ctx.color_scheme);
+                let width = ctx
+                    .tree
                     .container_inline_sizes
                     .get(&container)
                     .copied()
-                    .or_else(|| {
-                        proven_container_content_width(
-                            table,
-                            tree,
-                            container,
-                            root_font_size,
-                            viewport,
-                            color_scheme,
-                        )
-                    });
+                    .or_else(|| proven_container_content_width(ctx.at(container), root_font_size));
                 match width {
                     Some(width) => {
                         if let Some(logic) = &condition.logic {
                             let (logic_state, logic_reasons) =
-                                container_logic_state(logic, width, root_font_size, viewport);
+                                container_logic_state(logic, width, root_font_size, ctx.viewport);
                             state = state.and(logic_state);
                             reasons.extend(logic_reasons);
                         } else {
@@ -348,7 +315,7 @@ pub(in crate::cascade) fn container_condition_state(
                                 false,
                                 width,
                                 root_font_size,
-                                viewport,
+                                ctx.viewport,
                             );
                             state = state.and(bounds_state);
                             reasons.extend(bounds_reasons);
@@ -412,11 +379,13 @@ pub(in crate::cascade) fn collect_undecided_container_rules(
             let (state, reasons) = rule_state(
                 rule,
                 rule_index,
-                table,
-                tree,
-                *element_index,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: *element_index,
+                    viewport,
+                    color_scheme,
+                },
             );
             if state != Tri::Maybe {
                 continue;
@@ -425,11 +394,13 @@ pub(in crate::cascade) fn collect_undecided_container_rules(
             for condition in &rule.containers {
                 let evidence = container_condition_state(
                     condition,
-                    table,
-                    tree,
-                    *element_index,
-                    viewport,
-                    color_scheme,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: *element_index,
+                        viewport,
+                        color_scheme,
+                    },
                 );
                 waiting.extend(evidence.waiting_containers);
             }

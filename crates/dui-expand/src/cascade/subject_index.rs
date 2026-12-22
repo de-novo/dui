@@ -1,5 +1,6 @@
 //! Finds the rules whose subject can match an element without matching the whole selector.
 
+use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::{
     ElementRecord, ElementTree, MAX_SELECTOR_DEPTH, OpenClassRow, SubjectIndex,
 };
@@ -7,7 +8,6 @@ use super::evidence::{ClassEvidence, Tri};
 use super::identity::shared_reasons;
 use super::rule_state::{class_only_subject, rule_state_uncached};
 use crate::cascade::selectors::state::attr_state;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
@@ -44,20 +44,14 @@ impl SubjectIndex {
         index
     }
 
-    pub(super) fn shared_open_row(
-        &self,
-        table: &sm::BuiltCssCascade,
-        tree: &ElementTree,
-        element: usize,
-        viewport: Option<Viewport>,
-        color_scheme: Option<sm::ColorScheme>,
-    ) -> Option<&OpenClassRow> {
-        let record = tree.element(element);
+    pub(super) fn shared_open_row(&self, ctx: ElementCascadeCtx<'_>) -> Option<&OpenClassRow> {
+        let record = ctx.tree.element(ctx.element);
         if !matches!(&record.classes, ClassEvidence::PartiallyKnown(known) if known.is_empty()) {
             return None;
         }
         let row = self.open_rows[usize::from(record.attrs_open)].get_or_init(|| {
-            let states = table
+            let states = ctx
+                .table
                 .rules
                 .iter()
                 .enumerate()
@@ -65,25 +59,17 @@ impl SubjectIndex {
                     if !class_only_subject(rule) {
                         return None;
                     }
-                    let (state, reasons) = rule_state_uncached(
-                        rule,
-                        position,
-                        table,
-                        tree,
-                        element,
-                        viewport,
-                        color_scheme,
-                    );
+                    let (state, reasons) = rule_state_uncached(rule, position, ctx);
                     Some((state, shared_reasons(reasons)))
                 })
                 .collect();
             OpenClassRow {
-                viewport,
-                color_scheme,
+                viewport: ctx.viewport,
+                color_scheme: ctx.color_scheme,
                 states,
             }
         });
-        (row.viewport == viewport && row.color_scheme == color_scheme).then_some(row)
+        (row.viewport == ctx.viewport && row.color_scheme == ctx.color_scheme).then_some(row)
     }
 
     pub(super) fn candidates(&self, record: &ElementRecord) -> Option<Vec<usize>> {

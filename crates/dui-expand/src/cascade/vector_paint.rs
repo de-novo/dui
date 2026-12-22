@@ -102,15 +102,7 @@ pub(super) fn resolve_stop_color(
         Some(rules.identity),
     );
     if !matches!(decision, Decision::Winner { rule_id, .. } if rule_id == "svg:presentation-attributes")
-        || css_animation_may_override(
-            ctx.table,
-            ctx.tree,
-            ctx.element,
-            ctx.viewport,
-            ctx.color_scheme,
-            settled,
-            "stop-color",
-        )
+        || css_animation_may_override(ctx, settled, "stop-color")
     {
         return;
     }

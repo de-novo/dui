@@ -11,7 +11,6 @@ use super::user_agent::{winner_is_important, winner_is_user_agent_important};
 use crate::cascade::selectors::language::html_directionality;
 use crate::cascade::selectors::matching::match_complex;
 use crate::cascade::{directionality, writing_mode};
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 
@@ -80,13 +79,9 @@ fn unmodeled_inherited_property_may_apply(
 /// and otherwise its parent's value (both are inherited; CSS Writing Modes 4 §2.1, §3.1).
 #[allow(clippy::too_many_arguments)]
 fn computed_axis_keyword(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     rule_ids: BTreeSet<String>,
-    tree: &ElementTree,
-    element: usize,
     property: &str,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     strict: bool,
 ) -> InheritedKeyword {
     // The browser's rules for `direction` only read the `dir` attribute, which
@@ -95,9 +90,9 @@ fn computed_axis_keyword(
         .filter(|id| property != "direction" || !id.starts_with("ua-"))
         .collect();
     let properties = singleton(property);
-    let mut current = element;
-    for _ in 0..tree.elements.len() {
-        let record = tree.element(current);
+    let mut current = ctx.element;
+    for _ in 0..ctx.tree.elements.len() {
+        let record = ctx.tree.element(current);
         // The strict container variant distrusts open attribute evidence, possible
         // inline writing overrides and inherited unmodeled aliases (see
         // `inherited_keyword_container_proof`).
@@ -111,28 +106,15 @@ fn computed_axis_keyword(
                 || (record.inline_axis_possible && *inline == directionality::InlineAxis::Absent)
                 || (property == "writing-mode"
                     && unmodeled_inherited_property_may_apply(
-                        table,
-                        tree,
+                        ctx.table,
+                        ctx.tree,
                         current,
                         "-webkit-writing-mode",
                     )))
         {
             return InheritedKeyword::Unknown;
         }
-        let decision = decide_simple(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element: current,
-                viewport,
-                color_scheme,
-            },
-            &ids,
-            &properties,
-            None,
-            None,
-            None,
-        );
+        let decision = decide_simple(ctx.at(current), &ids, &properties, None, None, None);
         let keyword = match inline {
             directionality::InlineAxis::Unknown => return InheritedKeyword::Unknown,
             directionality::InlineAxis::Value { keyword, important } => {
@@ -140,11 +122,11 @@ fn computed_axis_keyword(
                 // author rule; an important rule outranks a normal inline one.
                 match &decision {
                     Decision::Winner { .. }
-                        if winner_is_important(table, tree.table_identity, &decision)
+                        if winner_is_important(ctx.table, ctx.tree.table_identity, &decision)
                             && (!important
                                 || winner_is_user_agent_important(
-                                    table,
-                                    tree.table_identity,
+                                    ctx.table,
+                                    ctx.tree.table_identity,
                                     &decision,
                                 )) =>
                     {
@@ -176,13 +158,13 @@ fn computed_axis_keyword(
             Some(_) => return InheritedKeyword::Value(keyword.unwrap_or_default()),
             None => {
                 if property == "direction"
-                    && let Some(direction) = attribute_direction(tree, current, strict)
+                    && let Some(direction) = attribute_direction(ctx.tree, current, strict)
                 {
                     return direction;
                 }
             }
         }
-        let Some(parent) = tree.element(current).parent else {
+        let Some(parent) = ctx.tree.element(current).parent else {
             return InheritedKeyword::Initial;
         };
         current = parent;
@@ -197,25 +179,7 @@ fn writing_proof_uncached(
     writing_mode_rule_ids: BTreeSet<String>,
     strict: bool,
 ) -> WritingProof {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
-    let resolve = |rule_ids, property| {
-        computed_axis_keyword(
-            table,
-            rule_ids,
-            tree,
-            element,
-            property,
-            viewport,
-            color_scheme,
-            strict,
-        )
-    };
+    let resolve = |rule_ids, property| computed_axis_keyword(ctx, rule_ids, property, strict);
     let flow = match resolve(writing_mode_rule_ids, "writing-mode") {
         InheritedKeyword::Initial => writing_mode::Flow::HorizontalTb,
         InheritedKeyword::Value(value) => match writing_mode::Flow::from_keyword(&value) {
@@ -239,29 +203,16 @@ pub(super) fn writing_proof(
     writing_mode_rule_ids: BTreeSet<String>,
     strict: bool,
 ) -> WritingProof {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
-    let key = (tree.evaluation_scope, tree.table_identity, element, strict);
+    let key = (
+        ctx.tree.evaluation_scope,
+        ctx.tree.table_identity,
+        ctx.element,
+        strict,
+    );
     if let Some(cached) = WRITING_PROOF_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
         return cached;
     }
-    let proof = writing_proof_uncached(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-        direction_rule_ids,
-        writing_mode_rule_ids,
-        strict,
-    );
+    let proof = writing_proof_uncached(ctx, direction_rule_ids, writing_mode_rule_ids, strict);
     WRITING_PROOF_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, proof);
     });

@@ -2,11 +2,9 @@
 
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 
@@ -17,11 +15,7 @@ fn text_decoration_none() -> sm::StyleValue {
 }
 
 fn computed_text_decoration_line(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
     depth: usize,
 ) -> Option<sm::StyleValue> {
     if depth > 32 {
@@ -29,7 +23,7 @@ fn computed_text_decoration_line(
     }
     let css_property = "text-decoration-line";
     let property = sm::StyleProperty::TextDecorationLine;
-    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let decision = if rule_ids.is_empty() {
         Decision::Absent
     } else {
@@ -38,13 +32,7 @@ fn computed_text_decoration_line(
             rule_ids: rule_ids.iter().cloned().collect(),
         };
         decide_simple(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-            },
+            ctx,
             &set.rule_ids,
             &singleton(css_property),
             None,
@@ -52,35 +40,15 @@ fn computed_text_decoration_line(
             None,
         )
     };
-    let decision = resolve_custom_properties(
-        decision,
-        property,
-        &singleton(css_property),
-        ElementCascadeCtx {
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        },
-    );
+    let decision = resolve_custom_properties(decision, property, &singleton(css_property), ctx);
     match decision {
         Decision::Absent => Some(text_decoration_none()),
         Decision::Unresolved { .. } => None,
         Decision::Winner { value, .. } => match value {
             sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("inherit") => {
-                tree.element(element).parent.map_or_else(
+                ctx.tree.element(ctx.element).parent.map_or_else(
                     || Some(text_decoration_none()),
-                    |parent| {
-                        computed_text_decoration_line(
-                            table,
-                            tree,
-                            parent,
-                            viewport,
-                            color_scheme,
-                            depth + 1,
-                        )
-                    },
+                    |parent| computed_text_decoration_line(ctx.at(parent), depth + 1),
                 )
             }
             sm::StyleValue::Keyword { ref value }
@@ -102,11 +70,7 @@ fn computed_text_decoration_line(
 
 pub(super) fn resolve_text_decoration_inherit(
     decision: Decision,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
     let Decision::Winner {
         value,
@@ -126,9 +90,9 @@ pub(super) fn resolve_text_decoration_inherit(
             declaration_css_property,
         };
     }
-    let inherited = tree.element(element).parent.map_or_else(
+    let inherited = ctx.tree.element(ctx.element).parent.map_or_else(
         || Some(text_decoration_none()),
-        |parent| computed_text_decoration_line(table, tree, parent, viewport, color_scheme, 0),
+        |parent| computed_text_decoration_line(ctx.at(parent), 0),
     );
     if let Some(value) = inherited {
         Decision::Winner {

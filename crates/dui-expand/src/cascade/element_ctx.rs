@@ -12,3 +12,9 @@ pub(super) struct ElementCascadeCtx<'a> {
     pub(super) viewport: Option<Viewport>,
     pub(super) color_scheme: Option<sm::ColorScheme>,
 }
+
+impl ElementCascadeCtx<'_> {
+    pub(super) fn at(self, element: usize) -> Self {
+        Self { element, ..self }
+    }
+}
