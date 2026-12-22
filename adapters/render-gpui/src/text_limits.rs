@@ -17,9 +17,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "an annotation beside each character needs upright vertical text in a horizontal line; it is drawn over its base"
         }
         "textSizeAdjust" => "dui-layout applies no automatic text inflation to adjust",
-        "initialLetterSize" | "initialLetterSink" => {
-            "dui-layout lays out a first letter as an inline box or a float, not yet as a drop cap sized and sunk over several lines"
-        }
         "textDecorationInsetStart" | "textDecorationInsetEnd" => {
             "`auto` and percentage insets have no length CSS defines yet"
         }

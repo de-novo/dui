@@ -2,8 +2,8 @@
 //! `render-report MODEL...` writes one line per issue: `MODEL<TAB>KIND<TAB>PROPERTY<TAB>REASON`.
 
 use dui_render_gpui::{
-    RenderEnv, RenderReport, analyze_for_layout, layout_shared, render_env_for_model,
-    report_layout, resolve_document_color_scheme,
+    RenderEnv, RenderReport, analyze_model, layout_shared, render_env_for_model, report_layout,
+    resolve_document_color_scheme,
 };
 use gpui::prelude::*;
 use gpui::{WindowOptions, div};
@@ -36,7 +36,7 @@ fn report(path: &str, text: Rc<gpui::WindowTextSystem>) -> Result<RenderReport, 
             asset_dir: None,
         },
     );
-    let mut report = analyze_for_layout(&model, &env, true);
+    let mut report = analyze_model(&model, &env);
     // Only the layout knows which font sizes and spacing it could resolve.
     let layout = layout_shared(&model, &env, None, text)?;
     report_layout(&mut report, &layout.tree);

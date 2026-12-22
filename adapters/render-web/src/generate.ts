@@ -1359,7 +1359,7 @@ function mappingFor(property: string): string {
     maxLines:
       "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
     blockEllipsis:
-      "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "adapter draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines",
     inlineTruncation: "adapter maps the neutral inline truncation mode to CSS text-overflow",
     lineSpacing:
       "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
@@ -1611,15 +1611,10 @@ function main(): void {
     "style.breakInside=avoid-region",
   ]);
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
-  // The reference engine draws a line clamp only through the legacy clamp, which always
-  // inserts an ellipsis; render-web reports `no-ellipsis` clamps unresolved, so the
-  // cell runs and its assertion fails.
-  const lineClampWithoutEllipsis = new Set(["style.blockEllipsis=no-ellipsis"]);
   const unsupportedReason = (cell: Cell): string | undefined => {
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
     if (multicolAssertionFailures.has(cell.id)) return "assertion-failed";
     if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
-    if (lineClampWithoutEllipsis.has(cell.id)) return "assertion-failed";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";
     if (isUnimplementedStyle(cell)) return "not-implemented";
     if (cell.value?.kind === "unresolved") return "placeholder-only";

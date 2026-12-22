@@ -1666,6 +1666,12 @@
       "category": "paint",
       "spec": "vector-effect: it changes how a stroke is painted; shapes have no CSS box (SVG 2 §8.12)."
     },
+    "d": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §9.2 (d): the outline of a path element; paths have no CSS box."
+    },
     "-webkit-text-fill-color": {
       "affectsPaint": true,
       "affectsLayout": false,

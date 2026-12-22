@@ -380,11 +380,24 @@ fn a_moved_node_comes_from_its_box_before_the_change() {
 }
 
 #[test]
+fn the_outline_of_a_drawing_moves_point_by_point() {
+    let css = ".parent{animation:k 1s linear}\
+        @keyframes k{from{d:path('M0 0L10 0')}to{d:path('M0 20L30 0')}}";
+    let expansion = motion(css);
+    assert_eq!(expansion.notes, []);
+    let halfway = at(&expansion, 500.0, P::PathData)[0].clone();
+    let outline = serde_json::to_value(halfway).expect("a value");
+    let segments = &outline["clips"][0]["shape"]["path"]["segments"];
+    assert_eq!(segments[0]["y"], 10.0, "{outline}");
+    assert_eq!(segments[1]["x"], 20.0, "{outline}");
+}
+
+#[test]
 fn a_property_without_a_place_in_the_model_is_named() {
-    let css = ".parent{animation:k 1s}@keyframes k{to{d:path('M0 0');cursor:pointer;opacity:0}}";
+    let css = ".parent{animation:k 1s}@keyframes k{to{math-depth:2;cursor:pointer;opacity:0}}";
     let notes = motion(css).notes;
     let kinds: Vec<_> = notes.iter().map(|note| note.kind.clone()).collect();
-    assert_eq!(kinds, [MotionNoteKind::Unmodeled("d".into())]);
+    assert_eq!(kinds, [MotionNoteKind::Unmodeled("math-depth".into())]);
 }
 
 #[test]

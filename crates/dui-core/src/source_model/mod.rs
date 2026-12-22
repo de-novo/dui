@@ -27,8 +27,9 @@ pub use control::{Control, ControlState};
 pub use particles::{Particle, ParticleCell, ParticleOrigin, Particles};
 pub use settled::{role_tag, settled};
 pub use simple::{
-    PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, SimpleInitial, SimpleStyle,
-    SimpleValue, WILL_CHANGE, element_reference_id, layout_pending, layout_pending_style,
+    PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, ShapeKind, SimpleInitial,
+    SimpleStyle, SimpleValue, WILL_CHANGE, element_reference_id, layout_pending,
+    layout_pending_style,
 };
 pub use symbol::{Symbol, SymbolDrawing, SymbolGlyph, SymbolPath, SymbolSet};
 
@@ -3841,6 +3842,24 @@ pub enum StyleProperty {
     TickMarks,
     /// The side of the marks (`NSSlider.TickMarkPosition`).
     TickMarkSide,
+    /// The outline a vector shape draws: one path in user units (SVG 2 §9.3 [`d`](https://www.w3.org/TR/SVG2/paths.html#TheDProperty),
+    /// Android `pathData`, Compose `PathData`, SwiftUI `Shape.path(in:)`), or `none`.
+    PathData,
+    /// The user-space rectangle a vector drawing maps onto its box (SVG 2 §8.6
+    /// [`viewBox`](https://www.w3.org/TR/SVG2/coords.html#ViewBoxAttribute), Android
+    /// `viewportWidth`/`viewportHeight`, Compose `ImageVector.viewportWidth`/`viewportHeight`),
+    /// or `none`.
+    VectorViewBox,
+    /// Where a stroke lies across its outline: `-1` entirely inside, `0` centered, `1`
+    /// entirely outside, and the fractions between (Flutter `BorderSide.strokeAlign`, SwiftUI
+    /// `strokeBorder`).
+    StrokeAlignment,
+    /// The height of the wave a stroke is drawn as, from its outline to a crest (Compose
+    /// `WavyProgressIndicatorDefaults.indicatorAmplitude`). `0` draws the outline itself.
+    StrokeWaveAmplitude,
+    /// The length of one period of the wave a stroke is drawn as, along its outline (Compose
+    /// `WavyProgressIndicatorDefaults` wavelengths).
+    StrokeWaveLength,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.

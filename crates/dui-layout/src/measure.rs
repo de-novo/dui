@@ -146,26 +146,33 @@ pub trait TextMeasurer {
         available_width: Option<f64>,
     ) -> TextMeasure;
 
-    /// Whether the font draws a character in another way with an OpenType feature.
-    fn has_glyph_for(&mut self, _feature: &str, _ch: char, _style: &TextStyle) -> bool {
-        false
+    /// The measurer this one wraps. Every question a wrapper does not answer itself goes to
+    /// that one, so a new method with a default needs no line in any wrapper.
+    fn inner(&mut self) -> Option<&mut dyn TextMeasurer> {
+        None
     }
 
-    /// The left and right end of the ink of a character, as parts of its advance. `None` when
-    /// the measurer does not know the outlines.
-    fn glyph_extent(&mut self, _ch: char, _style: &TextStyle) -> Option<(f64, f64)> {
-        None
+    /// Whether the font draws a character in another way with an OpenType feature.
+    fn has_glyph_for(&mut self, feature: &str, ch: char, style: &TextStyle) -> bool {
+        match self.inner() {
+            Some(inner) => inner.has_glyph_for(feature, ch, style),
+            None => false,
+        }
     }
 
     /// The places in a word, counted in characters, where the platform's own rules for this
     /// language tag allow a hyphen. `None` when the measurer has no such rules; the shared
     /// patterns decide then.
-    fn hyphenation(&mut self, _word: &str, _language: &str) -> Option<Vec<usize>> {
-        None
+    fn hyphenation(&mut self, word: &str, language: &str) -> Option<Vec<usize>> {
+        match self.inner() {
+            Some(inner) => inner.hyphenation(word, language),
+            None => None,
+        }
     }
 
     /// Constant per-character advance for an entire ASCII word, when known.
-    /// Contextual shapers keep the default so each prefix is measured in context.
+    /// Contextual shapers keep the default so each prefix is measured in context. A wrapper
+    /// answers this one itself: it may give characters another advance.
     fn uniform_ascii_advance(&self, _word: &str, _style: &TextStyle) -> Option<f64> {
         None
     }
@@ -175,8 +182,11 @@ pub trait TextMeasurer {
     /// leading is distributed before the contributions are united, so glyph
     /// fallback fonts can independently determine the maximum ascent and
     /// descent.
-    fn shaped_font_metrics(&mut self, _text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
-        None
+    fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.shaped_font_metrics(text, style),
+            None => None,
+        }
     }
 
     /// Raw ascent/descent metrics of the first available font in the style's
@@ -184,39 +194,64 @@ pub trait TextMeasurer {
     /// line-height layout uses only this font's metrics; glyph fallback fonts
     /// must not be mixed into the result. These metrics are independent of the
     /// CSS line-height and of the shaped text.
-    fn first_available_font_metrics(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
-        None
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.first_available_font_metrics(style),
+            None => None,
+        }
+    }
+
+    /// The horizontal ink of the glyph `text` shapes to, left and right of its pen origin in
+    /// CSS px, when the measurer has the glyph's outline. A drop cap's box is its ink (CSS
+    /// Inline 3 §7.5). Measurers without outlines keep the default `None`.
+    fn glyph_ink(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.glyph_ink(text, style),
+            None => None,
+        }
     }
 
     /// Font-relative unit metrics for the same font data used by text measurement.
     /// Implementations leave metrics they cannot prove as `None`.
-    fn font_metrics(&mut self, _style: &TextStyle) -> FontMetrics {
-        FontMetrics::default()
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        match self.inner() {
+            Some(inner) => inner.font_metrics(style),
+            None => FontMetrics::default(),
+        }
     }
 
     /// The average and the largest width of a character of the first available font, by which
     /// HTML §15.5.6 sizes a text field. `None` when the measurer does not know them.
-    fn field_character_widths(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
-        None
+    fn field_character_widths(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        match self.inner() {
+            Some(inner) => inner.field_character_widths(style),
+            None => None,
+        }
     }
 
     /// The width and height in ems of a picture that only the operating system has. `None`
     /// when this platform does not have it.
     fn symbol_extent(
         &mut self,
-        _symbol: &dui_core::source_model::Symbol,
-        _weight: f64,
-        _variant: &str,
+        symbol: &dui_core::source_model::Symbol,
+        weight: f64,
+        variant: &str,
     ) -> Option<(f64, f64)> {
-        None
+        match self.inner() {
+            Some(inner) => inner.symbol_extent(symbol, weight, variant),
+            None => None,
+        }
     }
 
     /// Reason the platform measurer cannot prove the normal line height for
     /// this style even though the style names font data it is responsible for.
     /// Measurers that are instead using their documented deterministic fallback
     /// keep the default `None`.
-    fn normal_line_height_unknown_reason(&mut self, _style: &TextStyle) -> Option<String> {
-        None
+    fn normal_line_height_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
+        match self.inner() {
+            Some(inner) => inner.normal_line_height_unknown_reason(style),
+            None => None,
+        }
     }
 
     /// Reason the platform measurer cannot prove the first available font's
@@ -226,18 +261,21 @@ pub trait TextMeasurer {
     /// proven value the box's rectangle cannot be proven either. Measurers that
     /// are instead using their documented deterministic fallback keep the
     /// default `None`.
-    fn first_available_font_metrics_unknown_reason(
-        &mut self,
-        _style: &TextStyle,
-    ) -> Option<String> {
-        None
+    fn first_available_font_metrics_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
+        match self.inner() {
+            Some(inner) => inner.first_available_font_metrics_unknown_reason(style),
+            None => None,
+        }
     }
 
     /// The advance of `ch` standing upright in a vertical line: the height of the font that
     /// draws it, its ascent and descent each rounded to whole pixels, as Chrome measures it.
     /// Measurers that cannot tell the font keep the default `None`.
-    fn upright_advance(&mut self, _ch: char, _style: &TextStyle) -> Option<f64> {
-        None
+    fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
+        match self.inner() {
+            Some(inner) => inner.upright_advance(ch, style),
+            None => None,
+        }
     }
 }
 

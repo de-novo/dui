@@ -806,6 +806,28 @@ fn shown_lines(tree: &BoxTree, id: &str) -> Vec<String> {
 }
 
 #[test]
+fn middle_truncation_fits_the_tail_in_half_the_room_first() {
+    // Android TextUtils.ellipsize, TruncateAt.MIDDLE: `right = len - breakText(len, false,
+    // avail / 2); avail -= measure(right, len); left = breakText(right, true, avail)`
+    // (android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/
+    // android/text/TextUtils.java). In a 58px line 42px stay: the tail fits 2 glyphs
+    // (16.64px) in 21px, and the head 3 glyphs in the 25.36px left.
+    let mut node = inline_truncation_case("t", vec![text("tt", "abcdefgh")], "ellipsis");
+    node.style[1] = declaration(P::Width, px(58.0));
+    node.style
+        .push(declaration(P::TruncationPosition, keyword("middle")));
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(node)]));
+    let mut parts: Vec<_> = box_by_id(&tree, "t")
+        .text_lines
+        .iter()
+        .map(|part| (part.x, part.text.clone()))
+        .collect();
+    parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let texts: Vec<_> = parts.into_iter().map(|(_, text)| text).collect();
+    assert_eq!(texts, ["abc", "…", "gh"]);
+}
+
+#[test]
 fn truncation_reaches_through_inline_boxes_and_right_to_left_lines() {
     // An Arial digit is 9px at 16px and the ellipsis 16px.
     let line = |styles: &str, content: &str| {
@@ -825,7 +847,7 @@ fn truncation_reaches_through_inline_boxes_and_right_to_left_lines() {
     let bold = box_by_id(&tree, "b");
     assert!((bold.x - 16.0).abs() < 0.1, "{bold:?}");
     assert!((bold.width - 12.9).abs() < 0.1, "{bold:?}");
-    assert_eq!(line("truncation-position:middle", mixed).0, "12\u{2026}890");
+    assert_eq!(line("truncation-position:middle", mixed).0, "123\u{2026}90");
     // The start of right-to-left text is on its right.
     let hebrew = "שששש שלום";
     let start = line("direction:rtl;truncation-position:start", hebrew);
@@ -847,7 +869,7 @@ fn the_last_line_of_a_clamp_can_lose_its_start_or_middle() {
         shown_lines(&tree, "d")
     };
     assert_eq!(clamped("start"), ["12345", "\u{2026}12345"]);
-    assert_eq!(clamped("middle"), ["12345", "12\u{2026}345"]);
+    assert_eq!(clamped("middle"), ["12345", "123\u{2026}45"]);
 }
 
 /// The factor of `NSParagraphStyle.tighteningFactorForTruncation` is 0.05.
@@ -872,17 +894,18 @@ fn letters_move_closer_before_a_line_is_truncated() {
 /// longest line and no longer."
 #[test]
 fn text_can_be_as_wide_as_its_longest_line() {
-    let width = |basis: &str, display: &str| {
+    let width = |basis: &str, outer: &str, display: &str| {
         let tree = page(&format!(
-            "<div style='width:90px;display:flex;flex-direction:column;align-items:start'><div id='d' style='display:{display};text-width-basis:{basis}'>12345 1234567 123</div></div>"
+            "<div style='width:90px;{outer}'><div id='d' style='display:{display};text-width-basis:{basis}'>12345 1234567 123</div></div>"
         ));
         assert_eq!(shown_lines(&tree, "d"), ["12345", "1234567", "123"]);
         box_by_id(&tree, "d").width
     };
-    for display in ["block", "inline-block"] {
-        assert_eq!(width("available", display), 90.0);
-        let longest = width("longest-line", display);
-        assert!((longest - 62.3).abs() < 0.1, "{display} {longest}");
+    let column = "display:flex;flex-direction:column;align-items:start";
+    for (outer, display) in [(column, "block"), (column, "inline-block"), ("", "block")] {
+        assert_eq!(width("available", outer, display), 90.0);
+        let longest = width("longest-line", outer, display);
+        assert!((longest - 62.3).abs() < 0.1, "{outer} {display} {longest}");
     }
 }
 

@@ -3,8 +3,10 @@ mod atomic_baseline;
 mod balance;
 mod bidi;
 mod clone_edges;
+mod constraint_layout;
 mod containment;
 mod controls;
+mod fitting_alternative;
 mod fixed;
 mod flexible_rows;
 mod float_shape;
@@ -15,6 +17,7 @@ mod html_boxes;
 mod hyphenation;
 mod image_crop;
 mod image_resolution;
+mod initial_letter;
 mod inline_align;
 mod intrinsic_limits;
 mod line_clamp;
@@ -22,16 +25,22 @@ mod list_marker_shape;
 mod margin_trim;
 mod marker_image;
 mod marker_text;
+mod max_items_per_line;
 mod multicol;
 mod native_sizes;
 mod natural_ratio;
+mod optical_insets;
 mod orthogonal;
+mod placed_children;
 mod placement;
 mod pretty;
+mod relative_offset;
 mod ruby;
 mod safe_area;
 mod scroll;
+mod scrollbar_placement;
 mod shaping;
+mod slot_placement;
 mod small_caps;
 mod split_inline;
 mod static_position;
@@ -59,7 +68,7 @@ use crate::style::{
     value_length_px,
 };
 use dui_core::source_model as sm;
-pub use scroll::{ScrollPosition, scrolled};
+pub use scroll::{IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -129,7 +138,8 @@ pub struct TextLineFragment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn: Option<GlyphTurn>,
     /// The horizontal scale the glyphs are drawn at about the left edge, for text squeezed
-    /// into a cell narrower than it (`combinedUprightText`). The rectangle is the squeezed one.
+    /// into a cell narrower than it (`combinedUprightText`) or stretched (`glyphScaleX`). The
+    /// rectangle is the scaled one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub squeeze: Option<f64>,
     pub x: f64,
@@ -233,9 +243,21 @@ pub struct BoxNode {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_shift: Option<ScrollPosition>,
     /// `placementVisibility` hides this anchored box and everything in it (CSS Anchor
-    /// Positioning 1 §5.1, strongly hidden).
+    /// Positioning 1 §5.1, strongly hidden), or its `fittingAlternative` container shows
+    /// another child.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub placement_hidden: bool,
+    /// The arrow of a popover, pointing at its source ([`crate::PopoverArrow`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub popover_arrow: Option<crate::PopoverArrow>,
+    /// `pixelSnapping: round`: the painter puts the edges of this box on whole device pixels
+    /// ([`crate::pixel_snapping`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pixel_snapped: bool,
+    /// The classic scroll indicators of a scroll container in the frame a still capture
+    /// shows ([`scroll::ScrollIndicators`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scroll_indicators: Option<ScrollIndicators>,
     /// The gaps of a grid container, and of a multi-column container between columns
     /// that both have content, for gap decorations and column rules ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -297,6 +319,9 @@ pub struct NodeLayoutFacts {
     pub overflow_y: Option<String>,
     /// A transform or translate moved the box away from its layout position.
     pub moved: bool,
+    /// How far relative positioning moved the box from its place in the flow, `(x, y)`.
+    #[serde(skip)]
+    pub relative_offset: (f64, f64),
     /// Resolved margins.
     pub margin: EdgeSizes,
     /// Effective zoom applied to this box's used lengths. The box tree is in the
@@ -748,8 +773,8 @@ struct ReplacedInline {
 #[derive(Clone, Debug)]
 struct TabStop {
     interval: f64,
-    /// A stop closer than this is skipped.
-    half_space: f64,
+    /// Half the advance of `0`. A stop closer than this is skipped.
+    half_ch: f64,
     /// Explicit stops before the interval takes over (`tabStops`).
     explicit: Vec<f64>,
 }
@@ -779,16 +804,12 @@ impl TabStop {
         if !interval.is_finite() || interval < 0.0 {
             return None;
         }
-        // CSS Text 3 §4.2 skips a stop closer than 0.5ch; Chrome skips one closer than half
-        // the advance of a space, which is what it draws (`CC` + tab at `tab-size: 2` in
-        // 20px Arial ends at 33.34, `CCC` + tab at 55.58).
-        let mut space = style.clone();
-        space.font.letter_spacing = 0.0;
-        space.font.word_spacing = 0.0;
-        let half_space = measurer.measure(" ", &space, None).width * 0.5;
+        let mut digit = style.clone();
+        digit.font.letter_spacing = 0.0;
+        let half_ch = measurer.measure("0", &digit, None).width * 0.5;
         Some(Self {
             interval,
-            half_space,
+            half_ch,
             explicit: tab_stops::positions(computed),
         })
     }
@@ -801,7 +822,7 @@ impl TabStop {
             return 0.0;
         }
         let next = self.interval - x.rem_euclid(self.interval);
-        if next < self.half_space {
+        if next < self.half_ch {
             next + self.interval
         } else {
             next
@@ -1021,6 +1042,8 @@ struct Record {
     top_layer: bool,
     /// Hidden by `placementVisibility`; set by the anchor pass.
     placement_hidden: bool,
+    /// The model id of the default anchor the anchor pass placed the box against.
+    placement_anchor: Option<String>,
     display: Option<String>,
     break_inside: Option<String>,
     fragmentation: multicol::FragmentStyle,
@@ -1035,7 +1058,7 @@ struct Record {
     percentage_height_basis: bool,
     border_box: bool,
     scrollbar: EdgeSizes,
-    scrollbar_content_shift: f64,
+    scrollbar_content_shift: (f64, f64),
     scrollbar_inline_unknowns: Vec<String>,
     scrollbar_block_unknowns: Vec<String>,
     overflow_x: Option<String>,
@@ -1230,6 +1253,20 @@ struct Builder<'a> {
     margin_trims: Vec<(NodeId, margin_trim::Trim)>,
     /// The elements that extend into the safe area, by model id.
     safe_area_ignores: BTreeMap<String, safe_area::Ignore>,
+    /// The `edgeConstraint` texts of the elements, by model id.
+    edge_constraints: BTreeMap<String, constraint_layout::Constrained>,
+    /// The `popoverArrowEdge` and direction of the boxes that ask for an arrow, by model id.
+    popover_arrows: BTreeMap<String, crate::popover_arrow::Wanted>,
+    /// The `maxItemsPerLine` of wrapping flex containers, by model id.
+    max_items_per_line: BTreeMap<String, usize>,
+    /// The axes along which containers show their first fitting child, by model id.
+    fitting_alternatives: BTreeMap<String, fitting_alternative::Axes>,
+    /// The elements whose margins could not take off their optical insets.
+    optical_frames_kept: BTreeSet<String>,
+    /// The elements whose computed `pixelSnapping` is `round`.
+    pixel_snapped: BTreeSet<String>,
+    /// The bar slots of the elements that have one, by model id.
+    slots: BTreeMap<String, slot_placement::Slot>,
     /// Containers whose own size ignores their contents, by layout node.
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
@@ -2668,7 +2705,7 @@ fn transformed_marker_text(text: &str, transform: &str) -> Result<String, String
 /// font metrics are independently rounded like the reference engine's integer metrics;
 /// shaped-run fallback values are already layout contributions and are not rounded a
 /// second time.
-fn first_font_layout_metrics(
+pub(crate) fn first_font_layout_metrics(
     measurer: &mut dyn TextMeasurer,
     style: &TextStyle,
     fallback: (f64, f64),
@@ -3028,6 +3065,7 @@ fn compute_element_style(
 ) -> ComputedStyle {
     let mut style = compute_style(&element.style, parent, env);
     crate::style::record_element_display(&mut style, default_display(&element.tag));
+    initial_letter::float(element, &mut style);
     let block_rtl = style.font_state.block_rtl;
     for property in [sm::StyleProperty::Float, sm::StyleProperty::Clear] {
         let physical = match keyword(&style.values, property) {
@@ -3759,7 +3797,7 @@ enum ScrollbarGutterValue {
 struct ScrollbarLayoutPlan {
     taffy_thickness: f64,
     edges: EdgeSizes,
-    content_shift: f64,
+    content_shift: (f64, f64),
     vertical: ScrollbarPresence,
     horizontal: ScrollbarPresence,
     overflow_axes: Option<[String; 2]>,
@@ -4026,7 +4064,8 @@ fn scrollbar_layout_plan(
 
     let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
     let mut edges = EdgeSizes::default();
-    let mut content_shift = 0.0;
+    let mut content_shift = (0.0, 0.0);
+    let sides = scrollbar_placement::Sides::of(&style.values, rtl);
     // Overflow-dependent presence starts from the specification's no-scrollbar first
     // pass. Only a proven-present gutter reserves solver space; an unknown presence is
     // reported through `unresolved` rather than guessed as either present or absent.
@@ -4046,7 +4085,7 @@ fn scrollbar_layout_plan(
             taffy_thickness = thickness * 2.0;
             edges.left = thickness;
             edges.right = thickness;
-            content_shift = if rtl { -thickness } else { thickness };
+            content_shift = (if rtl { -thickness } else { thickness }, 0.0);
         } else {
             inline_unknown = true;
             push_scrollbar_reason(
@@ -4060,14 +4099,25 @@ fn scrollbar_layout_plan(
             }
         }
     } else if thickness > 0.0 && vertical == ScrollbarPresence::Present {
-        if rtl {
+        if sides.vertical_left {
             edges.left = thickness;
         } else {
             edges.right = thickness;
         }
     }
     if thickness > 0.0 && horizontal == ScrollbarPresence::Present {
-        edges.bottom = thickness;
+        if sides.horizontal_top {
+            edges.top = thickness;
+        } else {
+            edges.bottom = thickness;
+        }
+    }
+    if !both_edges {
+        content_shift = sides.content_shift(
+            rtl,
+            edges.left.max(edges.right),
+            edges.top.max(edges.bottom),
+        );
     }
 
     let force_vertical_scroll = thickness > 0.0
@@ -8841,10 +8891,39 @@ impl<'a> Builder<'a> {
         crate::transform::transformable(style, tag, blockified)
     }
 
-    /// Remember a box that extends into the safe area (see [`safe_area`]).
-    fn note_safe_area(&mut self, id: &str, style: &ComputedStyle) {
+    /// Remember the placement styles that later passes apply: the safe area a box extends
+    /// into ([`safe_area`]), its edge constraints ([`constraint_layout`]), its popover arrow
+    /// ([`crate::popover_arrow`]), the most items in its lines ([`max_items_per_line`]) and
+    /// the axes it shows its first fitting child along ([`fitting_alternative`]), and its bar
+    /// slot ([`slot_placement`]).
+    fn note_placement(&mut self, id: &str, style: &ComputedStyle) {
         if let Some(ignore) = safe_area::Ignore::of(&style.values) {
             self.safe_area_ignores.insert(id.to_owned(), ignore);
+        }
+        if let Some(constrained) = constraint_layout::Constrained::of(&style.values) {
+            self.edge_constraints.insert(id.to_owned(), constrained);
+        }
+        if let Some(edge) = keyword(&style.values, sm::StyleProperty::PopoverArrowEdge)
+            .filter(|edge| *edge != "none")
+        {
+            let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let wanted = crate::popover_arrow::Wanted {
+                edge: edge.to_owned(),
+                rtl,
+            };
+            self.popover_arrows.insert(id.to_owned(), wanted);
+        }
+        if let Some(limit) = max_items_per_line::of(&style.values) {
+            self.max_items_per_line.insert(id.to_owned(), limit);
+        }
+        if let Some(axes) = fitting_alternative::Axes::of(&style.values) {
+            self.fitting_alternatives.insert(id.to_owned(), axes);
+        }
+        if let Some(slot) = slot_placement::Slot::of(&style.values) {
+            self.slots.insert(id.to_owned(), slot);
+        }
+        if crate::pixel_snapping::rounds(keyword(&style.values, sm::StyleProperty::PixelSnapping)) {
+            self.pixel_snapped.insert(id.to_owned());
         }
     }
 
@@ -8883,8 +8962,9 @@ impl<'a> Builder<'a> {
             measure_insets,
         } = spec;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
+        self.take_optical_insets(&id, style, &mut taffy_style);
         let transformable = self.transformable(&id, style, tag.as_deref());
-        self.note_safe_area(&id, style);
+        self.note_placement(&id, style);
         let contains = self.positioned_container(&id, style, tag.as_deref());
         if contains.absolute {
             hold_positioned_descendants(&mut taffy_style);
@@ -9073,6 +9153,10 @@ impl<'a> Builder<'a> {
             min_lines: number(&style.values, sm::StyleProperty::MinLines).unwrap_or(0.0) as u32,
             contained_size: containment.leaf_size(),
         };
+        if context.longest_line && taffy_style.size.width.is_auto() {
+            // Flutter `RenderParagraph` is as wide as its painter, in a block too.
+            taffy_style.size.width = Dimension::fit_content();
+        }
         let node = self
             .tree
             .new_leaf_with_context(taffy_style, context)
@@ -9195,6 +9279,7 @@ impl<'a> Builder<'a> {
             anchor: anchor::AnchorStyle::of(style, self.env, font_size),
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             placement_hidden: false,
+            placement_anchor: None,
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
@@ -9737,6 +9822,7 @@ impl<'a> Builder<'a> {
             anchor: None,
             top_layer: false,
             placement_hidden: false,
+            placement_anchor: None,
             display: Some("block".to_owned()),
             break_inside: None,
             fragmentation: multicol::FragmentStyle::default(),
@@ -9751,7 +9837,7 @@ impl<'a> Builder<'a> {
             percentage_height_basis: false,
             border_box: false,
             scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
+            scrollbar_content_shift: (0.0, 0.0),
             scrollbar_inline_unknowns: Vec::new(),
             scrollbar_block_unknowns: Vec::new(),
             overflow_x: None,
@@ -9853,6 +9939,7 @@ impl<'a> Builder<'a> {
             push_unresolved_once(&mut style.unresolved, reason);
         }
         let parent_env = self.env;
+        initial_letter::apply_letter(element, &mut style, inherited, parent_env, self.measurer);
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
         self.root_element_seen = true;
@@ -9870,6 +9957,7 @@ impl<'a> Builder<'a> {
         if is_root && element_line_height.is_some() {
             self.root_line_height = element_line_height;
         }
+        initial_letter::apply_host(element, &mut style, element_line_height);
         if is_root {
             self.root_font_units = element_env.font.root;
         }
@@ -10160,6 +10248,7 @@ impl<'a> Builder<'a> {
         }
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
+        self.take_optical_insets(&element.id, &style, &mut taffy_style);
         let transformable = self.transformable(&element.id, &style, Some(&element.tag));
         let contains = self.positioned_container(&element.id, &style, Some(&element.tag));
         if contains.absolute {
@@ -10386,7 +10475,7 @@ impl<'a> Builder<'a> {
         if let Some(trim) = margin_trim::Trim::of(&style.values) {
             self.margin_trims.push((node, trim));
         }
-        self.note_safe_area(&element.id, &style);
+        self.note_placement(&element.id, &style);
         if let Some(size) = containment.size {
             self.size_contained.insert(u64::from(node), size);
         } else if containment.inline.is_some() {
@@ -10436,6 +10525,7 @@ impl<'a> Builder<'a> {
             anchor: anchor::AnchorStyle::of(&style, self.env, font_size),
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             placement_hidden: false,
+            placement_anchor: None,
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -11947,6 +12037,9 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
+            popover_arrow: None,
+            pixel_snapped: false,
+            scroll_indicators: None,
             placement_hidden: false,
             gaps: Vec::new(),
             children: Vec::new(),
@@ -12070,6 +12163,9 @@ fn absolute_box(
         scroll_offset: None,
         scroll_shift: None,
         placement_hidden: record.placement_hidden,
+        popover_arrow: None,
+        pixel_snapped: false,
+        scroll_indicators: None,
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
         transform: None,
@@ -12245,6 +12341,9 @@ fn absolute_box(
                         contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
+                        popover_arrow: None,
+                        pixel_snapped: false,
+                        scroll_indicators: None,
                         placement_hidden: false,
                         gaps: Vec::new(),
                         children: Vec::new(),
@@ -15940,6 +16039,7 @@ fn float_line_constraints(
                 entry.node,
                 fact.margin,
                 side == "left",
+                fact.relative_offset,
             ))
         })
         .collect();
@@ -15954,14 +16054,15 @@ fn float_line_constraints(
         let content_y = target.node.y + target.node.border.top + target.node.padding.top;
         let rects: Vec<FloatRect> = floats
             .iter()
-            .filter(|(float_bfc, float_node, _, _)| {
+            .filter(|(float_bfc, float_node, _, _, _)| {
                 *float_bfc == target_bfc && float_node.id != target.node.id
             })
-            .map(|(_, float_node, margin, left_float)| FloatRect {
-                top: float_node.y - margin.top - content_y,
-                bottom: float_node.y + float_node.height + margin.bottom - content_y,
-                left: float_node.x - margin.left - content_x,
-                right: float_node.x + float_node.width + margin.right - content_x,
+            .map(|(_, float_node, margin, left_float, (dx, dy))| FloatRect {
+                // The unmoved place of a relatively positioned float.
+                top: float_node.y - dy - margin.top - content_y,
+                bottom: float_node.y - dy + float_node.height + margin.bottom - content_y,
+                left: float_node.x - dx - margin.left - content_x,
+                right: float_node.x - dx + float_node.width + margin.right - content_x,
                 left_float: *left_float,
                 shape: shapes.get(&float_node.id).cloned(),
             })
@@ -17824,6 +17925,13 @@ fn layout_pass(
         layout_contained: BTreeSet::new(),
         margin_trims: Vec::new(),
         safe_area_ignores: BTreeMap::new(),
+        edge_constraints: BTreeMap::new(),
+        popover_arrows: BTreeMap::new(),
+        max_items_per_line: BTreeMap::new(),
+        fitting_alternatives: BTreeMap::new(),
+        optical_frames_kept: BTreeSet::new(),
+        pixel_snapped: BTreeSet::new(),
+        slots: BTreeMap::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
@@ -17971,6 +18079,11 @@ fn layout_pass(
             return layout_pass(model, input, measurer, ids, false, root_sizing, containers);
         }
     }
+    optical_insets::report(&mut builder);
+    fitting_alternative::apply(&mut builder, root, available)?;
+    max_items_per_line::apply(&mut builder, root, available)?;
+    slot_placement::apply(&mut builder, root, available)?;
+    constraint_layout::apply(&mut builder, root, available)?;
     fit_static_position_boxes(&mut builder, root, available)?;
     anchor::apply(&mut builder, root, available)?;
     prepare_inline_out_of_flow(&mut builder)?;
@@ -17983,7 +18096,10 @@ fn layout_pass(
     let scrollbar_shifts = builder
         .records
         .iter()
-        .filter(|record| record.scrollbar_content_shift.abs() > 0.0001)
+        .filter(|record| {
+            record.scrollbar_content_shift.0.abs() > 0.0001
+                || record.scrollbar_content_shift.1.abs() > 0.0001
+        })
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
@@ -18030,6 +18146,19 @@ fn layout_pass(
             },
         );
     }
+    let anchors: BTreeMap<String, String> = builder
+        .records
+        .iter()
+        .filter_map(|record| Some((record.model_id.clone(), record.placement_anchor.clone()?)))
+        .collect();
+    crate::popover_arrow::apply(
+        &mut root_box,
+        &crate::popover_arrow::Arrows {
+            wanted: &builder.popover_arrows,
+            anchors: &anchors,
+        },
+    );
+    crate::pixel_snapping::mark(&mut root_box, &builder.pixel_snapped);
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -18113,9 +18242,9 @@ fn translate_box_contents(node: &mut BoxNode, dx: f64, dy: f64) {
     }
 }
 
-fn apply_scrollbar_content_shifts(node: &mut BoxNode, shifts: &BTreeMap<String, f64>) {
-    if let Some(dx) = shifts.get(&node.id).copied().filter(|dx| dx.abs() > 0.0001) {
-        translate_box_contents(node, dx, 0.0);
+fn apply_scrollbar_content_shifts(node: &mut BoxNode, shifts: &BTreeMap<String, (f64, f64)>) {
+    if let Some((dx, dy)) = shifts.get(&node.id).copied() {
+        translate_box_contents(node, dx, dy);
     }
     for child in &mut node.children {
         apply_scrollbar_content_shifts(child, shifts);
@@ -18218,6 +18347,11 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 overflow_x: record.overflow_x.clone(),
                 overflow_y: record.overflow_y.clone(),
                 moved: record.transformed,
+                relative_offset: builder
+                    .tree
+                    .style(record.taffy)
+                    .map(relative_offset::of)
+                    .unwrap_or_default(),
                 margin,
                 effective_zoom: Some(record.effective_zoom),
                 inline_item: None,
@@ -18280,6 +18414,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                         .paint_transform
                         .as_ref()
                         .is_some_and(|style| style.holds_descendants()),
+                    relative_offset: (0.0, 0.0),
                     margin: EdgeSizes::default(),
                     effective_zoom: Some(item.effective_zoom),
                     inline_item: Some(item.atomic),
@@ -18316,10 +18451,13 @@ mod tests {
         }
     }
 
+    mod anchor_placement_layout;
     mod box_sizes_layout;
     mod clone_edges_layout;
     mod containment_layout;
+    mod edge_constraint_layout;
     mod first_letter_layout;
+    mod fitting_alternative_layout;
     mod flexible_rows_layout;
     mod float_shape_layout;
     mod font_size_layout;
@@ -18327,11 +18465,17 @@ mod tests {
     mod html_defaults_layout;
     mod image_crop_layout;
     mod image_resolution_layout;
+    mod initial_letter_layout;
     mod margin_trim_layout;
+    mod max_items_layout;
     mod multicol_layout;
     mod native_layout;
+    mod optical_insets_layout;
+    mod pixel_snapping_layout;
     mod placement_layout;
     mod safe_area_layout;
+    mod scroll_indicators_layout;
+    mod slot_placement_layout;
     mod tab_stops_layout;
     mod table_layout;
     mod text_rules_layout;
@@ -24831,7 +24975,7 @@ mod tests {
     }
 
     #[test]
-    fn preserved_tabs_use_spaces_lengths_and_the_half_space_threshold() {
+    fn preserved_tabs_use_spaces_lengths_and_the_half_ch_threshold() {
         let width = |content, mode, tab, size| {
             let mut root = tab_root(content, mode, tab);
             root.style[1] = declaration(sm::StyleProperty::FontSize, px(size));
@@ -24855,7 +24999,7 @@ mod tests {
                 width("ab", "pre", number(), size)
             );
         }
-        // The first stop at 6px is less than half a space past a 5.2px glyph.
+        // The first stop at 6px is less than 0.5ch past a 5.2px glyph.
         assert!((width("a\tb", "pre", px(6.), 10.) - 17.2).abs() < 0.01);
     }
 
@@ -24937,13 +25081,12 @@ mod tests {
         inherited
             .values
             .insert(P::TabSize, sm::StyleValue::Number { value: 4. });
-        // After two glyphs the next stop is 2px away, more than half a space (1.5px), so
-        // it is kept as Chrome keeps it, although it is less than 0.5ch.
+        // After two glyphs the next stop is only 2px away (< 0.5ch).
         let (_, tokens) = inline_content_for(&cell.children, &inherited, env, &mut Advances);
         let lines = layout_inline_tokens(&tokens, None, true, 10., &[]);
         assert_eq!(
             lines.iter().map(|line| line.width).collect::<Vec<_>>(),
-            [17., 17.]
+            [29., 17.]
         );
     }
 

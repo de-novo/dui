@@ -5901,7 +5901,7 @@ item.style.cssText='width:120px;height:32px;border:2px solid';
 const a=item.clientWidth;
 item.style.width='144px';
 const b=item.offsetWidth;
-item.style.initialLetter='2';
+item.style.scrollMarkerGroup='before';
 const c=item.clientHeight;
 transient.remove();
 const replacement=document.body.appendChild(document.createElement('main'));
@@ -5938,7 +5938,7 @@ const item = host.appendChild(document.createElement('div'));
 item.style.cssText='width:142px;height:30px';
 new ResizeObserver(([entry]) => {
   host.dataset.values = [entry.contentRect.width, item.clientWidth].join(',');
-  item.style.initialLetter = '2';
+  item.style.scrollMarkerGroup = 'before';
 }).observe(item);
 setTimeout(() => transient.remove(), 40);
 "#,
@@ -6518,7 +6518,7 @@ if (Number.isFinite(initial)) {
     row.remove();
   }
   const item = document.createElement('div');
-  item.style.cssText = 'initial-letter:2;width:100px';
+  item.style.cssText = 'scroll-marker-group:before;width:100px';
   root.append(item);
   values.push(item.getBoundingClientRect().width);
   item.remove();
@@ -6645,7 +6645,7 @@ fn detached_or_unproven_rectangles_do_not_borrow_replacement_geometry() {
     let script = r#"
 const root = document.querySelector('main');
 const item = document.createElement('div');
-item.style.cssText = 'width:75px;height:20px;initial-letter:2';
+item.style.cssText = 'width:75px;height:20px;scroll-marker-group:before';
 const detached = item.getBoundingClientRect().width;
 root.append(item);
 const uncertain = item.getBoundingClientRect().width;
@@ -6956,7 +6956,7 @@ const transient = document.createElement('main');
 document.body.appendChild(transient);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-root.innerHTML = '<div style="initial-letter:2"><div style="initial-letter:3"><i></i></div></div>';
+root.innerHTML = '<div style="scroll-marker-group:before"><div style="scroll-marker-group:after"><i></i></div></div>';
 document.body.appendChild(root);
 transient.getBoundingClientRect();
 root.querySelector('i').getBoundingClientRect();
@@ -7006,7 +7006,7 @@ transient.remove();
             b["count"] == 2
                 && b["reason"]
                     .as_str()
-                    .is_some_and(|s| s.contains("initial-letter"))
+                    .is_some_and(|s| s.contains("scroll-marker-group"))
         })
         .expect("both containment blockers");
     let extra = group["additionalNodeIds"]
@@ -7026,7 +7026,7 @@ fn blocker_id_limit_keeps_full_counts_separate_from_trace_truncation() {
         r#"
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-root.innerHTML = '<div style="initial-letter:2">'.repeat(35) + '<i></i>' + '</div>'.repeat(35);
+root.innerHTML = '<div style="scroll-marker-group:before">'.repeat(35) + '<i></i>' + '</div>'.repeat(35);
 document.body.appendChild(root);
 root.querySelector('i').getBoundingClientRect();
 "#,

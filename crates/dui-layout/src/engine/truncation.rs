@@ -96,12 +96,19 @@ pub(super) fn truncate(
             continue;
         }
         let room = (part.available - ellipsis.measure.width).max(0.0);
-        let head_room = match position {
+        // Android `TextUtils.ellipsize` (frameworks/base core/java/android/text/TextUtils.java,
+        // android.googlesource.com): the tail that fits comes first, in half the room for the
+        // middle, and the head takes what the tail leaves.
+        let tail_room = match position {
             Position::Middle => room / 2.0,
+            Position::Start | Position::End => room,
+        };
+        let (mut tail, used) = kept(cut.iter().rev(), tail_room, true, measurer);
+        let head_room = match position {
+            Position::Middle => room - used,
             Position::Start | Position::End => 0.0,
         };
-        let (head, used) = kept(cut.iter(), head_room, false, measurer);
-        let (mut tail, _) = kept(cut.iter().rev(), room - used, true, measurer);
+        let (head, _) = kept(cut.iter(), head_room, false, measurer);
         tail.reverse();
         let paragraph = cut
             .iter()
