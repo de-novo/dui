@@ -2868,6 +2868,21 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         "Ag Moon",
       ),
     ]);
+  // A baseline that `scale(2.5)` puts exactly halfway between two device rows.
+  picture("transform", "scale-half-row", [
+    div(
+      {
+        width: "28px",
+        height: "21px",
+        background: "#4080ff",
+        color: "#ffffff",
+        transformOriginX: "0px",
+        transformOriginY: "0px",
+        transform: [{ scale: { x: 2.5, y: 2.5 } }],
+      },
+      [span({}, "Fit")],
+    ),
+  ]);
   pictures(
     "transformOriginZ",
     ["0px", "40px", "-40px"],

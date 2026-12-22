@@ -49,7 +49,6 @@ mod tab_stops;
 mod table;
 mod text_fit;
 mod text_rules;
-mod text_width_basis;
 mod tightening;
 mod truncation;
 mod units;
@@ -1098,8 +1097,6 @@ struct Record {
     inline_container_style: TextStyle,
     inline_truncations: BTreeMap<usize, InlineTruncationLine>,
     truncation_position: truncation::Position,
-    /// The box is as wide as its longest line (`textWidthBasis`).
-    longest_line: bool,
     /// The notch cut into one of the box's edges (`edgeCutout`), resolved once it is sized.
     edge_cutout: Option<crate::edge_cutout::Spec>,
 }
@@ -9389,7 +9386,6 @@ impl<'a> Builder<'a> {
             inline_container_style: text_style.clone(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::of(style),
-            longest_line: text_width_basis::longest_line(style),
             edge_cutout: crate::edge_cutout::spec(style, self.env, font_size),
         });
         node
@@ -9914,7 +9910,6 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
-            longest_line: false,
             edge_cutout: None,
         });
         Ok(node)
@@ -10640,7 +10635,6 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
-            longest_line: false,
             edge_cutout: crate::edge_cutout::spec(&style, self.env, font_size),
         });
         if let Some(part) = part {
@@ -12506,9 +12500,6 @@ fn absolute_box(
         .is_ok_and(|style| style.display == Display::None);
     if not_displayed {
         hide_box_content(&mut out);
-    }
-    if record.longest_line {
-        text_width_basis::narrow(&mut out);
     }
     if let Some(spec) = &record.edge_cutout {
         crate::edge_cutout::place(&mut out, spec);
