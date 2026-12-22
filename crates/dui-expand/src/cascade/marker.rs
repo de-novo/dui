@@ -1828,10 +1828,14 @@ fn content_override(winner: Option<&MarkerWinner>) -> Result<ContentOverride, St
 /// The image of a `::marker` `content` value that is exactly one `url()`.
 fn content_image(text: &str) -> Option<sm::FillImageReference> {
     let text = text.trim();
-    let single = text.len() > 4
-        && text[..4].eq_ignore_ascii_case("url(")
+    // `get` keeps a multi-byte character at byte 4 from splitting: it is then no `url(`.
+    let single = text
+        .get(..4)
+        .is_some_and(|head| head.eq_ignore_ascii_case("url("))
         && text.ends_with(')')
-        && !text[4..].to_ascii_lowercase().contains("url(");
+        && text
+            .get(4..)
+            .is_some_and(|rest| !rest.to_ascii_lowercase().contains("url("));
     match dui_css::fill::parse_image_paint(text) {
         Some(sm::FillPaint::Image { reference }) if single => Some(reference),
         _ => None,

@@ -97,6 +97,10 @@ fn element_search(element: &mut Element, letter: &mut Option<Element>) -> Search
     if keyword(element, StyleProperty::Display) == Some("none") {
         return Search::Continue;
     }
+    // A nested block already took the letter with its own rule.
+    if element.tag == super::GENERATED_FIRST_LETTER_TAG {
+        return Search::Stop;
+    }
     // Out-of-flow boxes are not on the first line.
     if keyword(element, StyleProperty::Float).is_some_and(|side| side != "none")
         || matches!(
@@ -126,8 +130,7 @@ fn element_search(element: &mut Element, letter: &mut Option<Element>) -> Search
             | "meter"
             | "progress"
             | "table"
-    ) || element.marker.is_some()
-    {
+    ) {
         return Search::Stop;
     }
     // An atomic inline or a flex, grid or table container starts no first line of ours.

@@ -185,3 +185,74 @@ fn no_letter_no_box() {
     flatten_boxes(&tree.root, &mut boxes);
     assert!(boxes.iter().all(|node| node.id != "root::first-letter"));
 }
+
+fn edged() -> Vec<sm::StyleDeclaration> {
+    vec![
+        declaration(P::FontSize, px(20.0)),
+        declaration(P::MarginEnd, px(7.0)),
+        declaration(P::PaddingStart, px(3.0)),
+        declaration(P::PaddingEnd, px(3.0)),
+    ]
+}
+
+#[test]
+fn a_nested_block_with_its_own_rule_takes_the_letter_once() {
+    // Chrome 160 gives `<div class=e><p class=e>Hello</p></div>` the same boxes as a single
+    // `p.e`: one letter, from the inner rule.
+    let mut inner = element("p", "p", vec![text("t", "Hello world")]);
+    inner.generated_boxes = Some(Box::new(sm::GeneratedBoxes {
+        first_letter: Some(letter("p", edged())),
+        ..Default::default()
+    }));
+    let nested = block(vec![sm::Node::Element(inner)], edged());
+    let single = block(
+        vec![sm::Node::Element(element(
+            "p",
+            "p",
+            vec![text("t", "Hello world")],
+        ))],
+        edged(),
+    );
+    let mut boxes = Vec::new();
+    flatten_boxes(&nested.root, &mut boxes);
+    let letters: Vec<&str> = boxes
+        .iter()
+        .filter(|node| node.tag.as_deref() == Some(sm::GENERATED_FIRST_LETTER_TAG))
+        .map(|node| node.id.as_str())
+        .collect();
+    assert_eq!(letters, ["p::first-letter"]);
+    // 3px padding, the 10.4px H, 3px padding and a 7px margin.
+    assert!(
+        (x_of(&single, "ello") - 23.4).abs() < 0.05,
+        "{:?}",
+        fragments(&single)
+    );
+    assert!(
+        (x_of(&nested, "ello") - 23.4).abs() < 0.05,
+        "{:?}",
+        fragments(&nested)
+    );
+}
+
+#[test]
+fn a_list_host_takes_the_letter_of_its_first_item() {
+    // Chrome 160 enlarges the H of `<ul><li>Hello</li></ul>` for `ul::first-letter`; the
+    // marker is not part of the letter search.
+    let mut item = element("li", "li", vec![text("t", "Hello")]);
+    item.marker = Some(Box::new(sm::ListMarker {
+        position: sm::ListMarkerPosition::Outside,
+        content: sm::ListMarkerContent::None,
+        font: sm::ListMarkerFont::Unresolved {
+            reason: "test".into(),
+        },
+        color: None,
+        location: location(),
+    }));
+    let tree = block(vec![sm::Node::Element(item)], big());
+    assert!(
+        (x_of(&tree, "ello") - 10.4).abs() < 0.05,
+        "{:?}",
+        fragments(&tree)
+    );
+    assert!(box_by_id(&tree, "root::first-letter").width > 10.0);
+}

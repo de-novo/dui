@@ -569,6 +569,27 @@ impl Materializer {
         self.validate_css_image_bytes(digest, extension, &bytes)
     }
 
+    /// Copy the image a CSS `url()` names (a list-marker image) beside the model, with
+    /// its natural size. Served output first, then the project, like
+    /// [`Self::css_image_evidence`].
+    fn publish_css_image(&mut self, path: &str) -> Option<(Value, CssImageEvidence)> {
+        let url_path = format!("/{}", path.trim_start_matches('/'));
+        let (file, extension) = self
+            .served_root
+            .as_ref()
+            .and_then(|root| served_image_path(root, &url_path))
+            .or_else(|| project_image_path(self.project.as_ref()?, path))?;
+        let bytes = fs::read(file).ok()?;
+        let digest = format!("{:x}", Sha256::digest(&bytes));
+        let evidence = self.validate_css_image_bytes(&digest, extension, &bytes)?;
+        let asset = format!("asset-{digest}.{extension}");
+        self.write_asset(&self.project_destinations.clone(), &asset, &bytes)?;
+        let reference = serde_json::json!({
+            "kind": "asset", "asset": asset, "sha256": digest, "bytes": bytes.len(),
+        });
+        Some((reference, evidence))
+    }
+
     /// Evidence for one CSS image reference. Executed same-origin resources are
     /// served-output paths; project references remain the fallback because the
     /// neutral model does not distinguish those two source forms yet. Missing or
@@ -671,12 +692,83 @@ fn annotate_image_styles(element: &mut sm::Element, materializer: &mut Materiali
     }
 }
 
+/// Publish the project image of a CSS image value (`list-style-image`, a marker image):
+/// copy its bytes as an archive asset, point the value at it and stamp its natural size.
+fn materialize_css_image(
+    value: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    match value.get("kind").and_then(Value::as_str) {
+        Some("token") => {
+            if let Some(resolved) = value.get_mut("resolved") {
+                materialize_css_image(resolved, materializer, outcome);
+            }
+        }
+        Some("image") => {
+            let Some(path) = value
+                .pointer("/paint/reference")
+                .filter(|reference| reference["kind"] == "project")
+                .and_then(|reference| reference["path"].as_str())
+                .map(str::to_owned)
+            else {
+                return;
+            };
+            let Some((reference, evidence)) = materializer.publish_css_image(&path) else {
+                return;
+            };
+            value["paint"]["reference"] = reference;
+            for (key, side) in [
+                ("intrinsicWidth", evidence.width),
+                ("intrinsicHeight", evidence.height),
+                ("intrinsicRatio", evidence.ratio),
+            ] {
+                if let (Some(side), Some(object)) = (side, value.as_object_mut()) {
+                    object.insert(key.into(), serde_json::json!(side));
+                }
+            }
+            outcome.linked += 1;
+        }
+        _ => {}
+    }
+}
+
 fn materialize_node(
     node: &mut Value,
     materializer: &mut Materializer,
     outcome: &mut MaterializeOutcome,
 ) {
+    materialize_node_in(node, materializer, outcome, false);
+}
+
+/// `generated` marks the image boxes of a `content: url()` list, whose URL is CSS and is
+/// served output first, like any other CSS image.
+fn materialize_node_in(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+    generated: bool,
+) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
+        if let Some(image) = node
+            .pointer_mut("/marker/content")
+            .filter(|content| content["kind"] == "image")
+            .and_then(|content| content.get_mut("image"))
+        {
+            materialize_css_image(image, materializer, outcome);
+        }
+        for declaration in node
+            .get_mut("style")
+            .and_then(Value::as_array_mut)
+            .into_iter()
+            .flatten()
+        {
+            if declaration["property"] == "listStyleImage"
+                && let Some(value) = declaration.get_mut("value")
+            {
+                materialize_css_image(value, materializer, outcome);
+            }
+        }
         let is_img = node.get("tag").and_then(Value::as_str) == Some("img");
         if let Some(props) = node.get_mut("props").and_then(Value::as_object_mut) {
             let archived = props
@@ -704,6 +796,12 @@ fn materialize_node(
                             return None;
                         }
                         let src = props.get("src").and_then(literal_string)?.to_owned();
+                        if generated
+                            && let Some(found) = materializer
+                                .materialize_served(&format!("/{}", src.trim_start_matches('/')))
+                        {
+                            return Some(found);
+                        }
                         materializer.materialize(&src)
                     })
             {
@@ -721,18 +819,18 @@ fn materialize_node(
         {
             for side in ["before", "after"] {
                 if let Some(generated) = boxes.get_mut(side) {
-                    materialize_node(generated, materializer, outcome);
+                    materialize_node_in(generated, materializer, outcome, true);
                 }
             }
         }
         if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
             for child in children {
-                materialize_node(child, materializer, outcome);
+                materialize_node_in(child, materializer, outcome, generated);
             }
         }
     } else if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
         for child in children {
-            materialize_node(child, materializer, outcome);
+            materialize_node_in(child, materializer, outcome, generated);
         }
     }
 }
@@ -1156,6 +1254,64 @@ mod tests {
             typed,
             serde_json::from_value::<SourceModel>(wire).expect("published")
         );
+    }
+
+    #[test]
+    fn published_output_carries_marker_and_generated_content_images() {
+        // `ul { list-style-image: url(dot.png) }` and `.icon::before { content: url(...) }`
+        // must reach `dui expand` output with copied bytes and natural sizes, or layout
+        // drops the marker and the image box.
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("project");
+        fs::create_dir_all(project.join("images")).expect("project");
+        fs::write(project.join("images/dot.png"), png(20, 10)).expect("png");
+        fs::write(
+            dir.path().join("snapshot.json"),
+            json!({"projectRoot":project}).to_string(),
+        )
+        .expect("snapshot");
+        let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});
+        let image = json!({"kind":"image","paint":{"kind":"image","reference":{"kind":"project","path":"images/dot.png"}}});
+        let marker = json!({"position":{"kind":"outside"},
+            "content":{"kind":"image","image":image},
+            "font":{"kind":"unresolved","reason":"test"},
+            "location":location});
+        let generated_image = json!({"kind":"element","id":"icon::before/image-0","tag":"img",
+            "location":location,
+            "props":{"src":{"kind":"literal","value":"images/dot.png"}}});
+        let before = json!({"kind":"element","id":"icon::before",
+            "tag":"dui:before","location":location,"children":[generated_image]});
+        let wire = json!({
+            "schemaVersion":1, "extractor":{"name":"test","version":"0"},
+            "files":[], "screens":[], "motion":[], "itemSchemas":[], "tokens":[],
+            "edges":[], "diagnostics":[], "mockValues":[],
+            "components":[{"id":"x","name":"X","location":location,
+                "root":{"kind":"fragment","id":"root","location":location,"children":[
+                    {"kind":"element","id":"item","tag":"li","location":location,
+                        "marker":marker},
+                    {"kind":"element","id":"icon","tag":"i","location":location,
+                        "generatedBoxes":{"before":before}}
+                ]}}]
+        });
+        let typed: SourceModel = serde_json::from_value(wire).expect("typed model");
+        let path = dir.path().join("source-model.json");
+        let mut document = Document::new(typed).expect("document");
+        let outcome = materialize_output(&mut document, &path, None);
+        assert_eq!(outcome.linked, 2);
+        let published = serde_json::to_value(&document).expect("published");
+        let children = &published["components"][0]["root"]["children"];
+        let marker = &children[0]["marker"]["content"]["image"];
+        assert_eq!(marker["intrinsicWidth"], 20.0, "{marker}");
+        assert_eq!(marker["intrinsicHeight"], 10.0, "{marker}");
+        let reference = &marker["paint"]["reference"];
+        assert_eq!(reference["kind"], "asset", "{reference}");
+        let asset = reference["asset"].as_str().expect("asset name");
+        assert!(dir.path().join(asset).is_file());
+        let props = &children[1]["generatedBoxes"]["before"]["children"][0]["props"];
+        assert_eq!(props["assetSrc"]["value"], asset, "{props}");
+        assert_eq!(props["intrinsicWidth"]["value"], 20, "{props}");
+        // The published model is still a valid model.
+        serde_json::from_value::<SourceModel>(published).expect("valid published model");
     }
 
     #[test]

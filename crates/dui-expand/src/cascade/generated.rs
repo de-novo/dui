@@ -661,6 +661,82 @@ pub(super) fn restore_rule_ids(report: &mut super::BuiltCssCascadeReport) {
 
 /// Move the cascade's generated boxes out of the DOM child lists.
 pub(crate) fn detach_boxes(node: &mut sm::Node) {
+    detach_boxes_in(node, Ok(None));
+}
+
+/// The winning keyword of `property` on `element`: `Ok(None)` when nothing declares it,
+/// `Err` when the winner is not a keyword.
+fn declared_keyword(
+    element: &sm::Element,
+    property: sm::StyleProperty,
+) -> Result<Option<&str>, ()> {
+    match element
+        .style
+        .iter()
+        .rev()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+    {
+        None => Ok(None),
+        Some(sm::StyleValue::Keyword { value }) => Ok(Some(value.as_str())),
+        Some(_) => Err(()),
+    }
+}
+
+/// Whether `host` is a block container, the only box `::first-letter` and `::first-line`
+/// apply to (CSS Pseudo-Elements 4 §2.1, §2.3). The user-agent sheet declares `block`,
+/// `list-item` and the table displays, so a host without a `display` winner is inline.
+/// An inline host is blockified by a float, by absolute or fixed position, or as a flex or
+/// grid item (CSS Display 3 §2.7), which Chrome 160 confirms by drawing the letter for a
+/// floated span and a span in a flex container but not for a plain span or a flex host.
+fn block_container(host: &sm::Element, parent: Result<Option<&str>, ()>) -> Result<bool, ()> {
+    let display = declared_keyword(host, sm::StyleProperty::Display)?.unwrap_or("inline");
+    let tokens: Vec<&str> = display.split_ascii_whitespace().collect();
+    let container = |token: &str| {
+        matches!(
+            token,
+            "block" | "flow-root" | "list-item" | "inline-block" | "table-cell" | "table-caption"
+        )
+    };
+    if tokens.iter().any(|token| {
+        matches!(
+            *token,
+            "flex"
+                | "grid"
+                | "inline-flex"
+                | "inline-grid"
+                | "contents"
+                | "none"
+                | "ruby"
+                | "math"
+                | "table"
+                | "inline-table"
+        ) || token.starts_with("table-") && !container(token)
+    }) {
+        return Ok(false);
+    }
+    // `inline flow-root` and `block flow` are block containers; `inline flow` is not.
+    if tokens.iter().any(|token| container(token))
+        || tokens.contains(&"flow-root")
+        || (tokens.contains(&"block") && !tokens.contains(&"inline"))
+    {
+        return Ok(true);
+    }
+    let floated =
+        declared_keyword(host, sm::StyleProperty::Float)?.is_some_and(|side| side != "none");
+    let out_of_flow = matches!(
+        declared_keyword(host, sm::StyleProperty::Position)?,
+        Some("absolute" | "fixed")
+    );
+    let item = parent?.is_some_and(|parent| {
+        parent
+            .split_ascii_whitespace()
+            .any(|token| matches!(token, "flex" | "grid" | "inline-flex" | "inline-grid"))
+    });
+    Ok(floated || out_of_flow || item)
+}
+
+fn detach_boxes_in(node: &mut sm::Node, parent: Result<Option<&str>, ()>) {
     if let sm::Node::Element(host) = node
         && host
             .children
@@ -668,6 +744,8 @@ pub(crate) fn detach_boxes(node: &mut sm::Node) {
             .any(|child| matches!(child, sm::Node::Element(child) if is_generated(&child.tag)))
     {
         let mut boxes = sm::GeneratedBoxes::default();
+        let host_block = block_container(host, parent);
+        let mut unproven = Vec::new();
         for mut child in std::mem::take(&mut host.children) {
             let slot = match &mut child {
                 sm::Node::Element(generated) if is_generated(&generated.tag) => {
@@ -679,6 +757,24 @@ pub(crate) fn detach_boxes(node: &mut sm::Node) {
                         .unresolved_style
                         .retain(|style| style.css_property.as_deref() != Some("content"));
                     if typographic_tag(&generated.tag) {
+                        match host_block {
+                            Ok(true) => {}
+                            // Chrome draws no first letter or first line here either.
+                            Ok(false) => continue,
+                            Err(()) => {
+                                let pseudo = generated.tag.trim_start_matches("dui:");
+                                unproven.push(sm::UnresolvedStyle {
+                                    css_property: Some("display".into()),
+                                    syntax: sm::StyleSyntax::Stylesheet,
+                                    text: format!("::{pseudo}"),
+                                    reason: format!(
+                                        "::{pseudo} box is not drawn: whether the element is a block container is not proven"
+                                    ),
+                                    location: generated.location.clone(),
+                                });
+                                continue;
+                            }
+                        }
                         generated.style.retain(|declaration| {
                             typographic_property(&generated.tag, declaration.property)
                         });
@@ -710,9 +806,21 @@ pub(crate) fn detach_boxes(node: &mut sm::Node) {
         if boxes != sm::GeneratedBoxes::default() {
             host.generated_boxes = Some(Box::new(boxes));
         }
+        host.unresolved_style.extend(unproven);
     }
+    let display = match node {
+        sm::Node::Element(element) => declared_keyword(element, sm::StyleProperty::Display)
+            .map(|display| display.map(str::to_owned)),
+        _ => parent.map(|display| display.map(str::to_owned)),
+    };
     for child in node.children_mut() {
-        detach_boxes(child);
+        detach_boxes_in(
+            child,
+            display
+                .as_ref()
+                .map(|display| display.as_deref())
+                .map_err(|()| ()),
+        );
     }
 }
 

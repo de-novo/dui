@@ -5611,10 +5611,17 @@ impl Node {
                 element.children.insert(0, before);
             }
             element.children.extend(after);
+            // Descendants first: a nested block's own first letter wins over this one
+            // (Chrome 160 applies only the innermost rule), and its `::before` text is in
+            // place before this element searches.
+            for child in &mut element.children {
+                child.attach_generated_boxes();
+            }
             if let Some(Node::Element(letter)) = first_letter {
                 first_letter::wrap(element, letter);
             }
             element.children.extend(first_line);
+            return;
         }
         for child in self.children_mut() {
             child.attach_generated_boxes();

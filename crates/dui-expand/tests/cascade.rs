@@ -13992,17 +13992,30 @@ fn marker_content_url_becomes_a_content_image_and_list_style_image_does_not() {
     let content = element("content@0", "li", "content", vec![], vec![]);
     let styled = element("styled@0", "li", "styled", vec![], vec![]);
     let gradient = element("gradient@0", "li", "gradient", vec![], vec![]);
-    let list = element_with_props("list@0", "ul", json!({}), vec![content, styled, gradient]);
+    // A string with a multi-byte character at byte 4 followed by a counter (Chrome draws
+    // "😀 1") is not a url() and must not stop the cascade.
+    let emoji = element("emoji@0", "li", "emoji", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ul",
+        json!({}),
+        vec![content, styled, gradient, emoji],
+    );
     let root = element("root@0", "main", "root", vec![list], vec![]);
     let source = marker_source(
         root,
         ".root { font-family: Arial; }\n\
          .content::marker { content: url(images/dot.png); }\n\
          .styled { list-style-image: url(images/dot.png); }\n\
-         .gradient::marker { content: linear-gradient(red, blue); }",
+         .gradient::marker { content: linear-gradient(red, blue); }\n\
+         .emoji::marker { content: \"😀 \" counter(list-item); }",
     );
     let markers = expanded_li_markers(&source);
-    assert_eq!(markers.len(), 3, "{markers:#?}");
+    assert_eq!(markers.len(), 4, "{markers:#?}");
+    assert!(
+        !matches!(markers[3].content, sm::ListMarkerContent::Image { .. }),
+        "{markers:#?}"
+    );
     let image_of = |content: &sm::ListMarkerContent| match content {
         sm::ListMarkerContent::Image {
             image,
@@ -16587,7 +16600,7 @@ fn first_letter_and_first_line_rules_become_style_boxes_with_only_the_properties
     let css = r#"
       .glyph::first-letter { font-size: 20px; color: red; padding: 2px; width: 50px; position: absolute }
       .glyph::first-line { color: blue; margin-left: 4px }"#;
-    let host = generated_icon(css, 390.);
+    let host = generated_panel(&css.replace(".glyph", ".panel"));
     let boxes = host.generated_boxes.expect("typographic boxes");
     assert!(boxes.before.is_none() && boxes.after.is_none());
     let Some(sm::Node::Element(letter)) = boxes.first_letter else {
@@ -16613,7 +16626,7 @@ fn first_letter_and_first_line_rules_become_style_boxes_with_only_the_properties
     assert!(style_value(&line, sm::StyleProperty::MarginStart).is_none());
     // Without a rule there is no box.
     assert!(
-        generated_icon(".glyph { color: red }", 390.)
+        generated_panel(".panel { color: red }")
             .generated_boxes
             .is_none()
     );
@@ -16648,5 +16661,54 @@ fn url_content_becomes_an_image_box_inside_the_generated_box() {
         host.unresolved_style
             .iter()
             .any(|style| style.css_property.as_deref() == Some("content"))
+    );
+}
+
+/// The `div.panel` host of `generated_source`, after expansion.
+fn generated_panel(css: &str) -> sm::Element {
+    let expanded = expand(&generated_source(css), Some(390.)).model;
+    let sm::Node::Element(root) = &expanded.components[0].root else {
+        panic!("root");
+    };
+    root.clone()
+}
+
+#[test]
+fn first_letters_and_first_lines_exist_only_on_block_containers() {
+    // Chrome 160 enlarges the first letter of a block, a floated span and a flex item, and
+    // leaves an inline span and a flex or grid host alone.
+    let letter = ".glyph::first-letter { font-size: 30px } .glyph::first-line { color: red }";
+    let boxes = |host: &sm::Element| {
+        host.generated_boxes
+            .as_ref()
+            .map(|boxes| (boxes.first_letter.is_some(), boxes.first_line.is_some()))
+    };
+    let inline = generated_icon(letter, 390.);
+    assert_eq!(boxes(&inline), None);
+    let floated = generated_icon(&format!("{letter} .glyph {{ float: left }}"), 390.);
+    assert_eq!(boxes(&floated), Some((true, true)));
+    let item = generated_icon(&format!("{letter} .panel {{ display: flex }}"), 390.);
+    assert_eq!(boxes(&item), Some((true, true)));
+    let block = generated_icon(
+        &format!("{letter} .glyph {{ display: inline-block }}"),
+        390.,
+    );
+    assert_eq!(boxes(&block), Some((true, true)));
+    let host = letter.replace(".glyph", ".panel");
+    assert_eq!(boxes(&generated_panel(&host)), Some((true, true)));
+    for display in ["flex", "grid", "inline", "contents"] {
+        let panel = generated_panel(&format!("{host} .panel {{ display: {display} }}"));
+        assert_eq!(boxes(&panel), None, "{display}");
+    }
+    // A display the model cannot carry is reported, not guessed.
+    let unknown = generated_panel(&format!("{host} .panel {{ display: -webkit-box }}"));
+    assert_eq!(boxes(&unknown), None);
+    assert!(
+        unknown
+            .unresolved_style
+            .iter()
+            .any(|style| style.reason.contains("block container")),
+        "{:#?}",
+        unknown.unresolved_style
     );
 }

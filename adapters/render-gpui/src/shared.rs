@@ -2677,6 +2677,23 @@ fn paint_marker_symbol(
     }
 }
 
+/// A list-marker image as the props of an `img`, so it loads like one: an archive asset
+/// by `assetSrc`, a project path by `src`, and an SVG rasterized at its natural width.
+fn marker_image_node(image: &Value) -> Option<Value> {
+    let reference = image.pointer("/paint/reference")?;
+    let literal = |value: &Value| serde_json::json!({"kind": "literal", "value": value});
+    let mut props = serde_json::Map::new();
+    match reference["kind"].as_str()? {
+        "asset" => props.insert("assetSrc".into(), literal(&reference["asset"])),
+        "project" => props.insert("src".into(), literal(&reference["path"])),
+        _ => return None,
+    };
+    if let Some(width) = image.get("intrinsicWidth") {
+        props.insert("intrinsicWidth".into(), literal(width));
+    }
+    Some(serde_json::json!({"kind": "element", "tag": "img", "props": props}))
+}
+
 impl SharedPainter<'_> {
     /// An image marker (`list-style-image`) at the rectangle dui-layout gave it. The image
     /// comes from the list item's model marker; an image that does not load stays blank.
@@ -2695,9 +2712,12 @@ impl SharedPainter<'_> {
             .context
             .nodes
             .get(owner_id)
-            .and_then(|owner| owner.pointer("/marker/content/image/paint"))
-            .and_then(|paint| crate::fill_paint_image(paint, self.env))
-            .and_then(|image| crate::image_with_opacity(image, opacity))
+            .and_then(|owner| owner.pointer("/marker/content/image"))
+            .and_then(marker_image_node)
+            .and_then(|image| {
+                self.context
+                    .adjusted_image(&image, self.env, opacity, image_content::FROM_IMAGE)
+            })
         else {
             return;
         };
@@ -4489,6 +4509,37 @@ mod tests {
         let (second, visible) = inline_box_part(&node, 1);
         assert_eq!((second.x, second.width), (-12.0, 52.0));
         assert_eq!((visible.left(), visible.right()), (px(10.0), px(40.0)));
+    }
+
+    #[test]
+    fn a_marker_image_loads_like_an_img_from_its_asset_or_project_path() {
+        let image = |reference: Value| {
+            serde_json::json!({"kind":"image","paint":{"kind":"image","reference":reference},
+                "intrinsicWidth":20.0,"intrinsicHeight":10.0})
+        };
+        let asset = marker_image_node(&image(
+            serde_json::json!({"kind":"asset","asset":"asset-x.svg","sha256":"x","bytes":1}),
+        ))
+        .expect("asset");
+        assert_eq!(
+            crate::string_prop(&asset, "assetSrc").as_deref(),
+            Some("asset-x.svg")
+        );
+        assert_eq!(asset["props"]["intrinsicWidth"]["value"], 20.0);
+        let project = marker_image_node(&image(
+            serde_json::json!({"kind":"project","path":"images/dot.png"}),
+        ))
+        .expect("project");
+        assert_eq!(
+            crate::string_prop(&project, "src").as_deref(),
+            Some("images/dot.png")
+        );
+        assert!(
+            marker_image_node(&image(
+                serde_json::json!({"kind":"external","url":"https://x"})
+            ))
+            .is_none()
+        );
     }
 
     #[test]

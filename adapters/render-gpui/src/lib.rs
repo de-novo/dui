@@ -4449,6 +4449,13 @@ fn report_list_marker(
                 "list marker images other than url() images are unsupported by the GPUI renderer",
                 true,
             ));
+        } else if content.pointer("/image/paint/reference/kind") == Some(&json!("external")) {
+            report.push(issue(
+                "listMarkerContent",
+                "list marker image",
+                "a remote list marker image is not fetched by the GPUI renderer",
+                true,
+            ));
         } else if content
             .pointer("/image/intrinsicWidth")
             .and_then(Value::as_f64)
