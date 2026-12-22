@@ -1,3 +1,4 @@
+mod after_layout;
 mod anchor;
 mod atomic_baseline;
 mod balance;
@@ -18147,36 +18148,16 @@ fn layout_pass(
         },
         outer.is_some(),
     )?;
-    if outer.is_none() {
-        safe_area::apply(
-            &mut root_box,
-            &builder.safe_area_ignores,
-            model
-                .environment
-                .as_ref()
-                .and_then(|environment| environment.safe_area)
-                .unwrap_or_default(),
-            Size2 {
-                width: input.width,
-                height: input.height,
-            },
-        );
-    }
-    let anchors: BTreeMap<String, String> = builder
-        .records
-        .iter()
-        .filter_map(|record| Some((record.model_id.clone(), record.placement_anchor.clone()?)))
-        .collect();
-    crate::popover_arrow::apply(
+    after_layout::apply(
+        &builder,
         &mut root_box,
-        &crate::popover_arrow::Arrows {
-            wanted: &builder.popover_arrows,
-            anchors: &anchors,
+        model,
+        Size2 {
+            width: input.width,
+            height: input.height,
         },
+        outer.is_none(),
     );
-    crate::pixel_snapping::mark(&mut root_box, &builder.pixel_snapped);
-    crate::wheel::apply(&mut root_box, &builder.wheels);
-    crate::repeated_copies::apply(&mut root_box, &builder.replicators);
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
