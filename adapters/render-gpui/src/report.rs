@@ -2,10 +2,10 @@
 //! points.
 
 use crate::{
-    LengthValue, RValue, RenderEnv, collect_tokens, compute_style_in, document_inherited_values,
-    drawn_children, effects, expanded_root_font_size, fill_layers, glyph_smoothing, inline_svg,
-    model_root, render_env_for_model, resolve_style_value, shared, simple_inherited, style_issues,
-    svg_declaration, svg_declarations, text_limits,
+    ComputedStyle, LengthValue, RValue, RenderEnv, collect_tokens, compute_style_in,
+    document_inherited_values, drawn_children, effects, expanded_root_font_size, fill_layers,
+    glyph_smoothing, inline_svg, model_root, render_env_for_model, resolve_style_value, shared,
+    simple_inherited, style_issues, svg_declaration, svg_declarations, text_limits,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -219,6 +219,18 @@ pub(crate) fn report_list_marker(
             false,
         ));
     }
+    report_list_marker_font(marker, values, tokens, env, report);
+    report_list_marker_color(marker, values, tokens, env, report);
+}
+
+/// A drawn marker's font: unresolved evidence, or a letter-spacing GPUI cannot draw.
+fn report_list_marker_font(
+    marker: &Value,
+    values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    report: &mut RenderReport,
+) {
     if let Some(font) = marker.get("font") {
         match font.get("kind").and_then(Value::as_str) {
             Some("unresolved") => report.push(issue(
@@ -260,6 +272,16 @@ pub(crate) fn report_list_marker(
             )),
         }
     }
+}
+
+/// A drawn marker's colour: a colour or `currentcolor` is drawn; anything else is not.
+fn report_list_marker_color(
+    marker: &Value,
+    values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    report: &mut RenderReport,
+) {
     if let Some(color) = marker.get("color") {
         match resolve_style_value(
             color,
@@ -375,57 +397,14 @@ pub(crate) fn collect_report_node(
             serde_json::json!({"tag": node["tag"], "style": style})
         });
         for item in unrenderable {
-            // Inside a drawing, not its root: the SVG serializer draws the transform and
-            // reports what it cannot draw.
-            if in_drawing && inline_svg::transform_property(&item.property) {
-                continue;
-            }
-            // Group effects the shared painter draws itself, or explains why it cannot.
-            match shared
-                .then(|| effects::support(node, &computed.values, &item.property, env))
-                .flatten()
-            {
-                Some(Ok(())) => continue,
-                Some(Err(reason)) => {
-                    report.push(RenderIssue {
-                        reason: reason.to_owned(),
-                        ..item
-                    });
-                    continue;
-                }
-                None => {}
-            }
-            match shared
-                .then(|| shared::support(&computed.values, &item.property, env))
-                .flatten()
-            {
-                Some(Ok(())) => continue,
-                Some(Err(reason)) => {
-                    report.push(RenderIssue {
-                        reason: reason.to_owned(),
-                        ..item
-                    });
-                    continue;
-                }
-                None => {}
-            }
-            // The element that declares an inherited style reports it once. A vector style
-            // from outside a drawing does nothing before it reaches the drawing.
-            let vector_style = shared::vector_values::INHERITED.contains(&item.property.as_str());
-            let repeated = (simple_inherited(&item.property) || vector_style)
-                && !(vector_style && in_svg && !in_drawing)
-                && !computed.declared.contains(item.property.as_str());
-            if !(repeated
-                || shared && shared::paints_property(&computed.values, &item.property)
-                || vector_style_handled(
-                    vector.as_ref().unwrap_or(node),
-                    &item.property,
-                    in_svg,
-                    env,
-                ))
-            {
-                report.push(item);
-            }
+            let place = StylePlace {
+                shared,
+                in_svg,
+                in_drawing,
+                node,
+                vector: vector.as_ref(),
+            };
+            report_style_issue(&place, &computed, item, env, report);
         }
         if shared
             && shared::control_text::is_password(node)
@@ -451,6 +430,79 @@ pub(crate) fn collect_report_node(
         {
             collect_report_node(shared, in_svg, child, parent_values, tokens, env, report);
         }
+    }
+}
+
+/// Where a style issue was found, for deciding whether the painter draws it anyway.
+struct StylePlace<'a> {
+    shared: bool,
+    in_svg: bool,
+    in_drawing: bool,
+    node: &'a Value,
+    vector: Option<&'a Value>,
+}
+
+/// Reports one style the box painter cannot draw, unless another part of the painter draws
+/// it, explains it, or an ancestor already reported it.
+fn report_style_issue(
+    place: &StylePlace<'_>,
+    computed: &ComputedStyle,
+    item: RenderIssue,
+    env: &RenderEnv,
+    report: &mut RenderReport,
+) {
+    let StylePlace {
+        shared,
+        in_svg,
+        in_drawing,
+        node,
+        vector,
+    } = *place;
+    // Inside a drawing, not its root: the SVG serializer draws the transform and
+    // reports what it cannot draw.
+    if in_drawing && inline_svg::transform_property(&item.property) {
+        return;
+    }
+    // Group effects the shared painter draws itself, or explains why it cannot.
+    match shared
+        .then(|| effects::support(node, &computed.values, &item.property, env))
+        .flatten()
+    {
+        Some(Ok(())) => return,
+        Some(Err(reason)) => {
+            report.push(RenderIssue {
+                reason: reason.to_owned(),
+                ..item
+            });
+            return;
+        }
+        None => {}
+    }
+    match shared
+        .then(|| shared::support(&computed.values, &item.property, env))
+        .flatten()
+    {
+        Some(Ok(())) => return,
+        Some(Err(reason)) => {
+            report.push(RenderIssue {
+                reason: reason.to_owned(),
+                ..item
+            });
+            return;
+        }
+        None => {}
+    }
+    // The element that declares an inherited style reports it once. A vector style
+    // from outside a drawing does nothing before it reaches the drawing.
+    let vector_style = shared::vector_values::INHERITED.contains(&item.property.as_str());
+    let repeated = (simple_inherited(&item.property) || vector_style)
+        && !(vector_style && in_svg && !in_drawing)
+        && !computed.declared.contains(item.property.as_str());
+    if !(repeated
+        || shared && shared::paints_property(&computed.values, &item.property)
+        || vector_style_handled(vector.unwrap_or(node), &item.property, in_svg, env))
+    {
+        report.push(item);
     }
 }
 
