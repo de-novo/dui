@@ -1,5 +1,6 @@
 // Draws many models in one Chrome and writes the boxes of each.
 // node dist/model-boxes.js LIST, where each line of LIST is MODEL<TAB>OUT<TAB>WIDTH<TAB>HEIGHT.
+// With --pictures OUT is a PNG file and gets the picture of the page instead.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -32,6 +33,7 @@ const BOXES = `[...document.querySelectorAll("[data-dui-node]")].filter(
 })`;
 
 const list = process.argv[2];
+const pictures = process.argv.includes("--pictures");
 if (!list) throw new Error("usage: model-boxes LIST");
 const entries = readFileSync(list, "utf8").split("\n").filter(Boolean).map((line) => line.split("\t"));
 const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
@@ -57,10 +59,12 @@ async function worker(index: number): Promise<void> {
       await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
       await cdp.evaluate(page, NEUTRAL);
-      writeFileSync(out, `${JSON.stringify(await cdp.evaluate(page, BOXES))}\n`);
+      if (pictures) writeFileSync(out, await cdp.screenshot(page));
+      else writeFileSync(out, `${JSON.stringify(await cdp.evaluate(page, BOXES))}\n`);
       await cdp.closePage(page);
     } catch (error) {
-      writeFileSync(out, `${JSON.stringify({ error: String(error) })}\n`);
+      if (pictures) console.error(`${model}: ${String(error)}`);
+      else writeFileSync(out, `${JSON.stringify({ error: String(error) })}\n`);
     }
   }
 }
