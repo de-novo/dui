@@ -1,7 +1,7 @@
 //! Document-level facts: the render environment, root font size, colour scheme and canvas
 //! background.
 
-use crate::{RValue, condition_applies, resolve_style_value};
+use crate::{RValue, condition_applies, dark_page, resolve_style_value};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -143,41 +143,11 @@ pub fn canvas_background(model: &Value, env: &RenderEnv) -> u32 {
     {
         return color;
     }
-    if dark_page(model, env) {
-        return DARK_CANVAS.0;
+    if dark_page::is_dark(model, env) {
+        return dark_page::CANVAS;
     }
     0xffffffff
 }
-
-pub(crate) fn dark_page(model: &Value, env: &RenderEnv) -> bool {
-    model_root(model)
-        .and_then(|root| root_color_scheme(root, env))
-        .unwrap_or_else(|| proven_document_color_scheme(model) == Some("dark"))
-}
-
-/// Whether the root element itself asks for the dark scheme, which also colors the canvas
-/// (CSS Color Adjust 1 §2.2). `None` when it says nothing.
-fn root_color_scheme(root: &Value, env: &RenderEnv) -> Option<bool> {
-    let words = root
-        .get("style")?
-        .as_array()?
-        .iter()
-        .rev()
-        .find(|own| {
-            own.get("property").and_then(Value::as_str) == Some("colorScheme")
-                && condition_applies(own.get("when"), env)
-        })?
-        .pointer("/value/value")?
-        .as_str()?;
-    let has = |scheme: &str| words.split(' ').any(|word| word == scheme);
-    match (has("light"), has("dark")) {
-        (true, true) => Some(env.color_scheme == "dark"),
-        (light, dark) => (light || dark).then_some(dark),
-    }
-}
-
-/// `Canvas` and `CanvasText` of a dark page as Chrome draws them.
-pub(crate) const DARK_CANVAS: (u32, u32) = (0x121212ff, 0xffffffff);
 
 #[cfg(test)]
 mod tests;

@@ -92,6 +92,33 @@ pub enum DrawCommand {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_width: Option<f64>,
     },
+    /// A paragraph the platform's text system lays out (Compose `drawText` and
+    /// `Paragraph.paint`, `NSString` and `NSAttributedString` `draw(in:)`, SwiftUI
+    /// `GraphicsContext.draw(_:in:)` and `draw(_:at:anchor:)`): `text` broken into lines
+    /// that fit `width` (only at hard breaks when absent), `lineHeight` apart (the font's
+    /// normal line height when absent), each aligned by `align` inside the block. The
+    /// block is placed so that its unit point `anchor` (`[0, 0]` top left, `[1, 1]` bottom
+    /// right) lies at `x`, `y`, and is clipped to `height` when given. At most `maxLines`
+    /// lines are drawn. Layout breaks the lines with the same measurer as the page's text.
+    #[serde(rename_all = "camelCase")]
+    TextBox {
+        text: String,
+        x: f64,
+        y: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        width: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        height: Option<f64>,
+        anchor: [f64; 2],
+        font: DrawFont,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        line_height: Option<f64>,
+        align: DrawTextAlign,
+        right_to_left: bool,
+        paint: DrawPaint,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_lines: Option<u32>,
+    },
     /// Another picture drawn into the rectangle `x`, `y`, `width`, `height`.
     #[serde(rename_all = "camelCase")]
     Image {
@@ -384,6 +411,30 @@ impl Drawing {
                     .first_invalid()
                     .or_else(|| stroke.as_ref().and_then(DrawStroke::first_invalid))
                     .or_else(|| (font.size < 0.0).then_some("a font size cannot be negative")),
+                DrawCommand::TextBox {
+                    paint,
+                    font,
+                    width,
+                    height,
+                    line_height,
+                    anchor,
+                    ..
+                } => paint
+                    .first_invalid()
+                    .or_else(|| (font.size < 0.0).then_some("a font size cannot be negative"))
+                    .or_else(|| {
+                        [*width, *height, *line_height]
+                            .iter()
+                            .flatten()
+                            .any(|length| *length < 0.0)
+                            .then_some("a text box's sizes cannot be negative")
+                    })
+                    .or_else(|| {
+                        anchor
+                            .iter()
+                            .any(|unit| !(0.0..=1.0).contains(unit))
+                            .then_some("a text box's anchor lies in 0..=1")
+                    }),
                 DrawCommand::Image { image, opacity, .. } => {
                     fraction(*opacity).or_else(|| match image {
                         DrawImageSource::Drawing { drawing } => {

@@ -146,10 +146,11 @@ fn side(ch: char, style: &TextStyle, measurer: &mut dyn TextMeasurer) -> Option<
         | '］' | '｝' | '｠' => Side::Close,
         // Their place in the cell differs by region: the font tells it.
         '、' | '。' | '，' | '．' | '：' | '；' => {
-            let bounds = measurer.glyph_extent(ch, style);
-            match bounds {
-                Some((_, right)) if right <= 0.5 => Side::Close,
-                Some((left, _)) if left >= 0.5 => Side::Open,
+            // The cell is one em wide.
+            let middle = style.font.size / 2.0;
+            match measurer.glyph_ink(ch.encode_utf8(&mut [0; 4]), style) {
+                Some((_, right)) if right <= middle => Side::Close,
+                Some((left, _)) if left >= middle => Side::Open,
                 Some(_) => Side::Middle,
                 None if matches!(ch, '：' | '；') => Side::Middle,
                 None => Side::Close,

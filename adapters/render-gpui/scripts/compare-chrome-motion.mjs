@@ -148,6 +148,14 @@ async function drawInChrome() {
   }
 }
 
+/// What the painter says it does not draw as Chrome does.
+function painterNotes(name) {
+  const file = path.join(out, "dui", `${name}.png.json`);
+  if (!fs.existsSync(file)) return [];
+  const { unrenderable = [] } = JSON.parse(fs.readFileSync(file, "utf8"));
+  return unrenderable.map(({ property, reason }) => `${property}: ${reason}`);
+}
+
 function compare(name, limit) {
   try {
     const [ours, theirs] = ["dui", "chrome"].map((side) => readPng(path.join(out, side, `${name}.png`)));
@@ -169,7 +177,7 @@ await Promise.all([drawInDui(notes), drawInChrome()]);
 const [limit, most] = [Number(option("--color", "8")), Number(option("--pixels", "8"))];
 const rows = moments.map(({ name, entry, time }) => {
   const { pixels, text } = compare(name, limit);
-  return { page: entry.name, time, pixels, text, open: notes.get(name) ?? [], equal: pixels >= 0 && pixels <= most };
+  return { page: entry.name, time, pixels, text, open: [...(notes.get(name) ?? []), ...painterNotes(name)], equal: pixels >= 0 && pixels <= most };
 });
 for (const row of rows.filter((row) => !row.equal || row.open.length)) {
   console.log([`${row.page}@${row.time}`, row.equal ? "equal" : row.text, ...row.open].join("\t"));

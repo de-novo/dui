@@ -35,14 +35,16 @@ use super::{
     fonts::DocumentResources,
     hash_routes, image,
     module_exports::{self, ModuleDefaultExports},
+    parse_cache::{LoadStats, ParseCache},
     phase_log::log_extract_phase,
     query_views,
     registry_package::RegistryPackages,
     render_scope::RenderScope,
-    routes, static_selection,
+    routes,
+    source_loading::{self, LoadRequest, Refresh, Sources},
+    static_selection,
     style::modules::Modules,
     symbols::Files,
-    syntax::{self, LoadStats, ParseCache},
     tables::materialize_tanstack_tables,
     validation::validate_or_degrade_components,
 };
@@ -54,7 +56,7 @@ use std::{
     time::Instant,
 };
 
-pub(crate) use self::request::{ExtractionRequest, Refresh};
+pub(crate) use self::request::ExtractionRequest;
 
 fn discover_built_css(project: &Path) -> Option<built_css::BuiltCssInput> {
     built_css::discover(project)
@@ -237,7 +239,7 @@ pub(crate) fn extract_request<'a>(
         .built_css
         .map_or_else(Vec::new, |input| input.diagnostics.clone());
     let (sources, stats) = load_sources(&request, refresh, cache, oracle, &mut diagnostics)?;
-    let syntax::Sources {
+    let Sources {
         entry,
         artifact,
         mut files,
@@ -312,7 +314,6 @@ pub(crate) fn extract_request<'a>(
 
     model.document_style =
         document_style::document_style(&files, &artifact, built.sheet(), &source, cache);
-    let resources = request.document_resources(&artifact);
     add_mount_ancestors(project, &resources, &files, &entry, &mut model);
     let font_face_start = Instant::now();
     if let Some(html) = &resources.html_file
@@ -349,19 +350,19 @@ fn load_sources<'a>(
     cache: &mut ParseCache,
     oracle: Option<&mut (dyn TypeOracleSession + 'a)>,
     diagnostics: &mut Vec<m::Diagnostic>,
-) -> Result<(syntax::Sources, LoadStats), String> {
+) -> Result<(Sources, LoadStats), String> {
     let start = Instant::now();
     let built_paths = request.built_css.map(|input| input.paths());
-    let loaded = syntax::load_cached_with_oracle(
-        request.project,
-        request.entry,
-        built_paths.as_deref(),
-        diagnostics,
+    let loaded = source_loading::load(
+        &LoadRequest {
+            root: request.project,
+            entry: request.entry,
+            built_css: built_paths.as_deref(),
+            refresh,
+        },
         cache,
-        refresh.imports,
         oracle,
-        refresh.changed_files,
-        refresh.invalidate_all,
+        diagnostics,
     )?;
     log_extract_phase("load_cached", start);
     Ok(loaded)

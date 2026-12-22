@@ -45,6 +45,7 @@ export function simpleCss(
     gradientStopOpacity: ["stop-opacity", same],
     textAnchor: ["text-anchor", same],
     paintOrder: ["paint-order", same],
+    pathData: ["d", same],
     edgeRendering: [
       "shape-rendering",
       { speed: "optimizeSpeed", crisp: "crispEdges", precise: "geometricPrecision" },
@@ -149,6 +150,7 @@ export function simpleCss(
     textMask: ["-webkit-text-security", same],
     hyphenation: ["hyphens", same],
     hyphenationCharacter: ["hyphenate-character", same],
+    hyphenationLimits: ["hyphenate-limit-chars", same],
     lineBreakStrictness: ["line-break", same],
     contentLanguage: ["-webkit-locale", same],
     fontSynthesisWeight: ["font-synthesis-weight", same],

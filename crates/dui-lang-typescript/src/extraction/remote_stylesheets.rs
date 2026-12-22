@@ -1,8 +1,10 @@
 //! Owns the intake of stylesheets the document links from another host.
 
-use crate::fonts::DocumentResources;
-use crate::symbols::Files;
-use crate::syntax::{self, File};
+use crate::{
+    fonts::DocumentResources,
+    symbols::Files,
+    syntax::{self, File},
+};
 use dui_built_css::remote::{self, StylesheetIntake};
 use dui_core::source_model as m;
 use std::{collections::BTreeMap, sync::Arc};

@@ -1,11 +1,13 @@
 //! Owns adding the document's font faces, and the files they come from, to the model.
 
 use super::request::ExtractionRequest;
-use crate::built_css::BuiltCssStylesheetContainer;
-use crate::fingerprints::{cached_font_inputs_current, font_intake_key};
-use crate::fonts::{self, DocumentResources, FontIntake};
-use crate::symbols::Files;
-use crate::syntax::{CachedFontIntake, ParseCache};
+use crate::{
+    built_css::BuiltCssStylesheetContainer,
+    fingerprints::{cached_font_inputs_current, font_intake_key},
+    fonts::{self, DocumentResources, FontIntake},
+    parse_cache::{CachedFontIntake, ParseCache},
+    symbols::Files,
+};
 use dui_core::source_model as m;
 
 /// Read the font faces the document can use and record the files that prove them.

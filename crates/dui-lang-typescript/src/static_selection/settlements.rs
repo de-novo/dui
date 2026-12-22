@@ -1,0 +1,370 @@
+//! Works out which state a settled callback writes and what the slot then holds.
+
+use super::{
+    super::{
+        symbols::{Files, literal},
+        syntax::{File, children, unwrap_expr},
+    },
+    resource_effects::ResourceEffect,
+    syntax_queries::{
+        collect_kind, component_node, function_value, is_react_hook, nth, parameter_text,
+        project_function, state_setters, walk_shallow_calls,
+    },
+};
+use crate::syntax::field;
+use dui_core::source_model as m;
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node as Ast;
+
+#[derive(Clone)]
+enum SetterWrite {
+    Argument,
+    Literal(Value),
+}
+
+type StateWrites = BTreeMap<String, m::Expr>;
+type SettlementAssignments = BTreeMap<usize, (StateWrites, StateWrites)>;
+
+pub(super) fn callback_state_updates(
+    files: &Files,
+    file: &File,
+    component: &m::Component,
+    callback: Ast<'_>,
+    catalogs: &[crate::message_namespace::Catalog],
+) -> Option<BTreeMap<String, m::Expr>> {
+    let methods = record_methods(files, file, component).unwrap_or_default();
+    let direct_setters = direct_state_setters(file, component);
+    let mut calls = Vec::new();
+    walk_shallow_calls(callback, &mut calls);
+    if calls.len() > 8 {
+        return None;
+    }
+    let mut updates = BTreeMap::new();
+    for call in calls {
+        let Some(callee) = field(call, "function") else {
+            continue;
+        };
+        let argument = nth(field(call, "arguments").unwrap_or(call), 0);
+        if callee.kind() == "identifier" {
+            let Some(state) = direct_setters.get(file.text(callee)) else {
+                continue;
+            };
+            let value = settled_argument(files, file, argument?, component, catalogs)?;
+            updates.insert(state.clone(), value);
+            continue;
+        }
+        if callee.kind() != "member_expression" {
+            continue;
+        }
+        let Some(method) = file.name(callee, "property") else {
+            continue;
+        };
+        let Some(object) = field(callee, "object") else {
+            continue;
+        };
+        if object.kind() != "identifier"
+            || !component.slots.iter().any(|slot| {
+                slot.name == file.text(object)
+                    && matches!(slot.initial, Some(m::Expr::Record { .. }))
+            })
+        {
+            continue;
+        }
+        let Some(writes) = methods.get(method) else {
+            continue;
+        };
+        for (field_name, write) in writes {
+            let value = match write {
+                SetterWrite::Literal(value) => m::Expr::Literal {
+                    value: value.clone(),
+                },
+                SetterWrite::Argument => {
+                    settled_argument(files, file, argument?, component, catalogs)?
+                }
+            };
+            updates.insert(field_name.clone(), value);
+        }
+    }
+    Some(updates)
+}
+
+fn direct_state_setters(file: &File, component: &m::Component) -> BTreeMap<String, String> {
+    component_node(file, component)
+        .map(|node| state_setters(file, node, |call| is_react_hook(file, call, "useState")))
+        .unwrap_or_default()
+}
+
+fn settled_argument(
+    files: &Files,
+    file: &File,
+    node: Ast<'_>,
+    component: &m::Component,
+    catalogs: &[crate::message_namespace::Catalog],
+) -> Option<m::Expr> {
+    let node = unwrap_expr(node);
+    if let Some(value) = literal(file, node) {
+        return Some(m::Expr::Literal { value });
+    }
+    for catalog in catalogs {
+        if let Some(expr) = crate::message_namespace::lower_literal_message(
+            Some(catalog),
+            files,
+            file,
+            node,
+            &component.slots,
+        ) && !crate::pure::has_opaque(&expr)
+        {
+            return Some(expr);
+        }
+    }
+    let names = component
+        .slots
+        .iter()
+        .map(|slot| {
+            (
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: Vec::new(),
+                },
+            )
+        })
+        .collect();
+    let scope = crate::pure::HostScope {
+        path: file.path.clone(),
+        names,
+    };
+    crate::pure::Compiler::new(files, Some(scope)).compile_render_expression(file, node)
+}
+
+/// What each method of the record a hook returns writes to the hook's state.
+fn record_methods(
+    files: &Files,
+    file: &File,
+    component: &m::Component,
+) -> Option<BTreeMap<String, Vec<(String, SetterWrite)>>> {
+    let slot = component
+        .slots
+        .iter()
+        .find(|slot| matches!(slot.initial, Some(m::Expr::Record { .. })))?;
+    let hook_name = slot.source.as_deref()?.split('(').next()?.trim();
+    let (file, hook) = project_function(files, file, hook_name)?;
+    let body = field(hook, "body").unwrap_or(hook);
+    let states = state_setters(file, body, |call| {
+        field(call, "function").is_some_and(|function| file.text(function) == "useState")
+    });
+    let mut declarators = Vec::new();
+    collect_kind(body, "variable_declarator", &mut declarators);
+    let mut returns = Vec::new();
+    collect_kind(body, "return_statement", &mut returns);
+    let record = returns.iter().rev().find_map(|statement| {
+        nth(*statement, 0)
+            .map(unwrap_expr)
+            .filter(|node| node.kind() == "object")
+    })?;
+    let mut methods = BTreeMap::new();
+    for property in children(record) {
+        let Some((key, value)) = record_property(file, property) else {
+            continue;
+        };
+        let name = file.text(value);
+        if let Some(state) = states.get(name) {
+            methods.insert(key, vec![(state.clone(), SetterWrite::Argument)]);
+            continue;
+        }
+        let writes = declarators
+            .iter()
+            .find(|declarator| file.name(**declarator, "name") == Some(name))
+            .and_then(|declarator| function_value(*declarator))
+            .and_then(|function| setter_writes(file, function, &states))
+            .filter(|writes| !writes.is_empty());
+        if let Some(writes) = writes {
+            methods.insert(key, writes);
+        }
+    }
+    Some(methods)
+}
+
+/// A property whose value is a plain name.
+fn record_property<'a>(file: &File, property: Ast<'a>) -> Option<(String, Ast<'a>)> {
+    let (key, value) = match property.kind() {
+        "shorthand_property_identifier" => (file.text(property).to_owned(), property),
+        "pair" => (
+            crate::render::object_key(file, field(property, "key")?)?,
+            unwrap_expr(field(property, "value")?),
+        ),
+        _ => return None,
+    };
+    matches!(value.kind(), "identifier" | "shorthand_property_identifier").then_some((key, value))
+}
+
+/// The states a function sets, or `None` where one of its calls does anything else.
+fn setter_writes(
+    file: &File,
+    function: Ast<'_>,
+    states: &BTreeMap<String, String>,
+) -> Option<Vec<(String, SetterWrite)>> {
+    let parameter = children(field(function, "parameters").unwrap_or(function))
+        .first()
+        .and_then(|node| parameter_text(file, *node));
+    let mut writes = Vec::new();
+    for statement in children(field(function, "body").unwrap_or(function)) {
+        if statement.kind() != "expression_statement" {
+            continue;
+        }
+        let Some(call) = nth(statement, 0).map(unwrap_expr) else {
+            continue;
+        };
+        if call.kind() != "call_expression" {
+            return None;
+        }
+        let setter = field(call, "function").filter(|setter| setter.kind() == "identifier")?;
+        let state = states.get(file.text(setter))?;
+        let argument = unwrap_expr(nth(field(call, "arguments").unwrap_or(call), 0)?);
+        let write = if let Some(value) = literal(file, argument) {
+            SetterWrite::Literal(value)
+        } else if argument.kind() == "identifier" && Some(file.text(argument)) == parameter {
+            SetterWrite::Argument
+        } else {
+            return None;
+        };
+        writes.push((state.clone(), write));
+    }
+    Some(writes)
+}
+
+fn resource_outcome_expression(
+    initial: m::Expr,
+    first_visit: Option<m::Expr>,
+    mount: m::Expr,
+    effect: &ResourceEffect,
+    failure: m::Expr,
+    success: Option<m::Expr>,
+) -> m::Expr {
+    let base = first_visit.unwrap_or_else(|| initial.clone());
+    let loaded = if effect.load_certain {
+        success.unwrap_or_else(|| base.clone())
+    } else {
+        m::Expr::Opaque {
+            text: "resource load continuation unproven".into(),
+            reads: Vec::new(),
+        }
+    };
+    let resource = m::Expr::Environment {
+        fact: m::EnvironmentFact::ResourceAvailability,
+        resource: Some(effect.resource.clone()),
+    };
+    let failed = m::Expr::Binary {
+        operator: "===".into(),
+        left: Box::new(resource),
+        right: Box::new(m::Expr::Literal {
+            value: Value::String("failed".into()),
+        }),
+    };
+    let settled = m::Expr::Conditional {
+        condition: Box::new(failed),
+        consequent: Box::new(failure),
+        alternate: Box::new(loaded),
+    };
+    m::Expr::Conditional {
+        condition: Box::new(mount),
+        consequent: Box::new(settled),
+        alternate: Box::new(initial),
+    }
+}
+
+pub(super) fn apply_resource_settlement(
+    model: &mut m::SourceModel,
+    owner_index: usize,
+    effect: &ResourceEffect,
+    mount: m::Expr,
+    failure: BTreeMap<String, m::Expr>,
+    success: BTreeMap<String, m::Expr>,
+) {
+    let component = &mut model.components[owner_index];
+    let record_index = component
+        .slots
+        .iter()
+        .position(|slot| matches!(slot.initial, Some(m::Expr::Record { .. })));
+    let direct_names: BTreeSet<String> = component
+        .slots
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| Some(*index) != record_index)
+        .map(|(_, slot)| slot.name.clone())
+        .collect();
+    let mut assignments: SettlementAssignments = BTreeMap::new();
+    if let Some(index) = record_index {
+        let record_failure = failure
+            .iter()
+            .filter(|(name, _)| !direct_names.contains(*name))
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        let record_success = success
+            .iter()
+            .filter(|(name, _)| !direct_names.contains(*name))
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        assignments.insert(index, (record_failure, record_success));
+    }
+    for (index, slot) in component.slots.iter().enumerate() {
+        if Some(index) == record_index {
+            continue;
+        }
+        let direct_failure = failure
+            .get(&slot.name)
+            .map(|value| (slot.name.clone(), value.clone()));
+        let direct_success = success
+            .get(&slot.name)
+            .map(|value| (slot.name.clone(), value.clone()));
+        if direct_failure.is_some() || direct_success.is_some() {
+            assignments.insert(
+                index,
+                (
+                    direct_failure.into_iter().collect(),
+                    direct_success.into_iter().collect(),
+                ),
+            );
+        }
+    }
+    for (index, (failure, success)) in assignments {
+        if failure.is_empty() && success.is_empty() {
+            continue;
+        }
+        let slot = &mut component.slots[index];
+        let Some(initial) = slot.initial.clone() else {
+            continue;
+        };
+        let is_record = matches!(initial, m::Expr::Record { .. });
+        let make_outcome = |writes: BTreeMap<String, m::Expr>, base: &m::Expr| {
+            if is_record {
+                m::Expr::Record {
+                    base: Some(Box::new(base.clone())),
+                    fields: writes,
+                }
+            } else {
+                writes
+                    .into_iter()
+                    .next()
+                    .map(|(_, value)| value)
+                    .unwrap_or_else(|| base.clone())
+            }
+        };
+        let base = slot.first_visit.clone().unwrap_or_else(|| initial.clone());
+        let failure = make_outcome(failure, &base);
+        let success = if success.is_empty() {
+            None
+        } else {
+            Some(make_outcome(success, &base))
+        };
+        slot.first_visit = Some(resource_outcome_expression(
+            initial,
+            slot.first_visit.clone(),
+            mount.clone(),
+            effect,
+            failure,
+            success,
+        ));
+    }
+}

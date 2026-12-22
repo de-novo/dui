@@ -1,10 +1,9 @@
 //! Owns the global stylesheets read from source when no built CSS decides the cascade.
 
-use crate::css_source::NEEDS_BUILD_REASON;
-use crate::dependencies::stylesheet_order;
-use crate::phase_log::log_extract_phase;
-use crate::style::built::Sheet;
-use crate::symbols::Files;
+use crate::{
+    css_source::NEEDS_BUILD_REASON, dependencies::stylesheet_order, phase_log::log_extract_phase,
+    style::built::Sheet, symbols::Files,
+};
 use dui_core::source_model as m;
 use std::{collections::BTreeSet, time::Instant};
 

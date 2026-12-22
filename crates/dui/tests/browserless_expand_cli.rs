@@ -5901,7 +5901,7 @@ item.style.cssText='width:120px;height:32px;border:2px solid';
 const a=item.clientWidth;
 item.style.width='144px';
 const b=item.offsetWidth;
-item.style.initialLetter='2';
+item.style.scrollMarkerGroup='before';
 const c=item.clientHeight;
 transient.remove();
 const replacement=document.body.appendChild(document.createElement('main'));
@@ -5938,7 +5938,7 @@ const item = host.appendChild(document.createElement('div'));
 item.style.cssText='width:142px;height:30px';
 new ResizeObserver(([entry]) => {
   host.dataset.values = [entry.contentRect.width, item.clientWidth].join(',');
-  item.style.initialLetter = '2';
+  item.style.scrollMarkerGroup = 'before';
 }).observe(item);
 setTimeout(() => transient.remove(), 40);
 "#,
@@ -6518,7 +6518,7 @@ if (Number.isFinite(initial)) {
     row.remove();
   }
   const item = document.createElement('div');
-  item.style.cssText = 'initial-letter:2;width:100px';
+  item.style.cssText = 'scroll-marker-group:before;width:100px';
   root.append(item);
   values.push(item.getBoundingClientRect().width);
   item.remove();
@@ -6645,7 +6645,7 @@ fn detached_or_unproven_rectangles_do_not_borrow_replacement_geometry() {
     let script = r#"
 const root = document.querySelector('main');
 const item = document.createElement('div');
-item.style.cssText = 'width:75px;height:20px;initial-letter:2';
+item.style.cssText = 'width:75px;height:20px;scroll-marker-group:before';
 const detached = item.getBoundingClientRect().width;
 root.append(item);
 const uncertain = item.getBoundingClientRect().width;
@@ -6956,7 +6956,7 @@ const transient = document.createElement('main');
 document.body.appendChild(transient);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-root.innerHTML = '<div style="initial-letter:2"><div style="initial-letter:3"><i></i></div></div>';
+root.innerHTML = '<div style="scroll-marker-group:before"><div style="scroll-marker-group:after"><i></i></div></div>';
 document.body.appendChild(root);
 transient.getBoundingClientRect();
 root.querySelector('i').getBoundingClientRect();
@@ -7006,7 +7006,7 @@ transient.remove();
             b["count"] == 2
                 && b["reason"]
                     .as_str()
-                    .is_some_and(|s| s.contains("initial-letter"))
+                    .is_some_and(|s| s.contains("scroll-marker-group"))
         })
         .expect("both containment blockers");
     let extra = group["additionalNodeIds"]
@@ -7026,7 +7026,7 @@ fn blocker_id_limit_keeps_full_counts_separate_from_trace_truncation() {
         r#"
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-root.innerHTML = '<div style="initial-letter:2">'.repeat(35) + '<i></i>' + '</div>'.repeat(35);
+root.innerHTML = '<div style="scroll-marker-group:before">'.repeat(35) + '<i></i>' + '</div>'.repeat(35);
 document.body.appendChild(root);
 root.querySelector('i').getBoundingClientRect();
 "#,
@@ -8243,8 +8243,8 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
 
 /// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
 /// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
-/// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the
-/// unmodeled content visibility and the visible-overflow clamp stay unknown.
+/// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the unmodeled content
+/// visibility and the visible-overflow clamp stay unknown.
 #[test]
 fn legacy_clamp_answers_proven_clamps_from_layout() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -8296,8 +8296,8 @@ for (const [extra, content] of [
     for (index, answer) in [(0, 20), (1, 40), (2, 20), (3, 40), (5, 40), (8, 20)] {
         assert_eq!(reads[index]["answer"], answer, "{index}: {reads:?}");
     }
-    for index in [4, 6, 7] {
-        assert_eq!(reads[index]["status"], "unknown", "{}", reads[index]);
+    for read in [&reads[4], &reads[6], &reads[7]] {
+        assert_eq!(read["status"], "unknown", "{read}");
     }
 }
 
@@ -9572,6 +9572,8 @@ fn split_inline_proofs_ignore_paint_only_outline_uncertainty() {
             ".wrap:fullscreen{outline-style:solid;outline-width:2px}",
             "0,20,200,20",
         ),
+        // Chrome ignores the rule of another browser (Selectors 4 section 3.9).
+        (".wrap:-moz-focusring{width:50px}", "0,20,200,20"),
         // Negative control: the same cascade uncertainty about a geometry-affecting
         // property must keep the read unproven.
         (".wrap:fullscreen{width:50px}", "NaN,NaN,NaN,NaN"),
@@ -9634,6 +9636,7 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "two words",
             true,
         ),
+        // CSS Text 4 §7.2: a percentage is of the font size.
         ("main { word-spacing:25% }", "two words", true),
         ("main { hyphens:manual }", "no soft hyphen", true),
         (
@@ -9681,6 +9684,7 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "reset image",
             true,
         ),
+        // A text marker is laid out in the line of the item, in the font of the text.
         ("ul { list-style:inside disc }", "disc", true),
         (
             "ul { list-style:inside none } li::marker {content:'+'}",
@@ -23772,6 +23776,7 @@ fn content_sized_field_and_percentage_scrollport_share_column_space() {
     for (field, change, sizing, extra, expected) in [
         ("", "", "", "", known),
         ("max-height:56px", "field.value='a\\nb\\nc'", "", "", known),
+        // Three lines of 20px and the padding.
         (
             "max-height:80px",
             "field.value='a\\nb\\nc'",
@@ -23779,6 +23784,8 @@ fn content_sized_field_and_percentage_scrollport_share_column_space() {
             "",
             "80,280,140,140,NaN,NaN",
         ),
+        // The text of the field sets its height. Chrome sets the text of a text area in 14px
+        // monospace, 30 characters in a line of 256px.
         ("", "field.value='Hi'", "", "", known),
         ("", "field.textContent='a\\nb\\nc'", "", "", unknown),
         (
@@ -27570,7 +27577,7 @@ fn observer_pretty_inline_runs_distinguish_paint_and_metric_uncertainty() {
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
-        // An unsupported pseudo-class makes the declaration winner uncertain.
+        // An undecided pseudo-class makes the declaration winner uncertain.
         let script = format!(
             r#"
 const host=document.body.appendChild(document.createElement('main'));

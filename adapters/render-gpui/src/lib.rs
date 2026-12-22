@@ -32,6 +32,7 @@ mod raster;
 mod settled;
 mod shared;
 mod skip_ink;
+mod squeezed;
 mod style_issues;
 mod symbol;
 mod text_limits;
@@ -68,6 +69,7 @@ pub fn register_text_system(cx: &mut App, fonts: std::sync::Arc<dyn gpui::Platfo
 
 mod colour;
 mod computed_style;
+mod dark_page;
 mod document;
 mod dot_pattern;
 mod fill_geometry;
@@ -104,7 +106,7 @@ pub(crate) use paint_images::{
     decode_raster, fill_image_bytes, fill_paint_image, image_with_opacity, orient_paint_images,
     render_image,
 };
-pub use report::{LayoutBox, RenderIssue, RenderReport, analyze_for_layout, analyze_model};
+pub use report::{LayoutBox, RenderIssue, RenderReport, analyze_model};
 pub(crate) use report::{
     css_paint_noop, decoration_detail_relevant, issue, simple_style_shows_nothing, unsupported,
 };

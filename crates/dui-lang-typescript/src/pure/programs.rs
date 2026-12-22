@@ -4,7 +4,7 @@ use super::{
     Compiler, MAX_DEPTH, MAX_STATEMENTS,
     binding_patterns::binding_pattern,
     lexical::{Lexical, Scope},
-    model_values::{binary, binding, builtin},
+    model_values::{binary, binding, builtin, literal},
     opacity::has_opaque,
     syntax_facts::{block_statements, declaration_keyword, else_statements},
 };
@@ -145,9 +145,7 @@ impl<'a> Compiler<'a> {
             "for_statement" => self.for_statement(scope, statement)?,
             "try_statement" => return self.try_statement(scope, statement),
             "switch_statement" => {
-                return self
-                    .switch_statement(scope, statement)
-                    .map(|statement| statement.into_iter().collect());
+                return self.switch_statement(scope, statement);
             }
             "continue_statement" => m::ProgramStatement::Continue,
             "break_statement" => m::ProgramStatement::Break,
@@ -266,7 +264,7 @@ impl<'a> Compiler<'a> {
         &mut self,
         scope: Scope<'_>,
         statement: Ast<'_>,
-    ) -> Option<Option<m::ProgramStatement>> {
+    ) -> Option<Vec<m::ProgramStatement>> {
         let discriminant = self.operand(scope, field(statement, "value").map(unwrap_expr)?);
         let mut cases = Vec::new();
         let mut default = None;
@@ -286,17 +284,27 @@ impl<'a> Compiler<'a> {
                 _ => return None,
             }
         }
-        let alternate = cases.into_iter().rev().fold(
-            default.unwrap_or_default(),
-            |alternate, (value, consequent)| {
-                vec![m::ProgramStatement::If {
-                    condition: binary("===", discriminant.clone(), value),
-                    consequent,
-                    alternate,
-                }]
-            },
-        );
-        Some(alternate.into_iter().next())
+        let default = default.unwrap_or_default();
+        if cases.is_empty() && default.len() > 1 {
+            // The clause is a block of its own, so its declarations must not reach what follows.
+            return Some(vec![m::ProgramStatement::If {
+                condition: literal(true),
+                consequent: default,
+                alternate: Vec::new(),
+            }]);
+        }
+        Some(
+            cases
+                .into_iter()
+                .rev()
+                .fold(default, |alternate, (value, consequent)| {
+                    vec![m::ProgramStatement::If {
+                        condition: binary("===", discriminant.clone(), value),
+                        consequent,
+                        alternate,
+                    }]
+                }),
+        )
     }
 
     /// Expression statements outside the explicit mutation forms are not part of the

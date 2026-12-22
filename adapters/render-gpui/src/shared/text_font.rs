@@ -328,20 +328,18 @@ pub(super) fn has_glyph_for(
     glyphs(style) != glyphs(&asked)
 }
 
-/// The left and right end of the ink of a character in the font that draws it, as parts of
-/// its advance.
-pub(super) fn ink_extent(
+/// How far the ink of the only character of a line reaches from its pen position, to the left
+/// and to the right, in the font that draws it.
+pub(super) fn glyph_ink(
     system: &WindowTextSystem,
     line: &gpui::LineLayout,
     glyph: char,
-) -> Option<(f64, f64)> {
+) -> Option<(gpui::Pixels, gpui::Pixels)> {
     let font = line.runs.first()?.font_id;
-    // The parts do not depend on the size.
-    let size = px(1000.0);
-    let advance = f64::from(f32::from(system.advance(font, size, glyph).ok()?.width));
-    let ink = system.typographic_bounds(font, size, glyph).ok()?;
-    let part = |value: gpui::Pixels| f64::from(f32::from(value)) / advance;
-    (advance > 0.0).then(|| (part(ink.left()), part(ink.right())))
+    let ink = system
+        .typographic_bounds(font, line.font_size, glyph)
+        .ok()?;
+    Some((ink.left(), ink.right()))
 }
 
 fn joined(parts: impl Iterator<Item = Metrics>) -> (f64, f64) {

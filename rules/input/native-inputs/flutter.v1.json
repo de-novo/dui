@@ -1399,6 +1399,56 @@
           ]
         },
         {
+          "as": "material.TextField.cursorColor",
+          "inputs": [
+            "cupertino.CupertinoSearchTextField.cursorColor",
+            "cupertino.CupertinoTextField.cursorColor",
+            "material.SelectableText.cursorColor",
+            "material.TextSelectionThemeData.cursorColor",
+            "rendering.RenderEditable.cursorColor",
+            "widgets.DefaultSelectionStyle.cursorColor",
+            "widgets.EditableText.cursorColor"
+          ]
+        },
+        {
+          "as": "material.TextField.cursorColor",
+          "state": "error",
+          "inputs": [
+            "material.TextField.cursorErrorColor"
+          ]
+        },
+        {
+          "as": "material.TextField.cursorHeight",
+          "inputs": [
+            "cupertino.CupertinoSearchTextField.cursorHeight",
+            "cupertino.CupertinoTextField.cursorHeight",
+            "material.DropdownMenu.cursorHeight",
+            "material.SelectableText.cursorHeight",
+            "rendering.RenderEditable.cursorHeight",
+            "widgets.EditableText.cursorHeight"
+          ]
+        },
+        {
+          "as": "material.TextField.cursorRadius",
+          "inputs": [
+            "cupertino.CupertinoSearchTextField.cursorRadius",
+            "cupertino.CupertinoTextField.cursorRadius",
+            "material.SelectableText.cursorRadius",
+            "rendering.RenderEditable.cursorRadius",
+            "widgets.EditableText.cursorRadius"
+          ]
+        },
+        {
+          "as": "material.TextField.cursorWidth",
+          "inputs": [
+            "cupertino.CupertinoSearchTextField.cursorWidth",
+            "cupertino.CupertinoTextField.cursorWidth",
+            "material.SelectableText.cursorWidth",
+            "rendering.RenderEditable.cursorWidth",
+            "widgets.EditableText.cursorWidth"
+          ]
+        },
+        {
           "as": "material.TextField.minLines",
           "inputs": [
             "cupertino.CupertinoTextField.minLines",
@@ -1422,6 +1472,24 @@
             "cupertino.CupertinoTextField.obscuringCharacter",
             "rendering.RenderEditable.obscuringCharacter",
             "widgets.EditableText.obscuringCharacter"
+          ]
+        },
+        {
+          "as": "material.TextField.selectionHeightStyle",
+          "inputs": [
+            "cupertino.CupertinoTextField.selectionHeightStyle",
+            "material.SelectableText.selectionHeightStyle",
+            "rendering.RenderEditable.selectionHeightStyle",
+            "widgets.EditableText.selectionHeightStyle"
+          ]
+        },
+        {
+          "as": "material.TextField.selectionWidthStyle",
+          "inputs": [
+            "cupertino.CupertinoTextField.selectionWidthStyle",
+            "material.SelectableText.selectionWidthStyle",
+            "rendering.RenderEditable.selectionWidthStyle",
+            "widgets.EditableText.selectionWidthStyle"
           ]
         },
         {
@@ -7049,6 +7117,14 @@
         },
         {
           "reason": "context",
+          "needs": "the selection highlight that the platform gives a field without a style",
+          "inputs": [
+            "widgets.EditableText.defaultSelectionHeightStyle",
+            "widgets.EditableText.defaultSelectionWidthStyle"
+          ]
+        },
+        {
+          "reason": "context",
           "needs": "the shader the same widget paints over its child",
           "inputs": [
             "rendering.RenderShaderMask.blendMode",
@@ -7400,57 +7476,6 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "caretColor",
-          "inputs": [
-            "cupertino.CupertinoSearchTextField.cursorColor",
-            "cupertino.CupertinoTextField.cursorColor",
-            "cupertino.CupertinoTextField.showCursor",
-            "material.SelectableText.cursorColor",
-            "material.SelectableText.showCursor",
-            "material.TextField.cursorColor",
-            "material.TextField.cursorErrorColor",
-            "material.TextField.showCursor",
-            "material.TextSelectionThemeData.cursorColor",
-            "rendering.RenderEditable.backgroundCursorColor",
-            "rendering.RenderEditable.cursorColor",
-            "rendering.RenderEditable.paintCursorAboveText",
-            "rendering.RenderEditable.showCursor",
-            "widgets.DefaultSelectionStyle.cursorColor",
-            "widgets.EditableText.backgroundCursorColor",
-            "widgets.EditableText.cursorColor",
-            "widgets.EditableText.paintCursorAboveText",
-            "widgets.EditableText.showCursor"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "caretShape",
-          "inputs": [
-            "cupertino.CupertinoSearchTextField.cursorHeight",
-            "cupertino.CupertinoSearchTextField.cursorRadius",
-            "cupertino.CupertinoSearchTextField.cursorWidth",
-            "cupertino.CupertinoTextField.cursorHeight",
-            "cupertino.CupertinoTextField.cursorRadius",
-            "cupertino.CupertinoTextField.cursorWidth",
-            "material.DropdownMenu.cursorHeight",
-            "material.SelectableText.cursorHeight",
-            "material.SelectableText.cursorRadius",
-            "material.SelectableText.cursorWidth",
-            "material.TextField.cursorHeight",
-            "material.TextField.cursorRadius",
-            "material.TextField.cursorWidth",
-            "rendering.RenderEditable.cursorHeight",
-            "rendering.RenderEditable.cursorOffset",
-            "rendering.RenderEditable.cursorRadius",
-            "rendering.RenderEditable.cursorWidth",
-            "widgets.EditableText.cursorHeight",
-            "widgets.EditableText.cursorOffset",
-            "widgets.EditableText.cursorRadius",
-            "widgets.EditableText.cursorWidth"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "edgeCutout",
           "inputs": [
             "material.BottomAppBar.notchMargin",
@@ -7577,28 +7602,18 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "selectionHighlightExtent",
-          "inputs": [
-            "cupertino.CupertinoTextField.selectionHeightStyle",
-            "cupertino.CupertinoTextField.selectionWidthStyle",
-            "material.SelectableText.selectionHeightStyle",
-            "material.SelectableText.selectionWidthStyle",
-            "material.TextField.selectionHeightStyle",
-            "material.TextField.selectionWidthStyle",
-            "rendering.RenderEditable.selectionHeightStyle",
-            "rendering.RenderEditable.selectionWidthStyle",
-            "widgets.EditableText.defaultSelectionHeightStyle",
-            "widgets.EditableText.defaultSelectionWidthStyle",
-            "widgets.EditableText.selectionHeightStyle",
-            "widgets.EditableText.selectionWidthStyle"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "strokeAlignment",
           "inputs": [
             "material.CircularProgressIndicator.strokeAlign",
             "material.ProgressIndicatorThemeData.strokeAlign"
+          ]
+        },
+        {
+          "reason": "no-model-property",
+          "needs": "the distance of the text cursor from its place in the text",
+          "inputs": [
+            "rendering.RenderEditable.cursorOffset",
+            "widgets.EditableText.cursorOffset"
           ]
         },
         {
@@ -7645,6 +7660,25 @@
             "widgets.ListWheelViewport.offAxisFraction",
             "widgets.ListWheelViewport.perspective",
             "widgets.ListWheelViewport.squeeze"
+          ]
+        },
+        {
+          "reason": "no-model-property",
+          "needs": "whether the text cursor is over or under the text",
+          "inputs": [
+            "rendering.RenderEditable.paintCursorAboveText",
+            "widgets.EditableText.paintCursorAboveText"
+          ]
+        },
+        {
+          "reason": "no-model-property",
+          "needs": "whether the text cursor is shown",
+          "inputs": [
+            "cupertino.CupertinoTextField.showCursor",
+            "material.SelectableText.showCursor",
+            "material.TextField.showCursor",
+            "rendering.RenderEditable.showCursor",
+            "widgets.EditableText.showCursor"
           ]
         },
         {
@@ -8175,6 +8209,14 @@
           "needs": "the system setting that inverts the whole screen",
           "inputs": [
             "widgets.MediaQueryData.invertColors"
+          ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "the cursor that stays in the text while a finger moves the floating cursor",
+          "inputs": [
+            "rendering.RenderEditable.backgroundCursorColor",
+            "widgets.EditableText.backgroundCursorColor"
           ]
         }
       ]

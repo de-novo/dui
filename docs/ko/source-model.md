@@ -1,5 +1,12 @@
 # dui 소스 모델
 > 2026-12-23: 영어판 플랫폼 컨트롤에 `appkit` 룩과 비활성 창 상태 `inactive`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기 명령에 플랫폼이 배치하는 문단 `textBox`와 dui-layout의 줄 나눔 규칙, 캔버스 글자 기준선을 정수 픽셀에 두는 Chrome 161 측정 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 SVG 2 경로 데이터(경로 문자열과 Compose `PathNode`), 벡터 이미지 `vectorImage`(Compose `ImageVector`, Android `VectorDrawable`), GPUI가 알파 마스크로 그리는 Porter-Duff 연산자 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 스타일 속성 `pathData`(CSS `d`), `vectorViewBox`, `strokeAlignment`, `strokeWaveAmplitude`, `strokeWaveLength`와, 다른 플랫폼의 선 마커가 `pathMarker*`라는 설명, GPUI 인라인 SVG가 한쪽 선·물결 선·고정 선을 채움과 따로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 `edgeConstraint` 값 문법(선형 규칙, 우선순위, 체인)이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `glyphScaleX`, `glyphSkewX`, `textWidthBasis`, `fontExtentPadding`, `truncationTightening`의 레이아웃 설명과 가운데 줄임의 꼬리 우선 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 보이지 않는 문자 표시 속성 `invisibleCharacterMarks`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 문단의 명시적 탭 위치 속성 `tabStops`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 목록 표지 모양 속성 `listMarkerGap`, `listMarkerSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.

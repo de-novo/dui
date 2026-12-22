@@ -13,6 +13,7 @@ use crate::{
     resolve_style_value, selected_option_text, serialized_inline_svg_in_box,
 };
 use dui_core::source_model::{self as sm, SourceModel};
+use dui_layout::drawing_text::DrawingTextLayouts;
 use dui_layout::{
     BorderSide, BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment,
     TextMeasure, TextMeasurer, TextStyle, layout_model_with_units,
@@ -37,7 +38,7 @@ use paint_units::ElementUnits;
 mod blur_style;
 mod border_image;
 mod box_extras;
-mod box_shadow;
+pub(crate) mod box_shadow;
 mod box_shape;
 #[cfg(test)]
 mod box_tests;
@@ -50,6 +51,7 @@ mod control_parts;
 pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
+mod draw_composite;
 pub(crate) mod drawing;
 mod elevation;
 mod first_line;
@@ -76,12 +78,17 @@ mod line_style;
 pub(crate) mod marker_image;
 mod native_controls;
 mod native_paint;
+pub(crate) mod page_fonts;
 pub(crate) mod paint_units;
+mod pixel_snapping;
 mod platform_effects;
+mod popover_arrow;
 mod projected_layer;
 mod symbol_image;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use text_font::installed_fonts;
+mod scroll_indicators;
+mod shadow_edges;
 mod text_font;
 mod vertical_metrics;
 
@@ -616,16 +623,6 @@ impl TextMeasurer for GpuiTextMeasurer {
         text_font::has_glyph_for(&self.text_system, style, self.web, feature, ch)
     }
 
-    fn glyph_extent(&mut self, ch: char, style: &TextStyle) -> Option<(f64, f64)> {
-        let text = ch.to_string();
-        let runs = styled_runs(&self.text_system, &text, style, self.web);
-        let size = px(style.font.size.max(0.0) as f32);
-        let line = self
-            .text_system
-            .shape_line(SharedString::from(text), size, &runs, None);
-        text_font::ink_extent(&self.text_system, &line, ch)
-    }
-
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
         let (_, over, under) = self.shape(text, style);
         (over + under > 0.0).then_some((over, under))
@@ -634,6 +631,20 @@ impl TextMeasurer for GpuiTextMeasurer {
     fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
         let font = text_font::first_metrics(&self.text_system, style, self.web);
         (font.ascent + font.descent > 0.0).then_some((font.ascent, font.descent))
+    }
+
+    fn glyph_ink(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        let mut chars = text.chars();
+        let (Some(glyph), None) = (chars.next(), chars.next()) else {
+            return None;
+        };
+        let runs = styled_runs(&self.text_system, text, style, self.web);
+        let size = px(style.font.size.max(0.0) as f32);
+        let line =
+            self.text_system
+                .shape_line(SharedString::from(text.to_owned()), size, &runs, None);
+        let (left, right) = text_font::glyph_ink(&self.text_system, &line, glyph)?;
+        Some((f32::from(left).into(), f32::from(right).into()))
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> dui_layout::FontMetrics {
@@ -789,14 +800,20 @@ pub struct SharedLayout {
     pub missing_by_probe: BTreeMap<&'static str, usize>,
     /// What the font, line and container units of each element are worth.
     units: Rc<LengthUnitsById>,
+    /// The text boxes of each element's drawing, broken into lines.
+    drawing_text: Rc<DrawingTextLayouts>,
 }
 
 impl SharedLayout {
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
-        let mut context =
-            paint_context(model, env, Some(&self.tree.component), self.units.clone())?;
+        let mut context = paint_context(
+            model,
+            env,
+            Some(&self.tree.component),
+            (self.units.clone(), self.drawing_text.clone()),
+        )?;
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
         Some(context)
@@ -855,9 +872,16 @@ pub fn layout_shared(
     };
     let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
         .map_err(|error| error.to_string())?;
+    let drawing_text = source
+        .components
+        .iter()
+        .find(|entry| entry.id == tree.component)
+        .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
+        .unwrap_or_default();
     Ok(SharedLayout {
         tree,
         units: Rc::new(units),
+        drawing_text: Rc::new(drawing_text),
         coverage,
         probe_missing,
         missing_by_probe,
@@ -1018,6 +1042,8 @@ pub struct SharedPaintContext {
     web: bool,
     pub(crate) nodes: BTreeMap<String, Value>,
     units: Rc<LengthUnitsById>,
+    /// The text boxes of each element's drawing, as layout broke them into lines.
+    pub(crate) drawing_text: Rc<DrawingTextLayouts>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
     /// The `::first-line` colour of each element that has one (CSS Pseudo-Elements 4 §2.2),
@@ -1353,14 +1379,14 @@ pub fn shared_component_paint_context(
     env: &RenderEnv,
     component: Option<&str>,
 ) -> Option<SharedPaintContext> {
-    paint_context(model, env, component, Rc::default())
+    paint_context(model, env, component, (Rc::default(), Rc::default()))
 }
 
 fn paint_context(
     model: &Value,
     env: &RenderEnv,
     component: Option<&str>,
-    units: Rc<LengthUnitsById>,
+    (units, drawing_text): (Rc<LengthUnitsById>, Rc<DrawingTextLayouts>),
 ) -> Option<SharedPaintContext> {
     let settled = crate::settled::settled(model);
     let model = settled.as_ref().unwrap_or(model);
@@ -1378,6 +1404,7 @@ fn paint_context(
     let mut context = SharedPaintContext {
         web: text_font::is_web(model),
         units,
+        drawing_text,
         ..Default::default()
     };
     collect_shared_styles(root, 1., &inherited, &[], &tokens, env, &mut context);
@@ -2053,6 +2080,7 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "selectionHighlightHeight" | "selectionHighlightWidth" => true,
         "tickMarks" | "tickMarkSide" => true,
         "boxShadow" => box_shadow::paints(values),
+        property if box_shadow::PARTS.contains(&property) => true,
         "borderImage" => border_image::paints(values),
         // The native chrome draws the progress and meter value in the accent colour and
         // their track in the track colour. `auto` keeps the chrome's own colours.
@@ -2108,6 +2136,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "placementFallbacks"
         | "placementFallbackOrder"
         | "textMask"
+        // Layout picks the hyphens and the line breaks of the language.
+        | "contentLanguage"
         | "hyphenation"
         | "hyphenationCharacter"
         | "hyphenationLimits"
@@ -2185,6 +2215,32 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "scrollMarkers" => true,
         // dui-layout extends the boxes into the safe area; the painter draws them there.
         "safeAreaInsets" => true,
+        // dui-layout solves the edge constraints and gives the boxes their frames.
+        "edgeConstraint" => true,
+        // dui-layout places a native popup on its side of the anchor.
+        "anchorPlacement" => true,
+        // dui-layout decides the popover arrow and the painter fills it.
+        "popoverArrowEdge" => true,
+        // dui-layout ends the lines of a wrapping container after the most items.
+        "maxItemsPerLine" => true,
+        // dui-layout keeps the first fitting child and hides the others.
+        "fittingAlternative" => true,
+        // dui-layout aligns the box by its alignment rectangle and the frame reaches past it.
+        "opticalInsetTop" | "opticalInsetBottom" | "opticalInsetStart" | "opticalInsetEnd" => {
+            true
+        }
+        // dui-layout marks the boxes and the painter puts their edges on device pixels.
+        "pixelSnapping" => true,
+        // dui-layout places bar items in their slots and reports those it cannot show.
+        "slotPlacement" => true,
+        // dui-layout places the classic scroll indicators and the painter fills them.
+        "scrollbarPlacement"
+        | "scrollbarInsetTop"
+        | "scrollbarInsetBottom"
+        | "scrollbarInsetStart"
+        | "scrollbarInsetEnd"
+        | "scrollbarColor"
+        | "scrollbarWidth" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
@@ -2310,7 +2366,9 @@ fn outline(
     if width <= 0. {
         return None;
     }
-    let expansion = width + length_px_value(values, "outlineOffset").unwrap_or(0.);
+    // Chrome drops the part of the offset below a whole pixel.
+    let offset = length_px_value(values, "outlineOffset").unwrap_or(0.);
+    let expansion = width + (offset / scale).trunc() * scale;
     let outer = rect.dilate(px(expansion));
     if outer.is_empty() {
         return None;
@@ -2473,7 +2531,7 @@ fn paint_ring(
 }
 
 /// Fills closed contours by the even-odd rule, through the current transform.
-fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: &mut Window) {
+pub(super) fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: &mut Window) {
     if crate::transform::active() {
         let local: Vec<_> = contours
             .iter()
@@ -3537,7 +3595,7 @@ impl SharedPainter<'_> {
             crate::raster::report("filter", crate::effects::EMOJI_REASON);
         }
         self.shadows(
-            owner,
+            (owner_id, owner),
             color,
             opacity,
             lines
@@ -3665,22 +3723,22 @@ impl SharedPainter<'_> {
         );
         let top = px(mark_baseline) - mark.ascent;
         // The middle of the ink, not of the advance, is over the character.
-        let part = marks
+        let ink_middle = marks
             .mark
             .chars()
             .next()
-            .and_then(|glyph| text_font::ink_extent(system, &mark, glyph))
-            .map_or(0.5, |(left, right)| (left + right) as f32 / 2.0);
+            .and_then(|glyph| text_font::glyph_ink(system, &mark, glyph))
+            .map_or(mark.width / 2.0, |(left, right)| (left + right) / 2.0);
         for middle in crate::emphasis::centers(plain, line, &fragment.text, fragment.right_to_left)
         {
-            let at = point(origin.x + px(middle) - mark.width * part, top);
+            let at = point(origin.x + px(middle) - ink_middle, top);
             crate::transform::line(&mark, at, height, ink, window, cx);
         }
     }
 
     fn shadows<'v>(
         &self,
-        values: &'v Values,
+        (id, values): (&str, &'v Values),
         ink: u32,
         opacity: f32,
         decorations: Vec<(i32, i32, i32, i32)>,
@@ -3692,7 +3750,7 @@ impl SharedPainter<'_> {
         };
         crate::text_shadow::Shadows {
             layers,
-            scale: self.scale,
+            scale: self.css_pixel(id),
             ink,
             opacity,
             decorations,
@@ -3807,6 +3865,25 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         line.width *= scale;
         line.height *= scale;
     }
+    if let Some(indicators) = &mut node.scroll_indicators {
+        let bars = [&mut indicators.vertical, &mut indicators.horizontal];
+        let rects = bars
+            .into_iter()
+            .flatten()
+            .flat_map(|bar| std::iter::once(&mut bar.track).chain(bar.thumb.as_mut()))
+            .chain(indicators.corner.as_mut());
+        for rect in rects {
+            rect.x *= scale;
+            rect.y *= scale;
+            rect.width *= scale;
+            rect.height *= scale;
+        }
+    }
+    if let Some(arrow) = &mut node.popover_arrow {
+        arrow.center *= scale;
+        arrow.base *= scale;
+        arrow.height *= scale;
+    }
     if let Some(area) = &mut node.decoration_area {
         area.x *= scale;
         area.y *= scale;
@@ -3859,6 +3936,7 @@ pub(crate) fn paint_card(
 ) {
     let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
+    pixel_snapping::apply(&mut root, f64::from(window.scale_factor()));
     SharedPainter::new(context, env, &layout.coverage, scale)
         .with_canvas(&root.id, background)
         .paint_tree(&root, window, cx);
@@ -4306,6 +4384,11 @@ impl<'a> SharedPainter<'a> {
                     }
                 }
                 Step::Outline(of, clips) => {
+                    if of.opacity > 0.0 && of.node.scroll_indicators.is_some() {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_scroll_indicators(of, window)
+                        });
+                    }
                     if of.opacity > 0.0
                         && self
                             .style(of.node)
@@ -4773,6 +4856,7 @@ impl<'a> SharedPainter<'a> {
             }
             None => fill(window),
         }
+        popover_arrow::paint(node, values, opacity, window);
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
         box_shadow::paint_inset(window, padding, padding_radii, &shadows);
         self.paint_border_lines(node, values, opacity, window);
@@ -4784,6 +4868,13 @@ impl<'a> SharedPainter<'a> {
         gap_rule::paint(node, values, (opacity, self.scale), window);
         if let Some(entry) = self.context.nodes.get(&node.id) {
             native_paint::paint_particles(node, entry, self.scale, opacity, window);
+        }
+    }
+
+    fn paint_scroll_indicators(&self, of: &Painted<'a>, window: &mut Window) {
+        let values = self.values(of.node);
+        if !hidden(&values) {
+            scroll_indicators::paint(of.node, &values, of.opacity, window);
         }
     }
 

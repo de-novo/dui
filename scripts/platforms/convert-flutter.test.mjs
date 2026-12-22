@@ -354,3 +354,40 @@ test("web properties without a conversion are those Chrome does not support", ()
   for (const name of ["fit-tolerance", "line-clamp", "mask-border", "hanging-punctuation", "line-grid", "wrap-inside"])
     assert.ok(!known.has(name), name);
 });
+
+test("the text cursor and the highlight of selected text convert", () => {
+  // Flutter TextField: cursorWidth 2, cursorRadius, BoxHeightStyle and BoxWidthStyle.
+  const radius = { x: dp(1), y: dp(1) };
+  assert.deepEqual(
+    resolved("Flutter", [
+      ["widgets.EditableText.cursorColor", RED],
+      ["cupertino.CupertinoTextField.cursorWidth", 2, "dp"],
+      ["material.TextField.cursorHeight", 18, "dp"],
+      ["material.TextField.cursorRadius", radius],
+      ["material.TextField.selectionHeightStyle", "includeLineSpacingTop"],
+      ["material.TextField.selectionWidthStyle", "max"],
+    ]),
+    {
+      caretColor: { kind: "color", value: "#ff0000ff" },
+      caretWidth: length(2, "dp"),
+      caretHeight: length(18, "dp"),
+      caretCornerRadius: length(1, "dp"),
+      selectionHighlightHeight: word("line-from-top"),
+      selectionHighlightWidth: word("widest-line"),
+    },
+  );
+  const [error] = convert("Flutter", [["material.TextField.cursorErrorColor", RED]]).parts;
+  assert.equal(error.state, "error");
+  assert.equal(styles(error).caretColor.value, "#ff0000ff");
+});
+
+test("the tick marks of a macOS slider convert with their side", () => {
+  // NSSlider.TickMarkPosition: above and leading are the sides before the track.
+  const slider = (position) =>
+    resolved("macOS", [
+      ["AppKit.NSSlider.numberOfTickMarks", 5],
+      ["AppKit.NSSliderCell.tickMarkPosition", position],
+    ]);
+  assert.deepEqual(slider("above"), { tickMarks: number(5), tickMarkSide: word("before") });
+  assert.deepEqual(slider("trailing"), { tickMarks: number(5), tickMarkSide: word("after") });
+});

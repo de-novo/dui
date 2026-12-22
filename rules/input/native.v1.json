@@ -5569,6 +5569,11 @@
       "kind": "rgba"
     },
     {
+      "input": "Compose/androidx.compose.material3.TextFieldColors.cursorColor",
+      "property": "caretColor",
+      "kind": "rgba"
+    },
+    {
       "input": "Compose/androidx.compose.material3.TextKt.Text",
       "writes": [
         {
@@ -9807,6 +9812,32 @@
       ]
     },
     {
+      "input": "Flutter/material.TextField.cursorColor",
+      "property": "caretColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "Flutter/material.TextField.cursorHeight",
+      "property": "caretHeight",
+      "kind": "dp"
+    },
+    {
+      "input": "Flutter/material.TextField.cursorRadius",
+      "writes": [
+        {
+          "property": "caretCornerRadius",
+          "kind": "dp",
+          "field": "x",
+          "equal": "y"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/material.TextField.cursorWidth",
+      "property": "caretWidth",
+      "kind": "dp"
+    },
+    {
       "input": "Flutter/material.TextField.minLines",
       "property": "minLines",
       "kind": "nonnegativeInteger"
@@ -9844,6 +9875,28 @@
         }
       ],
       "derived": true
+    },
+    {
+      "input": "Flutter/material.TextField.selectionHeightStyle",
+      "property": "selectionHighlightHeight",
+      "kind": "keyword",
+      "values": {
+        "tight": "glyphs",
+        "max": "tallest-glyph",
+        "includeLineSpacingMiddle": "line",
+        "includeLineSpacingTop": "line-from-top",
+        "includeLineSpacingBottom": "line-to-bottom",
+        "strut": "strut"
+      }
+    },
+    {
+      "input": "Flutter/material.TextField.selectionWidthStyle",
+      "property": "selectionHighlightWidth",
+      "kind": "keyword",
+      "values": {
+        "tight": "glyphs",
+        "max": "widest-line"
+      }
     },
     {
       "input": "Flutter/material.ToggleButtons.borderColor",
@@ -24600,6 +24653,16 @@
       "on": "cancelButton"
     },
     {
+      "input": "iOS/UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:numberOfTicks:)",
+      "writes": [
+        {
+          "property": "tickMarks",
+          "kind": "nonnegativeInteger",
+          "field": "numberOfTicks"
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UISlider.thumbTintColor",
       "property": "controlThumbColor",
       "kind": "rgba",
@@ -26076,6 +26139,22 @@
         "scaleProportionallyUpOrDown": "contain",
         "scaleProportionallyDown": "scale-down",
         "scaleNone": "none"
+      }
+    },
+    {
+      "input": "macOS/AppKit.NSSlider.numberOfTickMarks",
+      "property": "tickMarks",
+      "kind": "nonnegativeInteger"
+    },
+    {
+      "input": "macOS/AppKit.NSSlider.tickMarkPosition",
+      "property": "tickMarkSide",
+      "kind": "keyword",
+      "values": {
+        "above": "before",
+        "below": "after",
+        "leading": "before",
+        "trailing": "after"
       }
     },
     {
