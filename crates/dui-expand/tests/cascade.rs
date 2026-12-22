@@ -14094,6 +14094,48 @@ fn paint_style(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm
 }
 
 #[test]
+fn measured_lab_support_selects_inherited_svg_paint_over_a_distinct_fallback() {
+    for (condition, proven) in [("color:lab(0% 0 0)", true), ("color:lab(50% 0 0)", false)] {
+        let mut path = element("path@0", "path", "shape", vec![], vec![]);
+        for attr in ["fill", "stroke"] {
+            path["props"][attr] = json!({"kind":"literal","value":"var(--ink)"});
+        }
+        let svg = element("svg@0", "svg", "art", vec![path], vec![]);
+        let root = element("root@0", "div", "scope", vec![svg], vec![]);
+        let mut source = model(root, vec![], vec![]);
+        let sheet = dui_css::StylesheetFile::parse(
+            "styles/app.css",
+            format!(".scope{{--ink:#123456}}@supports ({condition}){{.scope{{--ink:lab(27.8806% .774384 -11.0783)}}}}"),
+        )
+        .expect("sheet");
+        source.files.push(sm::SourceFile {
+            path: "styles/app.css".into(),
+            language: sm::Language::Css,
+            sha256: "0".repeat(64),
+            imports: vec![],
+        });
+        source.files.sort_by(|a, b| a.path.cmp(&b.path));
+        source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+        let result = expand_with_execution(&source, Some(390.), true);
+        let path = nested_target(&result.model, &[0, 0]);
+        for property in [sm::StyleProperty::FillPaint, sm::StyleProperty::StrokePaint] {
+            let paint = paint_style(&path, property);
+            if proven {
+                assert!(
+                    matches!(paint, Some(sm::StyleValue::Color { value, .. }) if value == "#3c4253"),
+                    "{paint:?}"
+                );
+            } else {
+                assert!(
+                    matches!(paint, Some(sm::StyleValue::Unresolved { .. })),
+                    "{paint:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn svg_fill_presentation_attribute_types_as_paint_color() {
     let path = svg_paint_case(&[("fill", "#ff0000")], vec![]);
     assert!(
