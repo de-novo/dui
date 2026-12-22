@@ -33,7 +33,167 @@ fn positive_px(value: Option<&V>) -> bool {
 }
 
 impl Context<'_> {
+    // Fixed-minimum tracks do not consult intrinsic contributions. Follow only
+    // stretched block and column children that fill their parent's content box.
+    // No assumption about vertical flex shrink, sibling heights or coordinates.
+    pub(super) fn grid_client_width(&self, id: &str) -> Option<serde_json::Value> {
+        let mut key = id;
+        let target = self.boxes.get(id)?;
+        if !super::zero_border_edges(self.elements.get(id)?.element, target)
+            || [target.padding.left, target.padding.right]
+                .iter()
+                .any(|v| *v != 0.)
+            || self.display(id) != Some("block")
+        {
+            return None;
+        }
+        loop {
+            let entry = self.elements.get(key)?;
+            let el = entry.element;
+            let node = *self.boxes.get(key)?;
+            let field = |p| style_value(el, p);
+            if !self.flow_box_with_auto_ratio(key)
+                || self.may_scroll(key)
+                || self.effective_zoom(key)? != 1.
+                || !self.fact(key)?.scrollbar_inline_unknowns.is_empty()
+                || node.scrollbar.left != 0.
+                || node.scrollbar.right != 0.
+                || !super::finite(node)
+                || node.width <= 0.
+                || !matches!(self.display(key), Some("block" | "flex"))
+                || !matches!(field(P::BoxSizing),Some(V::Keyword{value}) if value=="border-box")
+                || ![P::MarginStart, P::MarginEnd]
+                    .into_iter()
+                    .all(|p| zero(field(p)))
+                || !super::keyword_is_auto(field(P::MinWidth))
+                || field(P::MaxWidth).is_some()
+                || !keyword_is_auto(field(P::AlignSelf))
+                || !(keyword_is_auto(field(P::Width))
+                    || matches!(
+                        field(P::Width),
+                        Some(V::Length {
+                            unit: LengthUnit::Percent,
+                            value: 100.
+                        })
+                    ))
+            {
+                return None;
+            }
+            let parent = entry.parent.as_deref()?;
+            if self.box_parents.get(key)?.as_str() != parent {
+                return None;
+            }
+            let owner = self.elements.get(parent)?.element;
+            let style = |p| style_value(owner, p);
+            match self.display(parent)? {
+                "grid" => {
+                    if !self.independent_flow_width(parent)
+                        || !stretch(style(P::JustifyItems))
+                        || !keyword_is_auto(field(P::JustifySelf))
+                        || !keyword_is_auto(field(P::Width))
+                        || self.may_scroll(parent)
+                        || owner.children.len() < 2
+                        || [
+                            P::GridAutoFlow,
+                            P::GridAutoColumns,
+                            P::GridTemplateAreas,
+                            P::GridColumnMinimum,
+                        ]
+                        .into_iter()
+                        .any(|p| style(p).is_some())
+                    {
+                        return None;
+                    }
+                    let V::Tracks { tracks } = style(P::GridTemplateColumns)? else {
+                        return None;
+                    };
+                    if tracks.is_empty() || !tracks.iter().all(independent_track) {
+                        return None;
+                    }
+                    for child in &owner.children {
+                        let sm::Node::Element(item) = child else {
+                            return None;
+                        };
+                        if !self.grid_flow_box(&item.id)
+                            || self.box_parents.get(&item.id)? != parent
+                        {
+                            return None;
+                        }
+                        let span = match style_value(item, P::GridColumnSpan) {
+                            None => 1.,
+                            Some(V::Number { value })
+                                if value.fract() == 0.
+                                    && *value >= 1.
+                                    && *value <= tracks.len() as f64 =>
+                            {
+                                *value
+                            }
+                            _ => return None,
+                        };
+                        if [P::GridColumnStart, P::GridColumnEnd].into_iter().any(|p| {
+                            !keyword_is_auto(style_value(item, p))
+                                && style_value(item, p).and_then(dui_css::value::numeric_grid_span)
+                                    != Some(span)
+                        }) {
+                            return None;
+                        }
+                    }
+                    if self.unknowns.iter().any(|(other, (_, taint))| {
+                        *taint != super::Taint::InlineContainment
+                            && !self.ancestor_or_self(parent, other)
+                            && self.unknown_affects_read_axis(
+                                other,
+                                id,
+                                *taint,
+                                super::DependencyAxis::InlineSize,
+                            )
+                    }) {
+                        return None;
+                    }
+                    let mut answer = serde_json::json!({"sizeOnly":true,"clientWidth":self.unscaled_rounded_size(id,target.width)?});
+                    let fact = self.fact(id)?;
+                    if fact.capped_column_minimum
+                        && fact.scrollbar_block_unknowns.is_empty()
+                        && target.height > 0.
+                        && target.padding.top == 0.
+                        && target.padding.bottom == 0.
+                        && target.scrollbar.top == 0.
+                        && target.scrollbar.bottom == 0.
+                    {
+                        answer["clientHeight"] =
+                            self.unscaled_rounded_size(id, target.height)?.into();
+                        answer["resize"] = super::resize_dimensions(target, 1.);
+                    }
+                    return Some(answer);
+                }
+                "flex"
+                    if self.style_keyword(parent, P::Direction) == Some("column")
+                        && matches!(self.style_keyword(parent, P::Wrap), None | Some("nowrap"))
+                        && stretch(style(P::AlignItems)) =>
+                {
+                    ()
+                }
+                "block" => (),
+                _ => return None,
+            }
+            let b = self.boxes.get(parent)?;
+            if (node.width
+                - (b.width - b.border.left - b.border.right - b.padding.left - b.padding.right))
+                .abs()
+                > super::EPSILON
+            {
+                return None;
+            }
+            key = parent;
+        }
+    }
+
     fn grid_flow_box(&self, id: &str) -> bool {
+        self.flow_box_with_auto_ratio(id)
+            && style_value(self.elements[id].element, P::AspectRatio).is_none()
+    }
+
+    fn flow_box_with_auto_ratio(&self, id: &str) -> bool {
         self.local_proofs
             .get(id)
             .is_some_and(|p| p.proof == Proof::Proven)
@@ -47,7 +207,8 @@ impl Context<'_> {
             && self.elements.get(id).is_some_and(|entry| {
                 !entry.inside_svg
                     && entry.element.style.iter().all(|s| s.when.is_none())
-                    && [P::AspectRatio, P::ColumnCount, P::ColumnWidth]
+                    && keyword_is_auto(style_value(entry.element, P::AspectRatio))
+                    && [P::ColumnCount, P::ColumnWidth]
                         .into_iter()
                         .all(|p| style_value(entry.element, p).is_none())
             })

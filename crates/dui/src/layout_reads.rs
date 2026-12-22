@@ -6208,6 +6208,7 @@ pub(crate) fn measurement_boxes_with_invariance(
                     .independent_size(&id)
                     .or_else(|| ctx.control_height_size(&id))
                     .or_else(|| ctx.independent_row_resize(&id))
+                    .or_else(|| ctx.grid_client_width(&id))
                     .or_else(|| {
                         if read_targets.contains(xpath.as_str()) {
                             ctx.independent_rect_size(&id, &mut verify)
@@ -7491,26 +7492,46 @@ mod tests {
         }))
         .expect("fixture");
 
-        for (extra, expected) in [
+        const GRID: &str = "body > div {display:grid;grid-template-columns:repeat(2,minmax(0px,1fr));} section {flex-direction:column} article {min-width:auto}";
+        for (extra, expected, grid) in [
             ("", true),
-            ("footer {display:block}", false),
-            ("section {height:auto}", false),
-            ("article {min-width:1px}", false),
-            ("article {max-width:900px}", false),
-            ("article {flex-basis:100%}", false),
-            ("article {overflow:auto}", false),
-            ("header {align-self:start}", false),
-            ("section {height:var(--missing)}", false),
-            ("article {transform:translateX(1px)}", false),
-            ("article {zoom:2}", false),
-        ] {
+            ("article {padding:1px}", false),
+            ("article {border:1px solid}", false),
+            ("body > div {grid-template-columns:auto auto}", false),
+            ("article {overflow:scroll}", false),
+            ("header {overflow:auto} article {transform:scale(2)}", false),
+        ]
+        .into_iter()
+        .map(|(css, expected)| (format!("{GRID} {css}"), expected, true))
+        .chain(
+            [
+                ("", true),
+                ("footer {display:block}", false),
+                ("section {height:auto}", false),
+                ("article {min-width:1px}", false),
+                ("article {max-width:900px}", false),
+                ("article {flex-basis:100%}", false),
+                ("article {overflow:auto}", false),
+                ("header {align-self:start}", false),
+                ("section {height:var(--missing)}", false),
+                ("article {transform:translateX(1px)}", false),
+                ("article {zoom:2}", false),
+            ]
+            .into_iter()
+            .map(|(css, expected)| (css.to_owned(), expected, false)),
+        ) {
+            let containment = if grid {
+                ""
+            } else {
+                "container-type:inline-size"
+            };
             let css = dui_css::StylesheetFile::parse(
                 "compiled.css",
                 format!(
                     "
         * {{box-sizing:border-box;border-width:0px;margin:0px;padding:0px}}
         body {{overflow-x:hidden}}
-        body > div, main {{display:flex; flex-direction:column;container-type:inline-size}}
+        body > div, main {{display:flex; flex-direction:column;{containment}}}
         header {{display:block;padding-left:12px;padding-right:8px}}
         section {{display:flex;width:100%;height:120px}}
         footer {{display:none}}
@@ -7577,9 +7598,17 @@ mod tests {
                 .clone();
             let mut ctx = super::measurement_context(index, &tree, &facts, false, cascade);
             assert!(
-                matches!(ctx.proof(&id), super::Proof::Unproven(_)),
+                grid || matches!(ctx.proof(&id), super::Proof::Unproven(_)),
                 "{extra}"
             );
+            if grid {
+                let result = ctx.grid_client_width(&id);
+                assert_eq!(result.is_some(), expected, "{extra}");
+                if let Some(size) = result {
+                    assert_eq!(size, json!({"sizeOnly":true,"clientWidth":180.0}));
+                }
+                continue;
+            }
             let result = ctx.independent_row_resize(&id);
             assert_eq!(result.is_some(), expected, "{extra}");
             if let Some(size) = result {
