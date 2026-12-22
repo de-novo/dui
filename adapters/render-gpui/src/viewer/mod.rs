@@ -51,7 +51,8 @@ pub struct ProjectBundle {
     pub loaded: bool,
 }
 
-type ProjectLoader = Box<dyn Fn(usize, ProjectEntry, &mut Window, &mut Context<Viewer>)>;
+type ProjectLoader =
+    Box<dyn Fn(usize, u64, (u32, u32), ProjectEntry, &mut Window, &mut Context<Viewer>)>;
 
 /// Built-in multi-project showcase bundled for default web and desktop `--map` launches:
 /// 1. City Guide (40-screen multi-locale stress map — active by default)
@@ -189,6 +190,8 @@ pub struct Viewer {
     projects: Vec<ProjectBundle>,
     active_project: usize,
     loading_project: Option<usize>,
+    generation: u64,
+    pending_size: Option<(u32, u32)>,
     project_loader: Option<ProjectLoader>,
     archive: Archive,
     value_sets: ValueSetStore,
@@ -275,7 +278,11 @@ impl Viewer {
             Ok(data) => (data, None),
             Err(message) => (Archive::default(), Some(message)),
         };
-        let env = RenderEnv::default();
+        let mut env = RenderEnv::default();
+        if let Some((w, h)) = archive.active_viewport {
+            env.width = w as f32;
+            env.height = h as f32;
+        }
         archive.layout(&env, window, None);
         let value_sets = ValueSetStore::load_default();
         let focus = cx.focus_handle();
@@ -287,6 +294,8 @@ impl Viewer {
             projects,
             active_project,
             loading_project: None,
+            generation: 0,
+            pending_size: None,
             project_loader: None,
             archive,
             single_archive: false,
@@ -603,22 +612,80 @@ impl Viewer {
 
     pub fn set_project_loader(
         &mut self,
-        loader: impl Fn(usize, ProjectEntry, &mut Window, &mut Context<Self>) + 'static,
+        loader: impl Fn(usize, u64, (u32, u32), ProjectEntry, &mut Window, &mut Context<Self>) + 'static,
     ) {
         self.project_loader = Some(Box::new(loader));
+    }
+
+    fn request_project(&mut self, size: (u32, u32), window: &mut Window, cx: &mut Context<Self>) {
+        let index = self.active_project;
+        if let Some(loader) = self.project_loader.take() {
+            self.generation += 1;
+            self.loading_project = Some(index);
+            loader(
+                index,
+                self.generation,
+                size,
+                self.projects[index].entry.clone(),
+                window,
+                cx,
+            );
+            self.project_loader = Some(loader);
+        } else {
+            self.error = Some("Project archive not loaded".into());
+        }
     }
 
     pub fn finish_project_load(
         &mut self,
         index: usize,
+        generation: u64,
         result: Result<Archive, String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if index >= self.projects.len() || self.active_project != index {
+        if generation != self.generation
+            || index >= self.projects.len()
+            || self.active_project != index
+        {
             return;
         }
         self.loading_project = None;
+        if let Some(size) = self.pending_size.take() {
+            let loaded = result.and_then(|archive| {
+                if archive.active_viewport != Some(size) {
+                    return Err("Viewport response mismatch".into());
+                }
+                self.archive.add_viewport(size, Some(archive))
+            });
+            match loaded {
+                Ok(()) => {
+                    self.archive.deferred.remove(&size);
+                    self.error = None;
+                    self.action(Action::Viewport, window, cx);
+                }
+                Err(reason) => self.error = Some(reason),
+            }
+            cx.notify();
+            return;
+        }
+        let result = if self.projects[index].loaded {
+            let size = (self.env.width as u32, self.env.height as u32);
+            result.and_then(|variant| {
+                if variant.active_viewport != Some(size) {
+                    return Err("Viewport response mismatch".into());
+                }
+                let cached = self.projects[index]
+                    .archive
+                    .as_mut()
+                    .map_err(|e| e.clone())?;
+                cached.add_viewport(size, Some(variant))?;
+                cached.deferred.remove(&size);
+                Ok(std::mem::take(cached))
+            })
+        } else {
+            result
+        };
         self.projects[index].loaded = true;
         match result {
             Ok(mut archive) => {
@@ -640,6 +707,10 @@ impl Viewer {
         if index >= self.projects.len() || index == self.active_project {
             return;
         }
+        self.generation += 1;
+        if self.pending_size.take().is_some() {
+            self.loading_project = None;
+        }
         if self.loading_project != Some(self.active_project) {
             let evict = self.project_loader.is_some()
                 && self.projects[self.active_project].entry.archive != "builtin:demo"
@@ -651,8 +722,8 @@ impl Viewer {
                 self.projects[self.active_project].loaded = false;
             } else {
                 let prev = match self.error.take() {
-                    Some(err) => Err(err),
-                    None => Ok(std::mem::take(&mut self.archive)),
+                    Some(err) if self.archive.cards.is_empty() => Err(err),
+                    _ => Ok(std::mem::take(&mut self.archive)),
                 };
                 self.projects[self.active_project].archive = prev;
                 self.projects[self.active_project].loaded = true;
@@ -674,14 +745,7 @@ impl Viewer {
             self.archive = Archive::default();
             self.error = None;
             self.visible.clear();
-            if let Some(loader) = self.project_loader.take() {
-                self.loading_project = Some(index);
-                let entry = self.projects[index].entry.clone();
-                loader(index, entry, window, cx);
-                self.project_loader = Some(loader);
-            } else {
-                self.error = Some("Project archive not loaded".into());
-            }
+            self.request_project((self.env.width as u32, self.env.height as u32), window, cx);
             return;
         }
         let next = std::mem::replace(
@@ -690,6 +754,14 @@ impl Viewer {
         );
         match next {
             Ok(mut archive) => {
+                let size = (self.env.width as u32, self.env.height as u32);
+                if archive.deferred.contains(&size) {
+                    self.projects[index].archive = Ok(archive);
+                    self.archive = Archive::default();
+                    self.visible.clear();
+                    self.request_project(size, window, cx);
+                    return;
+                }
                 archive.layout(&self.env, window, None);
                 self.archive = archive;
                 self.error = None;
@@ -803,6 +875,20 @@ impl Viewer {
                 if matches!(action, Action::Theme) {
                     self.env.color_scheme = if self.dark() { "light" } else { "dark" }.into();
                 } else {
+                    if self.loading_project.is_some() {
+                        return;
+                    }
+                    let target = if self.env.width == 390. {
+                        (1440, 920)
+                    } else {
+                        (390, 844)
+                    };
+                    if self.archive.deferred.contains(&target) {
+                        self.pending_size = Some(target);
+                        self.request_project(target, window, cx);
+                        cx.notify();
+                        return;
+                    }
                     (self.env.width, self.env.height) = if self.env.width == 390. {
                         (1440., 920.)
                     } else {

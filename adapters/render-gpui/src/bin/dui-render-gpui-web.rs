@@ -181,6 +181,7 @@ async fn archive_image(base: &web_sys::Url, name: &str, limit: usize) -> Option<
 #[cfg(target_family = "wasm")]
 async fn load_archive_url(
     url: &web_sys::Url,
+    viewport: Option<(u32, u32)>,
     extra_inputs: Option<&web_sys::Url>,
     extra_diff: Option<&web_sys::Url>,
     extra_comments: Option<&web_sys::Url>,
@@ -190,7 +191,7 @@ async fn load_archive_url(
         .rsplit('/')
         .next()
         .ok_or("Missing archive filename")?;
-    let mut archive = Archive::load(file, async |name| {
+    let mut archive = Archive::load_at(file, viewport, async |name| {
         if name == file {
             download(&url.href()).await
         } else {
@@ -237,6 +238,7 @@ enum LaunchInput {
 async fn load_project_entry(
     manifest_url: &web_sys::Url,
     entry: &dui_render_gpui::viewer::ProjectEntry,
+    viewport: (u32, u32),
 ) -> Result<Archive, String> {
     if entry.archive == "builtin:demo" {
         return Archive::read(&demo());
@@ -264,6 +266,7 @@ async fn load_project_entry(
         .and_then(|p| resolve_member_url(manifest_url, p).ok());
     load_archive_url(
         &archive_url,
+        Some(viewport),
         inputs_url.as_ref(),
         diff_url.as_ref(),
         comments_url.as_ref(),
@@ -363,7 +366,16 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
         let mut bundles = Vec::with_capacity(manifest.projects.len());
         for (idx, entry) in manifest.projects.into_iter().enumerate() {
             if idx == active {
-                let archive = load_project_entry(&manifest_url, &entry).await;
+                let archive = load_project_entry(
+                    &manifest_url,
+                    &entry,
+                    if viewport_size().0 < 760. {
+                        (390, 844)
+                    } else {
+                        (1440, 920)
+                    },
+                )
+                .await;
                 bundles.push(ProjectBundle {
                     entry,
                     archive,
@@ -405,7 +417,7 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
         let scope =
             dui_render_gpui::viewer::value_sets::archive_scope("web", url.href().as_bytes());
         return LaunchInput::Single(
-            load_archive_url(&url, None, None, None)
+            load_archive_url(&url, None, None, None, None)
                 .await
                 .map(|archive| (archive, scope)),
         );
@@ -469,16 +481,21 @@ pub async fn start() {
                             let mut viewer =
                                 Viewer::new_workspace(bundles, active, write_state, window, cx);
                             if let Some(base_url) = manifest_url {
-                                viewer.set_project_loader(move |index, entry, window, cx| {
-                                    let base = base_url.clone();
-                                    cx.spawn_in(window, async move |this, cx| {
-                                        let archive = load_project_entry(&base, &entry).await;
-                                        let _ = this.update_in(cx, |viewer, window, cx| {
-                                            viewer.finish_project_load(index, archive, window, cx);
-                                        });
-                                    })
-                                    .detach();
-                                });
+                                viewer.set_project_loader(
+                                    move |index, generation, viewport, entry, window, cx| {
+                                        let base = base_url.clone();
+                                        cx.spawn_in(window, async move |this, cx| {
+                                            let archive =
+                                                load_project_entry(&base, &entry, viewport).await;
+                                            let _ = this.update_in(cx, |viewer, window, cx| {
+                                                viewer.finish_project_load(
+                                                    index, generation, archive, window, cx,
+                                                );
+                                            });
+                                        })
+                                        .detach();
+                                    },
+                                );
                             }
                             viewer
                         }

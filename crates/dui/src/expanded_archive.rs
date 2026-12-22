@@ -513,6 +513,30 @@ pub(crate) struct ArchiveExecution {
     diagnostics: Vec<sm::Diagnostic>,
 }
 
+// Only publish fixed categories. Worker messages can include paths, URLs or request data.
+fn archive_failure_code(reason: &str) -> &'static str {
+    match reason.split_once(':').map(|(code, _)| code) {
+        Some("timeout-exceeded") => "timeout",
+        Some("execution-input-missing")
+            if reason.starts_with("execution-input-missing: no built client")
+                || reason.starts_with("execution-input-missing: no HTML shell") =>
+        {
+            "build-missing"
+        }
+        Some("execution-input-missing")
+            if reason.starts_with("execution-input-missing: build proof") =>
+        {
+            "proof-failed"
+        }
+        Some("execution-input-missing") => "input-missing",
+        Some("execution-proof-missing" | "execution-mount-unproven" | "state-input-unproven") => {
+            "proof-failed"
+        }
+        Some("execution-route-mismatch" | "execution-routing-unresolved") => "route-unproven",
+        _ => "runtime-failed",
+    }
+}
+
 impl ArchiveExecution {
     pub(crate) fn new(path: std::path::PathBuf, output: &std::path::Path, digest: String) -> Self {
         Self {
@@ -545,10 +569,10 @@ impl ArchiveExecution {
         // settled DOM for a different screen sharing the same source component.
         let result = match screens.as_slice() {
             [screen] => self.prepare(model, inputs, options, screen),
-            _ => None,
+            _ => Err("shared-component"),
         };
         for screen in screens {
-            let (code, status) = if let Some((_, unverified)) = &result {
+            let (code, status) = if let Ok((_, unverified)) = &result {
                 self.executed += 1;
                 if let Some(reason) = unverified {
                     self.unverified += 1;
@@ -565,11 +589,14 @@ impl ArchiveExecution {
             };
             self.diagnostics.push(sm::Diagnostic {
                 code: code.into(),
-                message: format!("{}: {status}", screen.id),
+                message: match &result {
+                    Ok(_) => format!("{}: {status}", screen.id),
+                    Err(reason) => format!("{}: {status} ({reason})", screen.id),
+                },
                 location: Some(screen.location.clone()),
             });
         }
-        result.map(|(m, _)| m)
+        result.ok().map(|(m, _)| m)
     }
 
     fn prepare(
@@ -578,9 +605,9 @@ impl ArchiveExecution {
         inputs: Option<&Value>,
         options: &dui_expand::ExpandOptions,
         screen: &sm::Screen,
-    ) -> Option<(sm::SourceModel, Option<String>)> {
+    ) -> Result<(sm::SourceModel, Option<String>), &'static str> {
         use crate::browserless_expand as runtime;
-        let viewport = options.viewport?;
+        let viewport = options.viewport.ok_or("viewport-missing")?;
         let execute = runtime::ExecuteOptions {
             archive_navigation: true,
             enabled: true,
@@ -603,19 +630,19 @@ impl ArchiveExecution {
                 expand_options: Some(options),
             },
         )
-        .ok()?;
-        if prepared.failure.is_some() {
-            return None;
+        .map_err(|(_, error)| archive_failure_code(error["reason"].as_str().unwrap_or_default()))?;
+        if let Some(reason) = prepared.failure {
+            return Err(archive_failure_code(&reason));
         }
         let mut expanded = match prepared.expanded {
             Some(runtime::PreparedExpansion::Expanded(e)) => e.model,
             Some(runtime::PreparedExpansion::Cached { model, .. }) => {
-                serde_json::from_value(model).ok()?
+                serde_json::from_value(model).map_err(|_| "invalid-output")?
             }
-            None => return None,
+            None => return Err("invalid-output"),
         };
         if expanded.components.len() != 1 || expanded.components[0].id != options.component {
-            return None;
+            return Err("invalid-output");
         }
         let diagnostics = json!({"diagnostics":expanded.diagnostics});
         let unverified = runtime::executed_verification(&diagnostics)
@@ -641,11 +668,12 @@ impl ArchiveExecution {
             .find(|f| f.path == "browserless-dom.json")
         {
             file.path = format!("browserless-dom-{}.json", file.sha256);
-            let mut value = serde_json::to_value(&expanded.components[0]).ok()?;
+            let mut value =
+                serde_json::to_value(&expanded.components[0]).map_err(|_| "invalid-output")?;
             sanitize(&mut value, Some(&file.path));
-            expanded.components[0] = serde_json::from_value(value).ok()?;
+            expanded.components[0] = serde_json::from_value(value).map_err(|_| "invalid-output")?;
         }
-        Some((expanded, unverified))
+        Ok((expanded, unverified))
     }
 }
 
@@ -705,6 +733,25 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::PathBuf;
+
+    #[test]
+    fn archive_failure_categories_never_include_runtime_details() {
+        for (detail, expected) in [
+            ("timeout-exceeded: private request", "timeout"),
+            (
+                "execution-input-missing: no built client artifact root was found",
+                "build-missing",
+            ),
+            (
+                "execution-input-missing: build proof does not match model",
+                "proof-failed",
+            ),
+            ("execution-proof-missing: private URL", "proof-failed"),
+            ("unexpected: private file", "runtime-failed"),
+        ] {
+            assert_eq!(super::archive_failure_code(detail), expected);
+        }
+    }
 
     #[test]
     fn archive_execution_retains_inert_script_identity_only() {

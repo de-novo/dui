@@ -41,6 +41,14 @@ impl Archive {
     /// the base directory or URL. Archive members are always relative JSON.
     pub async fn load(
         file: &str,
+        read: impl AsyncFnMut(&str) -> Result<String, String>,
+    ) -> Result<Self, String> {
+        Self::load_at(file, None, read).await
+    }
+
+    pub async fn load_at(
+        file: &str,
+        viewport: Option<(u32, u32)>,
         mut read: impl AsyncFnMut(&str) -> Result<String, String>,
     ) -> Result<Self, String> {
         if file == "source-model.json"
@@ -54,6 +62,23 @@ impl Archive {
             return Self::read(&text);
         }
         let index: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let requested = if let (Some((width, height)), Some(entries)) =
+            (viewport, index.get("viewportModels"))
+        {
+            let entry = entries
+                .as_array()
+                .ok_or("Invalid viewport models")?
+                .iter()
+                .find(|e| e["width"] == width && e["height"] == height)
+                .ok_or("Missing requested viewport")?;
+            let path = entry["expandedModel"]
+                .as_str()
+                .ok_or("Missing viewport expansion")?;
+            member(path)?;
+            Some(path)
+        } else {
+            None
+        };
         let mut models = BTreeMap::new();
         let report = file == "report.json";
         let screens = index.get("nodes").unwrap_or(&index["screens"]).as_array();
@@ -72,10 +97,10 @@ impl Archive {
                 }
                 member(primary)?;
                 if !models.contains_key(primary) {
-                    models.insert(
-                        primary.to_owned(),
-                        Ok(Self::read_member(&read(primary).await?, primary)?),
-                    );
+                    models.insert(primary.to_owned(), {
+                        let path = requested.unwrap_or(primary);
+                        Ok(Self::read_member(&read(path).await?, path)?)
+                    });
                 }
                 continue;
             }
@@ -122,7 +147,11 @@ impl Archive {
                 if !sizes.insert(size) || !paths.insert(path) {
                     return Err("Duplicate viewport model".into());
                 }
-                let variant = if path == primary {
+                if requested.is_some_and(|selected| selected != path) {
+                    archive.deferred.insert(size);
+                    continue;
+                }
+                let variant = if path == requested.unwrap_or(primary) {
                     None
                 } else {
                     Some(Self::read_member(&read(path).await?, path)?)
@@ -260,6 +289,27 @@ mod tests {
             "nodes":[{"kind":"screen","id":"screen:app","label":"/","component":"component:App"}],
             "edges":[]
         });
+        for (size, expected, deferred) in [
+            ((390, 844), "small.json", (1440, 920)),
+            ((1440, 920), "large.json", (390, 844)),
+        ] {
+            let mut reads = Vec::new();
+            let lazy = gpui::block_on(Archive::load_at("graph.json", Some(size), async |path| {
+                reads.push(path.to_owned());
+                if path == "graph.json" {
+                    Ok(index.to_string())
+                } else {
+                    Ok(BASIC.to_owned())
+                }
+            }))
+            .expect("requested viewport");
+            assert_eq!(reads, ["graph.json", expected]);
+            assert_eq!(lazy.active_viewport, Some(size));
+            assert_eq!(
+                lazy.deferred.iter().copied().collect::<Vec<_>>(),
+                [deferred]
+            );
+        }
         let mut large: Value = serde_json::from_str(BASIC).expect("fixture");
         large["components"][0]["root"]["tag"] = json!("main");
         large["extractor"]["name"] = json!("large");

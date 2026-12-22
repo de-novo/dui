@@ -9645,7 +9645,13 @@ fn retry_document_rectangles(
             snapshot,
             context,
             model,
-            component,
+            // Bootstrap follows a failed execution. No destination has been
+            // validated yet, even if the failed output contains a URL.
+            &SnapshotRoutes {
+                request: &context.base_url,
+                source: (component, context.proof_url()),
+                destination: None,
+            },
             fonts,
             options,
             Some((&sites, &mut trace)),
@@ -10632,8 +10638,41 @@ fn unknown_read_target(read: &Value) -> Option<&str> {
     read.get("settledXpath").unwrap_or(&read["xpath"]).as_str()
 }
 
+fn rectangle_frame_limit(retry: bool, previous_compact: bool, current_compact: bool) -> usize {
+    if retry && previous_compact && current_compact {
+        12
+    } else {
+        6
+    }
+}
+
+// A removed target can be measured across more mutations than the ordinary
+// six-frame budget. Reuse the existing compact retry only for scheduled paths.
+// Repetition grants work, never identity or a prior measurement.
+fn repeated_transient_sizes(reads: &Value, scheduled: &BTreeSet<String>) -> bool {
+    let mut counts = std::collections::BTreeMap::new();
+    for read in reads["reads"].as_array().into_iter().flatten() {
+        if matches!(
+            read["api"].as_str(),
+            Some("offsetWidth" | "offsetHeight" | "clientWidth" | "clientHeight")
+        ) && read["status"] == "unknown"
+            && read.get("settledXpath") == Some(&Value::Null)
+            && let Some(path) = read["xpath"].as_str()
+            && scheduled.contains(path)
+        {
+            let count = counts.entry(path).or_insert(0);
+            *count += 1;
+            if *count > 6 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 // A size read can first appear after a rectangle was delivered. If the
-// node has moved and its settled box is missing, schedule a live read.
+// node moved without a proven box or was removed before settle, request
+// live geometry. Only explicit null means removal. An absent field does not.
 // The path never identifies a node or supplies a value to the next replay.
 fn schedule_moved_metrics(paths: &mut BTreeSet<String>, reads: &Value, boxes: &Value) {
     for read in reads["reads"].as_array().into_iter().flatten() {
@@ -10644,11 +10683,13 @@ fn schedule_moved_metrics(paths: &mut BTreeSet<String>, reads: &Value, boxes: &V
             read["api"].as_str(),
             Some("clientWidth" | "clientHeight" | "offsetWidth" | "offsetHeight")
         ) && read["status"] == "unknown"
-            && let (Some(path), Some(settled)) =
-                (read["xpath"].as_str(), read["settledXpath"].as_str())
-            && path != settled
+            && let Some(path) = read["xpath"].as_str()
             && path.len() <= 512
-            && boxes.get(settled).is_none()
+            && match read.get("settledXpath") {
+                Some(Value::Null) => true,
+                Some(Value::String(settled)) => path != settled && boxes.get(settled).is_none(),
+                _ => false,
+            }
         {
             paths.insert(path.to_owned());
         }
@@ -11371,22 +11412,51 @@ fn initial_intersection_rem(
     Some(options.viewport?.initial_font_size)
 }
 
+// A live frame cannot attest to a navigation. Only a completed, validated
+// execution can authorize a second URL for the next replay. Match the entire
+// observed URL (including query and fragment), not just the model route.
+struct SnapshotRoutes<'a> {
+    request: &'a str,
+    source: (&'a str, String),
+    destination: Option<(String, &'a str, String)>,
+}
+
+impl SnapshotRoutes<'_> {
+    fn resolve(&self, snapshot: &Value) -> Option<(&str, &str)> {
+        let url = snapshot["settledUrl"].as_str()?;
+        if url == self.request {
+            return Some((self.source.0, &self.source.1));
+        }
+        let (observed, component, proof) = self.destination.as_ref()?;
+        (url == observed).then_some((*component, proof.as_str()))
+    }
+}
+
 fn snapshot_feedback(
     snapshot: &Value,
     mut reads: Value,
     context: &ProbeContext,
     model: &SourceModel,
-    component: &str,
+    routes: &SnapshotRoutes<'_>,
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
+    let (component, proof_url) = routes.resolve(snapshot)?;
+    let mut bound_options;
+    let options = if component == options.component {
+        options
+    } else {
+        bound_options = options.clone();
+        bound_options.component = component.to_owned();
+        &bound_options
+    };
     validate_shadow_boundaries(snapshot).ok()?;
     let mut converted = model_with_executed_root(
         model,
         component,
         snapshot,
         Some(&context.project_root),
-        &context.proof_url(),
+        proof_url,
         context.static_document,
     )
     .ok()?;
@@ -11550,16 +11620,13 @@ fn snapshot_boxes(
     snapshot: &Value,
     context: &ProbeContext,
     model: &SourceModel,
-    component: &str,
+    routes: &SnapshotRoutes<'_>,
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
     retry: Option<(&BTreeSet<String>, &mut RectangleTrace)>,
 ) -> Option<Value> {
     let paths = snapshot["targets"].as_array()?;
-    if (paths.is_empty() && snapshot["rectangle"] != true)
-        || paths.len() > 256
-        || snapshot["settledUrl"].as_str()? != context.base_url
-    {
+    if (paths.is_empty() && snapshot["rectangle"] != true) || paths.len() > 256 {
         return None;
     }
     let mut reads: Vec<_> = paths
@@ -11586,7 +11653,7 @@ fn snapshot_boxes(
         json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
         context,
         model,
-        component,
+        routes,
         fonts,
         options,
     )?;
@@ -11628,13 +11695,13 @@ fn measure_read_time(
     request: &Value,
     context: &ProbeContext,
     model: &SourceModel,
-    component: &str,
+    routes: &SnapshotRoutes<'_>,
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
     let path = request["xpath"].as_str()?;
     let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
-    let feedback = snapshot_feedback(snapshot, reads, context, model, component, fonts, options)?;
+    let feedback = snapshot_feedback(snapshot, reads, context, model, routes, fonts, options)?;
     let rect = feedback["boxes"].get(path)?;
     if rect["sizeOnly"] == true || rect["hidden"] == true {
         return None;
@@ -13149,7 +13216,7 @@ fn prepare_model_impl<'a>(
         let execution_expand_options = layout_options(expand_options, &active_context);
         let mut read_time: Option<Value> = None;
         let mut rectangle_cache = std::collections::BTreeMap::<_, Option<Value>>::new();
-        let mut dimension_feedback = false;
+        let mut compact_retry = false;
         let mut compact_documents = true;
         // A fresh worker still verifies element and registration identity. Reuse
         // only the pure layout result of an identical request (including targets)
@@ -13175,6 +13242,23 @@ fn prepare_model_impl<'a>(
         let mut stop_reason = None;
         let mut final_canvas_sizes = std::collections::BTreeMap::new();
         for round in 1..=LAYOUT_BRIDGE_MAX_ROUNDS {
+            let routes = SnapshotRoutes {
+                request: &active_context.base_url,
+                source: (component, active_context.proof_url()),
+                destination: archive_navigation_target(
+                    model,
+                    component,
+                    &active_context,
+                    &execution_output,
+                )
+                .and_then(|(screen, proof)| {
+                    Some((
+                        execution_output["settledUrl"].as_str()?.to_owned(),
+                        screen.component.as_str(),
+                        proof,
+                    ))
+                }),
+            };
             let snapshot = execution_output
                 .as_object_mut()
                 .and_then(|obj| obj.remove("readTimeSnapshot"));
@@ -13353,7 +13437,7 @@ fn prepare_model_impl<'a>(
                         request,
                         &active_context,
                         model,
-                        component,
+                        &routes,
                         &mut fonts,
                         &execution_expand_options,
                     )
@@ -13366,14 +13450,15 @@ fn prepare_model_impl<'a>(
                     || (input_boxes.is_none() && empty_measurement_input(Some(&boxes))));
             // A non-finite write can invalidate every later measurement.
             // It schedules more work only. Answers still require live layout.
-            dimension_feedback |= reads
-                .pointer("/nonFiniteDimensions/writes")
-                .and_then(Value::as_array)
-                .is_some_and(|writes| {
-                    writes
-                        .iter()
-                        .any(|w| w["precedingNonFiniteRead"].as_u64().is_some_and(|i| i > 0))
-                });
+            compact_retry |= repeated_transient_sizes(&reads, &moved_metrics)
+                || reads
+                    .pointer("/nonFiniteDimensions/writes")
+                    .and_then(Value::as_array)
+                    .is_some_and(|writes| {
+                        writes
+                            .iter()
+                            .any(|w| w["precedingNonFiniteRead"].as_u64().is_some_and(|i| i > 0))
+                    });
             rounds.push(json!({
                 "round": round,
                 "measurementInputRound": input_round,
@@ -13405,7 +13490,7 @@ fn prepare_model_impl<'a>(
             }
             drop(publish);
             let mut next_feedback = feedback;
-            if dimension_feedback && compact_documents {
+            if compact_retry && compact_documents {
                 next_feedback["compactFeedback"] = json!(true);
             }
             if let Some(request) = &read_time {
@@ -13433,6 +13518,8 @@ fn prepare_model_impl<'a>(
             input_lookups = lookups;
             input_round = round;
             let mut measure = |snapshot: &Value| {
+                // Recheck authorization even for an identical cached frame.
+                routes.resolve(snapshot)?;
                 let document = serde_json::to_vec(snapshot).ok()?;
                 let compact = document.len() <= 524_288;
                 let key: [u8; 32] = Sha256::digest(document).into();
@@ -13441,11 +13528,7 @@ fn prepare_model_impl<'a>(
                     if let Some(entry) = rectangle_cache.get(&key) {
                         return entry.clone();
                     }
-                    let limit = if dimension_feedback && compact_documents && compact {
-                        12
-                    } else {
-                        6
-                    };
+                    let limit = rectangle_frame_limit(compact_retry, compact_documents, compact);
                     if rectangle_cache.len() >= limit {
                         return None;
                     }
@@ -13459,7 +13542,7 @@ fn prepare_model_impl<'a>(
                     snapshot,
                     &active_context,
                     model,
-                    component,
+                    &routes,
                     &mut fonts,
                     &execution_expand_options,
                     None,
@@ -13842,6 +13925,44 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     #[test]
+    fn live_frames_require_exact_proven_navigation() {
+        let base = "https://example.test/start";
+        let target = "https://example.test/login?from=start";
+        let mut routes = SnapshotRoutes {
+            request: base,
+            source: ("start", base.to_owned()),
+            destination: None,
+        };
+        let after = json!({"settledUrl":target});
+        assert_eq!(routes.resolve(&after), None);
+        routes.destination = Some((
+            target.to_owned(),
+            "login",
+            "https://example.test/login".to_owned(),
+        ));
+        assert_eq!(
+            routes.resolve(&json!({"settledUrl":base})),
+            Some(("start", base))
+        );
+        assert_eq!(
+            routes.resolve(&after),
+            Some(("login", "https://example.test/login"))
+        );
+        for url in [
+            "https://example.test/login",
+            "https://other.test/login?from=start",
+            "https://example.test/login?from=start#next",
+            "https://example.test/other",
+        ] {
+            assert_eq!(routes.resolve(&json!({"settledUrl":url})), None);
+        }
+        assert_eq!(routes.resolve(&json!({})), None);
+        // The same bytes must lose access before either cache is consulted.
+        routes.destination = None;
+        assert_eq!(routes.resolve(&after), None);
+    }
+
+    #[test]
     fn archive_navigation_rejects_ambiguous_external_and_nondefault_destinations() {
         let screen: sm::Screen = serde_json::from_value(json!({
             "id":"route:/login","name":"Login","component":"page#Login","route":"/login",
@@ -13913,19 +14034,64 @@ mod tests {
     }
 
     #[test]
-    fn moved_size_scheduling_only_requests_missing_connected_geometry() {
+    fn only_an_entirely_compact_retry_gets_extra_frames() {
+        assert_eq!(rectangle_frame_limit(true, true, true), 12);
+        assert_eq!(rectangle_frame_limit(false, true, true), 6);
+        assert_eq!(rectangle_frame_limit(true, true, false), 6);
+        assert_eq!(rectangle_frame_limit(true, false, true), 6);
+        assert_eq!(rectangle_frame_limit(true, false, false), 6);
+    }
+
+    #[test]
+    fn compact_retry_requires_repeated_unresolved_transient_sizes() {
+        let scheduled = BTreeSet::from(["/target".to_owned()]);
+        let row =
+            json!({"api":"offsetWidth","status":"unknown","xpath":"/target","settledXpath":null});
+        let mut rows = vec![row.clone(); 6];
+        assert!(!repeated_transient_sizes(
+            &json!({"reads":rows}),
+            &scheduled
+        ));
+        rows.push(row);
+        assert!(repeated_transient_sizes(&json!({"reads":rows}), &scheduled));
+        assert!(!repeated_transient_sizes(
+            &json!({"reads":rows}),
+            &BTreeSet::new()
+        ));
+        for (key, value) in [
+            ("status", "known"),
+            ("xpath", "/other"),
+            ("settledXpath", "/moved"),
+            ("api", "scrollWidth"),
+        ] {
+            let mut changed = rows.clone();
+            changed[0][key] = json!(value);
+            assert!(!repeated_transient_sizes(
+                &json!({"reads":changed}),
+                &scheduled
+            ));
+        }
+    }
+
+    #[test]
+    fn size_scheduling_requests_live_geometry_for_moved_or_removed_targets() {
         let mut paths = BTreeSet::new();
         let boxes = json!({"/available": {"clientWidth": 80}});
         let reads = json!({"reads": [
             {"api":"clientWidth","status":"unknown","xpath":"/moved","settledXpath":"/missing"},
             {"api":"offsetHeight","status":"unknown","xpath":"/old","settledXpath":"/available"},
-            {"api":"clientHeight","status":"unknown","xpath":"/detached","settledXpath":null},
+            {"api":"offsetWidth","status":"unknown","xpath":"/removed","settledXpath":null},
+            {"api":"offsetWidth","status":"unknown","xpath":"/absent"},
+            {"api":"offsetWidth","status":"known","xpath":"/knownRemoved","settledXpath":null},
             {"api":"offsetWidth","status":"unknown","xpath":"/same","settledXpath":"/same"},
             {"api":"clientWidth","status":"known","xpath":"/known","settledXpath":"/other"},
             {"api":"scrollWidth","status":"unknown","xpath":"/scroll","settledXpath":"/other"}
         ]});
         schedule_moved_metrics(&mut paths, &reads, &boxes);
-        assert_eq!(paths, BTreeSet::from(["/moved".to_owned()]));
+        assert_eq!(
+            paths,
+            BTreeSet::from(["/moved".to_owned(), "/removed".to_owned()])
+        );
         let many = (0..200).map(|i| json!({
             "api":"offsetWidth","status":"unknown","xpath":format!("/source{i}"),"settledXpath":"/missing"
         })).collect::<Vec<_>>();

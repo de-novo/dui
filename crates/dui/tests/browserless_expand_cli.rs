@@ -27619,3 +27619,42 @@ START_OBSERVER
         assert_eq!(reads[2]["answer"]["top"].as_f64(), Some(48.0), "{reads}");
     }
 }
+
+#[test]
+fn all_screens_runs_local_client_by_default_and_honors_static_opt_out() {
+    let temp = tempfile::tempdir().expect("fixture directory");
+    let root = temp.path();
+    write_fixture(root, successful_script());
+    let model_path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("read")).expect("model");
+    let component = &model["components"][0];
+    model["screens"] = serde_json::json!([{"id":"arbitrary","name":"Example","route":"/","component":component["id"],"origin":"syntax","location":component["location"]}]);
+    fs::write(&model_path, model.to_string()).expect("screen");
+    for flags in [vec![], vec!["--execute"], vec!["--no-execute"]] {
+        let out = root.join("archive.json");
+        let result = Command::new(env!("CARGO_BIN_EXE_dui"))
+            .args(["expand", "--all-screens"])
+            .arg(&model_path)
+            .args(["--width", "390", "--height", "844", "--out"])
+            .arg(&out)
+            .args(&flags)
+            .output()
+            .expect("expand");
+        assert!(result.status.success(), "{result:?}");
+        let summary: Value = serde_json::from_slice(&result.stdout).expect("summary");
+        let archive = fs::read_to_string(&out).expect("output");
+        if flags.contains(&"--no-execute") {
+            assert!(summary.get("execution").is_none());
+            assert!(!archive.contains("Executed smoke"));
+        } else {
+            assert_eq!(
+                summary["execution"]["executed"],
+                1,
+                "{summary} {:?}",
+                serde_json::from_str::<Value>(&archive).expect("json")["diagnostics"]
+            );
+            assert!(archive.contains("Executed smoke"));
+        }
+    }
+}
