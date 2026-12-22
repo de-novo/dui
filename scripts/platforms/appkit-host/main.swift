@@ -78,6 +78,8 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
       facts["geometry"] = geometry(view)
       if let control = view as? NSControl { facts["cell"] = cell(control) }
       facts["parts"] = parts(view)
+      facts["texts"] = texts(view)
+      facts["numbers"] = numbers(view)
     }
     var drawn: Facts = [:]
     for scale in scales {

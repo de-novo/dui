@@ -91,3 +91,50 @@ func cssWeight(_ trait: CGFloat) -> Int {
   ]
   return scale.min { abs($0.0 - trait) < abs($1.0 - trait) }!.1
 }
+
+/// The texts the control shows, as its public properties hold them, so that a drawing of the
+/// same control can show the same words.
+func texts(_ view: NSView) -> Facts {
+  var texts: Facts = [:]
+  if let popUp = view as? NSPopUpButton {
+    if let title = popUp.titleOfSelectedItem, !title.isEmpty { texts["title"] = title }
+  } else if let button = view as? NSButton, !button.title.isEmpty {
+    texts["title"] = button.title
+  }
+  if let field = view as? NSTextField {
+    if !field.stringValue.isEmpty { texts["string"] = field.stringValue }
+    if let placeholder = field.placeholderString, !placeholder.isEmpty {
+      texts["placeholder"] = placeholder
+    }
+  }
+  if let box = view as? NSBox, box.titlePosition != .noTitle, !box.title.isEmpty {
+    texts["title"] = box.title
+  }
+  // A view that is no control, such as a table row, shows the labels inside it; the title of
+  // a box is its own.
+  if !(view is NSControl), !(view is NSBox) {
+    let labels = view.subviews.compactMap { ($0 as? NSTextField)?.stringValue }
+    if !labels.isEmpty { texts["content"] = labels }
+  }
+  if let segments = view as? NSSegmentedControl {
+    texts["segments"] = (0..<segments.segmentCount).map { segments.label(forSegment: $0) ?? "" }
+  }
+  return texts
+}
+
+/// The value and range of a control that shows a number.
+func numbers(_ view: NSView) -> Facts {
+  if let slider = view as? NSSlider {
+    return ["value": slider.doubleValue, "minimum": slider.minValue, "maximum": slider.maxValue]
+  }
+  if let progress = view as? NSProgressIndicator {
+    return ["value": progress.doubleValue, "minimum": progress.minValue, "maximum": progress.maxValue]
+  }
+  if let level = view as? NSLevelIndicator {
+    return ["value": level.doubleValue, "minimum": level.minValue, "maximum": level.maxValue]
+  }
+  if let stepper = view as? NSStepper {
+    return ["value": stepper.doubleValue, "minimum": stepper.minValue, "maximum": stepper.maxValue]
+  }
+  return [:]
+}
