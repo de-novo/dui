@@ -1,0 +1,384 @@
+use super::{table::Part, *};
+use crate::source_model::{
+    ControlState, Element, LengthUnit, StyleDeclaration, StyleProperty as P, StyleValue as V,
+    validate,
+};
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+
+const LOOKS: [&str; 6] = [
+    "material3",
+    "android-views",
+    "winui",
+    "adwaita",
+    "cupertino",
+    "qt-quick",
+];
+const STATES: [ControlState; 10] = [
+    ControlState::Disabled,
+    ControlState::Checked,
+    ControlState::Mixed,
+    ControlState::Selected,
+    ControlState::Hovered,
+    ControlState::Pressed,
+    ControlState::Focused,
+    ControlState::Expanded,
+    ControlState::Error,
+    ControlState::Indeterminate,
+];
+
+fn location() -> Value {
+    json!({ "file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 1 })
+}
+
+/// A model with one control. Every slot gets one text, named after the slot.
+fn model(control: Value, slots: &[&str], style: Value) -> SourceModel {
+    let mut control = control;
+    let text = |id: &str, value: &str| {
+        json!({ "kind": "text", "id": id, "location": location(),
+                "parts": [{ "kind": "literal", "value": value }] })
+    };
+    let children: Vec<Value> = slots.iter().map(|slot| text(slot, slot)).collect();
+    let named: serde_json::Map<String, Value> = slots
+        .iter()
+        .filter(|slot| **slot != "content")
+        .map(|slot| ((*slot).to_owned(), json!([slot])))
+        .collect();
+    if !named.is_empty() {
+        control["slots"] = Value::Object(named);
+    }
+    let mut root = json!({ "kind": "element", "id": "root", "tag": "Control",
+                           "control": control, "location": location() });
+    if !children.is_empty() {
+        root["children"] = json!(children);
+    }
+    if style.as_array().is_some_and(|style| !style.is_empty()) {
+        root["style"] = style;
+    }
+    let model = json!({
+        "schemaVersion": 1,
+        "extractor": { "name": "test", "version": "1" },
+        "files": [{ "path": "A.kt", "language": "kotlin", "sha256": "0".repeat(64) }],
+        "components": [{ "id": "A.kt#A", "name": "A", "location": location(), "root": root }],
+    });
+    SourceModel::from_json(&model.to_string()).expect("a valid model")
+}
+
+fn drawn(control: Value, slots: &[&str]) -> SourceModel {
+    let mut model = model(control, slots, json!([]));
+    expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+    validate(&model).expect("the parts are a valid model");
+    model
+}
+
+fn root(model: &SourceModel) -> &Element {
+    match &model.components[0].root {
+        Node::Element(element) => element,
+        other => panic!("{other:?} is no element"),
+    }
+}
+
+/// The first part with this name.
+fn part<'a>(element: &'a Element, name: &str) -> &'a Element {
+    fn find<'a>(node: &'a Node, name: &str) -> Option<&'a Element> {
+        if let Node::Element(element) = node
+            && element.id.ends_with(&format!("-{name}"))
+        {
+            return Some(element);
+        }
+        node.children()
+            .into_iter()
+            .find_map(|child| find(child, name))
+    }
+    element
+        .children
+        .iter()
+        .find_map(|child| find(child, name))
+        .unwrap_or_else(|| panic!("{} has no part {name}", element.id))
+}
+
+fn value(element: &Element, property: P) -> &V {
+    let found = element.style.iter().rev().find(|d| d.property == property);
+    &found
+        .unwrap_or_else(|| panic!("{} has no {property:?}", element.id))
+        .value
+}
+
+fn size(element: &Element) -> (f64, f64) {
+    let dp = |property| match value(element, property) {
+        V::Length {
+            value,
+            unit: LengthUnit::Dp,
+        } => *value,
+        other => panic!("{property:?} is {other:?}"),
+    };
+    (dp(P::Width), dp(P::Height))
+}
+
+fn paint(element: &Element) -> &str {
+    match value(element, P::Background) {
+        V::Color { value, .. } => value,
+        other => panic!("the background is {other:?}"),
+    }
+}
+
+fn texts(node: &Node, found: &mut Vec<String>) {
+    if let Node::Text(text) = node {
+        found.push(text.id.clone());
+    }
+    for child in node.children() {
+        texts(child, found);
+    }
+}
+
+/// The names after `prefix` in the conditions of a part tree, and its slots.
+fn words(part: &Part, prefix: &str, found: &mut BTreeSet<String>, slots: &mut BTreeSet<String>) {
+    let whens = part.when.iter().flat_map(|when| &when.conditions);
+    for condition in part.only.iter().chain(whens) {
+        if let Some(names) = condition.trim_start_matches('!').strip_prefix(prefix) {
+            found.extend(names.split('|').map(str::to_owned));
+        }
+    }
+    slots.extend(part.slot.clone().filter(|slot| slot != "item"));
+    for inner in &part.parts {
+        words(inner, prefix, found, slots);
+    }
+}
+
+#[test]
+fn every_control_draws_in_every_state_variant_and_scheme() {
+    let looks = Looks::built_in().expect("the tables are valid");
+    let mut count = 0;
+    for look in LOOKS {
+        for kind in looks.kinds(look) {
+            let chain = Chain(looks.chain(look));
+            let (_, table) = chain.control(kind).expect("a listed kind");
+            let (mut variants, mut sizes) = (BTreeSet::new(), BTreeSet::new());
+            let mut slots = BTreeSet::new();
+            let mut conditions = BTreeSet::new();
+            words(&table.root, "", &mut conditions, &mut slots);
+            words(&table.root, "variant:", &mut variants, &mut slots);
+            words(&table.root, "size:", &mut sizes, &mut slots);
+            let slots: Vec<&str> = slots.iter().map(String::as_str).collect();
+            let mut cases = vec![json!({})];
+            // A state that no condition names draws what the plain control draws.
+            let states = STATES.iter().map(|state| json!(state));
+            cases.extend(
+                states
+                    .filter(|state| conditions.contains(state.as_str().unwrap_or_default()))
+                    .map(|state| json!({ "state": [state] })),
+            );
+            cases.push(json!({ "state": ["disabled", "checked", "selected"] }));
+            cases.extend(variants.iter().map(|name| json!({ "variant": name })));
+            cases.extend(sizes.iter().map(|name| json!({ "size": name })));
+            for case in cases {
+                for (scheme, slots) in [(ColorScheme::Light, &slots[..]), (ColorScheme::Dark, &[])]
+                {
+                    let mut control = case.clone();
+                    control["kind"] = json!(kind);
+                    control["look"] = json!(look);
+                    control["numbers"] =
+                        json!({ "value": 1, "count": 3, "index": 1, "maximum": 2, "days": 31 });
+                    let mut model = model(control, slots, json!([]));
+                    expand(&mut model, scheme)
+                        .unwrap_or_else(|error| panic!("{look} {kind} {case}: {error}"));
+                    validate(&model)
+                        .unwrap_or_else(|errors| panic!("{look} {kind} {case}: {errors:?}"));
+                    let first = root(&model).children.first();
+                    assert!(
+                        !matches!(first, Some(Node::Placeholder(_))),
+                        "{look} {kind} {case}: {first:?}"
+                    );
+                    count += 1;
+                }
+            }
+        }
+    }
+    assert!(count > 1000, "{count} pictures");
+}
+
+/// The numbers of the official pages the tables name.
+#[test]
+fn switches_have_the_published_sizes_and_colors() {
+    let switch = |look: &str, on: bool| {
+        let state: &[&str] = if on { &["checked"] } else { &[] };
+        drawn(
+            json!({ "kind": "switch", "look": look, "state": state }),
+            &[],
+        )
+    };
+    // m3.material.io, Switch, Specs: track 52 x 32, handle 16 off and 24 on, primary #6750A4.
+    let on = switch("material3", true);
+    assert_eq!(size(part(root(&on), "track")), (52.0, 32.0));
+    assert_eq!(size(part(root(&on), "handle")), (24.0, 24.0));
+    assert_eq!(paint(part(root(&on), "track")), "#6750a4");
+    assert_eq!(
+        size(part(root(&switch("material3", false)), "handle")),
+        (16.0, 16.0)
+    );
+    // WinUI theme resources: ToggleSwitch track 40 x 20, knob 12.
+    let on = switch("winui", true);
+    assert_eq!(size(part(root(&on), "track")), (40.0, 20.0));
+    assert_eq!(size(part(root(&on), "knob")), (12.0, 12.0));
+    // Flutter API docs, CupertinoSwitch: track 51 x 31; systemGreen is #34C759.
+    let on = switch("cupertino", true);
+    assert_eq!(size(part(root(&on), "track")), (51.0, 31.0));
+    assert_eq!(size(part(root(&on), "thumb")), (28.0, 28.0));
+    assert_eq!(paint(part(root(&on), "track")), "#34c759");
+    // The GTK documentation picture of GtkSwitch: 50 x 26.
+    assert_eq!(size(root(&switch("adwaita", true))), (50.0, 26.0));
+    // AOSP switch drawables: the thumb is 20 wide on a track 14 high.
+    assert_eq!(
+        size(part(root(&switch("android-views", true)), "thumb")),
+        (20.0, 20.0)
+    );
+}
+
+#[test]
+fn numbers_place_the_parts() {
+    // Half of the range from 10 to 30.
+    let ring = json!({ "kind": "progress-bar", "look": "winui",
+                       "numbers": { "minimum": 10, "maximum": 30, "value": 20 } });
+    let text = serde_json::to_string(root(&drawn(ring, &[]))).expect("json");
+    assert!(
+        text.contains(r#"{"kind":"length","value":50,"unit":"percent"}"#),
+        "{text}"
+    );
+}
+
+#[test]
+fn drawing_twice_changes_nothing_and_keeps_the_content() {
+    let control = json!({ "kind": "button", "look": "material3", "variant": "filled" });
+    let mut once = drawn(control, &["icon", "content"]);
+    let mut found = Vec::new();
+    texts(&once.components[0].root, &mut found);
+    assert_eq!(found, ["icon", "content"]);
+    let before = once.clone();
+    expand(&mut once, ColorScheme::Dark).expect("nothing to draw");
+    assert_eq!(once, before);
+}
+
+#[test]
+fn the_own_declarations_of_the_app_win() {
+    let color = |property: &str, value: &str| {
+        json!({ "property": property, "value": { "kind": "color", "value": value },
+                "from": { "syntax": "inline", "text": "own", "location": location() } })
+    };
+    let own = json!([
+        color("background", "#ff0000"),
+        color("accentColor", "#0000ff")
+    ]);
+    let mut button = model(
+        json!({ "kind": "button", "look": "material3", "variant": "filled" }),
+        &["content"],
+        own.clone(),
+    );
+    expand(&mut button, ColorScheme::Light).expect("the control is drawn");
+    assert_eq!(paint(root(&button)), "#ff0000");
+    // An accent color replaces the token of the look inside the parts.
+    let mut switch = model(
+        json!({ "kind": "switch", "look": "winui", "state": ["checked"] }),
+        &[],
+        own,
+    );
+    expand(&mut switch, ColorScheme::Light).expect("the control is drawn");
+    assert_eq!(paint(part(root(&switch), "track")), "#0000ff");
+}
+
+#[test]
+fn what_cannot_be_drawn_is_named() {
+    let open = |model: &SourceModel| {
+        let control = root(model).control.as_ref().expect("a control");
+        control.open.clone().expect("a drawn control")
+    };
+    let unknown = drawn(
+        json!({ "kind": "teleporter", "look": "winui" }),
+        &["content"],
+    );
+    assert_eq!(
+        open(&unknown),
+        ["The look winui has no published description of a teleporter"]
+    );
+    assert!(matches!(
+        &root(&unknown).children[..],
+        [Node::Placeholder(_), Node::Text(_)]
+    ));
+    // A look needs a number that the app does not state.
+    let month = json!({ "kind": "calendar", "look": "material3" });
+    assert_eq!(
+        open(&drawn(month, &["month"])),
+        ["calendar has no number days"]
+    );
+    // A variant that the look does not tell from the others is no silent plain button.
+    let button = json!({ "kind": "button", "look": "winui", "variant": "sparkling" });
+    assert_eq!(
+        open(&drawn(button, &["content"])),
+        ["The look does not describe the variant sparkling"]
+    );
+    let field = json!({ "kind": "text-field", "look": "cupertino", "variant": "rounded" });
+    let described = open(&drawn(field, &["text"]));
+    assert!(described.iter().all(|note| !note.contains("variant")));
+    // Content without a place is shown and reported.
+    let divider = drawn(
+        json!({ "kind": "divider", "look": "material3" }),
+        &["badge"],
+    );
+    assert_eq!(open(&divider), ["The place of badge is not published"]);
+    let mut found = Vec::new();
+    texts(&divider.components[0].root, &mut found);
+    assert_eq!(found, ["badge"]);
+}
+
+#[test]
+fn every_declaration_names_its_look_and_source() {
+    let model = drawn(
+        json!({ "kind": "checkbox", "look": "material3" }),
+        &["label"],
+    );
+    let check = |declaration: &StyleDeclaration| {
+        assert!(
+            declaration
+                .from
+                .text
+                .starts_with("material3/checkbox/target: https://m3.material.io/"),
+            "{:?}",
+            declaration.from
+        );
+    };
+    root(&model).style.iter().for_each(check);
+}
+
+#[test]
+fn a_model_without_controls_stays_as_it_is() {
+    let mut model = model(json!({ "kind": "x", "look": "x" }), &["content"], json!([]));
+    if let Node::Element(element) = &mut model.components[0].root {
+        element.control = None;
+    }
+    let before = model.clone();
+    expand(&mut model, ColorScheme::Light).expect("nothing to draw");
+    assert_eq!(model, before);
+}
+
+#[test]
+fn a_broken_table_is_refused() {
+    let table = |change: &dyn Fn(&mut Value)| {
+        let mut table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
+            "controls": { "button": { "source": "page", "root": {} } } });
+        change(&mut table);
+        Looks::parse(&[&table.to_string()]).err()
+    };
+    assert_eq!(table(&|_| ()), None);
+    assert_eq!(
+        table(&|table| table["schemaVersion"] = json!(2)),
+        Some("a: unknown schema version".to_owned())
+    );
+    assert_eq!(
+        table(&|table| table["extends"] = json!("b")),
+        Some("a: extends has no end".to_owned())
+    );
+    assert_eq!(
+        table(&|table| table["controls"]["button"]["source"] = json!("none")),
+        Some("a: none names no page".to_owned())
+    );
+    assert!(table(&|table| table["controls"]["button"]["colour"] = json!(1)).is_some());
+}

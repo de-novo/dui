@@ -227,6 +227,54 @@ pub(crate) fn paint_backgrounds(
     }
 }
 
+/// Draws a line of one color from its plain coverage: without the smoothing the platform adds
+/// to its text, or with hard edges. Returns `false` when it cannot.
+pub(crate) fn paint_unsmoothed(
+    line: &ShapedLine,
+    hard: bool,
+    origin: Point<Pixels>,
+    color: u32,
+    window: &mut Window,
+    cx: &App,
+) -> bool {
+    let colored = |run: &gpui::ShapedRun| run.glyphs.iter().any(|glyph| glyph.is_emoji);
+    if line.runs.iter().any(colored) {
+        return false;
+    }
+    let device = window.scale_factor();
+    let left = f32::from(origin.x) * device;
+    // Hard-edged glyphs only start at whole pixels.
+    let column = if hard { left.round() } else { left.floor() };
+    let start = if hard { 0.0 } else { left - column };
+    let baseline = ((f32::from(origin.y) + f32::from(line.ascent)) * device).round();
+    let ascent = (f32::from(line.ascent) * device).round();
+    let offset = point(px(column / device), px((baseline - ascent) / device));
+    let key = format!(
+        "plain:{hard}|{start}|{color:08x}|{}",
+        line_key(&line.text, line, device)
+    );
+    raster::paint_cached(key, offset, window, || {
+        let (mask, x, y) = crate::text_shadow::coverage_from(line, device, start, cx)?;
+        let ink = raster::color_pixel(color);
+        Some(Raster {
+            left: x,
+            top: y,
+            width: mask.width() as i32,
+            height: mask.height() as i32,
+            scale: device,
+            pixels: mask
+                .pixels()
+                .map(|pixel| {
+                    let coverage = f32::from(pixel.0[0]) / 255.0;
+                    let coverage = if hard { coverage.round() } else { coverage };
+                    ink.map(|part| part * coverage)
+                })
+                .collect(),
+        })
+    })
+    .is_some()
+}
+
 /// The finest supersampling of a stroke; coarser ones are used when a line is too large.
 const SUPERSAMPLE: i32 = 4;
 
@@ -450,31 +498,11 @@ fn join_pieces(pieces: &[Piece], ink: raster::Pixel, device: f32) -> Option<Rast
     })
 }
 
-/// Paints the line's fill and, when it has one, its stroke `(width, color)` in the order
-/// `paint-order` names: below the fill when the stroke comes first (CSS Fill and Stroke 3
-/// §5 applies SVG 2 §13.8 to text).
-pub(crate) fn fill_and_stroke(
-    (line, fonts): (&ShapedLine, &[gpui::Font]),
-    (origin, line_height): (Point<Pixels>, Pixels),
-    fill: gpui::Hsla,
-    stroke: Option<((f32, u32), bool)>,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    if let Some(((width, color), true)) = stroke {
-        paint_stroke((line, fonts), origin, width, color, window, cx);
-    }
-    crate::transform::line(line, origin, line_height, fill, window, cx);
-    if let Some(((width, color), false)) = stroke {
-        paint_stroke((line, fonts), origin, width, color, window, cx);
-    }
-}
-
 /// Strokes the glyph outlines of this line `width` CSS pixels wide, centred on the outline,
 /// in `color`. Joins are round: the stroke is every point within half the width of the
 /// outline.
 pub(crate) fn paint_stroke(
-    (line, fonts): (&ShapedLine, &[gpui::Font]),
+    line: &ShapedLine,
     origin: Point<Pixels>,
     width: f32,
     color: u32,
@@ -491,11 +519,6 @@ pub(crate) fn paint_stroke(
         line_key(&line.text, line, device)
     );
     let painted = raster::paint_cached(key, offset, window, || {
-        // The glyphs' own outlines, as Chrome strokes them; their coverage when a font
-        // file is not found.
-        if let Some(piece) = crate::glyph_outline::stroke(line, fonts, width, device, cx) {
-            return join_pieces(&[piece], raster::color_pixel(color), device);
-        }
         let glyphs = line.runs.iter().map(|run| run.glyphs.len()).sum::<usize>();
         let mut pieces = Vec::new();
         stroke_pieces(line, 0..glyphs, width, device, cx, &mut pieces)?;

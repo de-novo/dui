@@ -16,8 +16,8 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { adapterRoot, chromePath, option, repoRoot, run } from "./chrome-models.mjs";
-import { differingPixels } from "./picture-difference.mjs";
+import { adapterRoot, option, preferCachedChrome, repoRoot, run } from "./chrome-models.mjs";
+import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 
 const pages = path.join(adapterRoot, "fixtures/canvas-pages");
@@ -75,7 +75,8 @@ const filters = option("--filter")?.split(",").filter(Boolean);
 const names = fs.readdirSync(pages).filter((name) => name.endsWith(".js"))
   .map((name) => name.replace(/\.js$/, "")).filter((name) => !filters || filters.some((part) => name.includes(part))).sort();
 fs.rmSync(out, { recursive: true, force: true });
-const chrome = chromePath();
+preferCachedChrome();
+const chrome = process.env.DUI_CHROME;
 if (!chrome) throw new Error("no Chrome: set DUI_CHROME");
 const jobs = [];
 const reasons = {};
@@ -99,9 +100,7 @@ const rows = names.map((name) => {
   const report = JSON.parse(fs.readFileSync(path.join(dir, "dui.png.json"), "utf8"));
   const reported = [...reasons[name], ...(report.unrenderable ?? [])
     .filter((issue) => /draw|canvas/i.test(issue.property)).map((issue) => `${issue.property}: ${issue.reason}`)];
-  const { pixels, left, top, right, bottom } = differingPixels(
-    readPng(path.join(dir, "dui.png")), readPng(path.join(dir, "chrome.png")), limit);
-  const text = pixels ? `${pixels} pixels in ${right - left + 1}x${bottom - top + 1} at ${left},${top}` : "";
+  const { pixels, text } = difference(readPng(path.join(dir, "dui.png")), readPng(path.join(dir, "chrome.png")), limit);
   return { name, pixels, text, reported, equal: pixels <= most };
 });
 for (const row of rows) {

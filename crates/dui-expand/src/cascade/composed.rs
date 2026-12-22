@@ -23,8 +23,20 @@ fn longhand_value(css_property: &str, text: &str) -> Option<String> {
     let name = text
         .split_once(':')
         .map(|(name, _)| name.trim().to_ascii_lowercase())
-        .filter(|name| name != css_property && dui_css::simple_shorthand::targets(name).is_some());
+        .filter(|name| {
+            name != css_property
+                && (name == "font" || dui_css::simple_shorthand::targets(name).is_some())
+        });
     match name {
+        // CSS Fonts 4 §3.1: the shorthand cannot set `font-size-adjust` and resets it. A lone
+        // `var()` may still be a CSS-wide keyword, which would say something else.
+        Some(name) if name == "font" => {
+            if value.split_whitespace().nth(1).is_some() {
+                Some("none".to_owned())
+            } else {
+                Some(value.to_owned()).filter(|value| !value.contains("var("))
+            }
+        }
         Some(name) => dui_css::simple_shorthand::longhand_text(&name, value, css_property),
         None => Some(value.to_owned()),
     }

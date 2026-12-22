@@ -10,32 +10,21 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "fontPalette" => {
             "gpui 0.3 `Font` has no palette selector; color glyphs paint with the font's default palette"
         }
-        "fontSynthesisWeight"
-        | "fontSynthesisStyle"
-        | "fontSynthesisSmallCaps"
-        | "fontSynthesisPosition" => {
-            "gpui 0.3 `Font` asks the platform for a weight and style and cannot forbid a synthesized face"
+        "tallScriptGlyphVariant" => {
+            "the compact glyphs of tall scripts belong to Android's own fonts, and no other installed font has them"
         }
-        "glyphSmoothing" => {
-            "gpui 0.3 picks glyph anti-aliasing per font and size (`recommended_rendering_mode`) with no per-run control"
+        "rubyPosition" => {
+            "an annotation beside each character needs upright vertical text in a horizontal line; it is drawn over its base"
         }
         "textSizeAdjust" => "dui-layout applies no automatic text inflation to adjust",
         "textDecorationInsetStart" | "textDecorationInsetEnd" => {
             "`auto` and percentage insets have no length CSS defines yet"
         }
-        "textBoxEdge" => {
-            "ideographic edges need ideographic baselines the text measurer does not give"
-        }
-        "hyphenation" => {
-            "automatic hyphenation needs a hyphenation dictionary, and none is bundled"
-        }
-        "textAutospace" | "textSpacingTrim" => {
-            "dui-layout inserts no ideograph spacing and trims no full-width punctuation yet"
+        "textBoxEdge" => "the ink edges of a font's ideographs are not measured",
+        "textAutospace" => {
+            "Chrome replaces no spaces and separates no punctuation, so there is no reference for it"
         }
         "bidiMode" => "text overridden against its own direction is shaped in its natural order",
-        "truncationTightening" => {
-            "SwiftUI `allowsTightening` and `NSParagraphStyle.allowsDefaultTighteningForTruncation` document no amount by which letters move closer"
-        }
         _ => return None,
     })
 }
@@ -47,7 +36,6 @@ mod tests {
     #[test]
     fn known_text_limits_name_their_cause() {
         assert!(reason("fontPalette").is_some_and(|text| text.contains("palette")));
-        assert!(reason("truncationTightening").is_some_and(|text| text.contains("no amount")));
         assert!(reason("bidiMode").is_some_and(|text| text.contains("overridden")));
         assert_eq!(reason("width"), None);
     }

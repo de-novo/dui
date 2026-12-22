@@ -2,10 +2,7 @@
 // Draws a model `drawing` (docs/en/source-model.md, Drawings) with the browser's own Canvas
 // 2D context, so the browser's picture of the model is what the comparison measures
 // against. `unsupported` commands draw nothing; renderers report them.
-export function paintDrawing(
-  doc: Document,
-  drawing: unknown,
-): HTMLCanvasElement | undefined {
+export function paintDrawing(doc: Document, drawing: unknown): HTMLCanvasElement | undefined {
   type Json = Record<string, any>;
   const finite = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);
@@ -15,43 +12,22 @@ export function paintDrawing(
       if (s.kind === "move") out.moveTo(s.x, s.y);
       else if (s.kind === "line") out.lineTo(s.x, s.y);
       else if (s.kind === "quad") out.quadraticCurveTo(s.x1, s.y1, s.x, s.y);
-      else if (s.kind === "cubic")
-        out.bezierCurveTo(s.x1, s.y1, s.x2, s.y2, s.x, s.y);
+      else if (s.kind === "cubic") out.bezierCurveTo(s.x1, s.y1, s.x2, s.y2, s.x, s.y);
       else if (s.kind === "arc")
-        out.ellipse(
-          s.cx,
-          s.cy,
-          s.rx,
-          s.ry,
-          s.rotation,
-          s.start,
-          s.end,
-          s.counterclockwise,
-        );
+        out.ellipse(s.cx, s.cy, s.rx, s.ry, s.rotation, s.start, s.end, s.counterclockwise);
       else if (s.kind === "close") out.closePath();
     }
     return out;
   }
-  function source(
-    ctx: CanvasRenderingContext2D,
-    data: Json,
-  ): string | CanvasGradient {
+  function source(ctx: CanvasRenderingContext2D, data: Json): string | CanvasGradient {
     if (data.kind === "color") return data.color;
     let gradient: CanvasGradient;
     if (data.kind === "linearGradient")
       gradient = ctx.createLinearGradient(data.x0, data.y0, data.x1, data.y1);
     else if (data.kind === "radialGradient")
-      gradient = ctx.createRadialGradient(
-        data.x0,
-        data.y0,
-        data.r0,
-        data.x1,
-        data.y1,
-        data.r1,
-      );
+      gradient = ctx.createRadialGradient(data.x0, data.y0, data.r0, data.x1, data.y1, data.r1);
     else gradient = ctx.createConicGradient(data.angle, data.x, data.y);
-    for (const stop of data.stops ?? [])
-      gradient.addColorStop(stop.offset, stop.color);
+    for (const stop of data.stops ?? []) gradient.addColorStop(stop.offset, stop.color);
     return gradient;
   }
   function paint(ctx: CanvasRenderingContext2D, data: Json, stroke: boolean) {
@@ -78,9 +54,7 @@ export function paintDrawing(
   function text(ctx: CanvasRenderingContext2D, c: Json) {
     const families = (c.font.families as string[])
       .map((name) =>
-        /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|math)$/.test(
-          name,
-        )
+        /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|math)$/.test(name)
           ? name
           : JSON.stringify(name),
       )
@@ -102,9 +76,7 @@ export function paintDrawing(
   function textBox(ctx: CanvasRenderingContext2D, c: Json) {
     const families = (c.font.families as string[])
       .map((name) =>
-        /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|math)$/.test(
-          name,
-        )
+        /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|math)$/.test(name)
           ? name
           : JSON.stringify(name),
       )
@@ -125,14 +97,12 @@ export function paintDrawing(
     // A zero-size inline block sits on the baseline: its top is the baseline's offset in
     // the first line box, the same in every line of one font.
     const probe = doc.createElement("span");
-    probe.style.cssText =
-      "display:inline-block;width:0;height:0;vertical-align:baseline";
+    probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
     doc.body.appendChild(block);
     const origin = block.getBoundingClientRect();
     const node = block.firstChild;
     const range = doc.createRange();
-    const lines: { top: number; left: number; start: number; end: number }[] =
-      [];
+    const lines: { top: number; left: number; start: number; end: number }[] = [];
     for (let at = 0; node && at < c.text.length;) {
       const step = (c.text.codePointAt(at) ?? 0) > 0xffff ? 2 : 1;
       range.setStart(node, at);
@@ -160,12 +130,9 @@ export function paintDrawing(
     block.textContent = "";
     block.style.width = "max-content";
     block.append(c.text.slice(0, 1) || " ", probe);
-    const baselineOffset =
-      probe.getBoundingClientRect().top - block.getBoundingClientRect().top;
+    const baselineOffset = probe.getBoundingClientRect().top - block.getBoundingClientRect().top;
     block.remove();
-    const lineHeight = finite(c.lineHeight)
-      ? c.lineHeight
-      : height / Math.max(1, lines.length);
+    const lineHeight = finite(c.lineHeight) ? c.lineHeight : height / Math.max(1, lines.length);
     const shown = finite(c.maxLines) ? lines.slice(0, c.maxLines) : lines;
     const boxWidth = finite(c.width) ? c.width : width;
     const boxHeight = finite(c.height) ? c.height : lineHeight * shown.length;
@@ -236,8 +203,7 @@ export function paintDrawing(
     return `url(#${id})`;
   }
   function draw(data: Json, depth: number): HTMLCanvasElement | undefined {
-    if (!data || !finite(data.width) || !finite(data.height) || depth > 4)
-      return;
+    if (!data || !finite(data.width) || !finite(data.height) || depth > 4) return;
     const canvas = doc.createElement("canvas");
     canvas.width = Math.round(data.width);
     canvas.height = Math.round(data.height);
@@ -248,13 +214,9 @@ export function paintDrawing(
       if (c.op === "save") ctx.save();
       else if (c.op === "restore") ctx.restore();
       else if (c.op === "transform")
-        ctx.transform(
-          ...(c.matrix as [number, number, number, number, number, number]),
-        );
+        ctx.transform(...(c.matrix as [number, number, number, number, number, number]));
       else if (c.op === "setTransform")
-        ctx.setTransform(
-          ...(c.matrix as [number, number, number, number, number, number]),
-        );
+        ctx.setTransform(...(c.matrix as [number, number, number, number, number, number]));
       else if (c.op === "clip") ctx.clip(path(c.path), c.fillRule);
       else if (c.op === "fill") {
         paint(ctx, c.paint, false);
@@ -267,10 +229,7 @@ export function paintDrawing(
       else if (c.op === "text") text(ctx, c);
       else if (c.op === "textBox") textBox(ctx, c);
       else if (c.op === "image") {
-        const image =
-          c.image?.kind === "drawing"
-            ? draw(c.image.drawing, depth + 1)
-            : undefined;
+        const image = c.image?.kind === "drawing" ? draw(c.image.drawing, depth + 1) : undefined;
         if (!image) continue;
         ctx.globalAlpha = c.opacity;
         ctx.globalCompositeOperation = c.blend;

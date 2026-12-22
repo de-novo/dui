@@ -15948,29 +15948,28 @@
     {
       "cell": "style.blockEllipsis=ellipsis",
       "status": "supported",
-      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "mapping": "adapter draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines",
       "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--ellipsis.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=ellipsis"
     },
     {
       "cell": "style.blockEllipsis=no-ellipsis",
-      "status": "unsupported",
-      "reason": "assertion-failed",
-      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "status": "supported",
+      "mapping": "adapter draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines",
       "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--no-ellipsis.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=no-ellipsis"
     },
     {
       "cell": "style.blockEllipsis=inherit",
       "status": "supported",
-      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "mapping": "adapter draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines",
       "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--inherit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=inherit"
     },
     {
       "cell": "style.blockEllipsis=token",
       "status": "supported",
-      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "mapping": "adapter draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines",
       "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--token.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=token"
     },

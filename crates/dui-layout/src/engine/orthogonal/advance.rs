@@ -7,7 +7,7 @@
 //! logical text that way, so lines break and cells are placed by the advances Chrome uses.
 
 use super::upright::Glyphs;
-use crate::measure::{FontMetrics, TextMeasure, TextMeasurer, TextStyle};
+use crate::measure::{TextMeasure, TextMeasurer, TextStyle};
 
 /// The measurer cannot give the vertical advance of an upright character.
 pub(super) const UNKNOWN: &str = "verticalGlyphOrientation: the text measurer does not know the \
@@ -121,6 +121,10 @@ impl<'m> UprightAdvances<'m> {
 }
 
 impl TextMeasurer for UprightAdvances<'_> {
+    fn inner(&mut self) -> Option<&mut dyn TextMeasurer> {
+        Some(&mut *self.inner)
+    }
+
     fn measure(&mut self, text: &str, style: &TextStyle, available: Option<f64>) -> TextMeasure {
         if !text.chars().any(|ch| self.glyphs.stands(ch)) {
             return self.inner.measure(text, style, available);
@@ -138,39 +142,6 @@ impl TextMeasurer for UprightAdvances<'_> {
             return None;
         }
         self.inner.uniform_ascii_advance(word, style)
-    }
-
-    fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
-        self.inner.shaped_font_metrics(text, style)
-    }
-
-    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
-        self.inner.first_available_font_metrics(style)
-    }
-
-    fn glyph_ink(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
-        self.inner.glyph_ink(text, style)
-    }
-
-    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
-        self.inner.font_metrics(style)
-    }
-
-    fn normal_line_height_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
-        self.inner.normal_line_height_unknown_reason(style)
-    }
-
-    fn first_available_font_metrics_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
-        self.inner
-            .first_available_font_metrics_unknown_reason(style)
-    }
-
-    fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
-        self.inner.upright_advance(ch, style)
-    }
-
-    fn font_bounds(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
-        self.inner.font_bounds(style)
     }
 }
 
@@ -192,6 +163,14 @@ mod tests {
         fn upright_advance(&mut self, _ch: char, _style: &TextStyle) -> Option<f64> {
             Some(17.0)
         }
+
+        fn field_character_widths(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
+            Some((7.0, 20.0))
+        }
+
+        fn hyphenation(&mut self, _word: &str, _language: &str) -> Option<Vec<usize>> {
+            Some(vec![2])
+        }
     }
 
     #[test]
@@ -209,6 +188,16 @@ mod tests {
         assert_eq!(upright.measure("Ab", &spaced, None).width, 40.0);
         assert_eq!(upright.measure("Ab x", &spaced, Some(45.0)).width, 40.0);
         assert!(upright.unresolved.is_empty());
+    }
+
+    #[test]
+    fn what_upright_characters_do_not_change_is_asked_of_the_wrapped_measurer() {
+        let mut cells = Cells(DeterministicTextMeasurer::default());
+        let mut upright = UprightAdvances::new(&mut cells, Glyphs::Upright);
+        let style = TextStyle::default();
+        assert_eq!(upright.field_character_widths(&style), Some((7.0, 20.0)));
+        assert_eq!(upright.hyphenation("word", "en"), Some(vec![2]));
+        assert_eq!(upright.glyph_ink("a", &style), None);
     }
 
     #[test]

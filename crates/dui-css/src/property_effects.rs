@@ -576,7 +576,6 @@ mod tests {
             "will-change",
             "interest-delay",
             "app-region",
-            "caret-shape",
             "reading-flow",
             "interpolate-size",
             "page",

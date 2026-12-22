@@ -7,6 +7,8 @@
 use crate::svg_number::SvgNumbers;
 use dui_core::source_model::{self as m, StyleValue as V};
 
+mod translation;
+
 fn px(value: f64) -> m::Length {
     m::Length {
         value,
@@ -172,7 +174,11 @@ pub(crate) fn parse_list(raw: &str, parse_length: impl Fn(&str) -> Option<m::Len
         if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric()) {
             return None;
         }
-        written.push(function(name, &rest[open + 1..close], &parse_length)?);
+        let inner = &rest[open + 1..close];
+        match function(name, inner, &parse_length) {
+            Some(operation) => written.push(operation),
+            None => written.extend(translation_of_sums(name, inner, &parse_length)?),
+        }
         rest = &rest[close + 1..];
     }
     written.reverse();
@@ -248,6 +254,19 @@ fn svg_function(name: &[u8], values: &[f64]) -> Option<Vec<m::TransformOperation
         }
         _ => return None,
     })
+}
+
+/// A translation whose offsets add two units, as translations in a row.
+fn translation_of_sums(
+    name: &str,
+    inner: &str,
+    parse_length: &impl Fn(&str) -> Option<m::Length>,
+) -> Option<Vec<m::TransformOperation>> {
+    let (args, comma) = arguments(inner)?;
+    let args: Vec<&str> = args.iter().map(AsRef::as_ref).collect();
+    (args.len() < 2 || comma)
+        .then(|| translation::function(name, &args, parse_length))
+        .flatten()
 }
 
 /// One transform function as a model operation.
@@ -380,19 +399,15 @@ pub(crate) fn translate_property(
     parse_length: impl Fn(&str) -> Option<m::Length>,
 ) -> Option<V> {
     let parts = crate::value::css_components(raw.trim())?;
-    let operation = match parts.as_slice() {
-        [x] => translate(parse_length(x)?, px(0.0), None),
-        [x, y] => translate(parse_length(x)?, parse_length(y)?, None),
-        [x, y, z] => translate(
-            parse_length(x)?,
-            parse_length(y)?,
-            Some(depth(z, &parse_length)?),
-        ),
+    let (x, y, z) = match parts.as_slice() {
+        [x] => (x, None, None),
+        [x, y] => (x, Some(y), None),
+        [x, y, z] => (x, Some(y), Some(z)),
         _ => return None,
     };
-    Some(V::Transforms {
-        operations: vec![operation],
-    })
+    let y = y.map_or("0px", AsRef::as_ref);
+    let operations = translation::offsets(x, y, z.map(AsRef::as_ref), &parse_length)?;
+    Some(V::Transforms { operations })
 }
 
 /// Parse the CSS Transforms 2 `scale` property: `none | [<number> | <percentage>]{1,3}`.

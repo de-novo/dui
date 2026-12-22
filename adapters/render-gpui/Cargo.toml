@@ -25,13 +25,21 @@ smallvec = "1.6"
 dui-core = { path = "../../crates/dui-core" }
 dui-layout = { path = "../../crates/dui-layout" }
 resvg = "0.45.1"
-# The glyph outlines that HTML text strokes are drawn from; the version usvg already uses.
+# Glyph outlines for text drawn from its outlines; the version usvg already uses.
 ttf-parser = "=0.25.1"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies.gpui_platform]
 version = "=0.3.0"
 default-features = false
 features = ["font-kit"]
+
+# SF Symbols, which only macOS may draw.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSColor", "NSFontDescriptor", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "objc2-core-foundation"] }
+# The hyphenation of the system, which Chrome uses too.
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFLocale", "CFString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSGeometry", "NSString"] }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 gpui_platform = { version = "=0.3.0", default-features = false }

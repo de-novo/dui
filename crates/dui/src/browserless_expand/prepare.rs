@@ -83,7 +83,9 @@ fn prepare_executed<'a>(
     let start_ns = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |time| time.as_nanos());
-    if let Some(entry) = CacheSlot::of(&plan.context, &plan, request).and_then(|slot| slot.read()) {
+    if let Some(entry) =
+        CacheSlot::of(&plan.context, &plan, request).and_then(|slot| slot.read_for(request))
+    {
         check_before_execution(&entry, &plan)?;
         return Ok(cached_preparation(
             model,
@@ -113,7 +115,7 @@ fn prepare_executed<'a>(
     // that execution cannot contain it, so the authoritative key is the final context's key.
     // A hit here still has the exact responses in `workerStateSha256`; a miss is written below.
     let slot = CacheSlot::of(&active, &plan, request);
-    if let Some(entry) = slot.as_ref().and_then(CacheSlot::read) {
+    if let Some(entry) = slot.as_ref().and_then(|slot| slot.read_for(request)) {
         check_after_discovery(&entry, &plan)?;
         return Ok(cached_preparation(
             model,

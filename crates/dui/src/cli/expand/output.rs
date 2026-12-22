@@ -72,6 +72,8 @@ pub(super) struct ExpansionOutput {
     /// The text of the CSS cascade report, when it was asked for.
     cascade: Option<Vec<u8>>,
     unknown_sheets: Option<u64>,
+    /// The time of a frame and what is missing from it.
+    frame: Option<Value>,
 }
 
 impl ExpansionOutput {
@@ -93,6 +95,7 @@ impl ExpansionOutput {
                         serde_json::to_value(&expanded.report).map_err(output_error)?
                     },
                     model: expanded_json::Document::new(expanded.model).map_err(output_error)?,
+                    frame: None,
                 })
             }
             PreparedExpansion::Cached { model, report } => {
@@ -110,9 +113,14 @@ impl ExpansionOutput {
                         .and_then(Value::as_u64),
                     report,
                     model: expanded_json::Document::cached(model),
+                    frame: None,
                 })
             }
         }
+    }
+
+    pub(super) fn at_moment(self, frame: Option<Value>) -> Self {
+        Self { frame, ..self }
     }
 
     pub(super) fn write(
@@ -164,6 +172,9 @@ impl ExpansionOutput {
         });
         if !arguments.omit_expansion_report {
             summary["report"] = self.report;
+        }
+        if let Some(frame) = self.frame {
+            summary["frame"] = frame;
         }
         Ok(summary)
     }

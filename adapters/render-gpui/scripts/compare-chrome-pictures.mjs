@@ -18,8 +18,8 @@ import path from "node:path";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
 import { adapterRoot, drawInChrome, jobList, option, prepareModels, run } from "./chrome-models.mjs";
+import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
-import { differingPixels } from "./picture-difference.mjs";
 
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/chrome-pictures")));
 
@@ -31,9 +31,7 @@ function compare(name, limit) {
   try {
     const dui = readPng(path.join(out, "dui", `${name}.png`));
     const chrome = readPng(path.join(out, "chrome", `${name}.png`));
-    if (dui.width !== chrome.width || dui.height !== chrome.height) throw new Error("the sizes differ");
-    const { pixels, left, top, right, bottom } = differingPixels(dui, chrome, limit);
-    const text = pixels ? `${pixels} pixels in ${right - left + 1}x${bottom - top + 1} at ${left},${top}` : "";
+    const { pixels, text } = difference(dui, chrome, limit);
     return { name, pixels, text, reported, ...(undrawn.length ? { undrawn } : {}) };
   } catch (error) {
     return { name, pixels: -1, text: String(error.message ?? error), reported };

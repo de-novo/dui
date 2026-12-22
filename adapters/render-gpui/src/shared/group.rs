@@ -15,8 +15,8 @@
 //! The group draws the steps [`crate::paint_order`] gives (CSS 2.2 Appendix E), each under
 //! its own clips, the same steps the GPU path paints; it has no order of its own.
 use super::{
-    BoxNode, Rect, SharedPainter, Values, clip_coverage, frame, number, overflow_clip,
-    projected_layer, styled_runs, tracked_layout,
+    BoxNode, Rect, SharedPainter, Values, clip_coverage, frame, glyph_ink, number, overflow_clip,
+    projected_layer, styled_runs, text_font, tracked_layout,
 };
 use crate::RValue;
 use crate::paint_order::{Chain, Painted, Step};
@@ -75,7 +75,7 @@ impl Glyphs for WindowGlyphs<'_> {
         scale: f32,
     ) -> Option<(image::GrayImage, i32, i32, f32)> {
         let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
-        let font_size = fragment.style.font.size.max(0.0) as f32;
+        let font_size = text_font::glyph_size(&fragment.style);
         let mut line = self.window.text_system().shape_line(
             SharedString::from(text.to_string()),
             px(font_size),
@@ -85,7 +85,16 @@ impl Glyphs for WindowGlyphs<'_> {
         let spacing = fragment.style.font.letter_spacing;
         let word_spacing = fragment.style.font.word_spacing;
         if spacing != 0.0 || word_spacing != 0.0 {
-            *line = std::sync::Arc::new(tracked_layout(&line, text, spacing, word_spacing));
+            *line = std::sync::Arc::new(tracked_layout(&line, text, spacing, word_spacing, None));
+        }
+        if glyph_ink::may_change_form(
+            (&line, &runs),
+            &fragment.style,
+            scale,
+            (self.window, self.cx),
+        ) {
+            // Glyphs in another form than their font's are not in its coverage.
+            return None;
         }
         if line
             .runs

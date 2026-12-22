@@ -87,28 +87,25 @@ export function jobList(out, side, names, suffix = "") {
   return file;
 }
 
-export const run = (command, args) => new Promise((resolve, reject) => {
-  const child = spawn(command, args, { cwd: repoRoot, stdio: ["ignore", "ignore", "inherit"] });
+export const run = (command, args, options = {}) => new Promise((resolve, reject) => {
+  const child = spawn(command, args, { cwd: repoRoot, stdio: ["ignore", "ignore", "inherit"], ...options });
   child.on("error", reject);
   child.on("close", (status) => status === 0 ? resolve() : reject(new Error(`${command} exited with ${status}`)));
 });
 
-/// The Chrome that draws the reference side: `DUI_CHROME`, or Playwright's own headless
-/// shell when the machine has no other. It is kept in `DUI_CHROME` for the tools started later.
-export function chromePath() {
-  if (!process.env.DUI_CHROME) {
-    const cache = path.join(os.homedir(), "Library/Caches/ms-playwright");
-    const shell = fs.existsSync(cache)
-      ? fs.globSync("chromium_headless_shell-*/chrome*/chrome-headless-shell", { cwd: cache }).sort().at(-1)
-      : undefined;
-    if (shell) process.env.DUI_CHROME = path.join(cache, shell);
-  }
-  return process.env.DUI_CHROME;
+/// Playwright's own Chrome, when the machine has no other.
+export function preferCachedChrome() {
+  if (process.env.DUI_CHROME) return;
+  const cache = path.join(os.homedir(), "Library/Caches/ms-playwright");
+  const shell = fs.existsSync(cache)
+    ? fs.globSync("chromium_headless_shell-*/chrome*/chrome-headless-shell", { cwd: cache }).sort().at(-1)
+    : undefined;
+  if (shell) process.env.DUI_CHROME = path.join(cache, shell);
 }
 
 /// Builds the web renderer and draws `list` with it in Chrome.
 export async function drawInChrome(list, ...flags) {
-  chromePath();
+  preferCachedChrome();
   const build = spawnSync("npm", ["--prefix", "adapters/render-web", "run", "build"], { cwd: repoRoot, encoding: "utf8" });
   if (build.status !== 0) throw new Error(build.stdout + build.stderr);
   await run(process.execPath, [path.join(repoRoot, "adapters/render-web/dist/model-boxes.js"), list, ...flags]);

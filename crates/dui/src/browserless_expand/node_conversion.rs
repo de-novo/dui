@@ -349,6 +349,7 @@ fn insert_timing_props(props: &mut Map<String, Value>, node: &Value) {
     if node.get("timeDependent").and_then(Value::as_bool) == Some(true) {
         insert_text(props, "data-dui-time-dependent", "timer");
     }
+    crate::script_effects::mark(node, props);
     if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
         && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
     {

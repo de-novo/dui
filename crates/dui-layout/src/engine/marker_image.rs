@@ -22,7 +22,8 @@ const GAP: f64 = 7.0;
 pub(super) fn prepare(
     element: &sm::Element,
     (image, from_content): (&sm::StyleValue, bool),
-    (style, outside): (TextStyle, bool),
+    style: TextStyle,
+    (outside, right_to_left): (bool, bool),
     env: LayoutEnvironment,
     leading_share: Option<f64>,
     measurer: &mut dyn TextMeasurer,
@@ -58,12 +59,12 @@ pub(super) fn prepare(
     Ok(PreparedListMarker {
         owner_id: element.id.clone(),
         outside,
+        right_to_left,
         text,
         style,
         width,
         margin_start: if outside { -width } else { 0.0 },
         margin_end: 0.0,
-        rtl: false,
         line_height: metrics.line_height + raise(metrics.line_ascent) - metrics.line_ascent,
         line_ascent: raise(metrics.line_ascent),
         line_descent: metrics.line_descent,
@@ -71,7 +72,12 @@ pub(super) fn prepare(
         content_descent: metrics.content_descent,
         symbol: Some(ListMarkerSymbol {
             kind: "image".to_owned(),
-            x: 0.0,
+            // The gap is on the side of the item's text.
+            x: if right_to_left {
+                width - image_width
+            } else {
+                0.0
+            },
             y: box_ascent - image_height,
             width: image_width,
             height: image_height,

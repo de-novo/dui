@@ -4,8 +4,9 @@
 use crate::{
     ComputedStyle, LengthValue, RValue, RenderEnv, collect_tokens, compute_style_in,
     document_inherited_values, drawn_children, effects, expanded_root_font_size, fill_layers,
-    glyph_smoothing, inline_svg, model_root, render_env_for_model, resolve_style_value, shared,
-    simple_inherited, style_issues, svg_declaration, svg_declarations, text_limits,
+    glyph_smoothing, group_opacity, inline_svg, model_root, render_env_for_model,
+    resolve_style_value, settled, shared, simple_inherited, style_issues, svg_declaration,
+    svg_declarations, symbol, text_limits,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -370,6 +371,15 @@ pub(crate) fn collect_report_node(
         for (name, reason) in shared::drawing::issues(node) {
             report.push(issue("drawing", &name, reason, true));
         }
+        if let Some(item) = symbol::issue(node, &computed.values, env) {
+            report.push(item);
+        }
+        if let Some(item) = group_opacity::issue(node, &computed.values) {
+            report.push(item);
+        }
+        if let Some(item) = shared::box_shadow::issue(&computed.values) {
+            report.push(item);
+        }
         for item in &computed.issues {
             if shared::font_values::layout_resolves(node, &item.property)
                 || shared::marker_image::drawn_by_marker(&item.property)
@@ -539,6 +549,8 @@ pub(crate) fn unproven_color_scheme_issue() -> RenderIssue {
 
 /// What the painter cannot draw, or draws only in part, in `model`.
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
+    let settled = settled::settled(model);
+    let model = settled.as_ref().unwrap_or(model);
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);
@@ -560,6 +572,9 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
             &mut report,
         );
         inline_svg::report_foreign_references(root, &mut report);
+        for issue in shared::page_fonts::unloaded(model, root) {
+            report.push(issue);
+        }
     }
     glyph_smoothing::leave_document();
     report
