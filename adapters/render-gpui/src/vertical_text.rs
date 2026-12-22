@@ -75,14 +75,26 @@ mod tests {
             "id": "b", "kind": "element", "x": 30.0, "y": 0.0, "width": 30.0, "height": 120.0
         }))
         .expect("box");
-        let fragment: TextLineFragment = serde_json::from_value(serde_json::json!({
-            "line": 0, "text": "Ab", "x": 10.0, "y": 6.0, "width": 20.0, "height": 40.0,
-            "baseline": 14.0, "turn": "clockwise",
-            "style": {"font": {"family": [], "size": 16.0, "weight": 400.0, "style": "normal"}}
-        }))
-        .expect("fragment");
+        let fragment = TextLineFragment {
+            line: 0,
+            text: "Ab".to_string(),
+            node_id: None,
+            list_marker: false,
+            right_to_left: false,
+            marker_symbol: None,
+            turn: Some(GlyphTurn::Clockwise),
+            x: 10.0,
+            y: 6.0,
+            width: 20.0,
+            height: 40.0,
+            baseline: 14.0,
+            style: dui_layout::TextStyle::default(),
+        };
         let (flat, pivot, _) = unturned(&node, &fragment, GlyphTurn::Clockwise);
-        assert_eq!((flat.x, flat.y, flat.width, flat.height), (30.0, 6.0, 40.0, 20.0));
+        assert_eq!(
+            (flat.x, flat.y, flat.width, flat.height),
+            (30.0, 6.0, 40.0, 20.0)
+        );
         // The baseline is 16 from the right edge of the line.
         assert_eq!(flat.baseline, 22.0);
         assert_eq!((pivot.x, pivot.y), (60.0, 6.0));

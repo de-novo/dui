@@ -2842,9 +2842,17 @@ impl SharedPainter<'_> {
         if let Some(turn) = fragment.turn {
             let (flat, pivot, transform) = crate::vertical_text::unturned(node, fragment, turn);
             let scale = self.scale;
-            crate::transform::paint(&pivot, &transform, true, scale, window, cx, |_, _, window, cx| {
-                self.paint_text(node, &flat, own_color, opacity, window, cx);
-            });
+            crate::transform::paint(
+                &pivot,
+                &transform,
+                true,
+                scale,
+                window,
+                cx,
+                |_, _, window, cx| {
+                    self.paint_text(node, &flat, own_color, opacity, window, cx);
+                },
+            );
             return;
         }
         let context = self.context;
