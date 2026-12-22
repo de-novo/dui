@@ -3,7 +3,7 @@
 use super::check::Check;
 use super::program::binding_names;
 use super::scope::Scope;
-use crate::source_model::{Expr, Node};
+use crate::source_model::tree::{Expr, Node};
 
 impl<'a> Check<'a> {
     pub(super) fn expr(&mut self, pointer: &str, expr: &'a Expr, scope: &Scope<'a>) {

@@ -1,6 +1,10 @@
 //! Walks a model and marks the features it needs.
 
-use crate::source_model::{EdgeTarget, ReaderFeature, SourceModel, StyleProperty, StyleValue};
+use crate::source_model::edge::EdgeTarget;
+use crate::source_model::model::SourceModel;
+use crate::source_model::property::StyleProperty;
+use crate::source_model::reader::ReaderFeature;
+use crate::source_model::value::StyleValue;
 use std::collections::BTreeMap;
 
 /// The reader feature of a keyword that joined a property after the first v1 readers.

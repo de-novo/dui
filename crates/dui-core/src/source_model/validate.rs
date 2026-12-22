@@ -2,6 +2,8 @@
 //! sorted, item reads stay inside their list, style values fit their property, and token
 //! aliases do not loop.
 
+mod control;
+
 mod accepts;
 mod animation;
 mod built_css;
@@ -26,7 +28,9 @@ pub(crate) use accepts::accepts;
 pub use error::ModelError;
 pub use features::capabilities::{required_features, validate_reader_capabilities};
 
-use crate::source_model::{Component, Node, SourceModel};
+use super::component::Component;
+use super::model::SourceModel;
+use super::tree::Node;
 use check::Check;
 
 pub fn validate(model: &SourceModel) -> Result<(), Vec<ModelError>> {

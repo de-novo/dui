@@ -3,7 +3,7 @@
 use super::check::Check;
 use super::scope::{StaticNodeInfo, StaticNodeKind, retain_static_node};
 use super::text::{app_relative_path, lowercase_sha256, schema_relative_path};
-use crate::source_model::DocumentAncestryProof;
+use crate::source_model::document_ancestry::DocumentAncestryProof;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn document_xpath(value: &str) -> bool {

@@ -2,10 +2,11 @@
 
 use super::check::Check;
 use super::scope::Scope;
-use crate::source_model::{
-    Node, ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission, ShadowRootProjection,
+use crate::source_model::shadow::{
+    ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission, ShadowRootProjection,
     ShadowSlotAssignment, ShadowStyleSheetKind, ShadowStyleSheetStatus,
 };
+use crate::source_model::tree::Node;
 use std::collections::{BTreeSet, HashMap};
 
 impl<'a> Check<'a> {

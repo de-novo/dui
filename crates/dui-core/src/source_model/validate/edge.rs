@@ -3,7 +3,7 @@
 use super::check::Check;
 use super::document::concrete_route_path;
 use super::scope::Scope;
-use crate::source_model::{Edge, EdgeTarget, RedirectEdge, RedirectTarget};
+use crate::source_model::edge::{Edge, EdgeTarget, RedirectEdge, RedirectTarget};
 
 impl<'a> Check<'a> {
     pub(super) fn redirect_edge(&mut self, pointer: &str, edge: &'a RedirectEdge) {

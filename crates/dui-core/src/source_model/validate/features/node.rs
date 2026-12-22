@@ -1,7 +1,9 @@
 //! Features needed by nodes, expressions and motions.
 
 use super::scan::FeatureScan;
-use crate::source_model::{Expr, Motion, MotionTrigger, Node, ReaderFeature, ReducedMotion};
+use crate::source_model::motion::{Motion, MotionTrigger, ReducedMotion};
+use crate::source_model::reader::ReaderFeature;
+use crate::source_model::tree::{Expr, Node};
 
 impl FeatureScan {
     pub(in crate::source_model::validate) fn node(&mut self, pointer: &str, node: &Node) {

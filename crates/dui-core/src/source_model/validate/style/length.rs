@@ -1,7 +1,7 @@
 //! Lengths, length expressions, grid tracks and slice edges.
 
-use crate::source_model::GridTrack;
 use crate::source_model::validate::check::Check;
+use crate::source_model::value::GridTrack;
 
 impl<'a> Check<'a> {
     pub(in crate::source_model::validate) fn length_expression(

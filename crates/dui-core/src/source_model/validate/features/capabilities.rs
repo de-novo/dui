@@ -1,8 +1,9 @@
 //! Compares the features a model needs with those a reader has.
 
 use super::scan::FeatureScan;
+use crate::source_model::model::SourceModel;
+use crate::source_model::reader::{ReaderCapabilities, ReaderFeature};
 use crate::source_model::validate::error::ModelError;
-use crate::source_model::{ReaderCapabilities, ReaderFeature, SourceModel};
 use std::collections::BTreeSet;
 
 /// Additive features used by a model, with the first JSON pointer where each appears.

@@ -2,9 +2,12 @@
 
 use super::check::Check;
 use super::text::{is_relative_path, is_sha256};
-use crate::source_model::{
-    FontSource, RemoteResource, SCHEMA_VERSION, StyleProperty, StyleValue, TypeRef,
-};
+use crate::source_model::SCHEMA_VERSION;
+use crate::source_model::execution::RemoteResource;
+use crate::source_model::font_face::FontSource;
+use crate::source_model::property::StyleProperty;
+use crate::source_model::type_ref::TypeRef;
+use crate::source_model::value::StyleValue;
 use std::collections::BTreeSet;
 
 impl<'a> Check<'a> {

@@ -3,7 +3,10 @@
 use super::accepts::{accepts, accepts_refinement};
 use super::check::Check;
 use super::scope::Scope;
-use crate::source_model::{Condition, StyleDeclaration, StyleProperty, StyleSyntax, StyleValue};
+use crate::source_model::declaration::StyleSyntax;
+use crate::source_model::property::StyleProperty;
+use crate::source_model::tree::{Condition, StyleDeclaration};
+use crate::source_model::value::StyleValue;
 use std::collections::BTreeSet;
 
 impl<'a> Check<'a> {

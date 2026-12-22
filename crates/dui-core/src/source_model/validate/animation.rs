@@ -1,13 +1,14 @@
 //! Checks of the `animations` list.
 
-use super::super::animation::{
+use super::check::Check;
+use super::scope::Scope;
+use crate::source_model::animation::{
     Animation, AnimationIterations, AnimationTimeline, AnimationTiming, AnimationTrigger, Easing,
     StepPosition,
 };
-use super::super::{ReaderFeature, StyleProperty};
-use super::check::Check;
-use super::features::scan::FeatureScan;
-use super::scope::Scope;
+use crate::source_model::property::StyleProperty;
+use crate::source_model::reader::ReaderFeature;
+use crate::source_model::validate::features::scan::FeatureScan;
 
 impl<'a> Check<'a> {
     fn finite(&mut self, pointer: String, value: Option<f64>, non_negative: bool) {

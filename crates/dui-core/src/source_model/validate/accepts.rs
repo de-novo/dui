@@ -1,6 +1,7 @@
 //! Which style values each property accepts.
 
-use crate::source_model::{StyleProperty, StyleValue};
+use crate::source_model::property::StyleProperty;
+use crate::source_model::value::StyleValue;
 
 /// Which values a property takes. Unresolved values are accepted everywhere.
 pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {

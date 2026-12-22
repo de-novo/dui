@@ -1,7 +1,7 @@
 //! Checks the built stylesheet cascade.
 
 use super::check::Check;
-use crate::source_model::BuiltCssDeclaration;
+use crate::source_model::built_css::cascade::BuiltCssDeclaration;
 use std::collections::BTreeSet;
 
 impl<'a> Check<'a> {

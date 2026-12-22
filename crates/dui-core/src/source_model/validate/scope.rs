@@ -1,7 +1,9 @@
 //! What a node may refer to: its slots, list items and lexical stack, and the static nodes of a
 //! document.
 
-use crate::source_model::{Component, Node, Slot};
+use crate::source_model::component::Component;
+use crate::source_model::slot::Slot;
+use crate::source_model::tree::Node;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Where a node sits: its component and the lists around it, innermost last.

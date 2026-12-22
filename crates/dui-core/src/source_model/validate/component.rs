@@ -2,7 +2,7 @@
 
 use super::check::Check;
 use super::scope::Scope;
-use crate::source_model::Component;
+use crate::source_model::component::Component;
 use std::collections::{BTreeMap, BTreeSet};
 
 impl<'a> Check<'a> {

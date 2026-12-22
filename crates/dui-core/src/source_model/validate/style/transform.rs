@@ -1,6 +1,6 @@
 //! Transform operations.
 
-use crate::source_model::TransformOperation;
+use crate::source_model::transform::TransformOperation;
 use crate::source_model::validate::check::Check;
 
 impl<'a> Check<'a> {

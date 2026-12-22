@@ -2,7 +2,11 @@
 
 use super::error::ModelError;
 use super::scope::NodeScope;
-use crate::source_model::{Component, Location, Node, SourceModel, StyleValue};
+use crate::source_model::component::Component;
+use crate::source_model::model::SourceModel;
+use crate::source_model::source::Location;
+use crate::source_model::tree::Node;
+use crate::source_model::value::StyleValue;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 pub(super) struct Check<'a> {

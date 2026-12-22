@@ -3,7 +3,9 @@
 use super::check::Check;
 use super::program::binding_names;
 use super::scope::{NodeScope, Scope};
-use crate::source_model::{Match, Node, StyleValue, TypeRef};
+use crate::source_model::tree::{Match, Node};
+use crate::source_model::type_ref::TypeRef;
+use crate::source_model::value::StyleValue;
 use std::collections::BTreeSet;
 
 impl<'a> Check<'a> {
@@ -202,7 +204,7 @@ impl<'a> Check<'a> {
                 }
                 if let Some(control) = &element.control {
                     for (field, message) in
-                        crate::source_model::control::problems(control, &element.children)
+                        super::control::problems(control, &element.children)
                     {
                         self.error(format!("{pointer}/control/{field}"), message);
                     }

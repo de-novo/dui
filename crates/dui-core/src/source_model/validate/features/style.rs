@@ -1,10 +1,11 @@
 //! Features needed by style declarations and values.
 
 use super::scan::{FeatureScan, added_keyword};
-use crate::source_model::{
-    Condition, GridTrack, ReaderFeature, StyleDeclaration, StyleProperty, StyleValue,
-    TransformOperation,
-};
+use crate::source_model::property::StyleProperty;
+use crate::source_model::reader::ReaderFeature;
+use crate::source_model::transform::TransformOperation;
+use crate::source_model::tree::{Condition, StyleDeclaration};
+use crate::source_model::value::{GridTrack, StyleValue};
 
 impl FeatureScan {
     pub(in crate::source_model::validate) fn property(

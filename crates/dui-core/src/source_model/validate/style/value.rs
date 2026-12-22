@@ -1,8 +1,8 @@
 //! Any style value of a property.
 
-use crate::source_model::StyleValue;
 use crate::source_model::validate::check::Check;
 use crate::source_model::validate::text::{is_hex_color, is_opentype_tag};
+use crate::source_model::value::StyleValue;
 
 impl<'a> Check<'a> {
     pub(in crate::source_model::validate) fn style_value(

@@ -3,9 +3,9 @@
 use super::accepts::{accepts, accepts_refinement};
 use super::check::Check;
 use super::scope::Scope;
-use crate::source_model::{
-    Motion, MotionEasing, MotionTrigger, ReducedMotion, StyleProperty, StyleValue,
-};
+use crate::source_model::motion::{Motion, MotionEasing, MotionTrigger, ReducedMotion};
+use crate::source_model::property::StyleProperty;
+use crate::source_model::value::StyleValue;
 
 impl<'a> Check<'a> {
     pub(super) fn motion_style_value(
