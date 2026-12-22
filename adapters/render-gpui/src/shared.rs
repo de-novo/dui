@@ -455,10 +455,19 @@ impl TextMeasurer for GpuiTextMeasurer {
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> dui_layout::FontMetrics {
+        // The cap height and x-height of the first available font, as the font tables
+        // give them (CSS Values §6.1.1 `cap` and `ex`).
+        let size = px(style.font.size.max(0.0) as f32);
+        let first = styled_runs(&self.text_system, "x", style)
+            .first()
+            .map(|run| self.text_system.resolve_font(&run.font));
+        let metric = |value: Pixels| Some(f64::from(f32::from(value))).filter(|value| *value > 0.0);
         dui_layout::FontMetrics {
             normal_line_height: self
                 .first_available_font_metrics(style)
                 .map(|(ascent, descent)| ascent.round() + descent.round()),
+            cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
+            x_height: first.and_then(|id| metric(self.text_system.x_height(id, size))),
             ..dui_layout::FontMetrics::default()
         }
     }

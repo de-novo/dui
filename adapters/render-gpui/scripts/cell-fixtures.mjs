@@ -1264,6 +1264,69 @@ function detailCases() {
   ];
 }
 
+// Text rules the shared layout applies, and the marks and cuts the painter adds to text.
+function textRuleCases() {
+  const px = (value) => length(value, "px");
+  const [WHITE, BLUE, RED, NAVY, BLACK] = ["#ffffff", "#0000ff", "#ff0000", "#123456", "#000000"];
+  const start = { marginStart: px(20), alignSelf: keyword("start"), shrink: number(0) };
+  // The words are 48px tall in a 96px line, as in the decoration cells.
+  const words = (id, value, extra) =>
+    element(`node:${id}`, styles({
+      ...start, lineHeight: px(96), fontSize: px(48), color: color(BLACK), whiteSpace: keyword("nowrap"), ...extra,
+    }), [text(`node:${id}-text`, value)]);
+  const one = (property, value, mapping, content, base, points) =>
+    detailCase(property, value, mapping, [words("line", content, { ...base, [property]: value })], points);
+  // Hidden glyphs, and a 2px underline at 65..67px through the capitals. The first M's stem
+  // is near x 24..28, and its ink ends 3.5px before the next M starts near x 63.
+  const through = {
+    textFillColor: color("#00000000"), textDecorationLine: keyword("underline"), textDecorationColor: color(BLUE),
+    textDecorationThickness: px(2), textUnderlineOffset: px(-20),
+  };
+  // A band below the hidden glyphs that no ink crosses.
+  const below = { ...through, textDecorationThickness: px(16), textUnderlineOffset: px(60) };
+  // A filled box that grows with its lines, and a red box that follows it.
+  const block = (id, width, value, extra) =>
+    element(`node:${id}`, styles({
+      ...start, width: px(width), lineHeight: px(96), fontSize: px(48), color: color(NAVY), background: color(NAVY), ...extra,
+    }), [text(`node:${id}-text`, value)]);
+  const next = element("node:next", styles({ ...start, width: px(100), height: px(20), background: color(RED) }));
+  const stacked = (property, value, mapping, width, content, extra, points) =>
+    detailCase(property, value, mapping, [block("block", width, content, { ...extra, [property]: value }), next], points);
+  const over = [[40, 36, RED], [60, 36, WHITE], [40, 60, WHITE]];
+  return [
+    one("textDecorationSkipInk", keyword("none"), "the underline is drawn across the glyphs", "MMMM", through,
+      [[25.5, 66, BLUE], [60, 66, BLUE]]),
+    one("textDecorationSkipInk", keyword("auto"), "the underline stops where it would cross a glyph", "MMMM", through,
+      [[25.5, 66, WHITE], [60, 66, BLUE]]),
+    one("textDecorationSkipInk", keyword("all"), "the underline stops where it would cross any glyph", "MMMM", through,
+      [[25.5, 66, WHITE], [60, 66, BLUE]]),
+    one("textDecorationInsetStart", px(30), "the line starts this far after the start of the text", "MMMM", below,
+      [[35, 153, WHITE], [60, 153, BLUE]]),
+    one("textDecorationInsetEnd", px(30), "the line ends this far before the end of the text", "MMMM", below,
+      [[135, 153, BLUE], [165, 153, WHITE]]),
+    // Half-size marks centred on each letter, about 36px above or 108px below the top.
+    one("textEmphasisMark", keyword("filled circle"), "a mark is drawn over each letter", "MMMM",
+      { textFillColor: color("#00000000"), textEmphasisColor: color(RED) }, over),
+    one("textEmphasisColor", color(BLUE), "the marks use the emphasis color", "MMMM",
+      { textFillColor: color("#00000000"), textEmphasisMark: keyword("filled circle") }, over.map(([x, y, rgb]) => [x, y, rgb === RED ? BLUE : rgb])),
+    one("textEmphasisPosition", keyword("under right"), "the marks are drawn under the letters", "MMMM",
+      { textFillColor: color("#00000000"), textEmphasisMark: keyword("filled circle"), textEmphasisColor: color(RED) }, [[40, 108, RED], [60, 108, WHITE], [40, 36, WHITE]]),
+    one("textMask", keyword("square"), "each character is shown as a square", "MMMM", {}, [[40, 62, BLACK], [40, 40, WHITE]]),
+    stacked("textBoxTrim", keyword("both"), "the box ends at the text edges of the first and last line", 300, "MMMM", {},
+      [[310, 60, NAVY], [60, 82, RED]]),
+    stacked("textBoxEdge", keyword("cap alphabetic"), "the trimmed box ends at the cap height and the baseline", 300, "MMMM",
+      { textBoxTrim: keyword("both") }, [[310, 45, NAVY], [60, 68, RED]]),
+    stacked("lineSpacing", px(40), "the lines are this far apart", 100, "MM MM", {},
+      [[115, 250, NAVY], [60, 262, RED]]),
+    stacked("lineBreakStrictness", keyword("anywhere"), "a word breaks between any two letters", 100, "MMMMMM", {},
+      [[115, 280, NAVY], [60, 322, RED]]),
+    stacked("hyphenation", keyword("manual"), "a word breaks at its soft hyphen", 150, "MMM\u00adMMM", {},
+      [[165, 180, NAVY], [60, 226, RED]]),
+    stacked("hyphenation", keyword("none"), "a soft hyphen is no break", 150, "MMM\u00adMMM", {},
+      [[165, 100, NAVY], [60, 130, RED]]),
+  ];
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -1291,5 +1354,6 @@ export function cellCases() {
     ...vectorCases(),
     ...detailCases(),
     fillLayersCase(),
+    ...textRuleCases(),
   ];
 }
