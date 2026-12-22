@@ -391,9 +391,18 @@ impl BoxTrim {
             }
         }
         if let (Some(under), Some(last)) = (self.end, lines.last_mut()) {
-            last.line_height = (last.baseline + under).max(0.0);
+            last.trim_end = last.line_height - (last.baseline + under).max(0.0);
         }
     }
+}
+
+/// Whether a box of this `display` is a block container whose own lines `textBoxTrim`
+/// trims (CSS Inline 3 §text-box-trim). Flex and grid containers are not.
+pub(super) fn trims_its_lines(display: &str) -> bool {
+    matches!(
+        display,
+        "block" | "flow-root" | "inline-block" | "list-item" | "table-cell" | "table-caption"
+    )
 }
 
 /// Move the line boxes apart: `line` between every two lines and `paragraph` more after a

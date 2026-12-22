@@ -8751,7 +8751,14 @@ impl<'a> Builder<'a> {
                 container_normal_line_height,
             ))
         };
-        container_strut.trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
+        // CSS Inline 3 §text-box-trim applies to block containers and inline boxes. The
+        // text of a flex or grid container sits in an anonymous item that does not inherit
+        // it.
+        let display = keyword(&style.values, sm::StyleProperty::Display)
+            .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("span")));
+        if text_rules::trims_its_lines(display) {
+            container_strut.trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
+        }
         let mut text_indent = style
             .values
             .get(&sm::StyleProperty::TextIndent)
@@ -10298,6 +10305,16 @@ impl<'a> Builder<'a> {
         {
             unresolved.push(LINE_CLAMP_BLOCK_CHILDREN.to_owned());
         }
+        // The first and last formatted lines of a box with block children are inside those
+        // children; trimming through them is not laid out.
+        if keyword(&style.values, sm::StyleProperty::TextBoxTrim).is_some_and(|trim| trim != "none")
+            && text_rules::trims_its_lines(
+                keyword(&style.values, sm::StyleProperty::Display)
+                    .unwrap_or_else(|| default_display(&element.tag)),
+            )
+        {
+            unresolved.push(TEXT_BOX_TRIM_BLOCK_CHILDREN.to_owned());
+        }
         if let Some(size) = BoxContainment::of(&style, self.env, font_size).size {
             self.size_contained.insert(u64::from(node), size);
         }
@@ -10495,6 +10512,9 @@ struct InlineLine {
     line_height: f64,
     baseline: f64,
     strut_line: bool,
+    /// The space `textBoxTrim` removes below this line: it shortens the block, while the
+    /// line box keeps its height for placing its contents.
+    trim_end: f64,
 }
 
 impl InlineLine {
@@ -10757,6 +10777,7 @@ fn layout_inline_tokens_with_indent(
                 line_height: height,
                 baseline,
                 strut_line: metrics.strut_line,
+                trim_end: 0.0,
             });
             *line_y += height;
         }
@@ -17696,6 +17717,8 @@ fn block_ellipsis_anchor(
 /// A line-clamp container with block-level boxes: CSS Overflow 4 §max-lines counts the
 /// line boxes of nested blocks in the same block formatting context (Chrome 158 agrees),
 /// but this engine clamps only one inline formatting context so far.
+const TEXT_BOX_TRIM_BLOCK_CHILDREN: &str =
+    "textBoxTrim: trimming the first and last lines inside block children is not laid out yet";
 const LINE_CLAMP_BLOCK_CHILDREN: &str =
     "maxLines: line clamping across block-level descendants is not laid out yet";
 /// An inline-level line-clamp container (`-webkit-inline-box` computes to
@@ -17746,7 +17769,7 @@ fn clamped_lines_height(lines: &[InlineLine], max_lines: Option<usize>) -> f64 {
     let shown = max_lines.map_or(lines.len(), |limit| limit.min(lines.len()));
     lines[..shown]
         .iter()
-        .map(|line| line.y + line.line_height)
+        .map(|line| line.y + line.line_height - line.trim_end)
         .fold(0.0f64, f64::max)
 }
 

@@ -401,3 +401,91 @@ fn min_content_counts_the_text_the_lines_show() {
     let masked = min_content_width("a b c", &[(P::TextMask, keyword("disc"))]);
     assert!((masked - 50.0).abs() < 0.01, "{masked}");
 }
+
+fn trimmed(display: Option<&str>, children: Vec<sm::Node>) -> BoxNode {
+    let mut boxed = element("box", "div", children);
+    boxed.style.extend([
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(40.0)),
+        declaration(P::TextBoxTrim, keyword("both")),
+    ]);
+    if let Some(display) = display {
+        boxed.style.push(declaration(P::Display, keyword(display)));
+    }
+    let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+    let tree = layout_test_tree_with_measurer(
+        element("root", "div", vec![sm::Node::Element(boxed)]),
+        &mut measurer,
+    );
+    box_by_id(&tree, "box").clone()
+}
+
+#[test]
+fn a_flex_container_of_text_is_not_trimmed() {
+    let block = trimmed(None, vec![text("t", "Save")]);
+    assert!(block.height < 40.0, "{block:?}");
+    let flex = trimmed(Some("flex"), vec![text("t", "Save")]);
+    assert!((flex.height - 40.0).abs() < 0.01, "{flex:?}");
+}
+
+#[test]
+fn trimming_through_block_children_is_reported() {
+    let section = trimmed(
+        None,
+        vec![sm::Node::Element(element(
+            "p",
+            "p",
+            vec![text("t", "Body")],
+        ))],
+    );
+    assert!(
+        section
+            .unresolved
+            .iter()
+            .any(|reason| reason.starts_with("textBoxTrim:")),
+        "{section:?}"
+    );
+}
+
+#[test]
+fn the_end_trim_shortens_the_block_but_keeps_the_line_for_its_contents() {
+    let mut badge = element("badge", "span", Vec::new());
+    badge.style.extend([
+        declaration(P::Display, keyword("inline-block")),
+        declaration(P::Width, px(20.0)),
+        declaration(P::Height, px(20.0)),
+    ]);
+    let mut title = element(
+        "title",
+        "h2",
+        vec![text("t", "Title "), sm::Node::Element(badge.clone())],
+    );
+    title.style.extend([
+        declaration(P::FontSize, px(20.0)),
+        declaration(P::LineHeight, px(40.0)),
+    ]);
+    let mut trimmed_title = title.clone();
+    trimmed_title.id = "trimmed".to_owned();
+    trimmed_title
+        .style
+        .push(declaration(P::TextBoxTrim, keyword("end")));
+    if let Some(sm::Node::Element(badge)) = trimmed_title.children.get_mut(1) {
+        badge.id = "trimmed-badge".to_owned();
+    }
+    let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+    let tree = layout_test_tree_with_measurer(
+        element(
+            "root",
+            "div",
+            vec![sm::Node::Element(title), sm::Node::Element(trimmed_title)],
+        ),
+        &mut measurer,
+    );
+    let (plain, cut) = (box_by_id(&tree, "title"), box_by_id(&tree, "trimmed"));
+    assert!(cut.height < plain.height, "{cut:?}");
+    let offset = |badge: &str, block: &BoxNode| box_by_id(&tree, badge).y - block.y;
+    assert!(
+        (offset("badge", plain) - offset("trimmed-badge", cut)).abs() < 0.01,
+        "the badge keeps its place in the line"
+    );
+}
