@@ -1,6 +1,6 @@
 //! Owns reads of browser facts such as the preferred language.
 
-use super::{Compiler, lexical::Lexical, syntax_facts::static_member_chain};
+use super::{Compiler, lexical::Scope, syntax_facts::static_member_chain};
 use crate::syntax::{File, children, field, unwrap_expr};
 use dui_core::source_model as m;
 use tree_sitter::Node as Ast;
@@ -62,33 +62,32 @@ fn intl_default_locale_read(file: &File, node: Ast<'_>) -> bool {
 impl<'a> Compiler<'a> {
     pub(super) fn environment_expression(
         &self,
-        file: &File,
+        scope: Scope<'_>,
         node: Ast<'_>,
-        lexical: &Lexical,
-        host_active: bool,
     ) -> Option<m::Expr> {
+        let file = scope.file;
         let node = unwrap_expr(node);
-        if intl_default_locale_read(file, node) && self.global(file, "Intl", lexical, host_active) {
+        if intl_default_locale_read(file, node) && self.is_global(scope, "Intl") {
             return Some(m::Expr::Environment {
                 fact: m::EnvironmentFact::Language,
                 resource: None,
             });
         }
         let chain = static_member_chain(file, node)?;
-        let root = chain.first()?.as_str();
-        if !self.global(file, root, lexical, host_active) {
+        if !self.is_global(scope, chain.first()?) {
             return None;
         }
-        let chain = match chain.as_slice() {
+        let path = match chain.as_slice() {
             [root, rest @ ..] if matches!(root.as_str(), "window" | "globalThis") => rest,
             chain => chain,
         };
-        let fact = if chain == ["navigator", "language"] {
-            m::EnvironmentFact::Language
-        } else if chain == ["navigator", "languages"] {
-            m::EnvironmentFact::Languages
-        } else {
+        let [object, property] = path else {
             return None;
+        };
+        let fact = match (object.as_str(), property.as_str()) {
+            ("navigator", "language") => m::EnvironmentFact::Language,
+            ("navigator", "languages") => m::EnvironmentFact::Languages,
+            _ => return None,
         };
         Some(m::Expr::Environment {
             fact,

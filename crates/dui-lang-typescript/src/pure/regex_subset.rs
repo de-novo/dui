@@ -1,138 +1,131 @@
 //! Owns the regular expressions that JavaScript and the evaluator read alike.
 
+use super::model_values::literal;
+use crate::syntax::{File, field};
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
+use tree_sitter::Node as Ast;
 
-/// Validate the bounded JavaScript regular-expression subset accepted for `RegExp.test`.
+/// Validates the bounded JavaScript regular-expression subset accepted for `RegExp.test`.
 /// The subset is deliberately regular-only: ASCII literals and `.`, character classes,
 /// `\s`/``\d`/`\w` and negations, anchors, plain or non-capturing groups, alternation,
 /// and simple quantifiers. Look-around, backreferences, Unicode modes, properties, and
 /// every other construct stay unproven. Escaped syntax characters are literal in both
 /// JavaScript and Rust for exactly the spellings accepted here.
-fn test_regex_subset(pattern: &str) -> Option<()> {
+struct Pattern<'p> {
+    bytes: &'p [u8],
+    index: usize,
+}
+
+impl Pattern<'_> {
+    fn peek(&self) -> Option<u8> {
+        self.bytes.get(self.index).copied()
+    }
+
+    fn take(&mut self, expected: u8) -> bool {
+        let found = self.peek() == Some(expected);
+        self.index += usize::from(found);
+        found
+    }
+
+    fn take_digits(&mut self) -> usize {
+        let start = self.index;
+        while self.peek().is_some_and(|byte| byte.is_ascii_digit()) {
+            self.index += 1;
+        }
+        self.index - start
+    }
+
+    fn check(mut self) -> Option<()> {
+        let mut depth = 0usize;
+        while let Some(byte) = self.peek() {
+            self.index += 1;
+            match byte {
+                b'\\' => self.escape()?,
+                b'[' => {
+                    self.class()?;
+                    continue;
+                }
+                b']' | b'{' | b'}' => return None,
+                b'(' => {
+                    if self.take(b'?') && !self.take(b':') {
+                        return None;
+                    }
+                    depth += 1;
+                }
+                b')' => depth = depth.checked_sub(1)?,
+                byte if byte.is_ascii_control() => return None,
+                _ => {}
+            }
+            self.quantifier()?;
+        }
+        (depth == 0).then_some(())
+    }
+
+    /// The character after a backslash.
+    fn escape(&mut self) -> Option<()> {
+        let escaped = self.peek()?;
+        self.index += 1;
+        (matches!(escaped, b's' | b'S' | b'd' | b'D' | b'w' | b'W')
+            || b"\\/[]{}()^$*+?.|-".contains(&escaped))
+        .then_some(())
+    }
+
+    /// The rest of a character class after its opening bracket.
+    fn class(&mut self) -> Option<()> {
+        self.take(b'^');
+        loop {
+            let byte = self.peek()?;
+            self.index += 1;
+            match byte {
+                b'\\' => self.escape()?,
+                b']' => return Some(()),
+                b'[' => return None,
+                _ => {}
+            }
+        }
+    }
+
+    /// A following `{m}`, `{m,}` or `{m,n}` is a simple quantifier. Validate its exact bounded
+    /// spelling rather than treating braces as literals.
+    fn quantifier(&mut self) -> Option<()> {
+        if !self.take(b'{') {
+            return Some(());
+        }
+        if self.take_digits() == 0 {
+            return None;
+        }
+        if self.take(b',') {
+            self.take_digits();
+        }
+        if !self.take(b'}') {
+            return None;
+        }
+        self.take(b'?');
+        Some(())
+    }
+}
+
+/// The evaluator's form of a regular-expression literal.
+pub(super) fn regex_literal(file: &File, node: Ast<'_>) -> Option<m::Expr> {
+    let pattern = file.text(field(node, "pattern")?);
+    let flags = field(node, "flags").map_or("", |flags| file.text(flags));
     if !pattern.is_ascii() || pattern.is_empty() {
         return None;
     }
-    let bytes = pattern.as_bytes();
-    let mut index = 0;
-    let mut depth = 0usize;
-    let mut class = false;
-    let mut class_start = false;
-    while index < bytes.len() {
-        let c = bytes[index] as char;
-        if class {
-            if class_start && c == '^' {
-                class_start = false;
-                index += 1;
-                continue;
-            }
-            class_start = false;
-            match c {
-                '\\' => {
-                    let escaped = (*bytes.get(index + 1)?) as char;
-                    if !matches!(escaped, 's' | 'S' | 'd' | 'D' | 'w' | 'W')
-                        && !"\\/[]{}()^$*+?.|-".contains(escaped)
-                    {
-                        return None;
-                    }
-                    index += 2;
-                }
-                ']' => {
-                    class = false;
-                    index += 1;
-                }
-                '[' => return None,
-                _ => index += 1,
-            }
-            continue;
-        }
-        match c {
-            '\\' => {
-                let escaped = (*bytes.get(index + 1)?) as char;
-                if !matches!(escaped, 's' | 'S' | 'd' | 'D' | 'w' | 'W')
-                    && !"\\/[]{}()^$*+?.|-".contains(escaped)
-                {
-                    return None;
-                }
-                index += 2;
-            }
-            '[' => {
-                class = true;
-                class_start = true;
-                index += 1;
-            }
-            ']' | '{' | '}' => return None,
-            '(' => {
-                if bytes.get(index + 1) == Some(&b'?') {
-                    if bytes.get(index + 2) != Some(&b':') {
-                        return None;
-                    }
-                    index += 3;
-                } else {
-                    index += 1;
-                }
-                depth += 1;
-            }
-            ')' => {
-                depth = depth.checked_sub(1)?;
-                index += 1;
-            }
-            '*' | '+' | '?' => index += 1,
-            '^' | '$' | '.' | '|' => index += 1,
-            _ if !c.is_ascii_control() => index += 1,
-            _ => return None,
-        }
-        // A following `{m}`, `{m,}` or `{m,n}` is a simple quantifier. Validate its
-        // exact bounded spelling rather than treating braces as literals.
-        if bytes.get(index) == Some(&b'{') {
-            let mut cursor = index + 1;
-            let mut first = 0usize;
-            while bytes.get(cursor).is_some_and(u8::is_ascii_digit) {
-                first += 1;
-                cursor += 1;
-            }
-            if first == 0 {
-                return None;
-            }
-            if bytes.get(cursor) == Some(&b',') {
-                cursor += 1;
-                while bytes.get(cursor).is_some_and(u8::is_ascii_digit) {
-                    cursor += 1;
-                }
-            }
-            if bytes.get(cursor) != Some(&b'}') {
-                return None;
-            }
-            index = cursor + 1;
-            if bytes.get(index) == Some(&b'?') {
-                index += 1;
-            }
-        }
+    Pattern {
+        bytes: pattern.as_bytes(),
+        index: 0,
     }
-    (!class && depth == 0).then_some(())
-}
-
-pub(super) fn regex_test_object(pattern: &str, flags: &str) -> Option<m::Expr> {
-    test_regex_subset(pattern)?;
+    .check()?;
     if flags.chars().any(|flag| flag != 'g') {
         return None;
     }
-    let mut properties = BTreeMap::new();
-    properties.insert(
-        "$duiPureRegex".into(),
-        m::Expr::Literal { value: true.into() },
-    );
-    properties.insert(
-        "pattern".into(),
-        m::Expr::Literal {
-            value: pattern.into(),
-        },
-    );
-    properties.insert(
-        "global".into(),
-        m::Expr::Literal {
-            value: (flags == "g").into(),
-        },
-    );
-    Some(m::Expr::Object { properties })
+    Some(m::Expr::Object {
+        properties: BTreeMap::from([
+            ("$duiPureRegex".into(), literal(true)),
+            ("pattern".into(), literal(pattern)),
+            ("global".into(), literal(flags == "g")),
+        ]),
+    })
 }

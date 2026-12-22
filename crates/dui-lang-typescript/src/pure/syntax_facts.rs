@@ -1,11 +1,7 @@
-//! Owns facts read directly from syntax: literals, member chains, constness and assignments.
+//! Owns facts read directly from syntax: literals, member chains, declarations and assignments.
 
 use crate::syntax::{File, children, field, first, unwrap_expr};
 use tree_sitter::Node as Ast;
-
-pub(super) fn object_key(file: &File, key: Ast<'_>) -> Option<String> {
-    crate::render::object_key(file, key)
-}
 
 pub(super) fn same_syntax(file: &File, left: Ast<'_>, right: Ast<'_>) -> bool {
     if left.kind() != right.kind() {
@@ -86,4 +82,38 @@ pub(super) fn pure_literal(file: &File, node: Ast<'_>) -> Option<serde_json::Val
         "null" => Some(serde_json::Value::Null),
         _ => None,
     }
+}
+
+/// Whether `node` is just the name `name`.
+pub(super) fn is_identifier(file: &File, node: Ast<'_>, name: &str) -> bool {
+    let node = unwrap_expr(node);
+    node.kind() == "identifier" && file.text(node) == name
+}
+
+/// The keyword of a `const` or `let` declaration.
+pub(super) fn declaration_keyword<'f>(file: &'f File, statement: Ast<'_>) -> Option<&'f str> {
+    if !matches!(
+        statement.kind(),
+        "lexical_declaration" | "variable_declaration"
+    ) {
+        return None;
+    }
+    let keyword = file.text(statement.child(0)?);
+    matches!(keyword, "const" | "let").then_some(keyword)
+}
+
+/// The statements a branch or loop body runs, with or without braces.
+pub(super) fn block_statements(body: Ast<'_>) -> Vec<Ast<'_>> {
+    if body.kind() == "statement_block" {
+        children(body)
+    } else {
+        vec![body]
+    }
+}
+
+pub(super) fn else_statements(statement: Ast<'_>) -> Vec<Ast<'_>> {
+    field(statement, "alternative")
+        .and_then(first)
+        .map(block_statements)
+        .unwrap_or_default()
 }

@@ -2,587 +2,229 @@
 
 use super::{
     Compiler, MAX_DEPTH,
-    lexical::Lexical,
+    lexical::Scope,
+    model_values::{binary, binding, builtin, conditional, index, literal},
     opacity::{has_opaque, is_opaque},
-    syntax_facts::{object_key, pure_literal},
+    syntax_facts::pure_literal,
 };
-use crate::syntax::{File, children, field, first, unwrap_expr};
+use crate::syntax::{children, field, first, unwrap_expr};
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
 
+const BINARY_OPERATORS: [&str; 17] = [
+    "+", "-", "*", "/", "%", "&&", "||", "??", "in", "===", "!==", "==", "!=", ">", ">=", "<", "<=",
+];
+
+/// The operation behind a global function that converts its argument.
+pub(super) fn conversion_builtin(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "Boolean" => "boolean",
+        "Number" => "number",
+        "String" => "string",
+        "encodeURIComponent" => "encodeURIComponent",
+        _ => return None,
+    })
+}
+
 impl<'a> Compiler<'a> {
-    pub(super) fn expression(
-        &mut self,
-        file: &File,
-        node: Ast<'_>,
-        lexical: &Lexical,
-        host_active: bool,
-        depth: usize,
-    ) -> m::Expr {
+    pub(super) fn expression(&mut self, scope: Scope<'_>, node: Ast<'_>) -> m::Expr {
         let node = unwrap_expr(node);
-        if depth >= MAX_DEPTH || !self.spend() {
-            return self.opaque_expr(file, node, lexical, host_active, depth);
+        let within_budget = scope.depth < MAX_DEPTH && self.spend();
+        within_budget
+            .then(|| self.proven_expression(scope, node))
+            .flatten()
+            .unwrap_or_else(|| self.opaque_expr(scope, node))
+    }
+
+    /// Lower a part of the expression at `scope`, one level deeper.
+    pub(super) fn operand(&mut self, scope: Scope<'_>, node: Ast<'_>) -> m::Expr {
+        self.expression(scope.deeper(), node)
+    }
+
+    fn operand_field(&mut self, scope: Scope<'_>, node: Ast<'_>, name: &str) -> m::Expr {
+        self.operand(scope, field(node, name).unwrap_or(node))
+    }
+
+    /// Lower an array element or call argument that may be a spread. Function-call spread uses
+    /// the same bounded iterable evidence as array spread; expansion flattens only proven
+    /// arrays and keeps others unknown.
+    /// https://tc39.es/ecma262/#sec-argumentlistevaluation
+    pub(super) fn spreadable(&mut self, scope: Scope<'_>, node: Ast<'_>) -> m::Expr {
+        if node.kind() == "spread_element"
+            && let Some(value) = first(node)
+        {
+            return builtin("spread", vec![self.operand(scope, value)]);
         }
+        self.operand(scope, node)
+    }
+
+    /// `None` means the expression is outside the supported subset.
+    fn proven_expression(&mut self, scope: Scope<'_>, node: Ast<'_>) -> Option<m::Expr> {
+        let file = scope.file;
         if let Some(value) = pure_literal(file, node) {
-            return m::Expr::Literal { value };
+            return Some(m::Expr::Literal { value });
         }
-        if let Some(environment) = self.environment_expression(file, node, lexical, host_active) {
-            return environment;
+        if let Some(environment) = self.environment_expression(scope, node) {
+            return Some(environment);
         }
         match node.kind() {
-            "undefined" => m::Expr::Undefined,
-            "identifier" | "shorthand_property_identifier" => {
-                let name = file.text(node);
-                if name == "undefined" {
-                    return m::Expr::Undefined;
-                }
-                if name == "document"
-                    && self.static_html.is_some()
-                    && self.global(file, name, lexical, host_active)
-                {
-                    return m::Expr::Object {
-                        properties: BTreeMap::new(),
-                    };
-                }
-                if matches!(name, "NaN" | "Infinity")
-                    && self.global(file, name, lexical, host_active)
-                {
-                    return m::Expr::Builtin {
-                        name: if name == "NaN" {
-                            "nan".into()
-                        } else {
-                            "infinity".into()
-                        },
-                        arguments: vec![],
-                    };
-                }
-                if lexical.contains(name) {
-                    return m::Expr::Binding {
-                        name: name.into(),
-                        path: vec![],
-                    };
-                }
-                if let Some(value) = self.host_value(file, name, host_active) {
-                    return value;
-                }
-                if self.global(file, name, lexical, host_active)
-                    && matches!(name, "Boolean" | "Number" | "String" | "encodeURIComponent")
-                {
-                    let parameter = m::BindingPattern::Identifier {
-                        name: "value".into(),
-                    };
-                    let body = m::Expr::Builtin {
-                        name: match name {
-                            "Boolean" => "boolean",
-                            "Number" => "number",
-                            "String" => "string",
-                            _ => "encodeURIComponent",
-                        }
-                        .into(),
-                        arguments: vec![m::Expr::Binding {
-                            name: "value".into(),
-                            path: vec![],
-                        }],
-                    };
-                    return m::Expr::Function {
-                        parameters: vec![parameter],
-                        body: Box::new(body),
-                    };
-                }
-                self.symbol_expression(file, name, depth + 1)
-                    .unwrap_or_else(|| self.opaque_expr(file, node, lexical, host_active, depth))
-            }
-            "array" => {
-                let parts = children(node);
-                if parts.iter().any(|part| part.kind() == "spread_element") {
-                    let mut arguments = Vec::new();
-                    for part in parts {
-                        if part.kind() == "spread_element" {
-                            let Some(value) = first(part) else {
-                                return self.opaque_expr(file, node, lexical, host_active, depth);
-                            };
-                            arguments.push(m::Expr::Builtin {
-                                name: "spread".into(),
-                                arguments: vec![self.expression(
-                                    file,
-                                    value,
-                                    lexical,
-                                    host_active,
-                                    depth + 1,
-                                )],
-                            });
-                        } else {
-                            arguments.push(self.expression(
-                                file,
-                                part,
-                                lexical,
-                                host_active,
-                                depth + 1,
-                            ));
-                        }
-                    }
-                    return m::Expr::Builtin {
-                        name: "array".into(),
-                        arguments,
-                    };
-                }
-                let mut items = Vec::new();
-                for child in parts {
-                    items.push(self.expression(file, child, lexical, host_active, depth + 1));
-                }
-                m::Expr::Array { items }
-            }
-            "object" => {
-                let parts = children(node);
-                let legacy_leading_spread = parts
-                    .first()
-                    .is_some_and(|part| part.kind() == "spread_element")
-                    && parts.iter().skip(1).all(|part| match part.kind() {
-                        "pair" => {
-                            field(*part, "key")
-                                .and_then(|key| object_key(file, key))
-                                .is_some()
-                                && field(*part, "value").is_some()
-                        }
-                        "shorthand_property_identifier" => true,
-                        _ => false,
-                    });
-                if legacy_leading_spread {
-                    let Some(base_value) = parts.first().and_then(|part| first(*part)) else {
-                        return self.opaque_expr(file, node, lexical, host_active, depth);
-                    };
-                    let base = Some(Box::new(self.expression(
-                        file,
-                        base_value,
-                        lexical,
-                        host_active,
-                        depth + 1,
-                    )));
-                    let mut properties = BTreeMap::new();
-                    for child in parts.iter().skip(1) {
-                        match child.kind() {
-                            "pair" => {
-                                let Some(key) =
-                                    field(*child, "key").and_then(|key| object_key(file, key))
-                                else {
-                                    return self.opaque_expr(
-                                        file,
-                                        node,
-                                        lexical,
-                                        host_active,
-                                        depth,
-                                    );
-                                };
-                                let Some(value) = field(*child, "value") else {
-                                    return self.opaque_expr(
-                                        file,
-                                        node,
-                                        lexical,
-                                        host_active,
-                                        depth,
-                                    );
-                                };
-                                properties.insert(
-                                    key,
-                                    self.expression(file, value, lexical, host_active, depth + 1),
-                                );
-                            }
-                            "shorthand_property_identifier" => {
-                                let key = file.text(*child).to_owned();
-                                properties.insert(
-                                    key,
-                                    self.expression(file, *child, lexical, host_active, depth + 1),
-                                );
-                            }
-                            _ => return self.opaque_expr(file, node, lexical, host_active, depth),
-                        }
-                    }
-                    return m::Expr::Record {
-                        base,
-                        fields: properties,
-                    };
-                }
-                let has_dynamic_keys = parts.iter().any(|part| {
-                    part.kind() == "pair"
-                        && field(*part, "key")
-                            .is_some_and(|key| key.kind() == "computed_property_name")
-                });
-                let has_spread =
-                    parts.iter().any(|part| part.kind() == "spread_element") || has_dynamic_keys;
-                let mut properties = BTreeMap::new();
-                let mut fragments: Vec<m::Expr> = Vec::new();
-                let flush = |properties: &mut BTreeMap<String, m::Expr>,
-                             fragments: &mut Vec<m::Expr>| {
-                    if !properties.is_empty() {
-                        fragments.push(m::Expr::Object {
-                            properties: std::mem::take(properties),
-                        });
-                    }
-                };
-                for child in parts {
-                    match child.kind() {
-                        "pair" => {
-                            let key_node = field(child, "key").unwrap_or(child);
-                            let Some(value) = field(child, "value") else {
-                                return self.opaque_expr(file, node, lexical, host_active, depth);
-                            };
-                            if key_node.kind() == "computed_property_name" {
-                                let Some(key_expression) = first(key_node) else {
-                                    return self.opaque_expr(
-                                        file,
-                                        node,
-                                        lexical,
-                                        host_active,
-                                        depth,
-                                    );
-                                };
-                                flush(&mut properties, &mut fragments);
-                                // Computed object-literal keys are evaluated before the object is
-                                // created (ECMA-262 ObjectLiteral evaluation). Keep string/number
-                                // keys bounded in the objectEntry runtime instead of guessing names.
-                                // https://tc39.es/ecma262/#sec-object-initializer-runtime-semantics-evaluation
-                                fragments.push(m::Expr::Builtin {
-                                    name: "objectEntry".into(),
-                                    arguments: vec![
-                                        self.expression(
-                                            file,
-                                            key_expression,
-                                            lexical,
-                                            host_active,
-                                            depth + 1,
-                                        ),
-                                        self.expression(
-                                            file,
-                                            value,
-                                            lexical,
-                                            host_active,
-                                            depth + 1,
-                                        ),
-                                    ],
-                                });
-                                continue;
-                            }
-                            let Some(key) = object_key(file, key_node) else {
-                                return self.opaque_expr(file, node, lexical, host_active, depth);
-                            };
-                            properties.insert(
-                                key,
-                                self.expression(file, value, lexical, host_active, depth + 1),
-                            );
-                        }
-                        "shorthand_property_identifier" => {
-                            let key = file.text(child).to_owned();
-                            properties.insert(
-                                key,
-                                self.expression(file, child, lexical, host_active, depth + 1),
-                            );
-                        }
-                        "spread_element" if has_spread => {
-                            flush(&mut properties, &mut fragments);
-                            let Some(value) = first(child) else {
-                                return self.opaque_expr(file, node, lexical, host_active, depth);
-                            };
-                            fragments.push(self.expression(
-                                file,
-                                value,
-                                lexical,
-                                host_active,
-                                depth + 1,
-                            ));
-                        }
-                        _ => return self.opaque_expr(file, node, lexical, host_active, depth),
-                    }
-                }
-                if has_spread {
-                    flush(&mut properties, &mut fragments);
-                    return m::Expr::Builtin {
-                        name: "object".into(),
-                        arguments: fragments,
-                    };
-                }
-                m::Expr::Object { properties }
-            }
-            "template_string" => {
-                let parts = children(node);
-                if parts.len() > 32
-                    || !parts.iter().all(|part| {
-                        matches!(part.kind(), "string_fragment" | "template_substitution")
-                    })
-                {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
-                }
-                let mut text = m::Expr::Literal { value: "".into() };
-                for part in parts {
-                    let piece = if part.kind() == "string_fragment" {
-                        m::Expr::Literal {
-                            value: file.text(part).into(),
-                        }
-                    } else if let Some(value) = first(part) {
-                        self.expression(file, value, lexical, host_active, depth + 1)
-                    } else {
-                        continue;
-                    };
-                    text = m::Expr::Binary {
-                        operator: "+".into(),
-                        left: Box::new(text),
-                        right: Box::new(piece),
-                    };
-                }
-                text
-            }
-            "ternary_expression" => m::Expr::Conditional {
-                condition: Box::new(self.expression(
-                    file,
-                    field(node, "condition").unwrap_or(node),
-                    lexical,
-                    host_active,
-                    depth + 1,
-                )),
-                consequent: Box::new(self.expression(
-                    file,
-                    field(node, "consequence").unwrap_or(node),
-                    lexical,
-                    host_active,
-                    depth + 1,
-                )),
-                alternate: Box::new(self.expression(
-                    file,
-                    field(node, "alternative").unwrap_or(node),
-                    lexical,
-                    host_active,
-                    depth + 1,
-                )),
-            },
-            "unary_expression" if file.name(node, "operator") == Some("void") => {
-                let value = self.expression(
-                    file,
-                    field(node, "argument").unwrap_or(node),
-                    lexical,
-                    host_active,
-                    depth + 1,
-                );
-                if has_opaque(&value) {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
-                }
-                m::Expr::Undefined
-            }
-            "unary_expression"
-                if matches!(file.name(node, "operator"), Some("!" | "-" | "typeof")) =>
-            {
-                m::Expr::Unary {
-                    operator: file.name(node, "operator").unwrap_or("!").into(),
-                    value: Box::new(self.expression(
-                        file,
-                        field(node, "argument").unwrap_or(node),
-                        lexical,
-                        host_active,
-                        depth + 1,
-                    )),
-                }
-            }
+            "undefined" => Some(m::Expr::Undefined),
+            "identifier" | "shorthand_property_identifier" => self.name_expression(scope, node),
+            "array" => self.array_literal(scope, node),
+            "object" => self.object_literal(scope, node),
+            "template_string" => self.template_string(scope, node),
+            "ternary_expression" => Some(conditional(
+                self.operand_field(scope, node, "condition"),
+                self.operand_field(scope, node, "consequence"),
+                self.operand_field(scope, node, "alternative"),
+            )),
+            "unary_expression" => self.unary_expression(scope, node),
             "binary_expression" => {
-                let operator = file.name(node, "operator").unwrap_or("?");
-                if !matches!(
-                    operator,
-                    "+" | "-"
-                        | "*"
-                        | "/"
-                        | "%"
-                        | "&&"
-                        | "||"
-                        | "??"
-                        | "in"
-                        | "==="
-                        | "!=="
-                        | "=="
-                        | "!="
-                        | ">"
-                        | ">="
-                        | "<"
-                        | "<="
-                ) {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
-                }
-                m::Expr::Binary {
-                    operator: operator.into(),
-                    left: Box::new(self.expression(
-                        file,
-                        field(node, "left").unwrap_or(node),
-                        lexical,
-                        host_active,
-                        depth + 1,
-                    )),
-                    right: Box::new(self.expression(
-                        file,
-                        field(node, "right").unwrap_or(node),
-                        lexical,
-                        host_active,
-                        depth + 1,
-                    )),
-                }
+                let operator = binary_operator(scope, node)?;
+                let left = self.operand_field(scope, node, "left");
+                let right = self.operand_field(scope, node, "right");
+                Some(binary(operator, left, right))
             }
-            "member_expression" => {
-                let object_node = field(node, "object").unwrap_or(node);
-                // tree-sitter-typescript currently gives a postfix non-null assertion on the
-                // right operand of a binary expression wider scope than TypeScript does:
-                // `a - b!.x` is shaped as `(a - b)!.x`. Reassociate only the direct,
-                // unparenthesized binary shape; a parenthesized `(a - b)!.x` keeps the
-                // non-null expression node below the member object and follows the generic path.
-                if field(node, "optional_chain").is_none()
-                    && object_node.kind() == "non_null_expression"
-                    && let Some(binary) = first(object_node)
-                    && binary.kind() == "binary_expression"
-                {
-                    let operator = file.name(binary, "operator").unwrap_or("?");
-                    if !matches!(
-                        operator,
-                        "+" | "-"
-                            | "*"
-                            | "/"
-                            | "%"
-                            | "&&"
-                            | "||"
-                            | "??"
-                            | "in"
-                            | "==="
-                            | "!=="
-                            | "=="
-                            | "!="
-                            | ">"
-                            | ">="
-                            | "<"
-                            | "<="
-                    ) {
-                        return self.opaque_expr(file, node, lexical, host_active, depth);
-                    }
-                    let Some(property) = file.name(node, "property") else {
-                        return self.opaque_expr(file, node, lexical, host_active, depth);
-                    };
-                    let right_object = self.expression(
-                        file,
-                        field(binary, "right").unwrap_or(binary),
-                        lexical,
-                        host_active,
-                        depth + 1,
-                    );
-                    return m::Expr::Binary {
-                        operator: operator.into(),
-                        left: Box::new(self.expression(
-                            file,
-                            field(binary, "left").unwrap_or(binary),
-                            lexical,
-                            host_active,
-                            depth + 1,
-                        )),
-                        right: Box::new(m::Expr::Index {
-                            object: Box::new(right_object),
-                            key: Box::new(m::Expr::Literal {
-                                value: property.into(),
-                            }),
-                        }),
-                    };
-                }
-                let object = self.expression(file, object_node, lexical, host_active, depth + 1);
-                if is_opaque(&object) {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
-                }
-                let Some(property) = file.name(node, "property") else {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
-                };
-                let key = m::Expr::Literal {
-                    value: property.into(),
-                };
-                if field(node, "optional_chain").is_some() {
-                    m::Expr::OptionalIndex {
-                        object: Box::new(object),
-                        key: Box::new(key),
-                    }
-                } else {
-                    m::Expr::Index {
-                        object: Box::new(object),
-                        key: Box::new(key),
-                    }
-                }
-            }
+            "member_expression" => self.member_expression(scope, node),
             "subscript_expression" => {
-                let object = self.expression(
-                    file,
-                    field(node, "object").unwrap_or(node),
-                    lexical,
-                    host_active,
-                    depth + 1,
-                );
+                let object = self.operand_field(scope, node, "object");
                 if is_opaque(&object) {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
+                    return None;
                 }
-                let key = self.expression(
-                    file,
-                    field(node, "index").unwrap_or(node),
-                    lexical,
-                    host_active,
-                    depth + 1,
-                );
-                if field(node, "optional_chain").is_some() {
-                    m::Expr::OptionalIndex {
-                        object: Box::new(object),
-                        key: Box::new(key),
-                    }
-                } else {
-                    m::Expr::Index {
-                        object: Box::new(object),
-                        key: Box::new(key),
-                    }
-                }
+                let key = self.operand_field(scope, node, "index");
+                Some(index(object, key, field(node, "optional_chain").is_some()))
             }
-            "new_expression" => {
-                let Some(constructor) = field(node, "constructor").map(unwrap_expr) else {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
-                };
-                if constructor.kind() != "identifier" {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
-                }
-                let name = file.text(constructor);
-                if !self.global(file, name, lexical, host_active) {
-                    return self.opaque_expr(file, node, lexical, host_active, depth);
-                }
-                let arguments = field(node, "arguments")
-                    .map(|arguments| {
-                        children(arguments)
-                            .into_iter()
-                            .map(|argument| {
-                                self.expression(file, argument, lexical, host_active, depth + 1)
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
-                match name {
-                    "URL" if matches!(arguments.len(), 1 | 2) => m::Expr::Builtin {
-                        name: "url.create".into(),
-                        arguments,
-                    },
-                    "URLSearchParams" if arguments.len() <= 1 => m::Expr::Builtin {
-                        name: "urlSearchParams".into(),
-                        arguments,
-                    },
-                    "Set" if arguments.len() <= 1 => m::Expr::Builtin {
-                        name: "set".into(),
-                        arguments,
-                    },
-                    "Map" if arguments.len() <= 1 => m::Expr::Builtin {
-                        name: "map.create".into(),
-                        arguments,
-                    },
-                    _ => self.opaque_expr(file, node, lexical, host_active, depth),
-                }
-            }
-            "arrow_function" | "function_expression" => self
-                .function_node(file, node, lexical.clone(), host_active, depth + 1)
-                .unwrap_or_else(|| self.opaque_expr(file, node, lexical, host_active, depth)),
-            "call_expression" => self
-                .call_expression(file, node, lexical, host_active, depth + 1)
-                .unwrap_or_else(|| self.opaque_expr(file, node, lexical, host_active, depth)),
-            _ => self.opaque_expr(file, node, lexical, host_active, depth),
+            "new_expression" => self.new_expression(scope, node),
+            "arrow_function" | "function_expression" => self.function_node(scope.deeper(), node),
+            "call_expression" => self.call_expression(scope.deeper(), node),
+            _ => None,
         }
     }
+
+    fn name_expression(&mut self, scope: Scope<'_>, node: Ast<'_>) -> Option<m::Expr> {
+        let name = scope.file.text(node);
+        match name {
+            "undefined" => return Some(m::Expr::Undefined),
+            "document" if self.static_html.is_some() && self.is_global(scope, name) => {
+                return Some(m::Expr::Object {
+                    properties: BTreeMap::new(),
+                });
+            }
+            "NaN" if self.is_global(scope, name) => return Some(builtin("nan", vec![])),
+            "Infinity" if self.is_global(scope, name) => return Some(builtin("infinity", vec![])),
+            _ => {}
+        }
+        if scope.lexical.contains(name) {
+            return Some(binding(name));
+        }
+        if let Some(value) = self.host_value(scope, name) {
+            return Some(value);
+        }
+        if let Some(conversion) = conversion_builtin(name)
+            && self.is_global(scope, name)
+        {
+            return Some(m::Expr::Function {
+                parameters: vec![m::BindingPattern::Identifier {
+                    name: "value".into(),
+                }],
+                body: Box::new(builtin(conversion, vec![binding("value")])),
+            });
+        }
+        self.symbol_expression(scope.file, name, scope.depth + 1)
+    }
+
+    fn template_string(&mut self, scope: Scope<'_>, node: Ast<'_>) -> Option<m::Expr> {
+        let parts = children(node);
+        if parts.len() > 32
+            || !parts
+                .iter()
+                .all(|part| matches!(part.kind(), "string_fragment" | "template_substitution"))
+        {
+            return None;
+        }
+        let mut text = literal("");
+        for part in parts {
+            let piece = if part.kind() == "string_fragment" {
+                literal(scope.file.text(part))
+            } else if let Some(value) = first(part) {
+                self.operand(scope, value)
+            } else {
+                continue;
+            };
+            text = binary("+", text, piece);
+        }
+        Some(text)
+    }
+
+    fn unary_expression(&mut self, scope: Scope<'_>, node: Ast<'_>) -> Option<m::Expr> {
+        match scope.file.name(node, "operator")? {
+            "void" => {
+                let value = self.operand_field(scope, node, "argument");
+                (!has_opaque(&value)).then_some(m::Expr::Undefined)
+            }
+            operator @ ("!" | "-" | "typeof") => Some(m::Expr::Unary {
+                operator: operator.into(),
+                value: Box::new(self.operand_field(scope, node, "argument")),
+            }),
+            _ => None,
+        }
+    }
+
+    fn member_expression(&mut self, scope: Scope<'_>, node: Ast<'_>) -> Option<m::Expr> {
+        let object_node = field(node, "object").unwrap_or(node);
+        let optional = field(node, "optional_chain").is_some();
+        // tree-sitter-typescript currently gives a postfix non-null assertion on the
+        // right operand of a binary expression wider scope than TypeScript does:
+        // `a - b!.x` is shaped as `(a - b)!.x`. Reassociate only the direct,
+        // unparenthesized binary shape; a parenthesized `(a - b)!.x` keeps the
+        // non-null expression node below the member object and follows the generic path.
+        if !optional
+            && object_node.kind() == "non_null_expression"
+            && let Some(operation) = first(object_node)
+            && operation.kind() == "binary_expression"
+        {
+            let operator = binary_operator(scope, operation)?;
+            let property = scope.file.name(node, "property")?;
+            let object = self.operand_field(scope, operation, "right");
+            let left = self.operand_field(scope, operation, "left");
+            let right = index(object, literal(property), false);
+            return Some(binary(operator, left, right));
+        }
+        let object = self.operand(scope, object_node);
+        if is_opaque(&object) {
+            return None;
+        }
+        let property = scope.file.name(node, "property")?;
+        Some(index(object, literal(property), optional))
+    }
+
+    fn new_expression(&mut self, scope: Scope<'_>, node: Ast<'_>) -> Option<m::Expr> {
+        let constructor = field(node, "constructor").map(unwrap_expr)?;
+        let name = scope.file.text(constructor);
+        if constructor.kind() != "identifier" || !self.is_global(scope, name) {
+            return None;
+        }
+        let arguments: Vec<_> = field(node, "arguments")
+            .map(children)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|argument| self.operand(scope, argument))
+            .collect();
+        let operation = match (name, arguments.len()) {
+            ("URL", 1 | 2) => "url.create",
+            ("URLSearchParams", 0 | 1) => "urlSearchParams",
+            ("Set", 0 | 1) => "set",
+            ("Map", 0 | 1) => "map.create",
+            _ => return None,
+        };
+        Some(builtin(operation, arguments))
+    }
+}
+
+fn binary_operator<'f>(scope: Scope<'f>, node: Ast<'_>) -> Option<&'f str> {
+    scope
+        .file
+        .name(node, "operator")
+        .filter(|operator| BINARY_OPERATORS.contains(operator))
 }

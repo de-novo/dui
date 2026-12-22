@@ -1,6 +1,10 @@
 //! Owns the values the calling render scope provides and the reads of them in unproven code.
 
-use super::{Compiler, lexical::Lexical};
+use super::{
+    Compiler,
+    lexical::Scope,
+    model_values::{index, literal},
+};
 use crate::syntax::{File, children, field, unwrap_expr};
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
@@ -14,28 +18,14 @@ pub(crate) struct HostScope {
     pub names: BTreeMap<String, m::Expr>,
 }
 
-impl<'a> Compiler<'a> {
-    pub(super) fn host_value(&self, file: &File, name: &str, host_active: bool) -> Option<m::Expr> {
-        if !host_active {
-            return None;
-        }
-        let host = self.host.as_ref()?;
-        (host.path == file.path).then(|| host.names.get(name).cloned())?
-    }
-
-    fn host_chain_expression(
-        &self,
-        file: &File,
-        node: Ast<'_>,
-        lexical: &Lexical,
-        host_active: bool,
-    ) -> Option<m::Expr> {
-        let mut current = unwrap_expr(node);
-        let mut path = Vec::new();
-        while matches!(current.kind(), "member_expression" | "subscript_expression") {
-            if current.kind() == "member_expression" {
-                path.push(file.name(current, "property")?.to_owned());
-            } else {
+/// `object.a["b"]` as the object and the keys read from it, innermost first.
+fn constant_path<'n>(file: &File, node: Ast<'n>) -> Option<(Ast<'n>, Vec<String>)> {
+    let mut current = unwrap_expr(node);
+    let mut path = Vec::new();
+    loop {
+        match current.kind() {
+            "member_expression" => path.push(file.name(current, "property")?.to_owned()),
+            "subscript_expression" => {
                 let index = unwrap_expr(field(current, "index")?);
                 if index.kind() != "string" && index.kind() != "number" {
                     return None;
@@ -46,38 +36,42 @@ impl<'a> Compiler<'a> {
                     _ => return None,
                 });
             }
-            current = unwrap_expr(field(current, "object")?);
+            _ => {
+                path.reverse();
+                return Some((current, path));
+            }
         }
-        if !matches!(
-            current.kind(),
-            "identifier" | "shorthand_property_identifier"
-        ) {
+        current = unwrap_expr(field(current, "object")?);
+    }
+}
+
+impl<'a> Compiler<'a> {
+    pub(super) fn host_value(&self, scope: Scope<'_>, name: &str) -> Option<m::Expr> {
+        if !scope.host_active {
             return None;
         }
-        let name = file.text(current);
-        if lexical.contains(name) {
-            return None;
-        }
-        let mut expr = self.host_value(file, name, host_active)?;
-        for key in path.into_iter().rev() {
-            expr = m::Expr::Index {
-                object: Box::new(expr),
-                key: Box::new(m::Expr::Literal { value: key.into() }),
-            };
-        }
-        Some(expr)
+        let host = self.host.as_ref()?;
+        (host.path == scope.file.path).then(|| host.names.get(name).cloned())?
     }
 
-    fn collect_opaque_reads(
-        &self,
-        file: &File,
-        node: Ast<'_>,
-        lexical: &Lexical,
-        host_active: bool,
-        depth: usize,
-        reads: &mut Vec<m::Expr>,
-    ) {
-        if depth >= 24 {
+    fn host_chain_expression(&self, scope: Scope<'_>, node: Ast<'_>) -> Option<m::Expr> {
+        let (root, path) = constant_path(scope.file, node)?;
+        if !matches!(root.kind(), "identifier" | "shorthand_property_identifier") {
+            return None;
+        }
+        let name = scope.file.text(root);
+        if scope.lexical.contains(name) {
+            return None;
+        }
+        let value = self.host_value(scope, name)?;
+        Some(
+            path.into_iter()
+                .fold(value, |object, key| index(object, literal(key), false)),
+        )
+    }
+
+    fn collect_opaque_reads(&self, scope: Scope<'_>, node: Ast<'_>, reads: &mut Vec<m::Expr>) {
+        if scope.depth >= 24 {
             return;
         }
         let node = unwrap_expr(node);
@@ -87,33 +81,26 @@ impl<'a> Compiler<'a> {
         ) {
             return;
         }
-        if let Some(expr) = self.host_chain_expression(file, node, lexical, host_active) {
+        if let Some(expr) = self.host_chain_expression(scope, node) {
             crate::render::push_direct_reads(&expr, reads);
             reads.dedup();
             return;
         }
         for child in children(node) {
-            let next = if child.kind() == "arguments" {
-                depth
+            let child_scope = if child.kind() == "arguments" {
+                scope
             } else {
-                depth + 1
+                scope.deeper()
             };
-            self.collect_opaque_reads(file, child, lexical, host_active, next, reads);
+            self.collect_opaque_reads(child_scope, child, reads);
         }
     }
 
-    pub(super) fn opaque_expr(
-        &self,
-        file: &File,
-        node: Ast<'_>,
-        lexical: &Lexical,
-        host_active: bool,
-        depth: usize,
-    ) -> m::Expr {
+    pub(super) fn opaque_expr(&self, scope: Scope<'_>, node: Ast<'_>) -> m::Expr {
         let mut reads = Vec::new();
-        self.collect_opaque_reads(file, node, lexical, host_active, depth, &mut reads);
+        self.collect_opaque_reads(scope, node, &mut reads);
         m::Expr::Opaque {
-            text: file.text(node).into(),
+            text: scope.file.text(node).into(),
             reads,
         }
     }

@@ -1,20 +1,22 @@
 //! Lowers bounded pure project expressions to model values; it never runs code.
 //!
 //! `Compiler` holds the work budget and is entered through `compile_*`. `expressions` dispatches on
-//! syntax and recurses through `calls` and `functions`; a function body becomes one nested
-//! expression in `statements`, a `Program` in `programs`, or the computation behind a cache in
-//! `memo_cache`. `host_scope`, `project_symbols`, `environment` and `react_api` say what a name
-//! means. `lexical`, `binding_patterns`, `syntax_facts`, `regex_subset` and `opacity` depend on none
-//! of them.
+//! syntax and recurses through `collections`, `calls` and `functions`; a function body becomes one
+//! nested expression in `statements`, a `Program` in `programs`, or the computation behind a cache
+//! in `memo_cache`. `host_scope`, `project_symbols`, `environment` and `react_api` say what a name
+//! means. `lexical`, `binding_patterns`, `syntax_facts`, `regex_subset`, `model_values` and
+//! `opacity` depend on none of them.
 
 mod binding_patterns;
 mod calls;
+mod collections;
 mod environment;
 mod expressions;
 mod functions;
 mod host_scope;
 mod lexical;
 mod memo_cache;
+mod model_values;
 mod opacity;
 mod programs;
 mod project_symbols;
@@ -23,18 +25,20 @@ mod regex_subset;
 mod statements;
 mod syntax_facts;
 
+pub(crate) use host_scope::HostScope;
+pub(crate) use opacity::{has_opaque, opaque_only_in_lazy_arms};
+pub(crate) use react_api::react_hook_call;
+
 use crate::{
-    symbols::{Files, symbol},
+    symbols::Files,
     syntax::{File, children, field, unwrap_expr},
 };
 use dui_core::source_model as m;
-pub(crate) use host_scope::HostScope;
-use lexical::Lexical;
+use functions::is_function;
+use lexical::Scope;
 use opacity::is_opaque;
-pub(crate) use opacity::{has_opaque, opaque_only_in_lazy_arms};
-pub(crate) use react_api::react_hook_call;
+use project_symbols::project_function;
 use std::collections::BTreeMap;
-use syntax_facts::declaration_is_const;
 use tree_sitter::Node as Ast;
 
 const MAX_WORK: usize = 8192;
@@ -123,12 +127,12 @@ impl<'a> Compiler<'a> {
     /// Compile a call written in the component render scope. Module functions entered
     /// from this point are compiled in their own files and lexical scopes.
     pub(super) fn compile_render_call(&mut self, file: &File, node: Ast<'_>) -> Option<m::Expr> {
-        self.call_expression(file, node, &Lexical::default(), true, 0)
+        self.call_expression(Scope::render(file), node)
     }
 
     /// Compile one expression written in the component render scope.
     pub(super) fn compile_expression(&mut self, file: &File, node: Ast<'_>) -> Option<m::Expr> {
-        let expr = self.expression(file, node, &Lexical::default(), true, 0);
+        let expr = self.expression(Scope::render(file), node);
         (!is_opaque(&expr)).then_some(expr)
     }
 
@@ -140,33 +144,13 @@ impl<'a> Compiler<'a> {
         file: &File,
         node: Ast<'_>,
     ) -> Option<m::Expr> {
-        if !matches!(
-            node.kind(),
-            "arrow_function" | "function_expression" | "function_declaration"
-        ) || field(node, "parameters").is_none_or(|parameters| !children(parameters).is_empty())
-        {
+        let takes_nothing =
+            field(node, "parameters").is_some_and(|parameters| children(parameters).is_empty());
+        if !is_function(node) || !takes_nothing {
             return None;
         }
-        let body = field(node, "body")?;
-        let lexical = Lexical::default();
-        let body = if body.kind() == "statement_block" {
-            let chain = self
-                .memo_body(file, body, &lexical, true, 0)
-                .or_else(|| self.statements_expression(file, children(body), &lexical, true, 0));
-            match chain {
-                Some(expr) if has_opaque(&expr) => self
-                    .program_body(file, body, &lexical, true, 0)
-                    .unwrap_or(expr),
-                Some(expr) => expr,
-                None => self.program_body(file, body, &lexical, true, 0)?,
-            }
-        } else {
-            self.expression(file, body, &lexical, true, 0)
-        };
-        if is_opaque(&body) {
-            return None;
-        }
-        Some(m::Expr::Function {
+        let body = self.function_body(Scope::render(file), field(node, "body")?)?;
+        (!is_opaque(&body)).then(|| m::Expr::Function {
             parameters: vec![],
             body: Box::new(body),
         })
@@ -178,29 +162,13 @@ impl<'a> Compiler<'a> {
         node: Ast<'_>,
     ) -> Option<m::Expr> {
         let node = unwrap_expr(node);
-        if matches!(node.kind(), "arrow_function" | "function_expression") {
+        if is_function(node) {
             return self.compile_state_initializer(file, node);
         }
         if node.kind() != "identifier" {
             return None;
         }
-        let (target, export) = symbol(self.files, file, file.text(node))?;
-        let declaration = target.declarations().into_iter().find(|declaration| {
-            target.name(*declaration, "name") == Some(export)
-                && matches!(
-                    declaration.kind(),
-                    "function_declaration" | "variable_declarator"
-                )
-        })?;
-        let function = if declaration.kind() == "function_declaration" {
-            declaration
-        } else {
-            if !declaration_is_const(target, declaration) {
-                return None;
-            }
-            let value = unwrap_expr(field(declaration, "value")?);
-            matches!(value.kind(), "arrow_function" | "function_expression").then_some(value)?
-        };
+        let (target, function) = project_function(self.files, file, file.text(node))?;
         self.compile_state_initializer(target, function)
     }
 
@@ -213,7 +181,7 @@ impl<'a> Compiler<'a> {
         file: &File,
         node: Ast<'_>,
     ) -> Option<m::Expr> {
-        let expr = self.expression(file, node, &Lexical::default(), true, 0);
+        let expr = self.expression(Scope::render(file), node);
         (!has_opaque(&expr)).then_some(expr)
     }
 
@@ -226,7 +194,7 @@ impl<'a> Compiler<'a> {
         file: &File,
         node: Ast<'_>,
     ) -> Option<m::Expr> {
-        let expr = self.expression(file, node, &Lexical::default(), true, 0);
+        let expr = self.expression(Scope::render(file), node);
         opaque_only_in_lazy_arms(&expr).then_some(expr)
     }
 }

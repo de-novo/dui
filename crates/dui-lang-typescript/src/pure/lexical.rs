@@ -12,13 +12,31 @@ pub(super) struct Lexical {
     pub(super) program_mutables: BTreeSet<String>,
 }
 
+static NOTHING_BOUND: Lexical = Lexical {
+    names: BTreeMap::new(),
+    captured: BTreeSet::new(),
+    copy_mutable_objects: BTreeSet::new(),
+    program_mutables: BTreeSet::new(),
+};
+
 impl Lexical {
     pub(super) fn contains(&self, name: &str) -> bool {
         self.names.contains_key(name)
     }
+
     pub(super) fn with(&self, name: &str) -> Self {
         let mut out = self.clone();
         *out.names.entry(name.into()).or_default() += 1;
+        out
+    }
+
+    /// The names after `owner` received `value`. What a closure in `value` refers to counts as
+    /// captured from then on.
+    pub(super) fn after_value(&self, file: &File, owner: &str, value: Option<Ast<'_>>) -> Self {
+        let mut out = self.with(owner);
+        if let Some(value) = value {
+            closure_captures(file, value, self, owner, &mut out.captured);
+        }
         out
     }
 }
@@ -57,15 +75,45 @@ fn closure_captures(
     }
 }
 
-pub(super) fn lexical_after_value(
-    file: &File,
-    lexical: &Lexical,
-    owner: &str,
-    value: Ast<'_>,
-) -> Lexical {
-    let mut captured = BTreeSet::new();
-    closure_captures(file, value, lexical, owner, &mut captured);
-    let mut out = lexical.with(owner);
-    out.captured.extend(captured);
-    out
+/// Where a piece of syntax is lowered.
+#[derive(Clone, Copy)]
+pub(super) struct Scope<'s> {
+    pub(super) file: &'s File,
+    pub(super) lexical: &'s Lexical,
+    /// Whether free names may refer to the render scope that entered the compiler.
+    pub(super) host_active: bool,
+    pub(super) depth: usize,
+}
+
+impl<'s> Scope<'s> {
+    /// The render scope that calls the compiler.
+    pub(super) fn render(file: &'s File) -> Self {
+        Self {
+            file,
+            lexical: &NOTHING_BOUND,
+            host_active: true,
+            depth: 0,
+        }
+    }
+
+    /// The top level of a module.
+    pub(super) fn module(file: &'s File, depth: usize) -> Self {
+        Self {
+            file,
+            lexical: &NOTHING_BOUND,
+            host_active: false,
+            depth,
+        }
+    }
+
+    pub(super) fn deeper(self) -> Self {
+        Self {
+            depth: self.depth + 1,
+            ..self
+        }
+    }
+
+    pub(super) fn with_lexical(self, lexical: &'s Lexical) -> Self {
+        Self { lexical, ..self }
+    }
 }

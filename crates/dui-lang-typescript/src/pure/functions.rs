@@ -3,68 +3,47 @@
 use super::{
     Compiler, MAX_DEPTH,
     binding_patterns::parameter_list,
-    lexical::Lexical,
+    lexical::Scope,
     opacity::{has_opaque, is_opaque, opaque_allowed_as_recursion, opaque_only_in_lazy_arms},
 };
-use crate::syntax::{File, children, field};
+use crate::syntax::{children, field};
 use dui_core::source_model as m;
 use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
+pub(super) fn is_function(node: Ast<'_>) -> bool {
+    matches!(
+        node.kind(),
+        "arrow_function" | "function_expression" | "function_declaration"
+    )
+}
+
 impl<'a> Compiler<'a> {
-    pub(super) fn function_node(
-        &mut self,
-        file: &File,
-        function: Ast<'_>,
-        outer: Lexical,
-        host_active: bool,
-        depth: usize,
-    ) -> Option<m::Expr> {
-        if depth >= MAX_DEPTH
+    pub(super) fn function_node(&mut self, scope: Scope<'_>, function: Ast<'_>) -> Option<m::Expr> {
+        if scope.depth >= MAX_DEPTH
             || !self.spend()
-            || !matches!(
-                function.kind(),
-                "arrow_function" | "function_expression" | "function_declaration"
-            )
+            || !is_function(function)
             || children(function)
                 .iter()
                 .any(|child| child.kind() == "async")
         {
             return None;
         }
-        let parameters = parameter_list(file, function)?;
-        let mut inner = outer;
+        let (parameters, names): (Vec<_>, Vec<_>) =
+            parameter_list(scope.file, function)?.into_iter().unzip();
+        let mut inner = scope.lexical.clone();
         inner.program_mutables.clear();
-        let mut param_names = BTreeSet::new();
-        let mut patterns = Vec::new();
-        for (pattern, names) in parameters {
-            for name in names {
-                inner = inner.with(&name);
-                inner.program_mutables.insert(name.clone());
-                param_names.insert(name);
-            }
-            patterns.push(pattern);
+        for name in names.into_iter().flatten() {
+            inner = inner.with(&name);
+            inner.program_mutables.insert(name);
         }
         inner
             .copy_mutable_objects
-            .retain(|name| param_names.contains(name));
-        let body = field(function, "body")?;
-        let body = if body.kind() == "statement_block" {
-            let chain = self
-                .memo_body(file, body, &inner, host_active, depth + 1)
-                .or_else(|| {
-                    self.statements_expression(file, children(body), &inner, host_active, depth + 1)
-                });
-            match chain {
-                Some(expr) if has_opaque(&expr) => self
-                    .program_body(file, body, &inner, host_active, depth + 1)
-                    .unwrap_or(expr),
-                Some(expr) => expr,
-                None => self.program_body(file, body, &inner, host_active, depth + 1)?,
-            }
-        } else {
-            self.expression(file, body, &inner, host_active, depth + 1)
-        };
+            .retain(|name| inner.program_mutables.contains(name));
+        let body = self.function_body(
+            scope.deeper().with_lexical(&inner),
+            field(function, "body")?,
+        )?;
         let active_names: BTreeSet<String> =
             self.active.keys().map(|(_, name)| name.clone()).collect();
         if is_opaque(&body)
@@ -74,8 +53,24 @@ impl<'a> Compiler<'a> {
             return None;
         }
         Some(m::Expr::Function {
-            parameters: patterns,
+            parameters,
             body: Box::new(body),
         })
+    }
+
+    /// The value a function body returns. A nested expression is preferred; a program is used
+    /// when the body loops or mutates, or when the expression has unproven parts.
+    pub(super) fn function_body(&mut self, scope: Scope<'_>, body: Ast<'_>) -> Option<m::Expr> {
+        if body.kind() != "statement_block" {
+            return Some(self.expression(scope, body));
+        }
+        let nested = self
+            .memo_body(scope, body)
+            .or_else(|| self.statements_expression(scope, &children(body)));
+        match nested {
+            Some(expr) if has_opaque(&expr) => Some(self.program_body(scope, body).unwrap_or(expr)),
+            Some(expr) => Some(expr),
+            None => self.program_body(scope, body),
+        }
     }
 }
