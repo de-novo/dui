@@ -28,7 +28,6 @@ mod blend;
 mod color_filter;
 mod decoration;
 mod effect_group;
-mod effect_limits;
 mod effects;
 mod emphasis;
 mod fill_layers;
@@ -2677,7 +2676,6 @@ fn apply_values(
             }
             let reason = text_limits::reason(property)
                 .or_else(|| placement_limits::reason(property))
-                .or_else(|| effect_limits::reason(property))
                 .unwrap_or("no native GPUI API");
             issues.push(unsupported(property, reason));
         }

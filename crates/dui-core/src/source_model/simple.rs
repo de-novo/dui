@@ -318,6 +318,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::FittingAlternative
                 | P::SlotPlacement
                 | P::ScrollbarPlacement
+                | P::DepthAlignment
                 | P::OpticalInsetTop
                 | P::OpticalInsetBottom
                 | P::OpticalInsetStart
@@ -920,6 +921,22 @@ simple_styles! {
     InvisibleCharacterMarks, "invisibleCharacterMarks", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"],
         groups: &[&["spaces"], &["tabs"], &["line-breaks"], &["controls"]] };
+    RepeatedCopyOffsetX, "repeatedCopyOffsetX", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    RepeatedCopyOffsetY, "repeatedCopyOffsetY", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    RepeatedCopyScale, "repeatedCopyScale", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
+    RepeatedCopyTurn, "repeatedCopyTurn", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    RepeatedCopyRedStep, "repeatedCopyRedStep", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    RepeatedCopyGreenStep, "repeatedCopyGreenStep", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    RepeatedCopyBlueStep, "repeatedCopyBlueStep", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    RepeatedCopyOpacityStep, "repeatedCopyOpacityStep", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a

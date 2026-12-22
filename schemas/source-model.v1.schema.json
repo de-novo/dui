@@ -2806,7 +2806,15 @@
         "listMarkerGap",
         "listMarkerSize",
         "tabStops",
-        "invisibleCharacterMarks"
+        "invisibleCharacterMarks",
+        "repeatedCopyOffsetX",
+        "repeatedCopyOffsetY",
+        "repeatedCopyScale",
+        "repeatedCopyTurn",
+        "repeatedCopyRedStep",
+        "repeatedCopyGreenStep",
+        "repeatedCopyBlueStep",
+        "repeatedCopyOpacityStep"
       ]
     },
     "length": {

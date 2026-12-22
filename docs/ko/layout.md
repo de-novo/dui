@@ -1,4 +1,5 @@
 # 공유 레이아웃 엔진
+> 2026-12-23: 영어판 §5에 `wheelCurvature`·`lensMagnification`(휠 원통 투영과 렌즈 확대), `depthAlignment`(깊이 정렬), `repeatedCopies`(반복 사본과 단계) 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 §5에 `scrollbarPlacement`와 `scrollbarInset*`(스크롤 막대 위치와 트랙·썸 그리기) 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 §5에 `slotPlacement`(막대 슬롯) 배치 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 §5에 `pixelSnapping`(장치 픽셀 맞춤) 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.

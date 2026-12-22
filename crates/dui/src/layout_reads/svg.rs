@@ -1976,6 +1976,8 @@ mod tests {
             popover_arrow: None,
             pixel_snapped: false,
             scroll_indicators: None,
+            placed_transform: None,
+            copy_tint: None,
             gaps: Vec::new(),
             text_lines: Vec::new(),
             children,

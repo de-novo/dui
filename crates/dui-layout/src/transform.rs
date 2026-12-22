@@ -80,6 +80,38 @@ pub fn translation(x: f64, y: f64, z: f64) -> Matrix4 {
     m
 }
 
+/// A uniform scale in the plane.
+pub fn scaling(factor: f64) -> Matrix4 {
+    let mut m = IDENTITY;
+    m[0][0] = factor;
+    m[1][1] = factor;
+    m
+}
+
+/// A turn in the plane by `degrees`, clockwise on the screen, whose y axis points down.
+pub fn turn(degrees: f64) -> Matrix4 {
+    let (sin, cos) = degrees.to_radians().sin_cos();
+    let mut m = IDENTITY;
+    m[0][0] = cos;
+    m[0][1] = -sin;
+    m[1][0] = sin;
+    m[1][1] = cos;
+    m
+}
+
+/// A turn by `radians` about the x axis (`vertical: true`) or the y axis that takes a point
+/// in front of the plane, at positive z, toward positive y or x.
+pub fn tilt(radians: f64, vertical: bool) -> Matrix4 {
+    let (sin, cos) = radians.sin_cos();
+    let (along, depth) = if vertical { (1, 2) } else { (0, 2) };
+    let mut m = IDENTITY;
+    m[along][along] = cos;
+    m[along][depth] = sin;
+    m[depth][along] = -sin;
+    m[depth][depth] = cos;
+    m
+}
+
 /// `matrix` conjugated by a translation: the same transform written for coordinates
 /// whose origin is `(x, y)` in the matrix's own coordinates.
 pub fn around(matrix: &Matrix4, x: f64, y: f64, z: f64) -> Matrix4 {
@@ -491,6 +523,7 @@ const TRANSFORM_INPUTS: &[sm::StyleProperty] = &[
     sm::StyleProperty::CornerTopRightShape,
     sm::StyleProperty::CornerBottomRightShape,
     sm::StyleProperty::CornerBottomLeftShape,
+    sm::StyleProperty::DepthAlignment,
 ];
 
 impl TransformStyle {
@@ -523,7 +556,8 @@ impl TransformStyle {
         ]
         .iter()
         .any(|property| kept.contains_key(property))
-            || crate::motion::has_path(&kept);
+            || crate::motion::has_path(&kept)
+            || crate::depth_alignment::Depth::of(&kept).is_some();
         let rounded = std::iter::once(sm::StyleProperty::BorderRadius)
             .chain(RADII)
             .any(|property| {
@@ -550,6 +584,11 @@ impl TransformStyle {
     /// Whether the element keeps its children in its 3D rendering context, as declared.
     pub(crate) fn asks_for_depth(&self) -> bool {
         self.keyword(sm::StyleProperty::TransformDepthMode) == Some("shared")
+    }
+
+    /// The side of its container's depth the element is aligned to (`depthAlignment`).
+    pub(crate) fn depth(&self) -> Option<crate::depth_alignment::Depth> {
+        crate::depth_alignment::Depth::of(&self.values)
     }
 
     /// Whether the element has an offset path.
@@ -645,7 +684,7 @@ impl TransformStyle {
 
     /// The element's transform around its origin, in its border-box coordinates.
     /// `container` is the laid-out element that establishes its containing block.
-    fn own_matrix(
+    pub(crate) fn own_matrix(
         &self,
         node: &BoxNode,
         container: Option<&crate::motion::Container>,
@@ -928,6 +967,19 @@ fn visit(
         }
         None => None,
     };
+    // A transform layout placed on the box is under its own one. Like any transform, it
+    // makes the box hold its positioned descendants (CSS Transforms 1 §2), which the painter
+    // reads to keep them, and the box, under the clips around it.
+    if node.placed_transform.is_some() {
+        node.contains_positioned = crate::containing_block::PositionedContainer {
+            absolute: true,
+            fixed: true,
+        };
+    }
+    let own = match (node.placed_transform, own) {
+        (None, own) => own,
+        (Some(placed), own) => Some(multiply(&placed, &own.unwrap_or(IDENTITY))),
+    };
     let (dx, dy) = (node.x - parent.x, node.y - parent.y);
     // The parent's perspective, written in this box's coordinates, then its own transform.
     let local = match (perspective, own) {
@@ -1020,6 +1072,7 @@ fn visit(
     let radii = style.map(TransformStyle::radii).transpose();
     walk.ancestors
         .push((node.id.clone(), crate::motion::Container::of(node, radii)));
+    crate::depth_alignment::align_children(node, styles);
     for child in &mut node.children {
         visit(child, next, styles, walk);
     }
@@ -1043,6 +1096,8 @@ fn empty_box() -> BoxNode {
         popover_arrow: None,
         pixel_snapped: false,
         scroll_indicators: None,
+        placed_transform: None,
+        copy_tint: None,
         id: String::new(),
         kind: String::new(),
         tag: None,

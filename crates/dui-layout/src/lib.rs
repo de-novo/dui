@@ -5,6 +5,7 @@
 
 pub mod containing_block;
 mod depth;
+mod depth_alignment;
 mod effects;
 mod engine;
 mod gap_cells;
@@ -13,10 +14,12 @@ mod measure;
 mod motion;
 mod pixel_snapping;
 mod popover_arrow;
+mod repeated_copies;
 mod style;
 mod svg_instance;
 mod svg_style;
 pub mod transform;
+mod wheel;
 
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
@@ -35,6 +38,7 @@ pub use measure::{
     measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};
+pub use repeated_copies::CopyTint;
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
 pub use svg_instance::{SvgGroup, SvgInstanceIssue, SvgInstances};
 pub use svg_style::{

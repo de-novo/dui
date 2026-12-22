@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了 `repeatedCopies` 的副本步进属性 `repeatedCopyOffsetX`、`repeatedCopyOffsetY`、`repeatedCopyScale`、`repeatedCopyTurn`、`repeatedCopyRedStep`、`repeatedCopyGreenStep`、`repeatedCopyBlueStep`、`repeatedCopyOpacityStep`。本译文尚未同步。
 > 2026-12-23：英文版中 `edgeConstraint` 的取值语法（线性规则、优先级、链）已更改。本译文尚未同步。
 > 2026-12-23：英文版新增不可见字符标记属性 `invisibleCharacterMarks`。本译文尚未同步。
 > 2026-12-23：英文版新增段落显式制表位属性 `tabStops`。本译文尚未同步。

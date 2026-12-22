@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-23：英文版 §5 新增了 `wheelCurvature`、`lensMagnification`（滚轮圆柱投影与放大镜）、`depthAlignment`（深度对齐）和 `repeatedCopies`（重复副本及其步进）的说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `scrollbarPlacement` 与 `scrollbarInset*`（滚动条位置及轨道、滑块的绘制）的说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `slotPlacement`（栏位槽）的布局说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `pixelSnapping`（对齐设备像素）的说明。本译文尚未同步。
