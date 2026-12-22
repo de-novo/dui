@@ -1062,3 +1062,40 @@ export default function App({code}: {code: string}) {
         initial("malformed")
     );
 }
+
+#[test]
+fn own_property_checks_need_the_global_object() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "global.tsx",
+        r#"
+const entries = { ready: 1 };
+export default function App({name}: {name: string}) {
+  const known = Object.prototype.hasOwnProperty.call(entries, name);
+  return <main data-known={known} />;
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "shadowed.tsx",
+        r#"
+import { Object } from "./registry";
+const entries = { ready: 1 };
+export default function App({name}: {name: string}) {
+  const known = Object.prototype.hasOwnProperty.call(entries, name);
+  return <main data-known={known} />;
+}
+"#,
+    );
+    for (entry, is_global) in [("global.tsx", true), ("shadowed.tsx", false)] {
+        let model = extract(dir.path(), Path::new(entry)).expect("extract");
+        let text = model_text(&model);
+        assert_eq!(
+            text.contains("\"name\":\"objectHas\""),
+            is_global,
+            "{entry}: {text}"
+        );
+    }
+}
