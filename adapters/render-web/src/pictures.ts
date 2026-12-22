@@ -2340,6 +2340,32 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   ]);
 }
 
+{
+  // The content list of a flex or grid `::before` box is one anonymous item.
+  const dot = () =>
+    el("img", {}, [], {
+      src: RED_SVG,
+      assetSrc: RED_SVG,
+      alt: "",
+      intrinsicWidth: 20,
+      intrinsicHeight: 10,
+    });
+  const generated = (name: string, style: Style, content: () => SceneNode[]) =>
+    picture("display", `before-${name}`, [
+      {
+        ...div({ width: "220px", fontSize: "16px", background: "#ddddff" }),
+        generatedBoxes: { before: el("dui:before", style, content()) },
+      },
+    ]);
+  generated("flex-column", { display: "flex", direction: "column" }, () => [dot(), run("x")]);
+  generated("flex-between", { display: "flex", justifyContent: "space-between" }, () => [
+    run("x"),
+    dot(),
+  ]);
+  generated("flex-tall", { display: "flex", height: "40px" }, () => [dot()]);
+  generated("grid-tall", { display: "grid", height: "40px" }, () => [dot()]);
+}
+
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");
 mkdirSync(dir, { recursive: true });

@@ -4659,13 +4659,20 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
     const childNamespace = childNamespaceContext(element);
     // Canvas children are fallback content that a browser with canvas support never paints.
+    // The content list of a flex or grid `::before` or `::after` box is one anonymous block
+    // item (CSS Generated Content 3 §2), which a plain block wrapper reproduces.
+    const holder =
+      (node.tag === "dui:before" || node.tag === "dui:after") &&
+      /^(inline-)?(flex|grid)$/.test(element.style.display)
+        ? element.appendChild(document.createElement("div"))
+        : element;
     if (!canvasReason && !frame)
       for (const child of [
         node.generatedBoxes?.before,
         ...(node.children ?? []),
         node.generatedBoxes?.after,
       ].filter(Boolean))
-        element.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
+        holder.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
     if (element instanceof HTMLSelectElement) {
       const value = evaluateExpr(node.props?.value as Json, scope);
       if (typeof value === "string" || typeof value === "number") element.value = String(value);

@@ -189,3 +189,80 @@ fn a_marker_content_image_has_no_gap_like_marker_text() {
         "{item:?}"
     );
 }
+
+/// A `::before` box of `display: flex` with the content pieces `children` and `style`.
+fn flex_host(children: Vec<sm::Node>, style: Vec<sm::StyleDeclaration>) -> BoxTree {
+    let mut before = element("root::before", sm::GENERATED_BEFORE_TAG, children);
+    before.style.push(declaration(P::Display, keyword("flex")));
+    before.style.extend(style);
+    let mut root = element("root", "div", vec![]);
+    root.style.extend([
+        declaration(P::Width, px(200.0)),
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(12.0)),
+    ]);
+    root.generated_boxes = Some(Box::new(sm::GeneratedBoxes {
+        before: Some(sm::Node::Element(before)),
+        ..Default::default()
+    }));
+    layout_test_tree(root)
+}
+
+/// The page x of the start of the text fragment `text` and its line's top.
+fn text_at(tree: &BoxTree, text: &str) -> Option<(f64, f64)> {
+    let mut boxes = Vec::new();
+    flatten_boxes(&tree.root, &mut boxes);
+    boxes.iter().find_map(|node| {
+        node.text_lines
+            .iter()
+            .find(|line| line.text == text)
+            .map(|line| (node.x + line.x, node.y + line.y))
+    })
+}
+
+#[test]
+fn a_flex_or_grid_content_list_is_one_anonymous_item() {
+    // Chrome 160 (`.x::before { content: url(dot.png) "x"; display: flex; ... }`): the
+    // pieces stay on one line in a column flex box, "x" keeps the image beside it under
+    // `space-between` (image at 5.2px), and a lone image in a 40px flex or grid box keeps
+    // its natural 20x10 size at the top instead of stretching.
+    let column = flex_host(
+        vec![
+            image("root::before/image-0", Some((20, 10))),
+            text("root::before/text-1", "x"),
+        ],
+        vec![declaration(P::Direction, keyword("column"))],
+    );
+    let picture = box_by_id(&column, "root::before/image-0");
+    assert!(picture.x.abs() < 0.05, "{picture:?}");
+    let (x, _) = text_at(&column, "x").expect("x");
+    assert!((x - 20.0).abs() < 0.05, "{x}");
+    let spaced = flex_host(
+        vec![
+            text("root::before/text-0", "x"),
+            image("root::before/image-1", Some((20, 10))),
+        ],
+        vec![declaration(P::JustifyContent, keyword("space-between"))],
+    );
+    let picture = box_by_id(&spaced, "root::before/image-1");
+    assert!((picture.x - 5.2).abs() < 0.05, "{picture:?}");
+    for display in ["flex", "grid"] {
+        let tall = flex_host(
+            vec![image("root::before/image-0", Some((20, 10)))],
+            vec![
+                declaration(P::Display, keyword(display)),
+                declaration(P::Height, px(40.0)),
+            ],
+        );
+        let picture = box_by_id(&tall, "root::before/image-0");
+        assert!(
+            (picture.width - 20.0).abs() < 0.05 && (picture.height - 10.0).abs() < 0.05,
+            "{display}: {picture:?}"
+        );
+        assert!(picture.y.abs() < 0.05, "{display}: {picture:?}");
+        assert!(
+            (box_by_id(&tall, "root::before").height - 40.0).abs() < 0.05,
+            "{display}"
+        );
+    }
+}

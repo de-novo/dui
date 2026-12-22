@@ -5,6 +5,7 @@ mod clone_edges;
 mod containment;
 mod float_shape;
 mod font_size;
+mod generated_content;
 mod inline_align;
 mod intrinsic_limits;
 mod multicol;
@@ -9992,6 +9993,8 @@ impl<'a> Builder<'a> {
             for child in element.visual_children() {
                 children.extend(self.build_node(child, &style, child_parent_placeholder));
             }
+        } else if let Some(content) = self.build_generated_content(element, &style) {
+            children.extend(content);
         } else {
             children.extend(self.build_children_with_anonymous_tables(
                 element,
