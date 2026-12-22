@@ -133,9 +133,24 @@
       "dark": "#e1e1e1",
       "source": "measured"
     },
-    "comboFill": {
+    "comboArrow": {
+      "light": "#242424",
+      "dark": "#dfdfdf",
+      "source": "measured"
+    },
+    "comboArrowDisabled": {
+      "light": "#9c9c9c",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "comboButton": {
       "light": "#ebebeb",
       "dark": "#303030",
+      "source": "measured"
+    },
+    "comboButtonDisabled": {
+      "light": "#f0f0f0",
+      "dark": "#262626",
       "source": "measured"
     },
     "controlText": {
@@ -370,6 +385,36 @@
     }
   },
   "glyphs": {
+    "arrow-mini": {
+      "viewBox": "0 0 6.5 4",
+      "d": "M0.64 0.64L3.22 3.36L5.86 0.64",
+      "source": "drawn",
+      "stroke": 1.28
+    },
+    "arrow-small": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.73 0.73L3.68 3.77L6.77 0.73",
+      "source": "drawn",
+      "stroke": 1.47
+    },
+    "arrow-regular": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.73 0.73L3.68 3.77L6.77 0.73",
+      "source": "drawn",
+      "stroke": 1.47
+    },
+    "arrow-large": {
+      "viewBox": "0 0 9 5.5",
+      "d": "M0.74 0.74L4.47 4.76L8.26 0.74",
+      "source": "drawn",
+      "stroke": 1.49
+    },
+    "arrow-extra-large": {
+      "viewBox": "0 0 9 5.5",
+      "d": "M0.74 0.74L4.47 4.76L8.26 0.74",
+      "source": "drawn",
+      "stroke": 1.49
+    },
     "check-mini": {
       "viewBox": "0 0 7.5 7",
       "d": "M0.78 3.77L2.95 6.22L6.72 0.74",
@@ -595,7 +640,7 @@
           "what": "The focus ring and the text cursor"
         },
         {
-          "what": "The arrow button, a symbol AppKit draws"
+          "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         }
       ],
       "root": {
@@ -605,13 +650,14 @@
           "alignItems": "center",
           "width": "fill",
           "color": "$controlText",
-          "background": "$comboFill",
+          "background": "$textBackground",
           "borderRadius": 4.87,
           "boxShadow": "0px 0px 0px 1px $fieldBorder",
           "height": 24,
           "paddingStart": 6,
           "paddingEnd": 4,
-          "fontSize": 13
+          "fontSize": 13,
+          "position": "relative"
         },
         "when": [
           {
@@ -679,6 +725,266 @@
               "whiteSpace": "nowrap"
             },
             "slot": "content"
+          },
+          {
+            "name": "button",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 141.5,
+              "top": 3.5,
+              "width": 15.5,
+              "height": 9,
+              "borderRadius": 2.6,
+              "background": "$comboButton"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$comboButtonDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "button",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 137.5,
+              "top": 3,
+              "width": 19.5,
+              "height": 13.5,
+              "borderRadius": 3.58,
+              "background": "$comboButton"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$comboButtonDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "button",
+            "source": "measured",
+            "only": [
+              "!size:mini|small|large|extra-large"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 132.5,
+              "top": 3,
+              "width": 23.5,
+              "height": 17.5,
+              "borderRadius": 4.65,
+              "background": "$comboButton"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$comboButtonDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "button",
+            "source": "measured",
+            "only": [
+              "size:large"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 133,
+              "top": 4,
+              "width": 23,
+              "height": 19.5,
+              "borderRadius": 5.67,
+              "background": "$comboButton"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$comboButtonDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "button",
+            "source": "measured",
+            "only": [
+              "size:extra-large"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 126,
+              "top": 5.5,
+              "width": 29,
+              "height": 25.5,
+              "borderRadius": 6.64,
+              "background": "$comboButton"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$comboButtonDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "glyph": "arrow-mini",
+            "style": {
+              "position": "absolute",
+              "left": 146,
+              "top": 6,
+              "width": 6.5,
+              "height": 4,
+              "color": "$comboArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$comboArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "glyph": "arrow-small",
+            "style": {
+              "position": "absolute",
+              "left": 143.5,
+              "top": 7.5,
+              "width": 7.5,
+              "height": 4.5,
+              "color": "$comboArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$comboArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "arrow-regular",
+            "style": {
+              "position": "absolute",
+              "left": 140.5,
+              "top": 9.5,
+              "width": 7.5,
+              "height": 4.5,
+              "color": "$comboArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$comboArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "size:large"
+            ],
+            "glyph": "arrow-large",
+            "style": {
+              "position": "absolute",
+              "left": 140,
+              "top": 11,
+              "width": 9,
+              "height": 5.5,
+              "color": "$comboArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$comboArrowDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "arrow",
+            "source": "measured",
+            "only": [
+              "size:extra-large"
+            ],
+            "glyph": "arrow-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 136,
+              "top": 15.5,
+              "width": 9,
+              "height": 5.5,
+              "color": "$comboArrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$comboArrowDisabled"
+                }
+              }
+            ]
           }
         ]
       }

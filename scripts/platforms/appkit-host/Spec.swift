@@ -45,6 +45,14 @@ enum Probe {
   /// A mark drawn in one ink inside a rect, such as a check or a chevron, on the color at
   /// `background`, or at the rect's top left without one.
   case mark(NSRect, background: (CGFloat, CGFloat)?)
+  /// A filled shape inside a rect, on the color at `background`: its fill is the most
+  /// frequent color there that is not the background. Measured like a mark: its box and
+  /// covered area, from which a rounded rect's corner follows. A mark on it counts as
+  /// covered.
+  case fill(NSRect, background: (CGFloat, CGFloat))
+  /// A mark on a filled shape inside a rect, such as the arrow of a combo box's button: the
+  /// background is the rect's most frequent color.
+  case markOnFill(NSRect)
 }
 
 let allSizes: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]

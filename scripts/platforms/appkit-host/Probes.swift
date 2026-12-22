@@ -12,7 +12,8 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "slider": return slider
   case "progress-bar": return bar
   case "search-field": return { view in field(view).merging(magnifier(view)) { $1 } }
-  case "text-field", "password-field", "autocomplete-field": return field
+  case "text-field", "password-field": return field
+  case "autocomplete-field": return { view in field(view).merging(comboButton(view)) { $1 } }
   case "segmented-control": return segments
   case "stepper": return { view in bezel(view).merging(arrows(view, from: 2)) { $1 } }
   case "group-box": return box
@@ -69,6 +70,18 @@ func arrows(_ view: NSView, from x: CGFloat) -> [String: Probe] {
     "arrow": .mark(area, background: nil), "upArrow": .mark(upper, background: nil),
     "downArrow": .mark(lower, background: nil),
   ]
+}
+
+/// The arrow button at the end of a combo box: the filled shape right of the title, on the
+/// field's own color above it, and the arrow on the button's fill. The area keeps clear of the
+/// field's rounded end, whose edge would count as covered.
+func comboButton(_ view: NSView) -> [String: Probe] {
+  guard let title = (view as? NSControl)?.cell?.titleRect(forBounds: view.bounds) else { return [:] }
+  let size = view.frame.size
+  let area = NSRect(
+    x: title.maxX + 1, y: 2, width: size.width - title.maxX - 3.5, height: size.height - 4)
+  let field: (CGFloat, CGFloat) = (area.minX, 1)
+  return ["button": .fill(area, background: field), "arrow": .markOnFill(area)]
 }
 
 /// The magnifier of a search field, left of where its text starts.

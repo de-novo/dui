@@ -122,6 +122,10 @@ func measure(_ probes: [String: Probe], in rep: NSBitmapImageRep, scale: CGFloat
       facts[name] = corner(rep, scale: scale, fill: fill, column: column)
     case .mark(let rect, let background):
       facts[name] = mark(rep, scale: scale, in: rect, on: background ?? (rect.minX, rect.minY))
+    case .fill(let rect, let background):
+      facts[name] = mark(rep, scale: scale, in: rect, on: background, filled: true)
+    case .markOnFill(let rect):
+      facts[name] = mark(rep, scale: scale, in: rect, on: (rect.minX, rect.minY), onFill: true)
     }
   }
   return facts

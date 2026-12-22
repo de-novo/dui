@@ -1,8 +1,8 @@
 // Text fields and labels.
 import { round, sized } from "./facts.mjs";
 import { plain, text, without } from "./shared.mjs";
-import { DRAWN, markParts } from "./marks.mjs";
-import { magnifier } from "../shapes.mjs";
+import { boxParts, DRAWN, markParts } from "./marks.mjs";
+import { chevron, magnifier } from "../shapes.mjs";
 
 /// The radius of a circle whose edge, half a point inside its top, lies `inset` points
 /// from where the circle's box begins: r − √(r − ¼) = inset.
@@ -119,11 +119,35 @@ export function search(facts) {
   return look;
 }
 
-/// A combo box: a field that AppKit fills like a button, with its arrow button at the end.
+/// A combo box: a field with its arrow button at the end, a filled rounded box with a
+/// chevron down, where the host measured them in each size.
 export function combo(facts) {
   const look = field(facts, "autocomplete-field");
+  const id = (size, ...states) => ["autocomplete-field", size, ...states].join("-");
+  const fill = facts.color("comboButton", id("regular"), "button", "color");
+  const fillDisabled = facts.color("comboButtonDisabled", id("regular", "disabled"), "button", "color");
+  const arrow = facts.color("comboArrow", id("regular"), "arrow", "color");
+  const arrowDisabled = facts.color("comboArrowDisabled", id("regular", "disabled"), "arrow", "color");
   look.source = "combo";
-  look.root.style.background = facts.color("comboFill", "autocomplete-field-regular", "background");
-  look.open = [...look.open, { what: "The arrow button, a symbol AppKit draws" }];
+  look.open = [...look.open, DRAWN("The arrow")];
+  look.root.style.position = "relative";
+  look.root.parts = [
+    ...look.root.parts,
+    ...boxParts(facts, {
+      name: "button",
+      id,
+      probe: "button",
+      style: { background: fill },
+      when: [{ if: ["disabled"], style: { background: fillDisabled } }],
+    }),
+    ...markParts(facts, {
+      name: "arrow",
+      id,
+      probe: "arrow",
+      draw: (mark) => chevron(mark, "down", "drawn"),
+      style: { color: arrow },
+      when: [{ if: ["disabled"], style: { color: arrowDisabled } }],
+    }),
+  ];
   return look;
 }
