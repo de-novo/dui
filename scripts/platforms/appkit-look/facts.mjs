@@ -38,6 +38,14 @@ export class Facts {
     return this.case(id).cell;
   }
 
+  /// Where a field draws its words, measured in the light active picture: `x` from the
+  /// frame's left, the system color it draws them in, and whether they are the string or
+  /// the placeholder.
+  text(id) {
+    const found = this.case(id).scenes.light?.text;
+    return found && { x: round(found.x), color: found.color, shows: found.shows };
+  }
+
   /// A probe of the picture in the active window of one scheme, its numbers to two
   /// decimals.
   probe(id, name, scheme = "light") {

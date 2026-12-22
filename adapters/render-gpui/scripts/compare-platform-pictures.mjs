@@ -75,11 +75,11 @@ function model(id, one, scene, width, height) {
   }
   if (Object.keys(slots).length) control.slots = slots;
   const element = { kind: "element", id: "control", tag: "Control", location, control };
-  // A side that is not the control's own intrinsic size is one the host set, as an app does.
-  const { frame, intrinsicContentSize: intrinsic = {}, alignmentRectInsets: inset = {} } = one.geometry;
-  const own = (side, a, b) => intrinsic[side] !== undefined && Math.ceil(intrinsic[side] + (inset[a] ?? 0) + (inset[b] ?? 0)) === frame[side];
-  const sides = [["width", "left", "right"], ["height", "top", "bottom"]].filter(([side, a, b]) => !own(side, a, b));
-  if (sides.length) element.style = sides.map(([side]) => declare(side, px(frame[side])));
+  // The control takes the frame the host's layout gave it, as a container would: AppKit rounds
+  // a fitting size up to whole points, so a 64.5pt button is 65pt wide, and that rounding is
+  // the window's layout, not the look.
+  const { frame } = one.geometry;
+  element.style = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (children.length) element.children = children;
   const background = measured.colors[host.windowColor][dark ? "dark" : "light"];
   const root = {

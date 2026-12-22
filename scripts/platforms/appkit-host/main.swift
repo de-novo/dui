@@ -91,6 +91,9 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
       if scale == scales.max() {
         drawn["ink"] = inkBox(rep, scale: scale)
         drawn["measured"] = measure(spec.probes(view), in: rep, scale: scale)
+        if let field = view as? NSTextField {
+          drawn["text"] = textPlacement(field, in: rep, scale: scale)
+        }
       }
     }
     window.close()

@@ -12,12 +12,36 @@ function radiusAt(inset) {
   return round(radius);
 }
 
-/// A bezeled field. Its 1-point border lies outside the frame, as a spread shadow does.
+const TEXT_COLORS = {
+  controlText: "controlTextColor",
+  label: "labelColor",
+  text: "textColor",
+  placeholderText: "placeholderTextColor",
+};
+
+/// The token of the system color a field draws its string in, as the field answers it.
+function textColor(facts, id, fallback) {
+  const measured = facts.text(id);
+  const name = measured?.color;
+  if (!name) return fallback;
+  const token = Object.entries(TEXT_COLORS).find(([, one]) => one === name)?.[0];
+  if (!token) throw new Error(`${id} draws its text in ${name}, which the table does not name`);
+  return `$${token}`;
+}
+
+/// A bezeled field. Its 1-point border lies outside the frame, as a spread shadow does. Its
+/// words start where the host measured them: AppKit's text container keeps a padding inside
+/// the title rect, which no API of the cell answers.
 export function field(facts, kind = "text-field", token = "fieldBorder") {
   const id = (size, ...states) => [kind, size, ...states].join("-");
   const { regular, entries } = sized((size) => {
     const cell = facts.cell(id(size));
-    return { height: facts.frame(id(size)).height, paddingX: cell.titleRect.x, fontSize: cell.font.pointSize };
+    return {
+      height: facts.frame(id(size)).height,
+      paddingStart: facts.text(id(size))?.x ?? cell.titleRect.x,
+      paddingEnd: cell.titleRect.x,
+      fontSize: cell.font.pointSize,
+    };
   });
   // The border starts one point outside the frame; the field's own corner is one less.
   const corner = radiusAt(facts.probe(id("regular"), "edgeStart") + 1) - 1;
@@ -31,7 +55,7 @@ export function field(facts, kind = "text-field", token = "fieldBorder") {
       style: {
         alignItems: "center",
         width: "fill",
-        color: "$text",
+        color: textColor(facts, id("regular"), "$text"),
         background: "$textBackground",
         borderRadius: corner,
         boxShadow: `0px 0px 0px 1px ${facts.color(token, id("regular"), "border")}`,
@@ -68,13 +92,14 @@ export function label(facts) {
 
 
 /// A search field: a capsule field whose text starts after the magnifier, where AppKit's
-/// `searchTextRect` says.
+/// `searchTextRect` says, plus the padding the text container keeps.
 export function search(facts) {
   const look = field(facts, "search-field", "searchBorder");
   const id = (size) => ["search-field", size].join("-");
   const start = sized((size) => {
     const height = facts.frame(id(size)).height;
-    return { paddingStart: facts.case(id(size)).parts.searchTextRect.x, borderRadius: height / 2 };
+    const from = facts.text(id(size))?.x ?? facts.case(id(size)).parts.searchTextRect.x;
+    return { paddingStart: from, borderRadius: height / 2 };
   });
   look.source = "search";
   look.plain = plain([...start.entries, ...look.root.when.filter((entry) => entry.if[0]?.startsWith("size:"))]);
