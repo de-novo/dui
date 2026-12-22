@@ -422,9 +422,13 @@ enum Area {
 
 impl Area {
     fn rounded(rect: Rect, radii: [(f64, f64); 4]) -> Area {
-        if rect.width <= 0.0 || rect.height <= 0.0 {
-            return Area::Empty;
-        }
+        // An empty or inverted rectangle keeps its start edge and zero size, so a shape
+        // margin still grows it (Chrome 160: `inset(60%)` with a 20px margin reaches 80).
+        let rect = Rect {
+            width: rect.width.max(0.0),
+            height: rect.height.max(0.0),
+            ..rect
+        };
         // CSS Backgrounds 3 §5.5: all radii shrink by one factor when two on a side overlap.
         let [tl, tr, br, bl] = radii;
         let mut factor: f64 = 1.0;
@@ -499,7 +503,7 @@ impl FloatShape {
                 (cx - dx, cx + dx)
             }
             Area::Rounded { rect, radii } => {
-                if a >= rect.bottom() || b <= rect.y {
+                if rect.width <= 0.0 || rect.height <= 0.0 || a >= rect.bottom() || b <= rect.y {
                     return None;
                 }
                 let [tl, tr, br, bl] = *radii;

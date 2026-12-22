@@ -1014,6 +1014,11 @@ fn collect_shared_styles(
                     context.clips.insert(id.into(), clips);
                 }
                 context.opacities.insert(id.into(), opacity);
+                // The UA link colour is the element's own too: `::first-line` does not
+                // recolour a link (Chrome 160 keeps it #0000ee).
+                if crate::is_link(node) {
+                    context.declared_colors.insert(id.to_owned());
+                }
                 if computed.declared.contains("color") {
                     context.declared_colors.insert(id.to_owned());
                     if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LINE_TAG)
@@ -5235,6 +5240,29 @@ mod tests {
             None
         );
         assert!(first_line_color(&context, &node, &fragment, "x").is_some());
+    }
+
+    #[test]
+    fn the_first_line_colour_does_not_recolour_a_link() {
+        // Chrome 160: `p::first-line{color:red}` on `<p><a href=x>Link</a> after</p>` keeps
+        // the link #0000ee and paints only ` after` red.
+        let model = json!({"components":[{"root":{"kind":"element","id":"p","tag":"p","children":[
+            {"kind":"element","id":"a","tag":"a","props":{"href":{"kind":"literal","value":"x"}},
+                "children":[{"kind":"text","id":"link"}]},
+            {"kind":"text","id":"after"}],
+            "generatedBoxes":{"firstLine":{"kind":"element","id":"p::first-line","tag":"dui:first-line",
+                "style":[{"property":"color","value":{"kind":"color","value":"#ff0000"}}],"children":[]}}}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment: dui_layout::TextLineFragment = serde_json::from_value(json!({"line":0,"text":"a","x":0,"y":0,"width":5,"height":12,
+            "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+            "whiteSpace":"normal","overflowWrap":"normal"}}))
+        .expect("fragment");
+        assert_eq!(first_line_color(&context, &node, &fragment, "link"), None);
+        assert!(first_line_color(&context, &node, &fragment, "after").is_some());
     }
 
     #[test]

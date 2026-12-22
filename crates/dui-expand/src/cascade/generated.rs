@@ -899,6 +899,8 @@ fn typographic_property(tag: &str, property: sm::StyleProperty) -> bool {
                 | P::Opacity
                 | P::Background
                 | P::FillLayers
+                | P::BackgroundClip
+                | P::Visibility
                 | P::LetterSpacing
                 | P::WordSpacing
                 | P::LineHeight

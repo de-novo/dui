@@ -750,9 +750,19 @@ fn document_inherited_values(
     values
 }
 
+/// Whether the UA sheet styles `node` as a link: `:any-link` matches only an anchor that
+/// has an `href` (HTML §4.16.3), and the link role is drawn the same way.
+pub(crate) fn is_link(node: &Value) -> bool {
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    node.get("role").and_then(Value::as_str) == Some("link")
+        || tag.eq_ignore_ascii_case("a")
+            && node
+                .get("props")
+                .is_some_and(|props| props.get("href").is_some())
+}
+
 fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    let role = node.get("role").and_then(Value::as_str).unwrap_or_default();
     if matches!(tag, "button" | "input" | "select" | "textarea")
         && !computed.declared.contains("boxSizing")
     {
@@ -762,12 +772,7 @@ fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
             RValue::Keyword("border-box".to_owned()),
         );
     }
-    // `:any-link` matches only an anchor that has an `href` (HTML §4.16.3).
-    let anchor_link = tag.eq_ignore_ascii_case("a")
-        && node
-            .get("props")
-            .is_some_and(|props| props.get("href").is_some());
-    if role == "link" || anchor_link {
+    if is_link(node) {
         if !computed.declared.contains("color") {
             // WHATWG HTML Rendering §15.3.4: `:link { color: LinkText; }`.
             // The web reference realizes the light-scheme Chromium system color as #0000ee.
@@ -4614,7 +4619,11 @@ fn collect_report_node(
             == Some(dui_core::source_model::GENERATED_FIRST_LINE_TAG)
         {
             for property in &computed.declared {
-                if property != "color" {
+                // The `background` shorthand resets the clip to its initial value.
+                let initial_clip = property == "backgroundClip"
+                    && matches!(computed.values.get("backgroundClip"),
+                        Some(RValue::Keyword(clip)) if clip == "border-box");
+                if property != "color" && !initial_clip {
                     report.push(unsupported(
                         property,
                         "dui-layout lays out the first line with the element's own style; only the first-line color is drawn",

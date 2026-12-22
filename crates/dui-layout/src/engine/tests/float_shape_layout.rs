@@ -399,3 +399,41 @@ fn an_edge_that_only_touches_a_line_does_not_push_it_aside() {
         assert_starts(&tree, &expected, 0.02);
     }
 }
+
+#[test]
+fn an_empty_inset_still_grows_by_its_shape_margin() {
+    // Chrome 160, 20px lines beside a 100x100 left float with `shape-margin: 20px`.
+    let inset = |top: f64, right: f64, bottom: f64, left: f64| {
+        shape(&format!(
+            r#"{{"kind":"clipShape","clips":[{{"shape":{{"inset":{{"top":{{"value":{top},"unit":"percent"}},"right":{{"value":{right},"unit":"percent"}},"bottom":{{"value":{bottom},"unit":"percent"}},"left":{{"value":{left},"unit":"percent"}}}}}},"referenceBox":"marginBox"}}]}}"#
+        ))
+    };
+    for (value, expected) in [
+        (inset(0.0, 100.0, 0.0, 0.0), [20.0, 20.0, 20.0, 20.0, 20.0]),
+        (
+            inset(50.0, 50.0, 50.0, 50.0),
+            [0.0, 67.32, 70.0, 67.32, 0.0],
+        ),
+        (inset(60.0, 60.0, 60.0, 60.0), [0.0, 0.0, 80.0, 80.0, 0.0]),
+        (
+            inset(0.0, 80.0, 0.0, 80.0),
+            [100.0, 100.0, 100.0, 100.0, 100.0],
+        ),
+    ] {
+        let style = vec![
+            declaration(P::WrapShape, value),
+            declaration(P::WrapShapeMargin, px(20.0)),
+        ];
+        let tree = wrapped_at(20.0, 300.0, "left", style, &words(120, "aa"));
+        assert_starts(&tree, &expected, 0.05);
+    }
+    // Without a margin an empty inset pushes nothing aside.
+    let tree = wrapped_at(
+        20.0,
+        300.0,
+        "left",
+        vec![declaration(P::WrapShape, inset(50.0, 50.0, 50.0, 50.0))],
+        &words(120, "aa"),
+    );
+    assert_starts(&tree, &[0.0; 5], 0.0);
+}

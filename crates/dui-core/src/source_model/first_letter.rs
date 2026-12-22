@@ -9,6 +9,7 @@
 //! literal, or a branch or list whose content is not known; there is then no box.
 
 use super::{Element, Expr, Node, StyleProperty, StyleValue, Text};
+use unicode_segmentation::UnicodeSegmentation;
 
 enum Search {
     /// Nothing in the walked content yet.
@@ -170,23 +171,28 @@ fn split(text: &Text) -> Split {
     if start == value.len() {
         return Split::Blank;
     }
-    let chars: Vec<(usize, char)> = value[start..]
-        .char_indices()
-        .map(|(at, c)| (start + at, c))
+    // CSS Pseudo-Elements 4 §2.3.1: the letter is one typographic letter unit, an
+    // extended grapheme cluster (Chrome 160 keeps flags, emoji sequences and Indic
+    // conjuncts whole), with the punctuation before it, and white space between that
+    // punctuation, and the punctuation after it.
+    let clusters: Vec<(usize, &str)> = value[start..]
+        .grapheme_indices(true)
+        .map(|(at, cluster)| (start + at, cluster))
         .collect();
+    let first = |at: usize| clusters[at].1.chars().next().unwrap_or(' ');
     let mut at = 0;
-    while at < chars.len() && punctuation(chars[at].1) {
+    while at < clusters.len() && (leading(first(at)) || at > 0 && first(at).is_whitespace()) {
         at += 1;
     }
     // Punctuation with no letter after it in this text is not a first letter here.
-    if at == chars.len() || chars[at].1.is_whitespace() {
+    if at == clusters.len() {
         return Split::Unknown;
     }
     at += 1;
-    while at < chars.len() && (mark(chars[at].1) || punctuation(chars[at].1)) {
+    while at < clusters.len() && trailing(first(at)) {
         at += 1;
     }
-    let end = chars.get(at).map_or(value.len(), |(index, _)| *index);
+    let end = clusters.get(at).map_or(value.len(), |(index, _)| *index);
     Split::Letter {
         lead: value[..start].to_owned(),
         unit: value[start..end].to_owned(),
@@ -262,17 +268,57 @@ fn punctuation(c: char) -> bool {
     )
 }
 
-/// Combining marks and joiners that belong to the letter before them.
-fn mark(c: char) -> bool {
+/// Punctuation that may stand before the letter: every class CSS Pseudo-Elements 4
+/// §2.3.1 names, plus dashes, connectors and the common other punctuation Chrome 160
+/// takes (`- H`, `—H`, `_a`, `•H`, `†a`).
+fn leading(c: char) -> bool {
+    punctuation(c) || dash(c) || connector(c) || other_punctuation(c)
+}
+
+/// Punctuation that may follow the letter: not an opening bracket or a dash (Chrome 160
+/// takes `A)`, `A”`, `A»` and `A_`, but not `A(`, `A-` or `A—`).
+fn trailing(c: char) -> bool {
+    (punctuation(c) || connector(c) || other_punctuation(c)) && !open(c)
+}
+
+/// Open punctuation (Ps).
+fn open(c: char) -> bool {
     matches!(
         c,
-        '\u{0300}'..='\u{036F}'
-            | '\u{1AB0}'..='\u{1AFF}'
-            | '\u{1DC0}'..='\u{1DFF}'
-            | '\u{20D0}'..='\u{20FF}'
-            | '\u{FE00}'..='\u{FE0F}'
-            | '\u{FE20}'..='\u{FE2F}'
-            | '\u{200D}'
+        '(' | '[' | '{' | '‚' | '„' | '〈' | '《' | '「' | '『' | '【' | '（' | '［' | '｛'
+    )
+}
+
+/// Dash punctuation (Pd).
+fn dash(c: char) -> bool {
+    matches!(
+        c,
+        '-' | '‐' | '‑' | '‒' | '–' | '—' | '―' | '〜' | '゠' | '－'
+    )
+}
+
+/// Connector punctuation (Pc).
+fn connector(c: char) -> bool {
+    matches!(c, '_' | '‿' | '⁀' | '⁔' | '＿')
+}
+
+/// Other punctuation (Po) outside the ASCII and quotation set of [`punctuation`].
+fn other_punctuation(c: char) -> bool {
+    matches!(
+        c,
+        '•' | '‣'
+            | '†'
+            | '‡'
+            | '‰'
+            | '‱'
+            | '′'
+            | '″'
+            | '‴'
+            | '※'
+            | '‼'
+            | '⁇'
+            | '⁈'
+            | '⁉'
     )
 }
 
@@ -319,6 +365,33 @@ mod tests {
             Some(("".into(), "e\u{0301}".into(), "tude".into()))
         );
         assert!(matches!(split(&text("   ")), Split::Blank));
-        assert!(matches!(split(&text("\"\" x")), Split::Unknown));
+        assert!(matches!(split(&text("\"\" ")), Split::Unknown));
+    }
+
+    #[test]
+    fn the_letter_is_a_grapheme_cluster_with_chrome_punctuation() {
+        // Chrome 160 enlarges each of these units whole.
+        let unit = |value: &str| parts(value).map(|(_, unit, _)| unit);
+        for (value, expected) in [
+            ("🇰🇷 Korea", "🇰🇷"),
+            ("👍🏽 ok", "👍🏽"),
+            ("👨\u{200d}👩\u{200d}👧 ok", "👨\u{200d}👩\u{200d}👧"),
+            ("किताब", "कि"),
+            ("“\u{0300}A", "“\u{0300}A"),
+            ("« Bonjour", "« B"),
+            ("«\u{a0}Bonjour", "«\u{a0}B"),
+            ("“ Hello", "“ H"),
+            ("- Hello", "- H"),
+            ("—Hello", "—H"),
+            ("•Hello", "•H"),
+            ("†abc", "†a"),
+            ("_abc", "_a"),
+            ("A(b) c", "A"),
+            ("A) c", "A)"),
+            ("A_ c", "A_"),
+            ("A- c", "A"),
+        ] {
+            assert_eq!(unit(value).as_deref(), Some(expected), "{value}");
+        }
     }
 }

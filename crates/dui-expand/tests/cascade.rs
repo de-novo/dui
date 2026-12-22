@@ -16633,6 +16633,22 @@ fn first_letter_and_first_line_rules_become_style_boxes_with_only_the_properties
 }
 
 #[test]
+fn a_text_clipped_drop_cap_keeps_its_clip_and_visibility() {
+    // Chrome 160: getComputedStyle(p, '::first-letter') reports backgroundClip `text` and
+    // the gradient fills the letter H; visibility: hidden hides it.
+    let css = ".panel::first-letter { font-size: 30px; background: linear-gradient(red, blue); \
+        -webkit-background-clip: text; color: transparent; visibility: hidden }";
+    let host = generated_panel(css);
+    let Some(sm::Node::Element(letter)) = host.generated_boxes.and_then(|boxes| boxes.first_letter)
+    else {
+        panic!("first letter box");
+    };
+    assert!(style_value(&letter, sm::StyleProperty::BackgroundClip).is_some());
+    assert!(style_value(&letter, sm::StyleProperty::Visibility).is_some());
+    assert!(style_value(&letter, sm::StyleProperty::FillLayers).is_some());
+}
+
+#[test]
 fn url_content_becomes_an_image_box_inside_the_generated_box() {
     let css = r#".glyph::before { content: url(images/dot.png) " x" }"#;
     let before = generated_side(css, true).expect("before box");
