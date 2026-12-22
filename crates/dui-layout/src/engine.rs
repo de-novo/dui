@@ -1,6 +1,7 @@
 mod balance;
 mod containment;
 mod intrinsic_limits;
+mod multicol;
 mod pretty;
 mod table;
 mod text_rules;
@@ -143,9 +144,15 @@ pub struct BoxNode {
     /// the whole box: a table without its captions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decoration_area: Option<BoxArea>,
-    /// The gaps of a grid container, for gap decorations ([`crate::gaps`]).
+    /// The gaps of a grid container, and of a multi-column container between columns
+    /// that both have content, for gap decorations and column rules ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gaps: Vec<crate::GapSegment>,
+    /// The part of a block box in each column it is split over, in flow order and relative
+    /// to the box, whose rectangle is their union (CSS Fragmentation 3 §2). Its background
+    /// and borders are drawn per fragment, sliced or cloned by `boxDecorationBreak`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub block_fragments: Vec<BoxArea>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
     /// The paint transform of a transformed box. Its layout position above stays the
@@ -797,6 +804,7 @@ struct Record {
     filtered: bool,
     display: Option<String>,
     break_inside: Option<String>,
+    fragmentation: multicol::FragmentStyle,
     column_span: Option<String>,
     column_count: Option<f64>,
     column_width: Option<f64>,
@@ -8642,6 +8650,7 @@ impl<'a> Builder<'a> {
             filtered: crate::effects::filtered(&style.values),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
+            fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(
@@ -9123,6 +9132,7 @@ impl<'a> Builder<'a> {
             filtered: false,
             display: Some("block".to_owned()),
             break_inside: None,
+            fragmentation: multicol::FragmentStyle::default(),
             column_span: None,
             column_count: None,
             column_width: None,
@@ -9819,6 +9829,7 @@ impl<'a> Builder<'a> {
                     .to_owned(),
             ),
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
+            fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(
@@ -11111,6 +11122,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            block_fragments: Vec::new(),
             gaps: Vec::new(),
             children: Vec::new(),
             transform: None,
@@ -11227,6 +11239,7 @@ fn absolute_box(
         inline_fragments: Vec::new(),
         collapsed_borders: None,
         decoration_area: None,
+        block_fragments: Vec::new(),
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
         transform: None,
@@ -11247,12 +11260,14 @@ fn absolute_box(
         let padding_top = f64::from(layout.padding.top);
         let content_x = x + border_left + padding_left;
         let content_y = y + border_top + padding_top;
-        let content_width = (out.width
-            - border_left
-            - f64::from(layout.border.right)
-            - padding_left
-            - f64::from(layout.padding.right))
-        .max(0.0);
+        let content_width = multicol::line_width(record).unwrap_or(
+            (out.width
+                - border_left
+                - f64::from(layout.border.right)
+                - padding_left
+                - f64::from(layout.padding.right))
+            .max(0.0),
+        );
         let container_line_height = record
             .inline_tokens
             .iter()
@@ -11393,6 +11408,7 @@ fn absolute_box(
                         inline_fragments: Vec::new(),
                         collapsed_borders: None,
                         decoration_area: None,
+                        block_fragments: Vec::new(),
                         gaps: Vec::new(),
                         children: Vec::new(),
                         transform: None,
@@ -16088,136 +16104,7 @@ fn layout_content_height(layout: &taffy::Layout) -> f64 {
     .max(0.0)
 }
 
-#[derive(Clone, Copy)]
-struct MulticolChildMeasure {
-    height: f64,
-    margin_top: f64,
-    margin_bottom: f64,
-}
-
-impl MulticolChildMeasure {
-    fn from_layout(layout: &taffy::Layout) -> Self {
-        Self {
-            height: f64::from(layout.size.height),
-            margin_top: f64::from(layout.margin.top),
-            margin_bottom: f64::from(layout.margin.bottom),
-        }
-    }
-
-    fn from_box(child: &BoxNode, facts: &MulticolRecordFacts) -> Self {
-        Self {
-            height: child.height,
-            margin_top: facts.margin.top,
-            margin_bottom: facts.margin.bottom,
-        }
-    }
-}
-
-fn multicol_vertical_gap(previous_bottom: f64, next_top: f64) -> f64 {
-    // The supported margin subset is non-negative, so sibling margins collapse to the larger one.
-    previous_bottom.max(next_top)
-}
-
-fn multicol_single_column_height(measures: &[MulticolChildMeasure]) -> f64 {
-    let mut height = 0.0;
-    let mut previous_bottom = 0.0;
-    for (index, item) in measures.iter().enumerate() {
-        if index == 0 {
-            height += item.margin_top.max(0.0);
-        } else {
-            height += multicol_vertical_gap(previous_bottom, item.margin_top);
-        }
-        height += item.height;
-        previous_bottom = item.margin_bottom;
-    }
-    height
-}
-
-/// Distribute unbreakable boxes in flow order. Margins between boxes in one column count as
-/// ordinary adjoining sibling margins; margins adjoining a column break are truncated. The first
-/// box's top margin is inside the multicol container, but a top margin at the start of a later
-/// column is truncated (CSS Fragmentation 3 §4.1, measured against Chrome).
-fn distribute_whole_boxes(
-    measures: &[MulticolChildMeasure],
-    column_count: usize,
-    limit: f64,
-) -> (Vec<(usize, f64)>, f64, bool) {
-    let mut assignments = Vec::with_capacity(measures.len());
-    let mut column = 0usize;
-    let mut column_bottom = 0.0;
-    let mut maximum = 0.0f64;
-    let mut overflowed = false;
-    let mut has_item = false;
-    let mut previous_bottom = 0.0;
-    for (index, item) in measures.iter().enumerate() {
-        let mut item_y = if has_item {
-            column_bottom + multicol_vertical_gap(previous_bottom, item.margin_top)
-        } else if index == 0 {
-            item.margin_top.max(0.0)
-        } else {
-            0.0
-        };
-        let mut next_bottom = item_y + item.height;
-        if next_bottom > limit + 0.0001 {
-            if has_item && column + 1 < column_count {
-                column += 1;
-                item_y = 0.0;
-                next_bottom = item.height;
-            } else {
-                overflowed = true;
-            }
-        }
-        if next_bottom > limit + 0.0001 {
-            overflowed = true;
-        }
-        assignments.push((column, item_y));
-        column_bottom = next_bottom;
-        maximum = maximum.max(column_bottom);
-        previous_bottom = item.margin_bottom;
-        has_item = true;
-    }
-    (assignments, maximum, overflowed)
-}
-
-fn balanced_whole_box_limit(measures: &[MulticolChildMeasure], column_count: usize) -> f64 {
-    let mut low = measures
-        .iter()
-        .enumerate()
-        .map(|(index, item)| {
-            item.height
-                + if index == 0 {
-                    item.margin_top.max(0.0)
-                } else {
-                    0.0
-                }
-        })
-        .fold(0.0f64, f64::max);
-    let mut high = multicol_single_column_height(measures).max(low);
-    for _ in 0..48 {
-        let middle = (low + high) / 2.0;
-        let (_, _, overflowed) = distribute_whole_boxes(measures, column_count, middle);
-        if overflowed {
-            low = middle;
-        } else {
-            high = middle;
-        }
-    }
-    high
-}
-
 fn multicol_child_support_reason(child: &Record) -> Option<String> {
-    if child.kind.starts_with("anonymous") {
-        return Some(
-            "multicol unresolved: text or anonymous content would fragment across columns"
-                .to_owned(),
-        );
-    }
-    if child.column_span.as_deref() == Some("all") {
-        return Some(
-            "multicol unresolved: column-span all is not representable without fragmentation"
-                .to_owned(),
-        );
-    }
     if child.column_count.is_some() || child.column_width.is_some() {
         return Some("multicol unresolved: nested multi-column layout".to_owned());
     }
@@ -16226,27 +16113,10 @@ fn multicol_child_support_reason(child: &Record) -> Option<String> {
             "multicol unresolved: only static in-flow non-floating children are proven".to_owned(),
         );
     }
-    if !matches!(
-        child.display.as_deref(),
-        None | Some("block" | "flow-root" | "list-item")
-    ) {
-        return Some(
-            "multicol unresolved: only in-flow block-level children are proven".to_owned(),
-        );
-    }
     if child.width_auto.is_none() {
         return Some("multicol unresolved: child inline size is unknown".to_owned());
     }
-    let avoid = matches!(
-        child.break_inside.as_deref(),
-        Some("avoid" | "avoid-column")
-    );
-    let monolithic = child.tag.as_deref().is_some_and(replaced_element_tag);
-    if !(avoid || monolithic) {
-        return Some(
-            "multicol unresolved: breakable block content would fragment across columns".to_owned(),
-        );
-    }
+    // What is inside the child is checked on its laid-out boxes (`multicol::plan`).
     None
 }
 
@@ -16255,14 +16125,8 @@ fn multicol_support_reason(
     container: &Record,
     children: &[Record],
 ) -> Option<String> {
-    if children.is_empty() {
+    if children.is_empty() && container.inline_tokens.is_empty() {
         return None;
-    }
-    let auto_height = container.height_auto == Some(true);
-    if matches!(container.column_fill.as_deref(), Some("auto")) && auto_height {
-        return Some(
-            "multicol unresolved: column-fill auto without a definite column height".to_owned(),
-        );
     }
     if matches!(
         container.display.as_deref(),
@@ -16340,8 +16204,12 @@ fn constrain_multicol_widths(builder: &mut Builder<'_>) -> Result<bool, LayoutEr
         else {
             continue;
         };
-        if column_count <= 1 || children.is_empty() {
+        if column_count <= 1 || (children.is_empty() && container.inline_tokens.is_empty()) {
             continue;
+        }
+        if !container.inline_tokens.is_empty() {
+            // The container's own lines are laid out in one column of the column width.
+            builder.records[container_index].fragmentation.line_width = Some(column_width);
         }
         if let Some(reason) = multicol_support_reason(builder, &container, &children) {
             record_unresolved(&mut builder.records[container_index], &reason);
@@ -16359,6 +16227,10 @@ fn constrain_multicol_widths(builder: &mut Builder<'_>) -> Result<bool, LayoutEr
             continue;
         }
         for child in children {
+            if child.column_span.as_deref() == Some("all") {
+                // A spanner is as wide as the container.
+                continue;
+            }
             match child.width_auto {
                 Some(true) => {}
                 Some(false) => continue,
@@ -16410,13 +16282,21 @@ fn constrain_multicol_widths(builder: &mut Builder<'_>) -> Result<bool, LayoutEr
     Ok(changed)
 }
 
-fn constrain_multicol_heights(builder: &mut Builder<'_>) -> Result<bool, LayoutError> {
+fn constrain_multicol_heights(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+) -> Result<bool, LayoutError> {
     let containers: Vec<NodeId> = builder
         .records
         .iter()
         .filter(|record| record.column_count.is_some() || record.column_width.is_some())
         .map(|record| record.taffy)
         .collect();
+    if containers.is_empty() {
+        return Ok(false);
+    }
+    let preliminary = absolute_root_box(builder, root)?;
+    let facts = multicol::node_facts(builder);
     let mut changed = false;
     for container_id in containers {
         let Some(container_index) = builder
@@ -16432,39 +16312,29 @@ fn constrain_multicol_heights(builder: &mut Builder<'_>) -> Result<bool, LayoutE
         else {
             continue;
         };
-        if column_count <= 1 || children.is_empty() {
+        if column_count <= 1 || (children.is_empty() && container.inline_tokens.is_empty()) {
             continue;
         }
         if multicol_support_reason(builder, &container, &children).is_some() {
             continue;
         }
-        let measures: Vec<MulticolChildMeasure> = children
-            .iter()
-            .filter_map(|child| builder.tree.layout(child.taffy).ok())
-            .map(MulticolChildMeasure::from_layout)
-            .collect();
-        if measures.len() != children.len() {
-            continue;
-        }
-        let fill_auto = matches!(container.column_fill.as_deref(), Some("auto"));
-        let Ok(container_layout) = builder.tree.layout(container.taffy) else {
+        let Some(node) = find_box(&preliminary, &container.model_id) else {
             continue;
         };
-        let height_limit = if fill_auto || container.height_auto == Some(false) {
-            layout_content_height(container_layout)
-        } else {
-            balanced_whole_box_limit(&measures, column_count)
+        let plan = match multicol::layout_container(node, &facts) {
+            None => continue,
+            Some(Ok(plan)) => plan,
+            Some(Err(reason)) => {
+                record_unresolved(&mut builder.records[container_index], &reason);
+                continue;
+            }
         };
-        let (_assignments, used_height, overflowed) =
-            distribute_whole_boxes(&measures, column_count, height_limit);
-        if overflowed {
-            let reason = "multicol unresolved: whole boxes do not fit the definite column height";
-            record_unresolved(&mut builder.records[container_index], reason);
-            continue;
-        }
         if container.height_auto != Some(true) {
             continue;
         }
+        let Ok(container_layout) = builder.tree.layout(container.taffy) else {
+            continue;
+        };
         let vertical_extras = if container.border_box {
             f64::from(container_layout.padding.top)
                 + f64::from(container_layout.padding.bottom)
@@ -16473,7 +16343,7 @@ fn constrain_multicol_heights(builder: &mut Builder<'_>) -> Result<bool, LayoutE
         } else {
             0.0
         };
-        let css_height = used_height + vertical_extras;
+        let css_height = plan.height + vertical_extras;
         let mut style = builder
             .tree
             .style(container.taffy)
@@ -16490,6 +16360,13 @@ fn constrain_multicol_heights(builder: &mut Builder<'_>) -> Result<bool, LayoutE
         }
     }
     Ok(changed)
+}
+
+fn find_box<'n>(node: &'n BoxNode, id: &str) -> Option<&'n BoxNode> {
+    if node.id == id {
+        return Some(node);
+    }
+    node.children.iter().find_map(|child| find_box(child, id))
 }
 
 pub fn layout_model(
@@ -16784,7 +16661,7 @@ fn layout_impl(
     if constrain_multicol_widths(&mut builder)? {
         builder.compute_layout(root, available)?;
     }
-    if constrain_multicol_heights(&mut builder)? {
+    if constrain_multicol_heights(&mut builder, root)? {
         builder.compute_layout(root, available)?;
     }
     reflow_column_blocks(&mut builder, root, available)?;
@@ -16809,7 +16686,7 @@ fn layout_impl(
     prepare_inline_out_of_flow(&mut builder)?;
     prepare_inline_truncations(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;
-    let multicol = multicol_facts(&builder);
+    let multicol = multicol::node_facts(&builder);
     apply_multicol_postprocess(&mut root_box, &multicol);
     apply_svg_geometry(&mut root_box, component_root);
     let scrollbar_shifts = builder
@@ -16892,44 +16769,6 @@ fn root_stretch_fit_width(style: &Style, containing: f64) -> f64 {
     }
 }
 
-#[derive(Clone, Debug)]
-struct MulticolRecordFacts {
-    column_count: Option<f64>,
-    column_width: Option<f64>,
-    column_fill: Option<String>,
-    column_gap: Option<f64>,
-    height_auto: Option<bool>,
-    margin: EdgeSizes,
-}
-
-fn multicol_facts(builder: &Builder<'_>) -> BTreeMap<String, MulticolRecordFacts> {
-    let mut out = BTreeMap::new();
-    for record in &builder.records {
-        let margin = builder
-            .tree
-            .layout(record.taffy)
-            .map(|layout| EdgeSizes {
-                left: f64::from(layout.margin.left),
-                top: f64::from(layout.margin.top),
-                right: f64::from(layout.margin.right),
-                bottom: f64::from(layout.margin.bottom),
-            })
-            .unwrap_or_default();
-        out.insert(
-            record.model_id.clone(),
-            MulticolRecordFacts {
-                column_count: record.column_count,
-                column_width: record.column_width,
-                column_fill: record.column_fill.clone(),
-                column_gap: record.column_gap,
-                height_auto: record.height_auto,
-                margin,
-            },
-        );
-    }
-    out
-}
-
 fn translate_box_geometry(node: &mut BoxNode, dx: f64, dy: f64) {
     node.x += dx;
     node.y += dy;
@@ -16981,16 +16820,11 @@ fn translate_tree(node: &mut BoxNode, dx: f64, dy: f64) {
     }
 }
 
-/// Move whole, unfragmented in-flow block boxes into the multicol column boxes. This is
-/// deliberately narrower than CSS multicol: line fragmentation, spanners, nested multicol,
-/// floats and breakable blocks stay unresolved rather than approximated.
-fn apply_multicol_postprocess(node: &mut BoxNode, facts: &BTreeMap<String, MulticolRecordFacts>) {
+/// Move the content of multi-column containers into their columns ([`multicol`]).
+fn apply_multicol_postprocess(node: &mut BoxNode, facts: &multicol::Facts) {
     for child in &mut node.children {
         apply_multicol_postprocess(child, facts);
     }
-    let Some(container_facts) = facts.get(&node.id) else {
-        return;
-    };
     if node
         .unresolved
         .iter()
@@ -16998,76 +16832,10 @@ fn apply_multicol_postprocess(node: &mut BoxNode, facts: &BTreeMap<String, Multi
     {
         return;
     }
-    let gap = container_facts.column_gap.unwrap_or(16.0).max(0.0);
-    let content_width = (node.width
-        - node.border.left
-        - node.border.right
-        - node.padding.left
-        - node.padding.right)
-        .max(0.0);
-    let Some((column_count, column_width)) = multicol_column_count_width(
-        content_width,
-        container_facts.column_count,
-        container_facts.column_width,
-        gap,
-    ) else {
-        return;
-    };
-    if column_count <= 1 || node.children.len() <= 1 {
-        return;
-    }
-    let default_measure = |child: &BoxNode| MulticolChildMeasure {
-        height: child.height,
-        margin_top: 0.0,
-        margin_bottom: 0.0,
-    };
-    let measures: Vec<MulticolChildMeasure> = node
-        .children
-        .iter()
-        .map(|child| {
-            facts.get(&child.id).map_or_else(
-                || default_measure(child),
-                |facts| MulticolChildMeasure::from_box(child, facts),
-            )
-        })
-        .collect();
-    let content_height = (node.height
-        - node.border.top
-        - node.border.bottom
-        - node.padding.top
-        - node.padding.bottom)
-        .max(0.0);
-    let fill_auto = matches!(container_facts.column_fill.as_deref(), Some("auto"));
-    let limit = if fill_auto || container_facts.height_auto == Some(false) {
-        content_height
-    } else {
-        balanced_whole_box_limit(&measures, column_count)
-    };
-    let (assignments, _used_height, overflowed) =
-        distribute_whole_boxes(&measures, column_count, limit);
-    if overflowed {
-        push_unresolved_once(
-            &mut node.unresolved,
-            "multicol unresolved: whole boxes do not fit the definite column height",
-        );
-        return;
-    }
-    let content_x = node.x + node.border.left + node.padding.left;
-    let content_y = node.y + node.border.top + node.padding.top;
-    let default_facts = MulticolRecordFacts {
-        column_count: None,
-        column_width: None,
-        column_fill: None,
-        column_gap: None,
-        height_auto: None,
-        margin: EdgeSizes::default(),
-    };
-    for (index, child) in node.children.iter_mut().enumerate() {
-        let child_facts = facts.get(&child.id).unwrap_or(&default_facts);
-        let (column, column_y) = assignments[index];
-        let target_x = content_x + column as f64 * (column_width + gap) + child_facts.margin.left;
-        let target_y = content_y + column_y;
-        translate_tree(child, target_x - child.x, target_y - child.y);
+    match multicol::layout_container(node, facts) {
+        None => {}
+        Some(Ok(plan)) => multicol::apply(node, &plan),
+        Some(Err(reason)) => push_unresolved_once(&mut node.unresolved, &reason),
     }
 }
 
@@ -17260,6 +17028,7 @@ mod tests {
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
     mod box_sizes_layout;
+    mod multicol_layout;
     mod table_layout;
     mod text_rules_layout;
 
@@ -31302,7 +31071,9 @@ mod tests {
     }
 
     #[test]
-    fn multicol_single_breakable_child_stays_explicitly_unresolved() {
+    fn multicol_single_breakable_child_splits_after_its_line() {
+        // Chrome 159: a 50px block with one line in two columns of a 500px container is cut
+        // in the empty space after the line, 25px in each column.
         let mut container = element(
             "single-breakable-columns",
             "div",
@@ -31313,33 +31084,34 @@ mod tests {
             sm::StyleValue::Number { value: 2.0 },
         ));
         let tree = layout_test_tree(container);
-        for id in ["single-breakable-columns", "single-breakable"] {
-            let node = box_by_id(&tree, id);
-            assert!(
-                node.unresolved
-                    .iter()
-                    .any(|entry| entry.contains("breakable block content would fragment")),
-                "{id}: {node:?}"
-            );
-        }
+        let columns = box_by_id(&tree, "single-breakable-columns");
+        assert!(columns.unresolved.is_empty(), "{columns:?}");
+        assert!((columns.height - 25.0).abs() < 0.01, "{columns:?}");
+        let card = box_by_id(&tree, "single-breakable");
+        let fragments: Vec<_> = card
+            .block_fragments
+            .iter()
+            .map(|f| (card.x + f.x, card.y + f.y, f.width, f.height))
+            .collect();
+        assert_eq!(
+            fragments,
+            vec![(0.0, 0.0, 242.0, 25.0), (258.0, 0.0, 242.0, 25.0)],
+            "{card:?}"
+        );
     }
 
     #[test]
-    fn multicol_breakable_and_spanning_children_stay_explicitly_unresolved() {
-        let mut spanning = element("spanner", "div", Vec::new());
-        spanning
+    fn multicol_floating_children_stay_explicitly_unresolved() {
+        let mut floating = element("floating", "div", Vec::new());
+        floating
             .style
-            .push(declaration(sm::StyleProperty::ColumnSpan, keyword("all")));
-        spanning.style.push(declaration(
-            sm::StyleProperty::BreakInside,
-            keyword("avoid"),
-        ));
+            .push(declaration(sm::StyleProperty::Float, keyword("left")));
         let mut container = element(
             "unresolved-columns",
             "div",
             vec![
                 multicol_card("breakable", 50.0, false),
-                sm::Node::Element(spanning),
+                sm::Node::Element(floating),
             ],
         );
         container.style.push(declaration(
@@ -31355,21 +31127,13 @@ mod tests {
                 .any(|entry| entry.contains("multicol unresolved")),
             "{container_box:?}"
         );
-        let breakable = box_by_id(&tree, "breakable");
+        let floating = box_by_id(&tree, "floating");
         assert!(
-            breakable
+            floating
                 .unresolved
                 .iter()
-                .any(|entry| entry.contains("fragment across columns")),
-            "{breakable:?}"
-        );
-        let spanner = box_by_id(&tree, "spanner");
-        assert!(
-            spanner
-                .unresolved
-                .iter()
-                .any(|entry| entry.contains("column-span all")),
-            "{spanner:?}"
+                .any(|entry| entry.contains("non-floating")),
+            "{floating:?}"
         );
     }
 

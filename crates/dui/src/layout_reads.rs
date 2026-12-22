@@ -6970,6 +6970,7 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            block_fragments: Vec::new(),
             gaps: Vec::new(),
             text_lines: Vec::new(),
             children,
@@ -9358,6 +9359,7 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            block_fragments: Vec::new(),
             gaps: Vec::new(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,

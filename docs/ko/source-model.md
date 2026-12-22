@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-22: 영어판의 다단 레이아웃 설명이 새로 쓰였다. 줄과 블록의 단 나눔, `breakBefore`/`breakAfter: column`, 고아·과부 줄, Chrome식 균형 맞추기, `columnHeight`·`columnWrap`의 단 행, `column-span: all`, `boxDecorationBreak: clone`, 미해결로 남는 경우를 설명한다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 스타일 표에 CSS Motion Path 속성(`offsetPath`, `offsetDistance`, `offsetRotateMode`, `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`)과 `path`·`ray` 클립 모양, 변환 목록의 `offset` 표시 연산이 추가되었다. 이 번역은 아직 동기화되지 않았다.

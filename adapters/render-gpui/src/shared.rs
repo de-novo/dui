@@ -3013,6 +3013,12 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         fragment.width *= scale;
         fragment.height *= scale;
     }
+    for fragment in &mut node.block_fragments {
+        fragment.x *= scale;
+        fragment.y *= scale;
+        fragment.width *= scale;
+        fragment.height *= scale;
+    }
     for line in node.collapsed_borders.iter_mut().flatten() {
         line.x *= scale;
         line.y *= scale;
@@ -3358,6 +3364,39 @@ fn inline_box_part(node: &BoxNode, index: usize) -> (BoxNode, Rect) {
     (part, visible)
 }
 
+/// One column's part of a block box split over columns, like [`inline_box_part`] across
+/// the block axis. A cloned box draws every part as a whole box; a sliced one cuts the box
+/// where it breaks, so only its first part has the top edge and only its last the bottom.
+fn block_box_part(node: &BoxNode, index: usize, clone: bool) -> (BoxNode, Rect) {
+    let mut part = BoxNode {
+        children: Vec::new(),
+        text_lines: Vec::new(),
+        block_fragments: Vec::new(),
+        ..node.clone()
+    };
+    let Some(fragment) = node.block_fragments.get(index) else {
+        let visible = frame(&part);
+        return (part, visible);
+    };
+    part.x = node.x + fragment.x;
+    part.y = node.y + fragment.y;
+    part.width = fragment.width;
+    part.height = fragment.height;
+    let visible = frame(&part);
+    if clone {
+        return (part, visible);
+    }
+    let overhang = fragment.height + node.border.top + node.border.bottom;
+    if index > 0 {
+        part.y -= overhang;
+        part.height += overhang;
+    }
+    if index + 1 < node.block_fragments.len() {
+        part.height += overhang;
+    }
+    (part, visible)
+}
+
 /// The box that carries the background and borders of `node`: without the captions of a table.
 fn decorated_box(node: &BoxNode) -> Cow<'_, BoxNode> {
     let Some(area) = node.decoration_area else {
@@ -3688,6 +3727,38 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
+    /// Draw the shadow, background and borders of a block box split over columns, one
+    /// fragment at a time (CSS Fragmentation 3 §box-decoration-break).
+    fn paint_block_box(&self, node: &BoxNode, values: &Values, opacity: f32, window: &mut Window) {
+        let Some(last) = node.block_fragments.len().checked_sub(1) else {
+            return;
+        };
+        let clone = keyword(values, "boxDecorationBreak") == Some("clone");
+        for index in 0..=last {
+            let (part, visible) = block_box_part(node, index, clone);
+            let mut clip = crate::transform::local_mask(window);
+            if !clone && index > 0 {
+                clip.size.height = clip.bottom() - visible.top();
+                clip.origin.y = visible.top();
+            }
+            if !clone && index < last {
+                clip.size.height = visible.bottom() - clip.top();
+            }
+            let rect = frame(&part);
+            with_clip(window, clip, Default::default(), |window| {
+                let radii = elliptical_radii(values, rect);
+                let shadows = keyword(values, "boxShadow")
+                    .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
+                    .unwrap_or_default();
+                box_shadow::paint_outer(window, rect, radii, &shadows);
+                paint_fill(&part, values, self.env, opacity, window);
+                let (padding, padding_radii) = inset(rect, radii, edges(part.border));
+                box_shadow::paint_inset(window, padding, padding_radii, &shadows);
+                self.paint_border_lines(&part, values, opacity, window);
+            });
+        }
+    }
+
     /// The borders that the cells of a table share. Each line looks like the side of the
     /// element it belongs to.
     fn paint_table_lines(&self, of: &Painted<'a>, window: &mut Window) {
@@ -3840,6 +3911,10 @@ impl<'a> SharedPainter<'a> {
             && !values.contains_key("borderImage")
             && !rect.intersects(&crate::transform::local_mask(window))
         {
+            return;
+        }
+        if !node.block_fragments.is_empty() && self.native(node, values).is_none() {
+            self.paint_block_box(node, values, opacity, window);
             return;
         }
         let radii = elliptical_radii(values, rect);
@@ -4097,6 +4172,29 @@ mod tests {
         let (second, visible) = inline_box_part(&node, 1);
         assert_eq!((second.x, second.width), (-12.0, 52.0));
         assert_eq!((visible.left(), visible.right()), (px(10.0), px(40.0)));
+    }
+
+    #[test]
+    fn a_block_split_over_columns_is_sliced_or_cloned_per_fragment() {
+        let node: BoxNode = serde_json::from_value(serde_json::json!({
+            "id": "p", "kind": "element", "x": 0.0, "y": 0.0, "width": 210.0, "height": 60.0,
+            "border": {"left": 2.0, "top": 2.0, "right": 2.0, "bottom": 2.0}, "children": [],
+            "blockFragments": [
+                {"x": 0.0, "y": 0.0, "width": 100.0, "height": 60.0},
+                {"x": 110.0, "y": 0.0, "width": 100.0, "height": 47.0}
+            ]
+        }))
+        .unwrap();
+        // Sliced: the first part runs on past the column end, the second starts above it.
+        let (first, visible) = block_box_part(&node, 0, false);
+        assert_eq!((first.y, first.height), (0.0, 124.0));
+        assert_eq!((visible.top(), visible.bottom()), (px(0.0), px(60.0)));
+        let (second, visible) = block_box_part(&node, 1, false);
+        assert_eq!((second.x, second.y, second.height), (110.0, -51.0, 98.0));
+        assert_eq!((visible.top(), visible.bottom()), (px(0.0), px(47.0)));
+        // Cloned: every part is a whole box.
+        let (second, _) = block_box_part(&node, 1, true);
+        assert_eq!((second.x, second.y, second.height), (110.0, 0.0, 47.0));
     }
 
     #[test]

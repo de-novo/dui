@@ -9,10 +9,14 @@
 //!
 //! Only what every Gaps 1 draft agrees on is drawn:
 //!
-//! - grid containers (flex and multi-column gaps need their line geometry from layout);
+//! - grid containers, and the column rules of multi-column containers (flex gaps need
+//!   their line geometry from layout);
 //! - `break: none`, one line along the whole gap (the drafts differ on where `normal` and
 //!   `intersection` stop at spanning items);
 //! - `visibility: all` (they differ on `normal`, `around` and `between` beside empty areas);
+//! - in a multi-column container every column rule runs the height of its row of columns
+//!   and layout exports only the gaps between columns that both have content
+//!   (Multi-column 1 §4), so `break` and `visibility` change nothing there;
 //! - zero insets (they rename the inset properties and change their percentage bases);
 //! - `solid`, `dashed`, `dotted` and `double` (no draft says which side's shading a
 //!   three-dimensional decoration takes).
@@ -24,7 +28,7 @@ use crate::{RValue, hsla};
 use dui_layout::{BoxNode, GapAxis, GapSegment};
 use gpui::{Bounds, Corners, Window, point, px, size};
 
-pub(super) const NOT_GRID: &str = "gap decorations are drawn only in grid containers; flex and multi-column gaps need their line geometry from layout";
+pub(super) const NOT_GRID: &str = "gap decorations are drawn only in grid containers and between the columns of multi-column containers; flex gaps and the row gaps of wrapped columns need their line geometry from layout";
 pub(super) const BREAK: &str = "the CSS Gaps 1 drafts differ on where `normal` and `intersection` break a gap decoration at spanning items";
 pub(super) const VISIBILITY: &str = "the CSS Gaps 1 drafts differ on which gap decoration segments `normal`, `around` and `between` hide";
 pub(super) const INSET: &str =
@@ -73,16 +77,17 @@ fn drawable(values: &Values, axis: GapAxis) -> Result<Option<&str>, &'static str
         None | Some("none" | "hidden") => return Ok(None),
         Some(style) => style,
     };
-    if !matches!(keyword(values, "display"), Some("grid" | "inline-grid")) {
+    let columns = axis == GapAxis::Column && multicol(values);
+    if !columns && !matches!(keyword(values, "display"), Some("grid" | "inline-grid")) {
         return Err(NOT_GRID);
     }
     if !matches!(style, "solid" | "dashed" | "dotted" | "double") {
         return Err(SHADED);
     }
-    if keyword(values, &name("Break")) != Some("none") {
+    if !columns && keyword(values, &name("Break")) != Some("none") {
         return Err(BREAK);
     }
-    if keyword(values, &name("Visibility")) != Some("all") {
+    if !columns && keyword(values, &name("Visibility")) != Some("all") {
         return Err(VISIBILITY);
     }
     let zero = |part: &str| match values.get(&name(part)) {
@@ -114,6 +119,16 @@ fn drawable(values: &Values, axis: GapAxis) -> Result<Option<&str>, &'static str
         return Err(VALUE);
     }
     Ok(Some(style))
+}
+
+/// Whether the box is a multi-column container: a column count or width that is not `auto`.
+fn multicol(values: &Values) -> bool {
+    let set = |name: &str| match values.get(name) {
+        None => false,
+        Some(RValue::Keyword(keyword)) => keyword != "auto",
+        Some(_) => true,
+    };
+    set("columnCount") || set("columnWidth")
 }
 
 /// One divider line: its rectangle across the gap and along it, in painted pixels.
@@ -306,6 +321,27 @@ mod tests {
         let off = grid(&[("columnDividerStyle", RValue::Keyword("none".into()))]);
         assert_eq!(support(&off, "columnDividerWidth"), Some(Ok(())));
         assert_eq!(support(&flex, "dividerOverlap"), Some(Err(NOT_GRID)));
+    }
+
+    #[test]
+    fn multi_column_rules_are_drawn_whatever_break_and_visibility_say() {
+        let mut values = Values::new();
+        values.insert("columnCount".into(), RValue::Number(2.0));
+        values.insert("columnDividerStyle".into(), RValue::Keyword("solid".into()));
+        values.insert(
+            "columnDividerBreak".into(),
+            RValue::Keyword("normal".into()),
+        );
+        assert_eq!(support(&values, "columnDividerStyle"), Some(Ok(())));
+        assert_eq!(support(&values, "columnDividerBreak"), Some(Ok(())));
+        // Rows of wrapped columns have no row rule geometry.
+        values.insert("rowDividerStyle".into(), RValue::Keyword("solid".into()));
+        assert_eq!(support(&values, "rowDividerStyle"), Some(Err(NOT_GRID)));
+        // `columnCount: auto` alone is no multi-column container.
+        let mut auto = Values::new();
+        auto.insert("columnCount".into(), RValue::Keyword("auto".into()));
+        auto.insert("columnDividerStyle".into(), RValue::Keyword("solid".into()));
+        assert_eq!(support(&auto, "columnDividerStyle"), Some(Err(NOT_GRID)));
     }
 
     #[test]

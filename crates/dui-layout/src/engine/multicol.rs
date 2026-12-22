@@ -1,0 +1,1142 @@
+//! Multi-column fragmentation (CSS Multi-column 1 and 2, CSS Fragmentation 3 and 4).
+//!
+//! Taffy lays the content of a multi-column container out as one column of the used
+//! column width. This module cuts that flow into columns:
+//!
+//! - Break opportunities are between sibling boxes, between the line boxes of a block
+//!   container (CSS Fragmentation 3 §4.1 classes A and B), and anywhere inside an empty
+//!   block box with a height, which Chrome splits like a sheet. Replaced elements, scroll
+//!   containers and boxes with `break-inside: avoid` are monolithic.
+//! - `break-before`/`break-after: column` force a break. Chrome 159 forces no column break
+//!   for `page`, `left`, `right`, `recto`, `verso`, `always` or `all` (measured), so they
+//!   are ordinary break opportunities here too.
+//! - `avoid` values, `orphans` (`minimumLinesBeforeBreak`) and `widows`
+//!   (`minimumLinesAfterBreak`) move a break earlier when an earlier break satisfies them;
+//!   when none does the natural break is kept (§4.4 rule 3, measured).
+//! - Margins at a break are truncated (§5.2). A box that continues into the next column
+//!   fills its column to the end.
+//! - Balancing follows the measured Chrome result: the first guess is the content height
+//!   divided over the columns, after giving the implicit breaks to the tallest runs between
+//!   forced breaks, and the height grows by the least shortage until the content fits.
+//! - `column-span: all` children of the container split it into column sets, each balanced
+//!   on its own. A spanner's margins do not collapse with the column content.
+//! - `columnHeight` and `columnWrap` (Multi-column 2 §3) make rows of columns separated by
+//!   the row gap; the last row is balanced under `column-fill: balance`.
+//!
+//! A fragmented block box keeps one box in the tree whose rectangle is the union of its
+//! fragments, like `getBoundingClientRect`, and lists each fragment in `blockFragments`.
+//! The gaps between columns that both have content are exported in `gaps` for column rules.
+//! Everything outside this subset stays unresolved with its reason.
+
+use super::*;
+
+/// Chrome forces a column break only for `column` (measured in Chrome 159).
+fn forces_column_break(value: Option<&str>) -> bool {
+    value == Some("column")
+}
+
+fn avoids_break(value: Option<&str>) -> bool {
+    matches!(value, Some("avoid" | "avoid-column"))
+}
+
+/// The fragmentation styles of one box.
+#[derive(Clone, Debug, Default)]
+pub(super) struct FragmentStyle {
+    break_before: Option<String>,
+    break_after: Option<String>,
+    orphans: usize,
+    widows: usize,
+    clone: bool,
+    column_height: Option<f64>,
+    column_height_unresolved: bool,
+    column_wrap: Option<String>,
+    row_gap: f64,
+    /// The inline size the container's own lines are laid out in: the used column width.
+    pub(super) line_width: Option<f64>,
+}
+
+impl FragmentStyle {
+    pub(super) fn of(
+        values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+        env: LayoutEnvironment,
+        font_size: f64,
+    ) -> Self {
+        let lines = |property| {
+            number(values, property)
+                .filter(|value| value.is_finite() && *value >= 1.0)
+                .map_or(2, |value| value as usize)
+        };
+        let column_height =
+            computed_lengths_px(values, sm::StyleProperty::ColumnHeight, env, font_size);
+        let column_height_unresolved = column_height.is_none()
+            && values.get(&sm::StyleProperty::ColumnHeight).is_some_and(
+                |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
+            );
+        Self {
+            break_before: keyword(values, sm::StyleProperty::BreakBefore).map(str::to_owned),
+            break_after: keyword(values, sm::StyleProperty::BreakAfter).map(str::to_owned),
+            orphans: lines(sm::StyleProperty::MinimumLinesBeforeBreak),
+            widows: lines(sm::StyleProperty::MinimumLinesAfterBreak),
+            clone: keyword(values, sm::StyleProperty::BoxDecorationBreak) == Some("clone"),
+            column_height,
+            column_height_unresolved,
+            column_wrap: keyword(values, sm::StyleProperty::ColumnWrap).map(str::to_owned),
+            // CSS Box Alignment 3 §8.1: `normal` is 1em in a multi-column container
+            // (Chrome 159 measured the same between rows of columns).
+            row_gap: computed_lengths_px(values, sm::StyleProperty::RowGap, env, font_size)
+                .or_else(|| computed_lengths_px(values, sm::StyleProperty::Gap, env, font_size))
+                .unwrap_or(font_size),
+            line_width: None,
+        }
+    }
+}
+
+/// The inline size a record's own lines are laid out in, when it is not its content box.
+pub(super) fn line_width(record: &Record) -> Option<f64> {
+    record.fragmentation.line_width
+}
+
+/// What the fragmenter needs to know about one box of the container's subtree.
+#[derive(Clone, Debug, Default)]
+pub(super) struct NodeFacts {
+    margin: EdgeSizes,
+    style: FragmentStyle,
+    break_inside: Option<String>,
+    span_all: bool,
+    display: Option<String>,
+    float: bool,
+    positioned: bool,
+    nested_columns: bool,
+    scrolls: bool,
+    /// The column styles of a multi-column container.
+    container: Option<ContainerFacts>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct ContainerFacts {
+    count: Option<f64>,
+    width: Option<f64>,
+    gap: f64,
+    fill: Option<String>,
+    definite_height: bool,
+}
+
+pub(super) type Facts = BTreeMap<String, NodeFacts>;
+
+pub(super) fn node_facts(builder: &Builder<'_>) -> Facts {
+    let mut out = BTreeMap::new();
+    for record in &builder.records {
+        let margin = builder
+            .tree
+            .layout(record.taffy)
+            .map(|layout| EdgeSizes {
+                left: f64::from(layout.margin.left),
+                top: f64::from(layout.margin.top),
+                right: f64::from(layout.margin.right),
+                bottom: f64::from(layout.margin.bottom),
+            })
+            .unwrap_or_default();
+        let scrolls = [&record.overflow_x, &record.overflow_y]
+            .iter()
+            .any(|value| matches!(value.as_deref(), Some("auto" | "scroll")));
+        out.insert(
+            record.model_id.clone(),
+            NodeFacts {
+                margin,
+                style: record.fragmentation.clone(),
+                break_inside: record.break_inside.clone(),
+                span_all: record.column_span.as_deref() == Some("all"),
+                display: record.display.clone(),
+                float: record.float.is_some(),
+                positioned: record.positioned,
+                nested_columns: record.column_count.is_some() || record.column_width.is_some(),
+                scrolls,
+                container: (record.column_count.is_some() || record.column_width.is_some()).then(
+                    || ContainerFacts {
+                        count: record.column_count,
+                        width: record.column_width,
+                        gap: record.column_gap.unwrap_or(16.0).max(0.0),
+                        fill: record.column_fill.clone(),
+                        definite_height: record.height_auto == Some(false),
+                    },
+                ),
+            },
+        );
+    }
+    out
+}
+
+/// The used column geometry of a container.
+#[derive(Clone, Debug)]
+pub(super) struct Spec {
+    pub(super) count: usize,
+    pub(super) width: f64,
+    pub(super) gap: f64,
+    pub(super) row_gap: f64,
+    pub(super) balance: bool,
+    /// The definite content height of the container, if it has one.
+    pub(super) height: Option<f64>,
+    pub(super) column_height: Option<f64>,
+    pub(super) wrap: bool,
+}
+
+impl Spec {
+    fn new(
+        facts: &NodeFacts,
+        container: &ContainerFacts,
+        (count, width): (usize, f64),
+        height: Option<f64>,
+    ) -> Result<Self, String> {
+        let style = &facts.style;
+        if style.column_height_unresolved {
+            return Err("multicol unresolved: columnHeight is not a pixel length".to_owned());
+        }
+        let column_height = style.column_height;
+        if column_height.is_some() && height.is_some() {
+            return Err(
+                "multicol unresolved: columnHeight together with a definite height is not measured"
+                    .to_owned(),
+            );
+        }
+        let balance = !matches!(container.fill.as_deref(), Some("auto"));
+        if !balance && height.is_none() && column_height.is_none() {
+            return Err(
+                "multicol unresolved: column-fill auto without a definite column height".to_owned(),
+            );
+        }
+        // Multi-column 2 §3.2: `auto` wraps when `column-height` is not `auto`.
+        let wrap = column_height.is_some() && style.column_wrap.as_deref() != Some("nowrap");
+        Ok(Self {
+            count: count.max(1),
+            width,
+            gap: container.gap,
+            row_gap: style.row_gap.max(0.0),
+            balance,
+            height,
+            column_height,
+            wrap,
+        })
+    }
+}
+
+/// The plan of a laid-out multi-column container. `None` when `node` is not one, or has
+/// one column or nothing to fragment.
+pub(super) fn layout_container(node: &BoxNode, facts: &Facts) -> Option<Result<Plan, String>> {
+    let own = facts.get(&node.id)?;
+    let container = own.container.as_ref()?;
+    let content_width = (node.width
+        - node.border.left
+        - node.border.right
+        - node.padding.left
+        - node.padding.right)
+        .max(0.0);
+    let content_height = (node.height
+        - node.border.top
+        - node.border.bottom
+        - node.padding.top
+        - node.padding.bottom)
+        .max(0.0);
+    let (count, width) = multicol_column_count_width(
+        content_width,
+        container.count,
+        container.width,
+        container.gap,
+    )?;
+    if count <= 1 || (node.children.is_empty() && node.text_lines.is_empty()) {
+        return None;
+    }
+    let height = container.definite_height.then_some(content_height);
+    Some(Spec::new(own, container, (count, width), height).and_then(|spec| plan(node, facts, spec)))
+}
+
+const EPS: f64 = 0.0001;
+
+#[derive(Clone, Debug)]
+struct Atom {
+    /// Where the content of the atom starts and the room it needs ends, in flow coordinates.
+    top: f64,
+    bottom: f64,
+    /// Where a column that starts with this atom starts: the top of the outermost box that
+    /// starts with it, so a break before a box's first line is a break before the box.
+    start: f64,
+    /// Breakable anywhere (an empty block box with a height).
+    slice: bool,
+    /// The block container whose line this is, and the line index in it.
+    line: Option<(usize, usize)>,
+    forced: bool,
+    avoid: bool,
+    /// The cloned block-start edges (border and padding) of the `boxDecorationBreak: clone`
+    /// boxes around the atom: of those that start before it, and of all of them. A column
+    /// that starts at the atom, or inside it, starts with them.
+    clone_top: f64,
+    clone_top_all: f64,
+    /// The cloned block-end edges of the clone boxes around it: of those that do not end
+    /// with it, and of all of them. A column that ends after it, or inside it, keeps room
+    /// for them.
+    clone_bottom: f64,
+    clone_bottom_all: f64,
+}
+
+impl Atom {
+    fn new(top: f64, bottom: f64, slice: bool, line: Option<(usize, usize)>) -> Self {
+        Self {
+            top,
+            bottom,
+            start: top,
+            slice,
+            line,
+            forced: false,
+            avoid: false,
+            clone_top: 0.0,
+            clone_top_all: 0.0,
+            clone_bottom: 0.0,
+            clone_bottom_all: 0.0,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct LineOwner {
+    first: usize,
+    last: usize,
+    orphans: usize,
+    widows: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum SpanKind {
+    /// Moved with its whole subtree into one column.
+    Whole,
+    Block,
+}
+
+#[derive(Clone, Debug)]
+struct Span {
+    top: f64,
+    bottom: f64,
+    atoms: Option<(usize, usize)>,
+    kind: SpanKind,
+    /// The cloned block-start and block-end edges of the clone boxes around this one.
+    outer_clone: (f64, f64),
+}
+
+#[derive(Clone, Debug)]
+enum Segment {
+    Set {
+        first: usize,
+        end: usize,
+        base: f64,
+    },
+    Spanner {
+        id: String,
+        top: f64,
+        margin: EdgeSizes,
+    },
+}
+
+#[derive(Default)]
+struct Flow {
+    atoms: Vec<Atom>,
+    owners: Vec<LineOwner>,
+    spans: BTreeMap<String, Span>,
+    /// Atom index of each line of each line container, keyed by box id and line index.
+    lines: BTreeMap<String, BTreeMap<usize, usize>>,
+    segments: Vec<Segment>,
+    pending_forced: bool,
+    pending_avoid: bool,
+}
+
+fn content_origin(node: &BoxNode) -> (f64, f64) {
+    (
+        node.x + node.border.left + node.padding.left,
+        node.y + node.border.top + node.padding.top,
+    )
+}
+
+impl Flow {
+    fn push(&mut self, mut atom: Atom) {
+        atom.forced |= std::mem::take(&mut self.pending_forced);
+        atom.avoid |= std::mem::take(&mut self.pending_avoid);
+        self.atoms.push(atom);
+    }
+
+    fn push_lines(&mut self, node: &BoxNode, origin_y: f64, facts: Option<&NodeFacts>) {
+        let mut groups: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
+        for line in &node.text_lines {
+            let top = node.y + line.y - origin_y;
+            let bottom = top + line.height;
+            groups
+                .entry(line.line)
+                .and_modify(|(low, high)| {
+                    *low = low.min(top);
+                    *high = high.max(bottom);
+                })
+                .or_insert((top, bottom));
+        }
+        if groups.is_empty() {
+            return;
+        }
+        let owner = self.owners.len();
+        let first = self.atoms.len();
+        let style = facts.map(|facts| &facts.style);
+        let mut indexes = BTreeMap::new();
+        for (position, (line, (top, bottom))) in groups.into_iter().enumerate() {
+            indexes.insert(line, self.atoms.len());
+            self.push(Atom::new(top, bottom, false, Some((owner, position))));
+        }
+        self.owners.push(LineOwner {
+            first,
+            last: self.atoms.len() - 1,
+            orphans: style.map_or(2, |style| style.orphans),
+            widows: style.map_or(2, |style| style.widows),
+        });
+        self.lines.insert(node.id.clone(), indexes);
+    }
+
+    fn visit(
+        &mut self,
+        node: &BoxNode,
+        origin_y: f64,
+        facts: &Facts,
+        outer_clone: (f64, f64),
+    ) -> Result<(), String> {
+        let own = facts.get(&node.id);
+        let defaults = NodeFacts::default();
+        let own_facts = own.unwrap_or(&defaults);
+        if own_facts.float || own_facts.positioned {
+            return Err(
+                "multicol unresolved: floats and positioned boxes inside columns are not laid out yet"
+                    .to_owned(),
+            );
+        }
+        if own_facts.nested_columns {
+            return Err("multicol unresolved: nested multi-column layout".to_owned());
+        }
+        if own_facts.span_all {
+            return Err(
+                "multicol unresolved: only a child of the multi-column container can span all columns"
+                    .to_owned(),
+            );
+        }
+        if node.block_ellipsis.is_some() || !node.inline_ellipses.is_empty() {
+            return Err("multicol unresolved: text overflow ellipses inside columns".to_owned());
+        }
+        let top = node.y - origin_y;
+        let bottom = top + node.height;
+        let avoid_inside = avoids_break(own_facts.break_inside.as_deref());
+        let replaced = node.tag.as_deref().is_some_and(replaced_element_tag);
+        let flow_display = matches!(
+            own_facts.display.as_deref(),
+            None | Some("block" | "flow-root" | "list-item")
+        );
+        if !flow_display && !avoid_inside && !replaced {
+            return Err(
+                "multicol unresolved: fragmenting a flex, grid, table or inline-level box is not laid out yet"
+                    .to_owned(),
+            );
+        }
+        if forces_column_break(own_facts.style.break_before.as_deref()) {
+            self.pending_forced = true;
+        }
+        if avoids_break(own_facts.style.break_before.as_deref()) {
+            self.pending_avoid = true;
+        }
+        let first = self.atoms.len();
+        let clones = own_facts.style.clone;
+        let edges = (
+            node.border.top + node.padding.top,
+            node.padding.bottom + node.border.bottom,
+        );
+        let inner_clone = if clones {
+            (outer_clone.0 + edges.0, outer_clone.1 + edges.1)
+        } else {
+            outer_clone
+        };
+        let kind = if avoid_inside || replaced || own_facts.scrolls || !flow_display {
+            self.push(Atom::new(top, bottom, false, None));
+            SpanKind::Whole
+        } else if !node.text_lines.is_empty() {
+            self.push_lines(node, origin_y, own);
+            SpanKind::Block
+        } else if !node.children.is_empty() {
+            for child in &node.children {
+                self.visit(child, origin_y, facts, inner_clone)?;
+            }
+            SpanKind::Block
+        } else {
+            SpanKind::Block
+        };
+        let content_bottom = bottom - node.padding.bottom - node.border.bottom;
+        if kind == SpanKind::Block
+            && self.atoms.len() > first
+            && self
+                .atoms
+                .last()
+                .is_some_and(|atom| atom.bottom < content_bottom - EPS)
+        {
+            // The empty part of a box taller than its content breaks anywhere, and its end
+            // edges go with the rest of it (measured in Chrome 159).
+            let top = self.atoms.last().map_or(top, |atom| atom.bottom);
+            self.push(Atom::new(top, bottom, true, None));
+        }
+        if self.atoms.len() == first && node.height > EPS {
+            self.push(Atom::new(top, bottom, true, None));
+        }
+        let atoms = (self.atoms.len() > first).then(|| (first, self.atoms.len() - 1));
+        if let Some((first, last)) = atoms {
+            let atom = &mut self.atoms[first];
+            atom.start = atom.start.min(top);
+            let atom = &mut self.atoms[last];
+            atom.bottom = atom.bottom.max(bottom);
+            if clones && kind == SpanKind::Block {
+                for (index, atom) in self.atoms[first..=last].iter_mut().enumerate() {
+                    atom.clone_top_all += edges.0;
+                    atom.clone_bottom_all += edges.1;
+                    if index > 0 {
+                        atom.clone_top += edges.0;
+                    }
+                    if first + index < last {
+                        atom.clone_bottom += edges.1;
+                    }
+                }
+            }
+        }
+        if forces_column_break(own_facts.style.break_after.as_deref()) {
+            self.pending_forced = true;
+        }
+        if avoids_break(own_facts.style.break_after.as_deref()) {
+            self.pending_avoid = true;
+        }
+        if self.spans.contains_key(&node.id) {
+            return Err(
+                "multicol unresolved: box ids inside the columns are not unique".to_owned(),
+            );
+        }
+        self.spans.insert(
+            node.id.clone(),
+            Span {
+                top,
+                bottom,
+                atoms,
+                kind,
+                outer_clone,
+            },
+        );
+        Ok(())
+    }
+}
+
+/// Collect the flow of a container's content: its atoms and column sets.
+fn collect(container: &BoxNode, facts: &Facts) -> Result<Flow, String> {
+    let (_, origin_y) = content_origin(container);
+    let mut flow = Flow::default();
+    let mut set_first = 0;
+    let mut base = 0.0;
+    if !container.text_lines.is_empty() {
+        flow.push_lines(container, origin_y, facts.get(&container.id));
+        // The container's own lines carry its inline boxes; nothing else is in its flow.
+    } else {
+        for child in &container.children {
+            let child_facts = facts.get(&child.id);
+            if child_facts.is_some_and(|facts| facts.span_all) {
+                flow.segments.push(Segment::Set {
+                    first: set_first,
+                    end: flow.atoms.len(),
+                    base,
+                });
+                let margin = child_facts.map(|facts| facts.margin).unwrap_or_default();
+                flow.segments.push(Segment::Spanner {
+                    id: child.id.clone(),
+                    top: child.y - origin_y,
+                    margin,
+                });
+                flow.pending_forced = false;
+                flow.pending_avoid = false;
+                set_first = flow.atoms.len();
+                // The next set starts at the margin edge of its first box, whose top margin
+                // stays inside the set (measured in Chrome 159).
+                base = f64::NAN;
+                continue;
+            }
+            if base.is_nan() {
+                let margin_top = child_facts.map_or(0.0, |facts| facts.margin.top);
+                base = child.y - origin_y - margin_top;
+            }
+            flow.visit(child, origin_y, facts, (0.0, 0.0))?;
+        }
+    }
+    if base.is_nan() {
+        base = flow.atoms.last().map_or(0.0, |atom| atom.bottom);
+    }
+    flow.segments.push(Segment::Set {
+        first: set_first,
+        end: flow.atoms.len(),
+        base,
+    });
+    Ok(flow)
+}
+
+/// One column: the atoms `first..end` from flow position `start`. A split slice is the last
+/// atom of one column and the first of the next.
+#[derive(Clone, Debug)]
+struct Column {
+    first: usize,
+    end: usize,
+    start: f64,
+    /// How far below the column top the flow position `start` is: the cloned edges.
+    offset: f64,
+    /// How much more height would have let the next atom fit in this column.
+    shortage: Option<f64>,
+    /// The column's only atom does not fit in it.
+    overflow: bool,
+}
+
+fn allowed_break(flow: &Flow, column_first: usize, at: usize) -> bool {
+    let atom = &flow.atoms[at];
+    if atom.avoid {
+        return false;
+    }
+    if let (Some((owner, _)), Some((previous_owner, _))) = (atom.line, flow.atoms[at - 1].line)
+        && owner == previous_owner
+    {
+        let owner = &flow.owners[owner];
+        let before = at - column_first.max(owner.first);
+        let after = owner.last + 1 - at;
+        return before >= owner.orphans && after >= owner.widows;
+    }
+    true
+}
+
+/// Cut `flow.atoms[first..end]` into columns of `height`, starting at flow position `start`.
+/// `limit` stops after that many columns; the rest of the atoms are left.
+fn fragment(
+    flow: &Flow,
+    (first, end): (usize, usize),
+    start: f64,
+    height: f64,
+    limit: Option<usize>,
+) -> (Vec<Column>, (usize, f64, f64)) {
+    fragment_from(flow, (first, end), (start, 0.0), height, limit)
+}
+
+/// [`fragment`] from flow position `start` shown `offset` below the first column's top.
+fn fragment_from(
+    flow: &Flow,
+    (first, end): (usize, usize),
+    (start, offset): (f64, f64),
+    height: f64,
+    limit: Option<usize>,
+) -> (Vec<Column>, (usize, f64, f64)) {
+    let mut columns = Vec::new();
+    let mut index = first;
+    let mut start = start;
+    let mut offset = offset;
+    while index < end && limit.is_none_or(|limit| columns.len() < limit) {
+        let bottom = start + height - offset;
+        let forced = |at: usize| at > index && at < end && flow.atoms[at].forced;
+        // `fit` ends the atoms that fit with the room their cloned end edges need.
+        let mut next = index;
+        let mut fit = index;
+        while next < end {
+            let atom = &flow.atoms[next];
+            if forced(next) || atom.bottom > bottom + EPS {
+                break;
+            }
+            next += 1;
+            if atom.bottom + atom.clone_bottom <= bottom + EPS || next == end {
+                fit = next;
+            }
+        }
+        if fit < end && flow.atoms[fit].slice && !forced(fit) {
+            let atom = &flow.atoms[fit];
+            let split = bottom - atom.clone_bottom_all;
+            if atom.top.max(start) < split - EPS && split < atom.bottom - EPS {
+                // Break inside the slice: it continues at the top of the next column.
+                columns.push(Column {
+                    first: index,
+                    end: fit + 1,
+                    start,
+                    offset,
+                    shortage: None,
+                    overflow: false,
+                });
+                index = fit;
+                start = split;
+                offset = atom.clone_top_all;
+                continue;
+            }
+        }
+        let shortage = (fit < end && !forced(fit))
+            .then(|| flow.atoms[fit].bottom + flow.atoms[fit].clone_bottom - bottom)
+            .filter(|shortage| *shortage > EPS);
+        let overflow = fit == index;
+        if overflow {
+            // Nothing fits: the atom overflows its column.
+            fit = index + 1;
+        } else if fit < end
+            && !forced(fit)
+            && !allowed_break(flow, index, fit)
+            && let Some(better) = (index + 1..fit)
+                .rev()
+                .find(|at| allowed_break(flow, index, *at))
+        {
+            fit = better;
+        }
+        columns.push(Column {
+            first: index,
+            end: fit,
+            start,
+            offset,
+            shortage,
+            overflow,
+        });
+        index = fit;
+        if index < end {
+            start = flow.atoms[index].start;
+            offset = flow.atoms[index].clone_top;
+        }
+    }
+    (columns, (index, start, offset))
+}
+
+/// The column height Chrome balances a column set to (see the module documentation).
+fn balanced_height(
+    flow: &Flow,
+    range: (usize, usize),
+    (base, offset): (f64, f64),
+    count: usize,
+) -> f64 {
+    let (first, end) = range;
+    if first >= end {
+        return 0.0;
+    }
+    // The runs of content between forced breaks.
+    let mut runs: Vec<(f64, usize)> = Vec::new();
+    let mut run_start = base;
+    for index in first..end {
+        let atom = &flow.atoms[index];
+        if index > first && atom.forced {
+            runs.push((flow.atoms[index - 1].bottom - run_start, 0));
+            run_start = atom.start;
+        }
+    }
+    runs.push((flow.atoms[end - 1].bottom - run_start, 0));
+    for _ in runs.len()..count {
+        if let Some(run) = runs
+            .iter_mut()
+            .max_by(|a, b| (a.0 / (a.1 + 1) as f64).total_cmp(&(b.0 / (b.1 + 1) as f64)))
+        {
+            run.1 += 1;
+        }
+    }
+    let mut height = runs
+        .iter()
+        .map(|(height, breaks)| height / (breaks + 1) as f64)
+        .fold(0.0f64, f64::max);
+    if runs.len() > count {
+        return height;
+    }
+    for _ in 0..1000 {
+        let (columns, _) = fragment_from(flow, range, (base, offset), height, None);
+        if columns.len() <= count && !columns.iter().any(|column| column.overflow) {
+            return height;
+        }
+        let Some(stretch) = columns
+            .iter()
+            .take(count)
+            .filter_map(|column| column.shortage)
+            .reduce(f64::min)
+        else {
+            return height;
+        };
+        height += stretch;
+    }
+    height
+}
+
+/// One laid-out column: where it is and which flow position its top shows.
+#[derive(Clone, Debug)]
+struct Placed {
+    first: usize,
+    end: usize,
+    start: f64,
+    offset: f64,
+    /// Offset of the column's content box from the container's content box.
+    x: f64,
+    y: f64,
+    height: f64,
+    index_in_row: usize,
+}
+
+/// The layout of a container's columns.
+#[derive(Clone, Debug)]
+pub(super) struct Plan {
+    flow_atoms: Vec<Atom>,
+    spans: BTreeMap<String, Span>,
+    lines: BTreeMap<String, BTreeMap<usize, usize>>,
+    columns: Vec<Placed>,
+    /// Where each spanner goes: its id and its new top, relative to the content box.
+    spanners: Vec<(String, f64, f64)>,
+    /// The rows of columns: top, height and the columns in the row.
+    rows: Vec<(f64, f64, Vec<usize>)>,
+    pub(super) height: f64,
+    spec: Spec,
+}
+
+fn place_set(
+    flow: &Flow,
+    range: (usize, usize),
+    base: f64,
+    top: f64,
+    spec: &Spec,
+    plan: &mut Plan,
+) -> Result<f64, String> {
+    if range.0 >= range.1 {
+        return Ok(0.0);
+    }
+    let row_limit = spec.column_height.or(spec.height);
+    let mut rows: Vec<(f64, Vec<Column>)> = Vec::new();
+    if spec.wrap {
+        let height = row_limit.unwrap_or(f64::INFINITY);
+        let mut index = range.0;
+        let mut start = (base, 0.0);
+        let mut guard = 0;
+        while index < range.1 {
+            guard += 1;
+            if guard > 10_000 {
+                return Err("multicol unresolved: too many rows of columns".to_owned());
+            }
+            let (rest, _) = fragment_from(flow, (index, range.1), start, height, None);
+            if rest.len() <= spec.count {
+                let row_height = if spec.balance {
+                    balanced_height(flow, (index, range.1), start, spec.count).min(height)
+                } else {
+                    height
+                };
+                let (row, _) = fragment_from(flow, (index, range.1), start, row_height, None);
+                rows.push((height, row));
+                break;
+            }
+            let (row, (next, next_start, next_offset)) =
+                fragment_from(flow, (index, range.1), start, height, Some(spec.count));
+            if row.is_empty() {
+                break;
+            }
+            index = next;
+            start = (next_start, next_offset);
+            rows.push((height, row));
+        }
+    } else {
+        let height = match (spec.balance, row_limit) {
+            (true, Some(limit)) => balanced_height(flow, range, (base, 0.0), spec.count).min(limit),
+            (true, None) => balanced_height(flow, range, (base, 0.0), spec.count),
+            (false, Some(limit)) => limit,
+            (false, None) => {
+                return Err(
+                    "multicol unresolved: column-fill auto without a definite column height"
+                        .to_owned(),
+                );
+            }
+        };
+        let row_height = spec.column_height.unwrap_or(height);
+        let (columns, _) = fragment(flow, range, base, height, None);
+        rows.push((row_height, columns));
+    }
+    let mut y = top;
+    let mut total = 0.0;
+    for (row_index, (row_height, columns)) in rows.into_iter().enumerate() {
+        if row_index > 0 {
+            y += spec.row_gap;
+            total += spec.row_gap;
+        }
+        let mut indexes = Vec::new();
+        for (index_in_row, column) in columns.into_iter().enumerate() {
+            indexes.push(plan.columns.len());
+            plan.columns.push(Placed {
+                first: column.first,
+                end: column.end,
+                start: column.start,
+                offset: column.offset,
+                x: index_in_row as f64 * (spec.width + spec.gap),
+                y,
+                height: row_height,
+                index_in_row,
+            });
+        }
+        plan.rows.push((y, row_height, indexes));
+        y += row_height;
+        total += row_height;
+    }
+    Ok(total)
+}
+
+/// Lay out the columns of `container`, a laid-out box whose children were laid out in one
+/// column of `spec.width`.
+pub(super) fn plan(container: &BoxNode, facts: &Facts, spec: Spec) -> Result<Plan, String> {
+    let flow = collect(container, facts)?;
+    let mut plan = Plan {
+        flow_atoms: Vec::new(),
+        spans: BTreeMap::new(),
+        lines: BTreeMap::new(),
+        columns: Vec::new(),
+        spanners: Vec::new(),
+        rows: Vec::new(),
+        height: 0.0,
+        spec: spec.clone(),
+    };
+    let mut y = 0.0;
+    for segment in &flow.segments {
+        match segment {
+            Segment::Set { first, end, base } => {
+                y += place_set(&flow, (*first, *end), *base, y, &spec, &mut plan)?;
+            }
+            Segment::Spanner { id, top, margin } => {
+                let Some(span) = container.children.iter().find(|child| &child.id == id) else {
+                    continue;
+                };
+                y += margin.top.max(0.0);
+                plan.spanners.push((id.clone(), *top, y));
+                y += span.height + margin.bottom.max(0.0);
+            }
+        }
+    }
+    if let (Some(height), false) = (spec.height, spec.wrap) {
+        let overflow = plan
+            .columns
+            .iter()
+            .any(|column| column.index_in_row >= spec.count);
+        if overflow && spec.balance && height <= EPS {
+            return Err("multicol unresolved: no room for any column".to_owned());
+        }
+    }
+    plan.height = y;
+    plan.flow_atoms = flow.atoms;
+    plan.spans = flow.spans;
+    plan.lines = flow.lines;
+    Ok(plan)
+}
+
+impl Plan {
+    fn columns_of(&self, atoms: Option<(usize, usize)>, top: f64) -> Option<(usize, usize)> {
+        match atoms {
+            Some((first, last)) => {
+                let start = self
+                    .columns
+                    .iter()
+                    .position(|column| column.first <= first && first < column.end)?;
+                let end = self
+                    .columns
+                    .iter()
+                    .rposition(|column| column.first <= last && last < column.end)?;
+                Some((start, end))
+            }
+            None => {
+                let index = self
+                    .columns
+                    .iter()
+                    .rposition(|column| column.start <= top + EPS)
+                    .or_else(|| (!self.columns.is_empty()).then_some(0))?;
+                Some((index, index))
+            }
+        }
+    }
+
+    /// How far content in `column` moves from where the one-column flow put it.
+    fn delta(&self, column: usize) -> (f64, f64) {
+        let placed = &self.columns[column];
+        (placed.x, placed.y + placed.offset - placed.start)
+    }
+
+    fn line_column(&self, id: &str, line: usize) -> Option<usize> {
+        let atom = *self.lines.get(id)?.get(&line)?;
+        self.columns
+            .iter()
+            .position(|column| column.first <= atom && atom < column.end)
+    }
+
+    /// The gaps between adjacent columns that both have content, for column rules.
+    fn gaps(&self, origin: (f64, f64)) -> Vec<GapSegment> {
+        let mut out = Vec::new();
+        for (top, height, columns) in &self.rows {
+            for pair in columns.windows(2) {
+                let left = &self.columns[pair[0]];
+                out.push(GapSegment {
+                    axis: GapAxis::Column,
+                    x: origin.0 + left.x + self.spec.width,
+                    y: origin.1 + top,
+                    width: self.spec.gap,
+                    height: *height,
+                });
+            }
+        }
+        out
+    }
+}
+
+use crate::{GapAxis, GapSegment};
+
+/// Move the content of `container` into its columns.
+pub(super) fn apply(container: &mut BoxNode, plan: &Plan) {
+    let origin_x = container.x + container.border.left + container.padding.left;
+    let origin_y = container.y + container.border.top + container.padding.top;
+    let origin = (origin_x, origin_y);
+    container.gaps = plan.gaps(origin);
+    if !container.text_lines.is_empty() {
+        move_lines(container, plan, origin, (0.0, 0.0));
+        return;
+    }
+    for child in &mut container.children {
+        if let Some((_, from, to)) = plan.spanners.iter().find(|(id, _, _)| id == &child.id) {
+            translate_tree(child, 0.0, to - from);
+            continue;
+        }
+        apply_box(child, plan, origin);
+    }
+}
+
+/// Move the lines of a line container, and the inline boxes on them, into their columns.
+/// `shift` is how far the container itself moved.
+fn move_lines(node: &mut BoxNode, plan: &Plan, origin: (f64, f64), shift: (f64, f64)) {
+    let id = node.id.clone();
+    for line in &mut node.text_lines {
+        let Some(column) = plan.line_column(&id, line.line) else {
+            continue;
+        };
+        let (dx, dy) = plan.delta(column);
+        let (dx, dy) = (dx - shift.0, dy - shift.1);
+        line.x += dx;
+        line.y += dy;
+        line.baseline += dy;
+        if let Some(marker) = &mut line.marker_symbol {
+            marker.x += dx;
+            marker.y += dy;
+        }
+    }
+    let line_tops: Vec<(usize, f64, f64)> = plan
+        .lines
+        .get(&id)
+        .map(|lines| {
+            lines
+                .iter()
+                .map(|(line, atom)| {
+                    let atom = &plan.flow_atoms[*atom];
+                    (*line, atom.top, atom.bottom)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    for child in &mut node.children {
+        if child.inline_fragments.is_empty() {
+            // An atomic inline: it moves with the line its middle is on.
+            let middle = child.y + child.height / 2.0 - origin.1;
+            let line = line_tops
+                .iter()
+                .find(|(_, top, bottom)| *top <= middle && middle <= *bottom)
+                .or_else(|| line_tops.first())
+                .map(|(line, _, _)| *line);
+            if let Some(column) = line.and_then(|line| plan.line_column(&id, line)) {
+                let (dx, dy) = plan.delta(column);
+                translate_tree(child, dx, dy);
+            }
+            continue;
+        }
+        let (x, y) = (child.x, child.y);
+        let mut rects: Vec<(f64, f64, f64, f64)> = Vec::new();
+        for fragment in &mut child.inline_fragments {
+            let (dx, dy) = plan
+                .line_column(&id, fragment.line)
+                .map_or((0.0, 0.0), |column| plan.delta(column));
+            rects.push((
+                x + fragment.x + dx,
+                y + fragment.y + dy,
+                fragment.width,
+                fragment.height,
+            ));
+        }
+        let left = rects.iter().map(|r| r.0).fold(f64::INFINITY, f64::min);
+        let top = rects.iter().map(|r| r.1).fold(f64::INFINITY, f64::min);
+        let right = rects
+            .iter()
+            .map(|r| r.0 + r.2)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let bottom = rects
+            .iter()
+            .map(|r| r.1 + r.3)
+            .fold(f64::NEG_INFINITY, f64::max);
+        if left.is_finite() && top.is_finite() {
+            for (fragment, rect) in child.inline_fragments.iter_mut().zip(&rects) {
+                fragment.x = rect.0 - left;
+                fragment.y = rect.1 - top;
+            }
+            child.x = left;
+            child.y = top;
+            child.width = right - left;
+            child.height = bottom - top;
+        }
+    }
+}
+
+fn apply_box(node: &mut BoxNode, plan: &Plan, origin: (f64, f64)) {
+    let Some(span) = plan.spans.get(&node.id) else {
+        return;
+    };
+    let Some((first, last)) = plan.columns_of(span.atoms, span.top) else {
+        return;
+    };
+    if first == last || span.kind == SpanKind::Whole {
+        let (dx, dy) = plan.delta(first);
+        translate_tree(node, dx, dy);
+        return;
+    }
+    let mut fragments = Vec::new();
+    for (column, placed) in plan.columns.iter().enumerate().take(last + 1).skip(first) {
+        let top = if column == first {
+            span.top - placed.start + placed.offset
+        } else {
+            span.outer_clone.0
+        };
+        let bottom = if column == last {
+            span.bottom - placed.start + placed.offset
+        } else {
+            placed.height - span.outer_clone.1
+        };
+        fragments.push(BoxArea {
+            x: node.x + placed.x,
+            y: origin.1 + placed.y + top,
+            width: node.width,
+            height: (bottom - top).max(0.0),
+        });
+    }
+    let left = fragments.iter().map(|f| f.x).fold(f64::INFINITY, f64::min);
+    let top = fragments.iter().map(|f| f.y).fold(f64::INFINITY, f64::min);
+    let right = fragments
+        .iter()
+        .map(|f| f.x + f.width)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let bottom = fragments
+        .iter()
+        .map(|f| f.y + f.height)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let shift = (left - node.x, top - node.y);
+    // Lines are relative to the box: move them by their column, less the box's own move.
+    if !node.text_lines.is_empty() {
+        move_lines(node, plan, origin, shift);
+    }
+    node.x = left;
+    node.y = top;
+    node.width = right - left;
+    node.height = bottom - top;
+    node.block_fragments = fragments
+        .into_iter()
+        .map(|fragment| BoxArea {
+            x: fragment.x - left,
+            y: fragment.y - top,
+            ..fragment
+        })
+        .collect();
+    if node.text_lines.is_empty() {
+        for child in &mut node.children {
+            apply_box(child, plan, origin);
+        }
+    }
+}

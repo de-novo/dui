@@ -871,6 +871,7 @@ fn empty_box() -> BoxNode {
         gaps: Vec::new(),
         collapsed_borders: None,
         decoration_area: None,
+        block_fragments: Vec::new(),
         id: String::new(),
         kind: String::new(),
         tag: None,
