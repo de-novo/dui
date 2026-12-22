@@ -1,9 +1,6 @@
 //! Turns extracted page and layout modules into route screens and redirect edges of the source model.
 
-use super::{
-    discovery::{app_root, route_entries, route_entries_for_app},
-    states,
-};
+use super::discovery::{app_root, route_entries, route_entries_for_app};
 use dui_core::{nextjs::NextAppRoute, source_model as sm};
 use serde_json::{Value, json};
 use std::{
@@ -68,16 +65,6 @@ fn default_component_id(
     match resolve_default_page(model, defaults, file)? {
         DefaultPageResolution::Component(id) => Ok(Some(id)),
         DefaultPageResolution::Redirect(_) | DefaultPageResolution::NonRenderable => Ok(None),
-    }
-}
-
-fn push_unique_diagnostic(model: &mut sm::SourceModel, diagnostic: sm::Diagnostic) {
-    if !model
-        .diagnostics
-        .iter()
-        .any(|existing| existing.code == diagnostic.code && existing.message == diagnostic.message)
-    {
-        model.diagnostics.push(diagnostic);
     }
 }
 
@@ -148,187 +135,28 @@ pub(crate) fn attach_route_model_for_app(
     routes: &[NextAppRoute],
     default_exports: &dui_lang_typescript::ModuleDefaultExports,
 ) -> Result<sm::SourceModel, String> {
-    let prior_style_evidence = model
+    let style_evidence = model
         .document_style
-        .as_ref()
-        .map(|document| document.style_evidence.clone())
+        .as_mut()
+        .map(|document| std::mem::take(&mut document.style_evidence))
         .unwrap_or_default();
-    if let Some(document) = model.document_style.as_mut() {
-        document.style_evidence.clear();
-    }
     model.screens.clear();
-    // component() uses sorted IDs. Keep synthetic roots separate until every
-    // page (including repeated instances of the same page) has been resolved.
-    let mut route_components = Vec::new();
-    let mut seen_screens = BTreeSet::new();
-    let mut seen_redirects = BTreeSet::new();
-    let (_, chains) = route_entries_for_app(project, app, routes);
+    let (_, layouts) = route_entries_for_app(project, app, routes);
+    let mut composer = RouteComposer {
+        model,
+        default_exports,
+        layouts,
+        style_evidence,
+        route_components: Vec::new(),
+        seen_screens: BTreeSet::new(),
+        seen_redirects: BTreeSet::new(),
+    };
     for route in routes {
-        let page = match resolve_default_page(&model, default_exports, &route.file) {
-            Ok(DefaultPageResolution::Component(page)) => page,
-            Ok(DefaultPageResolution::Redirect(redirect)) => {
-                let (to, evidence, location) = match redirect {
-                    dui_lang_typescript::ModuleDefaultRedirect::Route {
-                        route: target,
-                        evidence,
-                        location,
-                    } => (
-                        sm::RedirectTarget::Route { route: target },
-                        evidence,
-                        location,
-                    ),
-                    dui_lang_typescript::ModuleDefaultRedirect::Unresolved {
-                        reason,
-                        evidence,
-                        location,
-                    } => (
-                        sm::RedirectTarget::Unresolved { reason },
-                        evidence,
-                        location,
-                    ),
-                };
-                if route.is_dynamic {
-                    push_unique_diagnostic(
-                        &mut model,
-                        sm::Diagnostic {
-                            code: "dynamic-redirect-page".into(),
-                            message: format!(
-                                "{}: dynamic route template {} redirects via {evidence}; concrete redirect source paths are not invented",
-                                route.file, route.path
-                            ),
-                            location: Some(location),
-                        },
-                    );
-                    continue;
-                }
-                let redirect_id = format!("redirect:{}", route.path);
-                if !seen_redirects.insert(redirect_id.clone())
-                    || seen_screens.contains(&format!("route:{}", route.path))
-                {
-                    push_unique_diagnostic(
-                        &mut model,
-                        sm::Diagnostic {
-                            code: "duplicate-route".into(),
-                            message: route.path.clone(),
-                            location: Some(location),
-                        },
-                    );
-                    continue;
-                }
-                model.redirect_edges.push(sm::RedirectEdge {
-                    id: redirect_id,
-                    from: route.path.clone(),
-                    to,
-                    origin: sm::Origin::Syntax,
-                    evidence,
-                    location,
-                });
-                continue;
-            }
-            Ok(DefaultPageResolution::NonRenderable) => {
-                push_unique_diagnostic(
-                    &mut model,
-                    sm::Diagnostic {
-                        code: "unsupported-next-page-export".into(),
-                        message: route.file.clone(),
-                        location: None,
-                    },
-                );
-                continue;
-            }
-            Err(diagnostic) => {
-                push_unique_diagnostic(&mut model, diagnostic);
-                continue;
-            }
-        };
-        let screen_id = format!("route:{}", route.path);
-        if !seen_screens.insert(screen_id.clone())
-            || seen_redirects.contains(&format!("redirect:{}", route.path))
-        {
-            let location = model.component(&page).map(|c| c.location.clone());
-            push_unique_diagnostic(
-                &mut model,
-                sm::Diagnostic {
-                    code: "duplicate-route".into(),
-                    message: route.path.clone(),
-                    location,
-                },
-            );
-            continue;
-        }
-        let mut layout_ids = Vec::new();
-        for layout in chains.get(&route.file).into_iter().flatten() {
-            match default_component_id(&model, default_exports, layout) {
-                Ok(Some(component)) => layout_ids.push(component),
-                Ok(None) => push_unique_diagnostic(
-                    &mut model,
-                    sm::Diagnostic {
-                        code: "unsupported-next-page-export".into(),
-                        message: layout.clone(),
-                        location: None,
-                    },
-                ),
-                Err(diagnostic) => push_unique_diagnostic(&mut model, diagnostic),
-            }
-        }
-        let mut chain = layout_ids.clone();
-        chain.push(page.clone());
-        let (page_name, page_location) = model
-            .component(&page)
-            .map(|component| (component.name.clone(), component.location.clone()))
-            .ok_or_else(|| format!("missing extracted page component {page}"))?;
-        let component_id = format!("next-app-router:{}#route", route.path);
-        let root = compose_instance(&chain, 0, &component_id, "0".into(), &page_location);
-        route_components.push(sm::Component {
-            id: component_id.clone(),
-            name: format!("{} route", route.path),
-            location: page_location.clone(),
-            slots: vec![],
-            root,
-        });
-        model.screens.push(sm::Screen {
-            route_template: route.is_dynamic.then(|| route.path.clone()),
-            id: screen_id.clone(),
-            name: page_name,
-            route: (!route.is_dynamic).then(|| route.path.clone()),
-            component: component_id,
-            layout_chain: layout_ids,
-            origin: sm::Origin::Syntax,
-            location: page_location,
-        });
-        // The extracted document evidence is global to the generated documents; the pre-composition
-        // screen id is only the carrier required by the schema. Route composition replaces those
-        // component screens, so reunite the deduplicated document evidence with every composed route.
-        if !prior_style_evidence.is_empty() {
-            copy_screen_style_evidence(
-                model
-                    .document_style
-                    .get_or_insert_with(sm::DocumentStyle::default),
-                &screen_id,
-                &prior_style_evidence,
-            );
-        }
+        composer.add_route(route)?;
     }
-    let concrete_screens: BTreeMap<&str, String> = model
-        .screens
-        .iter()
-        .filter_map(|screen| {
-            screen
-                .route
-                .as_deref()
-                .map(|route| (sm::normalize_route(route), screen.id.clone()))
-        })
-        .collect();
-    for edge in &mut model.edges {
-        if let sm::EdgeTarget::Route { route } = &edge.to
-            && let Some(screen) = concrete_screens.get(sm::normalize_route(route))
-        {
-            edge.to = sm::EdgeTarget::Screen {
-                screen: screen.clone(),
-            };
-        }
-    }
-    model.components.extend(route_components);
+    let mut model = composer.model;
+    link_edges_to_screens(&mut model);
+    model.components.extend(composer.route_components);
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
     model.edges.sort_by(|a, b| a.id.cmp(&b.id));
@@ -341,15 +169,182 @@ pub(crate) fn attach_route_model_for_app(
     Ok(model)
 }
 
-#[cfg(test)]
-fn extracted_route_model(
-    project: &Path,
-) -> Result<Option<(sm::SourceModel, Vec<PathBuf>)>, String> {
-    extract_inventory(
-        project,
-        &states::Inventory::load(project)?.routes,
-        &mut json!({}),
-    )
+struct RouteComposer<'a> {
+    model: sm::SourceModel,
+    default_exports: &'a dui_lang_typescript::ModuleDefaultExports,
+    /// The layout files around each page file, outermost first.
+    layouts: BTreeMap<String, Vec<String>>,
+    style_evidence: Vec<sm::ScreenStyleEvidence>,
+    /// `SourceModel::component` needs sorted IDs. Synthetic roots stay separate until every
+    /// page (including repeated instances of the same page) has been resolved.
+    route_components: Vec<sm::Component>,
+    seen_screens: BTreeSet<String>,
+    seen_redirects: BTreeSet<String>,
+}
+
+impl RouteComposer<'_> {
+    fn add_route(&mut self, route: &NextAppRoute) -> Result<(), String> {
+        match resolve_default_page(&self.model, self.default_exports, &route.file) {
+            Ok(DefaultPageResolution::Component(page)) => return self.add_screen(route, page),
+            Ok(DefaultPageResolution::Redirect(redirect)) => self.add_redirect(route, redirect),
+            Ok(DefaultPageResolution::NonRenderable) => {
+                self.report("unsupported-next-page-export", route.file.clone(), None);
+            }
+            Err(diagnostic) => self.report_once(diagnostic),
+        }
+        Ok(())
+    }
+
+    fn add_redirect(
+        &mut self,
+        route: &NextAppRoute,
+        redirect: dui_lang_typescript::ModuleDefaultRedirect,
+    ) {
+        let (to, evidence, location) = match redirect {
+            dui_lang_typescript::ModuleDefaultRedirect::Route {
+                route,
+                evidence,
+                location,
+            } => (sm::RedirectTarget::Route { route }, evidence, location),
+            dui_lang_typescript::ModuleDefaultRedirect::Unresolved {
+                reason,
+                evidence,
+                location,
+            } => (
+                sm::RedirectTarget::Unresolved { reason },
+                evidence,
+                location,
+            ),
+        };
+        if route.is_dynamic {
+            self.report(
+                "dynamic-redirect-page",
+                format!(
+                    "{}: dynamic route template {} redirects via {evidence}; concrete redirect source paths are not invented",
+                    route.file, route.path
+                ),
+                Some(location),
+            );
+            return;
+        }
+        let id = format!("redirect:{}", route.path);
+        if !self.seen_redirects.insert(id.clone())
+            || self.seen_screens.contains(&format!("route:{}", route.path))
+        {
+            self.report("duplicate-route", route.path.clone(), Some(location));
+            return;
+        }
+        self.model.redirect_edges.push(sm::RedirectEdge {
+            id,
+            from: route.path.clone(),
+            to,
+            origin: sm::Origin::Syntax,
+            evidence,
+            location,
+        });
+    }
+
+    fn add_screen(&mut self, route: &NextAppRoute, page: String) -> Result<(), String> {
+        let screen_id = format!("route:{}", route.path);
+        if !self.seen_screens.insert(screen_id.clone())
+            || self
+                .seen_redirects
+                .contains(&format!("redirect:{}", route.path))
+        {
+            let location = self.model.component(&page).map(|c| c.location.clone());
+            self.report("duplicate-route", route.path.clone(), location);
+            return Ok(());
+        }
+        let layout_chain = self.layout_components(&route.file);
+        let (name, location) = self
+            .model
+            .component(&page)
+            .map(|component| (component.name.clone(), component.location.clone()))
+            .ok_or_else(|| format!("missing extracted page component {page}"))?;
+        let component = format!("next-app-router:{}#route", route.path);
+        let mut chain = layout_chain.clone();
+        chain.push(page);
+        self.route_components.push(sm::Component {
+            id: component.clone(),
+            name: format!("{} route", route.path),
+            location: location.clone(),
+            slots: vec![],
+            root: compose_instance(&chain, 0, &component, "0".into(), &location),
+        });
+        // The extracted document evidence is global to the generated documents; the pre-composition
+        // screen id is only the carrier required by the schema. Route composition replaces those
+        // component screens, so reunite the deduplicated document evidence with every composed route.
+        if !self.style_evidence.is_empty() {
+            copy_screen_style_evidence(
+                self.model
+                    .document_style
+                    .get_or_insert_with(sm::DocumentStyle::default),
+                &screen_id,
+                &self.style_evidence,
+            );
+        }
+        self.model.screens.push(sm::Screen {
+            route_template: route.is_dynamic.then(|| route.path.clone()),
+            id: screen_id,
+            name,
+            route: (!route.is_dynamic).then(|| route.path.clone()),
+            component,
+            layout_chain,
+            origin: sm::Origin::Syntax,
+            location,
+        });
+        Ok(())
+    }
+
+    fn layout_components(&mut self, page_file: &str) -> Vec<String> {
+        let mut components = Vec::new();
+        for layout in self.layouts.get(page_file).cloned().unwrap_or_default() {
+            match default_component_id(&self.model, self.default_exports, &layout) {
+                Ok(Some(component)) => components.push(component),
+                Ok(None) => self.report("unsupported-next-page-export", layout, None),
+                Err(diagnostic) => self.report_once(diagnostic),
+            }
+        }
+        components
+    }
+
+    fn report(&mut self, code: &str, message: String, location: Option<sm::Location>) {
+        self.report_once(sm::Diagnostic {
+            code: code.into(),
+            message,
+            location,
+        });
+    }
+
+    fn report_once(&mut self, diagnostic: sm::Diagnostic) {
+        let reported = self.model.diagnostics.iter().any(|existing| {
+            existing.code == diagnostic.code && existing.message == diagnostic.message
+        });
+        if !reported {
+            self.model.diagnostics.push(diagnostic);
+        }
+    }
+}
+
+/// Points links to a concrete route at the screen that shows it.
+fn link_edges_to_screens(model: &mut sm::SourceModel) {
+    let screens: BTreeMap<&str, &str> = model
+        .screens
+        .iter()
+        .filter_map(|screen| {
+            let route = screen.route.as_deref()?;
+            Some((sm::normalize_route(route), screen.id.as_str()))
+        })
+        .collect();
+    for edge in &mut model.edges {
+        if let sm::EdgeTarget::Route { route } = &edge.to
+            && let Some(screen) = screens.get(sm::normalize_route(route))
+        {
+            edge.to = sm::EdgeTarget::Screen {
+                screen: (*screen).to_owned(),
+            };
+        }
+    }
 }
 
 pub(super) fn extract_inventory(
@@ -386,13 +381,28 @@ pub(super) fn extract_inventory(
 
 #[cfg(test)]
 mod tests {
-    use super::extracted_route_model;
-    use crate::nextjs::discovery::{discover_app_routes, route_entries};
+    use super::extract_inventory;
+    use crate::nextjs::{
+        discovery::{discover_app_routes, route_entries},
+        states,
+    };
     use dui_core::source_model as sm;
+    use serde_json::json;
     use std::{
         collections::{BTreeMap, BTreeSet},
         fs,
+        path::{Path, PathBuf},
     };
+
+    fn extracted_route_model(
+        project: &Path,
+    ) -> Result<Option<(sm::SourceModel, Vec<PathBuf>)>, String> {
+        extract_inventory(
+            project,
+            &states::Inventory::load(project)?.routes,
+            &mut json!({}),
+        )
+    }
 
     #[test]
     fn selected_workspace_member_keeps_the_complete_route_and_ignores_other_members() {
@@ -506,16 +516,9 @@ mod tests {
         );
     }
 
-    #[test]
-    fn app_router_source_model_records_layout_chain_redirects_templates_and_shared_links() {
-        let tmp = tempfile::tempdir().expect("workspace");
-        let root = tmp.path();
-        let write = |file: &str, source: &str| {
-            let path = root.join(file);
-            fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
-            fs::write(path, source).expect("source");
-        };
-        write(
+    /// A site with a root layout, a route group, dynamic routes and folders that are not routes.
+    const SITE: &[(&str, &str)] = &[
+        (
             "src/app/layout.tsx",
             r#"import Link from "next/link";
 export default function RootLayout({ children }) {
@@ -530,16 +533,16 @@ export default function RootLayout({ children }) {
   );
 }
 "#,
-        );
-        write(
+        ),
+        (
             "src/app/page.tsx",
             r#"import { redirect } from "next/navigation";
 export default function Home() {
   redirect("/dashboard");
 }
 "#,
-        );
-        write(
+        ),
+        (
             "src/app/(marketing)/layout.jsx",
             r#"import Link from "next/link";
 export default function MarketingLayout({ children }) {
@@ -551,8 +554,8 @@ export default function MarketingLayout({ children }) {
   );
 }
 "#,
-        );
-        write(
+        ),
+        (
             "src/app/(marketing)/pricing/page.tsx",
             r#"import Link from "next/link";
 export default function PricingPage({ id }: { id: string }) {
@@ -564,36 +567,46 @@ export default function PricingPage({ id }: { id: string }) {
   );
 }
 "#,
-        );
-        write(
+        ),
+        (
             "src/app/(marketing)/about/page.tsx",
             "export default function AboutPage() { return <main>About</main>; }\n",
-        );
-        write(
+        ),
+        (
             "src/app/dashboard/page.tsx",
             "export default function DashboardPage() { return <main>Dashboard</main>; }\n",
-        );
-        write(
+        ),
+        (
             "src/app/orders/[id]/page.tsx",
             "export default function OrderPage() { return <main>Order</main>; }\n",
-        );
-        write(
+        ),
+        (
             "src/app/docs/[...slug]/page.tsx",
             "export default function DocsPage() { return <main>Docs</main>; }\n",
-        );
-        write(
+        ),
+        (
             "src/app/help/[[...slug]]/page.tsx",
             "export default function HelpPage() { return <main>Help</main>; }\n",
-        );
-        write(
+        ),
+        (
             "src/app/_components/page.tsx",
             "export default function PrivatePage() { return <main>Private</main>; }\n",
-        );
-        write(
+        ),
+        (
             "src/app/@modal/login/page.tsx",
             "export default function ModalLogin() { return <main>Modal</main>; }\n",
-        );
+        ),
+    ];
 
+    #[test]
+    fn app_router_source_model_records_layout_chain_redirects_templates_and_shared_links() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        for (file, source) in SITE {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
+            fs::write(path, source).expect("source");
+        }
         let (model, _) = extracted_route_model(root)
             .expect("extract")
             .expect("entry model");

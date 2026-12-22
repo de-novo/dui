@@ -10,6 +10,7 @@ use super::{
 use dui_core::source_model as sm;
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
 };
@@ -104,110 +105,189 @@ pub(super) fn attach_execution_inputs(
     inputs: &mut Value,
 ) -> Result<(), String> {
     let app = app_root(project)?;
-    let server_app = app.join(".next/server/app");
-    let static_dir = app.join(".next/static");
-    let view = out.join(NEXT_EXECUTION_VIEW);
+    let mut staging = Staging {
+        project,
+        out,
+        view: out.join(NEXT_EXECUTION_VIEW),
+        server_app: app.join(".next/server/app"),
+        server_entries: server_route_entries(&app),
+        route_matchers: official_route_matchers(&app),
+        server_contract: crate::server_contracts::contract("next")
+            .and_then(|contract| contract.get("handler").cloned())
+            .unwrap_or(Value::Null),
+        app,
+        copied_bytes: 0,
+    };
+    let routes: Vec<String> = model
+        .screens
+        .iter()
+        .filter_map(|screen| screen.route.clone())
+        .collect();
     let mut route_shells = serde_json::Map::new();
-    let build_missing = !server_app.is_dir();
-    let server_entries = server_route_entries(&app);
-    let route_matchers = official_route_matchers(&app);
-    let server_contract = crate::server_contracts::contract("next")
-        .and_then(|contract| contract.get("handler").cloned())
-        .unwrap_or(Value::Null);
-    let mut staged_routes = 0usize;
-    let mut total = 0u64;
-    for screen in &model.screens {
-        let Some(route) = screen.route.as_deref() else {
-            continue;
+    let mut staged_any = false;
+    for route in routes {
+        let entry = match staging.shell_document(&route) {
+            Ok(document) => {
+                staged_any = true;
+                staging.stage_shell(&route, &document, model)?
+            }
+            Err(reason) => staging.server_handler(&route, reason),
         };
-        let shell_name = route_shell_name(route);
-        let source = server_app.join(&shell_name);
-        let mut entry = serde_json::Map::new();
-        if build_missing {
-            entry.insert(
-                "reason".into(),
-                json!(format!(
-                    "route {route}: no Next.js production build output was found at .next/server/app"
-                )),
-            );
-        } else if !source.is_file() {
-            entry.insert(
-                "reason".into(),
-                json!(format!(
-                    "route {route}: no prerendered HTML document was emitted at .next/server/app/{shell_name}"
-                )),
-            );
-        } else {
-            let target = view.join("shells").join(&shell_name);
-            copy_file_bounded(&source, &target, &mut total)?;
-            entry.insert(
-                "html".into(),
-                json!(format!("{NEXT_EXECUTION_VIEW}/shells/{shell_name}")),
-            );
-            entry.insert("routeShell".into(), json!(true));
-            if let Some(artifact) = crate::document_ancestry::artifact_path_for_html(&source)
-                && artifact.is_file()
-            {
-                match crate::document_ancestry::validate_shell_artifact(
-                    project, &app, model, route, &source, &artifact,
-                ) {
-                    Ok((proofs, mapping_sha256)) => {
-                        let mapping_target = crate::document_ancestry::artifact_path_for_html(
-                            &target,
-                        )
-                        .ok_or_else(|| "invalid archived ancestry mapping path".to_owned())?;
-                        copy_file_bounded(&artifact, &mapping_target, &mut total)?;
-                        let mapping = mapping_target
-                            .strip_prefix(out)
-                            .map_err(|error| error.to_string())?
-                            .to_string_lossy()
-                            .replace('\\', "/");
-                        let count = proofs.len();
-                        model.document_ancestry.extend(proofs);
-                        entry.insert(
-                            "documentAncestry".into(),
-                            json!({
-                                "status": "proven",
-                                "mapping": mapping,
-                                "mappingSha256": mapping_sha256,
-                                "proofs": count,
-                            }),
-                        );
-                    }
-                    Err(reason) => {
-                        entry.insert(
-                            "documentAncestry".into(),
-                            json!({
-                                "status": "unverified",
-                                "reason": reason,
-                            }),
-                        );
-                    }
-                }
-            }
-            staged_routes += 1;
-        }
-        if !entry.contains_key("html")
-            && let Some(server_entry) = server_entries.get(route)
-        {
-            let build_output = project_relative_path(project, &app.join(".next"));
-            let dependency_root = project_relative_path(project, &app.join("node_modules"));
-            if let Some(build_output) = build_output {
-                entry.insert(
-                    "server".into(),
-                    json!({
-                        "buildOutput": build_output,
-                        "entry": server_entry,
-                        "dependencyRoots": dependency_root.into_iter().collect::<Vec<_>>(),
-                        "route": route,
-                        "matcher": route_matchers.get(route).cloned().unwrap_or(Value::Null),
-                        "contract": server_contract,
-                    }),
-                );
-            }
-        }
-        route_shells.insert(route.to_owned(), Value::Object(entry));
+        route_shells.insert(route, Value::Object(entry));
     }
+    sort_document_ancestry(model);
+    if staged_any {
+        staging.copy_public_assets()?;
+    }
+    let Some(execution) = execution_object_mut(inputs) else {
+        return Err(
+            "cannot record Next.js execution evidence in the default sourceInputs state".into(),
+        );
+    };
+    if staged_any {
+        execution.insert("artifactRoot".into(), json!(NEXT_EXECUTION_VIEW));
+        execution.insert("classicScripts".into(), json!("document-order"));
+    }
+    execution.insert("routeShells".into(), Value::Object(route_shells));
+    Ok(())
+}
+
+/// Copies one app's build output into the archive and describes it per route.
+struct Staging<'a> {
+    project: &'a Path,
+    out: &'a Path,
+    view: PathBuf,
+    app: PathBuf,
+    server_app: PathBuf,
+    server_entries: BTreeMap<String, String>,
+    route_matchers: BTreeMap<String, Value>,
+    server_contract: Value,
+    copied_bytes: u64,
+}
+
+/// The prerendered HTML document of a route.
+struct ShellDocument {
+    name: String,
+    source: PathBuf,
+}
+
+impl Staging<'_> {
+    /// The prerendered document of the route, or why there is none.
+    fn shell_document(&self, route: &str) -> Result<ShellDocument, String> {
+        if !self.server_app.is_dir() {
+            return Err(format!(
+                "route {route}: no Next.js production build output was found at .next/server/app"
+            ));
+        }
+        let name = route_shell_name(route);
+        let source = self.server_app.join(&name);
+        if source.is_file() {
+            Ok(ShellDocument { name, source })
+        } else {
+            Err(format!(
+                "route {route}: no prerendered HTML document was emitted at .next/server/app/{name}"
+            ))
+        }
+    }
+
+    fn stage_shell(
+        &mut self,
+        route: &str,
+        document: &ShellDocument,
+        model: &mut sm::SourceModel,
+    ) -> Result<serde_json::Map<String, Value>, String> {
+        let name = &document.name;
+        let target = self.view.join("shells").join(name);
+        copy_file_bounded(&document.source, &target, &mut self.copied_bytes)?;
+        let mut entry = serde_json::Map::new();
+        entry.insert(
+            "html".into(),
+            json!(format!("{NEXT_EXECUTION_VIEW}/shells/{name}")),
+        );
+        entry.insert("routeShell".into(), json!(true));
+        if let Some(artifact) = crate::document_ancestry::artifact_path_for_html(&document.source)
+            && artifact.is_file()
+        {
+            let ancestry =
+                self.stage_document_ancestry(route, &document.source, &target, &artifact, model)?;
+            entry.insert("documentAncestry".into(), ancestry);
+        }
+        Ok(entry)
+    }
+
+    /// Copies the build's ancestry mapping next to the shell when it proves the model's elements.
+    fn stage_document_ancestry(
+        &mut self,
+        route: &str,
+        source: &Path,
+        target: &Path,
+        artifact: &Path,
+        model: &mut sm::SourceModel,
+    ) -> Result<Value, String> {
+        let (proofs, mapping_sha256) = match crate::document_ancestry::validate_shell_artifact(
+            self.project,
+            &self.app,
+            model,
+            route,
+            source,
+            artifact,
+        ) {
+            Ok(proven) => proven,
+            Err(reason) => return Ok(json!({"status": "unverified", "reason": reason})),
+        };
+        let mapping_target = crate::document_ancestry::artifact_path_for_html(target)
+            .ok_or_else(|| "invalid archived ancestry mapping path".to_owned())?;
+        copy_file_bounded(artifact, &mapping_target, &mut self.copied_bytes)?;
+        let mapping = mapping_target
+            .strip_prefix(self.out)
+            .map_err(|error| error.to_string())?
+            .to_string_lossy()
+            .replace('\\', "/");
+        let count = proofs.len();
+        model.document_ancestry.extend(proofs);
+        Ok(json!({
+            "status": "proven",
+            "mapping": mapping,
+            "mappingSha256": mapping_sha256,
+            "proofs": count,
+        }))
+    }
+
+    /// A route without a document may still be answered by the build's own server entry.
+    fn server_handler(&self, route: &str, reason: String) -> serde_json::Map<String, Value> {
+        let mut entry = serde_json::Map::new();
+        entry.insert("reason".into(), json!(reason));
+        if let Some(server_entry) = self.server_entries.get(route)
+            && let Some(build_output) = project_relative_path(self.project, &self.app.join(".next"))
+        {
+            let dependency_root =
+                project_relative_path(self.project, &self.app.join("node_modules"));
+            entry.insert(
+                "server".into(),
+                json!({
+                    "buildOutput": build_output,
+                    "entry": server_entry,
+                    "dependencyRoots": dependency_root.into_iter().collect::<Vec<_>>(),
+                    "route": route,
+                    "matcher": self.route_matchers.get(route).cloned().unwrap_or(Value::Null),
+                    "contract": self.server_contract,
+                }),
+            );
+        }
+        entry
+    }
+
+    fn copy_public_assets(&mut self) -> Result<(), String> {
+        copy_directory_bounded(
+            &self.app.join(".next/static"),
+            &self.view.join("_next/static"),
+            &mut self.copied_bytes,
+        )?;
+        copy_directory_bounded(&self.app.join("public"), &self.view, &mut self.copied_bytes)
+    }
+}
+
+fn sort_document_ancestry(model: &mut sm::SourceModel) {
     model.document_ancestry.sort_by(|left, right| {
         (&left.route, &left.parent.element, &left.child.element).cmp(&(
             &right.route,
@@ -220,19 +300,4 @@ pub(super) fn attach_execution_inputs(
             && left.parent.element == right.parent.element
             && left.child.element == right.child.element
     });
-    if staged_routes > 0 {
-        copy_directory_bounded(&static_dir, &view.join("_next/static"), &mut total)?;
-        copy_directory_bounded(&app.join("public"), &view, &mut total)?;
-    }
-    let Some(execution) = execution_object_mut(inputs) else {
-        return Err(
-            "cannot record Next.js execution evidence in the default sourceInputs state".into(),
-        );
-    };
-    if staged_routes > 0 {
-        execution.insert("artifactRoot".into(), json!(NEXT_EXECUTION_VIEW));
-        execution.insert("classicScripts".into(), json!("document-order"));
-    }
-    execution.insert("routeShells".into(), Value::Object(route_shells));
-    Ok(())
 }

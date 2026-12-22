@@ -115,18 +115,14 @@ impl SurfaceAdapter for NextJsWebSurface {
 
         let mut source_discovery_notes = json!({});
         let extracted = extract_inventory(project, &inventory.routes, &mut source_discovery_notes);
-        let redirect_routes: BTreeSet<String> = extracted
-            .as_ref()
-            .ok()
-            .and_then(|opt| opt.as_ref())
-            .map(|(model, _)| {
-                model
-                    .redirect_edges
-                    .iter()
-                    .map(|edge| edge.from.clone())
-                    .collect()
-            })
-            .unwrap_or_default();
+        let redirect_routes: BTreeSet<String> = match &extracted {
+            Ok(Some((model, _))) => model
+                .redirect_edges
+                .iter()
+                .map(|e| e.from.clone())
+                .collect(),
+            Ok(None) | Err(_) => BTreeSet::new(),
+        };
 
         let mut effective_spec = manifest_spec;
         let locale_evidence = analysis::resolve_locales(&effective_spec, Some(&inventory.app));
@@ -140,8 +136,6 @@ impl SurfaceAdapter for NextJsWebSurface {
             &inventory.states,
             &locale_evidence.0,
         )?;
-        let discovered_routes = &inventory.declared;
-
         let exe = crate::chromium::executable();
         let browser_version = if plan_only {
             None
@@ -170,22 +164,7 @@ impl SurfaceAdapter for NextJsWebSurface {
             browser_version,
             force,
         )?;
-        if let Some(obj) = report.as_object_mut() {
-            obj.insert("nextAppRoutes".into(), json!(discovered_routes));
-            let server_boundaries: Vec<&NextAppRoute> = discovered_routes
-                .iter()
-                .filter(|r| !r.is_client_component)
-                .collect();
-            obj.insert("serverComponentBoundaries".into(), json!(server_boundaries));
-        }
-        inventory.record(&mut report["screenDiscovery"]);
-        if let Some(notes) = source_discovery_notes.as_object()
-            && let Some(target) = report["screenDiscovery"].as_object_mut()
-        {
-            for (key, value) in notes {
-                target.insert(key.clone(), value.clone());
-            }
-        }
+        record_routes(&mut report, &inventory, &source_discovery_notes);
         match extracted {
             Ok(Some((model, entries))) => {
                 if let Err(error) =
@@ -201,5 +180,25 @@ impl SurfaceAdapter for NextJsWebSurface {
         }
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
+    }
+}
+
+fn record_routes(report: &mut Value, inventory: &states::Inventory, discovery_notes: &Value) {
+    if let Some(report) = report.as_object_mut() {
+        let server_boundaries: Vec<&NextAppRoute> = inventory
+            .declared
+            .iter()
+            .filter(|route| !route.is_client_component)
+            .collect();
+        report.insert("nextAppRoutes".into(), json!(inventory.declared));
+        report.insert("serverComponentBoundaries".into(), json!(server_boundaries));
+    }
+    inventory.record(&mut report["screenDiscovery"]);
+    if let Some(notes) = discovery_notes.as_object()
+        && let Some(discovery) = report["screenDiscovery"].as_object_mut()
+    {
+        for (key, value) in notes {
+            discovery.insert(key.clone(), value.clone());
+        }
     }
 }
