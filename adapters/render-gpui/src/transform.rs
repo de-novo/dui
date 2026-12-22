@@ -22,8 +22,8 @@ use crate::warp_raster::{self, Layer, Region};
 use dui_layout::BoxNode;
 use dui_layout::transform::{self as t, BoxTransform, Homography, Matrix4};
 use gpui::{
-    App, Bounds, BoxShadow, ContentMask, Corners, Hsla, Pixels, Point, RenderImage, ShapedLine,
-    TextAlign, Window, point, px, size,
+    App, Bounds, ContentMask, Corners, Hsla, Pixels, Point, RenderImage, ShapedLine, TextAlign,
+    Window, point, px, size,
 };
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -762,89 +762,114 @@ pub(crate) fn line(
     });
 }
 
-/// Paint outer box shadows of a rounded rectangle, as [`Window::paint_drop_shadows`] does.
-pub(crate) fn drop_shadows(
+/// One box shadow layer under the current warp (CSS Backgrounds 3 §7). The coverage is
+/// the `shape` blurred by a Gaussian of standard deviation half the blur radius, then cut:
+/// an outer shadow is painted only outside `cut` (the border box), an inset shadow is the
+/// inverse of its `shape` (the hole) painted only inside `cut` (the padding box). Radii are
+/// `(horizontal, vertical)` per corner, top-left first. Returns `false` without a warp.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn shadow(
     window: &mut Window,
-    rect: Bounds<Pixels>,
-    corners: Corners<Pixels>,
-    shadows: &[BoxShadow],
-) {
+    shape: Bounds<Pixels>,
+    shape_radii: [(f32, f32); 4],
+    cut: Bounds<Pixels>,
+    cut_radii: [(f32, f32); 4],
+    inset: bool,
+    blur: Pixels,
+    color: Hsla,
+) -> bool {
     let Some(warp) = current() else {
-        window.paint_drop_shadows(rect, corners, shadows);
-        return;
+        return false;
     };
     let device = f64::from(window.scale_factor());
-    for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
-        let spread = f64::from(f32::from(shadow.spread_radius));
-        let blur = f64::from(f32::from(shadow.blur_radius)).max(0.0);
-        let base = local_rect(rect);
-        let shape = (
-            base.0 + f64::from(f32::from(shadow.offset.x)) - spread,
-            base.1 + f64::from(f32::from(shadow.offset.y)) - spread,
-            (base.2 + 2.0 * spread).max(0.0),
-            (base.3 + 2.0 * spread).max(0.0),
-        );
-        if shape.2 <= 0.0 || shape.3 <= 0.0 {
-            continue;
-        }
-        // CSS Backgrounds 3 §7.1: the blur is a Gaussian with a standard deviation of half
-        // the blur radius.
-        let sigma = blur / 2.0;
-        let pad = (3.0 * sigma).ceil();
-        let k = (warp_raster::stretch(&warp.plane, shape) * device).clamp(1.0, 4.0);
-        let (w, h) = (
-            ((shape.2 + 2.0 * pad) * k).ceil() as u32,
-            ((shape.3 + 2.0 * pad) * k).ceil() as u32,
-        );
-        if w == 0 || h == 0 || w > 2048 || h > 2048 {
-            continue;
-        }
-        let radii = circular(corners).map(|(r, _)| (r + spread).max(0.0));
-        let rgba = shadow.color.to_rgb();
-        let color =
-            [rgba.r, rgba.g, rgba.b, rgba.a].map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8);
-        let layer_rect = (
+    let sigma = f64::from(f32::from(blur)).max(0.0) / 2.0;
+    let pad = (3.0 * sigma).ceil();
+    let shape = local_rect(shape);
+    let cut = local_rect(cut);
+    // The area that can receive paint.
+    let area = if inset {
+        cut
+    } else {
+        (
             shape.0 - pad,
             shape.1 - pad,
-            f64::from(w) / k,
-            f64::from(h) / k,
-        );
-        let key = Key::new(
-            1,
-            &warp,
-            &[layer_rect, local_rect(window.content_mask().bounds)],
-            &[
-                sigma,
-                radii[0],
-                radii[1],
-                radii[2],
-                radii[3],
-                f64::from(u32::from_be_bytes(color)),
-            ],
-        );
-        let region = Region {
-            rounded: None,
-            polygons: warp.clips.clone(),
-        };
-        paint_warped(window, key, None, &warp, layer_rect, &region, || {
-            let local = (pad, pad, shape.2, shape.3);
-            let outline = rounded_polygon(local, radii.map(|r| (r, r)));
-            let mut mask = image::GrayImage::new(w, h);
-            for (column, row, value) in mask.enumerate_pixels_mut() {
-                let x = (f64::from(column) + 0.5) / k;
-                let y = (f64::from(row) + 0.5) / k;
-                let inside = warp_raster::inside_convex(&outline, x, y);
-                value.0[0] = if inside { 255 } else { 0 };
-            }
-            let mask = if sigma * k >= 0.2 {
-                image::imageops::blur(&mask, (sigma * k) as f32)
-            } else {
-                mask
-            };
-            let pixels = warp_raster::tint(mask.as_raw(), color);
-            Some((Cow::Owned(pixels), w, h))
-        });
+            shape.2 + 2.0 * pad,
+            shape.3 + 2.0 * pad,
+        )
+    };
+    if area.2 <= 0.0 || area.3 <= 0.0 {
+        return true;
     }
+    let k = (warp_raster::stretch(&warp.plane, area) * device).clamp(1.0, 4.0);
+    // An inset hole is blurred from outside the padding box too.
+    let margin = if inset { pad } else { 0.0 };
+    let (w, h) = (
+        ((area.2 + 2.0 * margin) * k).ceil() as u32,
+        ((area.3 + 2.0 * margin) * k).ceil() as u32,
+    );
+    if w == 0 || h == 0 || w > 2048 || h > 2048 {
+        return true;
+    }
+    let origin = (area.0 - margin, area.1 - margin);
+    let pairs = |r: [(f32, f32); 4]| r.map(|(x, y)| (f64::from(x), f64::from(y)));
+    let rgba = color.to_rgb();
+    let ink = [rgba.r, rgba.g, rgba.b, rgba.a].map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8);
+    let layer_rect = (origin.0, origin.1, f64::from(w) / k, f64::from(h) / k);
+    let mut extra = vec![
+        sigma,
+        f64::from(inset as u8),
+        f64::from(u32::from_be_bytes(ink)),
+    ];
+    extra.extend([
+        shape.0, shape.1, shape.2, shape.3, cut.0, cut.1, cut.2, cut.3,
+    ]);
+    extra.extend(
+        shape_radii
+            .iter()
+            .chain(&cut_radii)
+            .flat_map(|&(x, y)| [f64::from(x), f64::from(y)]),
+    );
+    let key = Key::new(
+        1,
+        &warp,
+        &[layer_rect, local_rect(window.content_mask().bounds)],
+        &extra,
+    );
+    let region = Region {
+        rounded: None,
+        polygons: warp.clips.clone(),
+    };
+    paint_warped(window, key, None, &warp, layer_rect, &region, || {
+        let outline = rounded_polygon(shape, pairs(shape_radii));
+        let cut_outline = rounded_polygon(cut, pairs(cut_radii));
+        let at = |column: u32, row: u32| {
+            (
+                origin.0 + (f64::from(column) + 0.5) / k,
+                origin.1 + (f64::from(row) + 0.5) / k,
+            )
+        };
+        let mut mask = image::GrayImage::new(w, h);
+        for (column, row, value) in mask.enumerate_pixels_mut() {
+            let (x, y) = at(column, row);
+            let inside =
+                shape.2 > 0.0 && shape.3 > 0.0 && warp_raster::inside_convex(&outline, x, y);
+            value.0[0] = if inside != inset { 255 } else { 0 };
+        }
+        let mut mask = if sigma * k >= 0.2 {
+            image::imageops::blur(&mask, (sigma * k) as f32)
+        } else {
+            mask
+        };
+        for (column, row, value) in mask.enumerate_pixels_mut() {
+            let (x, y) = at(column, row);
+            if warp_raster::inside_convex(&cut_outline, x, y) != inset {
+                value.0[0] = 0;
+            }
+        }
+        let pixels = warp_raster::tint(mask.as_raw(), ink);
+        Some((Cow::Owned(pixels), w, h))
+    });
+    true
 }
 
 /// Clip `paint` to a convex local polygon (an overflow clip or a rounded box). Returns
@@ -857,6 +882,9 @@ pub(crate) fn clip(
     let Some(mut warp) = current() else {
         return false;
     };
+    // Clip polygons must be convex. A concave outline (a scooped or notched corner) clips
+    // by its convex hull; the analysis reports it.
+    let polygon = convex_hull(polygon);
     let mapped = polygon
         .iter()
         .filter_map(|&(x, y)| t::map_point(&warp.plane, x, y))
@@ -877,6 +905,38 @@ pub(crate) fn clip(
         window.with_content_mask(Some(ContentMask { bounds }), |window| paint(window));
     });
     true
+}
+
+/// The convex hull of a polygon's points, counter-clockwise in y-down coordinates
+/// (Andrew's monotone chain).
+fn convex_hull(mut points: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    points.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    points.dedup();
+    if points.len() < 3 {
+        return points;
+    }
+    let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| {
+        (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0)
+    };
+    let mut hull: Vec<(f64, f64)> = Vec::with_capacity(points.len() * 2);
+    for pass in 0..2 {
+        let start = hull.len();
+        let ordered: Box<dyn Iterator<Item = &(f64, f64)>> = if pass == 0 {
+            Box::new(points.iter())
+        } else {
+            Box::new(points.iter().rev())
+        };
+        for &p in ordered {
+            while hull.len() >= start + 2
+                && cross(hull[hull.len() - 2], hull[hull.len() - 1], p) <= 0.0
+            {
+                hull.pop();
+            }
+            hull.push(p);
+        }
+        hull.pop();
+    }
+    hull
 }
 
 // ---------------------------------------------------------------- paths
@@ -927,15 +987,6 @@ fn tangent(h: &Homography, p: (f64, f64)) -> Option<[f64; 6]> {
 pub(crate) fn polygons(contours: &[Vec<(f64, f64)>]) -> Option<Option<gpui::Path>> {
     let warp = current()?;
     Some(polygon_path(&warp, contours))
-}
-
-/// A rounded rectangle polygon from per-corner `(horizontal, vertical)` radii, top-left
-/// first, clockwise.
-pub(crate) fn rounded(rect: Bounds<Pixels>, radii: [(f32, f32); 4]) -> Vec<(f64, f64)> {
-    rounded_polygon(
-        local_rect(rect),
-        radii.map(|(x, y)| (f64::from(x), f64::from(y))),
-    )
 }
 
 /// Points of a GPUI polygon in local coordinates.
@@ -1002,5 +1053,19 @@ mod tests {
             )
             .is_none()
         );
+    }
+
+    #[test]
+    fn a_concave_outline_clips_by_its_hull() {
+        let notch = vec![
+            (0.0, 0.0),
+            (10.0, 0.0),
+            (5.0, 5.0),
+            (10.0, 10.0),
+            (0.0, 10.0),
+        ];
+        let hull = convex_hull(notch);
+        assert_eq!(hull.len(), 4);
+        assert!(hull.contains(&(10.0, 10.0)) && !hull.contains(&(5.0, 5.0)));
     }
 }

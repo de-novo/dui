@@ -8801,6 +8801,7 @@ impl<'a> Builder<'a> {
         if clamp_untokenized {
             unresolved.push(LINE_CLAMP_UNTOKENIZED.to_owned());
         }
+        let transformable = crate::transform::transformable(style, tag.as_deref());
         self.records.push(Record {
             model_id: id,
             kind,
@@ -8820,7 +8821,8 @@ impl<'a> Builder<'a> {
                 &style.values,
                 self.env,
                 font_size,
-            ),
+            )
+            .filter(|_| transformable),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
@@ -10268,7 +10270,8 @@ impl<'a> Builder<'a> {
                 &style.values,
                 self.env,
                 font_size,
-            ),
+            )
+            .filter(|_| crate::transform::transformable(&style, Some(&element.tag))),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,

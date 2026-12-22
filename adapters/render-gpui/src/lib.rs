@@ -4508,8 +4508,13 @@ fn collect_report_node(
                 report.push(item);
             }
         }
+        // Paint transforms of ancestors reach this element's paint too.
+        let outer = shared.then(|| shared::enter_transform(&computed.values, report));
         for child in drawn_children(node) {
             collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
+        }
+        if let Some(outer) = outer {
+            shared::leave_transform(outer);
         }
     } else {
         for child in node

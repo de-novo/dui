@@ -1134,12 +1134,26 @@ fn rounded_rectangle_contour(
     rect: Bounds<Pixels>,
     radii: EllipticalRadii,
 ) {
+    let points = contour_points(rect, radii);
+    if let Some((first, rest)) = points.split_first() {
+        builder.move_to(*first);
+        for &point in rest {
+            builder.line_to(point);
+        }
+    }
+    builder.close();
+}
+
+/// The closed outline of a box with shaped corners, as points.
+fn contour_points(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Vec<Point<Pixels>> {
+    let mut builder = Vec::new();
+    let builder = &mut builder;
     let left = f32::from(rect.origin.x);
     let top = f32::from(rect.origin.y);
     let right = left + f32::from(rect.size.width);
     let bottom = top + f32::from(rect.size.height);
     fn corner_arc(
-        builder: &mut gpui::PathBuilder,
+        builder: &mut Vec<Point<Pixels>>,
         center: Point<Pixels>,
         radius: EllipticalRadius,
         start_degrees: f32,
@@ -1147,7 +1161,7 @@ fn rounded_rectangle_contour(
         end: Point<Pixels>,
     ) {
         if radius.horizontal <= 0.0 || radius.vertical <= 0.0 {
-            builder.line_to(end);
+            builder.push(end);
             return;
         }
         let steps = 32;
@@ -1156,16 +1170,16 @@ fn rounded_rectangle_contour(
                 + (end_degrees - start_degrees) * step as f32 / steps as f32)
                 .to_radians();
             let (x, y) = corner_shape::point_at(angle, radius.curve);
-            builder.line_to(point(
+            builder.push(point(
                 center.x + px(x * radius.horizontal),
                 center.y + px(y * radius.vertical),
             ));
         }
-        builder.line_to(end);
+        builder.push(end);
     }
 
-    builder.move_to(contour_point(left + radii.top_left.horizontal, top));
-    builder.line_to(contour_point(right - radii.top_right.horizontal, top));
+    builder.push(contour_point(left + radii.top_left.horizontal, top));
+    builder.push(contour_point(right - radii.top_right.horizontal, top));
     corner_arc(
         builder,
         contour_point(
@@ -1177,7 +1191,7 @@ fn rounded_rectangle_contour(
         0.0,
         contour_point(right, top + radii.top_right.vertical),
     );
-    builder.line_to(contour_point(right, bottom - radii.bottom_right.vertical));
+    builder.push(contour_point(right, bottom - radii.bottom_right.vertical));
     corner_arc(
         builder,
         contour_point(
@@ -1189,7 +1203,7 @@ fn rounded_rectangle_contour(
         90.0,
         contour_point(right - radii.bottom_right.horizontal, bottom),
     );
-    builder.line_to(contour_point(left + radii.bottom_left.horizontal, bottom));
+    builder.push(contour_point(left + radii.bottom_left.horizontal, bottom));
     corner_arc(
         builder,
         contour_point(
@@ -1201,7 +1215,7 @@ fn rounded_rectangle_contour(
         180.0,
         contour_point(left, bottom - radii.bottom_left.vertical),
     );
-    builder.line_to(contour_point(left, top + radii.top_left.vertical));
+    builder.push(contour_point(left, top + radii.top_left.vertical));
     corner_arc(
         builder,
         contour_point(
@@ -1213,20 +1227,11 @@ fn rounded_rectangle_contour(
         270.0,
         contour_point(left + radii.top_left.horizontal, top),
     );
-    builder.close();
+    std::mem::take(builder)
 }
 
 fn warp_contour(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Vec<(f64, f64)> {
-    let pair = |r: EllipticalRadius| (r.horizontal, r.vertical);
-    crate::transform::rounded(
-        rect,
-        [
-            pair(radii.top_left),
-            pair(radii.top_right),
-            pair(radii.bottom_right),
-            pair(radii.bottom_left),
-        ],
-    )
+    crate::transform::points(&contour_points(rect, radii))
 }
 
 fn rounded_rectangle_path(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Option<gpui::Path> {
@@ -1411,11 +1416,8 @@ fn edges(e: EdgeSizes) -> Edges<Pixels> {
     }
 }
 
-/// Whether the transform list distorts stroked paths (broken borders, outlines, broken or
-/// wavy text decorations) of the element. GPUI strokes a path with one width after an
-/// affine map, which is exact only for translations, rotations and equal scales; under a
-/// perspective projection the path also uses the affine map at its center.
-fn projects_strokes(values: &Values) -> bool {
+/// Whether a transform list does more than translate, rotate and scale equally.
+fn distorts(values: &Values) -> bool {
     let Some(crate::RValue::Transforms(Value::Array(operations))) = values.get("transform") else {
         return false;
     };
@@ -1428,7 +1430,71 @@ fn projects_strokes(values: &Values) -> bool {
         }
         operation.get("rotate").is_some()
     };
-    let distorts = !operations.iter().all(similar);
+    !operations.iter().all(similar)
+}
+
+thread_local! {
+    /// Whether an ancestor of the element being analysed has a distorting transform.
+    static DISTORTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Report what a distorting transform of an ancestor, or of the element itself, does to
+/// its paint, then mark its subtree as distorted. Returns the state to restore.
+pub(super) fn enter_transform(values: &Values, report: &mut crate::RenderReport) -> bool {
+    let outer = DISTORTED.with(std::cell::Cell::get);
+    let own = distorts(values);
+    let broken =
+        |name: &str| keyword(values, name).is_some_and(|s| matches!(s, "dashed" | "dotted"));
+    if outer {
+        let reason = "stroked lines under a distorting ancestor transform keep one width";
+        for name in [
+            "borderStyle",
+            "borderTopStyle",
+            "borderRightStyle",
+            "borderBottomStyle",
+            "borderLeftStyle",
+        ] {
+            if broken(name) {
+                report.push(crate::unsupported(name, reason));
+            }
+        }
+        if broken("outlineStyle") {
+            report.push(crate::unsupported("outlineStyle", reason));
+        }
+        if keyword(values, "textDecorationStyle")
+            .is_some_and(|s| matches!(s, "dashed" | "dotted" | "wavy"))
+        {
+            report.push(crate::unsupported("textDecorationStyle", reason));
+        }
+    }
+    let clips = ["overflowX", "overflowY"]
+        .iter()
+        .any(|name| keyword(values, name).is_some_and(|s| s != "visible"));
+    if (outer || own) && clips {
+        for name in corner_shape::PROPERTIES {
+            let concave = corner_shape::exponent(values, name).is_some_and(|n| n < 1.0);
+            if concave {
+                report.push(crate::unsupported(
+                    name,
+                    "under a distorting transform a concave corner clips by its convex hull",
+                ));
+            }
+        }
+    }
+    DISTORTED.with(|state| state.set(outer || own));
+    outer
+}
+
+pub(super) fn leave_transform(outer: bool) {
+    DISTORTED.with(|state| state.set(outer));
+}
+
+/// Whether the transform list distorts stroked paths (broken borders, outlines, broken or
+/// wavy text decorations) of the element. GPUI strokes a path with one width after an
+/// affine map, which is exact only for translations, rotations and equal scales; under a
+/// perspective projection the path also uses the affine map at its center.
+fn projects_strokes(values: &Values) -> bool {
+    let distorts = distorts(values);
     let broken =
         |name: &str| keyword(values, name).is_some_and(|s| matches!(s, "dashed" | "dotted"));
     distorts
@@ -1441,7 +1507,7 @@ fn projects_strokes(values: &Values) -> bool {
         ]
         .iter()
         .any(|name| broken(name))
-            || keyword(values, "outlineStyle").is_some_and(|s| s != "none")
+            || broken("outlineStyle")
             || keyword(values, "textDecorationStyle")
                 .is_some_and(|s| matches!(s, "dashed" | "dotted" | "wavy")))
 }
@@ -3093,7 +3159,7 @@ impl<'a> SharedPainter<'a> {
         }
         for index in 0..=last {
             let (part, visible) = inline_box_part(node, index);
-            let mut clip = window.content_mask().bounds;
+            let mut clip = crate::transform::local_mask(window);
             if index > 0 {
                 clip.size.width = clip.right() - visible.left();
                 clip.origin.x = visible.left();
@@ -3424,6 +3490,39 @@ mod tests {
         let (second, visible) = inline_box_part(&node, 1);
         assert_eq!((second.x, second.width), (-12.0, 52.0));
         assert_eq!((visible.left(), visible.right()), (px(10.0), px(40.0)));
+    }
+
+    #[test]
+    fn strokes_under_a_distorting_ancestor_are_reported() {
+        let mut parent = Values::new();
+        parent.insert(
+            "transform".into(),
+            crate::RValue::Transforms(serde_json::json!([{ "skew": { "x": 20, "y": 0 } }])),
+        );
+        let mut child = Values::new();
+        child.insert(
+            "borderStyle".into(),
+            crate::RValue::Keyword("dashed".into()),
+        );
+        let mut report = crate::RenderReport::default();
+        let outer = enter_transform(&parent, &mut report);
+        assert!(report.unrenderable.is_empty());
+        let inner = enter_transform(&child, &mut report);
+        leave_transform(inner);
+        leave_transform(outer);
+        assert_eq!(report.unrenderable.len(), 1);
+        assert_eq!(report.unrenderable[0].property, "borderStyle");
+        // A rotation keeps strokes exact.
+        parent.insert(
+            "transform".into(),
+            crate::RValue::Transforms(serde_json::json!([{ "rotate": { "degrees": 20 } }])),
+        );
+        let mut report = crate::RenderReport::default();
+        let outer = enter_transform(&parent, &mut report);
+        let inner = enter_transform(&child, &mut report);
+        leave_transform(inner);
+        leave_transform(outer);
+        assert!(report.unrenderable.is_empty());
     }
 
     fn glyph_run(indices: &[usize]) -> gpui::ShapedRun {

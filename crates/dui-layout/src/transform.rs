@@ -271,6 +271,30 @@ pub fn operations_matrix(
     })
 }
 
+/// Whether a box takes transforms (CSS Transforms 1 §3, transformable element): every
+/// box except a non-replaced inline box. Replaced elements are atomic inline-level boxes
+/// even with `display: inline`.
+pub(crate) fn transformable(style: &crate::style::ComputedStyle, tag: Option<&str>) -> bool {
+    let replaced = matches!(
+        tag,
+        Some(
+            "img"
+                | "svg"
+                | "video"
+                | "canvas"
+                | "iframe"
+                | "embed"
+                | "object"
+                | "input"
+                | "select"
+                | "textarea"
+                | "audio"
+                | "picture"
+        )
+    );
+    replaced || style.inherited_display.as_deref() != Some("inline")
+}
+
 /// The transform inputs of one element, kept from its computed style.
 #[derive(Clone, Debug)]
 pub(crate) struct TransformStyle {
