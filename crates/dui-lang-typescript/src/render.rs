@@ -3846,6 +3846,7 @@ impl Context<'_> {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            drawing: None,
             children: vec![],
             shadow_root: None,
             location: location.clone(),
@@ -5770,11 +5771,13 @@ impl Context<'_> {
                 .map(|_| m::ElementRole::RouteOutlet),
             role_provenance: route_outlet_match
                 .as_ref()
-                .map(|(rule, module, symbol, origin)| m::ElementRoleProvenance {
-                    origin: *origin,
-                    rule: Some(rule.id.clone()),
-                    module: Some(module.clone()),
-                    symbol: Some(symbol.clone()),
+                .map(|(rule, module, symbol, origin)| {
+                    Box::new(m::ElementRoleProvenance {
+                        origin: *origin,
+                        rule: Some(rule.id.clone()),
+                        module: Some(module.clone()),
+                        symbol: Some(symbol.clone()),
+                    })
                 }),
             module: route_outlet_match
                 .as_ref()
@@ -5797,6 +5800,7 @@ impl Context<'_> {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            drawing: None,
             children: vec![],
             shadow_root: None,
             location: location.clone(),

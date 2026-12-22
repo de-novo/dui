@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版为元素新增了 `drawing`（用有序的绘制命令列表表示画布等以命令绘制的图形）。本译文尚未同步。
 > 2026-12-23：英文版新增了已结束动画下普通内联声明的处理、大写 `@KEYFRAMES` 的记录、关键帧声明的校验、样式声明的 `inherited` 来源（provenance），以及 `use` 引用的嵌套 `svg` 和 `symbol` 的变换与尺寸规则。本译文尚未同步。
 > 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
 > 2026-12-23：英文版新增了关键帧字段 `webkitPrefixed`、已结束动画取值的新规则（无前缀 `@keyframes` 优先、中间块精简、important 规则优先、逻辑属性对应项保持未确定、填充的 `transform: none` 视为恒等变换、`currentcolor` 与内联值的处理），以及 GPUI 内联 SVG 的变换规则（按书写顺序的矩阵、外层 `svg` 为 CSS 盒子、嵌套 `svg` 用分组、`display` 与 `overflow`、报告指向其他图形的引用）。本译文尚未同步。

@@ -6464,6 +6464,7 @@ mod tests {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            drawing: None,
             children,
             shadow_root: None,
             location: location(),

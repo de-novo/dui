@@ -1951,6 +1951,7 @@ impl<'a> Sheet<'a> {
                         generated_boxes: None,
                         marker: None,
                         omitted_component_ancestors: Vec::new(),
+                        drawing: None,
                         children: vec![],
                         shadow_root: None,
                         location: el.location.clone(),
@@ -5193,6 +5194,7 @@ mod tests {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            drawing: None,
             children: vec![],
             shadow_root: None,
             location: dui_core::source_model::Location {

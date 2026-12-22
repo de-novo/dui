@@ -11,6 +11,7 @@
 //! placeholders (`opaque` expressions, `unknown` types, `placeholder` nodes, unresolved
 //! styles); the model never invents them.
 
+mod drawing;
 #[macro_use]
 mod simple;
 mod validate;
@@ -29,6 +30,11 @@ pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool 
 #[cfg(test)]
 mod tests;
 
+pub use drawing::{
+    DrawBlend, DrawCommand, DrawFillRule, DrawFont, DrawImageSource, DrawLineCap, DrawLineJoin,
+    DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop, DrawStroke,
+    DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+};
 pub use validate::{ModelError, validate, validate_and_find_node};
 
 use serde::{Deserialize, Serialize};
@@ -1108,7 +1114,7 @@ pub struct Element {
     pub role: Option<ElementRole>,
     /// Provenance for `role` when assigned from compiler or syntax import facts and a rule pack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub role_provenance: Option<ElementRoleProvenance>,
+    pub role_provenance: Option<Box<ElementRoleProvenance>>,
     /// Package that exports the tag, for components from libraries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub module: Option<String>,
@@ -1144,6 +1150,9 @@ pub struct Element {
     /// they produce no element in that initial document. Source extraction never writes it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub omitted_component_ancestors: Vec<OmittedComponentAncestor>,
+    /// What the app draws on the element itself with drawing commands, such as a canvas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing: Option<Box<Drawing>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     /// Shadow-root evidence attached to this element at the documented observation time.
@@ -4901,6 +4910,7 @@ pub enum ReaderFeature {
     GeneratedBoxes,
     ShadowRoot,
     DocumentAncestry,
+    Drawing,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -5029,6 +5039,7 @@ impl ReaderCapabilities {
             ReaderFeature::GeneratedBoxes,
             ReaderFeature::ShadowRoot,
             ReaderFeature::DocumentAncestry,
+            ReaderFeature::Drawing,
         ] {
             capabilities.features.insert(feature);
         }

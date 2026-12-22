@@ -227,8 +227,8 @@ export default function App() {
     let direct_outlet = direct.iter().find(|el| el.tag == "Outlet").expect("direct");
     assert_eq!(direct_outlet.role, Some(m::ElementRole::RouteOutlet));
     assert_eq!(
-        direct_outlet.role_provenance,
-        Some(m::ElementRoleProvenance {
+        direct_outlet.role_provenance.as_deref(),
+        Some(&m::ElementRoleProvenance {
             origin: m::Origin::Syntax,
             rule: Some("react-router-outlet".into()),
             module: Some("react-router".into()),
@@ -243,8 +243,8 @@ export default function App() {
         .expect("aliased source spelling preserved");
     assert_eq!(aliased_outlet.role, Some(m::ElementRole::RouteOutlet));
     assert_eq!(
-        aliased_outlet.role_provenance,
-        Some(m::ElementRoleProvenance {
+        aliased_outlet.role_provenance.as_deref(),
+        Some(&m::ElementRoleProvenance {
             origin: m::Origin::Syntax,
             rule: Some("react-router-dom-outlet".into()),
             module: Some("react-router-dom".into()),
@@ -258,8 +258,8 @@ export default function App() {
         .find(|el| el.role == Some(m::ElementRole::RouteOutlet))
         .expect("namespace outlet");
     assert_eq!(
-        ns_outlet.role_provenance,
-        Some(m::ElementRoleProvenance {
+        ns_outlet.role_provenance.as_deref(),
+        Some(&m::ElementRoleProvenance {
             origin: m::Origin::Syntax,
             rule: Some("react-router-dom-subpath-outlet".into()),
             module: Some("react-router/dom".into()),
@@ -292,8 +292,8 @@ export default function App() {
             "barrel element {tag} must be marked routeOutlet"
         );
         assert_eq!(
-            el.role_provenance,
-            Some(m::ElementRoleProvenance {
+            el.role_provenance.as_deref(),
+            Some(&m::ElementRoleProvenance {
                 origin: m::Origin::Syntax,
                 rule: Some(rule.into()),
                 module: Some(module.into()),
@@ -422,8 +422,8 @@ export default function App() {
             .unwrap_or_else(|| panic!("compiler element {tag} missing"));
         assert_eq!(el.role, Some(m::ElementRole::RouteOutlet));
         assert_eq!(
-            el.role_provenance,
-            Some(m::ElementRoleProvenance {
+            el.role_provenance.as_deref(),
+            Some(&m::ElementRoleProvenance {
                 origin: m::Origin::Compiler,
                 rule: Some(rule.into()),
                 module: Some(module.into()),

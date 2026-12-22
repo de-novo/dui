@@ -1586,6 +1586,15 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn drawing(&mut self, pointer: &str, drawing: &super::Drawing) {
+        if let Some(at) = drawing.first_non_finite() {
+            self.error(format!("{pointer}{at}"), "a drawing number must be finite");
+        }
+        if let Some((at, message)) = drawing.first_invalid() {
+            self.error(format!("{pointer}{at}"), message);
+        }
+    }
+
     fn list_marker(&mut self, pointer: &str, marker: &super::ListMarker) {
         match &marker.position {
             super::ListMarkerPosition::Inside | super::ListMarkerPosition::Outside => {}
@@ -3175,6 +3184,9 @@ impl<'a> Check<'a> {
                 }
                 if let Some(marker) = &element.marker {
                     self.list_marker(&format!("{pointer}/marker"), marker);
+                }
+                if let Some(drawing) = &element.drawing {
+                    self.drawing(&format!("{pointer}/drawing"), drawing);
                 }
                 for (index, omitted) in element.omitted_component_ancestors.iter().enumerate() {
                     let omitted_pointer = format!("{pointer}/omittedComponentAncestors/{index}");
@@ -5144,6 +5156,9 @@ impl FeatureScan {
                             self.node(&format!("{path}/{side}"), node);
                         }
                     }
+                }
+                if element.drawing.is_some() {
+                    self.mark(ReaderFeature::Drawing, &format!("{pointer}/drawing"));
                 }
                 if let Some(marker) = &element.marker {
                     self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));

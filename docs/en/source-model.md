@@ -688,7 +688,7 @@ A fragment may supply a scoped value through `provides`. A `context` expression 
 
 | Node `kind` | Fields | Meaning |
 | --- | --- | --- |
-| `element` | `tag`, `module`, optional `package`, optional `role`, optional `roleProvenance`, `props`, `style`, `unresolvedStyle`, optional expansion-only `omittedComponentAncestors`, `children` | A platform element, or a component from a package (`module`) the model does not describe. Attributes that became style are not repeated in `props` |
+| `element` | `tag`, `module`, optional `package`, optional `role`, optional `roleProvenance`, `props`, `style`, `unresolvedStyle`, optional expansion-only `omittedComponentAncestors`, optional `drawing`, `children` | A platform element, or a component from a package (`module`) the model does not describe. Attributes that became style are not repeated in `props` |
 | `layer` | `style`, `from`, `children` | A box that wraps exactly one child. Outer layers apply before inner layers, preserving modifier order such as padding-then-background versus background-then-padding |
 | `instance` | `component`, `props`, `children` | A use of a model component. Prop names match the target's `prop` slots |
 | `text` | `parts` | Text made of literal and bound parts |
@@ -733,6 +733,33 @@ Ambiguous evidence is unusable because duplicate endpoint occurrences do not cho
 React intrinsic SVG `props` retain the source spelling used at the model boundary. Authored JSX uses React's camel-case spelling such as `strokeWidth`, while static package lowering may already provide the SVG spelling `stroke-width`; both spellings are evidence for the same SVG attribute. Each renderer owns its target conversion. The web renderer applies React DOM's documented aliases when materializing SVG nodes (`strokeWidth` → `stroke-width`, `strokeLinecap` → `stroke-linecap`, `fillOpacity` → `fill-opacity`, and the other hyphenated SVG attributes); native renderers consume either spelling as the same source fact. React documents the camel-case DOM prop convention and its supported SVG attribute vocabulary in [DOM Elements](https://legacy.reactjs.org/docs/dom-elements.html#all-supported-svg-attributes); [`react.dev`](https://react.dev/reference/react-dom/components/common#common-props) documents the same DOM-props convention for built-in components. This conversion is renderer behavior, not a schema rewrite, so the model does not gain a web-only prop vocabulary and native renderers continue to consume the same source facts.
 
 Every node has `id` and `location`. A branch arm's `when` is `{"equals": <value>}`, `{"truthy": true|false}` or `"otherwise"`. `otherwise` comes last. A reviewer can pick a value of `on` or an arm directly, so toggling `isOpen` or a list count changes the picture without running code.
+
+### Drawings
+
+An element whose app paints its content with drawing commands carries an optional `drawing` (added 2026-12-23). The concept is the one every command-drawing API shares: an ordered list of commands that paint paths, text and images under a current transform, clip and layer stack. Sources: the HTML Standard Canvas 2D context (<https://html.spec.whatwg.org/multipage/canvas.html>), Jetpack Compose `DrawScope` (<https://developer.android.com/reference/kotlin/androidx/compose/ui/graphics/drawscope/DrawScope>), Android `Canvas` (<https://developer.android.com/reference/android/graphics/Canvas>), SwiftUI `GraphicsContext` (<https://developer.apple.com/documentation/swiftui/graphicscontext>), Core Graphics `CGContext` (<https://developer.apple.com/documentation/coregraphics/cgcontext>), Flutter `Canvas` (<https://api.flutter.dev/flutter/dart-ui/Canvas-class.html>), GTK `GtkSnapshot` (<https://docs.gtk.org/gtk4/class.Snapshot.html>) and Win2D `CanvasDrawingSession` (<https://microsoft.github.io/Win2D/WinUI3/html/T_Microsoft_Graphics_Canvas_CanvasDrawingSession.htm>). Blend modes follow Compositing and Blending 1 (<https://www.w3.org/TR/compositing-1/>).
+
+| Field | Meaning |
+| --- | --- |
+| `source` | The API that recorded the commands: `canvas-2d`, `compose-draw-scope`, `android-canvas`, `swiftui-graphics-context`, `core-graphics`, `flutter-canvas`, `gtk-snapshot` or `win2d` |
+| `width`, `height` | The drawing's own space, mapped onto the element's content box |
+| `commands` | The ordered commands below |
+
+| Command `op` | Fields | Meaning |
+| --- | --- | --- |
+| `save`, `restore` | | Push and pop the transform and clip |
+| `transform`, `setTransform` | `matrix` (`a b c d e f`, as in SVG) | Multiply or replace the current transform |
+| `clip` | `path`, `fillRule` | Intersect the clip with the inside of the path |
+| `fill` | `path`, `paint`, `fillRule` | Fill a path |
+| `stroke` | `path`, `paint`, `stroke` | Stroke a path with `width`, `cap`, `join`, `miterLimit`, optional `dash` and `dashOffset` |
+| `clear` | `x`, `y`, `width`, `height` | Make a rectangle transparent inside the clip |
+| `text` | `text`, `x`, `y`, `font`, `align`, `baseline`, `rightToLeft`, `paint`, optional `stroke`, optional `maxWidth` | One line of text; `font` is `families`, `size`, `weight`, `italic` |
+| `image` | `image`, `x`, `y`, `width`, `height`, `opacity`, `blend` | Another `drawing` or an archive `asset` drawn into a rectangle |
+| `beginLayer`, `endLayer` | `opacity`, `blend` | A group composited as one picture |
+| `unsupported` | `name`, `reason` | A command the recorder saw but the model cannot express yet |
+
+A path is a list of typed `segments`: `move`, `line`, `quad`, `cubic`, `arc` (center, radii, rotation, start and end angle in radians, direction; joined to the current point by a line, as Canvas 2D `ellipse()` and Core Graphics arcs are) and `close`. A paint is a `source` (`color`, `linearGradient`, `radialGradient` with two circles, `conicGradient`), an `opacity`, a `blend` and an optional `shadow` (`color`, `blur` as a standard deviation, offsets). Colors are `#rrggbbaa` in sRGB. Numbers are finite; opacities and stop offsets lie in 0..=1; layers are balanced. The validator rejects anything else, and readers mark the `drawing` reader feature.
+
+Nothing is invented. A recorder writes a command it cannot express as `unsupported` with its name, and a renderer reports every `unsupported` command and every command it cannot draw by name instead of drawing the picture without it. On the web the browserless runtime records the Canvas 2D calls (see the frame evidence in [Explicit runtime input states](#explicit-runtime-input-states)) and dui converts a complete frame into this list; `measureText` and `getImageData` answer only from facts or stay unresolved. Native recorders convert recorded drawing facts into the same list. The GPUI renderer draws a `drawing` with the code that draws inline SVG.
 
 ## 6. Style
 
