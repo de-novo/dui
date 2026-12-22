@@ -2033,6 +2033,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn anchor_functions_reach_insets_and_sizes_as_expressions() {
+        for (property, raw) in [
+            ("top", "anchor(--a bottom, 7px)"),
+            ("left", "calc(anchor(--a right) + 4px)"),
+            ("width", "anchor-size(--a width)"),
+            ("margin-left", "anchor-size(width)"),
+        ] {
+            let value = crate::cascade::typed_value(property, raw);
+            let V::LengthExpression { expression } = &value else {
+                panic!("{property}: {raw} must be an expression, got {value:?}")
+            };
+            assert!(expression.contains_anchor(), "{property}: {raw}");
+        }
+    }
+
+    #[test]
     fn scrollbar_width_parses_only_its_keywords() {
         for raw in ["auto", "thin", "NONE"] {
             let Some((props, V::Keyword { value })) = declaration("scrollbar-width", raw) else {

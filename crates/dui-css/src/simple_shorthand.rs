@@ -176,6 +176,28 @@ const OTHER: &[(&str, &[&str])] = &[
         ],
     ),
     ("corner-shape", CORNERS),
+    (
+        "scroll-padding",
+        &[
+            "scroll-padding-top",
+            "scroll-padding-right",
+            "scroll-padding-bottom",
+            "scroll-padding-left",
+        ],
+    ),
+    (
+        "scroll-margin",
+        &[
+            "scroll-margin-top",
+            "scroll-margin-right",
+            "scroll-margin-bottom",
+            "scroll-margin-left",
+        ],
+    ),
+    (
+        "position-try",
+        &["position-try-order", "position-try-fallbacks"],
+    ),
     ("font-synthesis", FONT_SYNTHESIS),
     ("offset", OFFSET),
     ("text-box", &["text-box-trim", "text-box-edge"]),
@@ -296,8 +318,9 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             };
             Some(all(&[width, height]))
         }
-        // The value order and repetition are those of `border-radius`.
-        "corner-shape" => {
+        // The value order and repetition are those of `border-radius`, and of `padding` for
+        // the scroll insets (CSS Scroll Snap 1 §6.1 and §6.2).
+        "corner-shape" | "scroll-padding" | "scroll-margin" => {
             let [a, b, c, d] = match words.as_slice() {
                 [a] => [a, a, a, a],
                 [a, b] => [a, b, a, b],
@@ -306,6 +329,32 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
                 _ => return None,
             };
             Some(all(&[a, b, c, d]))
+        }
+        // CSS Anchor Positioning 1 §5.4: `<'position-try-order'>? <'position-try-fallbacks'>`.
+        "position-try" => {
+            let value = value.trim();
+            let (order, fallbacks) = match value.split_once(char::is_whitespace) {
+                Some((first, rest))
+                    if matches!(
+                        first.to_ascii_lowercase().as_str(),
+                        "normal"
+                            | "most-width"
+                            | "most-height"
+                            | "most-block-size"
+                            | "most-inline-size"
+                    ) =>
+                {
+                    (Some(first.to_owned()), rest.trim())
+                }
+                Some(_) | None => (None, value),
+            };
+            Some(
+                targets
+                    .iter()
+                    .copied()
+                    .zip([order, Some(fallbacks.to_owned())])
+                    .collect(),
+            )
         }
         "font-synthesis" => font_synthesis(targets, &words),
         "offset" => offset(targets, value),
@@ -658,6 +707,20 @@ mod tests {
             "corner-bottom-left-shape: bevel"
         );
         assert!(expand("font-synthesis", "style oblique-only").is_none());
+        assert_eq!(
+            parts("position-try", "most-width flip-block, top"),
+            [
+                "position-try-order: most-width",
+                "position-try-fallbacks: flip-block, top"
+            ]
+        );
+        assert_eq!(
+            parts("position-try", "flip-inline"),
+            [
+                "position-try-order: initial",
+                "position-try-fallbacks: flip-inline"
+            ]
+        );
         assert_eq!(
             parts("corner-inline-start-shape", "bevel scoop"),
             [

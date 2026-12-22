@@ -2615,6 +2615,27 @@
         "wrapShapeMargin",
         "wrapShapeImageThreshold",
         "placementVisibility",
+        "willChange",
+        "initialScrollTarget",
+        "initialScrollPosition",
+        "scrollSnapType",
+        "scrollSnapAlign",
+        "scrollPaddingTop",
+        "scrollPaddingRight",
+        "scrollPaddingBottom",
+        "scrollPaddingLeft",
+        "scrollMarginTop",
+        "scrollMarginRight",
+        "scrollMarginBottom",
+        "scrollMarginLeft",
+        "scrollMarkerGroup",
+        "anchorName",
+        "anchorScope",
+        "placementAnchor",
+        "placementArea",
+        "placementFallbacks",
+        "placementFallbackOrder",
+        "topLayer",
         "blendMode",
         "imageSampling",
         "imageOrientation",
@@ -2708,7 +2729,30 @@
         "grainTexture",
         "materialUnion",
         "surfaceLighting",
-        "shaderEffect"
+        "shaderEffect",
+        "anchorPlacement",
+        "edgeConstraint",
+        "safeAreaInsets",
+        "slotPlacement",
+        "depthAlignment",
+        "fittingAlternative",
+        "maxItemsPerLine",
+        "scrollMarkers",
+        "scrollbarPlacement",
+        "scrollbarInsetTop",
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd",
+        "opticalInsetTop",
+        "opticalInsetBottom",
+        "opticalInsetStart",
+        "opticalInsetEnd",
+        "pixelSnapping",
+        "popoverArrowEdge",
+        "wheelCurvature",
+        "masonryTolerance",
+        "repeatedCopies",
+        "lensMagnification"
       ]
     },
     "length": {
@@ -2951,6 +2995,30 @@
               "$ref": "#/$defs/lengthExpressionNode"
             },
             "max": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "side"
+          ],
+          "properties": {
+            "kind": {
+              "const": "anchor"
+            },
+            "size": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^--"
+            },
+            "side": {
+              "type": "string"
+            },
+            "fallback": {
               "$ref": "#/$defs/lengthExpressionNode"
             }
           }

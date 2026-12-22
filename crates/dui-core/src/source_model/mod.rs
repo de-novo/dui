@@ -17,8 +17,8 @@ mod simple;
 mod validate;
 
 pub use simple::{
-    SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, element_reference_id, layout_pending,
-    layout_pending_style,
+    PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, SimpleInitial, SimpleStyle,
+    SimpleValue, WILL_CHANGE, element_reference_id, layout_pending, layout_pending_style,
 };
 
 /// Returns whether a typed style value is representable for a model property.
@@ -3302,6 +3302,64 @@ pub enum StyleProperty {
     /// CSS Anchor Positioning 1 position-visibility: the conditions under which an anchored box
     /// stays visible.
     PlacementVisibility,
+    /// CSS Will Change 1 will-change: the properties the author expects to change. Only the
+    /// ones whose non-initial value would make a containing block or a stacking context are
+    /// kept, because only those change what a frame shows (CSS Will Change 1 §2.1).
+    WillChange,
+    /// CSS Scroll Snap 2 scroll-initial-target: `nearest` makes the box decide where its
+    /// nearest scroll container starts. The first such box in tree order wins.
+    InitialScrollTarget,
+    /// Where a scroll container starts without an initial target: the horizontal, then the
+    /// vertical alignment of the scrolled content in the scrollport (SwiftUI
+    /// `defaultScrollAnchor`, Android `stackFromBottom`). CSS starts at `start start`.
+    InitialScrollPosition,
+    /// CSS Scroll Snap 1 scroll-snap-type: the axes a scroll container snaps on and how
+    /// strictly.
+    ScrollSnapType,
+    /// CSS Scroll Snap 1 scroll-snap-align: the block-axis, then the inline-axis edge of the
+    /// box that its scroll container snaps to.
+    ScrollSnapAlign,
+    /// CSS Scroll Snap 1 scroll-padding-top: how far the top of the snapport is inset from
+    /// the scrollport.
+    ScrollPaddingTop,
+    /// CSS Scroll Snap 1 scroll-padding-right.
+    ScrollPaddingRight,
+    /// CSS Scroll Snap 1 scroll-padding-bottom.
+    ScrollPaddingBottom,
+    /// CSS Scroll Snap 1 scroll-padding-left.
+    ScrollPaddingLeft,
+    /// CSS Scroll Snap 1 scroll-margin-top: how far the snap area of the box extends past its
+    /// top border edge.
+    ScrollMarginTop,
+    /// CSS Scroll Snap 1 scroll-margin-right.
+    ScrollMarginRight,
+    /// CSS Scroll Snap 1 scroll-margin-bottom.
+    ScrollMarginBottom,
+    /// CSS Scroll Snap 1 scroll-margin-left.
+    ScrollMarginLeft,
+    /// CSS Overflow 5 scroll-marker-group: whether a scroll container gets a group of scroll
+    /// markers before or after its content.
+    ScrollMarkerGroup,
+    /// CSS Anchor Positioning 1 anchor-name: the names other boxes use to anchor to this box.
+    AnchorName,
+    /// CSS Anchor Positioning 1 anchor-scope: the anchor names, or all of them, that only
+    /// descendants of this box can find.
+    AnchorScope,
+    /// CSS Anchor Positioning 1 position-anchor: the default anchor of a positioned box.
+    /// `normal` is `auto` when `placementArea` is set and `none` otherwise.
+    PlacementAnchor,
+    /// CSS Anchor Positioning 1 position-area: the cells of the 3×3 grid around the default
+    /// anchor that become the containing block of a positioned box.
+    PlacementArea,
+    /// CSS Anchor Positioning 1 position-try-fallbacks: the placements tried in order when the
+    /// box overflows its containing block.
+    PlacementFallbacks,
+    /// CSS Anchor Positioning 1 position-try-order: which fallback is tried first.
+    PlacementFallbackOrder,
+    /// CSS Position 4 overlay: `auto` renders the box in the top layer, above the whole
+    /// document, against the viewport and outside every ancestor clip. Open popovers and
+    /// modal dialogs get it from the user-agent sheet.
+    TopLayer,
     /// How the element mixes with what is behind it: the CSS Compositing 2 blend modes and the
     /// Porter-Duff operators of native canvases.
     BlendMode,
@@ -3530,6 +3588,85 @@ pub enum StyleProperty {
     /// The kind of custom shader that recolors or distorts the drawn element (SwiftUI
     /// `colorEffect`, `distortionEffect`, `layerEffect`).
     ShaderEffect,
+    /// The side of its anchor where a native popup, menu or tooltip prefers to sit; it flips to the
+    /// other side when that one has no room (Compose `MenuAnchorPosition`, Flutter
+    /// `Tooltip.preferBelow`, GTK `Popover` position, WinUI `FlyoutPlacementMode`). `over` covers
+    /// the anchor (Android `overlapAnchor`).
+    AnchorPlacement,
+    /// Edges, centers or baselines of the box tied to lines of other boxes with offsets (Android
+    /// `RelativeLayout` and `ConstraintLayout` rules, Auto Layout constraints, GTK
+    /// `ConstraintLayout`, Qt `anchors`), as a quoted list `<edge> <target> <target-edge> <offset>,
+    /// …`.
+    EdgeConstraint,
+    /// The safe-area regions the box extends into instead of keeping clear of them, and on which
+    /// edges (SwiftUI `ignoresSafeArea`, `edgesIgnoringSafeArea`). `auto` keeps clear of system
+    /// bars, cutouts and screen corners.
+    SafeAreaInsets,
+    /// The named slot of a bar where an item sits (SwiftUI `ToolbarItemPlacement`, Android
+    /// `showAsAction`): `start` and `end` of the top bar, its `center` (principal), the `bottom`
+    /// bar, the `overflow` menu, the bar above the `keyboard`, or the `status` area.
+    SlotPlacement,
+    /// The alignment of a box along the depth axis of its container: to the front, the middle or
+    /// the back (SwiftUI `DepthAlignment`, `Alignment3D`).
+    DepthAlignment,
+    /// The axes along which a container shows only the first of its children that fits its room, or
+    /// the last one when none fits (SwiftUI `ViewThatFits(in:)`).
+    FittingAlternative,
+    /// The most items in one line of a wrapping row or column; more items start a new line (Compose
+    /// `FlowRow` and `FlowColumn` `maxItemsInEachLine`).
+    MaxItemsPerLine,
+    /// CSS Overflow 5 `scroll-target-group`: whether the links in the box are the markers of the
+    /// scroll targets they point to, so the one for the current target is selected.
+    ScrollMarkers,
+    /// The side of the scroll area where the vertical scrollbar sits, then that of the horizontal
+    /// one (Android `verticalScrollbarPosition`, Flutter `ScrollbarOrientation`, GTK `window-
+    /// placement`).
+    ScrollbarPlacement,
+    /// The distance of the scrollbar from the edge of its scroll area at the top (UIKit
+    /// `scrollIndicatorInsets`, AppKit `scrollerInsets`).
+    ScrollbarInsetTop,
+    /// The distance of the scrollbar from the edge of its scroll area at the bottom (UIKit
+    /// `scrollIndicatorInsets`, AppKit `scrollerInsets`).
+    ScrollbarInsetBottom,
+    /// The distance of the scrollbar from the edge of its scroll area at the start (UIKit
+    /// `scrollIndicatorInsets`, AppKit `scrollerInsets`).
+    ScrollbarInsetStart,
+    /// The distance of the scrollbar from the edge of its scroll area at the end (UIKit
+    /// `scrollIndicatorInsets`, AppKit `scrollerInsets`).
+    ScrollbarInsetEnd,
+    /// The outer part of the drawing, such as a shadow, that alignment ignores, at the top (Android
+    /// `opticalInset*`, UIKit `alignmentRectInsets`).
+    OpticalInsetTop,
+    /// The outer part of the drawing, such as a shadow, that alignment ignores, at the bottom
+    /// (Android `opticalInset*`, UIKit `alignmentRectInsets`).
+    OpticalInsetBottom,
+    /// The outer part of the drawing, such as a shadow, that alignment ignores, at the start
+    /// (Android `opticalInset*`, UIKit `alignmentRectInsets`).
+    OpticalInsetStart,
+    /// The outer part of the drawing, such as a shadow, that alignment ignores, at the end (Android
+    /// `opticalInset*`, UIKit `alignmentRectInsets`).
+    OpticalInsetEnd,
+    /// Whether layout rounds the edges of the box and its content to whole device pixels (WinUI
+    /// `UseLayoutRounding`, Qt `anchors.alignWhenCentered`). `auto` keeps the platform's rounding.
+    PixelSnapping,
+    /// The side of a popover where its arrow is drawn, pointing at the source (UIKit
+    /// `UIPopoverArrowDirection`, SwiftUI `popover(arrowEdge:)`).
+    PopoverArrowEdge,
+    /// How strongly the rows of a wheel picker bend away: the diameter of the wheel divided by the
+    /// size of the viewport along the scroll axis (Flutter `diameterRatio`, 2 by default there).
+    /// `none` is a flat list.
+    WheelCurvature,
+    /// CSS Grid 3 [`fit-tolerance`](https://drafts.csswg.org/css-grid-3/#propdef-fit-tolerance):
+    /// how much shorter another masonry lane may be before an item moves to it instead of the next
+    /// lane in order.
+    MasonryTolerance,
+    /// The number of copies of the content, the first in place and each next one moved and
+    /// recolored by a fixed step (Core Animation `CAReplicatorLayer.instanceCount`).
+    RepeatedCopies,
+    /// The enlargement of the content seen under a lens area (Flutter
+    /// `ListWheelScrollView.magnification`, `RawMagnifier.magnificationScale`). 1 shows it
+    /// unchanged.
+    LensMagnification,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -4872,6 +5009,24 @@ pub enum LengthExpressionNode {
         preferred: Box<LengthExpressionNode>,
         max: Box<LengthExpressionNode>,
     },
+    /// CSS Anchor Positioning 1 §3.2 `anchor()` and §4.1 `anchor-size()`: an edge position or a
+    /// size of an anchor box, known only after in-flow layout.
+    Anchor {
+        /// `true` for `anchor-size()`.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        size: bool,
+        /// The anchor name; absent is the default anchor of `placementAnchor`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+        /// For `anchor()`: `top`, `right`, `bottom`, `left`, `center`, `start`, `end`,
+        /// `self-start`, `self-end`, `inside`, `outside`, or a percentage such as `50%`. For
+        /// `anchor-size()`: `width`, `height`, `block`, `inline`, `self-block`, `self-inline`,
+        /// or empty for the axis of the property.
+        side: String,
+        /// The value used when no acceptable anchor exists.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fallback: Option<Box<LengthExpressionNode>>,
+    },
 }
 
 impl LengthExpressionNode {
@@ -4905,6 +5060,57 @@ impl LengthExpressionNode {
                 preferred.dimensions(visit);
                 max.dimensions(visit);
             }
+            Self::Anchor { fallback, .. } => {
+                if let Some(fallback) = fallback {
+                    fallback.dimensions(visit);
+                }
+            }
+        }
+    }
+
+    /// Visit the anchor name of each `anchor()` and `anchor-size()` the calculation reads,
+    /// `None` for the default anchor. A fallback is read only when its function finds no
+    /// anchor, so its anchors are not visited.
+    pub fn anchor_names<'a>(&'a self, visit: &mut impl FnMut(Option<&'a str>)) {
+        match self {
+            Self::Anchor { name, .. } => visit(name.as_deref()),
+            Self::Dimension { .. } | Self::Number { .. } => {}
+            Self::Sum { terms: values }
+            | Self::Product { factors: values }
+            | Self::Min { values }
+            | Self::Max { values } => {
+                for value in values {
+                    value.anchor_names(visit);
+                }
+            }
+            Self::Negate { value } | Self::Invert { value } => value.anchor_names(visit),
+            Self::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                min.anchor_names(visit);
+                preferred.anchor_names(visit);
+                max.anchor_names(visit);
+            }
+        }
+    }
+
+    /// Whether the calculation reads an anchor box.
+    pub fn contains_anchor(&self) -> bool {
+        match self {
+            Self::Anchor { .. } => true,
+            Self::Dimension { .. } | Self::Number { .. } => false,
+            Self::Sum { terms: values }
+            | Self::Product { factors: values }
+            | Self::Min { values }
+            | Self::Max { values } => values.iter().any(Self::contains_anchor),
+            Self::Negate { value } | Self::Invert { value } => value.contains_anchor(),
+            Self::Clamp {
+                min,
+                preferred,
+                max,
+            } => min.contains_anchor() || preferred.contains_anchor() || max.contains_anchor(),
         }
     }
 
@@ -4915,6 +5121,34 @@ impl LengthExpressionNode {
         });
         found
     }
+}
+
+/// Whether `side` names an edge of `anchor()` (CSS Anchor Positioning 1 §3.2) or a size of
+/// `anchor-size()` (§4.1).
+pub fn anchor_side_valid(size: bool, side: &str) -> bool {
+    if size {
+        return matches!(
+            side,
+            "" | "width" | "height" | "block" | "inline" | "self-block" | "self-inline"
+        );
+    }
+    matches!(
+        side,
+        "top"
+            | "right"
+            | "bottom"
+            | "left"
+            | "center"
+            | "start"
+            | "end"
+            | "self-start"
+            | "self-end"
+            | "inside"
+            | "outside"
+    ) || side
+        .strip_suffix('%')
+        .and_then(|number| number.parse::<f64>().ok())
+        .is_some_and(f64::is_finite)
 }
 
 /// An additive schema-v1 feature a reader may or may not support. Base v1 documents use
@@ -4951,6 +5185,8 @@ pub enum ReaderFeature {
     ShadowRoot,
     DocumentAncestry,
     Drawing,
+    /// `anchor()` and `anchor-size()` nodes in length expressions.
+    AnchorFunction,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -5082,6 +5318,7 @@ impl ReaderCapabilities {
             ReaderFeature::ShadowRoot,
             ReaderFeature::DocumentAncestry,
             ReaderFeature::Drawing,
+            ReaderFeature::AnchorFunction,
         ] {
             capabilities.features.insert(feature);
         }

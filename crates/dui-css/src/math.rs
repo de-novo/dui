@@ -236,6 +236,24 @@ fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
             }
             continue;
         }
+        // A dashed identifier names an anchor (CSS Anchor Positioning 1 §2.1). Names are
+        // case-sensitive.
+        if bytes[at..].starts_with(b"--")
+            && bytes
+                .get(at + 2)
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+        {
+            let start = at;
+            at += 2;
+            while bytes
+                .get(at)
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+            {
+                at += 1;
+            }
+            tokens.push(Token::Ident(input[start..at].to_owned()));
+            continue;
+        }
         if byte.is_ascii_alphabetic() || byte == b'_' {
             let mut end = at;
             let ident = scan_ident(input, &mut end)
@@ -550,6 +568,8 @@ fn expression_type(node: &Node) -> Result<NumericType, MathError> {
                 .ok_or_else(|| type_error_add(&min_type, &preferred_type))?;
             NumericType::add(&result, &max_type).ok_or_else(|| type_error_add(&result, &max_type))
         }
+        // CSS Anchor Positioning 1 §3.2 and §4.1: both functions resolve to a length.
+        Node::Anchor { .. } => Ok(NumericType::length()),
     }
 }
 
@@ -675,6 +695,50 @@ impl Parser<'_> {
         Ok(values)
     }
 
+    /// `anchor( <anchor-name>? && <anchor-side>, <length-percentage>? )` and
+    /// `anchor-size( <anchor-name>? || <anchor-size>, <length-percentage>? )`
+    /// (CSS Anchor Positioning 1 §3.2 and §4.1).
+    fn anchor(&mut self, size: bool) -> Result<Node, MathError> {
+        let mut name = None;
+        let mut side: Option<String> = None;
+        loop {
+            match self.peek() {
+                Some(Token::Ident(word)) if word.starts_with("--") && name.is_none() => {
+                    name = Some(word.clone());
+                }
+                Some(Token::Ident(word)) if side.is_none() => side = Some(word.clone()),
+                Some(Token::Percentage(value)) if !size && side.is_none() => {
+                    side = Some(format!("{value}%"));
+                }
+                _ => break,
+            }
+            self.at += 1;
+        }
+        let fallback = if self.peek() == Some(&Token::Comma) {
+            self.at += 1;
+            Some(Box::new(self.sum()?))
+        } else {
+            None
+        };
+        if !self.close() {
+            return Err(MathError::new(
+                "anchor() or anchor-size() is missing a closing parenthesis",
+            ));
+        }
+        let side = side.unwrap_or_default();
+        if !dui_core::source_model::anchor_side_valid(size, &side) {
+            return Err(MathError::new(format!(
+                "anchor side `{side}` is outside CSS Anchor Positioning 1"
+            )));
+        }
+        Ok(Node::Anchor {
+            size,
+            name,
+            side,
+            fallback,
+        })
+    }
+
     fn function(&mut self, name: &str) -> Result<Node, MathError> {
         match name {
             "calc" => {
@@ -712,6 +776,7 @@ impl Parser<'_> {
                     max: Box::new(max.clone()),
                 })
             }
+            "anchor" | "anchor-size" => self.anchor(name == "anchor-size"),
             "attr" => Err(MathError::new(
                 "CSS attr() in a math function requires element attribute evaluation",
             )),
@@ -772,7 +837,7 @@ impl Parser<'_> {
 /// Whether the complete value text starts with one of the modeled math functions.
 pub fn math_function_value(raw: &str) -> bool {
     let lower = raw.trim_start().to_ascii_lowercase();
-    ["calc(", "min(", "max(", "clamp("]
+    ["calc(", "min(", "max(", "clamp(", "anchor(", "anchor-size("]
         .iter()
         .any(|prefix| lower.starts_with(prefix))
 }
@@ -902,6 +967,46 @@ mod tests {
             panic!("expected product, got {node:?}");
         };
         assert!(matches!(factors[1], Node::Invert { .. }));
+    }
+
+    #[test]
+    fn parses_anchor_functions_with_names_sides_and_fallbacks() {
+        let Node::Anchor {
+            size,
+            name,
+            side,
+            fallback,
+        } = parse("anchor(--Tip bottom, 7px)")
+        else {
+            panic!("expected anchor");
+        };
+        assert!(!size);
+        assert_eq!(name.as_deref(), Some("--Tip"));
+        assert_eq!(side, "bottom");
+        assert!(matches!(fallback.as_deref(), Some(Node::Dimension { .. })));
+        assert!(matches!(
+            parse("anchor-size(width)"),
+            Node::Anchor {
+                size: true,
+                name: None,
+                ..
+            }
+        ));
+        assert!(matches!(
+            parse("anchor-size()"),
+            Node::Anchor { size: true, .. }
+        ));
+        assert!(matches!(
+            parse("anchor(25%)"),
+            Node::Anchor { size: false, .. }
+        ));
+        assert!(matches!(
+            parse("calc(anchor(top) - 10px)"),
+            Node::Sum { .. }
+        ));
+        assert!(length_expression("anchor(width)").is_err());
+        assert!(length_expression("anchor-size(top)").is_err());
+        assert!(length_expression("anchor()").is_err());
     }
 
     #[test]

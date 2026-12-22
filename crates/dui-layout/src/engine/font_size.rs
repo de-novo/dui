@@ -451,6 +451,21 @@ fn frozen_expression(
             preferred: Box::new(frozen(preferred)?),
             max: Box::new(frozen(max)?),
         },
+        // The anchor is measured where the value is used; its fallback is a length.
+        Node::Anchor {
+            size,
+            name,
+            side,
+            fallback,
+        } => Node::Anchor {
+            size: *size,
+            name: name.clone(),
+            side: side.clone(),
+            fallback: match fallback {
+                Some(fallback) => Some(Box::new(frozen(fallback)?)),
+                None => None,
+            },
+        },
     })
 }
 

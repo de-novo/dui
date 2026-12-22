@@ -278,6 +278,7 @@ fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<Str
         "data-dui-control-selected-index".to_owned(),
         "data-dui-control-value".to_owned(),
         "data-dui-popover-open".to_owned(),
+        "data-dui-dialog-modal".to_owned(),
         "controls".to_owned(),
         "dir".to_owned(),
         "disabled".to_owned(),
@@ -2690,6 +2691,16 @@ fn popover_open_state(element: &ElementRecord) -> Tri {
     .and(Tri::No)
 }
 
+/// HTML §4.16.3 `:modal`: a dialog that `showModal()` opened. Only that call makes one, so
+/// static markup never matches; execution marks the dialog it saw open as modal with
+/// `data-dui-dialog-modal`. Fullscreen elements are never shown.
+fn dialog_modal_state(element: &ElementRecord) -> Tri {
+    if element.tag != "dialog" {
+        return Tri::No;
+    }
+    observed_control_flag(element, "data-dui-dialog-modal").unwrap_or(Tri::No)
+}
+
 fn observed_placeholder_shown(element: &ElementRecord) -> Option<Tri> {
     if !element
         .attrs
@@ -2918,6 +2929,7 @@ fn match_pseudo(
         "autofill" | "-webkit-autofill" => Tri::No,
         "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
         "popover-open" => popover_open_state(element),
+        "modal" => dialog_modal_state(element),
         "dir" => {
             let Some(argument) = pseudo.argument.as_deref() else {
                 return Tri::Maybe;
@@ -7449,6 +7461,23 @@ fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
             length_expression_css_text(preferred),
             length_expression_css_text(max)
         ),
+        Node::Anchor {
+            size,
+            name,
+            side,
+            fallback,
+        } => {
+            let mut arguments: Vec<String> = name.iter().cloned().collect();
+            if !side.is_empty() {
+                arguments.push(side.clone());
+            }
+            let mut text = arguments.join(" ");
+            if let Some(fallback) = fallback {
+                text = format!("{text}, {}", length_expression_css_text(fallback));
+            }
+            let function = if *size { "anchor-size" } else { "anchor" };
+            format!("{function}({text})")
+        }
     }
 }
 
@@ -16356,6 +16385,9 @@ fn inherited_math_value(
                 length_power: min.length_power,
             }))
         }
+        Node::Anchor { .. } => {
+            Err("Cannot resolve inherited border-spacing from an anchor box".into())
+        }
     }
 }
 
@@ -16839,6 +16871,8 @@ fn eval_computed_math(
                 max: Box::new(max_node),
             })
         }
+        // An anchor is known only after in-flow layout, so the calculation stays symbolic.
+        Node::Anchor { .. } => ComputedMath::Symbolic(node.clone()),
     }
 }
 

@@ -1,6 +1,5 @@
 //! Paint effects that still change which box contains positioned descendants.
 
-use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
 
 /// Whether a filter or backdrop filter other than `none` applies. Such a box contains
@@ -9,17 +8,21 @@ use dui_core::source_model as sm;
 /// A declared value dui could not read, such as a `url()` reference or a filter function
 /// it does not model, is still not `none`, so it holds them too. A value that still
 /// depends on `var()` is no proof either way and is tracked as an unresolved value.
-pub(crate) fn filtered(style: &ComputedStyle) -> bool {
+///
+/// `values` are the computed values of the box, `unresolved` its winning declarations that
+/// layout could not resolve.
+pub(crate) fn filtered(values: &Values, unresolved: &Values) -> bool {
     [sm::StyleProperty::Filter, sm::StyleProperty::BackdropBlur]
         .into_iter()
         .any(|property| {
-            style
-                .values
+            values
                 .get(&property)
-                .or_else(|| style.unresolved_values.get(&property))
+                .or_else(|| unresolved.get(&property))
                 .is_some_and(not_none)
         })
 }
+
+type Values = std::collections::BTreeMap<sm::StyleProperty, sm::StyleValue>;
 
 fn not_none(value: &sm::StyleValue) -> bool {
     if let sm::StyleValue::Filters { operations } = value {
@@ -39,6 +42,11 @@ fn not_none(value: &sm::StyleValue) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::style::ComputedStyle;
+
+    fn holds(style: &ComputedStyle) -> bool {
+        filtered(&style.values, &style.unresolved_values)
+    }
     use std::collections::BTreeMap;
 
     fn style(property: sm::StyleProperty, value: sm::StyleValue) -> ComputedStyle {
@@ -70,9 +78,9 @@ mod tests {
                 sm::StyleValue::Filters { operations },
             )
         };
-        assert!(!filtered(&ComputedStyle::default()));
-        assert!(!filtered(&with(vec![])));
-        assert!(filtered(&with(vec![sm::FilterOperation::Grayscale {
+        assert!(!holds(&ComputedStyle::default()));
+        assert!(!holds(&with(vec![])));
+        assert!(holds(&with(vec![sm::FilterOperation::Grayscale {
             amount: 1.0
         }])));
     }
@@ -83,20 +91,17 @@ mod tests {
             value: 1.0,
             unit: sm::LengthUnit::Px,
         };
-        assert!(filtered(&style(sm::StyleProperty::BackdropBlur, blur)));
+        assert!(holds(&style(sm::StyleProperty::BackdropBlur, blur)));
         let none = sm::StyleValue::Keyword {
             value: "none".to_owned(),
         };
-        assert!(!filtered(&style(sm::StyleProperty::BackdropBlur, none)));
-        assert!(filtered(&unresolved(sm::StyleProperty::Filter, "url(#x)")));
-        assert!(filtered(&unresolved(
+        assert!(!holds(&style(sm::StyleProperty::BackdropBlur, none)));
+        assert!(holds(&unresolved(sm::StyleProperty::Filter, "url(#x)")));
+        assert!(holds(&unresolved(
             sm::StyleProperty::BackdropBlur,
             "grayscale(1)"
         )));
-        assert!(!filtered(&unresolved(
-            sm::StyleProperty::Filter,
-            "var(--f)"
-        )));
-        assert!(!filtered(&unresolved(sm::StyleProperty::Filter, "none")));
+        assert!(!holds(&unresolved(sm::StyleProperty::Filter, "var(--f)")));
+        assert!(!holds(&unresolved(sm::StyleProperty::Filter, "none")));
     }
 }

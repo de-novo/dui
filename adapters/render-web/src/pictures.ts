@@ -912,6 +912,59 @@ pictures(
   false,
 );
 
+{
+  // Three anchored boxes: one that overflows its containing block, one whose anchor a scroll
+  // container clips, and one whose default anchor is missing.
+  const anchor = (style: Style) =>
+    div({ width: "40px", height: "20px", background: "#8888cc", ...style });
+  const target = (background: string, style: Style) =>
+    div({ position: "absolute", width: "30px", height: "30px", background, ...style });
+  const clipper = { overflowX: "hidden", overflowY: "hidden", width: "50px", height: "50px" };
+  pictures(
+    "placementVisibility",
+    ["always", "anchor-valid", "anchor-visible", "no-overflow"],
+    (style) => [
+      div({ position: "relative", width: "200px", height: "120px", background: "#eeeeee" }, [
+        anchor({ anchorName: "--overflowing", marginStart: "150px" }),
+        div({ ...clipper, background: "#ddddff" }, [
+          anchor({ anchorName: "--clipped", marginTop: "60px" }),
+        ]),
+        target("#cc4444", {
+          placementAnchor: "--overflowing",
+          placementArea: "span-all right",
+          ...style,
+        }),
+        target("#44aa44", { placementAnchor: "--clipped", placementArea: "center right", ...style }),
+        target("#4444cc", { placementAnchor: "--missing", top: "80px", left: "100px", ...style }),
+      ]),
+    ],
+    false,
+  );
+}
+
+{
+  // A row of links to the sections of a scroller. Without `:target-current` rules the group
+  // only decides which link is current; nothing is drawn differently.
+  const link = (target: string) =>
+    el("a", { display: "inline-block", width: "40px", height: "20px", background: "#8888cc" }, [], {
+      href: `#${target}`,
+    });
+  const section = (id: string, background: string) =>
+    div({ height: "60px", background }, [], { id });
+  pictures(
+    "scrollMarkers",
+    ["none", "auto"],
+    (style) => [
+      div({ width: "200px", ...style }, [link("one"), link("two")]),
+      div({ overflowY: "auto", width: "200px", height: "60px" }, [
+        section("one", "#ddddff"),
+        section("two", "#ffdddd"),
+      ]),
+    ],
+    false,
+  );
+}
+
 pictures(
   "balancedLineCount",
   [1, 2, 3],
