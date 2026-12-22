@@ -581,8 +581,7 @@ fn collect(container: &BoxNode, facts: &Facts) -> Result<Flow, String> {
                 continue;
             }
             if base.is_nan() {
-                let margin_top = child_facts.map_or(0.0, |facts| facts.margin.top);
-                base = child.y - origin_y - margin_top;
+                base = child.y - origin_y - collapsed_top_margin(child, facts);
             }
             flow.visit(child, origin_y, facts, (0.0, 0.0))?;
         }
@@ -596,6 +595,20 @@ fn collect(container: &BoxNode, facts: &Facts) -> Result<Flow, String> {
         base,
     });
     Ok(flow)
+}
+
+/// The top margin of `node` with those of its first children that collapse through its top
+/// (CSS 2.1 §8.3.1): a child that starts at the top of a box with no top border or padding.
+/// Layout has already placed `node` below the collapsed margin.
+fn collapsed_top_margin(node: &BoxNode, facts: &Facts) -> f64 {
+    let own = facts.get(&node.id).map_or(0.0, |facts| facts.margin.top);
+    let through = node.border.top <= EPS && node.padding.top <= EPS && node.text_lines.is_empty();
+    match node.children.first() {
+        Some(child) if through && (child.y - node.y).abs() <= EPS => {
+            own.max(collapsed_top_margin(child, facts))
+        }
+        Some(_) | None => own,
+    }
 }
 
 /// One column: the atoms `first..end` from flow position `start`. A split slice is the last
@@ -941,21 +954,32 @@ pub(super) fn plan(container: &BoxNode, facts: &Facts, spec: Spec) -> Result<Pla
         spec: spec.clone(),
     };
     let mut y = 0.0;
+    // The bottom margin of the last spanner. It collapses with the top margin of a spanner
+    // right after it (Chrome 160: 30px and 12px give 30), never with column content.
+    let mut after_spanner: Option<f64> = None;
     for segment in &flow.segments {
         match segment {
             Segment::Set { first, end, base } => {
+                if first < end {
+                    y += after_spanner.take().unwrap_or(0.0);
+                }
                 y += place_set(&flow, (*first, *end), *base, y, &spec, &mut plan)?;
             }
             Segment::Spanner { id, top, margin } => {
                 let Some(span) = container.children.iter().find(|child| &child.id == id) else {
                     continue;
                 };
-                y += margin.top.max(0.0);
+                let top_margin = margin.top.max(0.0);
+                y += after_spanner
+                    .take()
+                    .map_or(top_margin, |bottom| bottom.max(top_margin));
                 plan.spanners.push((id.clone(), *top, y));
-                y += span.height + margin.bottom.max(0.0);
+                y += span.height;
+                after_spanner = Some(margin.bottom.max(0.0));
             }
         }
     }
+    y += after_spanner.unwrap_or(0.0);
     if let (Some(height), false) = (spec.height, spec.wrap) {
         let overflow = plan
             .columns

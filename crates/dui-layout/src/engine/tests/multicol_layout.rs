@@ -889,3 +889,53 @@ fn the_rule_of_the_last_column_set_runs_to_the_content_bottom() {
         assert_eq!(gaps, [(0.0, 20.0), (30.0, 70.0)], "{height:?}");
     }
 }
+
+fn spanner(id: &str, margin: f64) -> sm::Element {
+    let mut spanner = sized(id, 10.0);
+    spanner.style.extend([
+        declaration(P::ColumnSpan, keyword("all")),
+        declaration(P::MarginTop, px(margin)),
+        declaration(P::MarginBottom, px(margin)),
+    ]);
+    spanner
+}
+
+#[test]
+fn a_margin_that_collapses_out_of_the_first_box_after_a_spanner_stays() {
+    // Chrome 160: the 16px top margin of the paragraph in the wrapper collapses through it
+    // and keeps the content 16px below the spanner, at 66; the second column starts at the
+    // top of the set, and the container is 106px tall.
+    let mut inner = lines_block("p", 4);
+    inner.style.push(declaration(P::MarginTop, px(16.0)));
+    let wrapper = element("w", "div", vec![sm::Node::Element(inner)]);
+    let container = columns(2.0, vec![lines_block("a", 2), spanner("s", 0.0), wrapper]);
+    let tree = layout_test_tree(container);
+    resolved(&tree);
+    assert_rect(box_by_id(&tree, "s"), [0.0, 40.0, 320.0, 10.0]);
+    assert_lines(
+        box_by_id(&tree, "p"),
+        &[(0.0, 66.0), (0.0, 86.0), (165.0, 50.0), (165.0, 70.0)],
+    );
+    assert_rect(box_by_id(&tree, "columns"), [0.0, 0.0, 320.0, 106.0]);
+}
+
+#[test]
+fn the_margins_of_adjacent_spanners_collapse() {
+    // Chrome 160: spanners with 10px margins between two 4-line paragraphs are at 50 and 70,
+    // the second paragraph at 90, and the container is 130px tall.
+    let container = columns(
+        2.0,
+        vec![
+            lines_block("a", 4),
+            spanner("s1", 10.0),
+            spanner("s2", 10.0),
+            lines_block("b", 4),
+        ],
+    );
+    let tree = layout_test_tree(container);
+    resolved(&tree);
+    assert_rect(box_by_id(&tree, "s1"), [0.0, 50.0, 320.0, 10.0]);
+    assert_rect(box_by_id(&tree, "s2"), [0.0, 70.0, 320.0, 10.0]);
+    assert_eq!(line_corners(box_by_id(&tree, "b"))[0], (0.0, 90.0));
+    assert_rect(box_by_id(&tree, "columns"), [0.0, 0.0, 320.0, 130.0]);
+}
