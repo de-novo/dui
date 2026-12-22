@@ -243,3 +243,82 @@ fn vertical_writing_modes_map_axes_and_report_what_layout_cannot_draw() {
         page.layout_unresolved("v")
     );
 }
+
+#[test]
+fn rtl_flex_grid_margins_floats_scroll_and_tables_match_chrome() {
+    let page = page(
+        concat!(
+            r#"<div class="flex" dir="rtl"><div id="f1"></div><div id="f2"></div><div id="f3"></div></div>"#,
+            r#"<div class="flex" dir="rtl" style="justify-content:flex-end"><div id="f5"></div><div id="f6"></div></div>"#,
+            r#"<div class="grid" dir="rtl"><div id="g1"></div><div id="g2"></div><div id="g3"></div></div>"#,
+            r#"<div dir="rtl" style="width:500px"><div id="o1" class="over" style="height:5px"></div><div id="o2" class="over2" style="height:5px"></div></div>"#,
+            r#"<div class="abs" dir="rtl"><span>x</span><div id="ab1" class="a"></div><div id="ab2" class="a" style="left:5px"></div></div>"#,
+            r#"<div class="fl" dir="rtl"><div id="fl1" class="f"></div><div id="fl2" class="f"></div><div id="fl3" class="g"></div></div>"#,
+            r#"<div id="t1" class="ta" dir="rtl"><span>abc</span></div>"#,
+            r#"<div id="sc" class="scroll" dir="rtl"><div id="sc1"></div></div>"#,
+            r#"<div dir="rtl" style="width:300px"><table id="tab" style="border-spacing:0"><tr><td id="td1" style="width:40px;padding:0">a</td><td id="td2" style="width:50px;padding:0">b</td></tr></table></div>"#,
+        ),
+        ".flex{display:flex;width:300px;gap:10px}.flex>div{width:50px;height:10px}\
+         .grid{display:grid;grid-template-columns:50px 60px 70px;width:300px}.grid>div{height:10px}\
+         .over{width:200px;margin-left:auto;margin-right:auto}\
+         .over2{width:200px;margin-left:30px;margin-right:30px}\
+         .abs{position:relative;width:300px;height:30px}.abs>.a{position:absolute;width:20px;height:20px}\
+         .fl{width:300px}.fl>.f{float:left;width:40px;height:10px}\
+         .fl>.g{float:inline-start;width:30px;height:10px}\
+         .ta{width:300px}\
+         .scroll{width:200px;height:50px;overflow:scroll}.scroll>div{width:400px;height:10px}",
+    );
+    // Chrome 159 rectangles (x, y, width, height).
+    assert_eq!(page.rect("f1"), (250.0, 0.0, 50.0, 10.0));
+    assert_eq!(page.rect("f2"), (190.0, 0.0, 50.0, 10.0));
+    assert_eq!(page.rect("f3"), (130.0, 0.0, 50.0, 10.0));
+    assert_eq!(page.rect("f5"), (60.0, 10.0, 50.0, 10.0));
+    assert_eq!(page.rect("f6"), (0.0, 10.0, 50.0, 10.0));
+    assert_eq!(page.rect("g1"), (250.0, 20.0, 50.0, 10.0));
+    assert_eq!(page.rect("g2"), (190.0, 20.0, 60.0, 10.0));
+    assert_eq!(page.rect("g3"), (120.0, 20.0, 70.0, 10.0));
+    // Auto margins centre; over-constrained rtl ignores margin-left (CSS 2.1 §10.3.3).
+    assert_eq!(page.rect("o1"), (150.0, 30.0, 200.0, 5.0));
+    assert_eq!(page.rect("o2"), (270.0, 35.0, 200.0, 5.0));
+    // Block-level static position: the inline start edge, below the preceding line.
+    assert_eq!(page.rect("ab1"), (280.0, 60.0, 20.0, 20.0));
+    assert_eq!(page.rect("ab2"), (5.0, 60.0, 20.0, 20.0));
+    assert!(
+        page.layout_unresolved("ab1").is_empty(),
+        "{:?}",
+        page.layout_unresolved("ab1")
+    );
+    assert_eq!(page.rect("fl1"), (0.0, 70.0, 40.0, 10.0));
+    assert_eq!(page.rect("fl2"), (40.0, 70.0, 40.0, 10.0));
+    assert_eq!(page.rect("fl3"), (270.0, 70.0, 30.0, 10.0));
+    assert_eq!(page.rect("t1"), (0.0, 70.0, 300.0, 20.0));
+    // rtl scroll content overflows to the left.
+    assert_eq!(page.rect("sc1"), (-200.0, 90.0, 400.0, 10.0));
+    assert_eq!(page.rect("tab").0, 210.0);
+    assert_eq!(page.rect("td1").0, 260.0);
+    assert_eq!(page.rect("td2").0, 210.0);
+}
+
+#[test]
+fn block_level_static_position_follows_the_preceding_line_or_is_reported() {
+    let page = page(
+        concat!(
+            r#"<div class="abs"><span>x</span><div id="l1" class="a"></div><div id="l2" class="a" style="top:2px"></div><div id="l3">blk</div></div>"#,
+            r#"<div class="abs" dir="rtl"><span>x</span><div id="m1" class="a"></div><span>y</span></div>"#,
+        ),
+        ".abs{position:relative;width:300px;height:30px}.a{position:absolute;width:20px;height:20px}",
+    );
+    // Chrome: l1 0,20 and l2 0,2 (a declared top), l3 0,20.
+    assert_eq!(page.rect("l1"), (0.0, 20.0, 20.0, 20.0));
+    assert_eq!(page.rect("l2"), (0.0, 2.0, 20.0, 20.0));
+    assert_eq!(page.rect("l3"), (0.0, 20.0, 300.0, 20.0));
+    // Chrome places m1 at 280,50 below the split line; that split is not laid out.
+    assert_eq!(page.rect("m1").0, 280.0);
+    assert!(
+        page.layout_unresolved("m1")
+            .iter()
+            .any(|reason| reason.starts_with("top: the static position")),
+        "{:?}",
+        page.layout_unresolved("m1")
+    );
+}

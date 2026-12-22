@@ -2,6 +2,7 @@ mod balance;
 mod containment;
 mod intrinsic_limits;
 mod pretty;
+mod static_position;
 mod table;
 mod text_rules;
 
@@ -8136,6 +8137,16 @@ fn whitespace_only_text(node: &sm::Node) -> bool {
         .is_empty()
 }
 
+/// Whether an out-of-flow box's specified display is block-level, so its hypothetical
+/// static box would close the preceding lines (CSS 2.1 §10.6.4).
+fn out_of_flow_block_level(part: &FlowInlineNode<'_>, env: LayoutEnvironment) -> bool {
+    let sm::Node::Element(element) = part.node else {
+        return false;
+    };
+    let (_, display) = element_inline_display(element, &part.inherited, env);
+    !inline_display(&display)
+}
+
 fn inline_run_has_content(run: &[FlowInlineNode<'_>], env: LayoutEnvironment) -> bool {
     run.iter()
         .any(|part| inline_node_has_content(part.node, &part.inherited, env))
@@ -8917,7 +8928,12 @@ impl<'a> Builder<'a> {
     ) -> Vec<NodeId> {
         let nodes = self.build_node(part.node, &part.inherited, None);
         if after_inline_content && let sm::Node::Element(element) = part.node {
-            let (style, _) = element_inline_display(element, &part.inherited, self.env);
+            let (style, display) = element_inline_display(element, &part.inherited, self.env);
+            if !inline_display(&display) {
+                // A block-level hypothetical box starts at the containing block's start
+                // edge (CSS 2.1 §10.3.7), so the inline-axis position is proven.
+                return nodes;
+            }
             let inset = |property| {
                 style.values.get(&property).is_some_and(
                     |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
@@ -8947,6 +8963,7 @@ impl<'a> Builder<'a> {
         let mut inline_run: Vec<FlowInlineNode<'_>> = Vec::new();
         let mut has_inflow_child = false;
         let child_items = self.child_item_context != ItemContext::Flow;
+        let mut deferred = static_position::DeferredOutOfFlow::default();
         let mut index = 0usize;
         while index < nodes.len() {
             let child = nodes[index];
@@ -8969,6 +8986,7 @@ impl<'a> Builder<'a> {
                     }
                     children.push(node);
                 }
+                deferred.release_after(&mut children);
                 children.extend(table);
                 has_inflow_child = true;
                 index += length;
@@ -8994,11 +9012,25 @@ impl<'a> Builder<'a> {
                         for child in &escaping {
                             children.extend(self.build_out_of_flow(child, after_content));
                         }
+                        if !deferred.is_empty()
+                            && inline_node_has_content(part.node, &part.inherited, self.env)
+                        {
+                            let unproven = deferred.restore_in_place(&mut children);
+                            self.mark_unresolved(
+                                &unproven,
+                                static_position::BLOCK_STATIC_POSITION_UNKNOWN,
+                            );
+                        }
                         inline_run.push(part);
                     }
                     FlowChild::OutOfFlow(part) => {
                         let after_content = inline_run_has_content(&inline_run, self.env);
-                        children.extend(self.build_out_of_flow(&part, after_content));
+                        let nodes = self.build_out_of_flow(&part, after_content);
+                        if after_content && out_of_flow_block_level(&part, self.env) {
+                            deferred.hold(children.len(), nodes);
+                        } else {
+                            children.extend(nodes);
+                        }
                     }
                     FlowChild::Hidden(part) => {
                         children.extend(self.build_node(part.node, &part.inherited, None));
@@ -9024,6 +9056,7 @@ impl<'a> Builder<'a> {
                             children.push(anonymous);
                             has_inflow_child = true;
                         }
+                        deferred.release_after(&mut children);
                         let before = children.len();
                         children.extend(self.build_node(node, &block_inherited, None));
                         has_inflow_child |= children.len() != before;
@@ -9045,7 +9078,18 @@ impl<'a> Builder<'a> {
         ) {
             children.push(node);
         }
+        deferred.release_after(&mut children);
         children
+    }
+
+    fn mark_unresolved(&mut self, nodes: &[NodeId], reason: &str) {
+        for record in self
+            .records
+            .iter_mut()
+            .filter(|record| nodes.contains(&record.taffy))
+        {
+            push_unresolved_once(&mut record.unresolved, reason);
+        }
     }
 
     fn wrap_root_children(
