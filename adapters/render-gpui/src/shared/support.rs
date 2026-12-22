@@ -2,8 +2,9 @@
 
 use super::{
     blur_style, border_image, box_extras, box_shadow, box_shape, clip_path, content_limits,
-    control_value, corner_shape, font_values, foreground, gap_rule, image_content, image_slice,
-    invisible_marks, line_rules, line_style, marker_image, native_paint, platform_effects,
+    control_value, corner_shape, edge_cutout, font_values, foreground, gap_rule, image_content,
+    image_slice, invisible_marks, layout_placed, line_rules, line_style, marker_image,
+    native_paint, platform_effects,
     style_values::{Values, keyword},
     symbol_image,
 };
@@ -27,6 +28,7 @@ pub(crate) fn support(
             .or_else(|| image_slice::support(values, property))
             .or_else(|| foreground::support(values, property, env))
             .or_else(|| box_shape::support(values, property, env))
+            .or_else(|| edge_cutout::support(values, property))
             .or_else(|| symbol_image::support(property))
             .or_else(|| native_paint::support(values, property))
             .or_else(|| box_extras::support(values, property))
@@ -66,6 +68,8 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         // Layout orders the planes of a shared 3D context back to front, or reports the
         // intersecting ones, which keep tree order.
         "transformDepthMode" => true,
+        // Layout composes the fit of the one child into its box matrix, or reports the box.
+        "subtreeFit" => true,
         // Percentages count from the border box (CSS Backgrounds 3 §4.1).
         "borderRadius"
         | "borderTopLeftRadius"
@@ -231,42 +235,10 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         "textJustify" => {
             !keyword(values, property).is_some_and(|value| value.contains("no-compress"))
         }
-        // dui-layout sizes contained boxes and reports the containment it cannot lay out.
-        "containment" => true,
-        // dui-layout trims the margins; the painter draws the boxes where they are.
-        "marginTrim" => true,
-        // dui-layout marks the boxes their placement hides; the painted tree leaves them out.
-        "placementVisibility" => true,
         // It only lets the cascade select the current marker; by itself it draws nothing.
         "scrollMarkers" => true,
-        // dui-layout extends the boxes into the safe area; the painter draws them there.
-        "safeAreaInsets" => true,
-        // dui-layout solves the edge constraints and gives the boxes their frames.
-        "edgeConstraint" => true,
-        // dui-layout places a native popup on its side of the anchor.
-        "anchorPlacement" => true,
-        // dui-layout decides the popover arrow and the painter fills it.
-        "popoverArrowEdge" => true,
-        // dui-layout ends the lines of a wrapping container after the most items.
-        "maxItemsPerLine" => true,
-        // dui-layout keeps the first fitting child and hides the others.
-        "fittingAlternative" => true,
-        // dui-layout aligns the box by its alignment rectangle and the frame reaches past it.
-        "opticalInsetTop" | "opticalInsetBottom" | "opticalInsetStart" | "opticalInsetEnd" => {
-            true
-        }
-        // dui-layout marks the boxes and the painter puts their edges on device pixels.
-        "pixelSnapping" => true,
-        // dui-layout places bar items in their slots and reports those it cannot show.
-        "slotPlacement" => true,
-        // dui-layout places the classic scroll indicators and the painter fills them.
-        "scrollbarPlacement"
-        | "scrollbarInsetTop"
-        | "scrollbarInsetBottom"
-        | "scrollbarInsetStart"
-        | "scrollbarInsetEnd"
-        | "scrollbarColor"
-        | "scrollbarWidth" => true,
+        // dui-layout places these; the painter draws the boxes where it put them.
+        property if layout_placed::PROPERTIES.contains(&property) => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them

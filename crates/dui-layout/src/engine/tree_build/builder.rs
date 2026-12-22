@@ -65,6 +65,10 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) optical_frames_kept: BTreeSet<String>,
     /// The elements whose computed `pixelSnapping` is `round`.
     pub(in crate::engine) pixel_snapped: BTreeSet<String>,
+    /// The boxes whose children are rows of a wheel or under a lens ([`crate::wheel`]).
+    pub(in crate::engine) wheels: BTreeMap<String, crate::wheel::Wheel>,
+    /// The boxes that draw copies of their content ([`crate::repeated_copies`]).
+    pub(in crate::engine) replicators: BTreeMap<String, crate::repeated_copies::Replicator>,
     /// The bar slots of the elements that have one, by model id.
     pub(in crate::engine) slots: BTreeMap<String, slot_placement::Slot>,
     /// Containers whose own size ignores their contents, by layout node.
@@ -143,6 +147,8 @@ impl<'a> Builder<'a> {
             fitting_alternatives: BTreeMap::new(),
             optical_frames_kept: BTreeSet::new(),
             pixel_snapped: BTreeSet::new(),
+            wheels: BTreeMap::new(),
+            replicators: BTreeMap::new(),
             slots: BTreeMap::new(),
             size_contained: BTreeMap::new(),
             size_boundaries: Vec::new(),

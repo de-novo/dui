@@ -18,8 +18,10 @@ mod box_sizes_layout;
 mod clone_edges_layout;
 mod container_unit_layout;
 mod containment_layout;
+mod depth_alignment_layout;
 mod display_layout;
 mod edge_constraint_layout;
+mod edge_fade_layout;
 mod first_letter_layout;
 mod fitting_alternative_layout;
 mod flex_layout;
@@ -45,6 +47,7 @@ mod optical_insets_layout;
 mod percentage_layout;
 mod pixel_snapping_layout;
 mod placement_layout;
+mod repeated_copies_layout;
 mod replaced_in_atomic_layout;
 mod replaced_layout;
 mod root_layout;
@@ -64,6 +67,7 @@ mod transform_layout;
 mod truncation_layout;
 mod units_layout;
 mod values_layout;
+mod wheel_layout;
 mod word_break_layout;
 mod zoom_layout;
 
@@ -79,7 +83,7 @@ fn test_text_style() -> TextStyle {
             features: Vec::new(),
             variation_axes: Vec::new(),
             variant_numeric: None,
-            glyphs: None,
+            ..Default::default()
         },
         line_height: Some(12.0),
         white_space: "normal".to_owned(),

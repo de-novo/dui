@@ -6,6 +6,7 @@
 //! sizes (`reflow`) change the result. `box_tree` then places the boxes and `facts` reports what is
 //! proven. An atomic inline box is a layout of its own, so `atomic_inline` calls `layout_pass`.
 
+mod after_layout;
 mod anchor;
 mod atomic_baseline;
 mod atomic_inline;
@@ -88,6 +89,7 @@ mod tests;
 mod text_fit;
 mod text_rules;
 mod text_style;
+mod text_width_basis;
 mod tightening;
 mod transforms;
 mod tree_build;
@@ -111,7 +113,9 @@ pub use output::{
     LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts, Size2, TextLineFragment,
 };
 pub(crate) use ruby::Role as RubyRole;
-pub use scroll::{IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled};
+pub use scroll::{
+    EdgeFade, IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled,
+};
 use std::collections::BTreeSet;
 pub use table::{BorderSide, BoxArea, CollapsedBorder};
 pub use text_rules::mask_text;

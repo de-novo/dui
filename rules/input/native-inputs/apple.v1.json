@@ -4051,20 +4051,8 @@
      "reason": "no-model-property",
      "needs": "imageResolution: pixels per point of an image",
      "inputs": [
-      "QuartzCore.CALayer.contentsScale",
-      "SwiftUI.AsyncImage.init(url:scale:)",
-      "SwiftUI.AsyncImage.init(url:scale:content:placeholder:)",
-      "SwiftUI.AsyncImage.init(url:scale:transaction:content:)",
-      "SwiftUICore.Image.init(_:scale:orientation:label:)",
-      "SwiftUICore.Image.init(decorative:scale:orientation:)",
       "SwiftUICore.ImageRenderer.scale",
       "UIKit.UIGraphicsImageRendererFormat.scale",
-      "UIKit.UIImage.init(CGImage:scale:orientation:)",
-      "UIKit.UIImage.init(CIImage:scale:orientation:)",
-      "UIKit.UIImage.init(cgImage:scale:orientation:)",
-      "UIKit.UIImage.init(ciImage:scale:orientation:)",
-      "UIKit.UIImage.init(data:scale:)",
-      "UIKit.UIImage.scale",
       "UIKit.UIView.contentScaleFactor"
      ]
     },
@@ -4266,13 +4254,7 @@
      "reason": "no-model-property",
      "needs": "repeatedCopies: copies of a layer with an offset per copy",
      "inputs": [
-      "QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
-      "QuartzCore.CAReplicatorLayer.instanceBlueOffset",
       "QuartzCore.CAReplicatorLayer.instanceColor",
-      "QuartzCore.CAReplicatorLayer.instanceCount",
-      "QuartzCore.CAReplicatorLayer.instanceGreenOffset",
-      "QuartzCore.CAReplicatorLayer.instanceRedOffset",
-      "QuartzCore.CAReplicatorLayer.instanceTransform",
       "QuartzCore.CAReplicatorLayer.preservesDepth"
      ]
     },
@@ -8028,13 +8010,7 @@
      "reason": "no-model-property",
      "needs": "repeatedCopies: copies of a layer with an offset per copy",
      "inputs": [
-      "QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
-      "QuartzCore.CAReplicatorLayer.instanceBlueOffset",
       "QuartzCore.CAReplicatorLayer.instanceColor",
-      "QuartzCore.CAReplicatorLayer.instanceCount",
-      "QuartzCore.CAReplicatorLayer.instanceGreenOffset",
-      "QuartzCore.CAReplicatorLayer.instanceRedOffset",
-      "QuartzCore.CAReplicatorLayer.instanceTransform",
       "QuartzCore.CAReplicatorLayer.preservesDepth"
      ]
     },

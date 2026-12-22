@@ -8,7 +8,7 @@ use super::{
     output::{BoxNode, EdgeSizes, LayoutError},
     placement,
     reasons::{INLINE_STATIC_POSITION_UNKNOWN, push_unresolved_once},
-    static_position, table,
+    static_position, table, text_width_basis,
     tree_build::{builder::Builder, record::Record},
 };
 use std::collections::BTreeMap;
@@ -194,6 +194,12 @@ fn absolute_box(
     placement::center_button_content(&mut out, record, tree, records, own_children);
     if style.display == Display::None {
         hide_box_content(&mut out);
+    }
+    if record.longest_line {
+        text_width_basis::narrow(&mut out);
+    }
+    if let Some(spec) = &record.edge_cutout {
+        crate::edge_cutout::place(&mut out, spec);
     }
     out
 }

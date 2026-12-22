@@ -920,7 +920,7 @@ impl Path {
 }
 
 /// CSS Backgrounds 3 §5.5: all radii shrink by one factor when two on a side overlap.
-fn scale_radii(radii: [(f64, f64); 4], width: f64, height: f64) -> [(f64, f64); 4] {
+pub(crate) fn scale_radii(radii: [(f64, f64); 4], width: f64, height: f64) -> [(f64, f64); 4] {
     let [tl, tr, br, bl] = radii;
     let mut factor: f64 = 1.0;
     for (sum, side) in [

@@ -1,7 +1,7 @@
 //! Runs the passes of one layout in order.
 
 use super::{
-    anchor, atomic_baseline,
+    after_layout, anchor, atomic_baseline,
     atomic_inline::replay::{
         replay_inline_atomic_contexts, resolve_inline_atomic_percentage_heights,
     },
@@ -28,7 +28,7 @@ use super::{
         fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps, reflow_ratio_items,
     },
     root_sizing::{RootSizing, RootWidthSpace, root_stretch_fit_width},
-    ruby, safe_area, scroll, slot_placement, split_inline,
+    ruby, scroll, slot_placement, split_inline,
     style_values::keyword,
     svg_geometry::apply_svg_geometry,
     table,
@@ -69,7 +69,15 @@ impl Layout {
                 }
             }
         }
-        crate::transform::apply(&mut self.tree.root, &self.transforms);
+        let mut fits = std::collections::BTreeMap::new();
+        if let Some(component) = model
+            .components
+            .iter()
+            .find(|component| component.id == self.tree.component)
+        {
+            crate::subtree_fit::Fits::of(&component.root).place(&mut self.tree.root, &mut fits);
+        }
+        crate::transform::apply(&mut self.tree.root, &self.transforms, fits);
         (self.tree, self.facts)
     }
 }
@@ -430,40 +438,20 @@ fn shift_scrolled_content(builder: &Builder<'_>, root_box: &mut BoxNode) {
     apply_scrollbar_content_shifts(root_box, &scrollbar_shifts);
 }
 
-/// Adds what is read from finished boxes: scroll positions, safe areas, popover arrows and
-/// pixel snapping.
+/// Adds what is read from finished boxes: scroll positions and the placements of
+/// [`after_layout`].
 fn apply_to_boxes(
     builder: &Builder<'_>,
     root_box: &mut BoxNode,
     pass: PassInput<'_>,
 ) -> Result<(), LayoutError> {
     scroll::apply(builder, root_box, pass.viewport(), !pass.outermost())?;
-    if pass.outermost() {
-        let safe_area = pass
-            .model
-            .environment
-            .as_ref()
-            .and_then(|environment| environment.safe_area)
-            .unwrap_or_default();
-        safe_area::apply(
-            root_box,
-            &builder.safe_area_ignores,
-            safe_area,
-            pass.viewport(),
-        );
-    }
-    let anchors: BTreeMap<String, String> = builder
-        .records
-        .iter()
-        .filter_map(|record| Some((record.model_id.clone(), record.placement_anchor.clone()?)))
-        .collect();
-    crate::popover_arrow::apply(
+    after_layout::apply(
+        builder,
         root_box,
-        &crate::popover_arrow::Arrows {
-            wanted: &builder.popover_arrows,
-            anchors: &anchors,
-        },
+        pass.model,
+        pass.viewport(),
+        pass.outermost(),
     );
-    crate::pixel_snapping::mark(root_box, &builder.pixel_snapped);
     Ok(())
 }

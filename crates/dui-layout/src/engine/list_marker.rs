@@ -99,7 +99,7 @@ fn list_marker_text_style(
             features: Vec::new(),
             variation_axes: Vec::new(),
             variant_numeric: (variant_numeric == "tabular-nums").then_some(variant_numeric.clone()),
-            glyphs: None,
+            ..Default::default()
         },
         line_height,
         white_space: marker_style_keyword(&font.white_space, "white-space")?,

@@ -62,9 +62,11 @@ impl SharedPaintContext {
 
     /// Whether the element of a box has a transform of its own.
     fn transforms(&self, node: &BoxNode) -> bool {
-        self.styles
-            .get(&node.id)
-            .is_some_and(crate::transform::has_own)
+        node.placed_transform.is_some()
+            || self
+                .styles
+                .get(&node.id)
+                .is_some_and(crate::transform::has_own)
     }
 
     /// The box that shows at a point of the painted tree.

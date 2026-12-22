@@ -20,6 +20,7 @@ use crate::{
         scrollbar_layout::{ScrollbarLayoutPlan, apply_scrollbar_layout, scrollbar_layout_plan},
         slot_placement,
         style_values::{computed_lengths_px, keyword, number, physical_float_side},
+        text_style::specified_font_size_of,
         writing_mode::WritingModeOrientation,
     },
     style::ComputedStyle,
@@ -95,6 +96,15 @@ impl Builder<'_> {
         }
         if crate::pixel_snapping::rounds(keyword(&style.values, sm::StyleProperty::PixelSnapping)) {
             self.pixel_snapped.insert(id.to_owned());
+        }
+        if let Some(wheel) = crate::wheel::Wheel::of(&style.values) {
+            self.wheels.insert(id.to_owned(), wheel);
+        }
+        let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+        if let Some(copies) =
+            crate::repeated_copies::Replicator::of(&style.values, self.env, font_size)
+        {
+            self.replicators.insert(id.to_owned(), copies);
         }
     }
 
@@ -255,6 +265,7 @@ impl Builder<'_> {
                 .unresolved_values
                 .contains_key(&sm::StyleProperty::ContainerType),
             overrides: style_override_facts(style),
+            edge_cutout: crate::edge_cutout::spec(style, self.env, font_size),
             ..Record::unstyled(node, self.env, font_size)
         }
     }

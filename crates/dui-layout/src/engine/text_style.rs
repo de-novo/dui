@@ -127,11 +127,29 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
             features,
             variation_axes,
             variant_numeric: None,
+            synthesis: font_synthesis(style, italic),
+            palette: keyword(&style.values, sm::StyleProperty::FontPalette)
+                .filter(|palette| *palette != "normal")
+                .map(str::to_owned),
             glyphs: text_rules::glyph_shape(style, env, size),
         },
         line_height,
         white_space,
         overflow_wrap,
+    }
+}
+
+/// CSS Fonts 4 §5.3: `font-synthesis-weight: none` forbids a faked bold face, and
+/// `font-synthesis-style` `none` or `oblique-only` a faked italic one.
+fn font_synthesis(style: &ComputedStyle, italic: bool) -> crate::FontSynthesis {
+    let slant = keyword(&style.values, sm::StyleProperty::FontSynthesisStyle);
+    crate::FontSynthesis {
+        weight: keyword(&style.values, sm::StyleProperty::FontSynthesisWeight) != Some("none"),
+        style: match slant {
+            Some("none") => false,
+            Some("oblique-only") => !italic,
+            Some(_) | None => true,
+        },
     }
 }
 

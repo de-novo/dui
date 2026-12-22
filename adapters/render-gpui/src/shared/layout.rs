@@ -22,6 +22,8 @@ pub struct SharedLayout {
     pub missing_by_probe: BTreeMap<&'static str, usize>,
     /// What the font, line and container units of each element are worth.
     units: Rc<LengthUnitsById>,
+    /// The page's own fonts, alive while this layout is drawn.
+    pub fonts: crate::page_fonts::PageFonts,
     /// The text boxes of each element's drawing, broken into lines.
     drawing_text: Rc<DrawingTextLayouts>,
 }
@@ -30,8 +32,9 @@ impl SharedLayout {
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
+        let model = self.fonts.page_model(model);
         let mut context = paint_context(
-            model,
+            &model,
             env,
             Some(&self.tree.component),
             (self.units.clone(), self.drawing_text.clone()),
@@ -39,6 +42,13 @@ impl SharedLayout {
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
         Some(context)
+    }
+
+    /// Report each page face that did not load and each `@font-face` rule that takes no part.
+    pub fn report_page_fonts(&self, report: &mut crate::RenderReport) {
+        for issue in self.fonts.report() {
+            report.push(issue);
+        }
     }
 }
 
@@ -50,6 +60,9 @@ pub fn layout_shared(
     component: Option<&str>,
     text_system: Rc<WindowTextSystem>,
 ) -> Result<SharedLayout, String> {
+    let fonts = crate::page_fonts::PageFonts::load(model, env);
+    let page_model = fonts.page_model(model);
+    let model = &*page_model;
     let source: SourceModel = serde_json::from_value(model.clone())
         .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
     let component_id = component
@@ -72,7 +85,7 @@ pub fn layout_shared(
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
-                glyphs: None,
+                ..Default::default()
             },
             line_height: None,
             white_space: "normal".to_owned(),
@@ -107,6 +120,7 @@ pub fn layout_shared(
         coverage,
         probe_missing,
         missing_by_probe,
+        fonts,
     })
 }
 

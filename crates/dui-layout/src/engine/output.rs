@@ -2,7 +2,7 @@
 
 use super::{
     orthogonal::GlyphTurn,
-    scroll::{ScrollIndicators, ScrollPosition},
+    scroll::{EdgeFade, ScrollIndicators, ScrollPosition},
     table::{BoxArea, CollapsedBorder},
 };
 use crate::{
@@ -174,6 +174,14 @@ pub struct BoxNode {
     /// box from its layout position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_shift: Option<ScrollPosition>,
+    /// How far the content of this scroll container fades toward its edges
+    /// (`scrollEdgeEffect`), at its initial scroll position.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge_fade: Option<EdgeFade>,
+    /// The notch cut into one of the box's edges (`edgeCutout`), which its background,
+    /// border, shadow and clip follow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge_cutout: Option<crate::edge_cutout::EdgeCutout>,
     /// `placementVisibility` hides this anchored box and everything in it (CSS Anchor
     /// Positioning 1 §5.1, strongly hidden), or its `fittingAlternative` container shows
     /// another child.
@@ -190,6 +198,16 @@ pub struct BoxNode {
     /// shows ([`scroll::ScrollIndicators`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_indicators: Option<ScrollIndicators>,
+    /// A transform layout itself gives the box, in its border-box coordinates and under its
+    /// own `transform`: the projection of a wheel's row, the enlargement under its lens, a
+    /// depth alignment or the step of a repeated copy. [`crate::transform`] composes it into
+    /// [`BoxNode::transform`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placed_transform: Option<crate::transform::Matrix4>,
+    /// On a copy that `repeatedCopies` adds: the factors its colors and opacity are
+    /// multiplied by ([`crate::repeated_copies`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_tint: Option<crate::repeated_copies::CopyTint>,
     /// The gaps of a grid container, and of a multi-column container between columns
     /// that both have content, for gap decorations and column rules ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -230,6 +248,8 @@ impl BoxNode {
             decoration_area: None,
             image_view_box: None,
             block_fragments: Vec::new(),
+            edge_fade: None,
+            edge_cutout: None,
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
@@ -237,6 +257,8 @@ impl BoxNode {
             popover_arrow: None,
             pixel_snapped: false,
             scroll_indicators: None,
+            placed_transform: None,
+            copy_tint: None,
             gaps: Vec::new(),
             children: Vec::new(),
             transform: None,

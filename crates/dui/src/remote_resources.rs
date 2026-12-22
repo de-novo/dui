@@ -236,16 +236,18 @@ fn sheet_references(sheet_url: &url::Url, css: &str) -> (Vec<url::Url>, Vec<Vec<
         .map(|src| {
             dui_css::fonts::parse_font_src(src)
                 .into_iter()
-                .filter(|(_, format)| {
-                    // A browser tries the first source whose format it supports.
-                    format.as_deref().is_none_or(|format| {
-                        matches!(
-                            format.to_ascii_lowercase().as_str(),
-                            "woff2" | "woff" | "truetype" | "opentype" | "ttf" | "otf"
-                        )
-                    })
+                // A browser tries the first source whose format it supports.
+                .filter(|entry| {
+                    entry
+                        .format
+                        .as_deref()
+                        .is_none_or(dui_core::source_model::font_format_supported)
+                        && entry
+                            .tech
+                            .iter()
+                            .all(|tech| dui_core::source_model::font_tech_supported(tech))
                 })
-                .filter_map(|(url, _)| url)
+                .filter_map(|entry| entry.url)
                 .filter(|url| !url.starts_with("data:"))
                 .filter_map(|url| sheet_url.join(&url).ok())
                 .filter(|url| matches!(url.scheme(), "http" | "https"))

@@ -244,9 +244,15 @@ fn finish_documents(
             scan_static_unknown_sheets(&doms, &html_paths, &site_root, &remote_css),
         )
     };
-    let mut font_intake = entry_site_rel
-        .as_ref()
-        .and_then(|entry| doms.get(entry))
+    // Every document of a shared directory links the same sheet sequence, so the first one
+    // declares the faces of all of them. Separate sequences are scanned per page below.
+    let font_document = match &entry_site_rel {
+        Some(entry) => Some(entry),
+        None if !separate => html_paths.first(),
+        None => None,
+    };
+    let mut font_intake = font_document
+        .and_then(|path| doms.get(path))
         .map(|entry_dom| fonts::intake(&site_root, &site_prefix, entry_dom))
         .unwrap_or_default();
     diagnostics.append(&mut font_intake.diagnostics);
@@ -326,7 +332,10 @@ fn finish_documents(
         document.remote_resources = merged_records.values().cloned().collect();
     }
 
-    if !font_intake.faces.is_empty() || !font_intake.external_stylesheets.is_empty() {
+    if !font_intake.faces.is_empty()
+        || !font_intake.palettes.is_empty()
+        || !font_intake.external_stylesheets.is_empty()
+    {
         let document = document_style.get_or_insert_with(|| m::DocumentStyle {
             display_classes: Default::default(),
             root: None,
@@ -338,10 +347,12 @@ fn finish_documents(
             page_styles: None,
             style_evidence: vec![],
             font_faces: vec![],
+            font_palette_values: vec![],
             stylesheet_containers: vec![],
             mount_ancestors: vec![],
         });
         document.font_faces = font_intake.faces;
+        document.font_palette_values = font_intake.palettes;
         document.external_stylesheets = font_intake.external_stylesheets;
     }
     for (path, hash) in font_intake.files {

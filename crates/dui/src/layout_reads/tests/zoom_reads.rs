@@ -271,7 +271,7 @@ fn zoomed_marker_image_and_fixed_scroll_container_scale_declared_dimensions() {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
-                glyphs: None,
+                ..Default::default()
             },
             line_height: None,
             white_space: "normal".to_owned(),

@@ -26,70 +26,139 @@ fn joins_neighboring_glyphs(character: char) -> bool {
     )
 }
 
+/// The font that draws one character: an installed family, or a prepared page face with the
+/// `font-feature-settings` of its rule.
+#[derive(Clone, Debug, PartialEq)]
+struct Drawn {
+    family: String,
+    page_features: Option<Vec<(String, u32)>>,
+}
+
+/// The font of `family` that draws `character`, if it has a glyph for it.
+fn drawn_by(
+    text_system: &WindowTextSystem,
+    family: &str,
+    request: Option<&crate::page_fonts::Request>,
+    font: &dui_layout::TextFont,
+    character: char,
+) -> Option<Drawn> {
+    use crate::page_fonts::Choice;
+    let installed = |name: &str| {
+        font_supports_char(text_system, name, font.weight, font.italic, character).then(|| Drawn {
+            family: name.to_owned(),
+            page_features: None,
+        })
+    };
+    match request.filter(|_| crate::page_fonts::is_alias(family)) {
+        Some(request) => match crate::page_fonts::choose(text_system, family, request, character) {
+            Choice::Face { family, features } => Some(Drawn {
+                family,
+                page_features: Some(features),
+            }),
+            Choice::Absent => None,
+            Choice::Installed(name) => installed(&name),
+        },
+        None => installed(family),
+    }
+}
+
+/// The runs of `text`: each character in the first family of the list that has a glyph for
+/// it, a page family's characters in the face [`crate::page_fonts`] chooses.
 fn fallback_text_runs(
     text_system: &WindowTextSystem,
     text: &str,
-    family: &str,
-    weight: f64,
-    italic: bool,
-    variant_numeric: Option<&str>,
+    font: &dui_layout::TextFont,
     web: bool,
 ) -> Vec<TextRun> {
     if text.is_empty() {
         return Vec::new();
     }
-    let families = shared_text_families(family, web);
+    let families = shared_text_families(&font.family, web);
+    let is_alias = |family: &String| crate::page_fonts::is_alias(family);
+    let request = families
+        .iter()
+        .any(is_alias)
+        .then(|| crate::page_fonts::Request::of(font));
     let available_families: Vec<String> = families
         .iter()
-        .filter(|candidate| family_is_available(text_system, candidate))
+        .filter(|candidate| is_alias(candidate) || family_is_available(text_system, candidate))
         .cloned()
         .collect();
-    let default_family = available_families
-        .first()
+    let installed: Vec<String> = available_families
+        .iter()
+        .filter(|family| !is_alias(family))
         .cloned()
-        .unwrap_or_else(|| PLATFORM_SANS_FAMILY.to_owned());
-    let mut pieces: Vec<(String, String)> = Vec::new();
-    let mut current_family: Option<String> = None;
+        .collect();
+    let default = Drawn {
+        family: installed
+            .first()
+            .cloned()
+            .unwrap_or_else(|| PLATFORM_SANS_FAMILY.to_owned()),
+        page_features: None,
+    };
+    let mut pieces: Vec<(Drawn, String)> = Vec::new();
+    let mut current: Option<Drawn> = None;
     let mut current_text = String::new();
     for character in text.chars() {
-        let selected = if joins_neighboring_glyphs(character) && current_family.is_some() {
-            current_family.clone()
+        let selected = if joins_neighboring_glyphs(character) && current.is_some() {
+            current.clone()
         } else {
             available_families
                 .iter()
-                .find(|family| font_supports_char(text_system, family, weight, italic, character))
-                .cloned()
+                .find_map(|family| drawn_by(text_system, family, request.as_ref(), font, character))
         };
-        if selected != current_family && !current_text.is_empty() {
+        if selected != current && !current_text.is_empty() {
             pieces.push((
-                current_family
-                    .clone()
-                    .unwrap_or_else(|| default_family.clone()),
+                current.clone().unwrap_or_else(|| default.clone()),
                 std::mem::take(&mut current_text),
             ));
         }
-        current_family = selected;
+        current = selected;
         current_text.push(character);
     }
     if !current_text.is_empty() {
-        pieces.push((
-            current_family.unwrap_or_else(|| default_family.clone()),
-            current_text,
-        ));
+        pieces.push((current.unwrap_or_else(|| default.clone()), current_text));
     }
+    let variant_numeric = font.variant_numeric.as_deref();
     pieces
         .into_iter()
-        .map(|(family, piece)| {
-            let font = cascading_gpui_font(
-                &family,
-                text_font::matched_weight(text_system, &family, weight, italic),
-                italic,
-                &available_families,
-                variant_numeric,
-            );
+        .map(|(drawn, piece)| {
+            let font = match drawn.page_features {
+                // A prepared face is its own family of one face, with synthetic styles
+                // already in its outlines.
+                Some(features) => {
+                    let mut gpui_font = cascading_gpui_font(
+                        &drawn.family,
+                        400.0,
+                        false,
+                        &installed,
+                        variant_numeric,
+                    );
+                    gpui_font.features = merged_features(&gpui_font.features, &features);
+                    gpui_font
+                }
+                None => cascading_gpui_font(
+                    &drawn.family,
+                    text_font::matched_weight(text_system, &drawn.family, font.weight, font.italic),
+                    font.italic,
+                    &installed,
+                    variant_numeric,
+                ),
+            };
             text_run(font, piece.len())
         })
         .collect()
+}
+
+/// `base` features with `over` laid on top, tag by tag (CSS Fonts 4 §7.2: the property's
+/// `font-feature-settings` come after the rule's).
+fn merged_features(base: &FontFeatures, over: &[(String, u32)]) -> FontFeatures {
+    let mut merged: Vec<(String, u32)> = base.tag_value_list().to_vec();
+    for (tag, value) in over {
+        merged.retain(|(other, _)| other != tag);
+        merged.push((tag.clone(), *value));
+    }
+    FontFeatures(Arc::new(merged))
 }
 
 pub(super) fn styled_runs(
@@ -99,24 +168,15 @@ pub(super) fn styled_runs(
     web: bool,
 ) -> Vec<TextRun> {
     let font = &style.font;
-    let mut runs = fallback_text_runs(
-        system,
-        text,
-        &font.family,
-        font.weight,
-        font.italic,
-        font.variant_numeric.as_deref(),
-        web,
-    );
+    let mut runs = fallback_text_runs(system, text, font, web);
     if !font.features.is_empty() {
-        let features = FontFeatures(Arc::new(
-            font.features
-                .iter()
-                .map(|f| (f.tag.clone(), f.value))
-                .collect(),
-        ));
+        let features: Vec<(String, u32)> = font
+            .features
+            .iter()
+            .map(|feature| (feature.tag.clone(), feature.value))
+            .collect();
         for run in &mut runs {
-            run.font.features = features.clone();
+            run.font.features = merged_features(&run.font.features, &features);
         }
     }
     runs

@@ -6,15 +6,16 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const LOOKS: [&str; 6] = [
+const LOOKS: [&str; 7] = [
     "material3",
     "android-views",
     "winui",
     "adwaita",
     "cupertino",
     "qt-quick",
+    "appkit",
 ];
-const STATES: [ControlState; 10] = [
+const STATES: [ControlState; 11] = [
     ControlState::Disabled,
     ControlState::Checked,
     ControlState::Mixed,
@@ -25,6 +26,7 @@ const STATES: [ControlState; 10] = [
     ControlState::Expanded,
     ControlState::Error,
     ControlState::Indeterminate,
+    ControlState::Inactive,
 ];
 
 fn location() -> Value {

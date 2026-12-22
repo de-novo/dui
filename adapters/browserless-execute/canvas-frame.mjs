@@ -58,11 +58,9 @@ export class CanvasFrame {
       if (value.length > 256 || /url\s*\(|var\s*\(|currentcolor|[\\;{}]/i.test(value)) return this.reject('style');
       this.characters += value.length;
     } else if (!number(value) && typeof value !== 'boolean') return this.reject('non-scalar-style');
-    if (name === 'globalCompositeOperation' && value !== 'source-over' ||
-        name === 'filter' && value !== 'none' || name === 'shadowBlur' && value !== 0 ||
-        name === 'shadowOffsetX' && value !== 0 || name === 'shadowOffsetY' && value !== 0) {
-      return this.reject('unsupported-style');
-    }
+    // Composite operations and shadows are recorded; the conversion names what the model
+    // cannot express. A filter reads the page's resources, so it stays rejected.
+    if (name === 'filter' && value !== 'none') return this.reject('unsupported-style');
     this.append(['set', name, value]);
   }
 
@@ -147,12 +145,14 @@ export class CanvasFrame {
       if (op === 'beginPath') this.path = this.lostPath = false;
       else this.path = true;
     } else if (op === 'clip' || op === 'stroke' || op === 'fill') {
-      if (args.length === 1 && pathLists.has(args[0])) {
+      const rule = args.length === 2 && op !== 'stroke' &&
+        (args[1] === 'evenodd' || args[1] === 'nonzero') ? [args[1]] : null;
+      if ((args.length === 1 || rule) && pathLists.has(args[0])) {
         const path = pathLists.get(args[0]);
         if (!path || path.failure || path.commands.length + this.commands.length + 2 > 4096) return this.reject('external-path');
         this.append(['path2D']);
         for (const segment of path.commands) this.append(segment);
-        this.append([op + 'Path']);
+        this.append([op + 'Path', ...(rule ?? [])]);
         if (op === 'clip') this.clipped = true;
         else this.painted ||= path.path;
         return;

@@ -11,6 +11,8 @@
 //   path  { path, fill: paint, fillAlpha, stroke: paint, strokeAlpha, strokeWidth, cap,
 //           join, miter, trimStart, trimEnd, trimOffset }
 
+import { contourCount, trimSegments } from "./path-geometry.mjs";
+
 const MAX_DEPTH = 64;
 
 /**
@@ -118,17 +120,40 @@ function group(g, helpers, depth) {
   ];
 }
 
+/**
+ * The stroked segments of a trimmed path, `undefined` when it is not trimmed, or why it
+ * is not modeled. Android documents `trimPathStart` and `trimPathEnd` as the fractions
+ * of the path kept and `trimPathOffset` as a shift of that region that may include the
+ * start and the end, so a shifted region past the end continues at the start. A trim is
+ * kept on one contour, the case every reading of the trim agrees on, and on the stroke.
+ */
+function trimmedStroke(p, segments) {
+  const [start, end, offset] = [
+    p.trimStart ?? 0,
+    p.trimEnd ?? 1,
+    p.trimOffset ?? 0,
+  ];
+  if (start === 0 && end === 1 && offset === 0) return undefined;
+  if (p.fill) return "a filled trimmed vector path is not modeled";
+  if (contourCount(segments) > 1)
+    return "a trimmed vector path of more than one contour is not modeled";
+  if (!(start >= 0 && end <= 1 && start <= end))
+    return "a vector path trim outside 0 to 1 is not modeled";
+  const shift = offset - Math.floor(offset);
+  const [from, to] = [start + shift, end + shift];
+  if (to <= 1) return trimSegments(segments, from, to);
+  if (from >= 1) return trimSegments(segments, from - 1, to - 1);
+  return [
+    ...trimSegments(segments, from, 1),
+    ...trimSegments(segments, 0, to - 1),
+  ];
+}
+
 function pathEntry(p, { painted, pathOf, unsupported }) {
   const shape = pathOf(p.path);
   if (typeof shape === "string") return [unsupported("vectorImage", shape)];
-  const trimmed =
-    (p.trimStart ?? 0) !== 0 ||
-    (p.trimEnd ?? 1) !== 1 ||
-    (p.trimOffset ?? 0) !== 0;
-  if (trimmed)
-    return [
-      unsupported("vectorImage", "a trimmed vector path needs path geometry"),
-    ];
+  const stroked = trimmedStroke(p, shape.path.segments);
+  if (typeof stroked === "string") return [unsupported("vectorImage", stroked)];
   // Both platforms default a path's stroke width to 0, a hairline of one device pixel.
   if (p.stroke && !(p.strokeWidth > 0))
     return [
@@ -144,7 +169,7 @@ function pathEntry(p, { painted, pathOf, unsupported }) {
         )
       : []),
     ...(p.stroke
-      ? painted(shape.path, {
+      ? painted(stroked ? { segments: stroked } : shape.path, {
           ...p.stroke,
           alpha: alpha(p.stroke, p.strokeAlpha),
           style: "stroke",

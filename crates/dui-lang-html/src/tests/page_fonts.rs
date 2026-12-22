@@ -1,7 +1,77 @@
 //! Font files that pages load.
 
 use super::*;
-use crate::extraction::extract;
+use crate::extraction::{extract, extract_directory};
+
+#[test]
+fn directory_documents_keep_their_linked_and_inline_font_faces() {
+    let dir = tempfile::tempdir().expect("temp");
+    fs::write(dir.path().join("brand.woff2"), font_bytes()).expect("font");
+    fs::write(
+        dir.path().join("style.css"),
+        r#"@font-face { font-family: "Linked"; src: url(brand.woff2) format("woff2"); }"#,
+    )
+    .expect("css");
+    fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><head><title>t</title><link rel="stylesheet" href="style.css"><style>@font-face { font-family: Inline; src: url(brand.woff2); }</style></head><body><p>Mark</p></body></html>"#,
+        )
+        .expect("html");
+    let model = extract_directory(dir.path(), Path::new("."))
+        .expect("extract")
+        .model;
+    let document = model.document_style.expect("document");
+    let families: Vec<_> = document
+        .font_faces
+        .iter()
+        .map(|face| face.family.as_str())
+        .collect();
+    assert_eq!(families, ["Inline", "Linked"], "{:#?}", document.font_faces);
+}
+
+#[test]
+fn font_face_settings_sources_and_palettes_are_recorded_in_cascade_order() {
+    let dir = tempfile::tempdir().expect("temp");
+    fs::write(dir.path().join("brand.woff2"), font_bytes()).expect("font");
+    write_font_page(
+        dir.path(),
+        r#"@font-face { font-family: Late; src: url(brand.woff2); }
+@font-face { font-family: Brand; src: local("Brand Sans Regular"), url(brand.woff2) format("woff2") tech(color-COLRv1); size-adjust: 110%; ascent-override: 90%; descent-override: 20%; line-gap-override: 0%; font-feature-settings: "ss01"; font-variation-settings: "wght" 650; }
+@font-palette-values --Ink { font-family: Brand; base-palette: 1; override-colors: 0 red; }
+"#,
+    );
+    let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let document = model.document_style.expect("document");
+    let brand = document
+        .font_faces
+        .iter()
+        .find(|face| face.family == "Brand")
+        .expect("brand");
+    assert_eq!(brand.order, Some(1));
+    assert_eq!(brand.settings.size_adjust.as_deref(), Some("110%"));
+    assert_eq!(brand.settings.ascent_override.as_deref(), Some("90%"));
+    assert_eq!(brand.settings.descent_override.as_deref(), Some("20%"));
+    assert_eq!(brand.settings.line_gap_override.as_deref(), Some("0%"));
+    assert_eq!(brand.settings.feature_settings.as_deref(), Some("\"ss01\""));
+    assert_eq!(
+        brand.settings.variation_settings.as_deref(),
+        Some("\"wght\" 650")
+    );
+    assert!(matches!(
+        &brand.sources[0],
+        m::FontSource::Local { name } if name == "Brand Sans Regular"
+    ));
+    assert!(matches!(
+        &brand.sources[1],
+        m::FontSource::Asset { tech, .. } if tech == &["color-colrv1"]
+    ));
+    let palette = &document.font_palette_values[0];
+    assert_eq!(palette.name, "--Ink");
+    assert_eq!(palette.family.as_deref(), Some("Brand"));
+    assert_eq!(palette.base_palette.as_deref(), Some("1"));
+    assert_eq!(palette.override_colors.as_deref(), Some("0 red"));
+}
 
 #[test]
 fn local_font_face_records_descriptors_and_archive_source() {
@@ -34,6 +104,7 @@ html, body { background: #112233; color: #abcdef; font-family: "Fixture Sans", s
             bytes,
             format,
             license,
+            ..
         } => {
             assert_eq!(path, "fixture-sans.woff2");
             assert_eq!(asset, &format!("asset-{sha256}.woff2"));
@@ -316,6 +387,11 @@ html { color: black; }
     let document = model.document_style.clone().expect("document");
     assert_eq!(document.font_faces.len(), 1, "{:#?}", document.font_faces);
     assert_eq!(document.font_faces[0].family, "Noted");
+    // A local() name is a source of its own; the archive holds no bytes for it.
+    assert!(matches!(
+        &document.font_faces[0].sources[0],
+        m::FontSource::Local { name } if name == "Noted Sans"
+    ));
     let messages: Vec<_> = model
         .diagnostics
         .iter()
@@ -327,7 +403,6 @@ html { color: black; }
         "broken.woff2",
         "../secret.woff2",
         "mark.eot",
-        "local()",
     ] {
         assert!(
             messages.iter().any(|message| message.contains(needle)),

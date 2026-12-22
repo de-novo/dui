@@ -358,6 +358,9 @@ impl Drawer<'_, '_> {
         }
         self.steps(&mut layer, steps, base, glyphs)?;
         let mut filtered = self.filtered(out, layer, raw, &values, needed)?;
+        if let Some(fade) = &node.edge_fade {
+            super::edge_fade::apply(&mut filtered, fade, border_box, painter.scale);
+        }
         let widths = border_widths(node, painter.scale);
         let before = filtered.bounds();
         // The reflection, with its own mask, is painted below the box; the box's mask and

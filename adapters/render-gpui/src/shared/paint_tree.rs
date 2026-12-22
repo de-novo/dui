@@ -6,8 +6,9 @@ use super::{
     context::SharedPaintContext,
     control_text, control_value,
     controls::select_is_closed,
-    fragment_parts, group, media_controls, native_controls,
+    edge_cutout, fragment_parts, group, media_controls, native_controls,
     painter::{SharedPainter, hidden, paints_own_style},
+    repeated_copy,
     style_values::{Values, frame, keyword},
     text_runs::GlyphCoverage,
 };
@@ -101,6 +102,8 @@ impl SharedPainter<'_> {
         // Group opacity, mask borders, reflections, blend modes and backdrop filters are
         // drawn by the CPU group.
         effect.group |= group::own_effect(self, node).is_some() || group::layer(self, node);
+        // A repeated copy is tinted as a whole.
+        effect.group |= repeated_copy::tint(node).is_some();
         // An inline box with line fragments takes no transform (CSS Transforms 1 §3).
         if node.transform.is_some()
             || node.inline_fragments.is_empty() && crate::transform::forms_stacking_context(values)
@@ -216,7 +219,12 @@ impl<'a> SharedPainter<'a> {
             let parts = fragment_parts::background_areas(node, &values);
             let _glyphs = crate::glyph_paint::enter(&node.id, parts, &values, link.of.opacity);
             match overflow_clip(node, &values, crate::transform::local_mask(window)) {
-                Some((area, radii)) => with_clip(window, area, radii, &mut *paint),
+                Some((area, radii)) => match edge_cutout::clip(node, &values) {
+                    Some(cut) => with_clip(window, area, radii, &mut |window: &mut Window| {
+                        clip_path::with_all(window, std::slice::from_ref(&cut), &mut *paint)
+                    }),
+                    None => with_clip(window, area, radii, &mut *paint),
+                },
                 None => paint(window),
             }
         });
@@ -253,7 +261,10 @@ impl<'a> SharedPainter<'a> {
             let Some(transform) = &node.transform else {
                 return self.paint_group(of, steps, window, cx);
             };
-            let own = self.style(node).is_some_and(crate::transform::has_own);
+            // A transform layout placed on the box (a wheel row, a lens, a depth alignment
+            // or a copy) is its own as well.
+            let own = node.placed_transform.is_some()
+                || self.style(node).is_some_and(crate::transform::has_own);
             // The text clip of an ancestor leaves out what has a transform of its own
             // (measured in Chrome); its own text clip still applies.
             let _glyphs = own.then(crate::glyph_paint::suspend);
@@ -296,9 +307,14 @@ impl<'a> SharedPainter<'a> {
         }
         let tried = areas.is_some();
         // A colour filter that never clamps is exact per painted colour; see `color_filter`.
-        let matrix = self
+        // The tint of a repeated copy multiplies what its own filter gives.
+        let own = self
             .style(node)
             .and_then(|values| crate::effects::matrix(values, self.env));
+        let matrix = match (repeated_copy::tint(node), own) {
+            (Some(tint), Some(own)) => Some(tint.after(&own)),
+            (tint, own) => tint.or(own),
+        };
         let mut filtered = |window: &mut Window| {
             // Opacity, a filter or a mask over content may be drawn as one CPU group.
             if !tried && self.paint_cpu_group(of, steps, window, cx) {

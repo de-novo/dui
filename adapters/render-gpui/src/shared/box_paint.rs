@@ -253,7 +253,9 @@ impl<'a> SharedPainter<'a> {
             self.paint_block_box(node, values, opacity, window);
             return;
         }
-        if box_shape::applies(values) && self.paint_box_shape(node, values, opacity, window) {
+        if (box_shape::applies(values) || node.edge_cutout.is_some())
+            && self.paint_box_shape(node, values, opacity, window)
+        {
             return;
         }
         let radii = elliptical_radii(values, rect);
