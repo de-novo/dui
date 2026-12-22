@@ -26,10 +26,12 @@ const SHORTHANDS: [&str; 10] = [
 
 const UNPROVEN: &str = "document writing mode or direction is unproven";
 
-/// The model reference spelling of a longhand in `mode`: the inline start and end of
-/// the spacing families, and the physical name of every other side, corner or axis.
-/// `Err` names a writing mode the model spacing vocabulary cannot express.
-fn reference_name(css_property: &str, mode: WritingMode) -> Option<Result<String, String>> {
+/// The model reference spelling of a longhand in `mode`: the physical name of every top or
+/// bottom side, corner or axis, and for the left and right sides of the spacing families the
+/// inline start and end they are in a horizontal line. In a vertical writing mode the inline
+/// axis is vertical, so `paddingStart` and `paddingEnd` there still name the left and right
+/// sides: start is left in an ltr element and right in an rtl one (CSS Writing Modes 4 §6.2).
+fn reference_name(css_property: &str, mode: WritingMode) -> Option<String> {
     let competitors = writing_mode::competitors(css_property, mode)?;
     for prefix in ["margin", "padding"] {
         let physical = ["top", "right", "bottom", "left"]
@@ -39,22 +41,14 @@ fn reference_name(css_property: &str, mode: WritingMode) -> Option<Result<String
         let Some(physical) = physical else {
             continue;
         };
-        if !mode.horizontal() {
-            return Some(Err(format!(
-                "writing-mode {} puts the inline axis on the top and bottom sides; the model spacing vocabulary has no left and right side for it",
-                mode.flow.keyword()
-            )));
-        }
-        return Some(Ok(match physical.rsplit('-').next() {
+        return Some(match physical.rsplit('-').next() {
             Some("top" | "bottom") => physical,
-            _ => competitors
-                .into_iter()
-                .find(|name| {
-                    name.starts_with(&format!("{prefix}-inline-"))
-                        && (name.ends_with("-start") || name.ends_with("-end"))
-                })
-                .unwrap_or(physical),
-        }));
+            Some(side) => {
+                let start = (side == "left") != mode.rtl;
+                format!("{prefix}-inline-{}", if start { "start" } else { "end" })
+            }
+            None => physical,
+        });
     }
     let physical = competitors.into_iter().find(|name| {
         !SHORTHANDS.contains(&name.as_str())
@@ -64,7 +58,7 @@ fn reference_name(css_property: &str, mode: WritingMode) -> Option<Result<String
             && !name.contains("-start-")
             && !name.contains("-end-")
     })?;
-    Some(Ok(physical))
+    Some(physical)
 }
 
 fn model_property(name: &str) -> Option<sm::StyleProperty> {
@@ -78,15 +72,12 @@ fn model_property(name: &str) -> Option<sm::StyleProperty> {
 /// The one model property a side, corner or axis longhand names in horizontal-tb ltr, the
 /// reference the source model uses before the writing mode is known.
 pub(crate) fn horizontal_ltr_target(css_property: &str) -> Option<sm::StyleProperty> {
-    target(css_property, WritingMode::LTR_HORIZONTAL)?.ok()
+    target(css_property, WritingMode::LTR_HORIZONTAL)
 }
 
 /// The model property one inline longhand sets in `mode`.
-fn target(css_property: &str, mode: WritingMode) -> Option<Result<sm::StyleProperty, String>> {
-    match reference_name(css_property, mode)? {
-        Ok(name) => model_property(&name).map(Ok),
-        Err(reason) => Some(Err(reason)),
-    }
+fn target(css_property: &str, mode: WritingMode) -> Option<sm::StyleProperty> {
+    model_property(&reference_name(css_property, mode)?)
 }
 
 fn declaration_longhands(from: &sm::StyleSource) -> Vec<sm::BuiltCssLonghand> {
@@ -112,7 +103,7 @@ fn remap_inline(element: &mut sm::Element, proof: WritingProof) {
         let mut sources = longhands.iter().filter(|longhand| {
             matches!(
                 target(&longhand.css_property, WritingMode::LTR_HORIZONTAL),
-                Some(Ok(property)) if property == declaration.property
+                Some(property) if property == declaration.property
             )
         });
         let Some(source) = sources.next() else {
@@ -123,7 +114,7 @@ fn remap_inline(element: &mut sm::Element, proof: WritingProof) {
                 longhand.value == declaration.value
                     && matches!(
                         target(&longhand.css_property, WritingMode::LTR_HORIZONTAL),
-                        Some(Ok(property)) if property == declaration.property
+                        Some(property) if property == declaration.property
                     )
             }) {
                 Some(source) => source,
@@ -133,12 +124,11 @@ fn remap_inline(element: &mut sm::Element, proof: WritingProof) {
             source
         };
         let result = match proof {
-            WritingProof::Proven(mode) => target(&source.css_property, mode),
+            WritingProof::Proven(mode) => target(&source.css_property, mode).map(Ok),
             WritingProof::Unknown => {
-                let varies = WritingMode::all().any(|mode| {
-                    target(&source.css_property, mode) != Some(Ok(declaration.property))
-                });
-                varies.then(|| Err(UNPROVEN.to_owned()))
+                let varies = WritingMode::all()
+                    .any(|mode| target(&source.css_property, mode) != Some(declaration.property));
+                varies.then_some(Err(UNPROVEN))
             }
         };
         match result {
@@ -147,7 +137,7 @@ fn remap_inline(element: &mut sm::Element, proof: WritingProof) {
             Some(Err(reason)) => {
                 declaration.value = sm::StyleValue::Unresolved {
                     text: declaration.from.text.clone(),
-                    reason,
+                    reason: reason.to_owned(),
                     refinement: None,
                 };
             }
@@ -246,21 +236,20 @@ fn model_logical_inline(element: &mut sm::Element, proof: WritingProof) {
         for longhand in &longhands {
             let targets: Vec<(sm::StyleProperty, sm::StyleValue)> = match proof {
                 WritingProof::Proven(mode) => match target(&longhand.css_property, mode) {
-                    Some(Ok(property)) if sm::accepts_style_value(property, &longhand.value) => {
+                    Some(property) if sm::accepts_style_value(property, &longhand.value) => {
                         vec![(property, longhand.value.clone())]
                     }
-                    Some(Ok(property)) => {
+                    Some(property) => {
                         vec![(
                             property,
                             unresolved("the inline value does not fit the side it sets"),
                         )]
                     }
-                    Some(Err(_)) | None => Vec::new(),
+                    None => Vec::new(),
                 },
                 WritingProof::Unknown => {
                     let mut sides: Vec<sm::StyleProperty> = WritingMode::all()
                         .filter_map(|mode| target(&longhand.css_property, mode))
-                        .filter_map(Result::ok)
                         .collect();
                     sides.sort();
                     sides.dedup();
@@ -569,26 +558,40 @@ mod tests {
             flow: Flow::HorizontalTb,
             rtl: true,
         };
-        assert_eq!(target("margin-left", rtl), Some(Ok(P::MarginEnd)));
+        assert_eq!(target("margin-left", rtl), Some(P::MarginEnd));
         assert_eq!(
             target("margin-left", WritingMode::LTR_HORIZONTAL),
-            Some(Ok(P::MarginStart))
+            Some(P::MarginStart)
         );
-        assert_eq!(
-            target("padding-inline-start", rtl),
-            Some(Ok(P::PaddingStart))
-        );
-        assert_eq!(target("inset-inline-start", rtl), Some(Ok(P::Right)));
+        assert_eq!(target("padding-inline-start", rtl), Some(P::PaddingStart));
+        assert_eq!(target("inset-inline-start", rtl), Some(P::Right));
         assert_eq!(
             target("border-inline-start-width", rtl),
-            Some(Ok(P::BorderRightWidth))
+            Some(P::BorderRightWidth)
         );
         let vertical = WritingMode {
             flow: Flow::VerticalRl,
             rtl: false,
         };
-        assert_eq!(target("inline-size", vertical), Some(Ok(P::Height)));
-        assert!(matches!(target("margin-top", vertical), Some(Err(_))));
+        assert_eq!(target("inline-size", vertical), Some(P::Height));
+        assert_eq!(target("margin-top", vertical), Some(P::MarginTop));
+        assert_eq!(
+            target("padding-inline-start", vertical),
+            Some(P::PaddingTop)
+        );
+        assert_eq!(target("padding-block-start", vertical), Some(P::PaddingEnd));
+        let vertical_rtl = WritingMode {
+            flow: Flow::VerticalLr,
+            rtl: true,
+        };
+        assert_eq!(
+            target("margin-block-start", vertical_rtl),
+            Some(P::MarginEnd)
+        );
+        assert_eq!(
+            target("margin-inline-start", vertical_rtl),
+            Some(P::MarginBottom)
+        );
         assert_eq!(target("color", rtl), None);
     }
 }

@@ -15,7 +15,7 @@ pub mod transform;
 
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
-    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, InlineBoxFragment,
+    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, GlyphTurn, InlineBoxFragment,
     LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, LengthUnits, LengthUnitsById,
     ListMarkerSymbol, NodeLayoutFacts, Size2, TextLineFragment, default_display, layout_model,
     layout_model_with_facts, layout_model_with_inline_containment, layout_model_with_units,

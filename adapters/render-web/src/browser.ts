@@ -266,6 +266,8 @@ const INHERITED_PROPERTIES = new Set([
   "whiteSpace",
   "wordBreak",
   "writingDirection",
+  // CSS Writing Modes 4 §3.1: Inherited: yes.
+  "writingMode",
   // SVG 2 section 13 property tables: the vector paint family inherits.
   "fillPaint",
   "fillOpacity",
@@ -2964,15 +2966,23 @@ function applyResolvedStyle(
   setLength("row-gap", "rowGap");
   setLength("column-gap", "columnGap");
   setLength("gap", "gap");
+  // The model's start and end spacing sides are the left and right sides, ordered by the
+  // direction, in every writing mode; only in a horizontal line are they the inline ones.
+  const vertical = !["horizontal-tb", undefined].includes(keywordCss(values.writingMode));
+  const rtl = keywordCss(values.writingDirection) === "rtl";
+  const sideCss = (prefix: string, start: boolean) =>
+    vertical
+      ? `${prefix}-${start !== rtl ? "left" : "right"}`
+      : `${prefix}-inline-${start ? "start" : "end"}`;
   setLength("padding-top", "paddingTop");
   setLength("padding-bottom", "paddingBottom");
-  setLength("padding-inline-start", "paddingStart");
-  setLength("padding-inline-end", "paddingEnd");
+  setLength(sideCss("padding", true), "paddingStart");
+  setLength(sideCss("padding", false), "paddingEnd");
   for (const [cssProperty, property] of [
     ["margin-top", "marginTop"],
     ["margin-bottom", "marginBottom"],
-    ["margin-inline-start", "marginStart"],
-    ["margin-inline-end", "marginEnd"],
+    [sideCss("margin", true), "marginStart"],
+    [sideCss("margin", false), "marginEnd"],
   ]) {
     const keyword = keywordCss(values[property]);
     const css = keyword ?? scalarCss(values[property], input);
@@ -3182,6 +3192,7 @@ function applyResolvedStyle(
   }
 
   setKeyword("direction", "writingDirection");
+  setKeyword("writing-mode", "writingMode");
   setKeyword("color-scheme", "colorScheme");
   setKeyword("appearance", "appearance");
   setKeyword("container-type", "containerType");

@@ -288,7 +288,7 @@ fn inline_declarations_and_physical_families_follow_rtl() {
 }
 
 #[test]
-fn vertical_writing_modes_map_axes_and_report_what_layout_cannot_draw() {
+fn vertical_writing_modes_map_axes_and_sides() {
     let page = page(
         r#"<div id="v" class="v"></div><div id="w" class="w"></div>"#,
         ".v{writing-mode:vertical-lr;inline-size:50px;block-size:20px;border-block-start:3px solid red}\
@@ -305,19 +305,16 @@ fn vertical_writing_modes_map_axes_and_report_what_layout_cannot_draw() {
     assert_eq!(page.rect("w").3, 40.0);
     // The SVG keyword `tb-rl` computes to vertical-rl.
     assert_eq!(page.style("w", P::WritingMode), kw("vertical-rl").as_ref());
-    // The spacing vocabulary has no left and right side in a vertical mode.
-    assert!(
-        matches!(page.style("w", P::MarginTop), Some(StyleValue::Unresolved { reason, .. }) if reason.contains("vertical-rl")),
-        "{:?}",
-        page.style("w", P::MarginTop)
-    );
-    assert!(
-        page.layout_unresolved("v")
-            .iter()
-            .any(|reason| reason.starts_with("writingMode:")),
-        "{:?}",
-        page.layout_unresolved("v")
-    );
+    // A physical margin keeps its side in a vertical mode: Chrome margin-top 4px, y 54.
+    assert_eq!(page.style("w", P::MarginTop), px(4.0).as_ref());
+    assert_eq!(page.rect("w").1, 54.0);
+    for id in ["v", "w"] {
+        assert!(
+            page.layout_unresolved(id).is_empty(),
+            "{id}: {:?}",
+            page.layout_unresolved(id)
+        );
+    }
 }
 
 #[test]
@@ -737,10 +734,11 @@ fn outside_symbolic_markers_hang_off_the_start_edge_in_rtl() {
 }
 
 #[test]
-fn boxes_a_vertical_writing_mode_resizes_or_moves_are_reported() {
-    // Chrome: p height 70 and n.y 60 (dui 30 and 20); an inline vertical span makes q 65
-    // high (dui 20); a and b sit at x 250 and 200 in the vertical container (dui 0, 0).
-    // `fixed` has a declared size on both axes, so nothing outside it changes.
+fn boxes_an_unsupported_vertical_writing_mode_resizes_or_moves_are_reported() {
+    // A vertical block is laid out: Chrome v 20x33.81 (the length of its line) and n below
+    // it. An inline vertical span makes q 65 high in Chrome (dui 20); a and b sit at x 250
+    // and 200 in the vertical container (dui 0, 0). `fixed` has a declared size on both
+    // axes, so nothing outside it changes.
     let main = page(
         r#"<div id=p style="width:300px"><div id=v style="writing-mode:vertical-rl">hello</div><div id=n style="height:10px"></div></div>
 <div id=q>ab<span style="writing-mode:vertical-rl">hello</span>cd</div><div id=r>x</div>
@@ -757,9 +755,15 @@ fn boxes_a_vertical_writing_mode_resizes_or_moves_are_reported() {
             .iter()
             .any(|reason| reason.starts_with("writingMode:"))
     };
-    for id in ["v", "p", "n", "q", "r", "a", "b"] {
+    for id in ["q", "r", "a", "b"] {
         assert!(reported(id), "{id}: {:?}", main.layout_unresolved(id));
     }
+    for id in ["v", "p", "n"] {
+        assert!(!reported(id), "{id}: {:?}", main.layout_unresolved(id));
+    }
+    let (_, _, width, height) = main.rect("v");
+    assert_eq!(width, 20.0);
+    assert_eq!(main.rect("n").1, height);
     assert!(!reported("i"), "{:?}", main.layout_unresolved("i"));
     for id in ["w", "g"] {
         let reasons = fixed.layout_unresolved(id);
@@ -881,4 +885,61 @@ fn an_rtl_component_root_sits_at_the_start_of_its_ltr_document() {
 "#);
     assert_eq!(page.rect("root").0, 0.0);
     assert_eq!(page.rect("c").0, 60.0);
+}
+
+impl Page {
+    fn text_lines(&self, id: &str) -> Vec<dui_layout::TextLineFragment> {
+        let model_id = self.element(id).id.clone();
+        find_box(&self.boxes, &model_id)
+            .map(|node| node.text_lines.clone())
+            .unwrap_or_default()
+    }
+}
+
+#[test]
+fn vertical_writing_modes_turn_their_blocks_and_lines() {
+    let page = page(
+        concat!(
+            r#"<div id="r" class="v" style="writing-mode:vertical-rl"><div id="r1" class="p">Ab</div><div id="r2" class="w">xy</div></div>"#,
+            r#"<div id="l" class="v" style="writing-mode:vertical-lr"><div id="l1" class="p">Ab</div><div id="l2" class="w">xy</div></div>"#,
+            r#"<div id="s" class="v" style="writing-mode:sideways-lr"><div id="s1" class="p">Ab</div><div id="s2" class="w">xy</div></div>"#,
+            r#"<div id="t" class="v" style="writing-mode:vertical-rl;margin-left:7px;direction:rtl"><div id="t1" class="p">Ab</div></div>"#,
+            r#"<div style="height:50px"><div id="a" style="writing-mode:vertical-rl">Ab cd</div></div><span id="h" style="display:inline-block">Ab cd</span>"#,
+        ),
+        ".v{height:120px}.p{padding-top:6px;padding-left:10px}.w{width:30px}",
+    );
+    // Chrome 159 rectangles. Blocks stack from the right in vertical-rl and from the left
+    // in vertical-lr and sideways-lr; a width is the block size.
+    assert_eq!(page.rect("r"), (0.0, 0.0, 60.0, 120.0));
+    assert_eq!(page.rect("r1"), (30.0, 0.0, 30.0, 120.0));
+    assert_eq!(page.rect("r2"), (0.0, 0.0, 30.0, 120.0));
+    assert_eq!(page.rect("l1"), (0.0, 120.0, 30.0, 120.0));
+    assert_eq!(page.rect("l2"), (30.0, 120.0, 30.0, 120.0));
+    assert_eq!(page.rect("s1"), (0.0, 240.0, 30.0, 120.0));
+    assert_eq!(page.rect("s2"), (30.0, 240.0, 30.0, 120.0));
+    assert_eq!(page.rect("t"), (7.0, 360.0, 30.0, 120.0));
+    assert_eq!(page.rect("t1"), (7.0, 360.0, 30.0, 120.0));
+    // An auto inline size is fit-content: the line's length.
+    let (_, _, width, height) = page.rect("a");
+    assert_eq!((width, height), (20.0, page.rect("h").2));
+    for id in ["r", "r1", "l1", "s1", "t1", "a"] {
+        assert!(
+            page.layout_unresolved(id).is_empty(),
+            "{id}: {:?}",
+            page.layout_unresolved(id)
+        );
+    }
+    // The line of r1 is at its block-start, the right side, below the 6px padding at the
+    // line start; its glyphs turn clockwise. In sideways-lr the line starts at the bottom
+    // and turns the other way.
+    let line = &page.text_lines("r1")[0];
+    assert_eq!(line.turn, Some(dui_layout::GlyphTurn::Clockwise));
+    assert_eq!((line.x, line.y, line.width), (10.0, 6.0, 20.0));
+    let line = &page.text_lines("s1")[0];
+    assert_eq!(line.turn, Some(dui_layout::GlyphTurn::CounterClockwise));
+    assert_eq!(line.x, 10.0);
+    assert!((line.y + line.height - 120.0).abs() < 0.01, "{line:?}");
+    // In rtl the line starts at the bottom, past the padding at the top.
+    let line = &page.text_lines("t1")[0];
+    assert!((line.y + line.height - 120.0).abs() < 0.01, "{line:?}");
 }

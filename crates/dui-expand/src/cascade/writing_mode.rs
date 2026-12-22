@@ -4,6 +4,7 @@
 //! cascade (CSS Logical 1 §4: "they share the same computed value"), so the set of
 //! competing spellings depends on the element's own `writing-mode` and `direction`.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 /// The block flow direction and line orientation of `writing-mode`.
@@ -36,16 +37,6 @@ impl Flow {
             "sideways-lr" => Flow::SidewaysLr,
             _ => return None,
         })
-    }
-
-    pub(crate) fn keyword(self) -> &'static str {
-        match self {
-            Flow::HorizontalTb => "horizontal-tb",
-            Flow::VerticalRl => "vertical-rl",
-            Flow::VerticalLr => "vertical-lr",
-            Flow::SidewaysRl => "sideways-rl",
-            Flow::SidewaysLr => "sideways-lr",
-        }
     }
 }
 
@@ -130,6 +121,26 @@ impl WritingMode {
 
     pub(crate) fn horizontal(self) -> bool {
         self.flow == Flow::HorizontalTb
+    }
+
+    /// The physical longhand a model spacing side stands for in this mode. The model names
+    /// the left and right margin and padding by their inline start and end in a horizontal
+    /// line, so `padding-inline-start` here is the left side of an ltr element and the right
+    /// side of an rtl one in every writing mode; other names stand for themselves.
+    pub(crate) fn model_side_reference(self, css_property: &str) -> Cow<'_, str> {
+        for prefix in ["margin", "padding"] {
+            let Some(rest) = css_property.strip_prefix(prefix) else {
+                continue;
+            };
+            let start = match rest {
+                "-inline-start" => true,
+                "-inline-end" => false,
+                _ => continue,
+            };
+            let side = if start != self.rtl { "left" } else { "right" };
+            return Cow::Owned(format!("{prefix}-{side}"));
+        }
+        Cow::Borrowed(css_property)
     }
 
     /// CSS Writing Modes 4 §6.4, the abstract-to-physical mapping table.

@@ -7262,30 +7262,6 @@ fn logical_competitors_in(
     value
 }
 
-/// Why a proven writing mode leaves this model reference without a representation.
-/// The spacing vocabulary has inline start and end plus physical top and bottom: in a
-/// vertical writing mode the inline axis lies on top and bottom, so both name the same
-/// sides and no model property carries the left and right margin or padding.
-fn writing_mode_model_gap(css_property: &str, mode: writing_mode::WritingMode) -> Option<String> {
-    let spacing = matches!(
-        css_property,
-        "margin-top"
-            | "margin-bottom"
-            | "margin-inline-start"
-            | "margin-inline-end"
-            | "padding-top"
-            | "padding-bottom"
-            | "padding-inline-start"
-            | "padding-inline-end"
-    );
-    (spacing && !mode.horizontal()).then(|| {
-        format!(
-            "writing-mode {} puts the inline axis on the top and bottom sides; the model spacing vocabulary has no left and right side for it",
-            mode.flow.keyword()
-        )
-    })
-}
-
 thread_local! {
     static LOGICAL_COMPETITORS_CACHE: RefCell<BTreeMap<String, Option<Rc<BTreeSet<String>>>>> =
         const { RefCell::new(BTreeMap::new()) };
@@ -13700,29 +13676,11 @@ fn decide_declaration_uncached(
             false,
         ) {
             WritingProof::Proven(mode) => {
-                if let Some(reason) = writing_mode_model_gap(&reference.css_property, mode) {
-                    // Only a declaration that can set one of these sides is a gap.
-                    let any = decide_simple(
-                        ElementCascadeCtx {
-                            table,
-                            tree,
-                            element,
-                            viewport,
-                            color_scheme,
-                        },
-                        candidate_rule_ids,
-                        competitors.as_ref(),
-                        Some(&reference.css_property),
-                        None,
-                        candidate_cache_key,
-                    );
-                    if matches!(any, Decision::Absent) {
-                        return Decision::Absent;
-                    }
-                    return unresolved_decision(reason.clone(), vec![reason]);
-                }
-                properties = logical_competitors_in(&reference.css_property, mode)
-                    .unwrap_or_else(|| singleton_cached(&reference.css_property));
+                properties = logical_competitors_in(
+                    &mode.model_side_reference(&reference.css_property),
+                    mode,
+                )
+                .unwrap_or_else(|| singleton_cached(&reference.css_property));
                 extra_rule_ids = None;
             }
             WritingProof::Unknown if size_proof_unneeded => {
@@ -13775,10 +13733,8 @@ fn decide_declaration_uncached(
                     false,
                 ) {
                     WritingProof::Proven(mode) => {
-                        if let Some(reason) = writing_mode_model_gap(part, mode) {
-                            return unresolved_decision(reason.clone(), vec![reason]);
-                        }
-                        logical_competitors_in(part, mode).unwrap_or(competitors)
+                        logical_competitors_in(&mode.model_side_reference(part), mode)
+                            .unwrap_or(competitors)
                     }
                     WritingProof::Unknown => {
                         let reason = "document writing mode or direction is unproven".to_owned();

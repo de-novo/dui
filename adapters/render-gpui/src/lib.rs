@@ -42,6 +42,7 @@ mod text_limits;
 mod text_shadow;
 mod transform;
 mod vector_image;
+mod vertical_text;
 mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 

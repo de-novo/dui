@@ -267,6 +267,7 @@ impl SharedPainter<'_> {
                         list_marker: false,
                         right_to_left,
                         marker_symbol: None,
+                        turn: None,
                         x,
                         y,
                         width: taken,

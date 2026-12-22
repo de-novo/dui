@@ -1827,7 +1827,9 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "textIndent"
         | "truncationPosition"
         | "whiteSpace"
-        | "writingDirection" => true,
+        | "writingDirection"
+        | "writingMode"
+        | "verticalGlyphOrientation" => true,
         "bidiMode" => {
             !keyword(values, property).is_some_and(|mode| mode.contains("override"))
         }
@@ -2837,6 +2839,14 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        if let Some(turn) = fragment.turn {
+            let (flat, pivot, transform) = crate::vertical_text::unturned(node, fragment, turn);
+            let scale = self.scale;
+            crate::transform::paint(&pivot, &transform, true, scale, window, cx, |_, _, window, cx| {
+                self.paint_text(node, &flat, own_color, opacity, window, cx);
+            });
+            return;
+        }
         let context = self.context;
         let text = shown_text(fragment);
         if text.is_empty() {
@@ -4231,6 +4241,7 @@ impl<'a> SharedPainter<'a> {
                 list_marker: false,
                 right_to_left: false,
                 marker_symbol: None,
+                turn: None,
                 x: anchor.x,
                 y: anchor.y,
                 width: anchor.available,

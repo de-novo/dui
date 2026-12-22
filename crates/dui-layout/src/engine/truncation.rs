@@ -97,6 +97,7 @@ pub(super) fn truncate_single_run(
         list_marker: false,
         right_to_left: false,
         marker_symbol: None,
+        turn: None,
     });
     x += ellipsis.width;
     if tail < fragment.text.len() {

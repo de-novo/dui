@@ -5,6 +5,7 @@ mod containment;
 mod font_size;
 mod inline_align;
 mod intrinsic_limits;
+mod orthogonal;
 mod placement;
 mod pretty;
 mod split_inline;
@@ -14,6 +15,7 @@ mod text_rules;
 mod truncation;
 mod units;
 mod vertical_reach;
+pub use orthogonal::GlyphTurn;
 pub use text_rules::mask_text;
 pub use units::{LengthUnits, LengthUnitsById};
 
@@ -83,6 +85,11 @@ pub struct TextLineFragment {
     pub right_to_left: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marker_symbol: Option<ListMarkerSymbol>,
+    /// The quarter turn of text in a vertical line ([`GlyphTurn`]). The rectangle is the
+    /// turned one, and `baseline` is then the x of the baseline relative to the box, the
+    /// distance across the line from its edge the glyph tops face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<GlyphTurn>,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -1093,6 +1100,8 @@ struct Builder<'a> {
     capped_column_items: BTreeSet<u64>,
     intrinsic_limits: Vec<intrinsic_limits::IntrinsicLimits>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
+    /// The vertical subtrees laid out in their own logical frame.
+    orthogonal: orthogonal::Orthogonal,
     /// Boxes outside a vertical writing mode whose size or position it changes.
     writing_mode_reach: BTreeMap<String, &'static str>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
@@ -9481,6 +9490,9 @@ impl<'a> Builder<'a> {
         inherited: &ComputedStyle,
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
+        if let Some(nodes) = orthogonal::build(self, element, inherited, parent) {
+            return nodes;
+        }
         let mut style = compute_element_style(element, inherited, self.env);
         if element.shadow_tree_is_unresolved() {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
@@ -11181,6 +11193,7 @@ fn inline_text_fragments_with_indent(
                             list_marker: false,
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
+                            turn: None,
                             x: segment_x,
                             y: line_y,
                             width: 0.0,
@@ -11198,6 +11211,7 @@ fn inline_text_fragments_with_indent(
                             list_marker: segment.list_marker,
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
+                            turn: None,
                             x: segment_x,
                             y: line_y,
                             width: token.segment_width(segment, entry),
@@ -14695,7 +14709,7 @@ fn motion_container(records: &[Record], index: usize, nested: bool) -> crate::mo
 /// The transform inputs of every box, also of those that nested layouts placed. Transforms
 /// need the ancestors of a box, so only the outermost layout applies them.
 fn transform_styles(builder: &Builder<'_>, nested: bool) -> TransformStyles {
-    let mut out = TransformStyles::new();
+    let mut out = builder.orthogonal.transforms.clone();
     for (index, record) in builder.records.iter().enumerate() {
         if let Some(mut style) = record.paint_transform.clone() {
             if style.has_motion() {
@@ -16282,6 +16296,7 @@ fn truncate_inline_line(
             list_marker: false,
             right_to_left: false,
             marker_symbol: None,
+            turn: None,
         });
         anchor = Some(ellipsis_anchor);
     }
@@ -17485,8 +17500,10 @@ fn layout_pass(
         .flatten();
     let whole_root = component_root;
     let component_root = broken.as_ref().unwrap_or(whole_root);
+    let orthogonal = orthogonal::Orthogonal::of(component_root);
     let mut writing_mode_evidence = BTreeMap::new();
     collect_writing_mode_evidence(component_root, None, &mut writing_mode_evidence);
+    writing_mode_evidence.retain(|id, _| !orthogonal.covers(id));
     let writing_mode_reach = vertical_reach::reasons(component_root, &writing_mode_evidence);
     let scrollbar_gutter_risks = BTreeMap::new();
     let mut builder = Builder {
@@ -17515,6 +17532,7 @@ fn layout_pass(
         capped_column_items: BTreeSet::new(),
         intrinsic_limits: Vec::new(),
         writing_mode_evidence,
+        orthogonal,
         writing_mode_reach,
         scrollbar_gutter_risks,
         scrollbar_environment: model
@@ -17634,6 +17652,7 @@ fn layout_pass(
     prepare_inline_out_of_flow(&mut builder)?;
     prepare_inline_truncations(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;
+    orthogonal::graft(&mut root_box, &mut builder.orthogonal);
     let multicol = multicol_facts(&builder);
     apply_multicol_postprocess(&mut root_box, &multicol);
     apply_svg_geometry(&mut root_box, component_root);

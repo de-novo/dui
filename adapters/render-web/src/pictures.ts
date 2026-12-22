@@ -399,6 +399,31 @@ pictures(
 }
 
 {
+  // Lines run along the inline axis and stack along the block axis, which the writing mode
+  // turns (CSS Writing Modes 4 §3.1). The padding and the width of the second block show
+  // which physical sides and axis each takes.
+  const flow = (style: Style) => [
+    div({ height: "120px", background: "#eeeeee", ...style }, [
+      div({ background: "#ddddff", paddingTop: "6px", paddingStart: "10px" }, "Ab cd ef gh"),
+      div({ background: "#ffdddd", width: "30px" }, "xy"),
+    ]),
+  ];
+  pictures(
+    "writingMode",
+    ["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"],
+    flow,
+  );
+  // Upright ideographs and sideways letters in one vertical line (`text-orientation: mixed`).
+  for (const mode of ["vertical-rl", "vertical-lr"])
+    picture("writingMode", `${mode}-mixed`, [
+      div(
+        { fontFamily: "Hiragino Sans", height: "140px", background: "#ddddff", writingMode: mode },
+        "国a国bc 12あ",
+      ),
+    ]);
+}
+
+{
   // A family with one face only, so that bold and italic have to be made up.
   const face = { fontFamily: "Arial Unicode MS", fontSize: "30px", lineHeight: "44px" };
   pictures("fontSynthesisWeight", ["auto", "none"], (style) => [
