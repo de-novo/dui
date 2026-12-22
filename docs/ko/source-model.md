@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판 `clipShape`에 상자 비율 경로 `boxPath`(CSS `shape()`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 `repeatedCopies`의 모든 사본에 곱하는 색 `repeatedCopyColor`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.

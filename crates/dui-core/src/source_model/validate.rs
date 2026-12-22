@@ -2172,6 +2172,26 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+            super::ClipShape::BoxPath(path) => {
+                for (index, segment) in path.box_path.segments.iter().enumerate() {
+                    let pointer = format!("{shape_pointer}/boxPath/segments/{index}");
+                    for (length, _) in segment.lengths() {
+                        self.finite_numbers(&pointer, &[("value", length.value)]);
+                    }
+                    if let super::BoxPathSegment::Arc { rotation, .. } = segment {
+                        self.finite_numbers(&pointer, &[("rotation", *rotation)]);
+                    }
+                }
+                if !matches!(
+                    path.box_path.segments.first(),
+                    None | Some(super::BoxPathSegment::Move { .. })
+                ) {
+                    self.error(
+                        format!("{shape_pointer}/boxPath/segments/0"),
+                        "must start with a move",
+                    );
+                }
+            }
             super::ClipShape::Ray(ray) => {
                 self.finite_numbers(&format!("{shape_pointer}/ray"), &[("angle", ray.ray.angle)]);
                 if let Some(center) = &ray.ray.center {
@@ -5143,7 +5163,8 @@ impl FeatureScan {
                     scan_center(self, center);
                 }
             }
-            super::ClipShape::Box(_) | super::ClipShape::Path(_) => {}
+            super::ClipShape::Box(_) | super::ClipShape::Path(_) | super::ClipShape::BoxPath(_) => {
+            }
             super::ClipShape::Ray(ray) => {
                 if let Some(center) = &ray.ray.center {
                     scan_center(self, center);
@@ -5656,7 +5677,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                             | super::ClipShape::Ellipse(_)
                             | super::ClipShape::Polygon(_)
                             | super::ClipShape::Path(_) => true,
-                            super::ClipShape::Box(_) | super::ClipShape::Ray(_) => false,
+                            super::ClipShape::Box(_)
+                            | super::ClipShape::BoxPath(_)
+                            | super::ClipShape::Ray(_) => false,
                         })
                 }
                 StyleValue::Keyword { value } => value == "none" || value == "inherit",
@@ -5711,7 +5734,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         }
         P::OffsetPath => {
             return match value {
-                StyleValue::ClipShape { clips } => clips.len() == 1,
+                StyleValue::ClipShape { clips } => {
+                    clips.len() == 1 && !matches!(clips[0].shape, super::ClipShape::BoxPath(_))
+                }
                 StyleValue::Keyword { value } => value == "none" || value == "inherit",
                 StyleValue::Unresolved { .. } => true,
                 _ => false,
@@ -5724,8 +5749,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::ClipShape { clips } => {
                     clips.len() == 1
                         && clips.iter().all(|clip| {
-                            !matches!(clip.shape, super::ClipShape::Ray(_))
-                                && wrap_shape_box(clip.reference_box)
+                            !matches!(
+                                clip.shape,
+                                super::ClipShape::Ray(_) | super::ClipShape::BoxPath(_)
+                            ) && wrap_shape_box(clip.reference_box)
                                 && match &clip.shape {
                                     super::ClipShape::Box(shaped) => {
                                         wrap_shape_box(Some(shaped.shaped_box))
@@ -5737,6 +5764,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                                     | super::ClipShape::Ellipse(_)
                                     | super::ClipShape::Polygon(_)
                                     | super::ClipShape::Path(_)
+                                    | super::ClipShape::BoxPath(_)
                                     | super::ClipShape::Ray(_) => true,
                                 }
                         })
@@ -5762,6 +5790,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                                     | super::ClipShape::Ellipse(_)
                                     | super::ClipShape::Polygon(_)
                                     | super::ClipShape::Path(_)
+                                    | super::ClipShape::BoxPath(_)
                                     | super::ClipShape::Ray(_) => false,
                                 }
                         })

@@ -335,6 +335,9 @@ impl WrapInput {
                     )
                 }
             }
+            sm::ClipShape::BoxPath(_) => {
+                return Err("wrapShape: shape() is not modeled as a float area".into());
+            }
             sm::ClipShape::Path(path) => Area::Edges(crate::motion::path_outline(
                 &path.path.segments,
                 (reference.x, reference.y),

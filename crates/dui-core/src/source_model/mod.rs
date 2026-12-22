@@ -11,6 +11,7 @@
 //! placeholders (`opaque` expressions, `unknown` types, `placeholder` nodes, unresolved
 //! styles); the model never invents them.
 
+mod box_path;
 mod drawing;
 mod first_letter;
 #[macro_use]
@@ -23,6 +24,7 @@ mod symbol;
 mod tab_stops;
 mod validate;
 
+pub use box_path::{BoxPathSegment, BoxPathShape, ClipShapeBoxPath};
 pub use control::{Control, ControlState};
 pub use particles::{Particle, ParticleCell, ParticleOrigin, Particles};
 pub use settled::{role_tag, settled};
@@ -4439,6 +4441,8 @@ pub enum ClipShape {
     Box(ClipShapeBox),
     /// `path()`: an SVG path in reference-box pixels.
     Path(ClipShapePath),
+    /// `shape()`: a path in lengths and percentages of the reference box ([`box_path`]).
+    BoxPath(ClipShapeBoxPath),
     /// `ray()` (CSS Motion Path 1 §2.1.1): a straight line from a start point. It is only
     /// valid as an offset path.
     Ray(ClipShapeRay),

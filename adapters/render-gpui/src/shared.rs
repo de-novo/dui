@@ -3940,6 +3940,7 @@ fn always_empty(clip: &sm::ClipShapeClip) -> bool {
         | ClipShape::Ellipse(_)
         | ClipShape::Polygon(_)
         | ClipShape::Path(_)
+        | ClipShape::BoxPath(_)
         | ClipShape::Ray(_) => false,
     }
 }
