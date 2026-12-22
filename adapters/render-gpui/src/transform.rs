@@ -32,9 +32,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+mod clip_polygons;
 mod planes;
 mod warp_maths;
 mod warped_text;
+use clip_polygons::{circular, fill_contours, onto_plane};
+pub(crate) use clip_polygons::{clip, local_mask, points, polygons, rounded_polygon, with_mask};
 use planes::pass_clip;
 pub(crate) use planes::{
     depth_order, enter_plane, front_to_back, holds_planes, in_plane, with_plane,
@@ -237,20 +240,6 @@ pub(crate) fn paint(
     }
 }
 
-/// A clip polygon in the coordinates of another plane, given that plane's inverse. `None`
-/// when nothing on that plane is inside it.
-fn onto_plane(
-    clip: &Clip,
-    inverse: &Homography,
-    screen: warp_raster::Rect,
-) -> Option<Vec<(f64, f64)>> {
-    let across = warp_raster::compose(inverse, &clip.plane);
-    let shown = warp_raster::seen(&clip.plane, &clip.polygon, screen);
-    // The other plane covers only a part of the screen when it recedes to a horizon.
-    let shown = warp_raster::in_front(&across, &shown);
-    (shown.len() >= 3).then(|| warp_raster::map_all(&across, &shown))
-}
-
 /// A screen point on its way down a box tree, for hit tests.
 #[derive(Clone, Copy)]
 pub(crate) struct Pointer {
@@ -308,163 +297,11 @@ impl Pointer {
     }
 }
 
-/// The content mask in local coordinates, for culling: the bounds of the screen mask
-/// mapped back through the warp.
-pub(crate) fn local_mask(window: &Window) -> Bounds<Pixels> {
-    let mask = window.content_mask().bounds;
-    let Some(warp) = current() else {
-        return mask;
-    };
-    visible_bounds(&warp, local_rect(mask))
-}
-
-fn visible_bounds(warp: &Warp, mask: warp_raster::Rect) -> Bounds<Pixels> {
-    // A plane can reach a horizon inside the mask; `f32` cannot hold what is beyond this.
-    const FAR: f64 = 1.0e7;
-    warp_raster::invert(&warp.plane)
-        .filter(|_| warp.visible)
-        .and_then(|inverse| {
-            let shown = warp_raster::in_front(&inverse, &warp_raster::corners(mask));
-            warp_raster::bounds_of(&warp_raster::map_all(&inverse, &shown))
-        })
-        .map_or_else(Bounds::default, |(left, top, right, bottom)| {
-            let at = |x: f64, y: f64| {
-                point(px(x.clamp(-FAR, FAR) as f32), px(y.clamp(-FAR, FAR) as f32))
-            };
-            Bounds::from_corners(at(left, top), at(right, bottom))
-        })
-}
-
-/// Paint with a rectangular local mask: natively without a warp, as a clip polygon under
-/// one.
-pub(crate) fn with_mask(
-    window: &mut Window,
-    rect: Bounds<Pixels>,
-    paint: &mut dyn FnMut(&mut Window),
-) {
-    if !clip(window, warp_raster::corners(local_rect(rect)), paint) {
-        window.with_content_mask(Some(ContentMask { bounds: rect }), |window| paint(window));
-    }
-}
-
 fn mask_rect(window: &Window) -> warp_raster::Rect {
     local_rect(window.content_mask().bounds)
 }
 
 // ---------------------------------------------------------------- polygons
-
-fn area(polygon: &[(f64, f64)]) -> f64 {
-    polygon
-        .iter()
-        .zip(polygon.iter().cycle().skip(1))
-        .map(|(a, b)| a.0 * b.1 - b.0 * a.1)
-        .sum::<f64>()
-        / 2.0
-}
-
-/// Clip a polygon by a convex polygon (Sutherland–Hodgman). Each contour of a filled shape
-/// is clipped on its own; inside the clip the winding numbers are unchanged, so the fill
-/// rule still holds. A clip without an area leaves nothing.
-fn clip_polygon(subject: &[(f64, f64)], clip: &[(f64, f64)]) -> Vec<(f64, f64)> {
-    if clip.len() < 3 {
-        return Vec::new();
-    }
-    let sign = if area(clip) < 0.0 { -1.0 } else { 1.0 };
-    let mut output = subject.to_vec();
-    for (a, b) in clip.iter().zip(clip.iter().cycle().skip(1)) {
-        let (dx, dy) = (sign * (b.0 - a.0), sign * (b.1 - a.1));
-        output = warp_raster::cut(&output, [-dy, dx, dy * a.0 - dx * a.1]);
-    }
-    output
-}
-
-/// The parts of closed contours that show, on the screen.
-fn mapped(warp: &Warp, contours: &[Vec<(f64, f64)>]) -> Vec<Vec<(f64, f64)>> {
-    if !warp.visible {
-        return Vec::new();
-    }
-    contours
-        .iter()
-        .map(|contour| {
-            let clipped = warp
-                .local_clips
-                .iter()
-                .fold(contour.clone(), |points, clip| clip_polygon(&points, clip));
-            let shown = warp_raster::seen(&warp.plane, &clipped, warp.screen);
-            warp_raster::map_all(&warp.plane, &shown)
-        })
-        .filter(|contour| contour.len() >= 3)
-        .collect()
-}
-
-/// Contours are filled by the even-odd rule, GPUI's default, so an outer and an inner
-/// contour make a ring.
-fn polygon_path(warp: &Warp, contours: &[Vec<(f64, f64)>]) -> Option<gpui::Path> {
-    let mapped = mapped(warp, contours);
-    if mapped.is_empty() {
-        return None;
-    }
-    let mut builder = gpui::PathBuilder::fill();
-    for contour in mapped {
-        let points = contour
-            .iter()
-            .map(|&(x, y)| point(px(x as f32), px(y as f32)))
-            .collect::<Vec<_>>();
-        builder.add_polygon(&points, true);
-    }
-    builder.build().ok()
-}
-
-fn fill_contours(window: &mut Window, warp: &Warp, contours: &[Vec<(f64, f64)>], color: Hsla) {
-    if let Some(path) = polygon_path(warp, contours) {
-        window.paint_path(path, color);
-    }
-}
-
-/// A rounded rectangle as a closed polygon; `radii` are elliptical `(rx, ry)` per corner
-/// in the order top-left, top-right, bottom-right, bottom-left.
-pub(crate) fn rounded_polygon(rect: warp_raster::Rect, radii: [(f64, f64); 4]) -> Vec<(f64, f64)> {
-    let (left, top, width, height) = rect;
-    let (right, bottom) = (left + width, top + height);
-    let centers = [
-        (left + radii[0].0, top + radii[0].1, 180.0),
-        (right - radii[1].0, top + radii[1].1, 270.0),
-        (right - radii[2].0, bottom - radii[2].1, 0.0),
-        (left + radii[3].0, bottom - radii[3].1, 90.0),
-    ];
-    let mut points = Vec::new();
-    for (index, &(cx, cy, start)) in centers.iter().enumerate() {
-        let (rx, ry) = radii[index];
-        if rx <= 0.0 || ry <= 0.0 {
-            points.push(match index {
-                0 => (left, top),
-                1 => (right, top),
-                2 => (right, bottom),
-                _ => (left, bottom),
-            });
-            continue;
-        }
-        let steps = 16;
-        for step in 0..=steps {
-            let angle = (start + 90.0 * f64::from(step) / f64::from(steps)).to_radians();
-            points.push((cx + rx * angle.cos(), cy + ry * angle.sin()));
-        }
-    }
-    points
-}
-
-fn circular(radii: Corners<Pixels>) -> [(f64, f64); 4] {
-    let r = |p: Pixels| {
-        let v = f64::from(f32::from(p));
-        (v, v)
-    };
-    [
-        r(radii.top_left),
-        r(radii.top_right),
-        r(radii.bottom_right),
-        r(radii.bottom_left),
-    ]
-}
 
 // ---------------------------------------------------------------- primitives
 
@@ -1095,81 +932,6 @@ pub(crate) fn outlined_shadow(
     true
 }
 
-/// Clip `paint` to a convex local polygon (an overflow clip or a rounded box). Returns
-/// `false` without painting when no warp is active, so the caller clips natively.
-pub(crate) fn clip(
-    window: &mut Window,
-    polygon: Vec<(f64, f64)>,
-    paint: &mut dyn FnMut(&mut Window),
-) -> bool {
-    let Some(warp) = current() else {
-        return false;
-    };
-    if let Some((warp, bounds)) = clipped(warp, polygon) {
-        with_warp(Some(warp), || {
-            window.with_content_mask(Some(ContentMask { bounds }), |window| paint(window));
-        });
-    }
-    true
-}
-
-/// The warp inside one more clip and the screen bounds of that clip, `None` when nothing
-/// inside it shows. A collapsed box has an outline without an area, which hides all of its
-/// content.
-fn clipped(mut warp: Warp, polygon: Vec<(f64, f64)>) -> Option<(Warp, Bounds<Pixels>)> {
-    // Clip polygons must be convex. A concave outline (a scooped or notched corner) clips
-    // by its convex hull; the analysis reports it.
-    let polygon = convex_hull(polygon);
-    if !warp.visible || area(&polygon).abs() < 1e-9 {
-        return None;
-    }
-    let shown = warp_raster::seen(&warp.plane, &polygon, warp.screen);
-    let (left, top, right, bottom) =
-        warp_raster::bounds_of(&warp_raster::map_all(&warp.plane, &shown))?;
-    warp.clips.push(Clip {
-        plane: warp.plane,
-        polygon: polygon.clone(),
-    });
-    warp.local_clips.push(polygon);
-    let bounds = Bounds::from_corners(
-        point(px(left as f32), px(top as f32)),
-        point(px(right as f32), px(bottom as f32)),
-    );
-    Some((warp, bounds))
-}
-
-/// The convex hull of a polygon's points, counter-clockwise in y-down coordinates
-/// (Andrew's monotone chain).
-fn convex_hull(mut points: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
-    points.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
-    points.dedup();
-    if points.len() < 3 {
-        return points;
-    }
-    let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| {
-        (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0)
-    };
-    let mut hull: Vec<(f64, f64)> = Vec::with_capacity(points.len() * 2);
-    for pass in 0..2 {
-        let start = hull.len();
-        let ordered: Box<dyn Iterator<Item = &(f64, f64)>> = if pass == 0 {
-            Box::new(points.iter())
-        } else {
-            Box::new(points.iter().rev())
-        };
-        for &p in ordered {
-            while hull.len() >= start + 2
-                && cross(hull[hull.len() - 2], hull[hull.len() - 1], p) <= 0.0
-            {
-                hull.pop();
-            }
-            hull.push(p);
-        }
-        hull.pop();
-    }
-    hull
-}
-
 // ---------------------------------------------------------------- paths
 
 /// Build a GPUI path under the current warp. An affine warp transforms the path's points
@@ -1201,21 +963,6 @@ pub(crate) fn path(mut builder: gpui::PathBuilder, area: Bounds<Pixels>) -> Opti
         a as f32, b as f32, c as f32, d as f32, e as f32, f as f32,
     ));
     builder.build().ok()
-}
-
-/// Under a warp, the filled polygons as one mapped and clipped GPUI path (`Some(None)`
-/// when nothing remains); `None` without a warp, so the caller paints natively.
-pub(crate) fn polygons(contours: &[Vec<(f64, f64)>]) -> Option<Option<gpui::Path>> {
-    let warp = current()?;
-    Some(polygon_path(&warp, contours))
-}
-
-/// Points of a GPUI polygon in local coordinates.
-pub(crate) fn points(points: &[Point<Pixels>]) -> Vec<(f64, f64)> {
-    points
-        .iter()
-        .map(|p| (f64::from(f32::from(p.x)), f64::from(f32::from(p.y))))
-        .collect()
 }
 
 #[cfg(test)]
@@ -1368,6 +1115,7 @@ mod tests {
         )])));
     }
 
+    use super::clip_polygons::{area, clip_polygon, clipped, convex_hull, mapped, visible_bounds};
     use super::warp_maths::scaled;
     use super::*;
     use serde_json::json;
