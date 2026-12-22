@@ -1,0 +1,8 @@
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/objc2-security/4214114edb4fab6f/out/objc2_security-4214114edb4fab6f.d: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/mod.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/SecBase.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/SecItem.rs
+
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/objc2-security/4214114edb4fab6f/out/libobjc2_security-4214114edb4fab6f.rmeta: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/mod.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/SecBase.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/SecItem.rs
+
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/lib.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/mod.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/SecBase.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/objc2-security-0.3.2/src/generated/SecItem.rs:

@@ -1,0 +1,12 @@
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/ref-cast/cd88c4e24b7cac48/out/ref_cast-cd88c4e24b7cac48.d: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/custom.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/layout.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/trivial.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/private.rs /Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/ref-cast/4abb753fe72b8647/out/private.rs
+
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/ref-cast/cd88c4e24b7cac48/out/libref_cast-cd88c4e24b7cac48.rmeta: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/custom.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/layout.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/trivial.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/private.rs /Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/ref-cast/4abb753fe72b8647/out/private.rs
+
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/lib.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/custom.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/layout.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/trivial.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ref-cast-1.0.27/src/private.rs:
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/ref-cast/4abb753fe72b8647/out/private.rs:
+
+# env-dep:OUT_DIR=/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/ref-cast/4abb753fe72b8647/out

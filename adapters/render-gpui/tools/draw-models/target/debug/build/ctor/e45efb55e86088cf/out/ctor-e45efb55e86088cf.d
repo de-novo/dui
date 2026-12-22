@@ -1,0 +1,20 @@
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/ctor/e45efb55e86088cf/out/ctor-e45efb55e86088cf.d: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/mod.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/features.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/perform.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/parse.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/priority.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/statics.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/BUILD.md /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/PREAMBLE.md /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/REEXPORT.md /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/GENERATED.md /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/LIFE_BEFORE_MAIN.md
+
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/ctor/e45efb55e86088cf/out/libctor-e45efb55e86088cf.rmeta: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/mod.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/features.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/perform.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/parse.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/priority.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/statics.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/BUILD.md /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/PREAMBLE.md /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/REEXPORT.md /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/GENERATED.md /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/LIFE_BEFORE_MAIN.md
+
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/lib.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/mod.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/features.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/macros/perform.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/parse.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/priority.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/statics.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/BUILD.md:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/PREAMBLE.md:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/REEXPORT.md:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/GENERATED.md:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ctor-1.0.15/src/../docs/LIFE_BEFORE_MAIN.md:
+
+# env-dep:CARGO_PKG_VERSION_MAJOR=1
+# env-dep:CARGO_PKG_VERSION_MINOR=0
+# env-dep:CARGO_PKG_VERSION_PATCH=15

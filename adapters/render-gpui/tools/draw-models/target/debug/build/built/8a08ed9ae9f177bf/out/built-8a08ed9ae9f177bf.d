@@ -1,0 +1,10 @@
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/built/8a08ed9ae9f177bf/out/built-8a08ed9ae9f177bf.d: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/environment.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/util.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/../README.md
+
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/built/8a08ed9ae9f177bf/out/libbuilt-8a08ed9ae9f177bf.rlib: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/environment.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/util.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/../README.md
+
+/Users/denovo/.t3/worktrees/dui/style-integration/adapters/render-gpui/tools/draw-models/target/debug/build/built/8a08ed9ae9f177bf/out/libbuilt-8a08ed9ae9f177bf.rmeta: /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/lib.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/environment.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/util.rs /Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/../README.md
+
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/lib.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/environment.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/util.rs:
+/Users/denovo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/built-0.8.1/src/../README.md:

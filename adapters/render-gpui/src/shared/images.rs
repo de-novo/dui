@@ -3,16 +3,18 @@
 use super::{context::SharedPaintContext, image_content, image_view_box};
 use crate::{RenderEnv, serialized_inline_svg_in_box, vector_image::Vector};
 use serde_json::Value;
-use std::{collections::BTreeMap, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
 pub(super) type Image = Arc<gpui::RenderImage>;
 
 /// The columns and rows of a drawing, the bits of its unit and opacity, and the bits of
 /// the content box it was laid out in.
 type DrawnSize = (u32, u32, u32, u32, (u32, u32));
+/// Inline SVG drawings by node id, at the last zoom level each was drawn at.
+pub(super) type InlineSvgDrawings = BTreeMap<String, (DrawnSize, Option<Image>)>;
 
 #[derive(Default)]
-pub(super) struct Images {
+pub(crate) struct Images {
     pub(super) assets: BTreeMap<String, Arc<[u8]>>,
     decoded: BTreeMap<(String, u32), Option<Image>>,
     /// SVG files of content images, by source.
@@ -21,13 +23,21 @@ pub(super) struct Images {
     drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
     /// Pictures of icon sets, likewise.
     pub(super) symbols: BTreeMap<String, ((u32, u32), Option<Image>)>,
-    // Keep only the last zoom level of each inline SVG.
-    svg: BTreeMap<String, (DrawnSize, Option<Image>)>,
     /// The visible texels of cropped images: see [`image_view_box`].
     pub(super) parts: image_view_box::Parts,
 }
 
 impl SharedPaintContext {
+    /// The store of this context's content images, to hand to other cards of the folder.
+    pub(crate) fn image_store(&self) -> Rc<RefCell<Images>> {
+        self.images.clone()
+    }
+
+    /// Draw content images from `store`, shared with other cards of the same folder.
+    pub(crate) fn use_image_store(&mut self, store: Rc<RefCell<Images>>) {
+        self.images = store;
+    }
+
     /// Register archive bytes by assetSrc or src. Clones share this model's cache.
     pub fn insert_image_asset(&self, key: String, bytes: Arc<[u8]>) {
         let mut images = self.images.borrow_mut();
@@ -149,7 +159,8 @@ impl SharedPaintContext {
         (color, family): (Option<u32>, Option<String>),
         opacity: f32,
     ) -> Option<Image> {
-        let mut images = self.images.borrow_mut();
+        // Inline drawings are this model's own, so they stay out of the shared store.
+        let mut drawings = self.inline_svg.borrow_mut();
         let id = node.get("id")?.as_str()?;
         let size = (
             columns,
@@ -158,7 +169,7 @@ impl SharedPaintContext {
             opacity.to_bits(),
             (content.0.to_bits(), content.1.to_bits()),
         );
-        if let Some((drawn, image)) = images.svg.get(id)
+        if let Some((drawn, image)) = drawings.get(id)
             && *drawn == size
         {
             return image.clone();
@@ -168,7 +179,7 @@ impl SharedPaintContext {
             .ok()
             .and_then(|svg| Vector::read(svg.as_bytes())?.drawing(columns, rows, unit))
             .and_then(|image| crate::image_with_opacity(image, opacity));
-        if let Some((_, Some(old))) = images.svg.insert(id.into(), (size, loaded.clone())) {
+        if let Some((_, Some(old))) = drawings.insert(id.into(), (size, loaded.clone())) {
             crate::raster::discard(old);
         }
         loaded
