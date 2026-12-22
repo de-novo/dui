@@ -67,10 +67,6 @@ fn static_text(value: &StaticValue) -> Option<String> {
     }
 }
 
-fn static_same(left: &StaticValue, right: &StaticValue) -> bool {
-    left == right
-}
-
 fn encode_uri_component(value: &str) -> String {
     let mut out = String::new();
     for byte in value.as_bytes() {
@@ -216,6 +212,8 @@ pub(super) fn eval_static_value(
     if let Some(value) = literal(file, node) {
         return Some(static_json(&value));
     }
+    let eval = |node| eval_static_value(files, file, node, env, html, depth + 1);
+    let operand = |name| eval(field(node, name)?);
     match node.kind() {
         "undefined" => Some(StaticValue::Undefined),
         "identifier" | "shorthand_property_identifier" => env.get(file.text(node)).cloned(),
@@ -225,10 +223,7 @@ pub(super) fn eval_static_value(
                 match child.kind() {
                     "string_fragment" | "template_chars" => out.push_str(file.text(child)),
                     "template_substitution" | "substitution" => {
-                        let value = first(child).and_then(|value| {
-                            eval_static_value(files, file, value, env, html, depth + 1)
-                        })?;
-                        out.push_str(&static_text(&value)?);
+                        out.push_str(&static_text(&eval(first(child)?)?)?);
                     }
                     _ => {}
                 }
@@ -236,153 +231,109 @@ pub(super) fn eval_static_value(
             Some(StaticValue::Str(out))
         }
         "member_expression" | "subscript_expression" => {
-            let object = field(node, "object")
-                .and_then(|object| eval_static_value(files, file, object, env, html, depth + 1))?;
+            let object = operand("object")?;
             let key = if node.kind() == "member_expression" {
                 file.name(node, "property")?.to_owned()
             } else {
-                let key = field(node, "index")
-                    .and_then(|key| eval_static_value(files, file, key, env, html, depth + 1))?;
-                static_text(&key)?
+                static_text(&operand("index")?)?
             };
-            match object {
-                StaticValue::Object(fields) => {
-                    fields.get(&key).cloned().or(Some(StaticValue::Undefined))
-                }
-                StaticValue::Array(items) => key
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|index| items.get(index).cloned())
-                    .or(Some(StaticValue::Undefined)),
-                StaticValue::Null | StaticValue::Undefined
-                    if field(node, "optional_chain").is_some() =>
-                {
-                    Some(StaticValue::Undefined)
-                }
-                _ => None,
-            }
+            read_member(object, &key, field(node, "optional_chain").is_some())
         }
-        "ternary_expression" => {
-            let condition = field(node, "condition").and_then(|condition| {
-                eval_static_value(files, file, condition, env, html, depth + 1)
-            })?;
-            eval_static_value(
-                files,
-                file,
-                field(
-                    node,
-                    if static_truthy(&condition) {
-                        "consequence"
-                    } else {
-                        "alternative"
-                    },
-                )?,
-                env,
-                html,
-                depth + 1,
-            )
-        }
+        "ternary_expression" => operand(if static_truthy(&operand("condition")?) {
+            "consequence"
+        } else {
+            "alternative"
+        }),
         "unary_expression" if file.name(node, "operator") == Some("!") => {
-            let value = field(node, "argument")
-                .or_else(|| first(node))
-                .and_then(|value| eval_static_value(files, file, value, env, html, depth + 1))?;
+            let value = eval(field(node, "argument").or_else(|| first(node))?)?;
             Some(StaticValue::Bool(!static_truthy(&value)))
         }
         "binary_expression" => {
             let operator = file.name(node, "operator")?;
-            let left_node = field(node, "left")?;
-            let right_node = field(node, "right")?;
-            let left = eval_static_value(files, file, left_node, env, html, depth + 1)?;
-            match operator {
-                "&&" => {
-                    if static_truthy(&left) {
-                        eval_static_value(files, file, right_node, env, html, depth + 1)
-                    } else {
-                        Some(left)
+            let right = field(node, "right")?;
+            eval_operator(operator, operand("left")?, || eval(right))
+        }
+        "call_expression" => {
+            let function = field(node, "function")?;
+            let arguments = children(field(node, "arguments")?)
+                .into_iter()
+                .map(eval)
+                .collect::<Option<Vec<_>>>()?;
+            match function.kind() {
+                "member_expression" => {
+                    let method = file.name(function, "property")?;
+                    match (method, eval(field(function, "object")?)?) {
+                        ("trim", StaticValue::Str(value)) if arguments.is_empty() => {
+                            Some(StaticValue::Str(value.trim().into()))
+                        }
+                        _ => None,
                     }
                 }
-                "||" => {
-                    if static_truthy(&left) {
-                        Some(left)
-                    } else {
-                        eval_static_value(files, file, right_node, env, html, depth + 1)
+                "identifier" => {
+                    let name = file.text(function);
+                    if let Some(value) = call_builtin(name, &arguments) {
+                        return value;
                     }
-                }
-                "??" => {
-                    if matches!(left, StaticValue::Null | StaticValue::Undefined) {
-                        eval_static_value(files, file, right_node, env, html, depth + 1)
-                    } else {
-                        Some(left)
-                    }
-                }
-                "===" => {
-                    let right = eval_static_value(files, file, right_node, env, html, depth + 1)?;
-                    Some(StaticValue::Bool(static_same(&left, &right)))
-                }
-                "!==" => {
-                    let right = eval_static_value(files, file, right_node, env, html, depth + 1)?;
-                    Some(StaticValue::Bool(!static_same(&left, &right)))
-                }
-                "+" => {
-                    let right = eval_static_value(files, file, right_node, env, html, depth + 1)?;
-                    if matches!(left, StaticValue::Str(_)) || matches!(right, StaticValue::Str(_)) {
-                        Some(StaticValue::Str(format!(
-                            "{}{}",
-                            static_text(&left)?,
-                            static_text(&right)?
-                        )))
-                    } else if let (StaticValue::Number(a), StaticValue::Number(b)) = (&left, &right)
-                    {
-                        Some(StaticValue::Number(a + b))
-                    } else {
-                        None
-                    }
+                    let (target, export) = symbol(files, file, name)?;
+                    let declaration = function_decl(target, export)?;
+                    eval_static_function(files, target, declaration, arguments, html, depth + 1)
                 }
                 _ => None,
             }
         }
-        "call_expression" => {
-            let function = field(node, "function")?;
-            let argument_nodes = children(field(node, "arguments")?);
-            let mut arguments = Vec::new();
-            for argument in &argument_nodes {
-                arguments.push(eval_static_value(
-                    files,
-                    file,
-                    *argument,
-                    env,
-                    html,
-                    depth + 1,
-                )?);
+        _ => None,
+    }
+}
+
+fn read_member(object: StaticValue, key: &str, optional: bool) -> Option<StaticValue> {
+    let value = match object {
+        StaticValue::Object(fields) => fields.get(key).cloned(),
+        StaticValue::Array(items) => key
+            .parse::<usize>()
+            .ok()
+            .and_then(|index| items.get(index).cloned()),
+        StaticValue::Null | StaticValue::Undefined if optional => None,
+        _ => return None,
+    };
+    Some(value.unwrap_or(StaticValue::Undefined))
+}
+
+/// `right` runs only where JavaScript would evaluate the right operand.
+fn eval_operator(
+    operator: &str,
+    left: StaticValue,
+    right: impl FnOnce() -> Option<StaticValue>,
+) -> Option<StaticValue> {
+    match operator {
+        "&&" if !static_truthy(&left) => Some(left),
+        "||" if static_truthy(&left) => Some(left),
+        "??" if !matches!(left, StaticValue::Null | StaticValue::Undefined) => Some(left),
+        "&&" | "||" | "??" => right(),
+        "===" => Some(StaticValue::Bool(left == right()?)),
+        "!==" => Some(StaticValue::Bool(left != right()?)),
+        "+" => match (left, right()?) {
+            (StaticValue::Number(a), StaticValue::Number(b)) => Some(StaticValue::Number(a + b)),
+            (left, right)
+                if matches!(left, StaticValue::Str(_)) || matches!(right, StaticValue::Str(_)) =>
+            {
+                Some(StaticValue::Str(
+                    static_text(&left)? + &static_text(&right)?,
+                ))
             }
-            if function.kind() == "member_expression" {
-                let property = file.name(function, "property")?;
-                let receiver = field(function, "object").and_then(|object| {
-                    eval_static_value(files, file, object, env, html, depth + 1)
-                })?;
-                return match (property, receiver, arguments.len()) {
-                    ("trim", StaticValue::Str(value), 0) => {
-                        Some(StaticValue::Str(value.trim().into()))
-                    }
-                    _ => None,
-                };
-            }
-            if function.kind() != "identifier" {
-                return None;
-            }
-            let name = file.text(function);
-            if name == "encodeURIComponent" && arguments.len() == 1 {
-                return Some(StaticValue::Str(encode_uri_component(&static_text(
-                    &arguments[0],
-                )?)));
-            }
-            if name == "String" && arguments.len() == 1 {
-                return Some(StaticValue::Str(static_text(&arguments[0])?));
-            }
-            let (target, export) = symbol(files, file, name)?;
-            let declaration = function_decl(target, export)?;
-            eval_static_function(files, target, declaration, arguments, html, depth + 1)
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The outcome of a call to a global function, or `None` where `name` is not one of them.
+fn call_builtin(name: &str, arguments: &[StaticValue]) -> Option<Option<StaticValue>> {
+    let [argument] = arguments else { return None };
+    match name {
+        "encodeURIComponent" => {
+            Some(static_text(argument).map(|text| StaticValue::Str(encode_uri_component(&text))))
         }
+        "String" => Some(static_text(argument).map(StaticValue::Str)),
         _ => None,
     }
 }
