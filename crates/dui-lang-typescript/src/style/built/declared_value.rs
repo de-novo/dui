@@ -1,650 +1,324 @@
 //! Owns typing the value one declaration gives a property.
 
+mod background;
+mod border;
+mod grid;
+mod shadow;
+mod spacing;
+
 use super::{
-    super::{P, V, gap_shorthand, modules, shorthand, uniform_gap},
+    super::{
+        P, V, alignment_shorthand, gap_shorthand, grid_tracks, grow_factor, length, modules,
+        shorthand, size_value, transform_origin, translate_value,
+    },
+    custom_properties::CustomVars,
     rules::Rule,
     sheet::Sheet,
 };
 use dui_core::source_model as m;
-use dui_css::evaluation::font_family_value;
-use dui_css::evaluation::font_size_token;
-use dui_css::evaluation::length_operand;
-use dui_css::evaluation::model_length;
-use dui_css::evaluation::parse_box_shadow;
-use dui_css::evaluation::parse_font_shorthand;
-use dui_css::evaluation::resolve_embedded_vars;
-use dui_css::properties::BORDER_STYLES;
-use dui_css::properties::EDGES;
-use dui_css::properties::alpha_mix;
-use dui_css::properties::edge_properties;
-use dui_css::properties::flex_basis;
-use dui_css::properties::four_sides;
-use std::collections::BTreeMap;
+use dui_css::evaluation::{
+    font_family_value, font_size_token, length_operand, model_length, parse_box_shadow,
+    parse_font_shorthand, resolve_embedded_vars, text_shadow,
+};
+use dui_css::properties::{alpha_mix, edge_properties, flex_basis};
+use std::borrow::Cow;
+
+/// One declaration as it is read for one property.
+struct Declared<'d> {
+    property: P,
+    name: &'d str,
+    raw: &'d str,
+    vars: &'d CustomVars<'d>,
+}
+
+impl Declared<'_> {
+    fn keyword(&self, allowed: &[&str]) -> Option<V> {
+        allowed.contains(&self.raw).then(|| V::Keyword {
+            value: self.raw.into(),
+        })
+    }
+
+    /// `word`, or the value of the custom property it refers to.
+    fn word<'w>(&'w self, word: &'w str) -> Option<&'w str> {
+        match word
+            .strip_prefix("var(")
+            .and_then(|rest| rest.strip_suffix(')'))
+        {
+            Some(name) => self.vars.get(name.trim()).copied().flatten(),
+            None => Some(word),
+        }
+    }
+}
+
+fn substituted<'r>(raw: &'r str, vars: &CustomVars<'_>) -> Option<Cow<'r, str>> {
+    if raw.contains("var(") {
+        resolve_embedded_vars(raw, vars, 0).map(Cow::Owned)
+    } else {
+        Some(Cow::Borrowed(raw))
+    }
+}
+
+/// The keywords of properties that take nothing else.
+fn keywords(property: P) -> Option<&'static [&'static str]> {
+    Some(match property {
+        P::BoxSizing => &["content-box", "border-box"],
+        P::Display => &[
+            "grid",
+            "flex",
+            "inline-flex",
+            "inline-block",
+            "block",
+            "inline",
+            "none",
+        ],
+        P::OverflowX => &["visible", "auto", "scroll", "hidden", "clip"],
+        P::ColorScheme => &["normal", "light", "dark"],
+        P::BorderCollapse => &["collapse", "separate"],
+        P::CaptionSide => &["top", "bottom"],
+        P::OverflowWrap => &["normal", "break-word", "anywhere"],
+        P::VerticalAlign => &[
+            "baseline",
+            "top",
+            "middle",
+            "bottom",
+            "text-top",
+            "text-bottom",
+            "sub",
+            "super",
+        ],
+        P::TextTransform => &["none", "uppercase", "lowercase", "capitalize"],
+        P::WhiteSpace => &[
+            "normal",
+            "pre",
+            "nowrap",
+            "pre-wrap",
+            "pre-line",
+            "break-spaces",
+        ],
+        P::TextAlign => &[
+            "start",
+            "end",
+            "left",
+            "right",
+            "center",
+            "justify",
+            "-webkit-left",
+            "-webkit-center",
+            "-webkit-right",
+        ],
+        _ => return None,
+    })
+}
+
+/// Properties whose length may need custom properties, `calc()` or viewport units.
+fn takes_length(property: P) -> bool {
+    matches!(
+        property,
+        P::Gap
+            | P::RowGap
+            | P::ColumnGap
+            | P::PaddingTop
+            | P::PaddingBottom
+            | P::PaddingStart
+            | P::PaddingEnd
+            | P::MarginTop
+            | P::MarginBottom
+            | P::MarginStart
+            | P::MarginEnd
+            | P::Width
+            | P::Height
+            | P::MinWidth
+            | P::MaxWidth
+            | P::MinHeight
+            | P::MaxHeight
+            | P::BorderWidth
+            | P::BorderRadius
+            | P::FontSize
+            | P::LineHeight
+            | P::LetterSpacing
+            | P::WordSpacing
+    )
+}
 
 impl<'a> Sheet<'a> {
-    pub(super) fn value(
-        &self,
-        property: P,
-        rule: &Rule<'_>,
-        vars: &BTreeMap<&str, Option<&str>>,
-    ) -> Option<V> {
-        if property == P::FontFamily && rule.name != "font" {
-            return font_family_value(rule.value, vars);
-        }
-        if property == P::FillLayers {
-            if rule.name == "background" {
-                let raw = if rule.value.contains("var(") {
-                    std::borrow::Cow::Owned(resolve_embedded_vars(rule.value, vars, 0)?)
-                } else {
-                    std::borrow::Cow::Borrowed(rule.value)
-                };
-                return super::super::fill::parse_shorthand(raw.as_ref())
-                    .map(|layers| V::FillLayers { layers });
+    pub(super) fn value(&self, property: P, rule: &Rule<'_>, vars: &CustomVars<'_>) -> Option<V> {
+        match (rule.name, property) {
+            (name, P::FontFamily) if name != "font" => {
+                return font_family_value(rule.value, vars);
             }
-            if matches!(
-                rule.name,
+            ("background", P::FillLayers) => {
+                return background::shorthand_layers(&substituted(rule.value, vars)?);
+            }
+            (
                 "background-image"
-                    | "background-size"
-                    | "background-position"
-                    | "background-repeat"
-                    | "background-origin"
-                    | "background-clip"
-            ) {
-                let raw = rule.fill_context.as_deref().unwrap_or(rule.value);
-                let raw = if raw.contains("var(") {
-                    std::borrow::Cow::Owned(resolve_embedded_vars(raw, vars, 0)?)
-                } else {
-                    std::borrow::Cow::Borrowed(raw)
-                };
-                return super::super::fill::parse_context(raw.as_ref())
-                    .map(|layers| V::FillLayers { layers });
+                | "background-size"
+                | "background-position"
+                | "background-repeat"
+                | "background-origin"
+                | "background-clip",
+                P::FillLayers,
+            ) => {
+                let context = rule.fill_context.as_deref().unwrap_or(rule.value);
+                return background::context_layers(&substituted(context, vars)?);
             }
-            return None;
+            (_, P::FillLayers) => return None,
+            ("box-shadow", P::BoxShadow) => {
+                return parse_box_shadow(rule.value, vars).map(|value| V::Keyword { value });
+            }
+            _ => {}
         }
-        if rule.name == "box-shadow" && property == P::BoxShadow {
-            return parse_box_shadow(rule.value, vars).map(|value| V::Keyword { value });
-        }
-        let raw = rule.value;
-        let raw = if raw.contains("var(") {
-            std::borrow::Cow::Owned(resolve_embedded_vars(raw, vars, 0)?)
-        } else {
-            std::borrow::Cow::Borrowed(raw)
-        };
-        let raw = raw.as_ref();
+        let raw = substituted(rule.value, vars)?;
         if raw == "inherit" {
             return Some(V::Keyword { value: raw.into() });
         }
-        if property == P::TextShadow {
-            return dui_css::evaluation::text_shadow(raw);
-        }
-        if property == P::BackgroundClip {
-            if rule.name == "background-clip" {
-                return matches!(raw, "border-box" | "padding-box" | "content-box" | "text")
-                    .then(|| V::Keyword { value: raw.into() });
-            }
-            if rule.name == "background" {
-                let layers = super::super::fill::parse_shorthand(raw)?;
-                if layers.is_empty() {
-                    let explicit_box = ["border-box", "padding-box", "content-box", "text"]
-                        .iter()
-                        .any(|name| raw.split_ascii_whitespace().any(|word| word == *name));
-                    return (!explicit_box).then(|| V::Keyword {
-                        value: "border-box".into(),
-                    });
-                }
-                let first = layers.first()?.clip.unwrap_or(m::FillBox::BorderBox);
-                let keyword = match first {
-                    m::FillBox::BorderBox => "border-box",
-                    m::FillBox::PaddingBox => "padding-box",
-                    m::FillBox::ContentBox => "content-box",
-                    // Only mask layers leave a layer unclipped.
-                    m::FillBox::NoClip => return None,
-                };
-                return layers
-                    .iter()
-                    .all(|layer| layer.clip.unwrap_or(m::FillBox::BorderBox) == first)
-                    .then(|| V::Keyword {
-                        value: keyword.into(),
-                    });
-            }
-            return None;
-        }
-        if rule.name == "font" {
-            let font = parse_font_shorthand(raw)?;
-            return match property {
-                P::FontSize => super::super::length(font.size).or_else(|| {
-                    font_size_token(font.size).then(|| V::Keyword {
-                        value: font.size.into(),
-                    })
-                }),
-                P::LineHeight => model_length(property, font.line_height?, vars),
-                P::FontFamily => Some(V::Keyword {
-                    value: font.family.into(),
-                }),
-                P::FontWeight => {
-                    let weight = font.weight.unwrap_or("normal");
-                    let value = match weight {
-                        "normal" => 400.0,
-                        "bold" => 700.0,
-                        numeric => numeric.parse::<f64>().ok()?,
-                    };
-                    Some(V::Number { value })
-                }
-                _ => None,
-            };
-        }
-        if rule.name == "position" {
-            return matches!(raw, "static" | "relative" | "absolute" | "fixed" | "sticky")
-                .then(|| V::Keyword { value: raw.into() });
-        }
-        if property == P::BoxSizing {
-            return matches!(raw, "content-box" | "border-box")
-                .then(|| V::Keyword { value: raw.into() });
-        }
-        if rule.name == "translate" && property == P::Transform {
-            return super::super::translate_value(raw, |part| length_operand(part, vars));
-        }
-        if rule.name == "z-index" {
-            return if raw == "auto" {
-                Some(V::Keyword { value: raw.into() })
-            } else {
-                raw.parse::<i32>()
-                    .ok()
-                    .map(|v| V::Number { value: v.into() })
-            };
-        }
-        if matches!(property, P::Top | P::Right | P::Bottom | P::Left) {
-            let side = match property {
-                P::Right => 1,
-                P::Bottom => 2,
-                P::Left => 3,
-                _ => 0,
-            };
-            let token = if rule.name == "inset" {
-                four_sides(raw)?[side]
-            } else if matches!(rule.name, "top" | "right" | "bottom" | "left") {
-                raw
-            } else {
-                return None;
-            };
-            return model_length(property, token, vars)
-                .filter(|value| matches!(value, V::Length { .. } | V::Clamp { .. }));
-        }
-        if let Some(i) = [
-            P::BorderTopLeftRadius,
-            P::BorderTopRightRadius,
-            P::BorderBottomRightRadius,
-            P::BorderBottomLeftRadius,
-        ]
-        .iter()
-        .position(|p| *p == property)
-        {
-            let token = if rule.name == "border-radius" {
-                four_sides(raw)?[i]
-            } else {
-                raw
-            };
-            return model_length(property, token, vars)
-                .filter(|value| matches!(value, V::Length { .. } | V::Clamp { .. }));
-        }
-        if rule.name == "background-image" {
-            let (first, last) = raw
-                .strip_prefix("radial-gradient(")?
-                .strip_suffix(')')?
-                .split_once(',')?;
-            let (ink, radius) = first.trim().rsplit_once(' ')?;
-            if last.trim().strip_prefix("transparent ")? != radius {
-                return None;
-            }
-            let ink = if let Some(key) = ink.strip_prefix("var(").and_then(|s| s.strip_suffix(')'))
-            {
-                vars.get(key.trim()).copied().flatten()?
-            } else {
-                ink
-            };
-            let color = super::super::color(ink)?;
-            let radius = uniform_gap(radius)?;
-            return Some(if property == P::DotColor {
-                color
-            } else {
-                radius
-            });
-        }
-        if rule.name == "background-size" {
-            let mut tokens = raw.split_ascii_whitespace();
-            let w = uniform_gap(tokens.next()?)?;
-            let h = uniform_gap(tokens.next()?)?;
-            if tokens.next().is_some() {
-                return None;
-            }
-            return Some(if property == P::TileWidth { w } else { h });
-        }
-        if rule.name == "box-shadow" {
-            // Read a single local layer back from the canonical keyword. Splitting the
-            // authored text on whitespace drops every layer once a color function or a
-            // comma appears, and it would accept `rem` / `currentcolor` that the model
-            // keeps unresolved. A multi-layer list stays on `boxShadow` alone.
-            let V::Keyword { value } = dui_css::cascade::typed_value("box-shadow", raw) else {
-                return None;
-            };
-            if value.contains(',') {
-                return None;
-            }
-            let parts: Vec<_> = value
-                .split_ascii_whitespace()
-                .filter(|token| *token != "inset")
-                .collect();
-            let (color, lengths) = parts.split_last()?;
-            let color = super::super::color(color)?;
-            let (x, y, blur, spread) = match lengths {
-                [x, y] => (*x, *y, "0", "0"),
-                [x, y, b] => (*x, *y, *b, "0"),
-                [x, y, b, s] => (*x, *y, *b, *s),
-                _ => return None,
-            };
-            let offset = |v| {
-                super::super::spacing_value("margin", v)
-                    .filter(|n| matches!(n,V::Length{unit,..} if *unit!=m::LengthUnit::Percent))
-            };
-            let values = [
-                offset(x)?,
-                offset(y)?,
-                offset(blur)?,
-                offset(spread)?,
-                color,
-            ];
-            if matches!(values[2],V::Length{value,..} if value<0.) {
-                return None;
-            }
-            let index = [
-                P::ShadowX,
-                P::ShadowY,
-                P::ShadowBlur,
-                P::ShadowSpread,
-                P::ShadowColor,
-            ]
-            .iter()
-            .position(|p| *p == property)?;
-            return Some(values[index].clone());
-        }
-        if matches!(rule.name, "padding-block" | "margin-block") && self.horizontal_block {
-            let trimmed = raw.trim();
-            if trimmed.starts_with("calc(") && trimmed.ends_with(')') {
-                let value = model_length(property, trimmed, vars)?;
-                return (rule.name.starts_with("margin")
-                    || super::super::nonnegative_length(&value))
-                .then_some(value);
-            }
-            let mut parts = raw.split_ascii_whitespace();
-            let first = parts.next()?;
-            let last = parts.next().unwrap_or(first);
-            if parts.next().is_some() {
-                return None;
-            }
-            return super::super::spacing_value(
-                rule.name,
-                if matches!(property, P::PaddingTop | P::MarginTop) {
-                    first
-                } else {
-                    last
-                },
-            );
-        }
-        if rule.name == "flex" {
-            let parts: Vec<_> = raw.split_ascii_whitespace().collect();
-            let (grow, shrink, basis) = match parts.as_slice() {
-                ["none"] => ("0", "0", "auto"),
-                ["initial"] => ("0", "1", "auto"),
-                ["auto"] => ("1", "1", "auto"),
-                [g] if super::super::grow_factor(g).is_some() => (*g, "1", "0%"),
-                [b] => ("1", "1", *b),
-                [g, s] if super::super::grow_factor(s).is_some() => (*g, *s, "0%"),
-                [g, b] => (*g, "1", *b),
-                [g, s, b] => (*g, *s, *b),
-                _ => return None,
-            };
-            let grow = super::super::grow_factor(grow)?;
-            let shrink = super::super::grow_factor(shrink)?;
-            let basis = flex_basis(basis)?;
-            return Some(if property == P::Grow {
-                grow
-            } else if property == P::Shrink {
-                shrink
-            } else {
-                basis
-            });
-        }
-        if property == P::Shrink {
-            return super::super::grow_factor(raw);
-        }
-        if property == P::FlexBasis {
-            return flex_basis(raw);
-        }
-        if matches!(property, P::RowGap | P::ColumnGap) && !raw.starts_with("calc(") {
-            let mut parts = raw.split_ascii_whitespace();
-            let row = uniform_gap(parts.next()?)?;
-            let col = parts
-                .next()
-                .map(uniform_gap)
-                .unwrap_or_else(|| Some(row.clone()))?;
-            if parts.next().is_some() {
-                return None;
-            }
-            return Some(if property == P::RowGap { row } else { col });
-        }
-        if matches!(property, P::Display | P::OverflowX) {
-            let valid = if property == P::Display {
-                matches!(
-                    raw,
-                    "grid" | "flex" | "inline-flex" | "inline-block" | "block" | "inline" | "none"
-                )
-            } else {
-                matches!(raw, "visible" | "auto" | "scroll" | "hidden" | "clip")
-            };
-            return valid.then(|| V::Keyword { value: raw.into() });
-        }
-        if matches!(property, P::TransformOriginX | P::TransformOriginY)
-            && rule.name == "transform-origin"
-        {
-            let (x, y) = super::super::transform_origin(raw)?;
-            return Some(if property == P::TransformOriginX {
-                x
-            } else {
-                y
-            });
-        }
-        if rule.name == "grid-template" {
-            let parts = dui_css::value::grid_template_shorthand(raw).ok()?;
-            return if property == P::GridTemplateColumns {
-                matches!(parts.columns, V::Tracks { .. }).then_some(parts.columns)
-            } else if property == P::GridTemplateRows {
-                matches!(parts.rows, V::Tracks { .. }).then_some(parts.rows)
-            } else if property == P::GridTemplateAreas {
-                matches!(parts.areas, V::GridAreas { .. } | V::Keyword { .. })
-                    .then_some(parts.areas)
-            } else {
-                None
-            };
-        }
-        if rule.name == "grid" {
-            let parts = dui_css::value::grid_shorthand(raw).ok()?;
-            return if property == P::GridTemplateColumns {
-                matches!(parts.columns, V::Tracks { .. }).then_some(parts.columns)
-            } else if property == P::GridTemplateRows {
-                matches!(parts.rows, V::Tracks { .. }).then_some(parts.rows)
-            } else if property == P::GridTemplateAreas {
-                matches!(parts.areas, V::GridAreas { .. } | V::Keyword { .. })
-                    .then_some(parts.areas)
-            } else if property == P::GridAutoFlow {
-                matches!(parts.auto_flow, V::Keyword { .. }).then_some(parts.auto_flow)
-            } else if property == P::GridAutoColumns {
-                matches!(parts.auto_columns, V::Tracks { .. }).then_some(parts.auto_columns)
-            } else if property == P::GridAutoRows {
-                matches!(parts.auto_rows, V::Tracks { .. }).then_some(parts.auto_rows)
-            } else {
-                None
-            };
-        }
-        if property == P::GridTemplateAreas {
-            return (rule.name == "grid-template-areas")
-                .then(|| dui_css::declaration(rule.name, raw).map(|(_, value)| value))
-                .flatten();
-        }
-        if matches!(
+        let declared = Declared {
             property,
-            P::GridAutoFlow | P::GridAutoColumns | P::GridAutoRows
-        ) {
-            return dui_css::declaration(rule.name, raw).map(|(_, value)| value);
-        }
-        if rule.name == "grid-template-columns"
-            && matches!(property, P::GridTemplateColumns | P::GridColumnMinimum)
-            && let Some((properties, value)) = modules::declaration(rule.name, raw)
-        {
-            return properties.contains(&property).then_some(value);
-        }
-        if matches!(property, P::GridTemplateColumns | P::GridTemplateRows) {
-            return super::super::grid_tracks(raw);
-        }
-        if matches!(
-            property,
-            P::GridColumnStart | P::GridColumnEnd | P::GridRowStart | P::GridRowEnd
-        ) {
-            let index = if property == P::GridRowStart {
-                0
-            } else if property == P::GridColumnStart {
-                1
-            } else if property == P::GridRowEnd {
-                2
-            } else {
-                3
-            };
-            let end = matches!(property, P::GridColumnEnd | P::GridRowEnd);
-            let token = if rule.name == "grid-area" {
-                super::super::grid_area_lines(raw)?[index]
-            } else if (rule.name == "grid-column"
-                && matches!(property, P::GridColumnStart | P::GridColumnEnd))
-                || (rule.name == "grid-row" && matches!(property, P::GridRowStart | P::GridRowEnd))
-            {
-                super::super::grid_line_pair(raw)?[usize::from(end)]
-            } else if matches!(
-                rule.name,
-                "grid-row-start" | "grid-column-start" | "grid-row-end" | "grid-column-end"
-            ) {
-                raw
-            } else {
-                return None;
-            };
-            return super::super::grid_line_value(token, end);
-        }
-        if property == P::GridColumnMinimum {
-            return None;
-        }
-        if rule.name == "flex-flow" {
-            let (direction, wrap) = dui_css::value::flex_flow(raw)?;
-            let (name, value) = if property == P::Direction {
-                ("flex-direction", direction.unwrap_or("row"))
-            } else {
-                ("flex-wrap", wrap.unwrap_or("nowrap"))
-            };
-            return modules::declaration(name, value).map(|(_, v)| v);
-        }
-        if property == P::BackdropBlur {
-            return super::super::size_value(
+            name: rule.name,
+            raw: &raw,
+            vars,
+        };
+        self.substituted_value(&declared)
+    }
+
+    fn substituted_value(&self, declared: &Declared<'_>) -> Option<V> {
+        let raw = declared.raw;
+        match (declared.name, declared.property) {
+            (_, P::TextShadow) => text_shadow(raw),
+            ("background-clip", P::BackgroundClip) => {
+                declared.keyword(&["border-box", "padding-box", "content-box", "text"])
+            }
+            ("background", P::BackgroundClip) => background::shorthand_clip(raw),
+            (_, P::BackgroundClip) => None,
+            ("font", _) => font_part(declared),
+            ("position", _) => {
+                declared.keyword(&["static", "relative", "absolute", "fixed", "sticky"])
+            }
+            ("translate", P::Transform) => {
+                translate_value(raw, |part| length_operand(part, declared.vars))
+            }
+            ("z-index", _) => declared.keyword(&["auto"]).or_else(|| {
+                let value = raw.parse::<i32>().ok()?.into();
+                Some(V::Number { value })
+            }),
+            (_, P::Top | P::Right | P::Bottom | P::Left) => spacing::inset(declared),
+            (
+                _,
+                P::BorderTopLeftRadius
+                | P::BorderTopRightRadius
+                | P::BorderBottomRightRadius
+                | P::BorderBottomLeftRadius,
+            ) => spacing::corner_radius(declared),
+            ("background-image", _) => background::dot(declared),
+            ("background-size", _) => background::tile_size(declared),
+            ("box-shadow", _) => shadow::part(declared),
+            ("padding-block" | "margin-block", _) if self.horizontal_block => {
+                spacing::block_side(declared)
+            }
+            ("flex", _) => spacing::flex_part(declared),
+            (_, P::Shrink) => grow_factor(raw),
+            (_, P::FlexBasis) => flex_basis(raw),
+            (_, P::RowGap | P::ColumnGap) if !raw.starts_with("calc(") => {
+                spacing::gap_axis(declared)
+            }
+            ("transform-origin", P::TransformOriginX) => transform_origin(raw).map(|(x, _)| x),
+            ("transform-origin", P::TransformOriginY) => transform_origin(raw).map(|(_, y)| y),
+            ("grid-template" | "grid", _) => grid::shorthand_part(declared),
+            (name, P::GridTemplateAreas) if name != "grid-template-areas" => None,
+            (_, P::GridTemplateAreas | P::GridAutoFlow | P::GridAutoColumns | P::GridAutoRows) => {
+                dui_css::declaration(declared.name, raw).map(|(_, value)| value)
+            }
+            ("grid-template-columns", P::GridTemplateColumns | P::GridColumnMinimum) => {
+                grid::template_columns(declared)
+            }
+            (_, P::GridTemplateColumns | P::GridTemplateRows) => grid_tracks(raw),
+            (_, P::GridColumnStart | P::GridColumnEnd | P::GridRowStart | P::GridRowEnd) => {
+                grid::line(declared)
+            }
+            (_, P::GridColumnMinimum) => None,
+            ("flex-flow", _) => flex_flow_part(declared),
+            (_, P::BackdropBlur) => size_value(
                 P::BorderWidth,
                 raw.strip_prefix("blur(")?.strip_suffix(')')?,
-            );
-        }
-        if matches!(property, P::Background | P::Color) && raw.starts_with("color-mix(") {
-            return alpha_mix(raw, vars);
-        }
-        if property == P::WordBreak {
-            let value = dui_css::typed_value("word-break", raw);
-            return m::accepts_style_value(property, &value).then_some(value);
-        }
-        let keywords: &[&str] = match property {
-            P::ColorScheme => &["normal", "light", "dark"],
-            P::BorderCollapse => &["collapse", "separate"],
-            P::CaptionSide => &["top", "bottom"],
-            P::OverflowWrap => &["normal", "break-word", "anywhere"],
-            P::VerticalAlign => &[
-                "baseline",
-                "top",
-                "middle",
-                "bottom",
-                "text-top",
-                "text-bottom",
-                "sub",
-                "super",
-            ],
-            P::TextTransform => &["none", "uppercase", "lowercase", "capitalize"],
-            P::WhiteSpace => &[
-                "normal",
-                "pre",
-                "nowrap",
-                "pre-wrap",
-                "pre-line",
-                "break-spaces",
-            ],
-            P::TextAlign => &[
-                "start",
-                "end",
-                "left",
-                "right",
-                "center",
-                "justify",
-                "-webkit-left",
-                "-webkit-center",
-                "-webkit-right",
-            ],
-            _ => &[],
-        };
-        if !keywords.is_empty() {
-            return keywords
-                .contains(&raw)
-                .then(|| V::Keyword { value: raw.into() });
-        }
-        if edge_properties(rule.name).is_some() {
-            let general = [P::BorderWidth, P::BorderColor, P::BorderStyle];
-            let role = general.iter().position(|p| *p == property).or_else(|| {
-                EDGES
-                    .iter()
-                    .find_map(|(_, props)| props.iter().position(|p| *p == property))
-            })?;
-            if general.contains(&property)
-                && EDGES.iter().any(|(side, _)| rule.name.starts_with(side))
-            {
-                return None;
+            ),
+            (_, P::Background | P::Color) if raw.starts_with("color-mix(") => {
+                alpha_mix(raw, declared.vars)
             }
-            if rule.name.ends_with("-width") {
-                return super::super::size_value(P::BorderWidth, raw);
+            (_, P::WordBreak) => {
+                let value = dui_css::typed_value("word-break", raw);
+                m::accepts_style_value(P::WordBreak, &value).then_some(value)
             }
-            if rule.name.ends_with("-color") {
-                return super::super::color(raw).or_else(|| alpha_mix(raw, vars));
-            }
-            if rule.name.ends_with("-style") {
-                return BORDER_STYLES
-                    .contains(&raw)
-                    .then(|| V::Keyword { value: raw.into() });
-            }
-
-            let mut width = None;
-            let mut style = None;
-            let (prefix, mix) = if let Some((prefix, mix)) = raw.split_once("color-mix(") {
-                (prefix, Some(alpha_mix(&format!("color-mix({mix}"), vars)?))
-            } else {
-                (raw, None)
-            };
-            let mut color = mix;
-            for word in prefix.split_ascii_whitespace() {
-                let word = if let Some(name) =
-                    word.strip_prefix("var(").and_then(|s| s.strip_suffix(')'))
-                {
-                    vars.get(name.trim()).copied().flatten()?
-                } else {
-                    word
-                };
-                if let Some(c) = super::super::color(word) {
-                    if color.replace(c).is_some() {
-                        return None;
-                    }
-                } else if matches!(
-                    word,
-                    "solid"
-                        | "dashed"
-                        | "dotted"
-                        | "double"
-                        | "groove"
-                        | "ridge"
-                        | "inset"
-                        | "outset"
-                        | "none"
-                        | "hidden"
-                ) {
-                    if style.replace(word).is_some() {
-                        return None;
-                    }
-                } else {
-                    let v = super::super::size_value(P::BorderWidth, word)?;
-                    if width.replace(v).is_some() {
-                        return None;
-                    }
-                }
-            }
-            return match role {
-                0 => width,
-                1 => color,
-                _ => Some(V::Keyword {
-                    value: style.unwrap_or("none").into(),
-                }),
-            };
+            (_, property) if keywords(property).is_some() => declared.keyword(keywords(property)?),
+            (name, _) if edge_properties(name).is_some() => border::part(declared),
+            _ => general_value(declared),
         }
-        let name = match rule.name {
-            "grid-gap" => "gap",
-            "background" => "background-color",
-            name => name,
-        };
-        if property == P::BorderRadius && rule.name != "border-radius" {
-            return None;
-        }
-        if let Some(sides) = super::super::alignment_shorthand(name, raw) {
-            return sides
-                .into_iter()
-                .find(|(p, _)| *p == property)
-                .map(|(_, v)| v);
-        }
-        if let Some(sides) = gap_shorthand(name, raw).or_else(|| shorthand(name, raw)) {
-            return sides
-                .into_iter()
-                .find(|(p, _)| *p == property)
-                .map(|(_, v)| v);
-        }
-        if matches!(
-            property,
-            P::Gap
-                | P::RowGap
-                | P::ColumnGap
-                | P::PaddingTop
-                | P::PaddingBottom
-                | P::PaddingStart
-                | P::PaddingEnd
-                | P::MarginTop
-                | P::MarginBottom
-                | P::MarginStart
-                | P::MarginEnd
-                | P::Width
-                | P::Height
-                | P::MinWidth
-                | P::MaxWidth
-                | P::MinHeight
-                | P::MaxHeight
-                | P::BorderWidth
-                | P::BorderRadius
-                | P::FontSize
-                | P::LineHeight
-                | P::LetterSpacing
-                | P::WordSpacing
-        ) && let Some(value) = model_length(property, raw, vars)
-        {
-            return Some(value);
-        }
-        if name != "gap" || !raw.starts_with("calc(") {
-            let (props, value) = modules::declaration(name, raw)?;
-            return props.contains(&property).then_some(value);
-        }
-        let calc = raw.strip_prefix("calc(")?.strip_suffix(')')?;
-        let (variable, factor) = calc.split_once('*')?;
-        let factor = factor.trim().parse::<f64>().ok()?;
-        let name = variable
-            .trim()
-            .strip_prefix("var(")?
-            .strip_suffix(')')?
-            .trim();
-        let V::Length { value, unit } = uniform_gap(vars.get(name).copied().flatten()?)? else {
-            return None;
-        };
-        let value = value * factor;
-        (value.is_finite() && value >= 0.).then_some(V::Length { value, unit })
     }
+}
+
+fn font_part(declared: &Declared<'_>) -> Option<V> {
+    let font = parse_font_shorthand(declared.raw)?;
+    match declared.property {
+        P::FontSize => length(font.size).or_else(|| {
+            font_size_token(font.size).then(|| V::Keyword {
+                value: font.size.into(),
+            })
+        }),
+        P::LineHeight => model_length(declared.property, font.line_height?, declared.vars),
+        P::FontFamily => Some(V::Keyword {
+            value: font.family.into(),
+        }),
+        P::FontWeight => {
+            let value = match font.weight.unwrap_or("normal") {
+                "normal" => 400.0,
+                "bold" => 700.0,
+                numeric => numeric.parse::<f64>().ok()?,
+            };
+            Some(V::Number { value })
+        }
+        _ => None,
+    }
+}
+
+fn flex_flow_part(declared: &Declared<'_>) -> Option<V> {
+    let (direction, wrap) = dui_css::value::flex_flow(declared.raw)?;
+    let (name, value) = if declared.property == P::Direction {
+        ("flex-direction", direction.unwrap_or("row"))
+    } else {
+        ("flex-wrap", wrap.unwrap_or("nowrap"))
+    };
+    modules::declaration(name, value).map(|(_, value)| value)
+}
+
+/// Declarations without a rule of their own: shared shorthands, lengths, then the CSS Modules
+/// reading of the longhand.
+fn general_value(declared: &Declared<'_>) -> Option<V> {
+    let (property, raw) = (declared.property, declared.raw);
+    let name = match declared.name {
+        "grid-gap" => "gap",
+        "background" => "background-color",
+        name => name,
+    };
+    if property == P::BorderRadius && name != "border-radius" {
+        return None;
+    }
+    if let Some(parts) = alignment_shorthand(name, raw)
+        .or_else(|| gap_shorthand(name, raw))
+        .or_else(|| shorthand(name, raw))
+    {
+        return parts
+            .into_iter()
+            .find(|(part, _)| *part == property)
+            .map(|(_, value)| value);
+    }
+    if takes_length(property)
+        && let Some(value) = model_length(property, raw, declared.vars)
+    {
+        return Some(value);
+    }
+    if name == "gap" && raw.starts_with("calc(") {
+        return spacing::scaled_gap(declared);
+    }
+    let (properties, value) = modules::declaration(name, raw)?;
+    properties.contains(&property).then_some(value)
 }
 
 pub(super) fn final_typed_value(value: V) -> Option<Box<V>> {
