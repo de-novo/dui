@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 
 # 平台清单
+> 2026-12-23：英文版新增了读取 AppKit 工具栏与小方形边框轮廓、带刻度滑块、步进器分隔线、帮助按钮问号以及列表行内容位置的探针，以及按种类列出的 AppKit 图片对比表。本译文尚未同步。
 > 2026-12-23：英文版新增 iOS 26 的 `uikit` 外观（由 UIKit 测量生成，扩展 `cupertino`）、Mac Catalyst 与 iPhone 绘制不同的值，以及 UIKit 图片比较结果。本译文尚未同步。
 > 2026-12-23：英文版新增 AppKit 测量宿主、`appkit` 外观、UIKit 测量宿主和 macOS 绑定的说明。本译文尚未同步。
 > 2026-12-23：英文版新增用几何图形绘制的标记、AppKit 图片比较、按 UIKit 测量重新核对的 `cupertino` 外观及其余差异表。本译文尚未同步。
