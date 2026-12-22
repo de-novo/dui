@@ -2,6 +2,7 @@
 
 use super::{
     Context,
+    literals::closed_properties,
     reads::expr_has_bounded_object,
     syntax_values::{enclosing_const, object_key},
 };
@@ -199,21 +200,7 @@ impl Context<'_> {
         if n.kind() != "object" {
             return None;
         }
-        let mut properties = BTreeMap::new();
-        for child in children(n) {
-            match child.kind() {
-                "pair" => {
-                    let key = object_key(self.file, field(child, "key")?)?;
-                    properties.insert(key, self.expr(field(child, "value")?));
-                }
-                "shorthand_property_identifier" => {
-                    let key = self.file.text(child).to_owned();
-                    properties.insert(key, self.expr(child));
-                }
-                _ => return None,
-            }
-        }
-        Some(properties)
+        closed_properties(self.file, &children(n), |value| Some(self.expr(value)))
     }
     pub(super) fn prop_accepted(&self, target: &str, key: &str) -> bool {
         self.signatures.get(target).is_some_and(|slots| {

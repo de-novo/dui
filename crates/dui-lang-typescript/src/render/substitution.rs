@@ -1,7 +1,11 @@
 //! Reads an expression with a function's parameters replaced by its arguments.
 
-use super::{Context, reads::push_direct_reads, syntax_values::object_key};
-use crate::syntax::{File, children, field, first, unwrap_expr};
+use super::{
+    Context,
+    literals::{closed_properties, template_text},
+    reads::push_direct_reads,
+};
+use crate::syntax::{File, children, field, unwrap_expr};
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
@@ -47,149 +51,56 @@ impl Context<'_> {
         {
             return expr.clone();
         }
+        let opaque = || m::Expr::Opaque {
+            text: self.file.text(node).into(),
+            reads: self.substituted_reads(node, substitutions),
+        };
         if depth >= 8 {
-            return m::Expr::Opaque {
-                text: self.file.text(node).into(),
-                reads: self.substituted_reads(node, substitutions),
-            };
+            return opaque();
         }
         if self.substituted_reads(node, substitutions).is_empty() {
             return self.expr(node);
         }
-        let opaque = |context: &Self| m::Expr::Opaque {
-            text: context.file.text(node).into(),
-            reads: context.substituted_reads(node, substitutions),
-        };
+        let replaced = |node| self.expr_substituted(node, substitutions, depth + 1);
+        let operand = |name| Box::new(replaced(field(node, name).unwrap_or(node)));
+        let operator = || self.file.name(node, "operator").unwrap_or("?").into();
         match node.kind() {
             "ternary_expression" => m::Expr::Conditional {
-                condition: Box::new(self.expr_substituted(
-                    field(node, "condition").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                )),
-                consequent: Box::new(self.expr_substituted(
-                    field(node, "consequence").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                )),
-                alternate: Box::new(self.expr_substituted(
-                    field(node, "alternative").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                )),
+                condition: operand("condition"),
+                consequent: operand("consequence"),
+                alternate: operand("alternative"),
             },
             "binary_expression" => m::Expr::Binary {
-                operator: self.file.name(node, "operator").unwrap_or("?").into(),
-                left: Box::new(self.expr_substituted(
-                    field(node, "left").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                )),
-                right: Box::new(self.expr_substituted(
-                    field(node, "right").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                )),
+                operator: operator(),
+                left: operand("left"),
+                right: operand("right"),
             },
             "unary_expression" => m::Expr::Unary {
-                operator: self.file.name(node, "operator").unwrap_or("?").into(),
-                value: Box::new(self.expr_substituted(
-                    field(node, "argument").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                )),
+                operator: operator(),
+                value: operand("argument"),
             },
             "subscript_expression" => m::Expr::Index {
-                object: Box::new(self.expr_substituted(
-                    field(node, "object").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                )),
-                key: Box::new(self.expr_substituted(
-                    field(node, "index").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                )),
+                object: operand("object"),
+                key: operand("index"),
             },
             "member_expression" => {
-                let object = self.expr_substituted(
-                    field(node, "object").unwrap_or(node),
-                    substitutions,
-                    depth + 1,
-                );
+                let object = replaced(field(node, "object").unwrap_or(node));
                 self.file
                     .name(node, "property")
                     .map(|property| Self::append_static_key(object, property.into()))
-                    .unwrap_or_else(|| opaque(self))
+                    .unwrap_or_else(opaque)
             }
             "array" => m::Expr::Array {
-                items: children(node)
-                    .into_iter()
-                    .map(|child| self.expr_substituted(child, substitutions, depth + 1))
-                    .collect(),
+                items: children(node).into_iter().map(replaced).collect(),
             },
             "object" => {
-                let mut properties = BTreeMap::new();
-                let mut supported = true;
-                for child in children(node) {
-                    if child.kind() == "pair" {
-                        let Some(key) =
-                            field(child, "key").and_then(|key| object_key(self.file, key))
-                        else {
-                            supported = false;
-                            break;
-                        };
-                        let Some(value) = field(child, "value") else {
-                            supported = false;
-                            break;
-                        };
-                        properties
-                            .insert(key, self.expr_substituted(value, substitutions, depth + 1));
-                    } else if child.kind() == "shorthand_property_identifier" {
-                        let key = self.file.text(child).to_owned();
-                        let value = self.expr_substituted(child, substitutions, depth + 1);
-                        properties.insert(key, value);
-                    } else {
-                        supported = false;
-                        break;
-                    }
-                }
-                if supported {
-                    m::Expr::Object { properties }
-                } else {
-                    opaque(self)
-                }
+                closed_properties(self.file, &children(node), |value| Some(replaced(value)))
+                    .map_or_else(opaque, |properties| m::Expr::Object { properties })
             }
             "template_string" => {
-                let parts = children(node);
-                if parts.len() <= 32
-                    && parts.iter().all(|part| {
-                        matches!(part.kind(), "string_fragment" | "template_substitution")
-                    })
-                {
-                    let mut text = m::Expr::Literal { value: "".into() };
-                    for part in parts {
-                        let piece = if part.kind() == "string_fragment" {
-                            m::Expr::Literal {
-                                value: self.file.text(part).into(),
-                            }
-                        } else if let Some(value) = first(part) {
-                            self.expr_substituted(value, substitutions, depth + 1)
-                        } else {
-                            continue;
-                        };
-                        text = m::Expr::Binary {
-                            operator: "+".into(),
-                            left: Box::new(text),
-                            right: Box::new(piece),
-                        };
-                    }
-                    text
-                } else {
-                    opaque(self)
-                }
+                template_text(self.file, node, |value| Some(replaced(value))).unwrap_or_else(opaque)
             }
-            _ => opaque(self),
+            _ => opaque(),
         }
     }
 }

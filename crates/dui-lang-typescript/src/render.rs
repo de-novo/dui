@@ -20,6 +20,7 @@ mod expressions;
 mod external_exports;
 mod external_tags;
 mod lists;
+mod literals;
 mod navigation;
 mod nodes;
 mod project_functions;

@@ -11,49 +11,59 @@ use tree_sitter::Node as Ast;
 /// follow JavaScript's last-write-wins object semantics. No calls, arithmetic or references run.
 pub(crate) fn static_literal(file: &File, node: Ast<'_>) -> Option<serde_json::Value> {
     let n = unwrap_expr(node);
-    if let Some(value) = crate::symbols::literal(file, n) {
+    if let Some(value) = literal(file, n) {
         return Some(value);
     }
     match n.kind() {
-        "array" => {
-            let mut out = Vec::new();
-            for child in children(n) {
-                if child.kind() == "spread_element" {
-                    let value = static_literal(file, first(child)?)?;
-                    out.extend(value.as_array()?.iter().cloned());
-                } else {
-                    out.push(static_literal(file, child)?);
-                }
-            }
-            Some(out.into())
-        }
-        "object" => {
-            let mut out = serde_json::Map::new();
-            for child in children(n) {
-                match child.kind() {
-                    "pair" => {
-                        let key = field(child, "key").and_then(|key| object_key(file, key))?;
-                        let value = field(child, "value").and_then(|v| static_literal(file, v))?;
-                        out.insert(key, value);
-                    }
-                    "spread_element" => {
-                        let value = static_literal(file, first(child)?)?;
-                        for (key, value) in value.as_object()? {
-                            out.insert(key.clone(), value.clone());
-                        }
-                    }
-                    "shorthand_property_identifier" => return None,
-                    _ => return None,
-                }
-            }
-            Some(out.into())
-        }
+        "array" => static_array(n, |child| static_literal(file, child)),
+        "object" => static_object(file, n, |child| static_literal(file, child)),
         "unary_expression" if file.name(n, "operator") == Some("-") => {
             let value = static_literal(file, field(n, "argument")?)?;
             value.as_f64().map(|v| (-v).into())
         }
         _ => None,
     }
+}
+
+fn static_array<'t>(
+    n: Ast<'t>,
+    eval: impl Fn(Ast<'t>) -> Option<serde_json::Value>,
+) -> Option<serde_json::Value> {
+    let mut out = Vec::new();
+    for child in children(n) {
+        if child.kind() == "spread_element" {
+            out.extend(eval(first(child)?)?.as_array()?.iter().cloned());
+        } else {
+            out.push(eval(child)?);
+        }
+    }
+    Some(out.into())
+}
+
+fn static_object<'t>(
+    file: &File,
+    n: Ast<'t>,
+    eval: impl Fn(Ast<'t>) -> Option<serde_json::Value>,
+) -> Option<serde_json::Value> {
+    let mut out = serde_json::Map::new();
+    for child in children(n) {
+        match child.kind() {
+            "pair" => {
+                let key = field(child, "key").and_then(|key| object_key(file, key))?;
+                out.insert(key, eval(field(child, "value")?)?);
+            }
+            "spread_element" => {
+                for (key, value) in eval(first(child)?)?.as_object()? {
+                    out.insert(key.clone(), value.clone());
+                }
+            }
+            "shorthand_property_identifier" => {
+                out.insert(file.text(child).to_owned(), eval(child)?);
+            }
+            _ => return None,
+        }
+    }
+    Some(out.into())
 }
 
 pub(super) fn static_path(value: &serde_json::Value, path: &[String]) -> Option<serde_json::Value> {
@@ -92,14 +102,6 @@ pub(super) fn plus_json(
     Some((left.as_f64()? + right.as_f64()?).into())
 }
 
-fn static_number(value: &serde_json::Value) -> Option<f64> {
-    value.as_f64()
-}
-
-fn static_bool(value: &serde_json::Value) -> bool {
-    truthy_json(value)
-}
-
 pub(super) fn eval_static(
     files: &Files,
     file: &File,
@@ -113,156 +115,90 @@ pub(super) fn eval_static(
     if let Some(value) = literal(file, n) {
         return Some(value);
     }
+    let eval = |node| eval_static(files, file, node, depth + 1);
+    let operand = |name| eval(field(n, name)?);
     match n.kind() {
-        "array" => {
-            let mut out = Vec::new();
-            for child in children(n) {
-                if child.kind() == "spread_element" {
-                    let value = eval_static(files, file, first(child)?, depth + 1)?;
-                    out.extend(value.as_array()?.iter().cloned());
-                } else {
-                    out.push(eval_static(files, file, child, depth + 1)?);
-                }
-            }
-            Some(out.into())
-        }
-        "object" => {
-            let mut out = serde_json::Map::new();
-            for child in children(n) {
-                match child.kind() {
-                    "pair" => {
-                        let key = field(child, "key").and_then(|key| object_key(file, key))?;
-                        let value = eval_static(files, file, field(child, "value")?, depth + 1)?;
-                        out.insert(key, value);
-                    }
-                    "spread_element" => {
-                        let value = eval_static(files, file, first(child)?, depth + 1)?;
-                        for (key, value) in value.as_object()? {
-                            out.insert(key.clone(), value.clone());
-                        }
-                    }
-                    "shorthand_property_identifier" => {
-                        let key = file.text(child).to_owned();
-                        let value = eval_static(files, file, child, depth + 1)?;
-                        out.insert(key, value);
-                    }
-                    _ => return None,
-                }
-            }
-            Some(out.into())
-        }
+        "array" => static_array(n, eval),
+        "object" => static_object(file, n, eval),
         "identifier" | "shorthand_property_identifier" => {
-            let name = file.text(n);
-            if let Some(declarator) = find_declarator(file, file.tree.root_node(), name)
-                && crate::declaration_is_immutable(file, declarator, name)
-                && let Some(value) = field(declarator, "value")
-            {
-                return eval_static(files, file, value, depth + 1);
-            }
-            let (target, export) = symbol(files, file, name)?;
-            let declarator = find_declarator(target, target.tree.root_node(), export)?;
-            if !crate::declaration_is_immutable(target, declarator, export) {
-                return None;
-            }
-            eval_static(files, target, field(declarator, "value")?, depth + 1)
+            eval_name(files, file, file.text(n), depth)
         }
-        "member_expression" => {
-            let object = eval_static(files, file, field(n, "object")?, depth + 1)?;
-            let property = file.name(n, "property")?;
-            object.get(property).cloned()
-        }
+        "member_expression" => operand("object")?.get(file.name(n, "property")?).cloned(),
         "subscript_expression" => {
-            let object = eval_static(files, file, field(n, "object")?, depth + 1)?;
-            let index = eval_static(files, file, field(n, "index")?, depth + 1)?;
+            let object = operand("object")?;
+            let index = operand("index")?;
             if let Some(key) = index.as_str() {
                 object.get(key).cloned()
-            } else if let Some(index) = index.as_u64() {
-                object.get(index as usize).cloned()
             } else {
-                None
+                object.get(index.as_u64()? as usize).cloned()
             }
         }
         "unary_expression" => {
-            let value = eval_static(files, file, field(n, "argument")?, depth + 1)?;
+            let value = operand("argument")?;
             match file.name(n, "operator")? {
-                "!" => Some((!static_bool(&value)).into()),
-                "-" => static_number(&value).map(|value| (-value).into()),
-                "+" => static_number(&value).map(|value| value.into()),
+                "!" => Some((!truthy_json(&value)).into()),
+                "-" => value.as_f64().map(|value| (-value).into()),
+                "+" => value.as_f64().map(|value| value.into()),
                 _ => None,
             }
         }
         "binary_expression" => {
-            let left = eval_static(files, file, field(n, "left")?, depth + 1)?;
-            let operator = file.name(n, "operator")?;
-            if operator == "&&" {
-                return if static_bool(&left) {
-                    eval_static(files, file, field(n, "right")?, depth + 1)
-                } else {
-                    Some(left)
-                };
-            }
-            if operator == "||" {
-                return if static_bool(&left) {
-                    Some(left)
-                } else {
-                    eval_static(files, file, field(n, "right")?, depth + 1)
-                };
-            }
-            if operator == "??" {
-                return if left.is_null() {
-                    eval_static(files, file, field(n, "right")?, depth + 1)
-                } else {
-                    Some(left)
-                };
-            }
-            let right = eval_static(files, file, field(n, "right")?, depth + 1)?;
-            match operator {
-                "+" => plus_json(left, right),
-                "-" | "*" | "/" | "%" => {
-                    let a = static_number(&left)?;
-                    let b = static_number(&right)?;
-                    let value = match operator {
-                        "-" => a - b,
-                        "*" => a * b,
-                        "/" => a / b,
-                        _ => a % b,
-                    };
-                    serde_json::Number::from_f64(value).map(serde_json::Value::Number)
-                }
-                "===" => Some((left == right).into()),
-                "!==" => Some((left != right).into()),
-                ">" | ">=" | "<" | "<=" => {
-                    let a = static_number(&left)?;
-                    let b = static_number(&right)?;
-                    Some(
-                        (match operator {
-                            ">" => a > b,
-                            ">=" => a >= b,
-                            "<" => a < b,
-                            _ => a <= b,
-                        })
-                        .into(),
-                    )
-                }
-                _ => None,
+            let left = operand("left")?;
+            match file.name(n, "operator")? {
+                "&&" if !truthy_json(&left) => Some(left),
+                "||" if truthy_json(&left) => Some(left),
+                "??" if !left.is_null() => Some(left),
+                "&&" | "||" | "??" => operand("right"),
+                operator => eval_binary(operator, left, operand("right")?),
             }
         }
-        "ternary_expression" => {
-            let condition = eval_static(files, file, field(n, "condition")?, depth + 1)?;
-            eval_static(
-                files,
-                file,
-                field(
-                    n,
-                    if static_bool(&condition) {
-                        "consequence"
-                    } else {
-                        "alternative"
-                    },
-                )?,
-                depth + 1,
-            )
-        }
+        "ternary_expression" => operand(if truthy_json(&operand("condition")?) {
+            "consequence"
+        } else {
+            "alternative"
+        }),
+        _ => None,
+    }
+}
+
+/// The value of an immutable module constant, declared here or imported.
+fn eval_name(files: &Files, file: &File, name: &str, depth: usize) -> Option<serde_json::Value> {
+    if let Some(declarator) = find_declarator(file, file.tree.root_node(), name)
+        && crate::declaration_is_immutable(file, declarator, name)
+        && let Some(value) = field(declarator, "value")
+    {
+        return eval_static(files, file, value, depth + 1);
+    }
+    let (target, export) = symbol(files, file, name)?;
+    let declarator = find_declarator(target, target.tree.root_node(), export)?;
+    if !crate::declaration_is_immutable(target, declarator, export) {
+        return None;
+    }
+    eval_static(files, target, field(declarator, "value")?, depth + 1)
+}
+
+fn eval_binary(
+    operator: &str,
+    left: serde_json::Value,
+    right: serde_json::Value,
+) -> Option<serde_json::Value> {
+    match operator {
+        "+" => return plus_json(left, right),
+        "===" => return Some((left == right).into()),
+        "!==" => return Some((left != right).into()),
+        _ => {}
+    }
+    let number = |value: f64| serde_json::Number::from_f64(value).map(serde_json::Value::Number);
+    let (a, b) = (left.as_f64()?, right.as_f64()?);
+    match operator {
+        "-" => number(a - b),
+        "*" => number(a * b),
+        "/" => number(a / b),
+        "%" => number(a % b),
+        ">" => Some((a > b).into()),
+        ">=" => Some((a >= b).into()),
+        "<" => Some((a < b).into()),
+        "<=" => Some((a <= b).into()),
         _ => None,
     }
 }
