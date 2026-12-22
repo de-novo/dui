@@ -221,7 +221,8 @@ test("every published icon name has a drawing", () => {
 
 test("every rule has one known action", () => {
   const actions = ["children", "inline", "image", "symbol", "glyph", "pick", "number", "particles", "slot", "state", "equals"];
-  actions.push("range", "select", "selectBy", "entries", "chosen", "rows", "keyword", "only");
+  actions.push("range", "select", "selectBy", "entries", "chosen", "rows", "keyword", "only", "amount", "calendar", "overlay");
+  actions.push("color", "written", "keys", "pages");
   for (const [platform, { types, kinds = {} }] of Object.entries(platforms))
     for (const [type, rules] of [...Object.entries(types), ...Object.entries(kinds)])
       for (const [name, rule] of Object.entries(rules)) {

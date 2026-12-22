@@ -1,0 +1,705 @@
+{
+  "schemaVersion":1,"platform":"compose","inventory":"Compose",
+  "cases": [
+    {
+      "widget": {"type":"DatePicker","arguments":{"state":{"type":"DatePickerState","arguments":{"selectedDateMillis":1692230400000,"displayedMonthMillis":1688169600000,"locale":"de-DE"}}}},
+      "proves": {"arguments/state":["androidx.compose.material3.DatePickerKt.DatePickerState","androidx.compose.material3.DatePicker_jvmKt.DatePickerState"],"arguments/state/arguments/selectedDateMillis":["androidx.compose.material3.DatePickerState.selectedDateMillis"],"arguments/state/arguments/displayedMonthMillis":["androidx.compose.material3.DatePickerState.displayedMonthMillis"],"arguments/state/arguments/locale":["androidx.compose.material3.DatePickerState.locale"]},
+      "gives": {"tag":"DatePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":6}},"slots":{"headline":["17. Aug. 2023"],"month":["Juli 2023"]}}
+    },
+    {
+      "widget": {"type":"DatePicker","arguments":{"state":{"type":"rememberDatePickerState","arguments":{"initialSelectedDateMillis":1692230400000,"initialDisplayedMonthMillis":1688169600000}}}},
+      "proves": {"arguments/state":["androidx.compose.material3.DatePickerKt.rememberDatePickerState","androidx.compose.material3.DatePicker_jvmKt.rememberDatePickerState"]},
+      "gives": {"tag":"DatePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":6}},"slots":{"headline":["Aug 17, 2023"],"month":["July 2023"]}}
+    },
+    {
+      "widget": {"type":"DatePicker","arguments":{"state":{"type":"rememberDatePickerState","arguments":{"initialSelectedDateMillis":1692230400000}},"dateFormatter":{"type":"DatePickerDefaults.dateFormatter","arguments":{"selectedDateSkeleton":"yMMMMEEEEd","yearSelectionSkeleton":"yMM","selectedDateDescriptionSkeleton":"yMMMMEEEEd"}}}},
+      "proves": {"arguments/dateFormatter":["androidx.compose.material3.DatePickerDefaults.dateFormatter"],"arguments/dateFormatter/arguments/selectedDateSkeleton":["androidx.compose.material3.DatePickerFormatter.formatDate","androidx.compose.material3.DatePickerDefaults.YearMonthWeekdayDaySkeleton","androidx.compose.material3.DatePickerDefaults.YearAbbrMonthDaySkeleton"],"arguments/dateFormatter/arguments/yearSelectionSkeleton":["androidx.compose.material3.DatePickerFormatter.formatMonthYear","androidx.compose.material3.DatePickerDefaults.YearMonthSkeleton"]},
+      "gives": {"tag":"DatePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"headline":["Thursday, August 17, 2023"],"month":["08/2023"]}}
+    },
+    {
+      "widget": {"type":"DatePicker","arguments":{"headline":{"type":"Text","arguments":{"text":"Pick a day"}},"state":{"type":"rememberDatePickerState","arguments":{"initialSelectedDateMillis":1692230400000}}}},
+      "proves": {},
+      "gives": {"tag":"DatePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"headline":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Pick a day"]}],"month":["August 2023"]}}
+    },
+    {
+      "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1692230400000,"selectedEndDateMillis":1692748800000}}}},
+      "proves": {"":["androidx.compose.material3.DateRangePickerKt.DateRangePicker"],"arguments/state":["androidx.compose.material3.DateRangePickerKt.DateRangePickerState","androidx.compose.material3.DatePicker_jvmKt.DateRangePickerState"],"arguments/state/arguments/selectedStartDateMillis":["androidx.compose.material3.DateRangePickerState.selectedStartDateMillis"],"arguments/state/arguments/selectedEndDateMillis":["androidx.compose.material3.DateRangePickerState.selectedEndDateMillis"]},
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17 – 23, 2023"],"month":["August 2023"]}}
+    },
+    {
+      "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"rememberDateRangePickerState","arguments":{"initialSelectedStartDateMillis":1692230400000,"initialSelectedEndDateMillis":1692748800000}}}},
+      "proves": {"":["androidx.compose.material3.DateRangePickerKt.DateRangePicker"],"arguments/state":["androidx.compose.material3.DateRangePickerKt.rememberDateRangePickerState","androidx.compose.material3.DatePicker_jvmKt.rememberDateRangePickerState"]},
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17 – 23, 2023"],"month":["August 2023"]}}
+    },
+    {
+      "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1692230400000,"displayedMonthMillis":1688169600000,"locale":"de-DE"}}}},
+      "proves": {"arguments/state/arguments/displayedMonthMillis":["androidx.compose.material3.DateRangePickerState.displayedMonthMillis"],"arguments/state/arguments/locale":["androidx.compose.material3.DateRangePickerState.locale"]},
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":6}},"slots":{"headline":["17. Aug. 2023"],"month":["Juli 2023"]}}
+    },
+    {
+      "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":19,"minute":5,"is24hour":true}}}},
+      "proves": {"arguments/state":["androidx.compose.material3.TimePickerKt.TimePickerState"],"arguments/state/arguments/hour":["androidx.compose.material3.TimePickerState.hour"],"arguments/state/arguments/minute":["androidx.compose.material3.TimePickerState.minute"],"arguments/state/arguments/is24hour":["androidx.compose.material3.TimePickerState.is24hour","androidx.compose.material3.TimePickerState.set24hour"]},
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"material3","numbers":{"hour":19},"variant":"twenty-four"},"slots":{"hour":["19"],"minute":["05"]}}
+    },
+    {
+      "widget": {"type":"TimePicker","arguments":{"state":{"type":"rememberTimePickerState","arguments":{"initialHour":19,"initialMinute":5,"is24Hour":false}}}},
+      "proves": {"arguments/state":["androidx.compose.material3.TimePickerKt.rememberTimePickerState"],"arguments/state/arguments/initialHour":["androidx.compose.material3.TimePickerKt.androidx.compose.material3.TimePickerState.isPm"]},
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"material3","numbers":{"hour":7},"variant":"pm"},"slots":{"hour":["07"],"minute":["05"]}}
+    },
+    {
+      "widget": {"type":"TimeInput","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5,"is24hour":false}}}},
+      "proves": {"":["androidx.compose.material3.TimePickerKt.TimeInput"]},
+      "gives": {"tag":"TimeInput","control":{"kind":"time-picker","look":"material3","variant":"input","numbers":{"hour":7}},"slots":{"hour":["07"],"minute":["05"]}}
+    },
+    {
+      "widget": {"type":"TimeScroll","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5,"is24hour":false}}}},
+      "proves": {"":["androidx.compose.material3.TimePickerKt.TimeScroll"]},
+      "gives": {"tag":"TimeScroll","control":{"kind":"time-picker","look":"material3","variant":"scroll","numbers":{"hour":7}},"slots":{"hour":["07"],"minute":["05"]}}
+    },
+    {
+      "widget": {"type":"Slider","arguments":{"state":{"type":"SliderState","arguments":{"value":3,"valueRange":[0,10],"steps":4}}}},
+      "proves": {"arguments/state/arguments/steps":["androidx.compose.material3.SliderState.steps"],"arguments/state/arguments/value":["androidx.compose.material3.SliderState.coercedValueAsFraction"]},
+      "gives": {"tag":"Slider","control":{"kind":"slider","look":"material3","numbers":{"maximum":10,"minimum":0,"value":3,"steps":4}}}
+    },
+    {
+      "widget": {"type":"Slider","arguments":{"state":{"type":"rememberSliderState","arguments":{"value":3,"valueRange":[0,10],"steps":4}}}},
+      "proves": {"arguments/state":["androidx.compose.material3.SliderKt.rememberSliderState"]},
+      "gives": {"tag":"Slider","control":{"kind":"slider","look":"material3","numbers":{"maximum":10,"minimum":0,"value":3,"steps":4}}}
+    },
+    {
+      "widget": {"type":"RangeSlider","arguments":{"state":{"type":"RangeSliderState","arguments":{"activeRangeStart":2,"activeRangeEnd":7,"valueRange":[0,10],"steps":4}}}},
+      "proves": {"arguments/state/arguments/steps":["androidx.compose.material3.RangeSliderState.steps"],"arguments/state/arguments/activeRangeStart":["androidx.compose.material3.RangeSliderState.startValue"],"arguments/state/arguments/activeRangeEnd":["androidx.compose.material3.RangeSliderState.endValue"]},
+      "gives": {"tag":"RangeSlider","control":{"kind":"range-slider","look":"material3","numbers":{"maximum":10,"minimum":0,"steps":4,"start":2,"value":7}}}
+    },
+    {
+      "widget": {"type":"RangeSlider","arguments":{"state":{"type":"rememberRangeSliderState","arguments":{"activeRangeStart":2,"activeRangeEnd":7,"valueRange":[0,10],"steps":4}}}},
+      "proves": {"arguments/state":["androidx.compose.material3.SliderKt.rememberRangeSliderState"]},
+      "gives": {"tag":"RangeSlider","control":{"kind":"range-slider","look":"material3","numbers":{"maximum":10,"minimum":0,"steps":4,"start":2,"value":7}}}
+    },
+    {
+      "widget": {"type":"VerticalSlider","arguments":{"state":{"type":"SliderState","arguments":{"value":0.5}}}},
+      "proves": {"":["androidx.compose.material3.SliderKt.VerticalSlider"]},
+      "gives": {"tag":"VerticalSlider","control":{"kind":"slider","look":"material3","variant":"vertical","numbers":{"value":0.5}}}
+    },
+    {
+      "widget": {"type":"BasicTextField","arguments":{"value":"Ada"}},
+      "proves": {"":["androidx.compose.foundation.text.BasicTextFieldKt.BasicTextField"]},
+      "gives": {"tag":"BasicTextField","content":["Ada"]}
+    },
+    {
+      "widget": {"type":"BasicTextField","arguments":{"value":{"type":"TextFieldValue","arguments":{"text":"Ada"}}}},
+      "proves": {"arguments/value/arguments/text":["androidx.compose.ui.text.input.TextFieldValue.text"]},
+      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldValue","content":["Ada"]}]}
+    },
+    {
+      "widget": {"type":"BasicTextField","arguments":{"value":{"type":"TextFieldValue","arguments":{"annotatedString":{"type":"AnnotatedString","arguments":{"text":"Ada"}}}}}},
+      "proves": {"arguments/value/arguments/annotatedString":["androidx.compose.ui.text.input.TextFieldValue.annotatedString"]},
+      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldValue","content":[{"tag":"AnnotatedString","content":["Ada"]}]}]}
+    },
+    {
+      "widget": {"type":"BasicTextField","arguments":{"state":{"type":"TextFieldState","arguments":{"text":"Ada"}}}},
+      "proves": {"arguments/state/arguments/text":["androidx.compose.foundation.text.input.TextFieldState.text"]},
+      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldState","content":["Ada"]}]}
+    },
+    {
+      "widget": {"type":"TextField","arguments":{"state":{"type":"rememberTextFieldState","arguments":{"initialText":"Ada"}},"label":{"type":"Text","arguments":{"text":"Name"}}}},
+      "proves": {},
+      "gives": {"tag":"TextField","control":{"kind":"text-field","look":"material3"},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Name"]}],"text":["Ada"]}}
+    },
+    {
+      "widget": {"type":"BasicTextField","arguments":{"state":{"type":"TextFieldState","arguments":{"text":{"type":"TextFieldBuffer.append","arguments":{"text":"Ada"}}}}}},
+      "proves": {"arguments/state/arguments/text":["androidx.compose.foundation.text.input.TextFieldBuffer.append"]},
+      "gives": {"tag":"BasicTextField","content":[{"tag":"TextFieldState","content":[{"tag":"TextFieldBuffer.append","content":["Ada"]}]}]}
+    },
+    {
+      "widget": {"type":"TextFieldDefaults.DecorationBox","arguments":{"value":"Ada","label":{"type":"Text","arguments":{"text":"Name"}},"placeholder":{"type":"Text","arguments":{"text":"Full name"}},"leadingIcon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Person"}},"supportingText":{"type":"Text","arguments":{"text":"Required"}},"isError":true}},
+      "proves": {"":["androidx.compose.material3.TextFieldDefaults.DecorationBox"]},
+      "gives": {"tag":"TextFieldDefaults.DecorationBox","control":{"kind":"text-field","look":"material3","state":["error"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Name"]}],"leading-icon":[{"tag":"Icon","symbol":"filled/person of Material Icons","style":{"fontSize":24}}],"placeholder":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Full name"]}],"supporting-text":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Required"]}],"text":["Ada"]}}
+    },
+    {
+      "widget": {"type":"TextFieldDefaults.decorator","arguments":{"state":{"type":"TextFieldState","arguments":{"text":"Ada"}},"label":{"type":"Text","arguments":{"text":"Name"}},"placeholder":{"type":"Text","arguments":{"text":"Full name"}},"leadingIcon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Person"}},"supportingText":{"type":"Text","arguments":{"text":"Required"}},"isError":true}},
+      "proves": {"":["androidx.compose.material3.TextFieldDefaults.decorator"]},
+      "gives": {"tag":"TextFieldDefaults.decorator","control":{"kind":"text-field","look":"material3","state":["error"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Name"]}],"leading-icon":[{"tag":"Icon","symbol":"filled/person of Material Icons","style":{"fontSize":24}}],"placeholder":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Full name"]}],"supporting-text":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Required"]}],"text":["Ada"]}}
+    },
+    {
+      "widget": {"type":"OutlinedTextFieldDefaults.DecorationBox","arguments":{"value":"Ada","label":{"type":"Text","arguments":{"text":"Name"}},"placeholder":{"type":"Text","arguments":{"text":"Full name"}},"leadingIcon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Person"}},"supportingText":{"type":"Text","arguments":{"text":"Required"}},"isError":true}},
+      "proves": {"":["androidx.compose.material3.OutlinedTextFieldDefaults.DecorationBox"]},
+      "gives": {"tag":"OutlinedTextFieldDefaults.DecorationBox","control":{"kind":"text-field","look":"material3","variant":"outlined","state":["error"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Name"]}],"leading-icon":[{"tag":"Icon","symbol":"filled/person of Material Icons","style":{"fontSize":24}}],"placeholder":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Full name"]}],"supporting-text":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Required"]}],"text":["Ada"]}}
+    },
+    {
+      "widget": {"type":"OutlinedTextFieldDefaults.decorator","arguments":{"state":{"type":"TextFieldState","arguments":{"text":"Ada"}},"label":{"type":"Text","arguments":{"text":"Name"}},"placeholder":{"type":"Text","arguments":{"text":"Full name"}},"leadingIcon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Person"}},"supportingText":{"type":"Text","arguments":{"text":"Required"}},"isError":true}},
+      "proves": {"":["androidx.compose.material3.OutlinedTextFieldDefaults.decorator"]},
+      "gives": {"tag":"OutlinedTextFieldDefaults.decorator","control":{"kind":"text-field","look":"material3","variant":"outlined","state":["error"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Name"]}],"leading-icon":[{"tag":"Icon","symbol":"filled/person of Material Icons","style":{"fontSize":24}}],"placeholder":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Full name"]}],"supporting-text":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Required"]}],"text":["Ada"]}}
+    },
+    {
+      "widget": {"type":"TextFieldDefaults.Container","arguments":{"enabled":true}},
+      "proves": {"":["androidx.compose.material3.TextFieldDefaults.Container"]},
+      "gives": {"tag":"TextFieldDefaults.Container","control":{"kind":"text-field","look":"material3"}}
+    },
+    {
+      "widget": {"type":"TextFieldDefaults.ContainerBox","arguments":{"enabled":true}},
+      "proves": {"":["androidx.compose.material3.TextFieldDefaults.ContainerBox"]},
+      "gives": {"tag":"TextFieldDefaults.ContainerBox","control":{"kind":"text-field","look":"material3"}}
+    },
+    {
+      "widget": {"type":"OutlinedTextFieldDefaults.Container","arguments":{"enabled":true}},
+      "proves": {"":["androidx.compose.material3.OutlinedTextFieldDefaults.Container"]},
+      "gives": {"tag":"OutlinedTextFieldDefaults.Container","control":{"kind":"text-field","look":"material3","variant":"outlined"}}
+    },
+    {
+      "widget": {"type":"OutlinedTextFieldDefaults.ContainerBox","arguments":{"enabled":true}},
+      "proves": {"":["androidx.compose.material3.OutlinedTextFieldDefaults.ContainerBox"]},
+      "gives": {"tag":"OutlinedTextFieldDefaults.ContainerBox","control":{"kind":"text-field","look":"material3","variant":"outlined"}}
+    },
+    {
+      "widget": {"type":"SearchBarDefaults.InputField","arguments":{"query":"tea","placeholder":{"type":"Text","arguments":{"text":"Search"}},"leadingIcon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Search"}}}},
+      "proves": {"":["androidx.compose.material3.SearchBarDefaults.InputField"]},
+      "gives": {"tag":"SearchBarDefaults.InputField","control":{"kind":"search-field","look":"material3"},"slots":{"leading-icon":[{"tag":"Icon","symbol":"filled/search of Material Icons","style":{"fontSize":24}}],"placeholder":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Search"]}],"text":["tea"]}}
+    },
+    {
+      "widget": {"type":"SearchBarDefaults.InputField","arguments":{"textFieldState":{"type":"TextFieldState","arguments":{"text":"tea"}}}},
+      "proves": {"":["androidx.compose.material3.SearchBarDefaults.InputField"]},
+      "gives": {"tag":"SearchBarDefaults.InputField","control":{"kind":"search-field","look":"material3"},"slots":{"text":["tea"]}}
+    },
+    {
+      "widget": {"type":"AppBarWithSearch","arguments":{"navigationIcon":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"inputField":{"type":"SearchBarDefaults.InputField","arguments":{"query":"tea"}},"actions":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.MoreVert"}}}}]}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.AppBarWithSearch"]},
+      "gives": {"tag":"AppBarWithSearch","control":{"kind":"navigation-bar","look":"material3"},"slots":{"actions":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/more_vert of Material Icons","style":{"fontSize":24}}]}],"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"title":[{"tag":"SearchBarDefaults.InputField","control":{"kind":"search-field","look":"material3"},"slots":{"text":["tea"]}}]}}
+    },
+    {
+      "widget": {"type":"MediumFlexibleTopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}},"navigationIcon":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}}}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.MediumFlexibleTopAppBar"]},
+      "gives": {"tag":"MediumFlexibleTopAppBar","control":{"kind":"navigation-bar","look":"material3","variant":"medium"},"slots":{"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]}]}}
+    },
+    {
+      "widget": {"type":"LargeFlexibleTopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}}}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.LargeFlexibleTopAppBar"]},
+      "gives": {"tag":"LargeFlexibleTopAppBar","control":{"kind":"navigation-bar","look":"material3","variant":"large"},"slots":{"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]}]}}
+    },
+    {
+      "widget": {"type":"FlexibleBottomAppBar","arguments":{"content":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Check"}}}}]}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.FlexibleBottomAppBar"]},
+      "gives": {"tag":"FlexibleBottomAppBar","control":{"kind":"toolbar","look":"material3"},"content":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/check of Material Icons","style":{"fontSize":24}}]}]}
+    },
+    {
+      "widget": {"type":"AppBarRow","arguments":{"content":[{"type":"AppBarScope.clickableItem","arguments":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Edit"}},"label":"Edit"}},{"type":"AppBarScope.toggleableItem","arguments":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Favorite"}},"label":"Like","checked":true}},{"type":"AppBarScope.customItem","arguments":{"appbarContent":{"type":"Text","arguments":{"text":"3 of 9"}},"menuContent":{"type":"Text","arguments":{"text":"hidden"}}}}]}},
+      "proves": {"":["androidx.compose.material3.AppBarRowKt.AppBarRow"],"arguments/content/0":["androidx.compose.material3.AppBarScope.clickableItem"],"arguments/content/1/arguments/checked":["androidx.compose.material3.AppBarScope.toggleableItem"],"arguments/content/2/arguments/appbarContent":["androidx.compose.material3.AppBarScope.customItem"]},
+      "gives": {"tag":"AppBarRow","style":{"display":"flex","flexDirection":"row"},"content":[{"tag":"AppBarScope.clickableItem","control":{"kind":"icon-button","look":"material3"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/edit of Material Icons","style":{"fontSize":24}}]}},{"tag":"AppBarScope.toggleableItem","control":{"kind":"toggle-button","look":"material3","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/favorite of Material Icons","style":{"fontSize":24}}]}},{"tag":"AppBarScope.customItem","content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["3 of 9"]}]}]}
+    },
+    {
+      "widget": {"type":"AppBarColumn","arguments":{"content":[{"type":"AppBarScope.clickableItem","arguments":{"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Edit"}},"label":"Edit"}}]}},
+      "proves": {"":["androidx.compose.material3.AppBarColumnKt.AppBarColumn"]},
+      "gives": {"tag":"AppBarColumn","style":{"display":"flex","flexDirection":"column"},"content":[{"tag":"AppBarScope.clickableItem","control":{"kind":"icon-button","look":"material3"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/edit of Material Icons","style":{"fontSize":24}}]}}]}
+    },
+    {
+      "widget": {"type":"AppBarOverflowIndicator","arguments":{"menuState":{"type":"AppBarMenuState","arguments":{}}}},
+      "proves": {"":["androidx.compose.material3.AppBarDslKt.AppBarOverflowIndicator"]},
+      "gives": {"tag":"AppBarOverflowIndicator","control":{"kind":"icon-button","look":"material3"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/more_vert of Material Icons","style":{"fontSize":24}}]}}
+    },
+    {
+      "widget": {"type":"ModalNavigationDrawer","arguments":{"drawerContent":{"type":"ModalDrawerSheet","arguments":{"content":[{"type":"Text","arguments":{"text":"Mail"}}]}},"drawerState":{"type":"DrawerState","arguments":{"currentValue":"DrawerValue.Open"}},"content":{"type":"Text","arguments":{"text":"Inbox"}}}},
+      "proves": {"":["androidx.compose.material3.NavigationDrawerKt.ModalNavigationDrawer"],"arguments/drawerState/arguments/currentValue":["androidx.compose.material3.DrawerState.isOpen","androidx.compose.material3.DrawerState.isClosed","androidx.compose.material3.DrawerState.open"]},
+      "gives": {"tag":"ModalNavigationDrawer","content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch","justifyContent":"flex-start"},"content":[{"tag":"ModalDrawerSheet","control":{"kind":"navigation-drawer","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]}]}]}
+    },
+    {
+      "widget": {"type":"ModalNavigationDrawer","arguments":{"drawerContent":{"type":"ModalDrawerSheet","arguments":{"content":[{"type":"Text","arguments":{"text":"Mail"}}]}},"drawerState":{"type":"rememberDrawerState","arguments":{"initialValue":"DrawerValue.Open"}},"content":{"type":"Text","arguments":{"text":"Inbox"}}}},
+      "proves": {"arguments/drawerState":["androidx.compose.material3.NavigationDrawerKt.rememberDrawerState"]},
+      "gives": {"tag":"ModalNavigationDrawer","content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"stretch","justifyContent":"flex-start"},"content":[{"tag":"ModalDrawerSheet","control":{"kind":"navigation-drawer","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]}]}]}
+    },
+    {
+      "widget": {"type":"DismissibleNavigationDrawer","arguments":{"drawerContent":{"type":"DismissibleDrawerSheet","arguments":{"content":[{"type":"Text","arguments":{"text":"Mail"}}]}},"drawerState":{"type":"DrawerState","arguments":{"currentValue":"Open"}},"content":{"type":"Text","arguments":{"text":"Inbox"}}}},
+      "proves": {"":["androidx.compose.material3.NavigationDrawerKt.DismissibleNavigationDrawer"]},
+      "gives": {"tag":"DismissibleNavigationDrawer","style":{"display":"flex","flexDirection":"row"},"content":[{"tag":"DismissibleDrawerSheet","control":{"kind":"navigation-drawer","look":"material3","variant":"standard"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]},{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]}]}
+    },
+    {
+      "widget": {"type":"PermanentNavigationDrawer","arguments":{"drawerContent":{"type":"PermanentDrawerSheet","arguments":{"content":[{"type":"Text","arguments":{"text":"Mail"}}]}},"content":{"type":"Text","arguments":{"text":"Inbox"}}}},
+      "proves": {"":["androidx.compose.material3.NavigationDrawerKt.PermanentNavigationDrawer"]},
+      "gives": {"tag":"PermanentNavigationDrawer","style":{"display":"flex","flexDirection":"row"},"content":[{"tag":"PermanentDrawerSheet","control":{"kind":"navigation-drawer","look":"material3","variant":"permanent"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]},{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]}]}
+    },
+    {
+      "widget": {"type":"BottomSheet","arguments":{"content":[{"type":"Text","arguments":{"text":"Share"}}]}},
+      "proves": {"":["androidx.compose.material3.BottomSheetKt.BottomSheet"]},
+      "gives": {"tag":"BottomSheet","control":{"kind":"bottom-sheet","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Share"]}]}
+    },
+    {
+      "widget": {"type":"ModalBottomSheet","arguments":{"dragHandle":null,"content":[{"type":"Text","arguments":{"text":"Share"}}]}},
+      "proves": {"arguments/dragHandle":["androidx.compose.material3.BottomSheetDefaults.DragHandle"]},
+      "gives": {"tag":"ModalBottomSheet","control":{"kind":"bottom-sheet","look":"material3","variant":"plain"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Share"]}]}
+    },
+    {
+      "widget": {"type":"DropdownMenuPopup","arguments":{"content":[{"type":"CheckableDropdownMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Bold"}},"checked":true}},{"type":"SelectableDropdownMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Left"}},"selected":true}},{"type":"DropdownMenuItemChecked","arguments":{"text":{"type":"Text","arguments":{"text":"Italic"}},"checked":true}},{"type":"DropdownMenuItemSelected","arguments":{"text":{"type":"Text","arguments":{"text":"Right"}},"selected":true}}]}},
+      "proves": {"":["androidx.compose.material3.MenuKt.DropdownMenuPopup"],"arguments/content/0/arguments/checked":["androidx.compose.material3.MenuKt.CheckableDropdownMenuItem"],"arguments/content/1/arguments/selected":["androidx.compose.material3.MenuKt.SelectableDropdownMenuItem"],"arguments/content/2/arguments/checked":["androidx.compose.material3.MenuKt.DropdownMenuItemChecked"],"arguments/content/3/arguments/selected":["androidx.compose.material3.MenuKt.DropdownMenuItemSelected"]},
+      "gives": {"tag":"DropdownMenuPopup","control":{"kind":"menu","look":"material3"},"content":[{"tag":"CheckableDropdownMenuItem","control":{"kind":"menu-item","look":"material3","state":["checked"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Bold"]}]}},{"tag":"SelectableDropdownMenuItem","control":{"kind":"menu-item","look":"material3","state":["selected"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Left"]}]}},{"tag":"DropdownMenuItemChecked","control":{"kind":"menu-item","look":"material3","state":["checked"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Italic"]}]}},{"tag":"DropdownMenuItemSelected","control":{"kind":"menu-item","look":"material3","state":["selected"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Right"]}]}}]}
+    },
+    {
+      "widget": {"type":"ExposedDropdownMenuBox","arguments":{"expanded":true,"content":[{"type":"TextField","arguments":{"value":"Tea","trailingIcon":{"type":"ExposedDropdownMenuDefaults.TrailingIcon","arguments":{"expanded":false}}}},{"type":"ExposedDropdownMenu","arguments":{"content":[{"type":"DropdownMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Tea"}}}}]}}]}},
+      "proves": {"":["androidx.compose.material3.ExposedDropdownMenuKt.ExposedDropdownMenuBox"],"arguments/content/0/arguments/trailingIcon":["androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon"],"arguments/content/1":["androidx.compose.material3.ExposedDropdownMenuKt.ExposedDropdownMenu"]},
+      "gives": {"tag":"ExposedDropdownMenuBox","content":[{"tag":"TextField","control":{"kind":"text-field","look":"material3"},"slots":{"text":["Tea"],"trailing-icon":[{"tag":"ExposedDropdownMenuDefaults.TrailingIcon","content":[{"tag":"Icon","symbol":"filled/arrow_drop_down of Material Icons","style":{"fontSize":24}}]}]}},{"tag":"ExposedDropdownMenu","control":{"kind":"menu","look":"material3"},"content":[{"tag":"DropdownMenuItem","control":{"kind":"menu-item","look":"material3"},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Tea"]}]}}]}]}
+    },
+    {
+      "widget": {"type":"TooltipBox","arguments":{"tooltip":{"type":"PlainTooltip","arguments":{"content":{"type":"Text","arguments":{"text":"Add"}}}},"state":{"type":"TooltipState","arguments":{"isVisible":true}},"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Add"}}}},
+      "proves": {"":["androidx.compose.material3.TooltipKt.TooltipBox"],"arguments/state":["androidx.compose.material3.TooltipKt.TooltipState","androidx.compose.material3.TooltipState.isVisible"]},
+      "gives": {"tag":"TooltipBox","style":{"position":"relative"},"content":[{"tag":"Icon","symbol":"filled/add of Material Icons","style":{"fontSize":24}},{"tag":"overlay","style":{"position":"absolute","bottom":100,"left":0},"content":[{"tag":"PlainTooltip","control":{"kind":"tooltip","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Add"]}]}]}]}
+    },
+    {
+      "widget": {"type":"TooltipBox","arguments":{"tooltip":{"type":"PlainTooltip","arguments":{"content":{"type":"Text","arguments":{"text":"Add"}}}},"state":{"type":"rememberTooltipState","arguments":{"initialIsVisible":true}},"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Add"}}}},
+      "proves": {"":[],"arguments/state":["androidx.compose.material3.TooltipKt.rememberTooltipState"]},
+      "gives": {"tag":"TooltipBox","style":{"position":"relative"},"content":[{"tag":"Icon","symbol":"filled/add of Material Icons","style":{"fontSize":24}},{"tag":"overlay","style":{"position":"absolute","bottom":100,"left":0},"content":[{"tag":"PlainTooltip","control":{"kind":"tooltip","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Add"]}]}]}]}
+    },
+    {
+      "widget": {"type":"TooltipBox","arguments":{"tooltip":{"type":"PlainTooltip","arguments":{"content":{"type":"Text","arguments":{"text":"Add"}}}},"state":{"type":"BasicTooltipState","arguments":{"isVisible":true}},"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Add"}}}},
+      "proves": {"":[],"arguments/state":["androidx.compose.foundation.BasicTooltipState.isVisible"]},
+      "gives": {"tag":"TooltipBox","style":{"position":"relative"},"content":[{"tag":"Icon","symbol":"filled/add of Material Icons","style":{"fontSize":24}},{"tag":"overlay","style":{"position":"absolute","bottom":100,"left":0},"content":[{"tag":"PlainTooltip","control":{"kind":"tooltip","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Add"]}]}]}]}
+    },
+    {
+      "widget": {"type":"Label","arguments":{"label":{"type":"Text","arguments":{"text":"42"}},"isPersistent":true,"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Add"}}}},
+      "proves": {"":["androidx.compose.material3.LabelKt.Label"]},
+      "gives": {"tag":"Label","style":{"position":"relative"},"content":[{"tag":"Icon","symbol":"filled/add of Material Icons","style":{"fontSize":24}},{"tag":"overlay","style":{"position":"absolute","bottom":100,"left":0},"content":[{"tag":"tooltip","control":{"look":"material3","kind":"tooltip"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["42"]}]}]}]}
+    },
+    {
+      "widget": {"type":"SwipeToDismissBox","arguments":{"backgroundContent":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Delete"}},"content":{"type":"Text","arguments":{"text":"Mail"}}}},
+      "proves": {"arguments/content":["androidx.compose.material3.SwipeToDismissBoxKt.SwipeToDismissBox"]},
+      "gives": {"tag":"SwipeToDismissBox","content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]}
+    },
+    {
+      "widget": {"type":"PullToRefreshDefaults.Indicator","arguments":{"isRefreshing":true}},
+      "proves": {"":["androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator"]},
+      "gives": {"tag":"PullToRefreshDefaults.Indicator","control":{"kind":"refresh-indicator","look":"material3","state":["indeterminate"]}}
+    },
+    {
+      "widget": {"type":"PullToRefreshDefaults.IndicatorBox","arguments":{"isRefreshing":true,"content":{"type":"CircularProgressIndicator","arguments":{}}}},
+      "proves": {"":["androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.IndicatorBox"]},
+      "gives": {"tag":"PullToRefreshDefaults.IndicatorBox","content":[{"tag":"CircularProgressIndicator","control":{"kind":"progress-ring","look":"material3","state":["indeterminate"]}}]}
+    },
+    {
+      "widget": {"type":"SnackbarHost","arguments":{"hostState":{"type":"SnackbarHostState","arguments":{"currentSnackbarData":{"type":"SnackbarData","arguments":{"visuals":{"type":"SnackbarVisuals","arguments":{"message":"Archived","actionLabel":"Undo","withDismissAction":true}}}}}}}},
+      "proves": {"":["androidx.compose.material3.SnackbarHostKt.SnackbarHost"],"arguments/hostState/arguments/currentSnackbarData":["androidx.compose.material3.SnackbarHostState.currentSnackbarData"],"arguments/hostState/arguments/currentSnackbarData/arguments/visuals":["androidx.compose.material3.SnackbarData.visuals"],"arguments/hostState/arguments/currentSnackbarData/arguments/visuals/arguments/message":["androidx.compose.material3.SnackbarVisuals.message"],"arguments/hostState/arguments/currentSnackbarData/arguments/visuals/arguments/actionLabel":["androidx.compose.material3.SnackbarVisuals.actionLabel"]},
+      "gives": {"tag":"SnackbarHost","control":{"kind":"snack-bar","look":"material3","numbers":{"close":1}},"slots":{"action":["Undo"],"text":["Archived"]}}
+    },
+    {
+      "widget": {"type":"SnackbarHost","arguments":{"hostState":{"type":"SnackbarHostState","arguments":{"currentSnackbarData":{"type":"SnackbarHostState.showSnackbar","arguments":{"message":"Archived","actionLabel":"Undo","withDismissAction":true}}}}}},
+      "proves": {"arguments/hostState/arguments/currentSnackbarData":["androidx.compose.material3.SnackbarHostState.showSnackbar"]},
+      "gives": {"tag":"SnackbarHost","control":{"kind":"snack-bar","look":"material3","numbers":{"close":1}},"slots":{"action":["Undo"],"text":["Archived"]}}
+    },
+    {
+      "widget": {"type":"SegmentedButton","arguments":{"selected":true,"label":{"type":"Text","arguments":{"text":"Day"}},"icon":{"type":"SegmentedButtonDefaults.Icon","arguments":{"active":true}}}},
+      "proves": {"arguments/icon":["androidx.compose.material3.SegmentedButtonDefaults.Icon"]},
+      "gives": {"tag":"SegmentedButton","control":{"kind":"segment","look":"material3","state":["selected"]},"slots":{"icon":[{"tag":"SegmentedButtonDefaults.Icon","content":[{"tag":"Icon","symbol":"filled/check of Material Icons","style":{"fontSize":24}}]}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Day"]}]}}
+    },
+    {
+      "widget": {"type":"SegmentedButton","arguments":{"selected":true,"label":{"type":"Text","arguments":{"text":"Day"}},"icon":{"type":"SegmentedButtonDefaults.ActiveIcon","arguments":{}}}},
+      "proves": {"arguments/icon":["androidx.compose.material3.SegmentedButtonDefaults.ActiveIcon"]},
+      "gives": {"tag":"SegmentedButton","control":{"kind":"segment","look":"material3","state":["selected"]},"slots":{"icon":[{"tag":"SegmentedButtonDefaults.ActiveIcon","content":[{"tag":"Icon","symbol":"filled/check of Material Icons","style":{"fontSize":24}}]}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Day"]}]}}
+    },
+    {
+      "widget": {"type":"ButtonGroupScope.clickableItem","arguments":{"label":"Day","icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Check"}}}},
+      "proves": {"":["androidx.compose.material3.ButtonGroupScope.clickableItem"]},
+      "gives": {"tag":"ButtonGroupScope.clickableItem","control":{"kind":"button","look":"material3"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/check of Material Icons","style":{"fontSize":24}}],"label":["Day"]}}
+    },
+    {
+      "widget": {"type":"ButtonGroupScope.customItem","arguments":{"buttonGroupContent":{"type":"Button","arguments":{"content":{"type":"Text","arguments":{"text":"Day"}}}}}},
+      "proves": {"":["androidx.compose.material3.ButtonGroupScope.customItem"]},
+      "gives": {"tag":"ButtonGroupScope.customItem","content":[{"tag":"Button","control":{"kind":"button","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Day"]}]}]}
+    },
+    {
+      "widget": {"type":"ButtonGroupDefaults.OverflowIndicator","arguments":{}},
+      "proves": {"":["androidx.compose.material3.ButtonGroupDefaults.OverflowIndicator"]},
+      "gives": {"tag":"ButtonGroupDefaults.OverflowIndicator","control":{"kind":"icon-button","look":"material3","variant":"filled"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/more_vert of Material Icons","style":{"fontSize":24}}]}}
+    },
+    {
+      "widget": {"type":"ButtonGroup","arguments":{}},
+      "proves": {"":["androidx.compose.material3.ButtonGroupKt.ButtonGroup"]},
+      "gives": {"tag":"ButtonGroup","control":{"kind":"button-group","look":"material3"}}
+    },
+    {
+      "widget": {"type":"ButtonGroupScope.toggleableItem","arguments":{"label":"Day","checked":true}},
+      "proves": {"":["androidx.compose.material3.ButtonGroupScope.toggleableItem"]},
+      "gives": {"tag":"ButtonGroupScope.toggleableItem","control":{"kind":"button","look":"material3","variant":"toggle","state":["selected"]},"slots":{"label":["Day"]}}
+    },
+    {
+      "widget": {"type":"SplitButtonLayout","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonKt.SplitButtonLayout"]},
+      "gives": {"tag":"SplitButtonLayout","control":{"kind":"split-button","look":"material3"}}
+    },
+    {
+      "widget": {"type":"MediumFloatingActionButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonKt.MediumFloatingActionButton"]},
+      "gives": {"tag":"MediumFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","size":"medium"}}
+    },
+    {
+      "widget": {"type":"SmallExtendedFloatingActionButton","arguments":{"text":{"type":"Text","arguments":{"text":"Compose"}}}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonKt.SmallExtendedFloatingActionButton"]},
+      "gives": {"tag":"SmallExtendedFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","size":"small-extended"},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Compose"]}]}}
+    },
+    {
+      "widget": {"type":"MediumExtendedFloatingActionButton","arguments":{"text":{"type":"Text","arguments":{"text":"Compose"}}}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonKt.MediumExtendedFloatingActionButton"]},
+      "gives": {"tag":"MediumExtendedFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","size":"medium-extended"},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Compose"]}]}}
+    },
+    {
+      "widget": {"type":"LargeExtendedFloatingActionButton","arguments":{"text":{"type":"Text","arguments":{"text":"Compose"}}}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonKt.LargeExtendedFloatingActionButton"]},
+      "gives": {"tag":"LargeExtendedFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","size":"large-extended"},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Compose"]}]}}
+    },
+    {
+      "widget": {"type":"HorizontalFloatingToolbar","arguments":{}},
+      "proves": {"":["androidx.compose.material3.FloatingToolbarKt.HorizontalFloatingToolbar"]},
+      "gives": {"tag":"HorizontalFloatingToolbar","control":{"kind":"toolbar","look":"material3","variant":"floating"}}
+    },
+    {
+      "widget": {"type":"VerticalFloatingToolbar","arguments":{}},
+      "proves": {"":["androidx.compose.material3.FloatingToolbarKt.VerticalFloatingToolbar"]},
+      "gives": {"tag":"VerticalFloatingToolbar","control":{"kind":"toolbar","look":"material3","variant":"floating-vertical"}}
+    },
+    {
+      "widget": {"type":"FloatingToolbarDefaults.StandardFloatingActionButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.FloatingToolbarDefaults.StandardFloatingActionButton"]},
+      "gives": {"tag":"FloatingToolbarDefaults.StandardFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","variant":"standard"}}
+    },
+    {
+      "widget": {"type":"FloatingToolbarDefaults.VibrantFloatingActionButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.FloatingToolbarDefaults.VibrantFloatingActionButton"]},
+      "gives": {"tag":"FloatingToolbarDefaults.VibrantFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","variant":"vibrant"}}
+    },
+    {
+      "widget": {"type":"LinearWavyProgressIndicator","arguments":{"progress":0.5}},
+      "proves": {"":["androidx.compose.material3.WavyProgressIndicatorKt.LinearWavyProgressIndicator"]},
+      "gives": {"tag":"LinearWavyProgressIndicator","control":{"kind":"progress-bar","look":"material3","variant":"wavy","numbers":{"value":0.5}}}
+    },
+    {
+      "widget": {"type":"CircularWavyProgressIndicator","arguments":{"progress":0.5}},
+      "proves": {"":["androidx.compose.material3.WavyProgressIndicatorKt.CircularWavyProgressIndicator"]},
+      "gives": {"tag":"CircularWavyProgressIndicator","control":{"kind":"progress-ring","look":"material3","variant":"wavy","numbers":{"value":0.5}}}
+    },
+    {
+      "widget": {"type":"LoadingIndicator","arguments":{}},
+      "proves": {"":["androidx.compose.material3.LoadingIndicatorKt.LoadingIndicator"]},
+      "gives": {"tag":"LoadingIndicator","control":{"kind":"progress-ring","look":"material3","variant":"morphing","state":["indeterminate"]}}
+    },
+    {
+      "widget": {"type":"ContainedLoadingIndicator","arguments":{}},
+      "proves": {"":["androidx.compose.material3.LoadingIndicatorKt.ContainedLoadingIndicator"]},
+      "gives": {"tag":"ContainedLoadingIndicator","control":{"kind":"progress-ring","look":"material3","variant":"morphing-contained","state":["indeterminate"]}}
+    },
+    {
+      "widget": {"type":"ShortNavigationBar","arguments":{}},
+      "proves": {"":["androidx.compose.material3.ShortNavigationBarKt.ShortNavigationBar"]},
+      "gives": {"tag":"ShortNavigationBar","control":{"kind":"tab-bar","look":"material3","variant":"short"}}
+    },
+    {
+      "widget": {"type":"ShortNavigationBarItem","arguments":{}},
+      "proves": {"":["androidx.compose.material3.ShortNavigationBarKt.ShortNavigationBarItem"]},
+      "gives": {"tag":"ShortNavigationBarItem","control":{"kind":"tab-bar-item","look":"material3","variant":"short"}}
+    },
+    {
+      "widget": {"type":"WideNavigationRail","arguments":{}},
+      "proves": {"":["androidx.compose.material3.WideNavigationRailKt.WideNavigationRail"]},
+      "gives": {"tag":"WideNavigationRail","control":{"kind":"navigation-rail","look":"material3","variant":"wide"}}
+    },
+    {
+      "widget": {"type":"ModalWideNavigationRail","arguments":{}},
+      "proves": {"":["androidx.compose.material3.WideNavigationRailKt.ModalWideNavigationRail"]},
+      "gives": {"tag":"ModalWideNavigationRail","control":{"kind":"navigation-rail","look":"material3","variant":"wide"}}
+    },
+    {
+      "widget": {"type":"WideNavigationRailItem","arguments":{}},
+      "proves": {"":["androidx.compose.material3.WideNavigationRailKt.WideNavigationRailItem"]},
+      "gives": {"tag":"WideNavigationRailItem","control":{"kind":"navigation-rail-item","look":"material3","variant":"wide"}}
+    },
+    {
+      "widget": {"type":"SegmentedListItem","arguments":{"content":{"type":"Text","arguments":{"text":"Mail"}}}},
+      "proves": {"":["androidx.compose.material3.ListItemKt.SegmentedListItem"]},
+      "gives": {"tag":"SegmentedListItem","control":{"kind":"list-row","look":"material3","variant":"segmented"},"slots":{"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]}}
+    },
+    {
+      "widget": {"type":"TimePickerDialog","arguments":{}},
+      "proves": {"":["androidx.compose.material3.TimePickerDialogKt.TimePickerDialog"]},
+      "gives": {"tag":"TimePickerDialog","control":{"kind":"dialog","look":"material3","variant":"time-picker"}}
+    },
+    {
+      "widget": {"type":"VibrantTimePickerDialog","arguments":{}},
+      "proves": {"":["androidx.compose.material3.TimePickerDialogKt.VibrantTimePickerDialog"]},
+      "gives": {"tag":"VibrantTimePickerDialog","control":{"kind":"dialog","look":"material3","variant":"time-picker"}}
+    },
+    {
+      "widget": {"type":"ExpandedDockedSearchBar","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.ExpandedDockedSearchBar"]},
+      "gives": {"tag":"ExpandedDockedSearchBar","control":{"kind":"search-view","look":"material3","variant":"docked"}}
+    },
+    {
+      "widget": {"type":"ExpandedDockedSearchBarWithGap","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.ExpandedDockedSearchBarWithGap"]},
+      "gives": {"tag":"ExpandedDockedSearchBarWithGap","control":{"kind":"search-view","look":"material3","variant":"docked"}}
+    },
+    {
+      "widget": {"type":"ExpandedFullScreenSearchBar","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.ExpandedFullScreenSearchBar"]},
+      "gives": {"tag":"ExpandedFullScreenSearchBar","control":{"kind":"search-view","look":"material3"}}
+    },
+    {
+      "widget": {"type":"ExpandedFullScreenContainedSearchBar","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.ExpandedFullScreenContainedSearchBar"]},
+      "gives": {"tag":"ExpandedFullScreenContainedSearchBar","control":{"kind":"search-view","look":"material3"}}
+    },
+    {
+      "widget": {"type":"PullToRefreshDefaults.LoadingIndicator","arguments":{"isRefreshing":true}},
+      "proves": {"":["androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator"]},
+      "gives": {"tag":"PullToRefreshDefaults.LoadingIndicator","control":{"kind":"refresh-indicator","look":"material3","variant":"morphing","state":["indeterminate"]}}
+    },
+    {
+      "widget": {"type":"HorizontalCenteredHeroCarousel","arguments":{}},
+      "proves": {"":["androidx.compose.material3.carousel.CarouselKt.HorizontalCenteredHeroCarousel"]},
+      "gives": {"tag":"HorizontalCenteredHeroCarousel","control":{"kind":"carousel","look":"material3","variant":"centered-hero"}}
+    },
+    {
+      "widget": {"type":"ToggleButton","arguments":{"checked":true}},
+      "proves": {"":["androidx.compose.material3.ToggleButtonKt.ToggleButton"]},
+      "gives": {"tag":"ToggleButton","control":{"kind":"button","look":"material3","variant":"toggle","state":["selected"]}}
+    },
+    {
+      "widget": {"type":"ElevatedToggleButton","arguments":{"checked":true}},
+      "proves": {"":["androidx.compose.material3.ToggleButtonKt.ElevatedToggleButton"]},
+      "gives": {"tag":"ElevatedToggleButton","control":{"kind":"button","look":"material3","variant":"toggle-elevated","state":["selected"]}}
+    },
+    {
+      "widget": {"type":"FilledTonalToggleButton","arguments":{"checked":true}},
+      "proves": {"":["androidx.compose.material3.ToggleButtonKt.FilledTonalToggleButton"]},
+      "gives": {"tag":"FilledTonalToggleButton","control":{"kind":"button","look":"material3","variant":"toggle-tonal","state":["selected"]}}
+    },
+    {
+      "widget": {"type":"OutlinedToggleButton","arguments":{"checked":true}},
+      "proves": {"":["androidx.compose.material3.ToggleButtonKt.OutlinedToggleButton"]},
+      "gives": {"tag":"OutlinedToggleButton","control":{"kind":"button","look":"material3","variant":"toggle-outlined","state":["selected"]}}
+    },
+    {
+      "widget": {"type":"FloatingActionButtonMenu","arguments":{"expanded":true}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonMenuKt.FloatingActionButtonMenu"]},
+      "gives": {"tag":"FloatingActionButtonMenu","control":{"kind":"floating-action-button-menu","look":"material3","state":["expanded"]}}
+    },
+    {
+      "widget": {"type":"FloatingActionButtonMenuItem","arguments":{}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonMenuKt.FloatingActionButtonMenuItem"]},
+      "gives": {"tag":"FloatingActionButtonMenuItem","control":{"kind":"floating-action-button-menu-item","look":"material3"}}
+    },
+    {
+      "widget": {"type":"ToggleFloatingActionButton","arguments":{"checked":true}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonMenuKt.ToggleFloatingActionButton"]},
+      "gives": {"tag":"ToggleFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","variant":"toggle","state":["selected"]}}
+    },
+    {
+      "widget": {"type":"FloatingNavigationBarItem","arguments":{}},
+      "proves": {"":["androidx.compose.material3.FloatingNavigationBarKt.FloatingNavigationBarItem"]},
+      "gives": {"tag":"FloatingNavigationBarItem","control":{"kind":"tab-bar-item","look":"material3","variant":"floating"}}
+    },
+    {
+      "widget": {"type":"SplitButtonDefaults.LeadingButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonDefaults.LeadingButton"]},
+      "gives": {"tag":"SplitButtonDefaults.LeadingButton","control":{"kind":"split-button-leading","look":"material3","variant":"filled"}}
+    },
+    {
+      "widget": {"type":"SplitButtonDefaults.TrailingButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonDefaults.TrailingButton"]},
+      "gives": {"tag":"SplitButtonDefaults.TrailingButton","control":{"kind":"split-button-trailing","look":"material3","variant":"filled"}}
+    },
+    {
+      "widget": {"type":"SplitButtonDefaults.ElevatedLeadingButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonDefaults.ElevatedLeadingButton"]},
+      "gives": {"tag":"SplitButtonDefaults.ElevatedLeadingButton","control":{"kind":"split-button-leading","look":"material3","variant":"elevated"}}
+    },
+    {
+      "widget": {"type":"SplitButtonDefaults.ElevatedTrailingButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonDefaults.ElevatedTrailingButton"]},
+      "gives": {"tag":"SplitButtonDefaults.ElevatedTrailingButton","control":{"kind":"split-button-trailing","look":"material3","variant":"elevated"}}
+    },
+    {
+      "widget": {"type":"SplitButtonDefaults.OutlinedLeadingButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonDefaults.OutlinedLeadingButton"]},
+      "gives": {"tag":"SplitButtonDefaults.OutlinedLeadingButton","control":{"kind":"split-button-leading","look":"material3","variant":"outlined"}}
+    },
+    {
+      "widget": {"type":"SplitButtonDefaults.OutlinedTrailingButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonDefaults.OutlinedTrailingButton"]},
+      "gives": {"tag":"SplitButtonDefaults.OutlinedTrailingButton","control":{"kind":"split-button-trailing","look":"material3","variant":"outlined"}}
+    },
+    {
+      "widget": {"type":"SplitButtonDefaults.TonalLeadingButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonDefaults.TonalLeadingButton"]},
+      "gives": {"tag":"SplitButtonDefaults.TonalLeadingButton","control":{"kind":"split-button-leading","look":"material3","variant":"tonal"}}
+    },
+    {
+      "widget": {"type":"SplitButtonDefaults.TonalTrailingButton","arguments":{}},
+      "proves": {"":["androidx.compose.material3.SplitButtonDefaults.TonalTrailingButton"]},
+      "gives": {"tag":"SplitButtonDefaults.TonalTrailingButton","control":{"kind":"split-button-trailing","look":"material3","variant":"tonal"}}
+    },
+    {
+      "widget": {"type":"TopSearchBar","arguments":{"inputField":{"type":"SearchBarDefaults.InputField","arguments":{"query":"tea"}}}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.TopSearchBar"]},
+      "gives": {"tag":"TopSearchBar","control":{"kind":"search-field","look":"material3"}}
+    },
+    {
+      "widget": {"type":"TopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}},"navigationIcon":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"actions":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.MoreVert"}}}}]}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.TopAppBar"],"arguments/title":[]},
+      "gives": {"tag":"TopAppBar","control":{"kind":"navigation-bar","look":"material3"},"slots":{"actions":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/more_vert of Material Icons","style":{"fontSize":24}}]}],"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]}]}}
+    },
+    {
+      "widget": {"type":"CenterAlignedTopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}},"navigationIcon":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"actions":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.MoreVert"}}}}]}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.CenterAlignedTopAppBar"],"arguments/title":[]},
+      "gives": {"tag":"CenterAlignedTopAppBar","control":{"kind":"navigation-bar","look":"material3","variant":"centered"},"slots":{"actions":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/more_vert of Material Icons","style":{"fontSize":24}}]}],"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]}]}}
+    },
+    {
+      "widget": {"type":"MediumTopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}},"navigationIcon":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"actions":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.MoreVert"}}}}]}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.MediumTopAppBar"],"arguments/title":[]},
+      "gives": {"tag":"MediumTopAppBar","control":{"kind":"navigation-bar","look":"material3","variant":"medium"},"slots":{"actions":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/more_vert of Material Icons","style":{"fontSize":24}}]}],"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]}]}}
+    },
+    {
+      "widget": {"type":"LargeTopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}},"navigationIcon":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"actions":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.MoreVert"}}}}]}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.LargeTopAppBar"],"arguments/title":[]},
+      "gives": {"tag":"LargeTopAppBar","control":{"kind":"navigation-bar","look":"material3","variant":"large"},"slots":{"actions":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/more_vert of Material Icons","style":{"fontSize":24}}]}],"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Inbox"]}]}}
+    },
+    {
+      "widget": {"type":"BottomAppBar","arguments":{"actions":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Check"}}}}],"floatingActionButton":{"type":"FloatingActionButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Add"}}}}}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.BottomAppBar"],"arguments/floatingActionButton":["androidx.compose.material3.FloatingActionButtonKt.FloatingActionButton"]},
+      "gives": {"tag":"BottomAppBar","control":{"kind":"toolbar","look":"material3"},"slots":{"action":[{"tag":"FloatingActionButton","control":{"kind":"floating-action-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/add of Material Icons","style":{"fontSize":24}}]}]},"content":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/check of Material Icons","style":{"fontSize":24}}]}]}
+    },
+    {
+      "widget": {"type":"Badge","arguments":{"content":{"type":"Text","arguments":{"text":"3"}}}},
+      "proves": {"":["androidx.compose.material3.BadgeKt.Badge"]},
+      "gives": {"tag":"Badge","control":{"kind":"badge","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["3"]}]}
+    },
+    {
+      "widget": {"type":"BottomSheetScaffold","arguments":{"topBar":{"type":"TopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Map"}}}},"sheetContent":[{"type":"Text","arguments":{"text":"Places"}}],"content":{"type":"Text","arguments":{"text":"Map"}},"snackbarHost":{"type":"SnackbarHost","arguments":{"hostState":{"type":"SnackbarHostState","arguments":{"currentSnackbarData":{"type":"SnackbarData","arguments":{"message":"Archived","actionLabel":"Undo","withDismissAction":true}}}}}}}},
+      "proves": {"":["androidx.compose.material3.BottomSheetScaffoldKt.BottomSheetScaffold"],"arguments/sheetContent":[],"arguments/snackbarHost":["androidx.compose.material3.BottomSheetScaffoldState.snackbarHostState"]},
+      "gives": {"tag":"BottomSheetScaffold","control":{"kind":"page","look":"material3"},"slots":{"floating-action":[{"tag":"SnackbarHost","control":{"kind":"snack-bar","look":"material3","numbers":{"close":1}},"slots":{"action":["Undo"],"text":["Archived"]}}],"top-bar":[{"tag":"TopAppBar","control":{"kind":"navigation-bar","look":"material3"},"slots":{"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Map"]}]}}]},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Map"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"flex-end","justifyContent":"center"},"content":[{"tag":"bottom-sheet","control":{"look":"material3","kind":"bottom-sheet"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Places"]}]}]}]}
+    },
+    {
+      "widget": {"type":"DatePicker","arguments":{"state":{"type":"DatePickerState","arguments":{"selectedDateMillis":1692230400000}}}},
+      "proves": {"":["androidx.compose.material3.DatePickerKt.DatePicker"]},
+      "gives": {"tag":"DatePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"headline":["Aug 17, 2023"],"month":["August 2023"]}}
+    },
+    {
+      "widget": {"type":"DatePickerDialog","arguments":{"content":{"type":"DatePicker","arguments":{"state":{"type":"DatePickerState","arguments":{"selectedDateMillis":1692230400000}}}}}},
+      "proves": {"":["androidx.compose.material3.DatePickerDialog_androidKt.DatePickerDialog"]},
+      "gives": {"tag":"DatePickerDialog","control":{"kind":"date-picker","look":"material3"},"content":[{"tag":"DatePicker","control":{"kind":"date-picker","look":"material3","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"headline":["Aug 17, 2023"],"month":["August 2023"]}}]}
+    },
+    {
+      "widget": {"type":"ExtendedFloatingActionButton","arguments":{"text":{"type":"Text","arguments":{"text":"Compose"}},"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Edit"}}}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonKt.ExtendedFloatingActionButton"],"arguments/text":[],"arguments/icon":[]},
+      "gives": {"tag":"ExtendedFloatingActionButton","control":{"kind":"floating-action-button","look":"material3"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/edit of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Compose"]}]}}
+    },
+    {
+      "widget": {"type":"SmallFloatingActionButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Add"}}}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonKt.SmallFloatingActionButton"]},
+      "gives": {"tag":"SmallFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","size":"small"},"content":[{"tag":"Icon","symbol":"filled/add of Material Icons","style":{"fontSize":24}}]}
+    },
+    {
+      "widget": {"type":"LargeFloatingActionButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Add"}}}},
+      "proves": {"":["androidx.compose.material3.FloatingActionButtonKt.LargeFloatingActionButton"]},
+      "gives": {"tag":"LargeFloatingActionButton","control":{"kind":"floating-action-button","look":"material3","size":"large"},"content":[{"tag":"Icon","symbol":"filled/add of Material Icons","style":{"fontSize":24}}]}
+    },
+    {
+      "widget": {"type":"ListItem","arguments":{"headlineContent":{"type":"Text","arguments":{"text":"Ada"}},"overlineContent":{"type":"Text","arguments":{"text":"Author"}},"supportingContent":{"type":"Text","arguments":{"text":"Notes"}},"leadingContent":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Person"}},"trailingContent":{"type":"Text","arguments":{"text":"9:41"}}}},
+      "proves": {"":["androidx.compose.material3.ListItemKt.ListItem"],"arguments/headlineContent":[],"arguments/overlineContent":[],"arguments/supportingContent":[],"arguments/leadingContent":[],"arguments/trailingContent":[]},
+      "gives": {"tag":"ListItem","control":{"kind":"list-row","look":"material3"},"slots":{"leading":[{"tag":"Icon","symbol":"filled/person of Material Icons","style":{"fontSize":24}}],"overline":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Author"]}],"supporting-text":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Notes"]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Ada"]}],"trailing":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["9:41"]}]}}
+    },
+    {
+      "widget": {"type":"DropdownMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Copy"}},"leadingIcon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Edit"}},"trailingIcon":{"type":"Text","arguments":{"text":"C"}},"enabled":false}},
+      "proves": {"":["androidx.compose.material3.MenuKt.DropdownMenuItem"],"arguments/enabled":[]},
+      "gives": {"tag":"DropdownMenuItem","control":{"kind":"menu-item","look":"material3","state":["disabled"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/edit of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Copy"]}],"trailing-icon":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["C"]}]}}
+    },
+    {
+      "widget": {"type":"ModalBottomSheet","arguments":{"content":[{"type":"Text","arguments":{"text":"Share"}}]}},
+      "proves": {"":["androidx.compose.material3.ModalBottomSheetKt.ModalBottomSheet"]},
+      "gives": {"tag":"ModalBottomSheet","control":{"kind":"bottom-sheet","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Share"]}]}
+    },
+    {
+      "widget": {"type":"NavigationBar","arguments":{"content":[{"type":"NavigationBarItem","arguments":{"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}}]}},
+      "proves": {"":["androidx.compose.material3.NavigationBarKt.NavigationBar"],"arguments/content/0":["androidx.compose.material3.NavigationBarKt.NavigationBarItem"],"arguments/content/0/arguments/selected":[]},
+      "gives": {"tag":"NavigationBar","control":{"kind":"tab-bar","look":"material3"},"content":[{"tag":"NavigationBarItem","control":{"kind":"tab-bar-item","look":"material3","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Home"]}]}}]}
+    },
+    {
+      "widget": {"type":"DismissibleDrawerSheet","arguments":{"content":[{"type":"NavigationDrawerItem","arguments":{"label":{"type":"Text","arguments":{"text":"Mail"}},"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Mail"}},"badge":{"type":"Text","arguments":{"text":"24"}},"selected":true}}]}},
+      "proves": {"":["androidx.compose.material3.NavigationDrawerKt.DismissibleDrawerSheet"],"arguments/content/0":["androidx.compose.material3.NavigationDrawerKt.NavigationDrawerItem"],"arguments/content/0/arguments/badge":[]},
+      "gives": {"tag":"DismissibleDrawerSheet","control":{"kind":"navigation-drawer","look":"material3","variant":"standard"},"content":[{"tag":"NavigationDrawerItem","control":{"kind":"navigation-drawer-item","look":"material3","state":["selected"]},"slots":{"badge":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["24"]}],"icon":[{"tag":"Icon","symbol":"filled/mail of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]}}]}
+    },
+    {
+      "widget": {"type":"ModalDrawerSheet","arguments":{"content":[{"type":"NavigationDrawerItem","arguments":{"label":{"type":"Text","arguments":{"text":"Mail"}},"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Mail"}},"badge":{"type":"Text","arguments":{"text":"24"}},"selected":true}}]}},
+      "proves": {"":["androidx.compose.material3.NavigationDrawerKt.ModalDrawerSheet"],"arguments/content/0":["androidx.compose.material3.NavigationDrawerKt.NavigationDrawerItem"],"arguments/content/0/arguments/badge":[]},
+      "gives": {"tag":"ModalDrawerSheet","control":{"kind":"navigation-drawer","look":"material3"},"content":[{"tag":"NavigationDrawerItem","control":{"kind":"navigation-drawer-item","look":"material3","state":["selected"]},"slots":{"badge":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["24"]}],"icon":[{"tag":"Icon","symbol":"filled/mail of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]}}]}
+    },
+    {
+      "widget": {"type":"PermanentDrawerSheet","arguments":{"content":[{"type":"NavigationDrawerItem","arguments":{"label":{"type":"Text","arguments":{"text":"Mail"}},"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Mail"}},"badge":{"type":"Text","arguments":{"text":"24"}},"selected":true}}]}},
+      "proves": {"":["androidx.compose.material3.NavigationDrawerKt.PermanentDrawerSheet"],"arguments/content/0":["androidx.compose.material3.NavigationDrawerKt.NavigationDrawerItem"],"arguments/content/0/arguments/badge":[]},
+      "gives": {"tag":"PermanentDrawerSheet","control":{"kind":"navigation-drawer","look":"material3","variant":"permanent"},"content":[{"tag":"NavigationDrawerItem","control":{"kind":"navigation-drawer-item","look":"material3","state":["selected"]},"slots":{"badge":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["24"]}],"icon":[{"tag":"Icon","symbol":"filled/mail of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]}}]}
+    },
+    {
+      "widget": {"type":"SearchBar","arguments":{"inputField":{"type":"SearchBarDefaults.InputField","arguments":{"query":"tea"}}}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.SearchBar"]},
+      "gives": {"tag":"SearchBar","control":{"kind":"search-field","look":"material3"}}
+    },
+    {
+      "widget": {"type":"DockedSearchBar","arguments":{"inputField":{"type":"SearchBarDefaults.InputField","arguments":{"query":"tea"}}}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.DockedSearchBar"]},
+      "gives": {"tag":"DockedSearchBar","control":{"kind":"search-field","look":"material3"}}
+    },
+    {
+      "widget": {"type":"SearchBar","arguments":{"query":"tea","placeholder":{"type":"Text","arguments":{"text":"Search"}},"leadingIcon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Search"}}}},
+      "proves": {"":["androidx.compose.material3.SearchBarKt.SearchBar"],"arguments/query":[]},
+      "gives": {"tag":"SearchBar","control":{"kind":"search-field","look":"material3"},"slots":{"leading-icon":[{"tag":"Icon","symbol":"filled/search of Material Icons","style":{"fontSize":24}}],"placeholder":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Search"]}],"text":["tea"]}}
+    },
+    {
+      "widget": {"type":"Slider","arguments":{"value":3,"valueRange":[0,10],"enabled":false}},
+      "proves": {"":["androidx.compose.material3.SliderKt.Slider"],"arguments/value":[],"arguments/valueRange":[]},
+      "gives": {"tag":"Slider","control":{"kind":"slider","look":"material3","state":["disabled"],"numbers":{"maximum":10,"minimum":0,"value":3}}}
+    },
+    {
+      "widget": {"type":"RangeSlider","arguments":{"value":[2,7],"valueRange":[0,10]}},
+      "proves": {"":["androidx.compose.material3.SliderKt.RangeSlider"],"arguments/value":[]},
+      "gives": {"tag":"RangeSlider","control":{"kind":"range-slider","look":"material3","numbers":{"maximum":10,"minimum":0,"start":2,"value":7}}}
+    },
+    {
+      "widget": {"type":"Snackbar","arguments":{"content":{"type":"Text","arguments":{"text":"Archived"}},"action":{"type":"TextButton","arguments":{"content":{"type":"Text","arguments":{"text":"Undo"}}}}}},
+      "proves": {"":["androidx.compose.material3.SnackbarKt.Snackbar"],"arguments/action":[]},
+      "gives": {"tag":"Snackbar","control":{"kind":"snack-bar","look":"material3"},"slots":{"action":[{"tag":"TextButton","control":{"kind":"button","look":"material3","variant":"text"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Undo"]}]}],"text":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Archived"]}]}}
+    },
+    {
+      "widget": {"type":"Snackbar","arguments":{"snackbarData":{"type":"SnackbarData","arguments":{"message":"Archived","actionLabel":"Undo","withDismissAction":true}}}},
+      "proves": {"":["androidx.compose.material3.SnackbarKt.Snackbar"]},
+      "gives": {"tag":"Snackbar","control":{"kind":"snack-bar","look":"material3","numbers":{"close":1}},"slots":{"action":["Undo"],"text":["Archived"]}}
+    },
+    {
+      "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5,"is24hour":false}}}},
+      "proves": {"":["androidx.compose.material3.TimePickerKt.TimePicker"]},
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"material3","numbers":{"hour":7}},"slots":{"hour":["07"],"minute":["05"]}}
+    },
+    {
+      "widget": {"type":"PlainTooltip","arguments":{"content":{"type":"Text","arguments":{"text":"Add"}}}},
+      "proves": {"":["androidx.compose.material3.TooltipKt.PlainTooltip"]},
+      "gives": {"tag":"PlainTooltip","control":{"kind":"tooltip","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Add"]}]}
+    },
+    {
+      "widget": {"type":"RichTooltip","arguments":{"title":{"type":"Text","arguments":{"text":"Add"}},"text":{"type":"Text","arguments":{"text":"Adds a page"}},"action":{"type":"TextButton","arguments":{"content":{"type":"Text","arguments":{"text":"More"}}}}}},
+      "proves": {"":["androidx.compose.material3.TooltipKt.RichTooltip"]},
+      "gives": {"tag":"RichTooltip","control":{"kind":"tooltip","look":"material3","variant":"rich"},"slots":{"action":[{"tag":"TextButton","control":{"kind":"button","look":"material3","variant":"text"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["More"]}]}],"text":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Adds a page"]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Add"]}]}}
+    },
+    {
+      "widget": {"type":"HorizontalMultiBrowseCarousel","arguments":{"content":[{"type":"Text","arguments":{"text":"One"}}]}},
+      "proves": {"":["androidx.compose.material3.carousel.CarouselKt.HorizontalMultiBrowseCarousel"]},
+      "gives": {"tag":"HorizontalMultiBrowseCarousel","control":{"kind":"carousel","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["One"]}]}
+    },
+    {
+      "widget": {"type":"HorizontalUncontainedCarousel","arguments":{"content":[{"type":"Text","arguments":{"text":"One"}}]}},
+      "proves": {"":["androidx.compose.material3.carousel.CarouselKt.HorizontalUncontainedCarousel"]},
+      "gives": {"tag":"HorizontalUncontainedCarousel","control":{"kind":"carousel","look":"material3"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["One"]}]}
+    },
+    {
+      "widget": {"type":"PullToRefreshBox","arguments":{"isRefreshing":true,"content":{"type":"Text","arguments":{"text":"Mail"}}}},
+      "proves": {"":["androidx.compose.material3.pulltorefresh.PullToRefreshKt.PullToRefreshBox"],"arguments/isRefreshing":[]},
+      "gives": {"tag":"PullToRefreshBox","control":{"kind":"refresh-indicator","look":"material3","state":["indeterminate"]},"content":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Mail"]}]}
+    },
+    {
+      "widget": {"type":"NavigationRail","arguments":{"header":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"content":[{"type":"NavigationRailItem","arguments":{"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}}]}},
+      "proves": {"arguments/header":[],"arguments/content/0/arguments/selected":[]},
+      "gives": {"tag":"NavigationRail","control":{"kind":"navigation-rail","look":"material3"},"slots":{"header":[{"tag":"IconButton","control":{"kind":"icon-button","look":"material3"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}]},"content":[{"tag":"NavigationRailItem","control":{"kind":"navigation-rail-item","look":"material3","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"material3"},"content":["Home"]}]}}]}
+    }
+  ]
+}

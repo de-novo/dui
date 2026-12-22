@@ -4429,6 +4429,7 @@
           {"if": ["error"], "style": {"borderColor": "#e01b24"}}
         ],
         "parts": [
+          {"name": "leading-icon", "only": ["slot:leading-icon"], "slot": "leading-icon"},
           {
             "name": "text",
             "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap"},
@@ -4449,7 +4450,8 @@
             "name": "space",
             "only": ["!slot:text|content|placeholder"],
             "style": {"grow": 1, "minHeight": 20}
-          }
+          },
+          {"name": "trailing-icon", "only": ["slot:trailing-icon"], "slot": "trailing-icon"}
         ]
       },
       "open": [

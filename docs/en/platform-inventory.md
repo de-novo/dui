@@ -309,7 +309,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | `uikit` | `calendar`, `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `empty-state`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `table`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
-| `material3` | `brand-logo` | A trademark drawing |
+| `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing` | The logo is a trademark drawing. The look does not describe the others yet |
 
 A kind that is drawn can still miss a detail, such as the exact outline of an icon or the shadow of a window. The table lists each one under `open`, and the drawn control repeats it.
 

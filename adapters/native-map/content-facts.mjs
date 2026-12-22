@@ -2,7 +2,10 @@
 // rules/input/content.v1.json says for each argument where it goes. A platform control
 // takes its own arguments first (controls.mjs); this module reads the rest.
 import { readFileSync } from "node:fs";
+import { acceleratorKeys } from "./accelerators.mjs";
+import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { iconSymbol } from "./icon-names.mjs";
+import { isAnchored, overlay } from "./overlays.mjs";
 import { particles } from "./particle-facts.mjs";
 
 const { platforms } = JSON.parse(
@@ -46,6 +49,14 @@ export function contentRule(platform, type, argument, kind) {
   return rule !== undefined ? { rule, exact: true } : { rule: own(any, argument), exact: false };
 }
 
+// A name with or without the type it belongs to: `Open` and `DrawerValue.Open`.
+const isSame = (value, wanted) => value === wanted || (isText(value) && isText(wanted) && value.endsWith("." + wanted));
+/** Whether the other arguments let this one show: `when` one has a value, `unless` one is there. */
+function holds({ when = {}, unless, default: defaults }, given) {
+  const valueOf = (key) => (Object.hasOwn(given, key) ? given[key] : own(defaults, key));
+  return Object.entries(when).every(([key, value]) => isSame(valueOf(key), value)) && (!unless || valueOf(unless) == null);
+}
+
 const text = (value) => (typeof value === "number" ? String(value) : value);
 
 function list(value) {
@@ -82,10 +93,19 @@ const partOf = (item, kind, state = []) => ({ control: { kind, ...(state.length 
 
 const ACTIONS = {
   // Child widgets, or a text written as one.
-  children(found, value) {
+  children(found, value, { rule }) {
     const items = list(value);
     if (!items) return false;
-    found.children.push(...items);
+    found.children.push(...(rule.item ? items.map((item) => partOf(item, rule.item)) : items));
+  },
+  // Content over the screen or next to the widget, in a control of its own when `draws` says so.
+  overlay(found, value, { rule }) {
+    const items = value === null ? [] : list(value);
+    if (!items) return false;
+    if (!items.length) return;
+    const held = rule.draws ? [{ control: { kind: rule.draws }, content: items }] : items;
+    found.children.push(overlay(rule.overlay, held));
+    if (isAnchored(rule.overlay)) found.style.push(["position", "relative"]);
   },
   // Several children in one object, such as a list delegate.
   inline(found, value, { platform }) {
@@ -136,6 +156,31 @@ const ACTIONS = {
     if (keyword === undefined) return false;
     found.style.push([rule.keyword, keyword]);
   },
+  // A color of the widget itself, such as the one a color button holds.
+  color(found, value, { rule }) {
+    if (!isText(value) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) return false;
+    found.style.push([rule.color, { kind: "color", value: value.toLowerCase() }]);
+  },
+  // A number written as text, with as many decimals as another argument says.
+  written(found, value, { rule, given }) {
+    if (!Number.isFinite(value)) return false;
+    put(found, rule.written, [value.toFixed(given[rule.decimals] ?? 0)]);
+  },
+  // The keys of a shortcut, one after the other.
+  keys(found, value, { rule }) {
+    const keys = acceleratorKeys(value);
+    if (!keys) return false;
+    put(found, rule.keys, keys);
+  },
+  // The pages of a container that shows one of them: their titles, and what the current holds.
+  pages(found, value, { rule, given }) {
+    if (!Array.isArray(value) || !value.every(isNode)) return false;
+    const index = given[rule.current] ?? 0;
+    const current = value[index]?.arguments ?? {};
+    put(found, "pages", value.map(({ arguments: page }) => page?.[rule.title] ?? ""));
+    for (const [slot, name] of [["title", rule.title], ["content", rule.pages]]) if (current[name] !== undefined) put(found, slot, [current[name]]);
+    found.numbers.index = index;
+  },
   // An argument the model has no place for, which changes nothing at these values.
   only(found, value, { rule }) {
     if (!rule.only.includes(value)) return false;
@@ -162,8 +207,25 @@ const ACTIONS = {
     if (!Array.isArray(value) || value.length !== 2 || !value.every(Number.isFinite)) return false;
     rule.range.forEach((name, index) => (found.numbers[name] = value[index]));
   },
-  // The item of the control that is selected: by its place or by its value.
+  // A number of the control, such as the buffered part of a slider. A part that is there or
+  // not, such as a close button, counts as one or none.
+  amount(found, value, { rule }) {
+    const number = typeof value === "boolean" ? Number(value) : value;
+    if (!Number.isFinite(number)) return false;
+    found.numbers[rule.amount] = number;
+  },
+  // A date or a time. What it shows depends on the other ones (calendar-values.mjs).
+  calendar(found, value, { rule }) {
+    if (!isCalendarValue(rule.calendar, value)) return false;
+    Object.assign(found.calendar, calendarParts(rule.calendar, value));
+  },
+  // The item of the control that is selected: by its place, by its value or by a list that
+  // says it for each one.
   select(found, value, { rule }) {
+    if (Array.isArray(value) && value.every((one) => typeof one === "boolean")) {
+      found.select = { rule, is: (_, index) => value[index] };
+      return;
+    }
     if (value !== null && !Number.isInteger(value)) return false;
     found.select = { rule, is: (_, index) => index === value };
   },
@@ -174,15 +236,16 @@ const ACTIONS = {
   // A map from values to the content of each segment.
   entries(found, value, { rule, given }) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-    const items = Object.entries(value).map(([key, item]) =>
-      partOf(item, rule.item, key === String(given[rule.entries]) ? ["selected"] : []),
-    );
+    const disabled = new Set([given[rule.disabled] ?? []].flat().map(String));
+    const stateOf = (key) => [...(disabled.has(key) ? ["disabled"] : []), ...(key === String(given[rule.entries]) ? ["selected"] : [])];
+    const items = Object.entries(value).map(([key, item]) => partOf(item, rule.item, stateOf(key)));
     put(found, "content", items);
   },
   // A closed list shows the item that is chosen, by its value or its place.
   chosen(found, value, { rule, given }) {
-    const wanted = given[rule.chosen];
-    if (wanted === undefined || wanted === null) return;
+    // A list that always has a choice starts with its first item.
+    const wanted = given[rule.chosen] ?? (rule.first ? 0 : undefined);
+    if (wanted === undefined) return;
     const items = (Array.isArray(value) ? value : value?.arguments?.strings) ?? [];
     const item = rule.at ? items[wanted] : items.find((candidate) => candidate?.arguments?.value === wanted);
     if (item === undefined) return false;
@@ -213,8 +276,10 @@ const ACTIONS = {
 
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */
 export function readContent({ platform, type, arguments: given = {}, kind, apple }, taken = () => true) {
-  const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, replaced: new Set() };
-  const { exact = {}, any } = contentRules(platform, type, kind);
+  const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, replaced: new Set() };
+  const { exact: named = {}, any } = contentRules(platform, type, kind);
+  // A rule that only gives another name has done its work (`namedArguments`).
+  const exact = Object.fromEntries(Object.entries(named).filter(([, rule]) => !rule?.as && !rule?.wrap && !rule?.spread));
   const rules = { ...any, ...exact };
   const read = new Set();
   // In the order of the rules, which is the order on screen, not that of the source.
@@ -223,10 +288,7 @@ export function readContent({ platform, type, arguments: given = {}, kind, apple
     read.add(name);
     const rule = rules[name];
     if (rule === null) continue;
-    // Drawn only when another argument has this value.
-    const valueOf = (key) => (Object.hasOwn(given, key) ? given[key] : own(rule.default, key));
-    if (rule.when && Object.entries(rule.when).some(([key, value]) => valueOf(key) !== value))
-      continue;
+    if (!holds(rule, given)) continue;
     const action = Object.keys(ACTIONS).find((key) => Object.hasOwn(rule, key));
     if (ACTIONS[action](found, given[name], { platform, rule, given, apple }) === false) found.unresolved.push(name);
   }
@@ -239,16 +301,29 @@ export function readContent({ platform, type, arguments: given = {}, kind, apple
   return found;
 }
 
+/** What a class shows by itself where the application puts nothing, such as the icon of a
+ * close button: content by slot. */
+export const defaultContent = ({ platform, type }) => contentRules(platform, type).exact?.$content ?? {};
+
+/** The children of a class that puts something of its own between them, such as the handle
+ * between two panes. */
+export function withBetween({ platform, type }, children) {
+  const between = contentRules(platform, type).exact?.$between;
+  return between ? children.flatMap((child, index) => (index ? [{ control: between }, child] : [child])) : children;
+}
+
 /** The arguments under the names the control table reads: the unlabelled title of a SwiftUI
  * control is its label, and the name of an icon becomes the widget that draws it. */
-export function namedArguments({ platform, type, arguments: given = {} }) {
-  const { exact, any } = contentRules(platform, type);
+export function namedArguments({ platform, type, arguments: given = {}, kind }) {
+  const { exact, any } = contentRules(platform, type, kind);
   const output = {};
   for (const [name, value] of Object.entries(given)) {
     const rule = own(exact, name) ?? own(any, name);
-    // An object that holds arguments of the widget itself, such as an input decoration.
+    // An object that holds arguments of the widget itself, such as an input decoration. The
+    // class of the object may have names of its own for them.
     if (rule?.spread && isNode(value)) {
-      Object.assign(output, namedArguments({ platform, type, arguments: value.arguments }), output);
+      const inner = namedArguments({ platform, type: value.type, arguments: value.arguments });
+      Object.assign(output, namedArguments({ platform, type, kind, arguments: inner }), output);
       continue;
     }
     if (!rule?.as && !rule?.wrap) {
@@ -275,10 +350,12 @@ export function withSelected(items, select) {
   });
 }
 
-const LENGTHS = new Set(["fontSize", "width", "height"]);
+const LENGTHS = new Set(["fontSize", "width", "height", "top", "right", "bottom", "left"]);
+function valueOf(property, value) {
+  if (typeof value === "object") return value;
+  if (!LENGTHS.has(property)) return { kind: typeof value === "number" ? "number" : "keyword", value };
+  const percent = isText(value) && value.endsWith("%");
+  return { kind: "length", value: percent ? parseFloat(value) : value, unit: percent ? "percent" : "px" };
+}
 /** `[property, value]` pairs as declarations of the widget. */
-export const declarations = (pairs, from) =>
-  pairs.map(([property, value]) => {
-    const kind = LENGTHS.has(property) ? "length" : typeof value === "number" ? "number" : "keyword";
-    return { property, value: { kind, value, ...(kind === "length" ? { unit: "px" } : {}) }, from };
-  });
+export const declarations = (pairs, from) => pairs.map(([property, value]) => ({ property, value: valueOf(property, value), from }));

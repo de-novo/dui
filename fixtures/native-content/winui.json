@@ -1,0 +1,30 @@
+{
+  "schemaVersion":1,"platform":"winui","inventory":"WinUI",
+  "cases": [
+    {
+      "widget": {"type":"Microsoft.UI.Xaml.Controls.InkToolbar","arguments":{"Children":[{"type":"Microsoft.UI.Xaml.Controls.InkToolbarBallpointPenButton","arguments":{"IsChecked":false}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarPenButton","arguments":{"IsChecked":true}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarEraserButton","arguments":{"IsChecked":false}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarPencilButton","arguments":{"IsChecked":false}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarHighlighterButton","arguments":{"IsChecked":false}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarRulerButton","arguments":{"IsChecked":false}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarStencilButton","arguments":{"IsChecked":false}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarCustomPenButton","arguments":{"Content":{"type":"SymbolIcon","arguments":{"Symbol":"Edit"}}}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarCustomToolButton","arguments":{"Content":{"type":"SymbolIcon","arguments":{"Symbol":"Edit"}}}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarCustomToggleButton","arguments":{"Content":{"type":"SymbolIcon","arguments":{"Symbol":"Edit"}}}},{"type":"Microsoft.UI.Xaml.Controls.InkToolbarMenuButton","arguments":{"Content":{"type":"SymbolIcon","arguments":{"Symbol":"Edit"}}}}]}},
+      "proves": {"":["Controls.InkToolbar"],"arguments/Children/0":["Controls.InkToolbarBallpointPenButton"],"arguments/Children/1":["Controls.InkToolbarPenButton"],"arguments/Children/2":["Controls.InkToolbarEraserButton"],"arguments/Children/3":["Controls.InkToolbarPencilButton"],"arguments/Children/4":["Controls.InkToolbarHighlighterButton"],"arguments/Children/5":["Controls.InkToolbarRulerButton"],"arguments/Children/6":["Controls.InkToolbarStencilButton"],"arguments/Children/7":["Controls.InkToolbarCustomPenButton"],"arguments/Children/8":["Controls.InkToolbarCustomToolButton"],"arguments/Children/9":["Controls.InkToolbarCustomToggleButton"],"arguments/Children/10":["Controls.InkToolbarMenuButton"]},
+      "gives": {"tag":"Microsoft.UI.Xaml.Controls.InkToolbar","control":{"kind":"ink-toolbar","look":"winui"},"content":[{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarBallpointPenButton","control":{"kind":"ink-toolbar-button-pen","look":"winui"}},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarPenButton","control":{"kind":"ink-toolbar-button-pen","look":"winui","state":["checked"]}},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarEraserButton","control":{"kind":"ink-toolbar-button-eraser","look":"winui"}},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarPencilButton","control":{"kind":"ink-toolbar-button","look":"winui"},"slots":{"icon":[{"tag":"FontIcon","symbol":"U+ED63 of Segoe Fluent Icons","style":{"fontSize":20}}]}},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarHighlighterButton","control":{"kind":"ink-toolbar-button","look":"winui"},"slots":{"icon":[{"tag":"FontIcon","symbol":"U+E7E6 of Segoe Fluent Icons","style":{"fontSize":20}}]}},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarRulerButton","control":{"kind":"ink-toolbar-button","look":"winui"},"slots":{"icon":[{"tag":"FontIcon","symbol":"U+ED5E of Segoe Fluent Icons","style":{"fontSize":20}}]}},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarStencilButton","control":{"kind":"ink-toolbar-button","look":"winui"},"slots":{"icon":[{"tag":"FontIcon","symbol":"U+ED5E of Segoe Fluent Icons","style":{"fontSize":20}}]}},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarCustomPenButton","control":{"kind":"ink-toolbar-button","look":"winui"},"content":[{"tag":"SymbolIcon","symbol":"Edit of Segoe Fluent Icons","style":{"fontSize":20}}]},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarCustomToolButton","control":{"kind":"ink-toolbar-button","look":"winui"},"content":[{"tag":"SymbolIcon","symbol":"Edit of Segoe Fluent Icons","style":{"fontSize":20}}]},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarCustomToggleButton","control":{"kind":"ink-toolbar-button","look":"winui"},"content":[{"tag":"SymbolIcon","symbol":"Edit of Segoe Fluent Icons","style":{"fontSize":20}}]},{"tag":"Microsoft.UI.Xaml.Controls.InkToolbarMenuButton","control":{"kind":"ink-toolbar-button","look":"winui"},"content":[{"tag":"SymbolIcon","symbol":"Edit of Segoe Fluent Icons","style":{"fontSize":20}}]}]}
+    },
+    {
+      "widget": {"type":"Microsoft.UI.Xaml.Controls.InkToolbarFlyoutItem","arguments":{"Kind":"Radio","IsChecked":true,"Content":"Ruler"}},
+      "proves": {"":["Controls.InkToolbarFlyoutItem"],"arguments/IsChecked":[]},
+      "gives": {"tag":"Microsoft.UI.Xaml.Controls.InkToolbarFlyoutItem","control":{"kind":"menu-item","look":"winui","state":["checked"]},"content":["Ruler"]}
+    },
+    {
+      "widget": {"type":"Microsoft.UI.Xaml.Controls.PickerFlyout","arguments":{"Content":{"type":"TextBlock","arguments":{"Text":"Size"}}}},
+      "proves": {"":["Controls.PickerFlyout"]},
+      "gives": {"tag":"Microsoft.UI.Xaml.Controls.PickerFlyout","control":{"kind":"popover","look":"winui"},"content":[{"tag":"TextBlock","control":{"kind":"text-label","look":"winui"},"slots":{"text":["Size"]}}]}
+    },
+    {
+      "widget": {"type":"Microsoft.UI.Xaml.Controls.PickerFlyoutPresenter","arguments":{"Content":{"type":"TextBlock","arguments":{"Text":"Size"}}}},
+      "proves": {"":["Controls.PickerFlyoutPresenter"]},
+      "gives": {"tag":"Microsoft.UI.Xaml.Controls.PickerFlyoutPresenter","control":{"kind":"popover","look":"winui"},"content":[{"tag":"TextBlock","control":{"kind":"text-label","look":"winui"},"slots":{"text":["Size"]}}]}
+    },
+    {
+      "widget": {"type":"Microsoft.UI.Xaml.Controls.InkToolbarPenConfigurationControl","arguments":{"Content":{"type":"TextBlock","arguments":{"Text":"Size"}}}},
+      "proves": {"":["Controls.InkToolbarPenConfigurationControl"]},
+      "gives": {"tag":"Microsoft.UI.Xaml.Controls.InkToolbarPenConfigurationControl","control":{"kind":"popover","look":"winui"},"content":[{"tag":"TextBlock","control":{"kind":"text-label","look":"winui"},"slots":{"text":["Size"]}}]}
+    }
+  ]
+}

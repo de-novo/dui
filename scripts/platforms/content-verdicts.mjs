@@ -1,13 +1,16 @@
 // Says for every content input of the platforms how it reaches the model, from the tables
 // the converter itself reads: rules/icons, rules/input/content.v1.json and
 // rules/controls/bindings.v1.json. Usage: content-verdicts.mjs LIST.tsv OUT.tsv, where each
-// line of LIST is `platform<TAB>path<TAB>kind…` and of OUT `platform path verdict where note`.
+// line of LIST is `platform<TAB>path<TAB>verdict…` and of OUT `platform path verdict where note`.
 // The verdicts are `converted`, `same-as`, `needs-control`, `needs-context`, `not-visual`.
+// An input that LIST has as `needs-control` is converted only with a case that proves it
+// (input-proofs.mjs): that a table names it is not enough.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contentRule, contentRules } from "../../adapters/native-map/content-facts.mjs";
 import { bindingFor } from "../../adapters/native-map/controls.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
+import { provenInputs } from "./input-proofs.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
@@ -161,8 +164,16 @@ function verdictOf(platform, path) {
   if (binding) return { verdict: "needs-control", where: "control " + binding.kind, note: `the control table does not read ${argument ?? call}` };
 }
 
-export function verdicts(rows) {
-  return rows.map(([platform, path]) => [platform, path, verdictOf(platform, path)]);
+export function verdicts(rows, proven = provenInputs()) {
+  return rows.map(([platform, path, before]) => {
+    const proof = proven.get(`${platform}\t${path}`);
+    if (proof?.where) return [platform, path, { verdict: "converted", where: proof.where, note: "" }];
+    const found = verdictOf(platform, path);
+    const waits = found?.verdict === "needs-control" || (before === "needs-control" && (!found || found.verdict === "converted"));
+    if (!waits) return [platform, path, found];
+    const note = proof?.reason ?? (found?.verdict === "converted" ? "a table names it, but no case proves the conversion" : found?.note);
+    return [platform, path, { verdict: "needs-control", where: found?.where ?? "", note }];
+  });
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

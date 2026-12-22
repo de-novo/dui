@@ -1,0 +1,42 @@
+// What a look can show of a control: `slot icon`, `number value`, `state checked`,
+// `variant outlined`, `size small`. A fact of a control without a place in its look reaches
+// the model but changes no picture, so it is not converted.
+
+const STATES_OF_REPEATS = { first: [], last: [], current: ["number index"], filled: ["number value"] };
+
+function ofCondition(condition) {
+  const [field, names] = condition.replace(/^!/, "").split(/:(.*)/);
+  if (names === undefined) return STATES_OF_REPEATS[field] ?? [`state ${field}`];
+  if (field === "has") return [`number ${names}`];
+  if (field === "is") return [`number ${names.split("=")[0]}`];
+  if (field === "above") return ["number value"];
+  return names.split("|").map((name) => `${field} ${name}`);
+}
+
+// A number of the control inside a length, wherever a style, an arc or a use has one.
+const NUMBERS = { rest: "value", span: "start" };
+function* numbersIn(value) {
+  if (!value || typeof value !== "object") return;
+  if (typeof value.times === "string") yield `number ${NUMBERS[value.times] ?? value.times}`;
+  for (const inner of Object.values(value)) yield* numbersIn(inner);
+}
+
+function* ofPart(part) {
+  for (const condition of [...(part.only ?? []), ...(part.when ?? []).flatMap((when) => when.if)]) yield* ofCondition(condition);
+  if (part.slot) yield `slot ${part.slot}`;
+  if (typeof part.repeat === "string") yield part.repeat.startsWith("slot:") ? `slot ${part.repeat.slice(5)}` : `number ${part.repeat}`;
+  for (const slot of Object.values(part.use?.slots ?? {})) yield `slot ${slot}`;
+  for (const state of part.use?.inherit ?? []) yield `state ${state}`;
+  yield* numbersIn([part.style, part.arc, part.use?.numbers, (part.when ?? []).map((when) => when.style)]);
+  for (const inner of part.parts ?? []) yield* ofPart(inner);
+}
+
+/** Every fact the description of one control in a look table gives a place. */
+export function placesOf(control) {
+  const places = new Set(ofPart(control.root));
+  for (const name of control.plain ?? []) places.add(`variant ${name}`).add(`size ${name}`);
+  // A range decides where its value lies.
+  if (places.has("number value")) places.add("number minimum").add("number maximum");
+  for (const { if: conditions = [] } of control.open ?? []) conditions.flatMap(ofCondition).forEach((place) => places.add(place));
+  return places;
+}

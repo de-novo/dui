@@ -1,0 +1,185 @@
+{
+  "schemaVersion":1,"platform":"gtk","inventory":"GTK",
+  "cases": [
+    {
+      "widget": {"type":"GtkAboutDialog","arguments":{"program-name":"Notes","website":"https://example.org","website-label":"Home page"}},
+      "proves": {"arguments/website-label":["AboutDialog.website-label"]},
+      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita"},"slots":{"title":["Notes"]},"content":[{"tag":"link","control":{"look":"adwaita","kind":"link"},"content":["Home page"]}]}
+    },
+    {
+      "widget": {"type":"GtkAboutDialog","arguments":{"program-name":"Notes","website":"https://example.org"}},
+      "proves": {"arguments/website":["AboutDialog.website"]},
+      "gives": {"tag":"GtkAboutDialog","control":{"kind":"about-dialog","look":"adwaita"},"slots":{"title":["Notes"]},"content":[{"tag":"link","control":{"look":"adwaita","kind":"link"},"content":["https://example.org"]}]}
+    },
+    {
+      "widget": {"type":"GtkAppChooserDialog","arguments":{"heading":"Open the file with"}},
+      "proves": {"arguments/heading":["AppChooserDialog.heading"]},
+      "gives": {"tag":"GtkAppChooserDialog","control":{"kind":"app-picker","look":"adwaita"},"content":["Open the file with"]}
+    },
+    {
+      "widget": {"type":"GtkAssistant","arguments":{"pages":[{"type":"GtkAssistantPage","arguments":{"title":"Welcome","child":{"type":"GtkLabel","arguments":{"label":"Hello"}}}},{"type":"GtkAssistantPage","arguments":{"title":"Account","child":{"type":"GtkLabel","arguments":{"label":"Name"}}}}],"current-page":1}},
+      "proves": {"arguments/pages/1/arguments/child":["AssistantPage.child"],"arguments/pages/1/arguments/title":["AssistantPage.title"]},
+      "gives": {"tag":"GtkAssistant","control":{"kind":"wizard-dialog","look":"adwaita","numbers":{"index":1}},"slots":{"pages":["Welcome","Account"],"title":["Account"]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Name"]}]}
+    },
+    {
+      "widget": {"type":"GtkCalendar","arguments":{"date":"2023-08-17"}},
+      "proves": {"arguments/date":["Calendar.date"]},
+      "gives": {"tag":"GtkCalendar","control":{"kind":"calendar","look":"adwaita","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"month":["August 2023"]}}
+    },
+    {
+      "widget": {"type":"GtkCalendar","arguments":{"year":2023,"month":7,"day":17}},
+      "proves": {"arguments/year":["Calendar.year"],"arguments/month":["Calendar.month"],"arguments/day":["Calendar.day"]},
+      "gives": {"tag":"GtkCalendar","control":{"kind":"calendar","look":"adwaita","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"month":["August 2023"]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererText","arguments":{"text":"Ada"}},
+      "proves": {"arguments/text":["CellRendererText.text"]},
+      "gives": {"tag":"GtkCellRendererText","content":["Ada"]}
+    },
+    {
+      "widget": {"type":"GtkCellRendererPixbuf","arguments":{"gicon":"logo.png"}},
+      "proves": {"arguments/gicon":["CellRendererPixbuf.gicon"]},
+      "gives": {"tag":"GtkCellRendererPixbuf","image":"logo.png"}
+    },
+    {
+      "widget": {"type":"GtkCellRendererPixbuf","arguments":{"pixbuf":"logo.png"}},
+      "proves": {"arguments/pixbuf":["CellRendererPixbuf.pixbuf"]},
+      "gives": {"tag":"GtkCellRendererPixbuf","image":"logo.png"}
+    },
+    {
+      "widget": {"type":"GtkCellRendererPixbuf","arguments":{"texture":"logo.png"}},
+      "proves": {"arguments/texture":["CellRendererPixbuf.texture"]},
+      "gives": {"tag":"GtkCellRendererPixbuf","image":"logo.png"}
+    },
+    {
+      "widget": {"type":"GtkCellRendererToggle","arguments":{"active":true}},
+      "proves": {"arguments/active":["CellRendererToggle.active"]},
+      "gives": {"tag":"GtkCellRendererToggle","control":{"kind":"checkbox","look":"adwaita","state":["checked"]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererToggle","arguments":{"inconsistent":true}},
+      "proves": {"arguments/inconsistent":["CellRendererToggle.inconsistent"]},
+      "gives": {"tag":"GtkCellRendererToggle","control":{"kind":"checkbox","look":"adwaita","state":["mixed"]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererToggle","arguments":{"sensitive":false}},
+      "proves": {"arguments/sensitive":["CellRenderer.sensitive"]},
+      "gives": {"tag":"GtkCellRendererToggle","control":{"kind":"checkbox","look":"adwaita","state":["disabled"]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererProgress","arguments":{"value":40,"text":"40 %"}},
+      "proves": {"arguments/value":["CellRendererProgress.value"],"arguments/text":["CellRendererProgress.text"]},
+      "gives": {"tag":"GtkCellRendererProgress","control":{"kind":"progress-bar","look":"adwaita","numbers":{"maximum":100,"value":40}},"slots":{"text":["40 %"]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererSpinner","arguments":{"active":true}},
+      "proves": {},
+      "gives": {"tag":"GtkCellRendererSpinner","control":{"kind":"progress-ring","look":"adwaita"}}
+    },
+    {
+      "widget": {"type":"GtkTreeView","arguments":{"columns":[{"type":"GtkTreeViewColumn","arguments":{"title":"Name"}},{"type":"GtkTreeViewColumn","arguments":{"title":"Size"}}]}},
+      "proves": {"arguments/columns/0/arguments/title":["TreeViewColumn.title"]},
+      "gives": {"tag":"GtkTreeView","control":{"kind":"tree","look":"adwaita"},"content":[{"tag":"table-row","control":{"look":"adwaita","kind":"table-row","variant":"header"},"content":["Name","Size"]}]}
+    },
+    {
+      "widget": {"type":"GtkColorDialogButton","arguments":{"rgba":"#3584e4"}},
+      "proves": {"arguments/rgba":["ColorDialogButton.rgba"]},
+      "gives": {"tag":"GtkColorDialogButton","control":{"kind":"color-button","look":"adwaita"},"style":{"accentColor":"#3584e4"}}
+    },
+    {
+      "widget": {"type":"GtkDropDown","arguments":{"selected-item":{"type":"GtkStringObject","arguments":{"string":"Tea"}}}},
+      "proves": {"arguments/selected-item":["DropDown.selected-item"]},
+      "gives": {"tag":"GtkDropDown","control":{"kind":"drop-down-list","look":"adwaita"},"slots":{"text":[{"tag":"GtkStringObject","content":["Tea"]}]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"tea","primary-icon-gicon":{"type":"GThemedIcon","arguments":{"name":"edit-find-symbolic"}}}},
+      "proves": {"arguments/primary-icon-gicon":["Entry.primary-icon-gicon"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita"},"slots":{"leading-icon":[{"tag":"GThemedIcon","symbol":"edit-find-symbolic"}],"text":["tea"]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"tea","primary-icon-paintable":{"type":"GtkImage","arguments":{"file":"logo.png"}}}},
+      "proves": {"arguments/primary-icon-paintable":["Entry.primary-icon-paintable"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita"},"slots":{"leading-icon":[{"tag":"GtkImage","image":"logo.png","style":{"fontSize":16}}],"text":["tea"]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"tea","secondary-icon-gicon":{"type":"GThemedIcon","arguments":{"name":"edit-find-symbolic"}}}},
+      "proves": {"arguments/secondary-icon-gicon":["Entry.secondary-icon-gicon"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita"},"slots":{"text":["tea"],"trailing-icon":[{"tag":"GThemedIcon","symbol":"edit-find-symbolic"}]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"tea","secondary-icon-paintable":{"type":"GtkImage","arguments":{"file":"logo.png"}}}},
+      "proves": {"arguments/secondary-icon-paintable":["Entry.secondary-icon-paintable"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita"},"slots":{"text":["tea"],"trailing-icon":[{"tag":"GtkImage","image":"logo.png","style":{"fontSize":16}}]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"tea","primary-icon-name":"edit-find-symbolic","secondary-icon-name":"edit-clear-symbolic"}},
+      "proves": {"arguments/primary-icon-name":["Entry.primary-icon-name"],"arguments/secondary-icon-name":["Entry.secondary-icon-name"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita"},"slots":{"leading-icon":[{"tag":"GtkImage","symbol":"edit-find-symbolic","style":{"fontSize":16}}],"text":["tea"],"trailing-icon":[{"tag":"GtkImage","symbol":"edit-clear-symbolic","style":{"fontSize":16}}]}}
+    },
+    {
+      "widget": {"type":"GtkEntry","arguments":{"text":"tea","progress-fraction":0.4}},
+      "proves": {"arguments/progress-fraction":["Entry.progress-fraction"]},
+      "gives": {"tag":"GtkEntry","control":{"kind":"text-field","look":"adwaita","numbers":{"progress":0.4}},"slots":{"text":["tea"]}}
+    },
+    {
+      "widget": {"type":"GtkFontChooserWidget","arguments":{"preview-text":"Sphinx of black quartz"}},
+      "proves": {"arguments/preview-text":["FontChooser.preview-text"]},
+      "gives": {"tag":"GtkFontChooserWidget","control":{"kind":"font-picker","look":"adwaita"},"slots":{"text":["Sphinx of black quartz"]}}
+    },
+    {
+      "widget": {"type":"GtkInfoBar","arguments":{"message-type":"warning"}},
+      "proves": {"arguments/message-type":["InfoBar.message-type"]},
+      "gives": {"tag":"GtkInfoBar","control":{"kind":"message-bar","look":"adwaita","variant":"warning"}}
+    },
+    {
+      "widget": {"type":"GtkSpinButton","arguments":{"value":2.5,"digits":2}},
+      "proves": {"arguments/digits":["SpinButton.digits"],"arguments/value":[]},
+      "gives": {"tag":"GtkSpinButton","control":{"kind":"number-field","look":"adwaita"},"slots":{"text":["2.50"]}}
+    },
+    {
+      "widget": {"type":"GtkShortcutLabel","arguments":{"accelerator":"<Control><Shift>a"}},
+      "proves": {"arguments/accelerator":["ShortcutLabel.accelerator"]},
+      "gives": {"tag":"GtkShortcutLabel","control":{"kind":"keyboard-shortcut-label","look":"adwaita"},"content":["Ctrl","Shift","A"]}
+    },
+    {
+      "widget": {"type":"GtkShortcutLabel","arguments":{"disabled-text":"None"}},
+      "proves": {"arguments/disabled-text":["ShortcutLabel.disabled-text"]},
+      "gives": {"tag":"GtkShortcutLabel","control":{"kind":"keyboard-shortcut-label","look":"adwaita"},"content":["None"]}
+    },
+    {
+      "widget": {"type":"GtkShortcutsShortcut","arguments":{"title":"Copy","accelerator":"<Control>c"}},
+      "proves": {"arguments/accelerator":["ShortcutsShortcut.accelerator"]},
+      "gives": {"tag":"GtkShortcutsShortcut","control":{"kind":"keyboard-shortcuts-row","look":"adwaita"},"slots":{"keys":["Ctrl","C"],"title":["Copy"]}}
+    },
+    {
+      "widget": {"type":"GtkScale","arguments":{"value":0.3,"fill-level":0.8}},
+      "proves": {"arguments/fill-level":["Range.fill-level"]},
+      "gives": {"tag":"GtkScale","control":{"kind":"slider","look":"adwaita","numbers":{"value":0.3,"secondary":0.8}}}
+    },
+    {
+      "widget": {"type":"GtkColorChooserDialog","arguments":{"title":"Pick a color"}},
+      "proves": {"":["ColorChooserDialog"]},
+      "gives": {"tag":"GtkColorChooserDialog","control":{"kind":"color-picker","look":"adwaita"},"slots":{"title":["Pick a color"]}}
+    },
+    {
+      "widget": {"type":"GtkColorChooserWidget","arguments":{"title":"Pick a color"}},
+      "proves": {"":["ColorChooserWidget"]},
+      "gives": {"tag":"GtkColorChooserWidget","control":{"kind":"color-picker","look":"adwaita"},"slots":{"title":["Pick a color"]}}
+    },
+    {
+      "widget": {"type":"GtkFontChooserDialog","arguments":{"title":"Pick a font"}},
+      "proves": {"":["FontChooserDialog"]},
+      "gives": {"tag":"GtkFontChooserDialog","control":{"kind":"font-picker","look":"adwaita"},"slots":{"title":["Pick a font"]}}
+    },
+    {
+      "widget": {"type":"GtkFontChooserWidget","arguments":{"title":"Pick a font"}},
+      "proves": {"":["FontChooserWidget"]},
+      "gives": {"tag":"GtkFontChooserWidget","control":{"kind":"font-picker","look":"adwaita"},"slots":{"title":["Pick a font"]}}
+    },
+    {
+      "widget": {"type":"GtkPaned","arguments":{"start-child":{"type":"GtkLabel","arguments":{"label":"List"}},"end-child":{"type":"GtkLabel","arguments":{"label":"Page"}}}},
+      "proves": {"arguments/start-child":["Paned.start-child"],"arguments/end-child":["Paned.end-child"]},
+      "gives": {"tag":"GtkPaned","style":{"display":"flex","flexDirection":"row"},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["List"]},{"tag":"pane-divider","control":{"look":"adwaita","kind":"pane-divider","variant":"vertical"}},{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Page"]}]}
+    }
+  ]
+}
