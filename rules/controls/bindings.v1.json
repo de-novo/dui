@@ -1320,6 +1320,9 @@
       "classes": {
         "SwiftUI.ActionSheet": {"kind": "action-sheet", "arguments": {"message": {"slot": "text"}}},
         "SwiftUI.Alert": {"kind": "alert-dialog", "arguments": {"message": {"slot": "text"}}},
+        "SwiftUI.Alert.Button.cancel": {"kind": "button"},
+        "SwiftUI.Alert.Button.default": {"kind": "button"},
+        "SwiftUI.Alert.Button.destructive": {"kind": "button", "variant": "destructive"},
         "SwiftUI.AsyncImage": {"kind": "image-placeholder"},
         "SwiftUI.Button": {
           "kind": "button",
@@ -1334,9 +1337,13 @@
         "SwiftUI.ContentUnavailableView": {"kind": "empty-state"},
         "SwiftUI.ContextMenu": {"kind": "menu"},
         "SwiftUI.ControlGroup": {"kind": "button-group"},
-        "SwiftUI.DatePicker": {"kind": "date-picker"},
+        "SwiftUI.DatePicker": {
+          "kind": "date-picker",
+          "absent": {"datePickerStyle": {"variant": "compact"}},
+          "arguments": {"datePickerStyle": {"variant": {"compact": "compact", "graphical": "graphical"}}}
+        },
         "SwiftUI.DefaultToolbarItem": {"kind": "toolbar-button"},
-        "SwiftUI.DisclosureGroup": {"kind": "expander"},
+        "SwiftUI.DisclosureGroup": {"kind": "expander", "arguments": {"label": {"slot": "title"}}},
         "SwiftUI.DisclosureTableRow": {"kind": "table"},
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.DocumentGroupLaunchScene": {"kind": "document-launch-screen"},
@@ -1382,10 +1389,11 @@
           "arguments": {"header": {"slot": "title"}}
         },
         "SwiftUI.SecureField": {"kind": "password-field", "variant": "borderless"},
+        "SwiftUI.ShareLink": {"kind": "button"},
         "SwiftUI.Slider": {"kind": "slider"},
         "SwiftUI.Stepper": {"kind": "stepper"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
-        "SwiftUI.TabView": {"kind": "tab-bar"},
+        "SwiftUI.TabView": {"kind": "page"},
         "SwiftUI.Table": {"kind": "table"},
         "SwiftUI.TextEditor": {"kind": "text-area", "variant": "borderless"},
         "SwiftUI.TextField": {
@@ -1411,7 +1419,13 @@
         "UIKit.UIColorWell": {"kind": "color-button"},
         "UIKit.UIContentUnavailableView": {"kind": "empty-state"},
         "UIKit.UIContextMenuInteraction": {"kind": "menu"},
-        "UIKit.UIDatePicker": {"kind": "date-picker"},
+        "UIKit.UIDatePicker": {
+          "kind": "date-picker",
+          "absent": {"preferredDatePickerStyle": {"variant": "compact"}},
+          "arguments": {
+            "preferredDatePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "inline": "inline"}}
+          }
+        },
         "UIKit.UIDocumentBrowserViewController": {"kind": "file-picker"},
         "UIKit.UIDocumentMenuViewController": {"kind": "file-picker"},
         "UIKit.UIDocumentPickerViewController": {"kind": "file-picker"},
@@ -1424,7 +1438,7 @@
         "UIKit.UIListContentView": {"kind": "list-row"},
         "UIKit.UIMenuController": {"kind": "text-selection-toolbar"},
         "UIKit.UINavigationBar": {"kind": "navigation-bar"},
-        "UIKit.UINavigationController": {"kind": "navigation-bar", "variant": "inline"},
+        "UIKit.UINavigationController": {"kind": "page"},
         "UIKit.UIPageControl": {"kind": "page-indicator"},
         "UIKit.UIPasteControl": {"kind": "paste-button"},
         "UIKit.UIPickerView": {"kind": "picker-wheel"},
@@ -1446,10 +1460,10 @@
         "UIKit.UISplitViewController": {"kind": "split-view"},
         "UIKit.UIStandardTextCursorView": {"kind": "text-cursor"},
         "UIKit.UIStepper": {"kind": "stepper"},
-        "UIKit.UISwipeActionsConfiguration": {"kind": "swipe-actions"},
+        "UIKit.UISwipeActionsConfiguration": {"kind": "swipe-actions", "arguments": {"actions": {"slot": "content"}}},
         "UIKit.UISwitch": {"kind": "switch"},
         "UIKit.UITabBar": {"kind": "tab-bar"},
-        "UIKit.UITabBarController": {"kind": "tab-bar"},
+        "UIKit.UITabBarController": {"kind": "page"},
         "UIKit.UITabBarItem": {"kind": "tab-bar-item"},
         "UIKit.UITableView": {"kind": "list"},
         "UIKit.UITableViewCell": {
@@ -1494,11 +1508,16 @@
         },
         "prompt": {"slot": "placeholder"},
         "placeholder": {"slot": "placeholder"},
-        "text": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
+        "text": {
+          "by": "kind",
+          "default": {"slot": "text"},
+          "text-label": {"slot": "content"},
+          "list-row": {"slot": "title"}
+        },
         "actions": {"slot": "actions"},
         "message": {"slot": "text"},
         "content": {"slot": "content"},
-        "image": {"slot": "icon"},
+        "image": {"by": "kind", "default": {"slot": "icon"}, "list-row": {"slot": "leading"}},
         "systemImage": {"slot": "icon"}
       }
     },
@@ -1506,12 +1525,14 @@
       "look": "appkit",
       "prefixes": ["AppKit.", "SwiftUI."],
       "classes": {
+        "AppKit.NSAlert": {"kind": "alert-dialog"},
         "AppKit.NSBox": {
           "kind": "group-box",
           "arguments": {
             "boxType": {"kindWhen": {"separator": "divider", "custom": "custom-box", "oldStyle": "old-style-box"}}
           }
         },
+        "AppKit.NSBrowser": {"kind": "column-browser"},
         "AppKit.NSButton": {
           "kind": "button",
           "arguments": {
@@ -1559,8 +1580,71 @@
             "maxAcceleratorLevel": null
           }
         },
-        "AppKit.NSComboBox": {"kind": "autocomplete-field"},
+        "AppKit.NSButtonCell": {
+          "kind": "button",
+          "arguments": {
+            "checkboxWithTitle": {"kind": "checkbox", "slot": "label"},
+            "radioButtonWithTitle": {"kind": "radio-button", "slot": "label"},
+            "bezelStyle": {
+              "variant": {
+                "push": "push",
+                "rounded": "push",
+                "automatic": "automatic",
+                "flexiblePush": "flexible-push",
+                "regularSquare": "flexible-push",
+                "disclosure": "disclosure",
+                "circular": "circular",
+                "helpButton": "help",
+                "smallSquare": "small-square",
+                "shadowlessSquare": "small-square",
+                "texturedSquare": "small-square",
+                "toolbar": "toolbar",
+                "texturedRounded": "toolbar",
+                "accessoryBarAction": "accessory-bar-action",
+                "roundRect": "accessory-bar-action",
+                "accessoryBar": "accessory-bar",
+                "recessed": "accessory-bar",
+                "pushDisclosure": "push-disclosure",
+                "roundedDisclosure": "push-disclosure",
+                "badge": "badge",
+                "inline": "badge",
+                "glass": "glass"
+              }
+            },
+            "keyEquivalent": {"variant": {"\r": "default"}},
+            "buttonType": {
+              "kindWhen": {
+                "switch": "checkbox",
+                "radio": "radio-button",
+                "pushOnPushOff": "toggle-button",
+                "toggle": "toggle-button",
+                "onOff": "toggle-button"
+              }
+            },
+            "allowsMixedState": null,
+            "sound": null,
+            "keyEquivalentModifierMask": null,
+            "maxAcceleratorLevel": null
+          }
+        },
+        "AppKit.NSColorPanel": {"kind": "color-picker"},
+        "AppKit.NSColorWell": {"kind": "color-picker"},
+        "AppKit.NSComboBox": {"kind": "autocomplete-field", "arguments": {}},
+        "AppKit.NSComboBoxCell": {"kind": "autocomplete-field"},
+        "AppKit.NSComboButton": {"kind": "split-button"},
+        "AppKit.NSDatePicker": {"kind": "date-picker"},
+        "AppKit.NSDatePickerCell": {"kind": "date-picker"},
+        "AppKit.NSFontPanel": {"kind": "font-picker"},
+        "AppKit.NSFormCell": {"kind": "text-field"},
+        "AppKit.NSLevelIndicator": {"kind": "gauge"},
+        "AppKit.NSLevelIndicatorCell": {"kind": "gauge"},
+        "AppKit.NSMenu": {"kind": "menu"},
+        "AppKit.NSMenuItem": {"kind": "menu-item"},
+        "AppKit.NSPathCell": {"kind": "path-control"},
+        "AppKit.NSPathControl": {"kind": "path-control"},
         "AppKit.NSPopUpButton": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
+        "AppKit.NSPopUpButtonCell": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
+        "AppKit.NSPopover": {"kind": "popover"},
         "AppKit.NSProgressIndicator": {
           "kind": "progress-bar",
           "arguments": {
@@ -1568,15 +1652,32 @@
             "isIndeterminate": {"state": "indeterminate"}
           }
         },
+        "AppKit.NSRuleEditor": {"kind": "rule-editor"},
+        "AppKit.NSRulerView": {"kind": "ruler"},
+        "AppKit.NSSavePanel": {"kind": "file-picker"},
+        "AppKit.NSScrubber": {"kind": "carousel"},
         "AppKit.NSSearchField": {"kind": "search-field"},
         "AppKit.NSSecureTextField": {"kind": "password-field"},
+        "AppKit.NSSegmentedCell": {"kind": "segmented-control"},
+        "AppKit.NSSegmentedControl": {"kind": "segmented-control"},
         "AppKit.NSSlider": {
           "kind": "slider",
           "arguments": {"sliderType": {"kindWhen": {"circular": "circular-slider"}}}
         },
+        "AppKit.NSSliderCell": {
+          "kind": "slider",
+          "arguments": {"sliderType": {"kindWhen": {"circular": "circular-slider"}}}
+        },
+        "AppKit.NSSplitViewController": {"kind": "split-view"},
+        "AppKit.NSStatusItem": {"kind": "status-item"},
         "AppKit.NSStepper": {"kind": "stepper"},
+        "AppKit.NSStepperCell": {"kind": "stepper"},
         "AppKit.NSSwitch": {"kind": "switch"},
+        "AppKit.NSTabView": {"kind": "page"},
+        "AppKit.NSTabViewController": {"kind": "page"},
+        "AppKit.NSTabViewItem": {"kind": "tab-bar-item"},
         "AppKit.NSTableRowView": {"kind": "list-row"},
+        "AppKit.NSTableView": {"kind": "table"},
         "AppKit.NSTextField": {
           "kind": "text-field",
           "arguments": {
@@ -1585,7 +1686,24 @@
             "labelWithAttributedString": {"kind": "text-label", "slot": "content"}
           }
         },
+        "AppKit.NSTextFieldCell": {
+          "kind": "text-field",
+          "arguments": {
+            "labelWithString": {"kind": "text-label", "slot": "content"},
+            "wrappingLabelWithString": {"kind": "text-label", "slot": "content"},
+            "labelWithAttributedString": {"kind": "text-label", "slot": "content"}
+          }
+        },
+        "AppKit.NSTextView": {"kind": "text-area"},
+        "AppKit.NSTokenField": {"kind": "token-field"},
+        "AppKit.NSToolbar": {"kind": "toolbar"},
+        "AppKit.NSToolbarItem": {"kind": "toolbar-button"},
+        "AppKit.NSToolbarItemGroup": {"kind": "button-group"},
+        "AppKit.NSTouchBar": {"kind": "touch-bar"},
         "AppKit.NSWindow": {"kind": "window"},
+        "SwiftUI.Alert.Button.cancel": {"kind": "button"},
+        "SwiftUI.Alert.Button.default": {"kind": "button"},
+        "SwiftUI.Alert.Button.destructive": {"kind": "button"},
         "SwiftUI.Button": {
           "kind": "button",
           "arguments": {
@@ -1619,7 +1737,8 @@
                 "inline": "list",
                 "palette": "palette"
               }
-            }
+            },
+            "label": {"slot": "caption"}
           }
         },
         "SwiftUI.ProgressView": {

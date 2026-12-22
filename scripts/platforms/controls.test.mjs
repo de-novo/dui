@@ -10,6 +10,7 @@ import { controlOf, lookTables } from "./look-tables.mjs";
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
 const bindings = read("rules/controls/bindings.v1.json");
+const content = read("rules/input/content.v1.json");
 const looks = lookTables();
 const ajv = new Ajv2020({ strict: false });
 ajv.addSchema(schema);
@@ -151,19 +152,34 @@ test("a class that is no platform control stays without one", () => {
   assert.equal(tree({ platform: "compose", type: "Column", location, children: ["a"] }).control, undefined);
 });
 
+/** Every kind of control that a rule names, by itself or for a value of an argument, with the
+ * look that draws it. */
+function* kindsIn(rule, look) {
+  if (!rule || typeof rule !== "object") return;
+  const inside = rule.look ?? look;
+  for (const [key, value] of Object.entries(rule)) {
+    const names = key === "kindWhen" && typeof value !== "string" ? Object.values(value) : [value];
+    const isKind = ["kind", "kindWhen", "draws", "shows", "item"].includes(key) && names.every((name) => typeof name === "string");
+    if (isKind) yield* names.map((name) => [inside, name]);
+    else yield* kindsIn(value, inside);
+  }
+}
+
 test("every binding names a kind that its look draws, or one that is documented as open", () => {
   const undrawn = new Set();
-  for (const [platform, table] of Object.entries(bindings.platforms))
-    for (const [name, binding] of Object.entries(table.classes)) {
-      const look = looks[binding.look ?? table.look];
-      assert.ok(look, `${platform} ${name} has a look`);
-      if (!controlOf(looks, look.look, binding.kind)) undrawn.add(`${look.look}/${binding.kind}`);
-    }
+  for (const [platform, table] of Object.entries(bindings.platforms)) {
+    const look = looks[table.look];
+    assert.ok(look, `${platform} has a look`);
+    // Classes name a kind, and so do some of their arguments and the entries of a control.
+    for (const [name, kind] of kindsIn([table.classes, content.platforms[platform]], table.look))
+      if (!controlOf(looks, name, kind)) undrawn.add(`${name}/${kind}`);
+  }
   // The kinds without a published description are listed in the document, one row per look.
   const document = readFileSync(new URL("../../docs/en/platform-inventory.md", import.meta.url), "utf8");
-  for (const name of undrawn) {
+  const isListed = (name) => {
     const [look, kind] = name.split("/");
     const row = document.split("\n").find((line) => line.startsWith(`| \`${look}\` |`)) ?? "";
-    assert.ok(row.includes("`" + kind + "`"), `${name} is documented as open`);
-  }
+    return row.includes("`" + kind + "`");
+  };
+  assert.deepEqual([...undrawn].filter((name) => !isListed(name)).sort(), [], "kinds that are not documented as open");
 });

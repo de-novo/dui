@@ -1,0 +1,106 @@
+// What is said about a widget after it is made: setter calls such as `setItems(_:animated:)`
+// and view modifiers such as `.navigationTitle(_:)`. Both become arguments of the widget they
+// belong to, so that the converter has one form to read. rules/input/content.v1.json has the
+// meaning of each in `calls` and `modifiers`.
+import { overlay } from "./overlays.mjs";
+
+const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
+const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
+const nameOf = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
+
+/** The arguments a rule takes over, under the names the widget has for them. */
+function taken(gives, given) {
+  const names = Object.keys(given).filter((name) => own(gives, name));
+  return Object.fromEntries(names.map((name) => [gives[name], given[name]]));
+}
+
+// A setter whose other argument names the place: `setViewController(_:for:)`.
+const placed = ({ named }, given) => (named ? { [nameOf(given[named])]: given._ } : {});
+
+// One change of a list that the widget holds, such as its segments.
+function changedList(list, rule, given) {
+  const value = rule.part ? own(own(given, rule.value)?.arguments, rule.part) : own(given, rule.value);
+  if (rule.clear) return [];
+  if (rule.remove) return list.toSpliced(given[rule.remove], 1);
+  if (value === undefined) return;
+  if (rule.replace) return given[rule.replace] in list ? list.with(given[rule.replace], value) : undefined;
+  return list.toSpliced(own(given, rule.at) ?? list.length, 0, value);
+}
+
+/** The widget with its setter calls done, in their order. */
+function withCalls(node, rules) {
+  const { calls = [], ...rest } = node;
+  const output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
+  for (const { name, arguments: given = {} } of calls) {
+    const rule = own(rules, name);
+    // A text for another state than the one on screen.
+    if (rule && Object.entries(rule.when ?? {}).some(([key, value]) => nameOf(given[key]) !== value)) continue;
+    const list = rule?.list && changedList(own(output.arguments, rule.list) ?? [], rule, given);
+    if (!rule || (rule.list && !list)) output.unread.push(name);
+    else if (list) output.arguments[rule.list] = list;
+    else Object.assign(output.arguments, rule.sets, taken(rule.gives, given), placed(rule, given));
+  }
+  return output;
+}
+
+const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasOwn(given, name) || (given[name] !== false && given[name] !== null));
+
+/** What a modifier shows over the view: what it is given, or a widget made from its arguments.
+ * `undefined` when it is given nothing to show. */
+function presented(rule, given) {
+  const content = own(given, "content");
+  const made = rule.makes && !(isNode(content) && rule.ready) ? { type: rule.makes, arguments: taken(rule.gives, given) } : content;
+  return made === undefined ? undefined : overlay(rule.over, [made].flat());
+}
+
+/** The widget with its modifiers done. `up` are the arguments for a widget around it, such as
+ * the title of a page for the bar above it. */
+function withModifiers(node, rules) {
+  const { modifiers = [], ...rest } = node;
+  let output = { ...rest, arguments: { ...node.arguments }, unread: [...(node.unread ?? [])] };
+  const up = [];
+  for (const { name, arguments: given = {} } of modifiers) {
+    const rule = own(rules, name);
+    const known = rule && Object.keys(given).every((label) => [...Object.keys(rule.gives ?? {}), ...(rule.shown ?? []), ...(rule.silent ?? []), "content"].includes(label));
+    const over = known && rule.over && presented(rule, given);
+    if (!known || (rule.over && !over)) output.unread.push(name);
+    else if (over) {
+      if (isShown(rule, given)) output = { type: "modified", arguments: {}, unread: [], children: [output, over] };
+    } else {
+      const made = rule.makes ? { [rule.as]: { type: rule.makes, arguments: taken(rule.gives, given) } } : taken(rule.gives, given);
+      if (rule.on) up.push({ on: rule.on, name, arguments: { ...rule.sets, ...made } });
+      else Object.assign(output.arguments, rule.sets, made);
+    }
+  }
+  return { node: output, up };
+}
+
+const mapValue = (value, change) =>
+  Array.isArray(value) ? value.map((item) => mapValue(item, change)) : isNode(value) || value?.control ? change(value) : value;
+
+/** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
+ * `rules` are the `calls` and `modifiers` of the platform. */
+export function settled(root, { calls = {}, modifiers = {} }, kindOf) {
+  const visit = (node) => {
+    const waiting = [];
+    const inner = (value) => {
+      const { node: changed, up } = visit(value);
+      waiting.push(...up);
+      return changed;
+    };
+    const inside = { ...node };
+    for (const key of ["arguments", "modifiers", "calls"]) if (node[key]) inside[key] = key === "arguments" ? mapArguments(node[key], inner) : node[key].map((one) => ({ ...one, arguments: mapArguments(one.arguments ?? {}, inner) }));
+    for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
+    const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers);
+    const kind = kindOf(node);
+    // What the widget says itself is stronger than what its content says.
+    for (const { arguments: given } of waiting.filter(({ on }) => on === kind)) changed.arguments = { ...given, ...changed.arguments };
+    return { node: tidy(changed), up: [...waiting.filter(({ on }) => on !== kind), ...up] };
+  };
+  const { node, up } = visit(root);
+  return up.length ? { ...node, unread: [...(node.unread ?? []), ...up.map(({ name }) => name)] } : node;
+}
+const mapArguments = (given, change) => Object.fromEntries(Object.entries(given).map(([name, value]) => [name, mapValue(value, change)]));
+function tidy({ unread, ...node }) {
+  return unread?.length ? { ...node, unread } : node;
+}

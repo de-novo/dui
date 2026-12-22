@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 
 # 플랫폼 목록
+> 2026-12-23: 영어판에 설정 메서드 호출과 뷰 수식어를 인자로 바꾸는 규칙, 날짜·시간 표시 형식, 변환을 증명하는 사례(`fixtures/native-content`), AppKit과 Material 3에서 아직 모양이 없는 컨트롤 목록이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 iOS 26의 `uikit` 룩(UIKit 측정에서 생성, `cupertino` 확장), Mac Catalyst가 iPhone과 다르게 그리는 값, UIKit 그림 비교 결과가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 AppKit 측정 호스트, `appkit` 룩, UIKit 측정 호스트와 macOS 바인딩 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 기하 도형으로 그린 표시, AppKit 그림 비교, UIKit 측정으로 다시 확인한 `cupertino` 룩과 남은 차이 표가 추가되었다. 이 번역은 아직 반영하지 않았다.

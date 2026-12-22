@@ -3,7 +3,10 @@
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
 import { calendarOf } from "./calendar-values.mjs";
-import { declarations, defaultContent, namedArguments, readContent, withBetween, withSelected } from "./content-facts.mjs";
+import { settled } from "./widget-changes.mjs";
+import { changeRules } from "./content-rules.mjs";
+import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
+import { namedArguments } from "./named-arguments.mjs";
 
 const { platforms } = JSON.parse(
   readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"),
@@ -89,8 +92,11 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
     if (rule === null) continue;
     if (rule === undefined || !read(rule, value)) unresolved.push(name);
   }
-  for (const [name, rule] of Object.entries(binding.absent ?? {}))
-    if (!Object.hasOwn(given, name)) found.state.add(rule.state);
+  const absent = Object.entries(binding.absent ?? {}).filter(([name]) => !Object.hasOwn(given, name));
+  for (const [, rule] of absent) {
+    if (rule.variant) found.variant ??= rule.variant;
+    if (rule.state) found.state.add(rule.state);
+  }
 
   const control = { kind: found.kind, look: binding.look };
   if (found.variant) control.variant = found.variant;
@@ -108,8 +114,10 @@ const byStateOrder = (a, b) => STATES.indexOf(a) - STATES.indexOf(b);
 function withFacts(control, ...found) {
   const state = new Set([...(control.state ?? []), ...found.flatMap(({ states }) => states)]);
   const numbers = Object.assign({}, control.numbers, ...found.map((one) => one.numbers));
+  const variant = found.map((one) => one.variant).find(Boolean);
   return {
     ...control,
+    ...(variant ? { variant } : {}),
     ...(state.size ? { state: [...state].sort(byStateOrder) } : {}),
     ...(Object.keys(numbers).length ? { numbers } : {}),
   };
@@ -133,6 +141,7 @@ function filledControl(node, read, own, rest) {
     for (const [slot, items] of Object.entries(slots)) (filled[slot] ??= []).push(...items);
   }
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
+  for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
   const facts = withFacts(read.control, own, rest);
   const control = withCalendar(facts, node.platform, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
@@ -189,6 +198,7 @@ export function controlTree(root, convert) {
       element.control = Object.keys(slotted).length ? { ...control, slots: slotted } : control;
     }
     const what = read ? "a known part of the control" : "converted";
+    for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: `The argument ${name} of ${node.type} is not ${what}` });
     const inside = [...withBetween(node, own.children), ...rest.children, ...(node.content ?? []), ...(node.children ?? [])];
@@ -201,5 +211,6 @@ export function controlTree(root, convert) {
     return element;
   };
   if (!root?.location) throw new Error("A widget tree needs a source location");
-  return build(root, root.id ?? "root", root);
+  const kindOf = ({ type }) => bindingFor(root.platform, type)?.kind;
+  return build(settled(root, changeRules(root.platform), kindOf), root.id ?? "root", root);
 }

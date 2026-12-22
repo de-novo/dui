@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 
 # 平台清单
+> 2026-12-23：英文版新增设置方法调用与视图修饰符转为参数的规则、日期与时间显示格式、证明转换的用例（`fixtures/native-content`），以及 AppKit 和 Material 3 尚无外观的控件列表。本译文尚未同步。
 > 2026-12-23：英文版新增 iOS 26 的 `uikit` 外观（由 UIKit 测量生成，扩展 `cupertino`）、Mac Catalyst 与 iPhone 绘制不同的值，以及 UIKit 图片比较结果。本译文尚未同步。
 > 2026-12-23：英文版新增 AppKit 测量宿主、`appkit` 外观、UIKit 测量宿主和 macOS 绑定的说明。本译文尚未同步。
 > 2026-12-23：英文版新增用几何图形绘制的标记、AppKit 图片比较、按 UIKit 测量重新核对的 `cupertino` 外观及其余差异表。本译文尚未同步。

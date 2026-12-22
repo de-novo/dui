@@ -307,6 +307,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | Look | Kinds | Why |
 | --- | --- | --- |
 | `uikit` | `calendar`, `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `empty-state`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `table`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
+| `appkit` | `alert-dialog`, `button-group`, `carousel`, `circular-slider`, `color-picker`, `column-browser`, `custom-box`, `date-picker`, `file-picker`, `font-picker`, `gauge`, `list`, `menu`, `menu-item`, `menu-separator`, `old-style-box`, `page`, `palette`, `path-control`, `path-item`, `popover`, `radio-group`, `rule-editor`, `ruler`, `segment`, `segmented-control`, `split-button`, `split-view`, `status-item`, `tab-bar-item`, `table`, `text-area`, `token-field`, `toolbar`, `toolbar-button`, `touch-bar` | The AppKit host has not measured them, and no other look describes them. `tab-bar` is open too: the model uses it for the tabs of an `NSTabView` |
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing` | The logo is a trademark drawing. The look does not describe the others yet |
@@ -327,11 +328,17 @@ GTK icon names keep their name and use the installed theme. Apple symbol names k
 
 [`rules/input/content.v1.json`](../../rules/input/content.v1.json) says for each argument of a native widget where its content goes: child elements, an image source, a symbol, a named slot, a state or a number. A platform control reads its own arguments first. An argument that no table explains goes to `unresolvedStyle`.
 
+Setter calls and view modifiers become arguments first, so that the rules have one form to read. `calls` names what `setItems(_:animated:)` or `insertSegment(withTitle:at:animated:)` changes. `modifiers` names what `.navigationTitle(_:)` gives to the bar around the page, or what `.sheet(isPresented:content:)` shows over it. Neither runs any code: the producer lists the calls with their values, in the order of the source.
+
+The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.
+
 ```sh
 node scripts/platforms/content-verdicts.mjs content-inputs.tsv verdicts.tsv
 ```
 
 The script reads lines of `platform<TAB>path` and names for each input where the converter puts it, from the same tables.
+
+An input that the list has as `needs-control` is `converted` only with a case in [`fixtures/native-content`](../../fixtures/native-content) that proves it. A case is a widget as an application writes it, the facts it gives, and the inputs that each place in it stands for. The input is proven when three things hold: the whole widget converts, removing the value changes the facts, and the look of the control has a place for the change. Every argument label of a Swift initializer has to pass on its own. An input whose value reaches the model without a place in the look stays `needs-control`, and the note names the missing place. `node scripts/platforms/input-proofs.mjs` compares the cases with what the converter gives, and `--write` records it.
 
 | Verdict | Meaning |
 | --- | --- |

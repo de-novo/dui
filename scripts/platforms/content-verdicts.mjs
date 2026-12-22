@@ -7,14 +7,16 @@
 // (input-proofs.mjs): that a table names it is not enough.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { contentRule, contentRules } from "../../adapters/native-map/content-facts.mjs";
+import { contentRule, contentRules } from "../../adapters/native-map/content-rules.mjs";
 import { bindingFor } from "../../adapters/native-map/controls.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { provenInputs } from "./input-proofs.mjs";
+import { SILENT } from "./swift-labels.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const { inputs } = read("rules/input/content.v1.json");
+const { platforms } = read("rules/controls/bindings.v1.json");
 const tables = lookTables();
 const isDrawn = ({ look, kind }) => Boolean(controlOf(tables, look, kind));
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -36,7 +38,7 @@ const WHERE = {
   pick: "the one child that shows",
   particles: "`particles`",
 };
-function whereOf(rule) {
+function placeOf(rule) {
   const action = Object.keys(WHERE).find((name) => own(rule, name));
   if (action) return WHERE[action];
   if (rule.number || rule.keyword) return "style " + (rule.number ?? rule.keyword);
@@ -48,8 +50,10 @@ function whereOf(rule) {
   if (rule.slot) return "slot " + rule.slot;
   if (rule.state || rule.equals) return "state " + (rule.state ?? rule.is);
   if (rule.range) return "number " + rule.range.join("/");
+  if (rule.amount) return "number " + rule.amount;
   return undefined;
 }
+const whereOf = (rule) => placeOf(rule) ?? "the control";
 
 // The effect of one argument of a control, as rules/controls/bindings.v1.json has it.
 function effectOf(rule, kind) {
@@ -66,6 +70,15 @@ function effectOf(rule, kind) {
   if (Object.hasOwn(rule, "action")) return "slot actions";
 }
 
+const withoutLook = ({ kind, look }) => ({ verdict: "needs-control", where: `control ${kind}`, note: `the ${look} look has no description of it` });
+
+/** Why a place such as `control tab-bar` shows nothing: the look of the platform lacks it. */
+function withoutLookAt(platform, where) {
+  const { look } = platforms[LOWER[platform]] ?? {};
+  const [, kind] = where.match(/^control ([a-z-]+)$/) ?? [];
+  return look && kind && !isDrawn({ look, kind }) ? `the ${look} look has no description of it` : undefined;
+}
+
 /** What the converter does with one argument of a class. `any` also takes the rules that hold
  * for every widget of the platform, which an input that belongs to no widget must not. */
 function argumentOf(platform, type, name, any = false) {
@@ -77,7 +90,7 @@ function argumentOf(platform, type, name, any = false) {
   const rule = found.exact || binding || any || holds ? found.rule : undefined;
   if (rule?.only) return { verdict: "needs-context", where: "", note: `converted at ${rule.only.join(", ")}; the model has no property for other values` };
   if (rule === null) return { verdict: "not-visual", where: "", note: "decides another argument, or has no effect on the settled picture" };
-  if (binding && !isDrawn(binding)) return { verdict: "needs-control", where: "control " + binding.kind, note: `the ${binding.look} look has no description of it` };
+  if (binding && !isDrawn(binding)) return withoutLook(binding);
   if (rule && !rule.as) return { verdict: "converted", where: (binding && rule.slot ? `control ${binding.kind}: ` : "") + whereOf(rule) };
   const argument = rule?.as ?? name;
   if (!binding) return;
@@ -87,9 +100,6 @@ function argumentOf(platform, type, name, any = false) {
   const effect = bound && effectOf(bound, binding.kind);
   if (effect) return { verdict: "converted", where: `control ${binding.kind}: ${effect}` };
 }
-
-// Labels of an initializer that do not change the picture.
-const SILENT = /^(action|role|comment|bundle|tableName|onEditingChanged|onCommit|onIncrement|onDecrement|handler|identifier|discoverabilityTitle|target|delegate|coder|id|store|userInfo|propertyList|alternates|input|modifierFlags|primaryAction|viewControllerProvider|payloadAction|onPaste|onDocumentOpen|payloadType|supportedContentTypes|contentType|value|tag|sources|prepareDocument|prepareDocumentURL|for|isPresented|onDismiss|activation|destination|columnCustomization|sortOrder|comparator|sortUsing|subject|frame|reuseIdentifier|nibName|compatibleWith|cellType|imageLiteralResourceName)$/;
 
 const LOWER = { Flutter: "flutter", Compose: "compose", Android: "android", GTK: "gtk", WinUI: "winui", Qt: "qt", Web: "web", iOS: "ios", macOS: "macos", ReactNative: "react-native" };
 
@@ -115,6 +125,12 @@ function partsOf(platform, path) {
   return isType ? { type: path } : { type: path.slice(0, cut), argument: last };
 }
 
+/** The verdict that rules/input/content.v1.json gives an input by its name. */
+function listedVerdict(platform, path) {
+  const rule = listed[platform]?.find(({ test }) => test.some((glob) => glob.test(path)));
+  return rule && { verdict: rule.verdict, where: rule.where ?? "", note: rule.note ?? "" };
+}
+
 function verdictOf(platform, path) {
   const lower = LOWER[platform];
   if (platform === "Flutter" && /^(material\.(Icons|AnimatedIcons|PlatformAdaptiveIcons)|cupertino\.CupertinoIcons)\./.test(path)) {
@@ -124,14 +140,16 @@ function verdictOf(platform, path) {
   const { type, argument, call, labels, plain } = partsOf(platform, path);
   const shown = argument === undefined && !call && contentRules(lower, type).exact;
   if (shown) {
-    const where = [...new Set(Object.values(shown).map((rule) => rule && typeof rule === "object" && whereOf(rule)).filter(Boolean))];
+    const where = [...new Set(Object.values(shown).map((rule) => rule && typeof rule === "object" && placeOf(rule)).filter(Boolean))];
     if (where.length && !where.some((place) => /^(slot|state|number)/.test(place))) return { verdict: "converted", where: where.join("; ") };
   }
   if (platform === "Compose" && plain !== path && !/^(UiMedia)/.test(path))
     return { verdict: "same-as", where: plain, note: "the same function under its compiled name" };
+  const said = listedVerdict(platform, path);
   if (argument !== undefined) {
     const found = argumentOf(lower, type, argument);
-    if (found) return found;
+    // A value that has to run stays one when its control has no look either.
+    if (found) return found.verdict === "needs-control" && said?.verdict === "needs-context" ? said : found;
   }
   if (call === "init") {
     const found = labels.map((label) => {
@@ -142,24 +160,24 @@ function verdictOf(platform, path) {
     const where = [...new Set(found.map(([, value]) => value?.verdict === "converted" && value.where).filter(Boolean))].join("; ");
     if (where && !missing.length) return { verdict: "converted", where };
     const binding = bindingFor(lower, type);
-    if (binding)
-      return {
-        verdict: missing.length ? "needs-control" : "converted",
-        where: `control ${binding.kind}`,
-        note: missing.length ? `the control table does not read ${missing.join(", ")}` + (where ? `; read: ${where}` : "") : "",
-      };
+    if (binding && !isDrawn(binding)) return withoutLook(binding);
+    if (binding && !missing.length) return { verdict: "converted", where: `control ${binding.kind}` };
+    if (said) return said;
+    if (binding) {
+      const note = `the control table does not read ${missing.join(", ")}` + (where ? `; read: ${where}` : "");
+      return { verdict: "needs-control", where: `control ${binding.kind}`, note };
+    }
   }
   // A class that a look draws is converted, before the rules of what still waits for one.
   const bound = bindingFor(lower, type);
   if (bound && isDrawn(bound) && argument === undefined && !call) return { verdict: "converted", where: "control " + bound.kind };
-  const rule = listed[platform]?.find(({ test }) => test.some((glob) => glob.test(path)));
-  if (rule) return { verdict: rule.verdict, where: rule.where ?? "", note: rule.note ?? "" };
+  if (said) return said;
   if (argument !== undefined) {
     const found = argumentOf(lower, type, argument, true);
     if (found) return found;
   }
   const binding = bindingFor(lower, type);
-  if (binding && !isDrawn(binding)) return { verdict: "needs-control", where: "control " + binding.kind, note: `the ${binding.look} look has no description of it` };
+  if (binding && !isDrawn(binding)) return withoutLook(binding);
   if (binding && argument === undefined && !call) return { verdict: "converted", where: "control " + binding.kind };
   if (binding) return { verdict: "needs-control", where: "control " + binding.kind, note: `the control table does not read ${argument ?? call}` };
 }
@@ -171,8 +189,12 @@ export function verdicts(rows, proven = provenInputs()) {
     const found = verdictOf(platform, path);
     const waits = found?.verdict === "needs-control" || (before === "needs-control" && (!found || found.verdict === "converted"));
     if (!waits) return [platform, path, found];
-    const note = proof?.reason ?? (found?.verdict === "converted" ? "a table names it, but no case proves the conversion" : found?.note);
-    return [platform, path, { verdict: "needs-control", where: found?.where ?? "", note }];
+    // That a value has to run or belongs to the state of the screen is more exact.
+    const said = found?.verdict === "converted" && !proof ? listedVerdict(platform, path) : undefined;
+    if (said?.verdict === "needs-context") return [platform, path, said];
+    const where = found?.where ?? "";
+    const reason = found?.verdict === "converted" ? said?.note || "a table names it, but no case proves the conversion" : (withoutLookAt(platform, where) ?? found?.note);
+    return [platform, path, { verdict: "needs-control", where, note: (proof?.reason ?? reason) || "no rule of the converter reads it yet" }];
   });
 }
 
