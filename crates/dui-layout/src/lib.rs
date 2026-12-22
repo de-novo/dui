@@ -10,6 +10,7 @@ mod engine;
 mod gaps;
 mod measure;
 mod motion;
+mod pixel_snapping;
 mod popover_arrow;
 mod style;
 mod svg_instance;

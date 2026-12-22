@@ -4,12 +4,15 @@ mod balance;
 mod bidi;
 mod constraint_layout;
 mod containment;
+mod fitting_alternative;
 mod fixed;
 mod font_size;
 mod inline_align;
 mod intrinsic_limits;
 mod margin_trim;
 mod marker_image;
+mod max_items_per_line;
+mod optical_insets;
 mod placement;
 mod pretty;
 mod safe_area;
@@ -186,12 +189,17 @@ pub struct BoxNode {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_shift: Option<ScrollPosition>,
     /// `placementVisibility` hides this anchored box and everything in it (CSS Anchor
-    /// Positioning 1 §5.1, strongly hidden).
+    /// Positioning 1 §5.1, strongly hidden), or its `fittingAlternative` container shows
+    /// another child.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub placement_hidden: bool,
     /// The arrow of a popover, pointing at its source ([`crate::PopoverArrow`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub popover_arrow: Option<crate::PopoverArrow>,
+    /// `pixelSnapping: round`: the painter puts the edges of this box on whole device pixels
+    /// ([`crate::pixel_snapping`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pixel_snapped: bool,
     /// The gaps of a grid container, for gap decorations ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gaps: Vec<crate::GapSegment>,
@@ -1141,6 +1149,14 @@ struct Builder<'a> {
     edge_constraints: BTreeMap<String, constraint_layout::Constrained>,
     /// The `popoverArrowEdge` and direction of the boxes that ask for an arrow, by model id.
     popover_arrows: BTreeMap<String, crate::popover_arrow::Wanted>,
+    /// The `maxItemsPerLine` of wrapping flex containers, by model id.
+    max_items_per_line: BTreeMap<String, usize>,
+    /// The axes along which containers show their first fitting child, by model id.
+    fitting_alternatives: BTreeMap<String, fitting_alternative::Axes>,
+    /// The elements whose margins could not take off their optical insets.
+    optical_frames_kept: BTreeSet<String>,
+    /// The elements whose computed `pixelSnapping` is `round`.
+    pixel_snapped: BTreeSet<String>,
     /// Containers whose own size ignores their contents, by layout node.
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
@@ -8711,8 +8727,9 @@ impl<'a> Builder<'a> {
     }
 
     /// Remember the placement styles that later passes apply: the safe area a box extends
-    /// into ([`safe_area`]), its edge constraints ([`constraint_layout`]) and its popover
-    /// arrow ([`crate::popover_arrow`]).
+    /// into ([`safe_area`]), its edge constraints ([`constraint_layout`]), its popover arrow
+    /// ([`crate::popover_arrow`]), the most items in its lines ([`max_items_per_line`]) and
+    /// the axes it shows its first fitting child along ([`fitting_alternative`]).
     fn note_placement(&mut self, id: &str, style: &ComputedStyle) {
         if let Some(ignore) = safe_area::Ignore::of(&style.values) {
             self.safe_area_ignores.insert(id.to_owned(), ignore);
@@ -8729,6 +8746,15 @@ impl<'a> Builder<'a> {
                 rtl,
             };
             self.popover_arrows.insert(id.to_owned(), wanted);
+        }
+        if let Some(limit) = max_items_per_line::of(&style.values) {
+            self.max_items_per_line.insert(id.to_owned(), limit);
+        }
+        if let Some(axes) = fitting_alternative::Axes::of(&style.values) {
+            self.fitting_alternatives.insert(id.to_owned(), axes);
+        }
+        if crate::pixel_snapping::rounds(keyword(&style.values, sm::StyleProperty::PixelSnapping)) {
+            self.pixel_snapped.insert(id.to_owned());
         }
     }
 
@@ -8767,6 +8793,7 @@ impl<'a> Builder<'a> {
             measure_insets,
         } = spec;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
+        self.take_optical_insets(&id, style, &mut taffy_style);
         let transformable = self.transformable(&id, style, tag.as_deref());
         self.note_placement(&id, style);
         let contains = self.positioned_container(&id, style, tag.as_deref());
@@ -10058,6 +10085,7 @@ impl<'a> Builder<'a> {
         }
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
+        self.take_optical_insets(&element.id, &style, &mut taffy_style);
         let transformable = self.transformable(&element.id, &style, Some(&element.tag));
         let contains = self.positioned_container(&element.id, &style, Some(&element.tag));
         if contains.absolute {
@@ -11724,6 +11752,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             scroll_offset: None,
             scroll_shift: None,
             popover_arrow: None,
+            pixel_snapped: false,
             placement_hidden: false,
             gaps: Vec::new(),
             children: Vec::new(),
@@ -11846,6 +11875,7 @@ fn absolute_box(
         scroll_shift: None,
         placement_hidden: record.placement_hidden,
         popover_arrow: None,
+        pixel_snapped: false,
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
         transform: None,
@@ -12018,6 +12048,7 @@ fn absolute_box(
                         scroll_offset: None,
                         scroll_shift: None,
                         popover_arrow: None,
+                        pixel_snapped: false,
                         placement_hidden: false,
                         gaps: Vec::new(),
                         children: Vec::new(),
@@ -17692,6 +17723,10 @@ fn layout_pass(
         safe_area_ignores: BTreeMap::new(),
         edge_constraints: BTreeMap::new(),
         popover_arrows: BTreeMap::new(),
+        max_items_per_line: BTreeMap::new(),
+        fitting_alternatives: BTreeMap::new(),
+        optical_frames_kept: BTreeSet::new(),
+        pixel_snapped: BTreeSet::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
@@ -17815,6 +17850,9 @@ fn layout_pass(
             return layout_pass(model, input, measurer, ids, false, root_sizing, containers);
         }
     }
+    optical_insets::report(&mut builder);
+    fitting_alternative::apply(&mut builder, root, available)?;
+    max_items_per_line::apply(&mut builder, root, available)?;
     constraint_layout::apply(&mut builder, root, available)?;
     fit_static_position_boxes(&mut builder, root, available)?;
     anchor::apply(&mut builder, root, available)?;
@@ -17886,6 +17924,7 @@ fn layout_pass(
             anchors: &anchors,
         },
     );
+    crate::pixel_snapping::mark(&mut root_box, &builder.pixel_snapped);
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -18283,8 +18322,12 @@ mod tests {
     mod box_sizes_layout;
     mod containment_layout;
     mod edge_constraint_layout;
+    mod fitting_alternative_layout;
     mod font_size_layout;
     mod margin_trim_layout;
+    mod max_items_layout;
+    mod optical_insets_layout;
+    mod pixel_snapping_layout;
     mod placement_layout;
     mod safe_area_layout;
     mod table_layout;

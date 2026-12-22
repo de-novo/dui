@@ -308,6 +308,12 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::SafeAreaInsets
                 | P::EdgeConstraint
                 | P::AnchorPlacement
+                | P::MaxItemsPerLine
+                | P::FittingAlternative
+                | P::OpticalInsetTop
+                | P::OpticalInsetBottom
+                | P::OpticalInsetStart
+                | P::OpticalInsetEnd
                 | P::TextMask
                 | P::HyphenationCharacter
                 | P::LineBreakStrictness

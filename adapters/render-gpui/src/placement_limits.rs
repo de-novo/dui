@@ -20,19 +20,11 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "a bar lays out its slots itself, and the model does not describe the bar's layout"
         }
         "depthAlignment" => "dui-layout places boxes in a plane and has no depth axis",
-        "fittingAlternative" => {
-            "dui-layout does not choose the first child that fits among alternatives yet"
-        }
-        "maxItemsPerLine" => "dui-layout does not end a wrapping line after a number of items yet",
         "scrollbarPlacement"
         | "scrollbarInsetTop"
         | "scrollbarInsetBottom"
         | "scrollbarInsetStart"
         | "scrollbarInsetEnd" => "scrollbars are not drawn, so where they sit is not shown",
-        "opticalInsetTop" | "opticalInsetBottom" | "opticalInsetStart" | "opticalInsetEnd" => {
-            "dui-layout aligns the box by its frame, not by its optical bounds, yet"
-        }
-        "pixelSnapping" => "dui-layout does not round box edges to device pixels yet",
         "masonryTolerance" => {
             "dui-layout has no masonry layout, and Chrome 159 has none to measure it against"
         }

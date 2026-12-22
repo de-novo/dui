@@ -58,6 +58,7 @@ mod line_pattern;
 mod line_style;
 mod marker_image;
 pub(crate) mod paint_units;
+mod pixel_snapping;
 mod platform_effects;
 mod popover_arrow;
 mod projected_layer;
@@ -1931,6 +1932,16 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "anchorPlacement" => true,
         // dui-layout decides the popover arrow and the painter fills it.
         "popoverArrowEdge" => true,
+        // dui-layout ends the lines of a wrapping container after the most items.
+        "maxItemsPerLine" => true,
+        // dui-layout keeps the first fitting child and hides the others.
+        "fittingAlternative" => true,
+        // dui-layout aligns the box by its alignment rectangle and the frame reaches past it.
+        "opticalInsetTop" | "opticalInsetBottom" | "opticalInsetStart" | "opticalInsetEnd" => {
+            true
+        }
+        // dui-layout marks the boxes and the painter puts their edges on device pixels.
+        "pixelSnapping" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
@@ -3545,6 +3556,7 @@ pub(crate) fn paint_card(
 ) {
     let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
+    pixel_snapping::apply(&mut root, f64::from(window.scale_factor()));
     SharedPainter::new(context, env, &layout.coverage, scale)
         .with_canvas(&root.id, background)
         .paint_tree(&root, window, cx);
