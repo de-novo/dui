@@ -1,0 +1,19 @@
+{
+  "width": 780,
+  "height": 1688,
+  "glyphTranslations": [
+    {
+      "x": 220,
+      "y": 56,
+      "width": 240,
+      "height": 176,
+      "copies": [
+        {
+          "dx": 0,
+          "dy": 192,
+          "rgb": "#000000"
+        }
+      ]
+    }
+  ]
+}

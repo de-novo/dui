@@ -2790,18 +2790,7 @@ impl<'a> Sheet<'a> {
             return None;
         }
         if rule.name == "flex-flow" {
-            let mut direction = None;
-            let mut wrap = None;
-            for word in raw.split_ascii_whitespace() {
-                let slot = match word {
-                    "row" | "column" | "row-reverse" | "column-reverse" => &mut direction,
-                    "wrap" | "nowrap" | "wrap-reverse" => &mut wrap,
-                    _ => return None,
-                };
-                if slot.replace(word).is_some() {
-                    return None;
-                }
-            }
+            let (direction, wrap) = dui_css::value::flex_flow(raw)?;
             let (name, value) = if property == P::Direction {
                 ("flex-direction", direction.unwrap_or("row"))
             } else {

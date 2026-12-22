@@ -23,13 +23,13 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 324
 - Measured Chrome CSS properties: 716
 - Measured Chrome CSS properties with no model mapping: 233
-- Model properties with zero supported renderer cells anywhere: 145
+- Model properties with zero supported renderer cells anywhere: 130
 - Native input converter registry entries: 1
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 420/4814 |
+| `gpui` | 471/4816 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
@@ -39,8 +39,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 192
-- Paint only: 24
-- Unsupported gpui style cells and no geometry consumption: 108
+- Paint only: 33
+- Unsupported gpui style cells and no geometry consumption: 99
 - Recorded by neither source: 0
 
 ## Table 1: model style properties
@@ -58,7 +58,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `direction` | `-webkit-flex-direction`, `-webkit-flex-flow`, `all`, `flex-direction`, `flex-flow` | conservative | yes | no | 4/6 | 2/8 | 3/6 | 0/6 | 0/6 | 0/6 | 7/8 | layout 2/8 |
 | `alignItems` | `-webkit-align-items`, `align-items`, `all`, `place-items` | conservative | yes | no | 4/8 | 4/8 | 4/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 4/8 |
 | `justifyContent` | `-webkit-justify-content`, `all`, `justify-content`, `place-content` | conservative | yes | no | 7/9 | 6/10 | 6/9 | 0/9 | 0/9 | 0/9 | 9/10 | layout 6/10 |
-| `wrap` | `-webkit-flex-flow`, `-webkit-flex-wrap`, `all`, `flex-flow`, `flex-wrap` | conservative | yes | no | 3/5 | 2/6 | 1/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 2/6 |
+| `wrap` | `-webkit-flex-flow`, `-webkit-flex-wrap`, `all`, `flex-flow`, `flex-wrap` | conservative | yes | no | 3/5 | 5/8 | 1/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 5/8 |
 | `grow` | `-webkit-flex`, `-webkit-flex-grow`, `all`, `flex`, `flex-grow` | conservative | yes | no | 0/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 1/4 |
 | `shrink` | `-webkit-flex`, `-webkit-flex-shrink`, `all`, `flex`, `flex-shrink` | conservative | yes | no | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 1/4 |
 | `flexBasis` | `-webkit-flex`, `-webkit-flex-basis`, `all`, `flex`, `flex-basis` | conservative | yes | no | 0/26 | 0/38 | 23/26 | 0/26 | 0/26 | 0/26 | 37/38 | layout 0/38 |
@@ -98,7 +98,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `wordSpacing` | `all`, `word-spacing` | conservative | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
 | `textShadow` | `all`, `text-shadow` | conservative, paint | no | yes | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/4 |
 | `textAlign` | `all`, `text-align` | conservative | yes | yes | 0/9 | 0/12 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/12 |
-| `textDecorationLine` | `all`, `text-decoration`, `text-decoration-line` | conservative, paint | no | no | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | 0/7 |
+| `textDecorationLine` | `all`, `text-decoration`, `text-decoration-line` | conservative, paint | no | no | 0/7 | 3/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | 3/7 |
 | `borderCollapse` | `all`, `border-collapse` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `captionSide` | `all`, `caption-side` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | 0/11 | 0/41 | 0/11 | 0/11 | 0/11 | 0/11 | 40/41 | layout 0/41 |
@@ -189,11 +189,11 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `scrollbarGutter` | `all`, `scrollbar-gutter` | conservative, scrollbar | yes | no | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | layout 0/6 |
 | `fontFeatures` | `-webkit-font-feature-settings`, `font`, `font-feature-settings`, `font-kerning`, `font-variant`, `font-variant-alternates`, `font-variant-caps`, `font-variant-east-asian`, `font-variant-emoji`, `font-variant-ligatures`, `font-variant-numeric`, `font-variant-position` | conservative, font-shaping | yes | yes | 0/0 | 0/3 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/3 |
 | `fontVariationAxes` | `font`, `font-optical-sizing`, `font-stretch`, `font-variation-settings` | conservative, font-shaping | yes | yes | 0/0 | 0/3 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/3 |
-| `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `textDecorationStyle` | `all`, `text-decoration`, `text-decoration-style` | conservative, paint | no | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | 0/8 |
-| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 32/35 | 0/33 |
-| `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | 0/34 |
-| `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 0/10 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | 0/10 |
+| `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
+| `textDecorationStyle` | `all`, `text-decoration`, `text-decoration-style` | conservative, paint | no | no | 0/8 | 5/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | 5/8 |
+| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | 0/33 | 2/33 | 0/33 | 0/33 | 0/33 | 0/33 | 32/35 | 2/33 |
+| `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 2/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | 2/34 |
+| `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 1/10 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | 1/10 |
 | `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | 0/6 |
 | `tableLayout` | `all`, `table-layout` | conservative, table | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `borderSpacing` | `all`, `border-spacing` | conservative, table | yes | yes | 0/0 | 0/3 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/3 |
@@ -222,7 +222,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `paintOrder` | `all`, `paint-order` | conservative, paint | no | yes | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 6/9 |
 | `edgeRendering` | `all`, `shape-rendering` | conservative, paint | no | yes | 0/0 | 1/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 1/7 |
 | `strokeScaling` | `all`, `vector-effect` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
-| `textFillColor` | `-webkit-text-fill-color`, `all` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
+| `textFillColor` | `-webkit-text-fill-color`, `all` | conservative, paint | no | yes | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 2/5 |
 | `glyphSmoothing` | `-webkit-font-smoothing`, `all` | conservative, paint | no | yes | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
 | `dominantBaseline` | `all`, `dominant-baseline` | conservative | yes | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/12 |
 | `alignmentBaseline` | `alignment-baseline`, `all` | conservative | yes | no | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/12 |
@@ -268,8 +268,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `rowDividerVisibility` | `all`, `row-rule-visibility-items`, `rule-visibility-items` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 |
 | `dividerOverlap` | `all`, `rule-overlap` | conservative, paint | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
 | `emptyCells` | `all`, `empty-cells` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `overflowClipBox` | — | — | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `overflowClipMargin` | — | — | yes | no | 0/0 | 0/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/32 |
+| `overflowClipBox` | — | — | yes | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 3/6 |
+| `overflowClipMargin` | — | — | yes | no | 0/0 | 1/32 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/32 |
 | `resizeHandle` | `all`, `resize` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/7 |
 | `perspectiveDistance` | `-webkit-perspective`, `all`, `perspective` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
 | `perspectiveOriginX` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
@@ -286,11 +286,11 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `breakAfter` | `-webkit-column-break-after`, `all`, `break-after`, `page-break-after` | conservative | yes | no | 0/0 | 0/17 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/17 |
 | `columnHeight` | `all`, `column-height` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
 | `columnWrap` | `all`, `column-wrap` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `balancedLineCount` | `all`, `flex-line-count` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
-| `containment` | `all`, `contain` | conservative | yes | no | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/10 |
-| `containedIntrinsicWidth` | `all`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `containedIntrinsicHeight` | `all`, `contain-intrinsic-height`, `contain-intrinsic-size` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
+| `balancedLineCount` | `all`, `flex-line-count` | conservative | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/4 |
+| `containment` | `all`, `contain` | conservative | yes | no | 0/0 | 3/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 3/10 |
+| `containedIntrinsicWidth` | `all`, `contain-intrinsic-size`, `contain-intrinsic-width` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `containedIntrinsicHeight` | `all`, `contain-intrinsic-height`, `contain-intrinsic-size` | conservative | yes | no | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `contentVisibility` | `all`, `content-visibility` | conservative | yes | no | 0/0 | 1/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/6 |
 | `embeddedContentSizing` | `all`, `frame-sizing` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/8 |
 | `marginTrim` | `all`, `margin-trim` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
 | `wrapShapeMargin` | `-webkit-shape-margin`, `all`, `shape-margin` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
@@ -315,8 +315,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fontSynthesisPosition` | `all`, `font-synthesis`, `font-synthesis-position` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
 | `fontPalette` | `all`, `font-palette` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
 | `textSizeAdjust` | `-webkit-text-size-adjust`, `all`, `text-size-adjust` | conservative, text-inflation | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
-| `textAlignLast` | `all`, `text-align-last` | conservative | yes | yes | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/10 |
-| `textJustify` | `all`, `text-justify` | conservative | yes | yes | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/9 |
+| `textAlignLast` | `all`, `text-align-last` | conservative | yes | yes | 0/0 | 6/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 6/10 |
+| `textJustify` | `all`, `text-justify` | conservative | yes | yes | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 3/9 |
 | `textFit` | `all`, `text-fit` | conservative | yes | yes | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/10 |
 | `textFitMinimumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/34 |
 | `textFitMaximumSize` | — | — | yes | yes | 0/0 | 0/34 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/34 |
@@ -345,8 +345,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `surfaceMaterialTint` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
 | `contentVibrancy` | — | — | no | yes | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 |
 | `leadingDistribution` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
-| `minLineBoxHeight` | — | — | yes | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
-| `maxLineBoxHeight` | — | — | yes | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/33 |
+| `minLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
+| `maxLineBoxHeight` | — | — | yes | yes | 0/0 | 1/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/33 |
 | `fontExtentPadding` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
 | `truncationPosition` | — | — | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/6 |
 | `textWidthBasis` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/5 |
@@ -370,9 +370,9 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `backgroundExtension` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
 | `contentMirroring` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 |
 | `spacePriority` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
-| `lineThroughColor` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 |
-| `lineThroughStyle` | — | — | no | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 |
-| `minLines` | — | — | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 0/4 |
+| `lineThroughColor` | — | — | no | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 |
+| `lineThroughStyle` | — | — | no | no | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 6/9 |
+| `minLines` | — | — | yes | no | 0/0 | 1/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout 1/4 |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

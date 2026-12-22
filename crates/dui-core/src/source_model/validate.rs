@@ -4250,6 +4250,16 @@ fn added_keyword(property: StyleProperty, mut value: &StyleValue) -> Option<Read
             "wrap-reverse",
             ReaderFeature::FlexWrapReverse,
         ),
+        (
+            StyleProperty::Wrap,
+            "balance",
+            ReaderFeature::FlexWrapBalance,
+        ),
+        (
+            StyleProperty::Wrap,
+            "balance-reverse",
+            ReaderFeature::FlexWrapBalance,
+        ),
     ]
     .into_iter()
     .find(|(owner, keyword, _)| *owner == property && keyword == value)
@@ -5533,7 +5543,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             false,
-            Some(&["wrap", "nowrap", "wrap-reverse"]),
+            Some(&[
+                "wrap",
+                "nowrap",
+                "wrap-reverse",
+                "balance",
+                "balance-reverse",
+            ]),
         ),
         P::Shrink | P::Order | P::Grow | P::Opacity | P::FontWeight => {
             (false, true, false, Some(&[]))

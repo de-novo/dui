@@ -23,6 +23,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+mod decoration;
 mod shared;
 mod text_shadow;
 pub use text_shadow::ShadowFailureHandler;
@@ -521,9 +522,9 @@ fn compute_style(
     env: &RenderEnv,
 ) -> ComputedStyle {
     let mut values = BTreeMap::new();
-    for property in INHERITED_PROPERTIES {
-        if let Some(value) = parent_values.get(*property) {
-            values.insert((*property).to_owned(), value.clone());
+    for (property, value) in parent_values {
+        if is_inherited(property) {
+            values.insert(property.clone(), value.clone());
         }
     }
     let mut issues = Vec::new();
@@ -544,25 +545,34 @@ fn compute_style(
         })
         .unwrap_or(env.root_font_size);
     let mut shadow = None;
-    for declaration in node
-        .get("style")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        if !condition_applies(declaration.get("when"), env) {
-            continue;
+    let declarations = || {
+        node.get("style")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|declaration| condition_applies(declaration.get("when"), env))
+            .map(|declaration| (property_name(declaration), declaration))
+    };
+    // An `em` counts from the element's own font size, wherever that is declared. Only
+    // the font size itself counts from the parent's.
+    let (sizes, others): (Vec<_>, Vec<_>) =
+        declarations().partition(|(property, _)| property == "fontSize");
+    let mut font_size = parent_font_size;
+    for (index, (property, declaration)) in sizes.iter().chain(&others).enumerate() {
+        if index == sizes.len() {
+            font_size = values
+                .get("fontSize")
+                .and_then(px_length_value)
+                .unwrap_or(parent_font_size);
         }
-        let property = property_name(declaration);
-        // Resolve just the winning shadow after font size, regardless of source order.
+        // Resolve just the winning shadow.
         if property == "textShadow" {
-            shadow = Some(declaration);
+            shadow = Some(*declaration);
             continue;
         }
-        let font_size = parent_font_size;
         match resolve_style_value(
             declaration.get("value").unwrap_or(&Value::Null),
-            &property,
+            property,
             parent_values,
             tokens,
             env,
@@ -572,16 +582,12 @@ fn compute_style(
         ) {
             Ok(value) => {
                 declared.insert(property.clone());
-                values.insert(property, value);
+                values.insert(property.clone(), value);
             }
             Err(render_issue) => issues.push(render_issue),
         }
     }
     if let Some(shadow) = shadow {
-        let font_size = values
-            .get("fontSize")
-            .and_then(px_length_value)
-            .unwrap_or(parent_font_size);
         match resolve_style_value(
             shadow.get("value").unwrap_or(&Value::Null),
             "textShadow",
@@ -649,6 +655,17 @@ const INHERITED_PROPERTIES: &[&str] = &[
     "writingDirection",
 ];
 
+/// Whether a child without its own value uses its parent's.
+fn is_inherited(property: &str) -> bool {
+    INHERITED_PROPERTIES.contains(&property) || simple_inherited(property)
+}
+
+fn simple_inherited(property: &str) -> bool {
+    dui_core::source_model::SIMPLE_STYLES
+        .iter()
+        .any(|row| row.inherited && row.name == property)
+}
+
 fn document_inherited_values(
     model: &Value,
     tokens: &BTreeMap<String, Value>,
@@ -684,7 +701,7 @@ fn document_inherited_values(
                 continue;
             }
             let property = property_name(declaration);
-            if !INHERITED_PROPERTIES.contains(&property.as_str()) {
+            if !is_inherited(&property) {
                 continue;
             }
             if let Ok(value) = resolve_style_value(
@@ -833,7 +850,7 @@ fn simple_style_shows_nothing(values: &BTreeMap<String, RValue>, property: &str)
         };
         match (style.initial, value) {
             (SimpleInitial::Keyword(initial), RValue::Keyword(value)) => value == initial,
-            (SimpleInitial::Number(initial), RValue::Number(value)) => f64::from(*value) == initial,
+            (SimpleInitial::Number(initial), RValue::Number(value)) => *value == initial,
             (SimpleInitial::Px(initial), RValue::Length(LengthValue::Px(px))) => {
                 f64::from(*px) == initial
             }
@@ -4847,7 +4864,11 @@ fn collect_report_node(
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         let in_svg = in_svg || node["tag"] == "svg";
         for item in unrenderable {
-            if !(shared && shared::paints_property(&computed.values, &item.property)
+            // The element that declares an inherited style reports it once.
+            let repeated = simple_inherited(&item.property)
+                && !computed.declared.contains(item.property.as_str());
+            if !(repeated
+                || shared && shared::paints_property(&computed.values, &item.property)
                 || vector_style_handled(node, &item.property, in_svg, env))
             {
                 report.push(item);
@@ -6485,6 +6506,44 @@ mod tests {
         ]));
         let blue = flood.pixel(8, 8).expect("pixel");
         assert!(blue.alpha().abs_diff(128) <= 1 && blue.blue() > 100 && blue.red() == 0);
+    }
+
+    #[test]
+    fn em_lengths_use_the_own_font_size_and_simple_styles_inherit() {
+        let style = |list: Value| json!({"kind":"element","tag":"div","style":list});
+        let length = |property: &str, value: f64, unit: &str| json!({"property":property,"value":{"kind":"length","value":value,"unit":unit}});
+        let none = BTreeMap::new();
+        let parent = compute_style(
+            &style(json!([
+                length("borderRadius", 0.5, "em"),
+                length("fontSize", 2.0, "em"),
+                {"property":"textFillColor","value":{"kind":"color","value":"#ff0000"}},
+            ])),
+            &none,
+            &BTreeMap::new(),
+            &env(),
+        );
+        // The font size counts from the parent, and the radius from the result.
+        assert_eq!(
+            parent.values["borderRadius"],
+            RValue::Length(LengthValue::Px(16.0))
+        );
+        let child = compute_style(
+            &style(json!([
+                length("fontSize", 0.5, "em"),
+                length("width", 1.0, "em")
+            ])),
+            &parent.values,
+            &BTreeMap::new(),
+            &env(),
+        );
+        assert_eq!(
+            child.values["fontSize"],
+            RValue::Length(LengthValue::Px(16.0))
+        );
+        assert_eq!(child.values["width"], RValue::Length(LengthValue::Px(16.0)));
+        assert_eq!(child.values["textFillColor"], RValue::Color(0xff0000ff));
+        assert!(!child.values.contains_key("borderRadius"));
     }
 
     #[test]

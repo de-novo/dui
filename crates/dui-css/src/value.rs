@@ -3119,45 +3119,61 @@ pub fn columns_shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
 
 const FLEX_FLOW_PROPERTY: &str = "flex-flow";
 
+/// Read `flex-flow`: the CSS text of its direction and of its wrap mode, where given.
+pub fn flex_flow(raw: &str) -> Option<(Option<&'static str>, Option<&'static str>)> {
+    let mut direction = None;
+    let mut wrap = Vec::new();
+    let words = raw.to_ascii_lowercase();
+    for word in words.split_ascii_whitespace() {
+        let known = ["row", "row-reverse", "column", "column-reverse"]
+            .into_iter()
+            .find(|known| *known == word);
+        match known {
+            Some(_) if direction.is_some() => return None,
+            Some(known) => direction = Some(known),
+            None => wrap.push(word),
+        }
+    }
+    let wrap = match wrap.as_slice() {
+        [] => None,
+        words => Some(match flex_wrap(words)? {
+            "balance-reverse" => "wrap-reverse balance",
+            same => same,
+        }),
+    };
+    (direction.is_some() || wrap.is_some()).then_some((direction, wrap))
+}
+
+/// The model keyword of a CSS Flexbox 2 `flex-wrap` value:
+/// `nowrap | [ wrap | wrap-reverse ] || balance`.
+fn flex_wrap(words: &[&str]) -> Option<&'static str> {
+    Some(match words {
+        ["nowrap"] => "nowrap",
+        ["wrap"] => "wrap",
+        ["wrap-reverse"] => "wrap-reverse",
+        ["balance"] | ["wrap", "balance"] | ["balance", "wrap"] => "balance",
+        ["wrap-reverse", "balance"] | ["balance", "wrap-reverse"] => "balance-reverse",
+        _ => return None,
+    })
+}
+
 // Physical left/right only have a direction-independent logical mapping when equal.
 pub fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
     if let Some(parts) = columns_shorthand(name, raw) {
         return Some(parts);
     }
     if name == FLEX_FLOW_PROPERTY {
-        let mut direction: Option<String> = None;
-        let mut wrap: Option<String> = None;
-        let mut saw_word = false;
-        for word in raw.split_ascii_whitespace() {
-            saw_word = true;
-            let lower = word.to_ascii_lowercase();
-            match lower.as_str() {
-                "row" | "column" | "row-reverse" | "column-reverse" => {
-                    if direction.replace(lower).is_some() {
-                        return None;
-                    }
-                }
-                "wrap" | "nowrap" | "wrap-reverse" => {
-                    if wrap.replace(lower).is_some() {
-                        return None;
-                    }
-                }
-                _ => return None,
-            }
-        }
-        if !saw_word {
-            return None;
-        }
+        let (direction, wrap) = flex_flow(raw)?;
         let dir_value = flex_keyword(
             "flex-direction",
-            Some(direction.as_deref().unwrap_or("row")),
-            direction.as_deref().unwrap_or("row"),
+            Some(direction.unwrap_or("row")),
+            direction.unwrap_or("row"),
         )?
         .1;
         let wrap_value = flex_keyword(
             "flex-wrap",
-            Some(wrap.as_deref().unwrap_or("nowrap")),
-            wrap.as_deref().unwrap_or("nowrap"),
+            Some(wrap.unwrap_or("nowrap")),
+            wrap.unwrap_or("nowrap"),
         )?
         .1;
         return Some(vec![(P::Direction, dir_value), (P::Wrap, wrap_value)]);
@@ -3267,10 +3283,9 @@ pub fn flex_keyword(name: &str, literal: Option<&str>, source: &str) -> Option<(
             Some(v @ ("row" | "column" | "row-reverse" | "column-reverse")) => Some(v),
             _ => None,
         },
-        "flex-wrap" => match value.as_deref() {
-            Some(v @ ("wrap" | "nowrap" | "wrap-reverse")) => Some(v),
-            _ => None,
-        },
+        "flex-wrap" => value
+            .as_deref()
+            .and_then(|v| flex_wrap(&v.split_ascii_whitespace().collect::<Vec<_>>())),
         _ => value.as_deref().and_then(|v| alignment_keyword(name, v)),
     };
     let value = match keyword {
@@ -3397,6 +3412,28 @@ pub fn css_ident(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flex_wrap_keeps_direction_and_balance_apart() {
+        for (raw, expected) in [
+            ("wrap balance", Some("balance")),
+            ("BALANCE", Some("balance")),
+            ("balance wrap-reverse", Some("balance-reverse")),
+            ("wrap-reverse", Some("wrap-reverse")),
+            ("nowrap balance", None),
+            ("balance balance", None),
+        ] {
+            let words = raw.to_ascii_lowercase();
+            let words: Vec<_> = words.split(' ').collect();
+            assert_eq!(flex_wrap(&words), expected, "{raw}");
+        }
+        assert_eq!(
+            flex_flow("wrap-reverse column balance"),
+            Some((Some("column"), Some("wrap-reverse balance")))
+        );
+        assert_eq!(flex_flow("row row"), None);
+        assert_eq!(flex_flow(""), None);
+    }
 
     #[test]
     fn length_prefix_check_is_safe_on_multibyte_text() {

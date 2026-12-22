@@ -149,16 +149,10 @@ pub(super) fn finish(
                 // already validated.
                 let token_index = words[word - 1] + 1;
                 let space = spaces[word - 1];
-                entries.push(InlineLineEntry {
-                    token: Some(token_index),
-                    width: space,
-                });
+                entries.push(InlineLineEntry::new(Some(token_index), space));
                 width += space;
             }
-            entries.push(InlineLineEntry {
-                token: Some(words[word]),
-                width: widths[word],
-            });
+            entries.push(InlineLineEntry::new(Some(words[word]), widths[word]));
             width += widths[word];
         }
         let line = &mut lines[row];

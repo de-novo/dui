@@ -52,14 +52,6 @@ pub fn resolve(
         .collect()
 }
 
-#[derive(Default, Clone, Copy)]
-pub struct Decorations {
-    pub underline: bool,
-    pub strike: bool,
-    pub overline: bool,
-    pub thickness: f32,
-}
-
 /// Use the platform instance that shaped this window's lines. Font ids are
 /// local to its text system, including fonts registered after app launch.
 pub fn install(cx: &mut App, fonts: Arc<dyn PlatformTextSystem>) {
@@ -95,8 +87,8 @@ struct Cache {
 #[derive(Hash, PartialEq, Eq)]
 struct Key {
     glyphs: Vec<(RenderGlyphParams, i32, i32)>,
-    // Device-space rectangles including underline, strike and overline.
-    lines: Vec<(i32, i32, i32)>,
+    // Device pixel rectangles of the decoration lines: left, top, width, height.
+    lines: Vec<(i32, i32, i32, i32)>,
     // Offsets are applied at paint time. Panning reuses the same cache entry.
     paints: Vec<(u32, u32)>,
 }
@@ -120,7 +112,7 @@ fn coordinate(value: f32) -> Option<i32> {
 }
 
 impl Key {
-    fn new(line: &ShapedLine, scale: f32, decorations: Decorations) -> Option<Self> {
+    fn new(line: &ShapedLine, scale: f32, lines: Vec<(i32, i32, i32, i32)>) -> Option<Self> {
         let mut glyphs = Vec::new();
         if !(0.0..=4096.).contains(&(f32::from(line.font_size) * scale)) {
             return None;
@@ -146,23 +138,6 @@ impl Key {
                     coordinate(f32::from(line.ascent + glyph.position.y) * scale)?,
                 ));
             }
-        }
-        let mut lines = Vec::new();
-        let width = coordinate(f32::from(line.width) * scale)?;
-        let thickness = coordinate(decorations.thickness * scale)?.max(1);
-        if decorations.overline {
-            lines.push((0, width, thickness));
-        }
-        if decorations.underline {
-            let y = gpui::underline_y_offset(line.ascent + line.descent, line.ascent, line.descent);
-            lines.push((coordinate(f32::from(y) * scale)?, width, thickness));
-        }
-        if decorations.strike {
-            lines.push((
-                coordinate(f32::from(line.ascent) * 0.75 * scale)?,
-                width,
-                thickness,
-            ));
         }
         Some(Self {
             glyphs,
@@ -194,10 +169,8 @@ impl Key {
             include(left, top, w, h)?;
             glyphs.push((params, rect, left, top));
         }
-        for &(y, w, h) in &self.lines {
-            if w > 0 {
-                include(0, y, w, h)?;
-            }
+        for &(x, y, w, h) in &self.lines {
+            include(x, y, w, h)?;
         }
         let (left, top, right, bottom) = bounds;
         if right <= left || bottom <= top {
@@ -211,9 +184,9 @@ impl Key {
             let (dimensions, bytes) = fonts.rasterize_glyph(params, rect).ok()?;
             blit(&mut mask, x - left, y - top, dimensions, &bytes)?;
         }
-        for &(y, w, h) in &self.lines {
+        for &(x, y, w, h) in &self.lines {
             for row in y..y + h {
-                for col in 0..w {
+                for col in x..x + w {
                     mask[((col - left) as u32, (row - top) as u32)].0[0] = 255;
                 }
             }
@@ -328,7 +301,7 @@ pub struct Shadows<'a> {
     pub scale: f32,
     pub ink: u32,
     pub opacity: f32,
-    pub decorations: Decorations,
+    pub decorations: Vec<(i32, i32, i32, i32)>,
 }
 
 impl Shadows<'_> {
@@ -358,7 +331,7 @@ impl Shadows<'_> {
         painter: &ShadowPainter,
     ) -> Result<(), &'static str> {
         let device = window.scale_factor();
-        let mut key = Key::new(line, device, self.decorations)
+        let mut key = Key::new(line, device, self.decorations.clone())
             .ok_or("text shadow line exceeds raster limits")?;
         let mut offsets = Vec::new();
         for layer in self.layers {

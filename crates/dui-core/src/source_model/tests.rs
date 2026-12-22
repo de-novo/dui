@@ -650,6 +650,15 @@ fn added_keywords_require_a_new_reader_only_on_their_own_property() {
             required
         );
     }
+    for value in ["balance", "balance-reverse"] {
+        doc["components"][0]["root"]["style"][0]["value"]["value"] = json!(value);
+        let model = SourceModel::from_json(&doc.to_string()).expect("current reader");
+        assert!(
+            model
+                .required_features()
+                .contains(&ReaderFeature::FlexWrapBalance)
+        );
+    }
 }
 
 #[test]

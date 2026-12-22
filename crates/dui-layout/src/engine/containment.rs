@@ -11,6 +11,12 @@ pub(super) struct Boundary {
     block: NodeId,
 }
 
+/// A box sized as if it had no contents. The contents are laid out in the final box.
+pub(super) struct SizeBoundary {
+    outer: NodeId,
+    inner: NodeId,
+}
+
 // A nested boundary would require a bottom-up solve. An escaping positioned box
 // must keep its original containing block, which a detached layout cannot supply.
 fn independent(
@@ -35,6 +41,47 @@ fn independent(
         }
     }
     Ok(true)
+}
+
+/// The style that gives a detached box exactly the border box of `layout`.
+fn fixed_size_style(mut style: Style, layout: &taffy::Layout) -> Style {
+    style.box_sizing = BoxSizing::BorderBox;
+    style.size = layout.size.map(Dimension::length);
+    style.min_size = Size::auto();
+    style.max_size = Size::auto();
+    style.margin = Rect::zero();
+    style.inset = Rect::auto();
+    style.padding = layout.padding.map(LengthPercentage::length);
+    style.border = layout.border.map(LengthPercentage::length);
+    style
+}
+
+impl LeafContext {
+    fn contained(size: Size<f64>) -> Self {
+        Self {
+            text: String::new(),
+            style: TextStyle::default(),
+            container_normal_line_height: None,
+            container_strut: InlineStrut {
+                ascent: 0.0,
+                descent: 0.0,
+            },
+            intrinsic: None,
+            float_rects: Vec::new(),
+            replaced_shrink_to_available: false,
+            no_wrap: false,
+            measure_insets: Size {
+                width: 0.0,
+                height: 0.0,
+            },
+            inline_tokens: Vec::new(),
+            text_indent: None,
+            no_content: true,
+            max_lines: None,
+            min_lines: 0,
+            contained_size: Some(size),
+        }
+    }
 }
 
 impl From<taffy::TaffyError> for LayoutError {
@@ -126,7 +173,91 @@ impl Builder<'_> {
         Ok(())
     }
 
+    /// Take the contents of every size-contained container out of its own sizing
+    /// (CSS Containment 2 §containment-size). A case the detached layout cannot reproduce
+    /// keeps ordinary layout and says so.
+    pub(super) fn prepare_size_containment(&mut self, root: NodeId) -> Result<(), LayoutError> {
+        for (node, size) in std::mem::take(&mut self.size_contained) {
+            let outer = NodeId::from(node);
+            let mut style = self.tree.style(outer)?.clone();
+            if !style.size.width.is_auto() && !style.size.height.is_auto() {
+                continue;
+            }
+            // Explicit tracks size an empty grid. A given size replaces them.
+            let tracks = style.display == Display::Grid
+                && !(style.grid_template_rows.is_empty() && style.grid_template_columns.is_empty());
+            let partly_given = size.width.is_some() != size.height.is_some();
+            let children = self.tree.children(outer)?;
+            let reason = if outer == root {
+                Some("the outermost box of a layout pass has no parent to size it")
+            } else if tracks && partly_given {
+                Some("the tracks of a grid size one axis and a given size the other")
+            } else if !independent(
+                &self.tree,
+                outer,
+                &BTreeSet::new(),
+                style.position.is_positioned(),
+            )? {
+                Some("a positioned descendant is placed outside the box")
+            } else {
+                None
+            };
+            if let Some(reason) = reason {
+                if let Some(record) = self.records.iter_mut().find(|r| r.taffy == outer) {
+                    record_unresolved(record, &format!("containment: {reason}"));
+                }
+                continue;
+            }
+            self.tree.set_children(outer, &[])?;
+            let inner = self.tree.new_with_children(style.clone(), &children)?;
+            if tracks && size.width.is_none() {
+                let empty = self.tree.new_leaf(Style {
+                    size: Size::length(0.0),
+                    ..Default::default()
+                })?;
+                self.tree.set_children(outer, &[empty])?;
+            } else {
+                let size = size.map(|axis| axis.unwrap_or(0.0));
+                style.display = Display::Block;
+                self.tree.set_style(outer, style)?;
+                self.tree
+                    .set_node_context(outer, Some(LeafContext::contained(size)))?;
+            }
+            self.size_boundaries.push(SizeBoundary { outer, inner });
+        }
+        // A box is final only after the box that holds it.
+        let depth = |node: NodeId| {
+            std::iter::successors(Some(node), |node| {
+                self.records
+                    .iter()
+                    .find(|record| record.taffy == *node)
+                    .and_then(|record| record.parent)
+            })
+            .count()
+        };
+        let mut boundaries = std::mem::take(&mut self.size_boundaries);
+        boundaries.sort_by_key(|boundary| depth(boundary.outer));
+        self.size_boundaries = boundaries;
+        Ok(())
+    }
+
     pub(super) fn compute_layout(
+        &mut self,
+        root: NodeId,
+        available: Size<AvailableSpace>,
+    ) -> Result<(), LayoutError> {
+        self.compute_outer_layout(root, available)?;
+        for &SizeBoundary { outer, inner } in &self.size_boundaries {
+            let layout = *self.tree.layout(outer)?;
+            let style = fixed_size_style(self.tree.style(inner)?.clone(), &layout);
+            self.tree.set_style(inner, style)?;
+            let available = layout.size.map(AvailableSpace::Definite);
+            compute_tree_layout(&mut self.tree, inner, available, self.measurer)?;
+        }
+        Ok(())
+    }
+
+    fn compute_outer_layout(
         &mut self,
         root: NodeId,
         available: Size<AvailableSpace>,
@@ -144,16 +275,8 @@ impl Builder<'_> {
             } in &self.boundaries
             {
                 let layout = *tree.layout(outer)?;
-                let mut style = tree.style(inner)?.clone();
-                style.box_sizing = BoxSizing::BorderBox;
-                style.size.width = Dimension::length(layout.size.width);
+                let mut style = fixed_size_style(tree.style(inner)?.clone(), &layout);
                 style.size.height = Dimension::auto();
-                style.min_size = Size::auto();
-                style.max_size = Size::auto();
-                style.margin = Rect::zero();
-                style.inset = Rect::auto();
-                style.padding = layout.padding.map(LengthPercentage::length);
-                style.border = layout.border.map(LengthPercentage::length);
                 tree.set_style(inner, style)?;
                 let inner_available = Size {
                     width: AvailableSpace::Definite(layout.size.width),

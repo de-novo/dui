@@ -1,5 +1,5 @@
 {
-  "count": 420,
+  "count": 471,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -3780,6 +3780,465 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.shapeRadiusY__length-px.1440x920.assert.json"
       },
       "mapping": "the typed value replaces the authored ellipse geometry"
+    },
+    {
+      "cell": "style.textFillColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textFillColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textFillColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textFillColor__color.1440x920.assert.json"
+      },
+      "mapping": "glyphs use the fill color while the decoration keeps the text color"
+    },
+    {
+      "cell": "style.textFillColor=currentcolor",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textFillColor__currentcolor.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textFillColor__currentcolor.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textFillColor__currentcolor.1440x920.assert.json"
+      },
+      "mapping": "currentcolor fills the glyphs with the text color"
+    },
+    {
+      "cell": "style.textDecorationLine=underline",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__underline.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__underline.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__underline.1440x920.assert.json"
+      },
+      "mapping": "a line is drawn below the text"
+    },
+    {
+      "cell": "style.textDecorationLine=overline",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__overline.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__overline.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__overline.1440x920.assert.json"
+      },
+      "mapping": "a line is drawn at the top of the text"
+    },
+    {
+      "cell": "style.textDecorationLine=line-through",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__line-through.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__line-through.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__line-through.1440x920.assert.json"
+      },
+      "mapping": "a line is drawn through the text"
+    },
+    {
+      "cell": "style.textDecorationColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationColor__color.1440x920.assert.json"
+      },
+      "mapping": "the line uses the decoration color"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationThickness__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationThickness__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationThickness__length-px.1440x920.assert.json"
+      },
+      "mapping": "the line has this thickness"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationThickness__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationThickness__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationThickness__length-em.1440x920.assert.json"
+      },
+      "mapping": "the thickness is resolved against the font size"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textUnderlineOffset__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textUnderlineOffset__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textUnderlineOffset__length-px.1440x920.assert.json"
+      },
+      "mapping": "the underline moves down from the baseline"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textUnderlineOffset__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textUnderlineOffset__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textUnderlineOffset__length-em.1440x920.assert.json"
+      },
+      "mapping": "the offset is resolved against the font size"
+    },
+    {
+      "cell": "style.textUnderlinePosition=under",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textUnderlinePosition__under.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textUnderlinePosition__under.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textUnderlinePosition__under.1440x920.assert.json"
+      },
+      "mapping": "the offset counts from below the text"
+    },
+    {
+      "cell": "style.textDecorationStyle=solid",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__solid.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__solid.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__solid.1440x920.assert.json"
+      },
+      "mapping": "the line is unbroken"
+    },
+    {
+      "cell": "style.textDecorationStyle=double",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__double.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__double.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__double.1440x920.assert.json"
+      },
+      "mapping": "a second line is drawn below the first"
+    },
+    {
+      "cell": "style.textDecorationStyle=dotted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__dotted.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__dotted.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__dotted.1440x920.assert.json"
+      },
+      "mapping": "the line is a row of dots"
+    },
+    {
+      "cell": "style.textDecorationStyle=dashed",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__dashed.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__dashed.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__dashed.1440x920.assert.json"
+      },
+      "mapping": "the line is a row of dashes"
+    },
+    {
+      "cell": "style.textDecorationStyle=wavy",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__wavy.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__wavy.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__wavy.1440x920.assert.json"
+      },
+      "mapping": "the line is a wave"
+    },
+    {
+      "cell": "style.lineThroughColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__color.1440x920.assert.json"
+      },
+      "mapping": "the strike has its own color"
+    },
+    {
+      "cell": "style.lineThroughColor=currentcolor",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__currentcolor.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__currentcolor.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__currentcolor.1440x920.assert.json"
+      },
+      "mapping": "the strike uses the text color"
+    },
+    {
+      "cell": "style.lineThroughColor=auto",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__auto.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__auto.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__auto.1440x920.assert.json"
+      },
+      "mapping": "the strike uses the decoration color"
+    },
+    {
+      "cell": "style.lineThroughStyle=solid",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__solid.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__solid.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__solid.1440x920.assert.json"
+      },
+      "mapping": "the strike is unbroken"
+    },
+    {
+      "cell": "style.lineThroughStyle=auto",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__auto.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__auto.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__auto.1440x920.assert.json"
+      },
+      "mapping": "the strike uses the decoration style"
+    },
+    {
+      "cell": "style.lineThroughStyle=double",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__double.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__double.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__double.1440x920.assert.json"
+      },
+      "mapping": "a second strike is drawn below the first"
+    },
+    {
+      "cell": "style.lineThroughStyle=dotted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__dotted.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__dotted.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__dotted.1440x920.assert.json"
+      },
+      "mapping": "the strike is a row of dots"
+    },
+    {
+      "cell": "style.lineThroughStyle=dashed",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__dashed.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__dashed.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__dashed.1440x920.assert.json"
+      },
+      "mapping": "the strike is a row of dashes"
+    },
+    {
+      "cell": "style.lineThroughStyle=wavy",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__wavy.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__wavy.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__wavy.1440x920.assert.json"
+      },
+      "mapping": "the strike is a wave"
+    },
+    {
+      "cell": "style.textAlignLast=left",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__left.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textAlignLast__left.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textAlignLast__left.1440x920.assert.json"
+      },
+      "mapping": "the last line is aligned to left as textAlign left aligns every line"
+    },
+    {
+      "cell": "style.textAlignLast=start",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__start.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textAlignLast__start.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textAlignLast__start.1440x920.assert.json"
+      },
+      "mapping": "the last line is aligned to start as textAlign left aligns every line"
+    },
+    {
+      "cell": "style.textAlignLast=center",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__center.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textAlignLast__center.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textAlignLast__center.1440x920.assert.json"
+      },
+      "mapping": "the last line is aligned to center as textAlign center aligns every line"
+    },
+    {
+      "cell": "style.textAlignLast=right",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__right.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textAlignLast__right.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textAlignLast__right.1440x920.assert.json"
+      },
+      "mapping": "the last line is aligned to right as textAlign right aligns every line"
+    },
+    {
+      "cell": "style.textAlignLast=end",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__end.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textAlignLast__end.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textAlignLast__end.1440x920.assert.json"
+      },
+      "mapping": "the last line is aligned to end as textAlign right aligns every line"
+    },
+    {
+      "cell": "style.textAlignLast=justify",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__justify.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textAlignLast__justify.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textAlignLast__justify.1440x920.assert.json"
+      },
+      "mapping": "the words of the last line spread to both edges"
+    },
+    {
+      "cell": "style.textJustify=inter-word",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textJustify__inter-word.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textJustify__inter-word.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textJustify__inter-word.1440x920.assert.json"
+      },
+      "mapping": "justification widens the spaces between words"
+    },
+    {
+      "cell": "style.textJustify=auto",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textJustify__auto.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textJustify__auto.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textJustify__auto.1440x920.assert.json"
+      },
+      "mapping": "automatic justification widens the spaces between words"
+    },
+    {
+      "cell": "style.textJustify=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textJustify__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textJustify__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textJustify__none.1440x920.assert.json"
+      },
+      "mapping": "none turns justification off"
+    },
+    {
+      "cell": "style.minLines=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minLines__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minLines__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minLines__number.1440x920.assert.json"
+      },
+      "mapping": "a label keeps the height of three lines"
+    },
+    {
+      "cell": "style.minLineBoxHeight=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minLineBoxHeight__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minLineBoxHeight__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minLineBoxHeight__length-px.1440x920.assert.json"
+      },
+      "mapping": "a line is never lower than this length"
+    },
+    {
+      "cell": "style.maxLineBoxHeight=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxLineBoxHeight__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxLineBoxHeight__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxLineBoxHeight__length-px.1440x920.assert.json"
+      },
+      "mapping": "a line is never taller than this length"
+    },
+    {
+      "cell": "style.containment=size",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containment__size.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.containment__size.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.containment__size.1440x920.assert.json"
+      },
+      "mapping": "the contents do not size the box"
+    },
+    {
+      "cell": "style.containment=paint",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containment__paint.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.containment__paint.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.containment__paint.1440x920.assert.json"
+      },
+      "mapping": "contents are clipped at the padding edge"
+    },
+    {
+      "cell": "style.containment=layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containment__layout.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.containment__layout.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.containment__layout.1440x920.assert.json"
+      },
+      "mapping": "the box places its absolutely positioned descendants"
+    },
+    {
+      "cell": "style.contentVisibility=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.contentVisibility__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.contentVisibility__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.contentVisibility__hidden.1440x920.assert.json"
+      },
+      "mapping": "the box is painted without its contents and does not take their size"
+    },
+    {
+      "cell": "style.containedIntrinsicWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containedIntrinsicWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.containedIntrinsicWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.containedIntrinsicWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "a box with contained size uses this length instead of its contents"
+    },
+    {
+      "cell": "style.containedIntrinsicHeight=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containedIntrinsicHeight__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.containedIntrinsicHeight__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.containedIntrinsicHeight__length-px.1440x920.assert.json"
+      },
+      "mapping": "a box with contained size uses this length instead of its contents"
+    },
+    {
+      "cell": "style.overflowClipBox=border-box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__border-box.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__border-box.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__border-box.1440x920.assert.json"
+      },
+      "mapping": "contents are visible up to the border edge"
+    },
+    {
+      "cell": "style.overflowClipBox=content-box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__content-box.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__content-box.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__content-box.1440x920.assert.json"
+      },
+      "mapping": "contents are clipped at the content edge"
+    },
+    {
+      "cell": "style.overflowClipBox=padding-box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__padding-box.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__padding-box.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__padding-box.1440x920.assert.json"
+      },
+      "mapping": "contents are clipped at the padding edge"
+    },
+    {
+      "cell": "style.overflowClipMargin=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowClipMargin__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowClipMargin__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowClipMargin__length-px.1440x920.assert.json"
+      },
+      "mapping": "the margin moves the clip edge outward"
+    },
+    {
+      "cell": "style.wrap=wrap-reverse",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__wrap-reverse.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.wrap__wrap-reverse.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.wrap__wrap-reverse.1440x920.assert.json"
+      },
+      "mapping": "the first line is at the bottom"
+    },
+    {
+      "cell": "style.wrap=balance",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__balance.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.wrap__balance.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.wrap__balance.1440x920.assert.json"
+      },
+      "mapping": "items are shared evenly between the lines"
+    },
+    {
+      "cell": "style.wrap=balance-reverse",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__balance-reverse.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.wrap__balance-reverse.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.wrap__balance-reverse.1440x920.assert.json"
+      },
+      "mapping": "evenly filled lines stack from the bottom"
+    },
+    {
+      "cell": "style.balancedLineCount=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.balancedLineCount__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.balancedLineCount__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.balancedLineCount__number.1440x920.assert.json"
+      },
+      "mapping": "items are shared between at least this many lines"
     }
   ]
 }

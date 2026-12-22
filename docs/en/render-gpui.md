@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation for the cell-proof column (420 of 4840 cells have official-renderer proof; 4420 remain unsupported) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: dui 0.4 G3 experimental implementation for the cell-proof column (471 of 4842 cells have official-renderer proof; 4371 remain unsupported) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 >
 > Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and shares `dui-layout` multi-root model painting with `dui desktop` in `apps/desktop`). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
@@ -133,13 +133,13 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 
 ## Current cell result
 
-The complete generated inventory in [`rules/render/gpui.json`](../../rules/render/gpui.json) currently has **4840 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **420 supported** and **4420 unsupported** cells.
+The complete generated inventory in [`rules/render/gpui.json`](../../rules/render/gpui.json) currently has **4842 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **471 supported** and **4371 unsupported** cells.
 
 | Unsupported reason | Count |
 |---|---:|
 | `no-official-renderer-proof` | 59 |
-| `not-implemented` | 4361 |
-| **Total unsupported** | **4420** |
+| `not-implemented` | 4312 |
+| **Total unsupported** | **4371** |
 
 The vector checks draw one inline SVG per value and sample points where the result differs from the drawing without that style, for example the inner contour under each fill rule. The `textShadow` checks compare solid glyph interiors and clear surroundings with each translated copy in the same capture. They verify signed offsets, colors, layer order and inheritance at zero blur. The `wordSpacing` check compares two lines and requires a 24 px shift only after the space.
 

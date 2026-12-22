@@ -419,6 +419,10 @@ struct LeafContext {
     /// Line clamp of a line-clamp container: content after this many line boxes does
     /// not count toward the automatic block size (CSS Overflow 4 §line-clamp-containers).
     max_lines: Option<usize>,
+    /// The box keeps room for this many lines of its own text.
+    min_lines: u32,
+    /// Size containment: the contents count as this content-box size.
+    contained_size: Option<Size<f64>>,
 }
 
 #[derive(Clone, Debug)]
@@ -626,6 +630,10 @@ impl InlineToken {
     fn segment_width(&self, segment: &InlineSegment, entry: &InlineLineEntry) -> f64 {
         if self.tab.is_some() {
             entry.width
+        } else if entry.expansion > 0.0 && !segment.text.is_empty() {
+            // A justified separator grows where its text is.
+            let shares = self.segments.iter().filter(|part| !part.text.is_empty());
+            segment.width + entry.expansion / shares.count().max(1) as f64
         } else {
             segment.width
         }
@@ -682,6 +690,8 @@ struct Record {
     inline_tokens: Vec<InlineToken>,
     list_marker: Option<PreparedListMarker>,
     inline_align: Option<String>,
+    inline_align_last: Option<String>,
+    inline_justify: bool,
     inline_vertical_align: Option<String>,
     inline_no_wrap: bool,
     translate_x: Option<sm::Length>,
@@ -738,6 +748,17 @@ enum ItemContext {
     Flow,
     FlexRow,
     OtherItem,
+}
+
+impl Record {
+    fn line_align(&self) -> LineAlign {
+        LineAlign::resolve(
+            self.inline_align.as_deref(),
+            self.inline_align_last.as_deref(),
+            self.inline_rtl,
+            self.inline_justify,
+        )
+    }
 }
 
 impl ItemContext {
@@ -931,6 +952,9 @@ struct Builder<'a> {
     inline_facts: LayoutFacts,
     boundaries: Vec<containment::Boundary>,
     contained: BTreeSet<String>,
+    /// Containers whose own size ignores their contents, by layout node.
+    size_contained: BTreeMap<u64, Size<Option<f64>>>,
+    size_boundaries: Vec<containment::SizeBoundary>,
     capped_column_items: BTreeSet<u64>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
@@ -1254,6 +1278,29 @@ fn collapse_leaf_white_space(text: &str, white_space: &str, preserve_boundary: b
     out
 }
 
+/// Keep the line height inside `minLineBoxHeight` and `maxLineBoxHeight`. The minimum wins
+/// when they cross. A normal line height is bounded once the font has proven it.
+fn bounded_line_height(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    line_height: Option<f64>,
+) -> Option<f64> {
+    let bound = |property| {
+        style
+            .values
+            .get(&property)
+            .and_then(|value| value_length_px(value, env, 0.0, 0.0))
+    };
+    let least = bound(sm::StyleProperty::MinLineBoxHeight);
+    let most = bound(sm::StyleProperty::MaxLineBoxHeight);
+    if least.is_none() && most.is_none() {
+        return line_height;
+    }
+    let height = line_height.or(env.font.lh)?;
+    let height = most.map_or(height, |most| height.min(most));
+    Some(least.map_or(height, |least| height.max(least)))
+}
+
 fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     let inherited = env.root_font_size;
     let (specified_size, computed_size) = font_size_state_of(style, env, inherited);
@@ -1267,6 +1314,7 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
         Some(sm::StyleValue::Number { value }) => Some(value * size),
         other => other.and_then(|value| value_length_px(value, env, specified_size, size)),
     };
+    let line_height = bounded_line_height(style, env, line_height);
     let family = match style.values.get(&sm::StyleProperty::FontFamily) {
         Some(sm::StyleValue::Keyword { value }) => value.clone(),
         _ => "sans-serif".to_owned(),
@@ -1449,7 +1497,11 @@ fn font_environment(
         );
     }
     let line_probe = text_style(style, line_env);
-    let line_height = line_probe.line_height.or(own_metrics.normal_line_height);
+    let line_height = bounded_line_height(
+        style,
+        line_env,
+        line_probe.line_height.or(own_metrics.normal_line_height),
+    );
     if line_probe.line_height.is_none()
         && own_metrics.normal_line_height.is_none()
         && let Some(reason) = measurer.normal_line_height_unknown_reason(&metrics_style)
@@ -2288,7 +2340,7 @@ fn prepare_list_marker(
     let line_height = text_style
         .line_height
         .unwrap_or(normal_line_height)
-        .max(text_style.font.size);
+        .max(0.0);
     let (line_ascent, line_descent) =
         inline_leading_metrics(content_ascent, content_descent, line_height);
 
@@ -2401,15 +2453,12 @@ fn list_marker_token(marker: &PreparedListMarker, measurer: &mut dyn TextMeasure
 }
 
 fn effective_line_height(style: &TextStyle) -> f64 {
-    style
-        .line_height
-        .unwrap_or(style.font.size * 1.2)
-        .max(style.font.size)
+    style.line_height.unwrap_or(style.font.size * 1.2).max(0.0)
 }
 
 fn container_fallback_line_height(style: &TextStyle, normal_line_height: Option<f64>) -> f64 {
     if let Some(explicit) = style.line_height {
-        return explicit.max(style.font.size);
+        return explicit.max(0.0);
     }
     normal_line_height.unwrap_or_else(|| effective_line_height(style))
 }
@@ -3559,6 +3608,136 @@ fn physical_float_side(style: &ComputedStyle) -> Option<String> {
     }
 }
 
+/// Where the line boxes of one block put their content along the inline axis.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct LineAlign {
+    /// Lines that end at a soft break. `None` is the physical left edge.
+    all: Option<&'static str>,
+    /// The last line and every line that ends at a forced break.
+    last: Option<&'static str>,
+    /// The start edge, which a justified line without separators falls back to.
+    start: Option<&'static str>,
+}
+
+impl LineAlign {
+    /// CSS Text 3 §text-align-last: `auto` follows `text-align`, except that a justified
+    /// block aligns its last lines to the start edge.
+    fn resolve(align: Option<&str>, last: Option<&str>, rtl: bool, justifiable: bool) -> Self {
+        let physical = |value: Option<&str>| match value {
+            Some("justify") if justifiable => Some("justify"),
+            Some("justify") => physical_inline_align(None, rtl),
+            value => physical_inline_align(value, rtl),
+        };
+        Self {
+            all: physical(align),
+            last: match last {
+                Some("auto") | None if align == Some("justify") => physical(None),
+                Some("auto") | None => physical(align),
+                explicit => physical(explicit),
+            },
+            start: physical(None),
+        }
+    }
+
+    #[cfg(test)]
+    fn same(align: Option<&str>) -> Self {
+        Self::resolve(align, None, false, true)
+    }
+
+    /// Move each line to its aligned position and widen the separators of justified lines.
+    fn apply(self, lines: &mut [InlineLine], tokens: &[InlineToken], width: f64) {
+        for line in lines {
+            let available = if line.available_width.is_finite() {
+                line.available_width
+            } else {
+                width.max(0.0)
+            };
+            let free = available - line.width;
+            let align = if line.last { self.last } else { self.all };
+            let align = if align == Some("justify") {
+                if free > 0.0 && line.justify(tokens, free) {
+                    continue;
+                }
+                self.start
+            } else {
+                align
+            };
+            line.x += match align {
+                Some("center") => free / 2.0,
+                Some("right") => free,
+                _ => 0.0,
+            };
+        }
+    }
+}
+
+/// The kinds of CSS containment a box has (CSS Containment 2 §contain-property).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct BoxContainment {
+    layout: bool,
+    paint: bool,
+    /// The size the contents count as when the box is sized without them. An axis without a
+    /// given size counts as empty.
+    size: Option<Size<Option<f64>>>,
+}
+
+impl BoxContainment {
+    fn of(style: &ComputedStyle, env: LayoutEnvironment, font_size: f64) -> Self {
+        use sm::StyleProperty as P;
+        // Hidden contents are skipped, which contains the box in every way. An automatic
+        // `contentVisibility` skips only contents that are far from the view, so its size
+        // containment is not decided here.
+        let visibility = keyword(&style.values, P::ContentVisibility);
+        let skipped = visibility == Some("hidden");
+        let shown = visibility == Some("auto");
+        let kinds: Vec<_> = keyword(&style.values, P::Containment)
+            .unwrap_or("none")
+            .split(' ')
+            .collect();
+        let intrinsic = |property| {
+            style
+                .values
+                .get(&property)
+                .and_then(|value| value_length_px(value, env, font_size, 0.0))
+        };
+        Self {
+            layout: skipped || shown || kinds.contains(&"layout"),
+            paint: skipped || shown || kinds.contains(&"paint"),
+            size: (skipped || kinds.contains(&"size")).then(|| Size {
+                width: intrinsic(P::ContainedIntrinsicWidth),
+                height: intrinsic(P::ContainedIntrinsicHeight),
+            }),
+        }
+    }
+}
+
+/// Whether a box with `position: static` still holds its absolutely positioned descendants
+/// (CSS Transforms 1 §transform-rendering, CSS Transforms 2 §perspective-property and
+/// CSS Containment 2 §containment-layout).
+fn holds_positioned_descendants(style: &ComputedStyle, containment: BoxContainment) -> bool {
+    use sm::StyleProperty as P;
+    containment.layout
+        || containment.paint
+        || matches!(
+            style.values.get(&P::Transform),
+            Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
+        )
+        || matches!(
+            style.values.get(&P::PerspectiveDistance),
+            Some(sm::StyleValue::Length { .. })
+        )
+}
+
+/// CSS Text 3 §text-justify: `auto` and `inter-word` expand word separators. `none`
+/// disables justification. Expansion between characters is not laid out.
+fn justifies_word_separators(style: &ComputedStyle) -> bool {
+    keyword(&style.values, sm::StyleProperty::TextJustify).is_none_or(|value| {
+        value
+            .split(' ')
+            .all(|part| matches!(part, "auto" | "inter-word"))
+    })
+}
+
 /// Reduce logical and legacy text alignment to the physical inline positions the
 /// fragmenter understands. With no explicit alignment, the initial `start` edge follows
 /// the bidi paragraph direction (CSS Text 3 §text-align).
@@ -3698,8 +3877,14 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     out.flex_wrap = match keyword(&style.values, sm::StyleProperty::Wrap) {
         Some("wrap") => FlexWrap::Wrap,
         Some("wrap-reverse") => FlexWrap::WrapReverse,
+        Some("balance") => FlexWrap::Balance,
+        Some("balance-reverse") => FlexWrap::BalanceReverse,
         _ => FlexWrap::NoWrap,
     };
+    if let Some(lines) = number(&style.values, sm::StyleProperty::BalancedLineCount) {
+        // The registry keeps this value a whole number of at least one.
+        out.flex_line_count = lines.min(f64::from(u16::MAX)) as u16;
+    }
     if let Some(value) = align_items(keyword(&style.values, sm::StyleProperty::AlignItems)) {
         out.align_items = value;
     }
@@ -3950,6 +4135,15 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         Some("sticky") => Position::Sticky,
         _ => Position::Static,
     };
+    let containment = BoxContainment::of(style, env, font_size);
+    for (applies, kind) in [
+        (containment.layout, taffy::Contain::LAYOUT),
+        (containment.paint, taffy::Contain::PAINT),
+    ] {
+        if applies {
+            out.contain |= kind;
+        }
+    }
     if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Top)) {
         out.inset.top = value;
     }
@@ -3961,6 +4155,11 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     }
     if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Left)) {
         out.inset.left = value;
+    }
+    if out.position == Position::Static && holds_positioned_descendants(style, containment) {
+        // Insets do not move a static box.
+        out.position = Position::Relative;
+        out.inset = Rect::auto();
     }
 
     let rtl = out.direction == Direction::Rtl;
@@ -6245,12 +6444,7 @@ fn measured_token(
             // would either erase or exaggerate the line-box expansion.
             let natural_ascent = natural_ascent.round();
             let natural_descent = natural_descent.round();
-            let line_height = line_height.max(style.font.size);
-            let half_leading = (line_height - natural_ascent - natural_descent) / 2.0;
-            (
-                natural_ascent + half_leading,
-                natural_descent + half_leading,
-            )
+            inline_leading_metrics(natural_ascent, natural_descent, line_height)
         } else {
             shaped_metrics
         };
@@ -7922,6 +8116,15 @@ impl<'a> Builder<'a> {
         } else {
             None
         };
+        // `justify-content` places the whole text item, so the last line follows it.
+        let inline_align_last = if flex_horizontal_align.is_some() {
+            None
+        } else {
+            keyword(&style.values, sm::StyleProperty::TextAlignLast)
+                .filter(|value| *value != "auto")
+                .map(str::to_owned)
+        };
+        let inline_justify = justifies_word_separators(style);
         let inline_align = flex_horizontal_align.or(inline_align);
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
         let leaf_max_lines = line_clamp_lines(
@@ -7961,6 +8164,7 @@ impl<'a> Builder<'a> {
             // pretend that this is the inline-start (right) edge required in RTL.
             text_indent = None;
         }
+        let containment = BoxContainment::of(style, self.env, font_size);
         let context = LeafContext {
             text,
             style: text_style.clone(),
@@ -7979,6 +8183,11 @@ impl<'a> Builder<'a> {
             text_indent: text_indent.clone(),
             no_content: kind == "placeholder",
             max_lines: leaf_max_lines,
+            // The registry keeps this value a whole number of at least zero.
+            min_lines: number(&style.values, sm::StyleProperty::MinLines).unwrap_or(0.0) as u32,
+            contained_size: containment
+                .size
+                .map(|size| size.map(|axis| axis.unwrap_or(0.0))),
         };
         let node = self
             .tree
@@ -8049,6 +8258,8 @@ impl<'a> Builder<'a> {
             inline_tokens,
             list_marker,
             inline_align,
+            inline_align_last,
+            inline_justify,
             inline_vertical_align,
             inline_no_wrap: no_wrap,
             translate_x: translation_lengths(style).0,
@@ -8315,6 +8526,8 @@ impl<'a> Builder<'a> {
             inline_tokens: Vec::new(),
             list_marker: None,
             inline_align: None,
+            inline_align_last: None,
+            inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
             translate_x: None,
@@ -8399,6 +8612,8 @@ impl<'a> Builder<'a> {
             inline_tokens: Vec::new(),
             list_marker: None,
             inline_align: None,
+            inline_align_last: None,
+            inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
             translate_x: None,
@@ -8757,6 +8972,8 @@ impl<'a> Builder<'a> {
             inline_tokens: Vec::new(),
             list_marker: None,
             inline_align: None,
+            inline_align_last: None,
+            inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
             translate_x: None,
@@ -9423,6 +9640,9 @@ impl<'a> Builder<'a> {
         {
             unresolved.push(LINE_CLAMP_BLOCK_CHILDREN.to_owned());
         }
+        if let Some(size) = BoxContainment::of(&style, self.env, font_size).size {
+            self.size_contained.insert(u64::from(node), size);
+        }
         self.records.push(Record {
             model_id: element.id.clone(),
             kind: "element".to_owned(),
@@ -9434,6 +9654,8 @@ impl<'a> Builder<'a> {
             inline_tokens: Vec::new(),
             list_marker,
             inline_align: None,
+            inline_align_last: None,
+            inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
             translate_x: translation_lengths(&style).0,
@@ -9575,10 +9797,24 @@ fn inline_strut_metrics(
 struct InlineLineEntry {
     token: Option<usize>,
     width: f64,
+    /// Space that justification adds. It is already part of `width`.
+    expansion: f64,
+}
+
+impl InlineLineEntry {
+    fn new(token: Option<usize>, width: f64) -> Self {
+        Self {
+            token,
+            width,
+            expansion: 0.0,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
 struct InlineLine {
+    /// The line ends the block or ends at a forced break.
+    last: bool,
     entries: Vec<InlineLineEntry>,
     indent: f64,
     x: f64,
@@ -9588,6 +9824,36 @@ struct InlineLine {
     line_height: f64,
     baseline: f64,
     strut_line: bool,
+}
+
+impl InlineLine {
+    /// Share `free` among the word separators between the first and the last word.
+    fn justify(&mut self, tokens: &[InlineToken], free: f64) -> bool {
+        let space = |entry: &InlineLineEntry| {
+            entry
+                .token
+                .is_some_and(|index| tokens[index].space && tokens[index].tab.is_none())
+        };
+        let content = |entry: &InlineLineEntry| entry.token.is_some() && !space(entry);
+        let (Some(first), Some(last)) = (
+            self.entries.iter().position(content),
+            self.entries.iter().rposition(content),
+        ) else {
+            return false;
+        };
+        let inner = &mut self.entries[first..=last];
+        let count = inner.iter().filter(|entry| space(entry)).count();
+        if count == 0 {
+            return false;
+        }
+        let share = free / count as f64;
+        for entry in inner.iter_mut().filter(|entry| space(entry)) {
+            entry.expansion = share;
+            entry.width += share;
+        }
+        self.width += free;
+        true
+    }
 }
 
 fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) -> (f64, f64) {
@@ -9790,6 +10056,7 @@ fn layout_inline_tokens_with_indent(
         line_y: &mut f64,
         first_line_indent: f64,
         strut: Option<InlineStrut>,
+        last: bool,
     ) {
         if !entries.is_empty() {
             let metrics = inline_entries_line_metrics(entries, tokens, fallback_line_height, strut);
@@ -9801,9 +10068,11 @@ fn layout_inline_tokens_with_indent(
             let baseline = if metrics.strut_line {
                 metrics.ascent
             } else {
-                (height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent
+                ((height - metrics.ascent - metrics.descent).max(0.0) / 2.0).floor()
+                    + metrics.ascent
             };
             lines.push(InlineLine {
+                last,
                 entries: std::mem::take(entries),
                 indent: if lines.is_empty() {
                     first_line_indent
@@ -9850,6 +10119,7 @@ fn layout_inline_tokens_with_indent(
                 &mut line_y,
                 first_line_indent,
                 strut,
+                !$soft,
             );
             if !unlimited {
                 let (x, slot_limit) =
@@ -9871,10 +10141,7 @@ fn layout_inline_tokens_with_indent(
             // Leading and consecutive breaks each terminate a line, even
             // if it contains no text. A trailing break starts no extra line.
             if entries.is_empty() {
-                entries.push(InlineLineEntry {
-                    token: None,
-                    width: 0.0,
-                });
+                entries.push(InlineLineEntry::new(None, 0.0));
             }
             close_line!(false);
             if pretty || balance {
@@ -9904,10 +10171,7 @@ fn layout_inline_tokens_with_indent(
         }
         if unlimited {
             let width = token.width_at(line_width);
-            entries.push(InlineLineEntry {
-                token: Some(index),
-                width,
-            });
+            entries.push(InlineLineEntry::new(Some(index), width));
             line_width += width;
             line_height = line_height.max(token.line_height);
             continue;
@@ -9958,18 +10222,12 @@ fn layout_inline_tokens_with_indent(
             width = token.width_at(line_x);
         }
         if space_before > 0.0 {
-            entries.push(InlineLineEntry {
-                token: pending_space_token,
-                width: space_before,
-            });
+            entries.push(InlineLineEntry::new(pending_space_token, space_before));
             line_width += space_before;
             pending_space = 0.0;
             pending_space_token = None;
         }
-        entries.push(InlineLineEntry {
-            token: Some(index),
-            width,
-        });
+        entries.push(InlineLineEntry::new(Some(index), width));
         line_width += width;
         line_height = line_height.max(token.line_height);
     }
@@ -10081,7 +10339,7 @@ type InlineItemBounds = Vec<Option<(f64, f64, f64, f64)>>;
 struct InlineBlockLayout<'a> {
     width: f64,
     container_line_height: f64,
-    align: Option<&'a str>,
+    align: LineAlign,
     no_wrap: bool,
     floats: &'a [FloatRect],
     first_line_indent: f64,
@@ -10105,7 +10363,7 @@ fn inline_item_bounds(
         InlineBlockLayout {
             width,
             container_line_height,
-            align,
+            align: LineAlign::same(align),
             no_wrap,
             floats,
             first_line_indent: 0.0,
@@ -10157,7 +10415,7 @@ fn inline_item_bounds_impl(
     } = layout;
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
-    let lines = layout_inline_tokens_with_indent(
+    let mut lines = layout_inline_tokens_with_indent(
         tokens,
         Some(width),
         no_wrap,
@@ -10166,6 +10424,7 @@ fn inline_item_bounds_impl(
         first_line_indent,
         strut,
     );
+    align.apply(&mut lines, tokens, width);
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
     if let Some(lines_out) = item_lines.as_deref_mut() {
         lines_out.fill(None);
@@ -10173,17 +10432,7 @@ fn inline_item_bounds_impl(
     for (line_index, line) in lines.iter().enumerate() {
         let line_y = line.y;
         let line_baseline = line_y + line.baseline;
-        let available_width = if line.available_width.is_finite() {
-            line.available_width
-        } else {
-            width.max(0.0)
-        };
-        let mut cursor = line.x
-            + match align {
-                Some("center") | Some("-webkit-center") => (available_width - line.width) / 2.0,
-                Some("right") | Some("end") | Some("-webkit-right") => available_width - line.width,
-                _ => 0.0,
-            };
+        let mut cursor = line.x;
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
@@ -10310,7 +10559,7 @@ fn inline_text_fragments(
         InlineBlockLayout {
             width,
             container_line_height,
-            align,
+            align: LineAlign::same(align),
             no_wrap,
             floats,
             first_line_indent: 0.0,
@@ -10334,7 +10583,7 @@ fn inline_text_fragments_with_indent(
     } = layout;
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
-    let lines = layout_inline_tokens_with_indent(
+    let mut lines = layout_inline_tokens_with_indent(
         tokens,
         Some(width),
         no_wrap,
@@ -10343,27 +10592,20 @@ fn inline_text_fragments_with_indent(
         first_line_indent,
         strut,
     );
+    align.apply(&mut lines, tokens, width);
     let mut fragments = Vec::new();
+    // Text after a widened separator keeps its own position.
+    let mut justified = Vec::new();
     for (line_index, line) in lines.iter().enumerate() {
         let line_y = line.y;
-        let available_width = if line.available_width.is_finite() {
-            line.available_width
-        } else {
-            width.max(0.0)
-        };
-        let mut cursor = line.x
-            + match align {
-                Some("center") | Some("-webkit-center") => (available_width - line.width) / 2.0,
-                Some("right") | Some("end") | Some("-webkit-right") => available_width - line.width,
-                _ => 0.0,
-            };
-        let line_fragment_start = fragments.len();
+        let mut cursor = line.x;
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
                 let mut segment_x = cursor;
                 for segment in &token.segments {
                     if !segment.text.is_empty() {
+                        justified.push(entry.expansion > 0.0);
                         fragments.push(TextLineFragment {
                             line: line_index,
                             text: segment.text.clone(),
@@ -10374,13 +10616,7 @@ fn inline_text_fragments_with_indent(
                             y: line_y,
                             width: token.segment_width(segment, entry),
                             height: line.line_height,
-                            baseline: if line.strut_line {
-                                line_y + line.baseline
-                            } else {
-                                line_y
-                                    + (line.line_height - segment.height).max(0.0) / 2.0
-                                    + segment.ascent
-                            },
+                            baseline: line_y + line.baseline,
                             style: segment.style.clone(),
                         });
                     }
@@ -10389,20 +10625,13 @@ fn inline_text_fragments_with_indent(
             }
             cursor += entry.width;
         }
-        if fragments.len() > line_fragment_start {
-            let baseline = fragments[line_fragment_start..]
-                .iter()
-                .map(|fragment| fragment.baseline)
-                .fold(0.0f64, f64::max);
-            for fragment in &mut fragments[line_fragment_start..] {
-                fragment.baseline = baseline;
-            }
-        }
     }
 
     let mut merged: Vec<TextLineFragment> = Vec::new();
-    for fragment in fragments {
-        if let Some(last) = merged.last_mut() {
+    let mut after_justified = false;
+    for (fragment, justified) in fragments.into_iter().zip(justified) {
+        let split = std::mem::replace(&mut after_justified, justified);
+        if let Some(last) = merged.last_mut().filter(|_| !split) {
             let adjacent = (last.x + last.width - fragment.x).abs() <= 0.01;
             let same_baseline = (last.baseline - fragment.baseline).abs() <= 0.01;
             if last.line == fragment.line
@@ -10462,12 +10691,43 @@ fn translate_box_node(node: &BoxNode, dx: f64, dy: f64) -> BoxNode {
     out
 }
 
+/// The page positions that box locations are relative to. An in-flow box counts from its
+/// parent, and an absolutely positioned or fixed box from the box that holds it.
+#[derive(Clone, Copy, Default)]
+struct Origins {
+    parent: (f64, f64),
+    absolute: (f64, f64),
+    fixed: (f64, f64),
+}
+
+impl Origins {
+    fn of(self, position: Position) -> (f64, f64) {
+        match position {
+            Position::Absolute => self.absolute,
+            Position::Fixed => self.fixed,
+            Position::Static | Position::Relative | Position::Sticky => self.parent,
+        }
+    }
+
+    /// The origins for the children of a box at `at`.
+    fn inside(self, position: Position, at: (f64, f64)) -> Self {
+        Self {
+            parent: at,
+            absolute: if position.is_positioned() {
+                at
+            } else {
+                self.absolute
+            },
+            fixed: self.fixed,
+        }
+    }
+}
+
 fn append_child_box(
     records: &BTreeMap<u64, &Record>,
     tree: &TaffyTree<LeafContext>,
     child: NodeId,
-    offset_x: f64,
-    offset_y: f64,
+    origins: Origins,
     children: &BTreeMap<u64, Vec<NodeId>>,
     out: &mut Vec<BoxNode>,
 ) {
@@ -10478,17 +10738,18 @@ fn append_child_box(
         let layout = tree
             .layout(record.taffy)
             .expect("layout anonymous table row");
-        let x = offset_x + f64::from(layout.location.x);
-        let y = offset_y + f64::from(layout.location.y);
+        let at = (
+            origins.parent.0 + f64::from(layout.location.x),
+            origins.parent.1 + f64::from(layout.location.y),
+        );
+        let inside = origins.inside(Position::Static, at);
         if let Some(ids) = children.get(&u64::from(record.taffy)) {
             for grandchild in ids {
-                append_child_box(records, tree, *grandchild, x, y, children, out);
+                append_child_box(records, tree, *grandchild, inside, children, out);
             }
         }
     } else {
-        out.push(absolute_box(
-            records, tree, record, offset_x, offset_y, children,
-        ));
+        out.push(absolute_box(records, tree, record, origins, children));
     }
 }
 
@@ -10630,15 +10891,19 @@ fn absolute_box(
     records: &BTreeMap<u64, &Record>,
     tree: &TaffyTree<LeafContext>,
     record: &Record,
-    offset_x: f64,
-    offset_y: f64,
+    origins: Origins,
     children: &BTreeMap<u64, Vec<NodeId>>,
 ) -> BoxNode {
     let layout = tree.layout(record.taffy).expect("layout recorded node");
     let width = f64::from(layout.size.width);
     let height = f64::from(layout.size.height);
-    let mut x = offset_x + f64::from(layout.location.x);
-    let mut y = offset_y + f64::from(layout.location.y);
+    let position = tree
+        .style(record.taffy)
+        .expect("style of a recorded node")
+        .position;
+    let origin = origins.of(position);
+    let mut x = origin.0 + f64::from(layout.location.x);
+    let mut y = origin.1 + f64::from(layout.location.y);
     if let Some(length) = &record.translate_x
         && let Some(px) = crate::style::length_px_public(length, 16.0, width)
     {
@@ -10677,8 +10942,9 @@ fn absolute_box(
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
+        let inside = origins.inside(position, (x, y));
         for child in ids {
-            append_child_box(records, tree, *child, x, y, children, &mut out.children);
+            append_child_box(records, tree, *child, inside, children, &mut out.children);
         }
     }
     if !record.inline_tokens.is_empty() {
@@ -10721,7 +10987,7 @@ fn absolute_box(
             InlineBlockLayout {
                 width: content_width,
                 container_line_height,
-                align: physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
+                align: record.line_align(),
                 no_wrap: record.inline_no_wrap,
                 floats: tree
                     .get_node_context(record.taffy)
@@ -10794,7 +11060,7 @@ fn absolute_box(
                 InlineBlockLayout {
                     width: content_width,
                     container_line_height,
-                    align: physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
+                    align: record.line_align(),
                     no_wrap: record.inline_no_wrap,
                     floats: tree
                         .get_node_context(record.taffy)
@@ -11936,6 +12202,16 @@ fn compute_tree_layout(
                     let Some(context) = context else {
                         return Size::zero();
                     };
+                    if let Some(size) = context.contained_size {
+                        return Size {
+                            width: known_dimensions
+                                .width
+                                .unwrap_or((size.width + context.measure_insets.width) as f32),
+                            height: known_dimensions
+                                .height
+                                .unwrap_or((size.height + context.measure_insets.height) as f32),
+                        };
+                    }
                     if context.no_content {
                         return Size {
                             width: known_dimensions
@@ -12075,6 +12351,9 @@ fn compute_tree_layout(
                         measured =
                             measurer.measure(&context.text, &context.style, Some(measured.width));
                     }
+                    measured.height = measured
+                        .height
+                        .max(f64::from(context.min_lines) * fallback_line_height);
                     Size {
                         width: known_dimensions
                             .width
@@ -14226,8 +14505,7 @@ fn absolute_root_box(builder: &Builder<'_>, root: NodeId) -> Result<BoxNode, Lay
         &by_id,
         &builder.tree,
         root_record,
-        0.0,
-        0.0,
+        Origins::default(),
         &children,
     ))
 }
@@ -15221,7 +15499,7 @@ fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             .get_node_context(record.taffy)
             .map(|context| context.float_rects.as_slice())
             .unwrap_or(&[]);
-        let align = physical_inline_align(record.inline_align.as_deref(), record.inline_rtl);
+        let align = record.line_align();
         let prepared = prepare_inline_tokens(
             &inline_tokens,
             Some(content_width),
@@ -15364,7 +15642,7 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             InlineBlockLayout {
                 width: content_width,
                 container_line_height,
-                align: physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
+                align: record.line_align(),
                 no_wrap: record.inline_no_wrap,
                 floats: builder
                     .tree
@@ -16089,6 +16367,8 @@ fn layout_impl(
         inline_facts: LayoutFacts::new(),
         boundaries: Vec::new(),
         contained: BTreeSet::new(),
+        size_contained: BTreeMap::new(),
+        size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
         writing_mode_evidence,
         scrollbar_gutter_risks,
@@ -16131,6 +16411,7 @@ fn layout_impl(
         BTreeMap::new()
     };
     builder.prepare_containment(ids)?;
+    builder.prepare_size_containment(root)?;
     builder.prepare_table_columns()?;
     builder.compute_layout(root, available)?;
     if !builder.tables.is_empty() {
@@ -21512,6 +21793,388 @@ mod tests {
         assert!((lines[0].x - 89.6).abs() < 0.01, "{:?}", lines[0]);
     }
 
+    /// The placed text of `aa bb cc`, two words to a line, as (line, text, x, right edge).
+    fn aligned_lines(styles: &[(sm::StyleProperty, &str)]) -> Vec<(usize, String, f64, f64)> {
+        let mut root = sized_text_root("root", "aa bb cc", 30.0);
+        for (property, value) in styles {
+            root.style.push(declaration(*property, keyword(value)));
+        }
+        let tree = layout_test_tree(root);
+        box_by_id(&tree, "root")
+            .text_lines
+            .iter()
+            .map(|line| {
+                (
+                    line.line,
+                    line.text.trim().to_owned(),
+                    line.x,
+                    line.x + line.width,
+                )
+            })
+            .collect()
+    }
+
+    fn close(left: f64, right: f64) -> bool {
+        (left - right).abs() < 0.01
+    }
+
+    #[test]
+    fn justified_lines_reach_both_edges_except_the_last() {
+        use sm::StyleProperty as P;
+        let lines = aligned_lines(&[(P::TextAlign, "justify")]);
+        let texts: Vec<_> = lines
+            .iter()
+            .map(|(line, text, ..)| (*line, text.as_str()))
+            .collect();
+        assert_eq!(texts, [(0, "aa"), (0, "bb"), (1, "cc")]);
+        assert!(
+            close(lines[0].2, 0.0) && close(lines[1].3, 30.0),
+            "{lines:?}"
+        );
+        assert!(close(lines[2].2, 0.0), "{lines:?}");
+
+        // A right-to-left block starts its last line at the right edge.
+        let lines = aligned_lines(&[(P::TextAlign, "justify"), (P::WritingDirection, "rtl")]);
+        assert!(close(lines[2].3, 30.0), "{lines:?}");
+
+        // `text-justify: none` leaves the line at the start edge in one piece.
+        let lines = aligned_lines(&[(P::TextAlign, "justify"), (P::TextJustify, "none")]);
+        assert_eq!(lines[0].1, "aa bb");
+        assert!(close(lines[0].2, 0.0), "{lines:?}");
+    }
+
+    #[test]
+    fn the_last_line_can_have_its_own_alignment() {
+        use sm::StyleProperty as P;
+        let lines = aligned_lines(&[(P::TextAlignLast, "right")]);
+        assert!(
+            close(lines[0].2, 0.0) && close(lines[1].3, 30.0),
+            "{lines:?}"
+        );
+        let lines = aligned_lines(&[(P::TextAlign, "right"), (P::TextAlignLast, "start")]);
+        assert!(
+            close(lines[0].3, 30.0) && close(lines[1].2, 0.0),
+            "{lines:?}"
+        );
+        let lines = aligned_lines(&[(P::TextAlign, "center"), (P::TextAlignLast, "auto")]);
+        assert!(close(lines[1].2 + lines[1].3, 30.0), "{lines:?}");
+        // One word has no separator to widen.
+        let lines = aligned_lines(&[(P::TextAlignLast, "justify")]);
+        assert!(close(lines[1].2, 0.0), "{lines:?}");
+    }
+
+    fn block(id: &str, styles: Vec<sm::StyleDeclaration>, children: Vec<sm::Node>) -> sm::Node {
+        let mut node = element(id, "div", children);
+        node.style = styles;
+        sm::Node::Element(node)
+    }
+
+    fn laid_out(root: sm::Node) -> BoxTree {
+        match root {
+            sm::Node::Element(root) => layout_test_tree(root),
+            other => panic!("not an element: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn size_containment_sizes_a_box_without_its_contents() {
+        use sm::StyleProperty as P;
+        let tree = |extra: Vec<sm::StyleDeclaration>| {
+            let mut contained = vec![declaration(P::Containment, keyword("size"))];
+            contained.extend(extra);
+            laid_out(block(
+                "root",
+                vec![declaration(P::Width, px(200.0))],
+                vec![
+                    block(
+                        "box",
+                        contained,
+                        vec![
+                            block("a", vec![declaration(P::Height, px(50.0))], vec![]),
+                            block(
+                                "nested",
+                                vec![declaration(P::Containment, keyword("size"))],
+                                vec![block("b", vec![declaration(P::Height, px(30.0))], vec![])],
+                            ),
+                        ],
+                    ),
+                    block("next", vec![declaration(P::Height, px(10.0))], vec![]),
+                ],
+            ))
+        };
+        let empty = tree(vec![]);
+        assert_eq!(box_by_id(&empty, "box").height, 0.0);
+        assert_eq!(box_by_id(&empty, "next").y, 0.0);
+        // The contents keep their own boxes and overflow.
+        assert_eq!(box_by_id(&empty, "a").height, 50.0);
+        assert_eq!(box_by_id(&empty, "a").width, 200.0);
+        assert_eq!(box_by_id(&empty, "nested").y, 50.0);
+        assert_eq!(box_by_id(&empty, "nested").height, 0.0);
+        assert_eq!(box_by_id(&empty, "b").height, 30.0);
+
+        let given = tree(vec![
+            declaration(P::ContainedIntrinsicHeight, px(80.0)),
+            declaration(P::PaddingTop, px(5.0)),
+        ]);
+        assert_eq!(box_by_id(&given, "box").height, 85.0);
+        assert_eq!(box_by_id(&given, "a").y, 5.0);
+        assert_eq!(box_by_id(&given, "next").y, 85.0);
+        // A definite size leaves nothing to contain.
+        let fixed = tree(vec![declaration(P::Height, px(120.0))]);
+        assert_eq!(box_by_id(&fixed, "box").height, 120.0);
+    }
+
+    /// Reference values: Chrome 158.
+    #[test]
+    fn a_size_contained_grid_keeps_its_tracks_unless_a_size_is_given() {
+        use sm::StyleProperty as P;
+        let grid = |extra: Vec<sm::StyleDeclaration>| {
+            let mut styles = vec![
+                declaration(P::Display, keyword("grid")),
+                declaration(P::Containment, keyword("size")),
+                declaration(P::RowGap, px(5.0)),
+                declaration(P::GridTemplateRows, fixed_grid_tracks(&[30.0, 30.0])),
+            ];
+            styles.extend(extra);
+            let child = block("child", vec![declaration(P::Height, px(200.0))], vec![]);
+            let tree = laid_out(block(
+                "root",
+                vec![declaration(P::Width, px(300.0))],
+                vec![block("grid", styles, vec![child])],
+            ));
+            box_by_id(&tree, "grid").height
+        };
+        assert_eq!(grid(vec![]), 65.0);
+        assert_eq!(
+            grid(vec![
+                declaration(P::ContainedIntrinsicWidth, px(110.0)),
+                declaration(P::ContainedIntrinsicHeight, px(50.0)),
+            ]),
+            50.0
+        );
+    }
+
+    #[test]
+    fn hidden_contents_count_as_their_intrinsic_size() {
+        use sm::StyleProperty as P;
+        let mut text = sized_text_root("root", "aa bb cc", 30.0);
+        text.style
+            .push(declaration(P::ContentVisibility, keyword("hidden")));
+        assert_eq!(
+            box_by_id(&layout_test_tree(text.clone()), "root").height,
+            0.0
+        );
+        text.style
+            .push(declaration(P::ContainedIntrinsicHeight, px(33.0)));
+        assert_eq!(box_by_id(&layout_test_tree(text), "root").height, 33.0);
+    }
+
+    #[test]
+    fn layout_containment_and_transforms_hold_positioned_descendants() {
+        use sm::StyleProperty as P;
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 0.0 },
+            })],
+        };
+        for (holder, x) in [
+            (declaration(P::Containment, keyword("layout")), 40.0),
+            (declaration(P::Containment, keyword("paint")), 40.0),
+            (declaration(P::ContentVisibility, keyword("auto")), 40.0),
+            (declaration(P::PerspectiveDistance, px(300.0)), 40.0),
+            (declaration(P::Transform, turned), 40.0),
+            (declaration(P::Containment, keyword("size style")), 0.0),
+        ] {
+            let name = format!("{:?}", holder.property);
+            let tree = laid_out(block(
+                "root",
+                vec![
+                    declaration(P::Width, px(200.0)),
+                    declaration(P::PaddingStart, px(40.0)),
+                ],
+                vec![block(
+                    "holder",
+                    vec![
+                        holder,
+                        declaration(P::Height, px(50.0)),
+                        // Insets do not move a static box.
+                        declaration(P::Left, px(7.0)),
+                    ],
+                    vec![block(
+                        "child",
+                        vec![
+                            declaration(P::Position, keyword("absolute")),
+                            declaration(P::Left, px(0.0)),
+                            declaration(P::Width, px(10.0)),
+                            declaration(P::Height, px(10.0)),
+                        ],
+                        vec![],
+                    )],
+                )],
+            ));
+            assert_eq!(box_by_id(&tree, "holder").x, 40.0, "{name}");
+            assert_eq!(box_by_id(&tree, "child").x, x, "{name}");
+        }
+    }
+
+    #[test]
+    fn positioned_boxes_count_from_the_box_that_holds_them() {
+        use sm::StyleProperty as P;
+        // The static wrapper sits 30px inside the relative card. It must not move the badge.
+        let badge = |position: &str, offset: Option<f64>| {
+            let mut styles = vec![
+                declaration(P::Position, keyword(position)),
+                declaration(P::Width, px(10.0)),
+                declaration(P::Height, px(10.0)),
+            ];
+            if let Some(offset) = offset {
+                styles.push(declaration(P::Top, px(offset)));
+                styles.push(declaration(P::Right, px(offset)));
+            }
+            let tree = laid_out(block(
+                "root",
+                vec![
+                    declaration(P::Width, px(300.0)),
+                    declaration(P::PaddingTop, px(20.0)),
+                    declaration(P::PaddingStart, px(20.0)),
+                ],
+                vec![block(
+                    "card",
+                    vec![
+                        declaration(P::Position, keyword("relative")),
+                        declaration(P::Width, px(200.0)),
+                        declaration(P::PaddingTop, px(30.0)),
+                        declaration(P::PaddingStart, px(30.0)),
+                    ],
+                    vec![block(
+                        "wrapper",
+                        vec![declaration(P::Height, px(40.0))],
+                        vec![block("badge", styles, vec![])],
+                    )],
+                )],
+            ));
+            let card = box_by_id(&tree, "card");
+            let right = card.x + card.width;
+            let badge = box_by_id(&tree, "badge");
+            (badge.x, badge.y, right)
+        };
+        let (x, y, right) = badge("absolute", Some(4.0));
+        assert_eq!((x, y), (right - 14.0, 24.0));
+        // Without insets the box stays where it would have been in the flow.
+        let (x, y, _) = badge("absolute", None);
+        assert_eq!((x, y), (50.0, 50.0));
+        let (_, y, _) = badge("fixed", Some(4.0));
+        assert_eq!(y, 4.0);
+    }
+
+    #[test]
+    fn layout_containment_keeps_child_margins_inside() {
+        use sm::StyleProperty as P;
+        let height = |kind: &str| {
+            let tree = laid_out(block(
+                "root",
+                vec![declaration(P::Width, px(200.0))],
+                vec![block(
+                    "box",
+                    vec![declaration(P::Containment, keyword(kind))],
+                    vec![block(
+                        "child",
+                        vec![
+                            declaration(P::MarginTop, px(12.0)),
+                            declaration(P::Height, px(20.0)),
+                        ],
+                        vec![],
+                    )],
+                )],
+            ));
+            box_by_id(&tree, "box").height
+        };
+        assert_eq!(height("style"), 20.0);
+        assert_eq!(height("layout"), 32.0);
+        assert_eq!(height("paint"), 32.0);
+    }
+
+    #[test]
+    fn balanced_flex_lines_share_items_evenly() {
+        use sm::StyleProperty as P;
+        let rows = |wrap: &str, lines: Option<f64>| {
+            let mut styles = vec![
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Width, px(100.0)),
+                declaration(P::Wrap, keyword(wrap)),
+            ];
+            if let Some(value) = lines {
+                styles.push(declaration(
+                    P::BalancedLineCount,
+                    sm::StyleValue::Number { value },
+                ));
+            }
+            let ids = ["a", "b", "c", "d"];
+            let items = ids
+                .iter()
+                .map(|id| {
+                    block(
+                        id,
+                        vec![
+                            declaration(P::Width, px(30.0)),
+                            declaration(P::Height, px(10.0)),
+                        ],
+                        vec![],
+                    )
+                })
+                .collect();
+            let tree = laid_out(block("root", styles, items));
+            ids.map(|id| box_by_id(&tree, id).y)
+        };
+        assert_eq!(rows("wrap", None), [0.0, 0.0, 0.0, 10.0]);
+        assert_eq!(rows("balance", None), [0.0, 0.0, 10.0, 10.0]);
+        assert_eq!(rows("balance-reverse", None), [10.0, 10.0, 0.0, 0.0]);
+        assert_eq!(rows("balance", Some(4.0)), [0.0, 10.0, 20.0, 30.0]);
+    }
+
+    #[test]
+    fn a_box_keeps_room_for_its_minimum_line_count() {
+        use sm::StyleProperty as P;
+        let height = |lines: Option<f64>| {
+            let mut root = sized_text_root("root", "aa bb cc", 30.0);
+            root.style.push(declaration(P::LineHeight, px(20.0)));
+            if let Some(value) = lines {
+                root.style
+                    .push(declaration(P::MinLines, sm::StyleValue::Number { value }));
+            }
+            box_by_id(&layout_test_tree(root), "root").height
+        };
+        assert_eq!(height(None), 40.0);
+        assert_eq!(height(Some(1.0)), 40.0);
+        assert_eq!(height(Some(3.0)), 60.0);
+    }
+
+    #[test]
+    fn line_boxes_stay_inside_their_height_bounds() {
+        use sm::StyleProperty as P;
+        let height = |styles: &[(P, f64)]| {
+            let mut root = sized_text_root("root", "aa bb cc", 30.0);
+            for (property, value) in styles {
+                root.style.push(declaration(*property, px(*value)));
+            }
+            box_by_id(&layout_test_tree(root), "root").height
+        };
+        assert_eq!(
+            height(&[(P::LineHeight, 20.0), (P::MinLineBoxHeight, 30.0)]),
+            60.0
+        );
+        assert_eq!(
+            height(&[(P::LineHeight, 50.0), (P::MaxLineBoxHeight, 30.0)]),
+            60.0
+        );
+        assert_eq!(
+            height(&[(P::LineHeight, 20.0), (P::MaxLineBoxHeight, 30.0)]),
+            40.0
+        );
+        // The minimum also bounds a normal line height.
+        assert_eq!(height(&[(P::MinLineBoxHeight, 40.0)]), 80.0);
+    }
+
     #[test]
     fn webkit_text_align_values_align_inline_content_as_physical_alignments() {
         for (value, expected_x) in [
@@ -22816,6 +23479,59 @@ mod tests {
             (height - 20.925).abs() < 0.001,
             "raw fractional metrics would expand this mixed-font line to 21.275px; got {height}"
         );
+    }
+
+    #[test]
+    fn text_in_an_explicit_line_height_sits_on_the_line_baseline() {
+        let mut root = element("root", "div", vec![text("text", "code")]);
+        root.style.extend([
+            declaration(sm::StyleProperty::FontSize, px(16.0)),
+            declaration(sm::StyleProperty::LineHeight, px(40.0)),
+        ]);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        let tree = layout_model(
+            &test_model(root),
+            &input,
+            &mut BrowserRoundedMetricsMeasurer,
+        )
+        .expect("layout");
+        // Half of the 40 - 13 - 3 leading goes above the 13px ascent.
+        assert_eq!(box_by_id(&tree, "root").text_lines[0].baseline, 25.0);
+    }
+
+    #[test]
+    fn a_line_height_below_the_font_size_makes_a_lower_line() {
+        let mut root = element("root", "div", vec![text("text", "code")]);
+        root.style.extend([
+            declaration(sm::StyleProperty::FontSize, px(20.0)),
+            declaration(sm::StyleProperty::LineHeight, px(11.0)),
+        ]);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        let tree = layout_model(
+            &test_model(root),
+            &input,
+            &mut BrowserRoundedMetricsMeasurer,
+        )
+        .expect("layout");
+        let root = box_by_id(&tree, "root");
+        // The -5px leading splits into -3 above the text and -2 below it.
+        assert_eq!((root.height, root.text_lines[0].baseline), (11.0, 10.0));
     }
 
     struct FallbackAwareMetricsMeasurer;
@@ -28576,12 +29292,12 @@ mod tests {
             case
         }
         let cases = [
-            ("baseline", keyword("baseline"), 1.5, 24.0),
-            ("down2", px(-2.0), 3.5, 24.0),
-            ("up2", px(2.0), 0.0, 24.5),
-            ("downrem", length(-0.125, sm::LengthUnit::Rem), 3.5, 24.0),
-            ("up50", length(50.0, sm::LengthUnit::Percent), 0.0, 34.5),
-            ("down50", length(-50.0, sm::LengthUnit::Percent), 13.5, 29.5),
+            ("baseline", keyword("baseline"), 1.0, 24.0),
+            ("down2", px(-2.0), 3.0, 24.0),
+            ("up2", px(2.0), 0.0, 25.0),
+            ("downrem", length(-0.125, sm::LengthUnit::Rem), 3.0, 24.0),
+            ("up50", length(50.0, sm::LengthUnit::Percent), 0.0, 35.0),
+            ("down50", length(-50.0, sm::LengthUnit::Percent), 13.0, 29.0),
         ];
         let root = element(
             "root",

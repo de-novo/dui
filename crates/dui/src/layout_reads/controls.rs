@@ -297,17 +297,22 @@ impl Context<'_> {
                     .iter()
                     .any(|s| s.css_property == "field-sizing"))
         };
+        let viewport = |e| super::contains_content(e) && full(style_value(e, P::Height));
+        // A viewport may already have a proven box whose contents are not set apart yet.
         let candidates = self
-            .unknowns
-            .keys()
-            .filter(|id| {
-                let e = self.elements[*id].element;
-                content_sized(e)
-                    || e.unmodeled_style
-                        .iter()
-                        .any(|s| s.css_property == "contain" && full(style_value(e, P::Height)))
+            .elements
+            .iter()
+            .filter(|(id, entry)| {
+                let unknown = self.unknowns.contains_key(*id);
+                (unknown && content_sized(entry.element))
+                    || (viewport(entry.element)
+                        && (unknown
+                            || self
+                                .local_proofs
+                                .get(*id)
+                                .is_some_and(|local| local.taints != Taint::ScrollContents)))
             })
-            .cloned()
+            .map(|(id, _)| id.clone())
             .collect::<Vec<_>>();
         for id in candidates {
             self.local_proofs.remove(&id);

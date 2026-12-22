@@ -15,7 +15,9 @@
 mod simple;
 mod validate;
 
-pub use simple::{SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, layout_pending};
+pub use simple::{
+    SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, layout_pending, layout_pending_style,
+};
 
 /// Returns whether a typed style value is representable for a model property.
 /// Expansion uses this before replacing an unresolved cascade declaration.
@@ -4249,6 +4251,7 @@ pub enum ReaderFeature {
     RedirectEdge,
     JustifyContentStretch,
     FlexWrapReverse,
+    FlexWrapBalance,
     LengthExpressionValue,
     ListMarker,
     ShadowRoot,
@@ -4371,6 +4374,7 @@ impl ReaderCapabilities {
             ReaderFeature::RedirectEdge,
             ReaderFeature::JustifyContentStretch,
             ReaderFeature::FlexWrapReverse,
+            ReaderFeature::FlexWrapBalance,
             ReaderFeature::LengthExpressionValue,
             ReaderFeature::ListMarker,
             ReaderFeature::ShadowRoot,

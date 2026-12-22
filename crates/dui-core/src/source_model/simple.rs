@@ -9,7 +9,7 @@
 //! The table is platform-neutral. How a platform spells the concept belongs to that
 //! platform's input conversion (for CSS, `dui_css::simple`).
 
-use super::{LengthUnit, StyleProperty, StyleValue};
+use super::{LengthUnit, StyleDeclaration, StyleProperty, StyleValue};
 
 /// The value space of one simple style property. `Unresolved` and the explicit keyword
 /// `inherit` are accepted for every property and are not repeated here.
@@ -216,6 +216,17 @@ macro_rules! simple_styles {
 pub fn layout_pending(property: StyleProperty) -> bool {
     use StyleProperty as P;
     property.simple().is_some_and(|style| style.affects_geometry)
+        // The shared layout applies these.
+        && !matches!(
+            property,
+            P::TextAlignLast
+                | P::MinLines
+                | P::MinLineBoxHeight
+                | P::MaxLineBoxHeight
+                | P::BalancedLineCount
+                | P::ContainedIntrinsicWidth
+                | P::ContainedIntrinsicHeight
+        )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
             property,
@@ -231,6 +242,24 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::ShapeRadiusY
                 | P::TransformReferenceBox
         )
+}
+
+/// Whether the shared layout does not apply this style yet. Some properties are applied for
+/// a part of their values.
+pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
+    use StyleProperty as P;
+    if !layout_pending(style.property) {
+        return false;
+    }
+    let StyleValue::Keyword { value } = &style.value else {
+        return true;
+    };
+    match style.property {
+        P::TextJustify => !matches!(value.as_str(), "auto" | "none" | "inter-word"),
+        P::Containment => value.split(' ').any(|kind| kind == "inline-size"),
+        P::ContentVisibility => value == "auto",
+        _ => true,
+    }
 }
 
 /// CSS `<color>` properties whose used value may be the element's own color.

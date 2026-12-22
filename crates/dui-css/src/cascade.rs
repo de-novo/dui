@@ -5040,42 +5040,9 @@ pub fn expand_declaration(
             }
         }
         "flex-flow" => {
-            let mut direction: Option<String> = None;
-            let mut wrap: Option<String> = None;
-            let mut valid = true;
-            let words = css_words(value);
-            if words.is_empty() {
-                valid = false;
-            }
-            for word in words {
-                let lower = word.to_ascii_lowercase();
-                match lower.as_str() {
-                    "row" | "row-reverse" | "column" | "column-reverse" => {
-                        if direction.replace(lower).is_some() {
-                            valid = false;
-                            break;
-                        }
-                    }
-                    "wrap" | "nowrap" | "wrap-reverse" => {
-                        if wrap.replace(lower).is_some() {
-                            valid = false;
-                            break;
-                        }
-                    }
-                    _ => {
-                        valid = false;
-                        break;
-                    }
-                }
-            }
-            if !valid {
-                push_shorthand_failure(
-                    &mut longhands,
-                    &["flex-direction".into(), "flex-wrap".into()],
-                );
-            } else {
+            if let Some((direction, wrap)) = crate::value::flex_flow(value) {
                 if let Some(v) = direction {
-                    longhands.push(longhand("flex-direction", &v));
+                    longhands.push(longhand("flex-direction", v));
                 } else {
                     resets.push(m::BuiltCssLonghand {
                         css_property: "flex-direction".into(),
@@ -5083,13 +5050,18 @@ pub fn expand_declaration(
                     });
                 }
                 if let Some(v) = wrap {
-                    longhands.push(longhand("flex-wrap", &v));
+                    longhands.push(longhand("flex-wrap", v));
                 } else {
                     resets.push(m::BuiltCssLonghand {
                         css_property: "flex-wrap".into(),
                         value: typed_value("flex-wrap", "nowrap"),
                     });
                 }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &["flex-direction".into(), "flex-wrap".into()],
+                );
             }
         }
         "place-items" | "place-self" | "place-content" => {

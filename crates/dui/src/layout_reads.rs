@@ -1732,15 +1732,39 @@ fn visibility_evidence(element: &sm::Element) -> Option<Value> {
         return None;
     }
     let mut visibility = json!({"declared":"auto", "skipped":"unverified"});
-    if element.unmodeled_style.iter().any(|s| {
-        s.css_property.starts_with("contain-intrinsic-")
-            && declaration_value_text(&s.text)
-                .split_ascii_whitespace()
-                .any(|part| part.eq_ignore_ascii_case("auto"))
-    }) {
+    // The model keeps the given length. Only the source says that a remembered size wins.
+    let remembers = |text: &str| {
+        declaration_value_text(text)
+            .split_ascii_whitespace()
+            .any(|part| part.eq_ignore_ascii_case("auto"))
+    };
+    let typed = |style: &sm::StyleDeclaration| {
+        matches!(
+            style.property,
+            sm::StyleProperty::ContainedIntrinsicWidth
+                | sm::StyleProperty::ContainedIntrinsicHeight
+        )
+    };
+    if element
+        .unmodeled_style
+        .iter()
+        .any(|s| s.css_property.starts_with("contain-intrinsic-") && remembers(&s.text))
+        || element
+            .style
+            .iter()
+            .any(|style| typed(style) && remembers(&style.from.text))
+    {
         visibility["rememberedSize"] = json!("unverified");
     }
     Some(visibility)
+}
+
+/// CSS `contain: content`.
+fn contains_content(element: &sm::Element) -> bool {
+    matches!(
+        style_value(element, sm::StyleProperty::Containment),
+        Some(sm::StyleValue::Keyword { value }) if value == "layout style paint"
+    )
 }
 
 fn inline_size_only(element: &sm::Element) -> bool {
@@ -1779,7 +1803,7 @@ fn horizontal_axis(elements: &BTreeMap<String, ElementEntry<'_>>, id: &str) -> b
 pub(crate) fn geometry_evidence(root: &sm::Node) -> std::borrow::Cow<'_, sm::Node> {
     fn pending(node: &sm::Node) -> bool {
         matches!(node, sm::Node::Element(element)
-            if element.style.iter().any(|style| sm::layout_pending(style.property)))
+            if element.style.iter().any(sm::layout_pending_style))
             || node.children().iter().any(|child| pending(child))
     }
     if !pending(root) {
@@ -1799,7 +1823,7 @@ fn pending_as_unmodeled(
         let own = inherited;
         let mut next = BTreeMap::new();
         for style in std::mem::take(&mut element.style) {
-            if !sm::layout_pending(style.property) {
+            if !sm::layout_pending_style(&style) {
                 element.style.push(style);
                 continue;
             }
@@ -1888,6 +1912,15 @@ pub(crate) fn measurement_elements_with_report<'a>(
                 s.css_property.starts_with("contain-intrinsic-")
                     || (s.css_property == "contain" && !inline_size_only(el))
             })
+            // The inline-size pass does not combine with these.
+            || [
+                P::Containment,
+                P::ContentVisibility,
+                P::ContainedIntrinsicWidth,
+                P::ContainedIntrinsicHeight,
+            ]
+            .into_iter()
+            .any(|property| style_value(el, property).is_some())
         {
             continue;
         }
@@ -4121,15 +4154,7 @@ impl<'a> Context<'a> {
     fn fixed_scroll_viewport(&self, id: &str, element: &sm::Element, node: &BoxNode) -> bool {
         use sm::StyleProperty as P;
         use sm::StyleValue as V;
-        let mut declarations = element
-            .unmodeled_style
-            .iter()
-            .filter(|s| s.css_property == "contain");
-        let Some(contain) = declarations.next() else {
-            return false;
-        };
-        if declarations.next().is_some()
-            || simple_css_keyword(&contain.text).as_deref() != Some("content")
+        if !contains_content(element)
             // Ordinary flow containers only. Root/body overflow propagation,
             // native controls and replaced elements have separate box rules.
             || !matches!(element.tag.as_str(), "div" | "section" | "main" | "aside" | "article" | "nav" | "header" | "footer")
@@ -4461,6 +4486,14 @@ impl<'a> Context<'a> {
             &ignored_unmodeled,
             float_inapplicable,
         );
+        // The contents of a contained viewport change at any time without moving the box, so
+        // its scroll extent needs its own proof.
+        if unknowns.is_empty() && self.fixed_scroll_viewport(id, element, node) {
+            return LocalProof {
+                proof: Proof::Proven,
+                taints: Taint::ScrollContents,
+            };
+        }
         if let Some((_, reason)) = unknowns.first() {
             // During the independent content check only, verify the one
             // unsupported height against the actual contributions below.
@@ -4468,24 +4501,6 @@ impl<'a> Context<'a> {
                 && matches!(flow, Some(scroll_flow::Contribution::MaxContent))
             {
                 return inherited(Proof::Proven);
-            }
-            if self.fixed_scroll_viewport(id, element, node) {
-                let mut outer = ignored_unmodeled.clone();
-                outer.insert("contain".to_owned());
-                if own_geometry_unknowns(
-                    element,
-                    Some(geometry_node),
-                    true,
-                    &outer,
-                    float_inapplicable,
-                )
-                .is_empty()
-                {
-                    return LocalProof {
-                        proof: Proof::Proven,
-                        taints: Taint::ScrollContents,
-                    };
-                }
             }
             if self.query_containers.contains(id) {
                 let mut ignored = ignored_unmodeled;

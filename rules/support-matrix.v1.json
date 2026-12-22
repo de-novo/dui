@@ -786,8 +786,8 @@
           "total": 5
         },
         "gpui": {
-          "supported": 2,
-          "total": 6
+          "supported": 5,
+          "total": 8
         },
         "gtk": {
           "supported": 1,
@@ -4660,7 +4660,7 @@
           "total": 7
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 7
         },
         "gtk": {
@@ -13040,7 +13040,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 4
         },
         "gtk": {
@@ -13117,7 +13117,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 8
         },
         "gtk": {
@@ -13194,7 +13194,7 @@
           "total": 33
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 33
         },
         "gtk": {
@@ -13262,7 +13262,7 @@
           "total": 34
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 34
         },
         "gtk": {
@@ -13330,7 +13330,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 10
         },
         "gtk": {
@@ -15318,7 +15318,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 2,
           "total": 5
         },
         "gtk": {
@@ -19131,7 +19131,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 6
         },
         "gtk": {
@@ -19173,7 +19173,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 32
         },
         "gtk": {
@@ -20352,7 +20352,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 4
         },
         "gtk": {
@@ -20419,7 +20419,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 10
         },
         "gtk": {
@@ -20495,7 +20495,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 33
         },
         "gtk": {
@@ -20571,7 +20571,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 33
         },
         "gtk": {
@@ -20638,7 +20638,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 6
         },
         "gtk": {
@@ -22419,7 +22419,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 10
         },
         "gtk": {
@@ -22486,7 +22486,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 9
         },
         "gtk": {
@@ -24111,7 +24111,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 33
         },
         "gtk": {
@@ -24153,7 +24153,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 33
         },
         "gtk": {
@@ -25161,7 +25161,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 3,
           "total": 6
         },
         "gtk": {
@@ -25203,7 +25203,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 9
         },
         "gtk": {
@@ -25245,7 +25245,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 1,
           "total": 4
         },
         "gtk": {
@@ -27742,15 +27742,15 @@
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 1,
     "modelProperties": 324,
-    "modelPropertiesWithoutRendererSupport": 145,
+    "modelPropertiesWithoutRendererSupport": 130,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 420,
-        "total": 4814
+        "supported": 471,
+        "total": 4816
       },
       "gtk": {
         "supported": 448,

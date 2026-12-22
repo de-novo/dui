@@ -1016,6 +1016,208 @@ function vectorCases() {
   ];
 }
 
+// Layout and painting details. The box or label starts 20px from the left and 24px
+// from the top. Every sample differs from what the model shows without the style.
+const variantOf = (value) =>
+  value.kind === "length" ? `length:${value.unit}` : value.kind === "keyword" ? value.value : value.kind;
+
+const styles = (values) => Object.entries(values).map(([property, value]) => decl(property, value));
+
+function detailCase(property, value, mapping, children, points, extra = {}) {
+  return {
+    cell: `style.${property}=${variantOf(value)}`,
+    mapping,
+    model: () => modelFor(rootShell(children, [decl("paddingTop", length(24, "px"))])),
+    assertions: Object.fromEntries(VIEWPORTS.map((viewport) => [
+      `${viewport.width}x${viewport.height}`,
+      {
+        ...assertion(viewport, points.map(([x, y, rgb]) => ({ x: x * SCALE, y: y * SCALE, rgb }))),
+        ...extra,
+      },
+    ])),
+  };
+}
+
+function detailCases() {
+  const px = (value) => length(value, "px");
+  const [WHITE, BLUE, RED, NAVY] = ["#ffffff", "#0000ff", "#ff0000", "#123456"];
+  const box = (id, width, height, fill, extra = {}, children = []) =>
+    element(`node:${id}`, styles({
+      ...(width === undefined ? {} : { width: px(width) }),
+      ...(height === undefined ? {} : { height: px(height) }),
+      ...(fill ? { background: color(fill) } : {}),
+      shrink: number(0),
+      ...extra,
+    }), children);
+  const start = { marginStart: px(20), alignSelf: keyword("start") };
+
+  // The words are 48px tall in a 96px line. A 16px thick decoration leaves a wide band.
+  const label = (id, words, extra) =>
+    element(`node:${id}`, styles({
+      ...start,
+      lineHeight: px(96),
+      fontSize: px(48),
+      color: color("#000000"),
+      whiteSpace: keyword("nowrap"),
+      ...extra,
+    }), [text(`node:${id}-text`, words)]);
+  // Hidden glyphs leave only the decoration. Its explicit offset counts from the baseline,
+  // so the band covers about 145..161px, and only its edges depend on the font.
+  const under = {
+    textFillColor: color("#00000000"), textDecorationLine: keyword("underline"), textDecorationColor: color(BLUE),
+    textDecorationThickness: px(16), textUnderlineOffset: px(60),
+  };
+  // A strike of the same thickness covers about 65..81px.
+  const through = { ...under, textDecorationLine: keyword("line-through") };
+  const decorated = (base, property, value, points, mapping) =>
+    detailCase(property, value, mapping, [label("line", "MMMM", { ...base, [property]: value })], points);
+
+  // Compare glyphs in one 96px row to glyphs that a finished property places in another.
+  const line = (id, words, extra) => label(id, words, { width: px(300), ...extra });
+  const same = (x, width, dy, dx = 0, rgb = "#000000") => ({
+    x: x * SCALE, y: 28 * SCALE, width: width * SCALE, height: 88 * SCALE,
+    copies: [{ dx: dx * SCALE, dy: dy * SCALE, rgb }],
+  });
+  const last = (value, side) =>
+    detailCase("textAlignLast", keyword(value), `the last line is aligned to ${value} as textAlign ${side} aligns every line`,
+      [
+        line("control", "M", { textAlign: keyword(side) }),
+        line("last", "M", { textAlign: keyword(side === "left" ? "right" : "left"), textAlignLast: keyword(value) }),
+      ], [], { glyphTranslations: [side === "left" ? same(16, 80, 96) : side === "right" ? same(240, 84, 96) : same(110, 120, 96)] });
+  const spread = (property, value, mapping, extra) =>
+    detailCase(property, value, mapping,
+      [
+        line("left", "M", { textAlign: keyword("left") }),
+        line("right", "M", { textAlign: keyword("right") }),
+        line("spread", "M M", { textAlignLast: keyword("justify"), ...extra, [property]: value }),
+      ], [], { glyphTranslations: [
+        same(16, 80, 192),
+        { ...same(240, 84, 96), y: (28 + 96) * SCALE },
+      ] });
+
+  const lines = (property, value, height, mapping, extra) =>
+    detailCase(property, value, mapping,
+      [label("lines", "M", {
+        width: px(100), fontSize: px(16), color: color(NAVY), background: color(NAVY), ...extra, [property]: value,
+      })],
+      [[70, 25, NAVY], [70, 24 + height - 1, NAVY], [70, 24 + height + 1, WHITE]]);
+
+  // A 160x100 child in an 80x60 box with an 8px border and 12px padding.
+  const clipped = (extra) => [box("clip", 80, 60, WHITE, {
+    ...start,
+    boxSizing: keyword("content-box"),
+    borderWidth: px(8), borderColor: color(NAVY), borderStyle: keyword("solid"),
+    paddingTop: px(12), paddingBottom: px(12), paddingStart: px(12), paddingEnd: px(12),
+    ...extra,
+  }, [box("content", 200, 160, BLUE)])];
+  const clip = { overflowX: keyword("clip"), overflowY: keyword("clip") };
+  // The border box spans 20..140 by 24..124.
+  const inPadding = [130, 80];
+  const onBorder = [136, 80];
+  const outside = [146, 80];
+  const contained = (value, mapping, children, points) => detailCase("containment", keyword(value), mapping, children, points);
+
+  const items = [BLUE, RED, NAVY, "#008800"].map((fill, index) => box(`item-${index}`, 80, 30, fill));
+  // Four 80px items fit three to a 260px line.
+  const wrapped = (extra) => [box("lines", 260, undefined, undefined, {
+    ...start, display: keyword("flex"), direction: keyword("row"), alignItems: keyword("start"), ...extra,
+  }, items)];
+  const wrap = (value, points, mapping) => detailCase("wrap", keyword(value), mapping, wrapped({ wrap: keyword(value) }), points);
+
+  const intrinsic = (property, value, extra, points) =>
+    detailCase(property, value, "a box with contained size uses this length instead of its contents",
+      [box("contained", undefined, undefined, NAVY, {
+        ...start, containment: keyword("size"), ...extra, [property]: value,
+      }, [box("content", 200, 160, undefined)])], points);
+
+  return [
+    detailCase("textFillColor", color(BLUE), "glyphs use the fill color while the decoration keeps the text color",
+      [label("control", "M", {}), label("filled", "M", { textFillColor: color(BLUE) })], [],
+      { glyphTranslations: [same(16, 80, 96, 0, BLUE)] }),
+    detailCase("textFillColor", keyword("currentcolor"), "currentcolor fills the glyphs with the text color",
+      [label("control", "M", {}), label("filled", "M", { textFillColor: keyword("currentcolor") })], [],
+      { glyphTranslations: [same(16, 80, 96)] }),
+
+    decorated(under, "textDecorationLine", keyword("underline"), [[40, 153, BLUE], [40, 73, WHITE], [40, 40, WHITE]], "a line is drawn below the text"),
+    decorated(under, "textDecorationLine", keyword("overline"), [[40, 153, WHITE], [40, 40, BLUE]], "a line is drawn at the top of the text"),
+    decorated(under, "textDecorationLine", keyword("line-through"), [[40, 153, WHITE], [40, 73, BLUE]], "a line is drawn through the text"),
+    decorated(under, "textDecorationColor", color(RED), [[40, 153, RED]], "the line uses the decoration color"),
+    decorated(under, "textDecorationThickness", px(16), [[40, 148, BLUE], [40, 158, BLUE], [40, 168, WHITE]], "the line has this thickness"),
+    decorated(under, "textDecorationThickness", length(0.5, "em"), [[40, 148, BLUE], [40, 165, BLUE], [40, 176, WHITE]], "the thickness is resolved against the font size"),
+    decorated(under, "textUnderlineOffset", px(60), [[40, 153, BLUE], [40, 100, WHITE]], "the underline moves down from the baseline"),
+    decorated(under, "textUnderlineOffset", length(2, "em"), [[40, 189, BLUE], [40, 153, WHITE]], "the offset is resolved against the font size"),
+    decorated({ ...under, textUnderlineOffset: px(40) }, "textUnderlinePosition", keyword("under"), [[40, 130, WHITE], [40, 147, BLUE]], "the offset counts from below the text"),
+    decorated(under, "textDecorationStyle", keyword("solid"), [[28, 153, BLUE], [42, 153, BLUE], [57, 153, BLUE], [40, 170, WHITE]], "the line is unbroken"),
+    decorated(under, "textDecorationStyle", keyword("double"), [[40, 153, BLUE], [40, 170, BLUE]], "a second line is drawn below the first"),
+    decorated(under, "textDecorationStyle", keyword("dotted"), [[28, 153, BLUE], [42, 153, WHITE], [57, 153, BLUE]], "the line is a row of dots"),
+    decorated(under, "textDecorationStyle", keyword("dashed"), [[36, 153, BLUE], [57, 153, WHITE], [78, 153, BLUE]], "the line is a row of dashes"),
+    decorated(under, "textDecorationStyle", keyword("wavy"), [[36, 176, BLUE], [36, 158, WHITE], [69, 147, BLUE], [69, 165, WHITE]], "the line is a wave"),
+    decorated(through, "lineThroughColor", color(RED), [[40, 73, RED]], "the strike has its own color"),
+    decorated(through, "lineThroughColor", keyword("currentcolor"), [[40, 73, "#000000"]], "the strike uses the text color"),
+    decorated(through, "lineThroughColor", keyword("auto"), [[40, 73, BLUE]], "the strike uses the decoration color"),
+    decorated({ ...through, textDecorationStyle: keyword("dashed") }, "lineThroughStyle", keyword("solid"), [[36, 73, BLUE], [57, 73, BLUE]], "the strike is unbroken"),
+    decorated({ ...through, textDecorationStyle: keyword("dashed") }, "lineThroughStyle", keyword("auto"), [[36, 73, BLUE], [57, 73, WHITE]], "the strike uses the decoration style"),
+    decorated(through, "lineThroughStyle", keyword("double"), [[40, 73, BLUE], [40, 90, BLUE]], "a second strike is drawn below the first"),
+    decorated(through, "lineThroughStyle", keyword("dotted"), [[28, 73, BLUE], [42, 73, WHITE], [57, 73, BLUE]], "the strike is a row of dots"),
+    decorated(through, "lineThroughStyle", keyword("dashed"), [[36, 73, BLUE], [57, 73, WHITE], [78, 73, BLUE]], "the strike is a row of dashes"),
+    decorated(through, "lineThroughStyle", keyword("wavy"), [[36, 80, BLUE], [36, 63, WHITE], [69, 51, BLUE], [69, 68, WHITE]], "the strike is a wave"),
+
+    last("left", "left"),
+    last("start", "left"),
+    last("center", "center"),
+    last("right", "right"),
+    last("end", "right"),
+    spread("textAlignLast", keyword("justify"), "the words of the last line spread to both edges", {}),
+    spread("textJustify", keyword("inter-word"), "justification widens the spaces between words", {}),
+    spread("textJustify", keyword("auto"), "automatic justification widens the spaces between words", {}),
+    detailCase("textJustify", keyword("none"), "none turns justification off",
+      [
+        line("control", "M M", { textAlign: keyword("left") }),
+        line("none", "M M", { textAlignLast: keyword("justify"), textJustify: keyword("none") }),
+      ], [], { glyphTranslations: [same(16, 180, 96)] }),
+
+    lines("minLines", number(3), 90, "a label keeps the height of three lines", { lineHeight: px(30) }),
+    lines("minLineBoxHeight", px(70), 70, "a line is never lower than this length", { lineHeight: px(30) }),
+    lines("maxLineBoxHeight", px(40), 40, "a line is never taller than this length", { lineHeight: px(90) }),
+
+    contained("size", "the contents do not size the box",
+      [box("contained", 100, undefined, NAVY, { ...start, containment: keyword("size"), paddingTop: px(40) }, [box("content", 60, 60, BLUE)]),
+        box("next", 100, 20, RED, start)],
+      [[110, 30, NAVY], [110, 63, NAVY], [110, 66, RED], [50, 100, BLUE]]),
+    contained("paint", "contents are clipped at the padding edge",
+      clipped({ containment: keyword("paint") }), [[...inPadding, BLUE], [...onBorder, NAVY], [...outside, WHITE]]),
+    contained("layout", "the box places its absolutely positioned descendants",
+      [box("holder", 100, 80, NAVY, { ...start, marginStart: px(60), containment: keyword("layout") }, [
+        box("badge", 20, 20, RED, { position: keyword("absolute"), left: px(10), top: px(30) }),
+      ])],
+      [[71, 55, RED], [69, 55, NAVY], [89, 73, RED], [91, 73, NAVY]]),
+    detailCase("contentVisibility", keyword("hidden"), "the box is painted without its contents and does not take their size",
+      [box("hidden", 100, undefined, NAVY, { ...start, contentVisibility: keyword("hidden"), paddingTop: px(40) }, [box("content", 60, 60, BLUE)]),
+        box("next", 100, 20, RED, start)],
+      [[50, 40, NAVY], [50, 66, RED], [50, 86, WHITE]]),
+    intrinsic("containedIntrinsicWidth", px(120), { height: px(40) }, [[139, 40, NAVY], [141, 40, WHITE]]),
+    intrinsic("containedIntrinsicHeight", px(90), { width: px(60) }, [[50, 113, NAVY], [50, 115, WHITE]]),
+
+    detailCase("overflowClipBox", keyword("border-box"), "contents are visible up to the border edge",
+      clipped({ ...clip, overflowClipBox: keyword("border-box") }), [[...inPadding, BLUE], [...onBorder, BLUE], [...outside, WHITE]]),
+    detailCase("overflowClipBox", keyword("content-box"), "contents are clipped at the content edge",
+      clipped({ ...clip, overflowClipBox: keyword("content-box") }), [[110, 80, BLUE], [...inPadding, WHITE], [...onBorder, NAVY]]),
+    detailCase("overflowClipBox", keyword("padding-box"), "contents are clipped at the padding edge",
+      clipped({ ...clip, overflowClipBox: keyword("padding-box") }), [[...inPadding, BLUE], [...onBorder, NAVY], [...outside, WHITE]]),
+    detailCase("overflowClipMargin", px(20), "the margin moves the clip edge outward",
+      clipped({ ...clip, overflowClipMargin: px(20) }), [[...onBorder, BLUE], [...outside, BLUE], [153, 80, WHITE]]),
+
+    wrap("wrap-reverse", [[60, 64, BLUE], [220, 64, NAVY], [60, 34, "#008800"], [140, 34, WHITE]], "the first line is at the bottom"),
+    wrap("balance", [[60, 34, BLUE], [140, 34, RED], [220, 34, WHITE], [60, 64, NAVY], [140, 64, "#008800"]],
+      "items are shared evenly between the lines"),
+    wrap("balance-reverse", [[60, 64, BLUE], [140, 64, RED], [220, 64, WHITE], [60, 34, NAVY], [140, 34, "#008800"]],
+      "evenly filled lines stack from the bottom"),
+    detailCase("balancedLineCount", number(4), "items are shared between at least this many lines",
+      wrapped({ wrap: keyword("balance"), balancedLineCount: number(4) }),
+      [[60, 34, BLUE], [140, 34, WHITE], [60, 64, RED], [60, 94, NAVY], [60, 124, "#008800"]]),
+  ];
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -1041,5 +1243,6 @@ export function cellCases() {
     shadowCase(true),
     wordSpacingCase(),
     ...vectorCases(),
+    ...detailCases(),
   ];
 }

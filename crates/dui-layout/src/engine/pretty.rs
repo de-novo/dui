@@ -86,10 +86,7 @@ pub(super) fn finish(
     }
     last.entries = vec![
         word.clone(),
-        InlineLineEntry {
-            token: Some(w + 1),
-            width: space,
-        },
+        InlineLineEntry::new(Some(w + 1), space),
         end.clone(),
     ];
     previous.entries.truncate(previous.entries.len() - 2);

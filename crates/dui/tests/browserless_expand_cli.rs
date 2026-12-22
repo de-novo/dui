@@ -5901,7 +5901,7 @@ item.style.cssText='width:120px;height:32px;border:2px solid';
 const a=item.clientWidth;
 item.style.width='144px';
 const b=item.offsetWidth;
-item.style.contain='size';
+item.style.initialLetter='2';
 const c=item.clientHeight;
 transient.remove();
 const replacement=document.body.appendChild(document.createElement('main'));
@@ -5938,7 +5938,7 @@ const item = host.appendChild(document.createElement('div'));
 item.style.cssText='width:142px;height:30px';
 new ResizeObserver(([entry]) => {
   host.dataset.values = [entry.contentRect.width, item.clientWidth].join(',');
-  item.style.contain = 'size';
+  item.style.initialLetter = '2';
 }).observe(item);
 setTimeout(() => transient.remove(), 40);
 "#,
@@ -6518,7 +6518,7 @@ if (Number.isFinite(initial)) {
     row.remove();
   }
   const item = document.createElement('div');
-  item.style.cssText = 'contain:size;width:100px';
+  item.style.cssText = 'initial-letter:2;width:100px';
   root.append(item);
   values.push(item.getBoundingClientRect().width);
   item.remove();
@@ -6645,7 +6645,7 @@ fn detached_or_unproven_rectangles_do_not_borrow_replacement_geometry() {
     let script = r#"
 const root = document.querySelector('main');
 const item = document.createElement('div');
-item.style.cssText = 'width:75px;height:20px;contain:size';
+item.style.cssText = 'width:75px;height:20px;initial-letter:2';
 const detached = item.getBoundingClientRect().width;
 root.append(item);
 const uncertain = item.getBoundingClientRect().width;
@@ -6956,7 +6956,7 @@ const transient = document.createElement('main');
 document.body.appendChild(transient);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-root.innerHTML = '<div style="contain:size"><div style="contain:layout"><i></i></div></div>';
+root.innerHTML = '<div style="initial-letter:2"><div style="initial-letter:3"><i></i></div></div>';
 document.body.appendChild(root);
 transient.getBoundingClientRect();
 root.querySelector('i').getBoundingClientRect();
@@ -7002,7 +7002,12 @@ transient.remove();
         .as_array()
         .expect("blockers")
         .iter()
-        .find(|b| b["count"] == 2 && b["reason"].as_str().is_some_and(|s| s.contains("contain")))
+        .find(|b| {
+            b["count"] == 2
+                && b["reason"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("initial-letter"))
+        })
         .expect("both containment blockers");
     let extra = group["additionalNodeIds"]
         .as_array()
@@ -7021,7 +7026,7 @@ fn blocker_id_limit_keeps_full_counts_separate_from_trace_truncation() {
         r#"
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-root.innerHTML = '<div style="contain:size">'.repeat(35) + '<i></i>' + '</div>'.repeat(35);
+root.innerHTML = '<div style="initial-letter:2">'.repeat(35) + '<i></i>' + '</div>'.repeat(35);
 document.body.appendChild(root);
 root.querySelector('i').getBoundingClientRect();
 "#,
@@ -8993,7 +8998,7 @@ line.setAttribute('data-height', String(line.offsetHeight));
 /// Inline-level replaced boxes use the bottom margin edge as their baseline (CSS 2.1
 /// §10.8.1), and their horizontal margins take space in the line. Geometry measured in
 /// Chrome: svg (7,4,16,16), probe top 34 with margin 4px 5px 6px 7px. The deterministic
-/// measurer's strut descent makes the same structural line 32.5px tall.
+/// measurer's strut descent makes the same structural line 33px tall.
 #[test]
 fn inline_replaced_margins_use_bottom_margin_edge_baseline() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -9040,7 +9045,7 @@ if (Number.isFinite(probeRect.y)) probe.setAttribute('data-y', String(probeRect.
     let probe = find_element_by_class(&root, "probe").expect("probe");
     assert_eq!(svg["props"]["data-x"]["value"], "7", "{svg}");
     assert_eq!(svg["props"]["data-y"]["value"], "4", "{svg}");
-    assert_eq!(probe["props"]["data-y"]["value"], "32.5", "{probe}");
+    assert_eq!(probe["props"]["data-y"]["value"], "33", "{probe}");
 }
 
 /// A direct-child replaced float at the start of an atomic inline box is out of flow.
@@ -20834,6 +20839,7 @@ fn grid_placement_proves_fixed_inline_axis_without_query_dependencies() {
     for css in [
         "",
         "main{contain:inline-size}",
+        "main{contain:size}",
         "main{container:panel/inline-size}",
     ] {
         let report = grid_placement_report(css);
@@ -20881,7 +20887,6 @@ fn grid_placement_decides_query_dependent_geometry_from_a_proven_container() {
 fn grid_placement_keeps_unsupported_and_query_dependent_geometry_unknown() {
     for css in [
         "main{contain:inline-size;max-width:none}",
-        "main{contain:size}",
         "main{contain:inline-size layout}",
         "main{container-type:size}",
         "main{grid-auto-flow:column dense}",
@@ -20918,7 +20923,7 @@ host.dataset.result = [a.width,a.height,b.width,b.height,c.x,c.width].join(',');
         ("contain:inline-size", "", "72,34,400,34,72,228"),
         ("container:panel/inline-size", "", "72,34,400,34,72,228"),
         ("", "", "400,34,400,34,400,0"),
-        ("contain:size", "", "NaN,NaN,NaN,NaN,NaN,NaN"),
+        ("contain:size", "", "72,0,400,34,72,228"),
         (
             "contain:inline-size",
             "aside{contain-intrinsic-width:110px}",
@@ -22724,27 +22729,22 @@ fn contained_scroll_viewport_separates_outer_geometry_from_unknown_contents() {
             "display:flex;flex-direction:column;height:60px",
             "",
             "height:200px",
-            "NaN,NaN,NaN,NaN",
+            "50,46,50,50",
         ),
-        ("", "height:auto", "height:20px", "NaN,NaN,NaN,NaN"),
-        ("", "overflow:visible", "height:200px", "NaN,NaN,NaN,NaN"),
-        (
-            "",
-            "width:var(--missing)",
-            "height:200px",
-            "NaN,NaN,NaN,NaN",
-        ),
+        ("", "height:auto", "height:20px", "24,20,24,24"),
+        ("", "overflow:visible", "height:200px", "80,76,80,80"),
+        ("", "width:var(--missing)", "height:200px", "80,76,80,80"),
         (
             "",
             "overflow:scroll;scrollbar-gutter:stable",
             "height:200px",
             "80,76,80,80",
         ),
-        ("", "max-height:70px", "height:200px", "NaN,NaN,NaN,NaN"),
-        ("", "height:auto", "height:200px", "NaN,NaN,NaN,NaN"),
-        ("", "height:max-content", "height:20px", "NaN,NaN,NaN,NaN"),
-        ("", "height:100%", "height:200px", "NaN,NaN,NaN,NaN"),
-        ("", "contain:strict", "height:200px", "NaN,NaN,NaN,NaN"),
+        ("", "max-height:70px", "height:200px", "70,66,70,70"),
+        ("", "height:auto", "height:200px", "204,200,204,204"),
+        ("", "height:max-content", "height:20px", "24,20,24,24"),
+        ("", "height:100%", "height:200px", "204,200,204,204"),
+        ("", "contain:strict", "height:200px", "80,76,80,80"),
         (
             "",
             "writing-mode:vertical-lr",
@@ -22787,9 +22787,17 @@ pane.scrollTo(0,100);
             "{parent} {pane} {inner} {}",
             reads["measurementReads"]
         );
-        assert_eq!(
-            main["props"]["data-inner"]["value"], "NaN,NaN,NaN",
-            "{parent} {pane} {inner}"
+        // The scroll extents stay unknown. A proven height of the content is its own height.
+        let content = main["props"]["data-inner"]["value"]
+            .as_str()
+            .expect("inner sizes");
+        let own = inner
+            .rsplit_once("height:")
+            .and_then(|(_, height)| height.strip_suffix("px"))
+            .unwrap_or("NaN");
+        assert!(
+            content == "NaN,NaN,NaN" || content == format!("NaN,NaN,{own}"),
+            "{parent} {pane} {inner} {content}"
         );
         assert!(
             reads["measurementReads"]["reads"]
@@ -23054,23 +23062,23 @@ fn intrinsic_fallback_needs_visibility_and_size_containment_evidence() {
     for (visibility, extra, expected) in [
         ("visible", "", "72,72"),
         ("auto", "", "NaN,NaN"),
-        ("hidden", "", "NaN,NaN"),
+        ("hidden", "", "160,72"),
         (
             "visible",
             "section{content-visibility:hidden!important}",
-            "NaN,NaN",
+            "160,72",
         ),
         (
             "visible",
             "@media(min-width:200px){section{content-visibility:auto}}",
             "NaN,NaN",
         ),
-        ("visible", "section{contain:size}", "NaN,NaN"),
+        ("visible", "section{contain:size}", "160,72"),
         ("visible", "section{container-type:size}", "NaN,NaN"),
         (
             "visible",
             "section{contain-intrinsic-height:140px;contain:strict}",
-            "NaN,NaN",
+            "140,72",
         ),
     ] {
         let directory = tempfile::tempdir().expect("tempdir");

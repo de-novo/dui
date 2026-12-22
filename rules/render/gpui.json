@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, built-in Liquid Retina XDR 3456x2234 Retina, backing scale factor 2.0, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0"
   },
-  "sourceModelCommit": "fb79f43a2a30a13b64433bc4ca1058a8abe0d2d1",
+  "sourceModelCommit": "ebe261d6ddf648dc62ce4e8e77ebe78b00bf6b1e",
   "cells": [
     {
       "cell": "motion.easing.cubicBezier",
@@ -695,8 +695,10 @@
     },
     {
       "cell": "style.balancedLineCount=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "items are shared between at least this many lines",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.balancedLineCount__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.balancedLineCount=number"
     },
     {
       "cell": "style.balancedLineCount=token",
@@ -5743,8 +5745,10 @@
     },
     {
       "cell": "style.containedIntrinsicHeight=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a box with contained size uses this length instead of its contents",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containedIntrinsicHeight__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.containedIntrinsicHeight=length:px"
     },
     {
       "cell": "style.containedIntrinsicHeight=length:rem",
@@ -5908,8 +5912,10 @@
     },
     {
       "cell": "style.containedIntrinsicWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a box with contained size uses this length instead of its contents",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containedIntrinsicWidth__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.containedIntrinsicWidth=length:px"
     },
     {
       "cell": "style.containedIntrinsicWidth=length:rem",
@@ -6018,8 +6024,10 @@
     },
     {
       "cell": "style.containment=layout",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the box places its absolutely positioned descendants",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containment__layout.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.containment=layout"
     },
     {
       "cell": "style.containment=none",
@@ -6028,13 +6036,17 @@
     },
     {
       "cell": "style.containment=paint",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "contents are clipped at the padding edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containment__paint.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.containment=paint"
     },
     {
       "cell": "style.containment=size",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the contents do not size the box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.containment__size.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.containment=size"
     },
     {
       "cell": "style.containment=style",
@@ -6273,8 +6285,10 @@
     },
     {
       "cell": "style.contentVisibility=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the box is painted without its contents and does not take their size",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.contentVisibility__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.contentVisibility=hidden"
     },
     {
       "cell": "style.contentVisibility=inherit",
@@ -11056,18 +11070,24 @@
     },
     {
       "cell": "style.lineThroughColor=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the strike uses the decoration color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__auto.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughColor=auto"
     },
     {
       "cell": "style.lineThroughColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the strike has its own color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughColor=color"
     },
     {
       "cell": "style.lineThroughColor=currentcolor",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the strike uses the text color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughColor__currentcolor.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughColor=currentcolor"
     },
     {
       "cell": "style.lineThroughColor=inherit",
@@ -11086,23 +11106,31 @@
     },
     {
       "cell": "style.lineThroughStyle=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the strike uses the decoration style",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__auto.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughStyle=auto"
     },
     {
       "cell": "style.lineThroughStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the strike is a row of dashes",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__dashed.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughStyle=dashed"
     },
     {
       "cell": "style.lineThroughStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the strike is a row of dots",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__dotted.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughStyle=dotted"
     },
     {
       "cell": "style.lineThroughStyle=double",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a second strike is drawn below the first",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__double.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughStyle=double"
     },
     {
       "cell": "style.lineThroughStyle=inherit",
@@ -11111,8 +11139,10 @@
     },
     {
       "cell": "style.lineThroughStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the strike is unbroken",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__solid.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughStyle=solid"
     },
     {
       "cell": "style.lineThroughStyle=token",
@@ -11126,8 +11156,10 @@
     },
     {
       "cell": "style.lineThroughStyle=wavy",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the strike is a wave",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineThroughStyle__wavy.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.lineThroughStyle=wavy"
     },
     {
       "cell": "style.listStyleImage=inherit",
@@ -12460,8 +12492,10 @@
     },
     {
       "cell": "style.maxLineBoxHeight=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a line is never taller than this length",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxLineBoxHeight__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.maxLineBoxHeight=length:px"
     },
     {
       "cell": "style.maxLineBoxHeight=length:rem",
@@ -13107,8 +13141,10 @@
     },
     {
       "cell": "style.minLineBoxHeight=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a line is never lower than this length",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minLineBoxHeight__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.minLineBoxHeight=length:px"
     },
     {
       "cell": "style.minLineBoxHeight=length:rem",
@@ -13177,8 +13213,10 @@
     },
     {
       "cell": "style.minLines=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a label keeps the height of three lines",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minLines__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.minLines=number"
     },
     {
       "cell": "style.minLines=token",
@@ -13925,13 +13963,17 @@
     },
     {
       "cell": "style.overflowClipBox=border-box",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "contents are visible up to the border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__border-box.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowClipBox=border-box"
     },
     {
       "cell": "style.overflowClipBox=content-box",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "contents are clipped at the content edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__content-box.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowClipBox=content-box"
     },
     {
       "cell": "style.overflowClipBox=inherit",
@@ -13940,8 +13982,10 @@
     },
     {
       "cell": "style.overflowClipBox=padding-box",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "contents are clipped at the padding edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowClipBox__padding-box.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowClipBox=padding-box"
     },
     {
       "cell": "style.overflowClipBox=token",
@@ -14055,8 +14099,10 @@
     },
     {
       "cell": "style.overflowClipMargin=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the margin moves the clip edge outward",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowClipMargin__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowClipMargin=length:px"
     },
     {
       "cell": "style.overflowClipMargin=length:rem",
@@ -20674,13 +20720,17 @@
     },
     {
       "cell": "style.textAlignLast=center",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the last line is aligned to center as textAlign center aligns every line",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__center.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textAlignLast=center"
     },
     {
       "cell": "style.textAlignLast=end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the last line is aligned to end as textAlign right aligns every line",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__end.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textAlignLast=end"
     },
     {
       "cell": "style.textAlignLast=inherit",
@@ -20689,23 +20739,31 @@
     },
     {
       "cell": "style.textAlignLast=justify",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the words of the last line spread to both edges",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__justify.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textAlignLast=justify"
     },
     {
       "cell": "style.textAlignLast=left",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the last line is aligned to left as textAlign left aligns every line",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__left.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textAlignLast=left"
     },
     {
       "cell": "style.textAlignLast=right",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the last line is aligned to right as textAlign right aligns every line",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__right.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textAlignLast=right"
     },
     {
       "cell": "style.textAlignLast=start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the last line is aligned to start as textAlign left aligns every line",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textAlignLast__start.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textAlignLast=start"
     },
     {
       "cell": "style.textAlignLast=token",
@@ -20959,8 +21017,10 @@
     },
     {
       "cell": "style.textDecorationColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the line uses the decoration color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationColor=color"
     },
     {
       "cell": "style.textDecorationColor=inherit",
@@ -21324,8 +21384,10 @@
     },
     {
       "cell": "style.textDecorationLine=line-through",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a line is drawn through the text",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__line-through.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationLine=line-through"
     },
     {
       "cell": "style.textDecorationLine=none",
@@ -21334,8 +21396,10 @@
     },
     {
       "cell": "style.textDecorationLine=overline",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a line is drawn at the top of the text",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__overline.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationLine=overline"
     },
     {
       "cell": "style.textDecorationLine=token",
@@ -21344,8 +21408,10 @@
     },
     {
       "cell": "style.textDecorationLine=underline",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a line is drawn below the text",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__underline.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationLine=underline"
     },
     {
       "cell": "style.textDecorationLine=unresolved",
@@ -21384,18 +21450,24 @@
     },
     {
       "cell": "style.textDecorationStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the line is a row of dashes",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__dashed.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationStyle=dashed"
     },
     {
       "cell": "style.textDecorationStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the line is a row of dots",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__dotted.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationStyle=dotted"
     },
     {
       "cell": "style.textDecorationStyle=double",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "a second line is drawn below the first",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__double.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationStyle=double"
     },
     {
       "cell": "style.textDecorationStyle=inherit",
@@ -21404,8 +21476,10 @@
     },
     {
       "cell": "style.textDecorationStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the line is unbroken",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__solid.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationStyle=solid"
     },
     {
       "cell": "style.textDecorationStyle=token",
@@ -21419,8 +21493,10 @@
     },
     {
       "cell": "style.textDecorationStyle=wavy",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the line is a wave",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationStyle__wavy.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationStyle=wavy"
     },
     {
       "cell": "style.textDecorationThickness=clamp",
@@ -21489,8 +21565,10 @@
     },
     {
       "cell": "style.textDecorationThickness=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the thickness is resolved against the font size",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationThickness__length-em.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationThickness=length:em"
     },
     {
       "cell": "style.textDecorationThickness=length:ex",
@@ -21529,8 +21607,10 @@
     },
     {
       "cell": "style.textDecorationThickness=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the line has this thickness",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationThickness__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationThickness=length:px"
     },
     {
       "cell": "style.textDecorationThickness=length:rem",
@@ -21724,13 +21804,17 @@
     },
     {
       "cell": "style.textFillColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "glyphs use the fill color while the decoration keeps the text color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textFillColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textFillColor=color"
     },
     {
       "cell": "style.textFillColor=currentcolor",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "currentcolor fills the glyphs with the text color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textFillColor__currentcolor.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textFillColor=currentcolor"
     },
     {
       "cell": "style.textFillColor=inherit",
@@ -22304,8 +22388,10 @@
     },
     {
       "cell": "style.textJustify=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "automatic justification widens the spaces between words",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textJustify__auto.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textJustify=auto"
     },
     {
       "cell": "style.textJustify=inherit",
@@ -22319,8 +22405,10 @@
     },
     {
       "cell": "style.textJustify=inter-word",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "justification widens the spaces between words",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textJustify__inter-word.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textJustify=inter-word"
     },
     {
       "cell": "style.textJustify=no-compress",
@@ -22329,8 +22417,10 @@
     },
     {
       "cell": "style.textJustify=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "none turns justification off",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textJustify__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textJustify=none"
     },
     {
       "cell": "style.textJustify=ruby",
@@ -22813,8 +22903,10 @@
     },
     {
       "cell": "style.textUnderlineOffset=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the offset is resolved against the font size",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textUnderlineOffset__length-em.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textUnderlineOffset=length:em"
     },
     {
       "cell": "style.textUnderlineOffset=length:ex",
@@ -22853,8 +22945,10 @@
     },
     {
       "cell": "style.textUnderlineOffset=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the underline moves down from the baseline",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textUnderlineOffset__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textUnderlineOffset=length:px"
     },
     {
       "cell": "style.textUnderlineOffset=length:rem",
@@ -22943,8 +23037,10 @@
     },
     {
       "cell": "style.textUnderlinePosition=under",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the offset counts from below the text",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textUnderlinePosition__under.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textUnderlinePosition=under"
     },
     {
       "cell": "style.textUnderlinePosition=under left",
@@ -24735,6 +24831,20 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.wrap=balance",
+      "status": "supported",
+      "mapping": "items are shared evenly between the lines",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__balance.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.wrap=balance"
+    },
+    {
+      "cell": "style.wrap=balance-reverse",
+      "status": "supported",
+      "mapping": "evenly filled lines stack from the bottom",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__balance-reverse.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.wrap=balance-reverse"
+    },
+    {
       "cell": "style.wrap=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -24765,8 +24875,10 @@
     },
     {
       "cell": "style.wrap=wrap-reverse",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the first line is at the bottom",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__wrap-reverse.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.wrap=wrap-reverse"
     },
     {
       "cell": "style.wrapShapeImageThreshold=inherit",

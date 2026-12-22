@@ -264,7 +264,6 @@ fn measure_with_advances_impl(
     mut width_of: impl FnMut(&str) -> Option<f64>,
     mut normal_line_metrics: impl FnMut(&str) -> Option<(f64, f64)>,
 ) -> Option<TextMeasure> {
-    let size = style.font.size.max(0.0);
     let normalized = if style.white_space.starts_with("pre") {
         text.to_owned()
     } else {
@@ -306,7 +305,7 @@ fn measure_with_advances_impl(
     if lines.is_empty() {
         lines.push(String::new());
     }
-    let explicit_line_height = style.line_height.map(|height| height.max(size));
+    let explicit_line_height = style.line_height.map(|height| height.max(0.0));
     let mut max_width = 0.0f64;
     let mut height = 0.0;
     let mut ascent = 0.0f64;
