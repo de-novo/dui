@@ -12939,7 +12939,8 @@ fn unproven_generated_content_is_reported_on_the_host() {
     for css in [
         ".glyph::before{content:counter(item,unknown-style)}",
         ".glyph::before{content:counter(list-item)}",
-        ".glyph::before{content:url(a.png)}",
+        // A url() image becomes an image box; a gradient has no natural size.
+        ".glyph::before{content:linear-gradient(red,blue)}",
     ] {
         let host = generated_icon(css, 390.);
         assert!(host.generated_boxes.is_none(), "{css}");
@@ -13983,6 +13984,53 @@ fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
             value: 24.0,
             unit: sm::LengthUnit::Px
         }
+    );
+}
+
+#[test]
+fn marker_content_url_becomes_a_content_image_and_list_style_image_does_not() {
+    let content = element("content@0", "li", "content", vec![], vec![]);
+    let styled = element("styled@0", "li", "styled", vec![], vec![]);
+    let gradient = element("gradient@0", "li", "gradient", vec![], vec![]);
+    let list = element_with_props("list@0", "ul", json!({}), vec![content, styled, gradient]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .content::marker { content: url(images/dot.png); }\n\
+         .styled { list-style-image: url(images/dot.png); }\n\
+         .gradient::marker { content: linear-gradient(red, blue); }",
+    );
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 3, "{markers:#?}");
+    let image_of = |content: &sm::ListMarkerContent| match content {
+        sm::ListMarkerContent::Image {
+            image,
+            from_content,
+        } => match image.as_ref() {
+            sm::StyleValue::Image {
+                paint: sm::FillPaint::Image { reference },
+                ..
+            } => Some((format!("{reference:?}"), *from_content)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let content = image_of(&markers[0].content);
+    assert!(
+        content
+            .as_ref()
+            .is_some_and(|(reference, from)| reference.contains("images/dot.png") && *from),
+        "{markers:#?}"
+    );
+    let styled = image_of(&markers[1].content);
+    assert!(
+        styled.as_ref().is_some_and(|(_, from)| !*from),
+        "{markers:#?}"
+    );
+    assert!(
+        matches!(markers[2].content, sm::ListMarkerContent::Unresolved { .. }),
+        "{markers:#?}"
     );
 }
 
@@ -16109,5 +16157,37 @@ fn first_letter_and_first_line_rules_become_style_boxes_with_only_the_properties
         generated_icon(".glyph { color: red }", 390.)
             .generated_boxes
             .is_none()
+    );
+}
+
+#[test]
+fn url_content_becomes_an_image_box_inside_the_generated_box() {
+    let css = r#".glyph::before { content: url(images/dot.png) " x" }"#;
+    let before = generated_side(css, true).expect("before box");
+    let [sm::Node::Element(image), sm::Node::Text(_)] = before.children.as_slice() else {
+        panic!("image then text: {:?}", before.children);
+    };
+    assert_eq!(image.tag, "img");
+    assert_eq!(image.id, format!("{}/image-0", before.id));
+    let Some(sm::Expr::Literal { value }) = image.props.get("src") else {
+        panic!("src: {:?}", image.props);
+    };
+    assert!(
+        value
+            .as_str()
+            .is_some_and(|src| src.ends_with("images/dot.png")),
+        "{value}"
+    );
+    assert_eq!(generated_box_text(&before), " x");
+    // A gradient is valid content the model cannot carry: the box is left out.
+    let host = generated_icon(
+        ".glyph::before { content: linear-gradient(red, blue) }",
+        390.,
+    );
+    assert!(host.generated_boxes.is_none());
+    assert!(
+        host.unresolved_style
+            .iter()
+            .any(|style| style.css_property.as_deref() == Some("content"))
     );
 }

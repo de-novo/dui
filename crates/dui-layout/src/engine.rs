@@ -2450,8 +2450,12 @@ fn prepare_list_marker(
             text,
             counter_style,
         } => (text.clone(), counter_style.clone()),
-        sm::ListMarkerContent::Image { .. } => {
-            return Err("list marker image geometry is not modeled".to_owned());
+        sm::ListMarkerContent::Image {
+            image,
+            from_content,
+        } => {
+            let gap = if *from_content { 0.0 } else { IMAGE_MARKER_GAP };
+            return image_list_marker(element, marker, image, (outside, gap), env).map(Some);
         }
         sm::ListMarkerContent::Unresolved { reason } => return Err(reason.clone()),
     };
@@ -2571,6 +2575,74 @@ fn prepare_list_marker(
         content_descent,
         symbol,
     }))
+}
+
+/// The inline gap between a `list-style-image` marker and the list item's content,
+/// measured in Chrome 159 for outside and inside markers at every font size. A
+/// `::marker` `content` image has no gap, like marker text.
+const IMAGE_MARKER_GAP: f64 = 7.0;
+
+/// An image marker (`list-style-image`) is an atomic inline box of the image's natural
+/// size whose bottom margin edge sits on the baseline (CSS Lists 3 §3.1, CSS 2.1
+/// §10.8.1). The marker run carries one object replacement character so the line keeps
+/// one atomic token; the painter draws the image at the symbol rectangle instead of the
+/// character. An image without a proven natural size is reported, not guessed.
+fn image_list_marker(
+    element: &sm::Element,
+    marker: &sm::ListMarker,
+    image: &sm::StyleValue,
+    (outside, gap): (bool, f64),
+    env: LayoutEnvironment,
+) -> Result<PreparedListMarker, String> {
+    let sm::StyleValue::Image {
+        intrinsic_width,
+        intrinsic_height,
+        ..
+    } = image
+    else {
+        return Err("list marker image is not a proven image".to_owned());
+    };
+    let zoom = positive_zoom(env.zoom);
+    let (Some(width), Some(height)) = (
+        intrinsic_width.filter(|value| value.is_finite() && *value >= 0.0),
+        intrinsic_height.filter(|value| value.is_finite() && *value >= 0.0),
+    ) else {
+        return Err("list marker image has no proven natural size".to_owned());
+    };
+    let (width, height) = (width * zoom, height * zoom);
+    let sm::ListMarkerFont::Resolved(font) = &marker.font else {
+        let sm::ListMarkerFont::Unresolved { reason } = &marker.font else {
+            unreachable!()
+        };
+        return Err(reason.clone());
+    };
+    let gap = gap * zoom;
+    let (margin_start, margin_end) = if outside {
+        (-(width + gap), gap)
+    } else {
+        (0.0, gap)
+    };
+    Ok(PreparedListMarker {
+        owner_id: element.id.clone(),
+        outside,
+        text: "\u{FFFC}".to_owned(),
+        style: list_marker_text_style(font, env)?,
+        width,
+        margin_start,
+        margin_end,
+        line_height: height,
+        line_ascent: height,
+        line_descent: 0.0,
+        content_ascent: height,
+        content_descent: 0.0,
+        symbol: Some(ListMarkerSymbol {
+            kind: "image".to_owned(),
+            x: 0.0,
+            y: 0.0,
+            width,
+            height,
+        }),
+    })
 }
 
 /// One atomic line contribution for a marker. The UA rule's default `pre` white-space
@@ -17098,6 +17170,7 @@ mod tests {
     mod clone_edges_layout;
     mod first_letter_layout;
     mod float_shape_layout;
+    mod generated_image_layout;
     mod multicol_layout;
     mod table_layout;
     mod text_rules_layout;

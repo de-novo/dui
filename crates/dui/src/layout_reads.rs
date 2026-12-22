@@ -2967,9 +2967,15 @@ impl<'a> Context<'a> {
                 Some(format!("list marker geometry: {reason}"))
             }
             sm::ListMarkerContent::Image { .. } => {
-                // Image markers are not laid out yet. Keep the narrow pre-existing proof
-                // that a small outside image cannot alter the measurements this module
-                // reads, rather than regressing those cases into generic unknowns.
+                // dui-layout lays out an image marker of proven natural size as a marker
+                // box. Without one, keep the narrow pre-existing proof that a small
+                // outside image cannot alter the measurements this module reads.
+                let marker_id = format!("{id}::marker");
+                if node.children.iter().any(|child| {
+                    child.id == marker_id && child.kind == "list-marker" && finite(child)
+                }) {
+                    return None;
+                }
                 let Some(declaration) =
                     final_declaration(element, sm::StyleProperty::ListStyleImage)
                 else {

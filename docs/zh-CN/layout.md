@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-22：英文版新增了生成内容中的 `url()` 图像与列表标记图像（`list-style-image` 的 7px 间距、`::marker` `content` 图像）的布局规则。本译文尚未同步。
 > 2026-12-22：英文版新增了 `::first-letter` 盒的布局（行内盒与浮动）以及 `::first-line`、`initialLetter*` 的当前范围。本译文尚未同步。
 > 2026-12-22：英文版新增了浮动盒按 `wrapShape`（shape-outside）区域缩短旁边行的规则，以及像 Chrome 那样扩大 `wrapShapeMargin` 的方式。本译文尚未同步。
 > 2026-12-22：英文版新增了行内盒的 `boxDecorationBreak: clone`（每行重复起始与结束边缘的规则，以及在 Chrome 中测得的换行行为）。本译文尚未同步。

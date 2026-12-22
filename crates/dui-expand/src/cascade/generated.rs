@@ -250,11 +250,66 @@ fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
 enum BoxContent {
     None,
     Text(String, Option<sm::Location>),
+    /// Text and `url()` images in order (CSS Generated Content 3 §1.1).
+    Pieces(Vec<Piece>, Option<sm::Location>),
     Unproven {
         text: String,
         reason: String,
         location: Option<sm::Location>,
     },
+}
+
+enum Piece {
+    Text(String),
+    Image(sm::FillImageReference),
+}
+
+/// An anonymous replaced box for a `url()` image of generated content. It is an `img`
+/// element, so the image resource evidence, replaced-element sizing from the natural
+/// size, and image painting apply to it unchanged; an image whose size is not proven
+/// leaves the box unresolved in layout.
+fn image_box(
+    generated: &sm::Element,
+    index: usize,
+    reference: &sm::FillImageReference,
+) -> sm::Node {
+    let literal = |value: &str| sm::Expr::Literal {
+        value: value.into(),
+    };
+    let mut props = BTreeMap::new();
+    match reference {
+        sm::FillImageReference::Project { path } => {
+            props.insert("src".to_owned(), literal(path));
+        }
+        sm::FillImageReference::Asset { asset, .. } => {
+            props.insert("assetSrc".to_owned(), literal(asset));
+        }
+        sm::FillImageReference::External { url } => {
+            props.insert("src".to_owned(), literal(url));
+        }
+    }
+    props.insert("alt".to_owned(), literal(""));
+    sm::Node::Element(sm::Element {
+        id: format!("{}/image-{index}", generated.id),
+        tag: "img".to_owned(),
+        role: None,
+        role_provenance: None,
+        prop_sources: Vec::new(),
+        module: None,
+        package: None,
+        props,
+        class_evidence: None,
+        style: Vec::new(),
+        unresolved_style: Vec::new(),
+        unmodeled_style: Vec::new(),
+        generated_text: None,
+        generated_boxes: None,
+        marker: None,
+        omitted_component_ancestors: Vec::new(),
+        children: Vec::new(),
+        shadow_root: None,
+        location: generated.location.clone(),
+    })
 }
 
 /// Compute `content` for every candidate box, fill in its text and drop boxes that do
@@ -343,6 +398,24 @@ fn resolve_node(
                         parts: vec![sm::Expr::Literal { value: text.into() }],
                         location,
                     }));
+                }
+                true
+            }
+            BoxContent::Pieces(pieces, location) => {
+                let location = location.unwrap_or_else(|| generated.location.clone());
+                generated.location = location.clone();
+                for (index, piece) in pieces.iter().enumerate() {
+                    let node = match piece {
+                        Piece::Text(text) => sm::Node::Text(sm::Text {
+                            id: format!("{}/text-{index}", generated.id),
+                            parts: vec![sm::Expr::Literal {
+                                value: text.as_str().into(),
+                            }],
+                            location: location.clone(),
+                        }),
+                        Piece::Image(reference) => image_box(generated, index, reference),
+                    };
+                    generated.children.push(node);
                 }
                 true
             }
@@ -466,9 +539,21 @@ fn box_content(
         .map(|parent| ctx.tree.element(parent));
     counters.enter(ctx, &[], boxes(ctx, host_rendered).0);
     let mut text = String::new();
+    let mut pieces = Vec::new();
     for item in items {
         match item {
             dui_css::content::Item::Text(part) => text.push_str(&part),
+            dui_css::content::Item::Url(component) => {
+                match dui_css::fill::parse_image_paint(&component) {
+                    Some(sm::FillPaint::Image { reference }) => {
+                        if !text.is_empty() {
+                            pieces.push(Piece::Text(std::mem::take(&mut text)));
+                        }
+                        pieces.push(Piece::Image(reference));
+                    }
+                    _ => return unproven(format!("{component} is not a proven image")),
+                }
+            }
             dui_css::content::Item::Attribute { name, fallback } => {
                 let Some(host) = host else {
                     return unproven("the originating element is missing".into());
@@ -509,7 +594,20 @@ fn box_content(
     if text.contains('\0') {
         text = text.replace('\0', "\u{fffd}");
     }
-    BoxContent::Text(text, Some(from.location))
+    if pieces.is_empty() {
+        return BoxContent::Text(text, Some(from.location));
+    }
+    if !text.is_empty() {
+        pieces.push(Piece::Text(text));
+    }
+    for piece in &mut pieces {
+        if let Piece::Text(text) = piece
+            && text.contains('\0')
+        {
+            *text = text.replace('\0', "\u{fffd}");
+        }
+    }
+    BoxContent::Pieces(pieces, Some(from.location))
 }
 
 /// Without an author rule only `q` has generated content: `q::before { content: open-quote }`

@@ -1582,7 +1582,7 @@ impl<'a> Check<'a> {
                     );
                 }
             }
-            super::ListMarkerContent::Image { image } => {
+            super::ListMarkerContent::Image { image, .. } => {
                 if !matches!(image.as_ref(), StyleValue::Image { .. }) {
                     self.error(
                         format!("{pointer}/content/image"),
@@ -5144,7 +5144,7 @@ impl FeatureScan {
                 }
                 if let Some(marker) = &element.marker {
                     self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
-                    if let super::ListMarkerContent::Image { image } = &marker.content {
+                    if let super::ListMarkerContent::Image { image, .. } = &marker.content {
                         self.style_value(&format!("{pointer}/marker/content/image"), image);
                     }
                     if let super::ListMarkerFont::Resolved(font) = &marker.font {

@@ -695,6 +695,12 @@ fn annotate_image_styles(element: &mut sm::Element, materializer: &mut Materiali
             annotate_image_style_value(&mut declaration.value, materializer);
         }
     }
+    // The cascade copies the winning image into the marker, which layout reads.
+    if let Some(marker) = element.marker.as_deref_mut()
+        && let sm::ListMarkerContent::Image { image, .. } = &mut marker.content
+    {
+        annotate_image_style_value(image, materializer);
+    }
 }
 
 fn materialize_node(
@@ -752,6 +758,17 @@ fn materialize_node(
                     );
                 }
                 outcome.linked += 1;
+            }
+        }
+        // Generated boxes hold the anonymous image boxes of `content: url()`.
+        if let Some(boxes) = node
+            .get_mut("generatedBoxes")
+            .and_then(Value::as_object_mut)
+        {
+            for side in ["before", "after"] {
+                if let Some(generated) = boxes.get_mut(side) {
+                    materialize_node(generated, materializer, outcome);
+                }
             }
         }
         if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
@@ -825,6 +842,11 @@ fn annotate_node(
 ) {
     if let Node::Element(element) = node {
         annotate_image_styles(element, materializer);
+        if let Some(boxes) = element.generated_boxes.as_deref_mut() {
+            for generated in [&mut boxes.before, &mut boxes.after].into_iter().flatten() {
+                annotate_node(generated, materializer, outcome);
+            }
+        }
         if (element.tag == "img" || element.props.contains_key("assetSrc"))
             && let Ok(props) = serde_json::to_value(&element.props)
         {
@@ -1204,6 +1226,50 @@ mod tests {
             missing_value.get("intrinsicWidth").is_none(),
             "missing bytes are not negative evidence: {missing_value}"
         );
+    }
+
+    #[test]
+    fn marker_images_and_generated_content_images_gain_intrinsic_evidence() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("project");
+        fs::create_dir_all(project.join("images")).expect("project");
+        fs::write(project.join("images/dot.png"), png(20, 10)).expect("png");
+        fs::write(
+            dir.path().join("snapshot.json"),
+            json!({"projectRoot":project}).to_string(),
+        )
+        .expect("snapshot");
+        let model_path = dir.path().join("source-model.json");
+        let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});
+        let image = json!({"kind":"image","paint":{"kind":"image","reference":{"kind":"project","path":"images/dot.png"}}});
+        let wire = json!({
+            "schemaVersion":1, "extractor":{"name":"test","version":"0"},
+            "files":[], "screens":[], "motion":[], "itemSchemas":[], "tokens":[],
+            "edges":[], "diagnostics":[], "mockValues":[],
+            "components":[{"id":"x","name":"X","location":location,
+                "root":{"kind":"element","id":"item","tag":"li","location":location,
+                    "marker":{"position":{"kind":"outside"},
+                        "content":{"kind":"image","image":image},
+                        "font":{"kind":"unresolved","reason":"test"},
+                        "location":location},
+                    "generatedBoxes":{"before":{"kind":"element","id":"item::before",
+                        "tag":"dui:before","location":location,"children":[
+                            {"kind":"element","id":"item::before/image-0","tag":"img",
+                                "location":location,
+                                "props":{"src":{"kind":"literal","value":"images/dot.png"}}}
+                        ]}}
+                }}]
+        });
+        let mut typed: SourceModel = serde_json::from_value(wire).expect("typed model");
+        annotate_intrinsic_dimensions(&mut typed, &model_path);
+        let measured = serde_json::to_value(&typed).expect("feedback");
+        let root = &measured["components"][0]["root"];
+        let marker = &root["marker"]["content"]["image"];
+        assert_eq!(marker["intrinsicWidth"], 20.0, "{marker}");
+        assert_eq!(marker["intrinsicHeight"], 10.0, "{marker}");
+        let props = &root["generatedBoxes"]["before"]["children"][0]["props"];
+        assert_eq!(props["intrinsicWidth"]["value"], 20, "{props}");
+        assert_eq!(props["intrinsicHeight"]["value"], 10, "{props}");
     }
 
     #[test]

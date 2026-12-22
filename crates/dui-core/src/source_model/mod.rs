@@ -1038,6 +1038,11 @@ pub enum ListMarkerContent {
     },
     Image {
         image: Box<StyleValue>,
+        /// The image is the `::marker` box's `content` rather than `list-style-image`.
+        /// A content image is laid out like marker text; a `list-style-image` marker
+        /// keeps the user agent's gap before the list item's content. Absent means false.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        from_content: bool,
     },
     Unresolved {
         reason: String,

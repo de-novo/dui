@@ -4375,12 +4375,36 @@ fn report_list_marker(
         return;
     }
     if content_kind == "image" {
-        report.push(issue(
-            "listMarkerContent",
-            "list marker image",
-            "list marker images are unsupported by the GPUI renderer",
-            true,
-        ));
+        // dui-layout places a url() image of natural size and the painter draws it
+        // there. Other image values (gradients) have no natural size to lay out.
+        let paint_kind = content
+            .pointer("/image/paint/kind")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if paint_kind != "image" {
+            report.push(issue(
+                "listMarkerContent",
+                "list marker image",
+                "list marker images other than url() images are unsupported by the GPUI renderer",
+                true,
+            ));
+        } else if content
+            .pointer("/image/intrinsicWidth")
+            .and_then(Value::as_f64)
+            .zip(
+                content
+                    .pointer("/image/intrinsicHeight")
+                    .and_then(Value::as_f64),
+            )
+            .is_none()
+        {
+            report.push(issue(
+                "listMarkerContent",
+                "list marker image",
+                "the list marker image has no proven natural size",
+                false,
+            ));
+        }
         return;
     }
     let visible_text = content_kind == "text"
@@ -5146,6 +5170,39 @@ mod tests {
                 .chain(report.unrenderable.iter())
                 .all(|item| !item.property.starts_with("listMarker")),
             "unexpected marker issues: {report:?}"
+        );
+    }
+
+    #[test]
+    fn url_image_list_markers_are_drawn_and_sizeless_ones_are_reported() {
+        let marker = |image: Value| {
+            marker_report_model(json!({
+                "position":{"kind":"outside"},
+                "content":{"kind":"image","image":image},
+                "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
+            }))
+        };
+        let paint = json!({"kind":"image","reference":{"kind":"project","path":"dot.png"}});
+        let sized = marker(json!({
+            "kind":"image","paint":paint,"intrinsicWidth":20.0,"intrinsicHeight":10.0
+        }));
+        let report = analyze_model(&sized, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .chain(report.unrenderable.iter())
+                .all(|item| item.property != "listMarkerContent"),
+            "a sized url() marker image is drawn: {report:?}"
+        );
+        let sizeless = marker(json!({"kind":"image","paint":paint}));
+        let report = analyze_model(&sizeless, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .any(|item| item.property == "listMarkerContent"),
+            "a marker image without a natural size is reported: {report:?}"
         );
     }
 

@@ -4272,6 +4272,9 @@
             },
             "image": {
               "$ref": "#/$defs/styleValue"
+            },
+            "fromContent": {
+              "type": "boolean"
             }
           }
         },

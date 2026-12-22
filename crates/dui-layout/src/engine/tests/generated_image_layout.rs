@@ -1,0 +1,191 @@
+//! Image boxes of `content: url()` (CSS Generated Content 3 §2). The cascade turns every
+//! `url()` of a `::before` or `::after` content list into an anonymous `img` box, and the
+//! layout treats it as a replaced inline box of the image's natural size. Expected values
+//! were measured in Chrome 159 with a 20×10 PNG and `font: 10px/12px monospace`,
+//! `letter-spacing: -0.822px` and `word-spacing: -2.4px`.
+
+use super::*;
+use sm::StyleProperty as P;
+
+fn image(id: &str, size: Option<(u32, u32)>) -> sm::Node {
+    let mut image = element(id, "img", vec![]);
+    image.props.insert(
+        "src".to_owned(),
+        sm::Expr::Literal {
+            value: "images/dot.png".into(),
+        },
+    );
+    if let Some((width, height)) = size {
+        for (name, value) in [("intrinsicWidth", width), ("intrinsicHeight", height)] {
+            image.props.insert(
+                name.to_owned(),
+                sm::Expr::Literal {
+                    value: serde_json::json!(value),
+                },
+            );
+        }
+    }
+    sm::Node::Element(image)
+}
+
+fn host(size: Option<(u32, u32)>) -> BoxTree {
+    let mut before = element(
+        "root::before",
+        sm::GENERATED_BEFORE_TAG,
+        vec![
+            image("root::before/image-0", size),
+            text("root::before/text-1", "x"),
+        ],
+    );
+    before
+        .style
+        .push(declaration(P::Display, keyword("inline")));
+    let mut root = element("root", "div", vec![text("t", "ab")]);
+    root.style.extend([
+        declaration(P::Width, px(200.0)),
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(12.0)),
+    ]);
+    root.generated_boxes = Some(Box::new(sm::GeneratedBoxes {
+        before: Some(sm::Node::Element(before)),
+        ..Default::default()
+    }));
+    layout_test_tree(root)
+}
+
+#[test]
+fn a_content_image_is_a_replaced_inline_box_of_its_natural_size() {
+    let tree = host(Some((20, 10)));
+    let image = box_by_id(&tree, "root::before/image-0");
+    assert!((image.x - 0.0).abs() < 0.05, "{image:?}");
+    assert!((image.width - 20.0).abs() < 0.05, "{image:?}");
+    assert!((image.height - 10.0).abs() < 0.05, "{image:?}");
+    let mut boxes = Vec::new();
+    flatten_boxes(&tree.root, &mut boxes);
+    let ab = boxes
+        .iter()
+        .flat_map(|node| {
+            node.text_lines
+                .iter()
+                .map(move |line| (node.x + line.x, line))
+        })
+        .find(|(_, line)| line.text == "ab")
+        .map(|(x, _)| x);
+    // Chrome: the text after the image and the generated "x" starts at 25.2px.
+    assert!(ab.is_some_and(|x| (x - 25.2).abs() < 0.05), "{ab:?}");
+    // The image's bottom edge sits on the baseline. The line height itself follows the
+    // measurer's font ascent, so Chrome's 13px monospace line is not compared here.
+    let baseline = tree
+        .root
+        .text_lines
+        .first()
+        .map(|line| line.y + line.baseline);
+    assert!(
+        baseline.is_some_and(|baseline| (image.y + image.height - baseline).abs() < 0.05),
+        "{image:?} {baseline:?}"
+    );
+}
+
+#[test]
+fn a_content_image_of_unknown_size_is_reported_not_guessed() {
+    let tree = host(None);
+    let image = box_by_id(&tree, "root::before/image-0");
+    assert!(!image.unresolved.is_empty(), "{image:?}");
+}
+
+fn image_marker(inside: bool, size: Option<(f64, f64)>) -> BoxTree {
+    content_marker(inside, size, false)
+}
+
+fn content_marker(inside: bool, size: Option<(f64, f64)>, from_content: bool) -> BoxTree {
+    let mut marker = list_marker(inside, "", 10.0);
+    marker.content = sm::ListMarkerContent::Image {
+        image: Box::new(sm::StyleValue::Image {
+            paint: sm::FillPaint::Image {
+                reference: sm::FillImageReference::Project {
+                    path: "images/dot.png".to_owned(),
+                },
+            },
+            intrinsic_width: size.map(|(width, _)| width),
+            intrinsic_height: size.map(|(_, height)| height),
+            intrinsic_ratio: None,
+        }),
+        from_content,
+    };
+    let mut li = element("item", "li", vec![text("item-text", "ab")]);
+    li.style.extend([
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(12.0)),
+    ]);
+    li.marker = Some(Box::new(marker));
+    let mut root = element("root", "div", vec![sm::Node::Element(li)]);
+    root.style.extend([
+        declaration(P::Width, px(200.0)),
+        declaration(P::PaddingStart, px(60.0)),
+    ]);
+    layout_test_tree(root)
+}
+
+#[test]
+fn an_outside_image_marker_ends_seven_pixels_before_the_content_on_the_baseline() {
+    let tree = image_marker(false, Some((20.0, 10.0)));
+    let item = box_by_id(&tree, "item");
+    let marker = box_by_id(&tree, "item::marker");
+    // Chrome: the 20x10 image spans x 33..53 before content at 60, bottom on the baseline.
+    assert!((marker.x - 33.0).abs() < 0.05, "{marker:?}");
+    assert!((marker.width - 20.0).abs() < 0.05, "{marker:?}");
+    assert!((marker.height - 10.0).abs() < 0.05, "{marker:?}");
+    let symbol = marker.text_lines[0].marker_symbol.as_ref().expect("symbol");
+    assert_eq!(symbol.kind, "image");
+    assert!((marker.y + marker.height - first_line_baseline(item)).abs() < 0.05);
+    assert!(
+        (item.x + item.text_lines[0].x - 60.0).abs() < 0.05,
+        "{item:?}"
+    );
+}
+
+#[test]
+fn an_inside_image_marker_advances_the_content_by_its_width_and_the_gap() {
+    let tree = image_marker(true, Some((20.0, 10.0)));
+    let item = box_by_id(&tree, "item");
+    let marker = box_by_id(&tree, "item::marker");
+    // Chrome: the image spans x 60..80 and the text starts at 87.
+    assert!((marker.x - 60.0).abs() < 0.05, "{marker:?}");
+    let text = item.text_lines.iter().find(|line| line.text == "ab");
+    assert!(
+        text.is_some_and(|line| (item.x + line.x - 87.0).abs() < 0.05),
+        "{item:?}"
+    );
+    assert!((marker.y + marker.height - first_line_baseline(item)).abs() < 0.05);
+}
+
+#[test]
+fn an_image_marker_without_a_natural_size_is_reported() {
+    let tree = image_marker(false, None);
+    let item = box_by_id(&tree, "item");
+    assert!(!tree_has_box(&tree, "item::marker"));
+    assert!(
+        item.unresolved
+            .iter()
+            .any(|entry| entry.starts_with("listStyleImage: list marker geometry")),
+        "{item:?}"
+    );
+}
+
+#[test]
+fn a_marker_content_image_has_no_gap_like_marker_text() {
+    // Chrome: `::marker { content: url() }` spans x 40..60 outside and 60..80 inside, with
+    // the text right after the inside image at 80.
+    let outside = content_marker(false, Some((20.0, 10.0)), true);
+    let marker = box_by_id(&outside, "item::marker");
+    assert!((marker.x - 40.0).abs() < 0.05, "{marker:?}");
+    let inside = content_marker(true, Some((20.0, 10.0)), true);
+    let item = box_by_id(&inside, "item");
+    let marker = box_by_id(&inside, "item::marker");
+    assert!((marker.x - 60.0).abs() < 0.05, "{marker:?}");
+    let text = item.text_lines.iter().find(|line| line.text == "ab");
+    assert!(
+        text.is_some_and(|line| (item.x + line.x - 80.0).abs() < 0.05),
+        "{item:?}"
+    );
+}

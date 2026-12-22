@@ -1796,6 +1796,8 @@ enum ContentOverride {
     Absent,
     None,
     Text(String),
+    /// One `url()` image (CSS Lists 3 §3.2: `::marker` accepts `content`).
+    Image(sm::FillImageReference),
 }
 
 fn content_override(winner: Option<&MarkerWinner>) -> Result<ContentOverride, String> {
@@ -1807,6 +1809,7 @@ fn content_override(winner: Option<&MarkerWinner>) -> Result<ContentOverride, St
         sm::StyleValue::Keyword { value } if value == "none" => Ok(ContentOverride::None),
         sm::StyleValue::Unresolved { text, reason, .. } => literal_string(text)
             .map(ContentOverride::Text)
+            .or_else(|| content_image(text).map(ContentOverride::Image))
             .ok_or_else(|| format!("::marker content is unsupported: {reason}")),
         sm::StyleValue::Token {
             resolved: Some(resolved),
@@ -1819,6 +1822,19 @@ fn content_override(winner: Option<&MarkerWinner>) -> Result<ContentOverride, St
             content_override(Some(&proxy))
         }
         _ => Err("::marker content is not a proven literal string".to_owned()),
+    }
+}
+
+/// The image of a `::marker` `content` value that is exactly one `url()`.
+fn content_image(text: &str) -> Option<sm::FillImageReference> {
+    let text = text.trim();
+    let single = text.len() > 4
+        && text[..4].eq_ignore_ascii_case("url(")
+        && text.ends_with(')')
+        && !text[4..].to_ascii_lowercase().contains("url(");
+    match dui_css::fill::parse_image_paint(text) {
+        Some(sm::FillPaint::Image { reference }) if single => Some(reference),
+        _ => None,
     }
 }
 
@@ -1907,6 +1923,17 @@ fn list_content(
                 counter_style: None,
             };
         }
+        Ok(ContentOverride::Image(reference)) => {
+            return sm::ListMarkerContent::Image {
+                image: Box::new(sm::StyleValue::Image {
+                    paint: sm::FillPaint::Image { reference },
+                    intrinsic_width: None,
+                    intrinsic_height: None,
+                    intrinsic_ratio: None,
+                }),
+                from_content: true,
+            };
+        }
         Err(reason) => return sm::ListMarkerContent::Unresolved { reason },
     }
     let image = match final_value(snapshot, sm::StyleProperty::ListStyleImage) {
@@ -1917,6 +1944,7 @@ fn list_content(
         Some(value @ sm::StyleValue::Image { .. }) => {
             return sm::ListMarkerContent::Image {
                 image: Box::new(value),
+                from_content: false,
             };
         }
         Some(sm::StyleValue::Keyword { value }) if value == "none" => {}

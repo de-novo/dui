@@ -153,6 +153,8 @@ Normal-flow floats follow CSS 2.1: left/right floats are placed by their margin 
 
 **First letters and first lines.** The attached `dui:first-letter` element is an ordinary inline box around the first letter, so its font, edges and `float` are laid out like any inline box or float: a larger letter raises the first line, its padding, border and margin move the rest of the line, and a floating letter shortens the lines beside it, as measured in Chrome. `initialLetterSize` and `initialLetterSink` (drop caps) are not laid out yet and stay unverified for layout reads. The `dui:first-line` element generates no box; layout keeps the element's own style on the first line.
 
+**Images in generated content.** An `img` child of a `dui:before` or `dui:after` box (a `content: url()` image) is a replaced inline box of the image's natural size, its bottom edge on the baseline, so the text after it starts after the image as in Chrome. An image marker is an atomic box of the image's natural size with its bottom on the first baseline. A `list-style-image` marker keeps a 7px gap before the content: outside it ends 7px before the content edge, inside it advances the content by its width and 7px, as measured in Chrome at several font sizes. A `::marker` `content` image (`fromContent`) has no gap, like marker text. The marker fragment carries one object replacement character and a `markerSymbol` of kind `image` at the image rectangle. An image without a proven natural size gets no box and is reported on the list item.
+
 ## 6. Inline formatting and line breaking
 
 Correct inline layout requires an inline formatting context, not a flex or block approximation. The production design is:

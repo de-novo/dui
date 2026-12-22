@@ -834,7 +834,8 @@ fn paint_node(node: &Value) -> Value {
         return node.clone();
     }
     Value::Object(
-        ["tag", "location"]
+        // The marker carries the image of a `list-style-image` marker.
+        ["tag", "location", "marker"]
             .into_iter()
             .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
             .collect(),
@@ -2602,6 +2603,40 @@ fn paint_marker_symbol(
 }
 
 impl SharedPainter<'_> {
+    /// An image marker (`list-style-image`) at the rectangle dui-layout gave it. The image
+    /// comes from the list item's model marker; an image that does not load stays blank.
+    fn paint_marker_image(
+        &self,
+        node: &BoxNode,
+        symbol: &dui_layout::ListMarkerSymbol,
+        owner_id: &str,
+        opacity: f32,
+        window: &mut Window,
+    ) {
+        if symbol.width <= 0.0 || symbol.height <= 0.0 {
+            return;
+        }
+        let Some(image) = self
+            .context
+            .nodes
+            .get(owner_id)
+            .and_then(|owner| owner.pointer("/marker/content/image/paint"))
+            .and_then(|paint| crate::fill_paint_image(paint, self.env))
+            .and_then(|image| crate::image_with_opacity(image, opacity))
+        else {
+            return;
+        };
+        let rect = Bounds {
+            origin: point(
+                px((node.x + symbol.x) as f32),
+                px((node.y + symbol.y) as f32),
+            ),
+            size: size(px(symbol.width as f32), px(symbol.height as f32)),
+        };
+        let image = crate::color_filter::image(image);
+        crate::transform::image(window, rect, rect, Corners::default(), image);
+    }
+
     fn paint_fragment(
         &self,
         node: &BoxNode,
@@ -2642,7 +2677,11 @@ impl SharedPainter<'_> {
         if fragment.list_marker
             && let Some(symbol) = &fragment.marker_symbol
         {
-            paint_marker_symbol(node, symbol, ink, window);
+            if symbol.kind == "image" {
+                self.paint_marker_image(node, symbol, owner_id, opacity, window);
+            } else {
+                paint_marker_symbol(node, symbol, ink, window);
+            }
             return;
         }
         let paint =
