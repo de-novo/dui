@@ -1,5 +1,8 @@
 # dui 源码模型
 > 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。
+> 2026-12-23：英文版的绘图命令新增了由平台排版的段落 `textBox`、dui-layout 的断行规则，以及 Chrome 161 实测的画布文字基线落在整像素上的规则。本译文尚未同步。
+> 2026-12-23：英文版的绘图（Drawings）一节新增了 SVG 2 路径数据（路径字符串与 Compose `PathNode`）、矢量图像 `vectorImage`（Compose `ImageVector`、Android `VectorDrawable`），以及 GPUI 用 alpha 蒙版绘制的 Porter-Duff 运算符规则。本译文尚未同步。
+> 2026-12-23：英文版新增了样式属性 `pathData`（CSS `d`）、`vectorViewBox`、`strokeAlignment`、`strokeWaveAmplitude`、`strokeWaveLength`，说明其他平台的线条标记即 `pathMarker*`，并新增 GPUI 内联 SVG 将单侧描边、波浪描边和固定描边与填充分开绘制的规则。本译文尚未同步。
 > 2026-12-23：英文版新增不可见字符标记属性 `invisibleCharacterMarks`。本译文尚未同步。
 > 2026-12-23：英文版新增段落显式制表位属性 `tabStops`。本译文尚未同步。
 > 2026-12-23：英文版新增列表标记形状属性 `listMarkerGap`、`listMarkerSize`。本译文尚未同步。
