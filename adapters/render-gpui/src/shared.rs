@@ -801,6 +801,11 @@ pub struct SharedPaintContext {
     pub(crate) nodes: BTreeMap<String, Value>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
+    /// The elements around each text node whose text clip or colour filter applies to
+    /// its glyphs, outermost first.
+    inline_effects: BTreeMap<String, Vec<String>>,
+    // The chain while the styles are collected.
+    effect_chain: Vec<String>,
 }
 
 // Most boxes only need the tag for painting and the location for inspection.
@@ -906,6 +911,13 @@ fn collect_shared_styles(
                     .and_then(Value::as_str)
                     .is_some_and(is_control_tag),
             );
+            let effect = node
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|_| crate::effects::glyph_effect(&computed.values, env));
+            if let Some(id) = effect {
+                context.effect_chain.push(id.to_owned());
+            }
             for child in crate::drawn_children(node) {
                 collect_shared_styles(
                     child,
@@ -917,9 +929,16 @@ fn collect_shared_styles(
                     context,
                 );
             }
+            if effect.is_some() {
+                context.effect_chain.pop();
+            }
         }
         "text" | "placeholder" => {
             if let Some(id) = node.get("id").and_then(Value::as_str) {
+                if !context.effect_chain.is_empty() {
+                    let chain = context.effect_chain.clone();
+                    context.inline_effects.insert(id.to_owned(), chain);
+                }
                 context.opacities.insert(id.into(), parent_opacity);
                 context.styles.insert(id.to_owned(), parent_values.clone());
                 if !decorations.is_empty() {
@@ -2149,12 +2168,78 @@ fn paint_marker_symbol(
     }
 }
 
+/// The box of element `id` among the descendants of `node`.
+fn find_box<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
+    node.children.iter().find_map(|child| {
+        (child.id == id)
+            .then_some(child)
+            .or_else(|| find_box(child, id))
+    })
+}
+
 impl SharedPainter<'_> {
+    /// Paints a text fragment through the text clips and colour filters of the inline
+    /// elements around its text, whose own boxes do not paint it.
     fn paint_fragment(
         &self,
         node: &BoxNode,
         fragment: &dui_layout::TextLineFragment,
         opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let owner_id = fragment.node_id.as_deref().unwrap_or(&node.id);
+        let closed: Vec<&String> = self
+            .context
+            .inline_effects
+            .get(owner_id)
+            .into_iter()
+            .flatten()
+            .filter(|id| !crate::glyph_paint::is_open(id))
+            .collect();
+        let mut backgrounds = Vec::new();
+        let mut matrix: Option<crate::color_filter::Matrix> = None;
+        for id in closed {
+            let Some(values) = self.context.styles.get(id) else {
+                continue;
+            };
+            if let Some(inner) = crate::effects::matrix(values, self.env) {
+                matrix = Some(matrix.map_or(inner, |outer| outer.after(&inner)));
+            }
+            if crate::glyph_paint::clips_text(values) {
+                let bounds = find_box(node, id).map_or_else(
+                    || {
+                        Bounds::new(
+                            point(
+                                px((node.x + fragment.x) as f32),
+                                px((node.y + fragment.y) as f32),
+                            ),
+                            size(px(fragment.width as f32), px(fragment.height as f32)),
+                        )
+                    },
+                    frame,
+                );
+                backgrounds.push(crate::glyph_paint::TextBackground {
+                    bounds,
+                    values: Rc::new(self.scaled(values).into_owned()),
+                    opacity: self.context.opacities.get(id).copied().unwrap_or(opacity),
+                });
+            }
+        }
+        match matrix {
+            Some(matrix) => crate::color_filter::with(matrix, || {
+                self.paint_fragment_body(node, fragment, opacity, &backgrounds, window, cx)
+            }),
+            None => self.paint_fragment_body(node, fragment, opacity, &backgrounds, window, cx),
+        }
+    }
+
+    fn paint_fragment_body(
+        &self,
+        node: &BoxNode,
+        fragment: &dui_layout::TextLineFragment,
+        opacity: f32,
+        backgrounds: &[crate::glyph_paint::TextBackground],
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -2270,7 +2355,15 @@ impl SharedPainter<'_> {
                 });
             }
         }
-        crate::glyph_paint::paint_backgrounds(&line, origin, self.env, window, cx);
+        crate::glyph_paint::paint_backgrounds(&line, origin, backgrounds, self.env, window, cx);
+        if crate::color_filter::filtering()
+            && line
+                .runs
+                .iter()
+                .any(|run| run.glyphs.iter().any(|glyph| glyph.is_emoji))
+        {
+            crate::raster::report("filter", crate::effects::EMOJI_REASON);
+        }
         self.shadows(
             owner,
             color,
@@ -2975,7 +3068,10 @@ impl<'a> SharedPainter<'a> {
                     .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
                     .unwrap_or_default();
                 box_shadow::paint_outer(window, rect, radii, &shadows);
-                paint_fill(&part, &values, self.env, opacity, window);
+                // A text-clipped background paints through the glyphs; see `paint_fragment`.
+                if !crate::glyph_paint::clips_text(&values) {
+                    paint_fill(&part, &values, self.env, opacity, window);
+                }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
                 box_shadow::paint_inset(window, padding, padding_radii, &shadows);
                 self.paint_border_lines(&part, &values, opacity, window);
@@ -3057,7 +3153,8 @@ impl<'a> SharedPainter<'a> {
             && node.inline_ellipses.is_empty()
             && !values.contains_key("boxShadow")
             && !values.contains_key("outlineStyle")
-            && !frame(node).intersects(&window.content_mask().bounds)
+            && !crate::effects::filter_reach(frame(node), values, self.env, self.scale)
+                .intersects(&window.content_mask().bounds)
         {
             return;
         }
@@ -3133,7 +3230,7 @@ impl<'a> SharedPainter<'a> {
                 .unwrap_or(0.) as i64
         });
         let skipped = keyword(values, "contentVisibility") == Some("hidden");
-        let _text_clip = crate::glyph_paint::enter(rect, values, opacity);
+        let _text_clip = crate::glyph_paint::enter(&node.id, rect, values, opacity);
         let mut contents = |window: &mut Window| {
             if skipped {
                 return;
@@ -3229,6 +3326,7 @@ pub fn render_shared_tree(
                 coverage: &coverage,
             };
             painter.paint_box(&root, 1., window, cx);
+            crate::raster::forward(cx);
         },
     );
     canvas.size_full().into_any_element()
@@ -3905,5 +4003,30 @@ mod tests {
         assert_eq!(context.opacities["parent"], 0.5);
         assert_eq!(context.opacities["span"], 0.25);
         assert_eq!(context.opacities["leaf"], 0.25);
+    }
+
+    #[test]
+    fn inline_text_clips_and_filters_reach_the_text_their_block_paints() {
+        let clip = json!([
+            {"property":"backgroundClip","value":{"kind":"keyword","value":"text"}}
+        ]);
+        let grey = json!([{"property":"filter","value":{"kind":"filters",
+            "operations":[{"kind":"grayscale","amount":1}]}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"h1","tag":"h1",
+        "children":[
+            {"kind":"text","id":"build","value":"Build "},
+            {"kind":"element","id":"span","tag":"span","style":clip,"children":[
+                {"kind":"element","id":"inner","tag":"b","style":grey,"children":[
+                    {"kind":"text","id":"fast","value":"fast"}
+                ]}
+            ]}
+        ]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            context.inline_effects.get("fast"),
+            Some(&vec!["span".to_owned(), "inner".to_owned()])
+        );
+        assert!(!context.inline_effects.contains_key("build"));
+        assert!(context.effect_chain.is_empty());
     }
 }

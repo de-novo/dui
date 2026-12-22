@@ -77,6 +77,11 @@ pub(crate) fn matrix(values: &Values, env: &RenderEnv) -> Option<Matrix> {
     color_filter::exact(&steps)
 }
 
+/// Whether the box's text clip or colour filter changes the glyphs painted in it.
+pub(crate) fn glyph_effect(values: &Values, env: &RenderEnv) -> bool {
+    crate::glyph_paint::clips_text(values) || matrix(values, env).is_some()
+}
+
 /// Whether the box paints nothing but its own background.
 fn background_only(values: &Values, content: bool) -> bool {
     if content
@@ -183,16 +188,23 @@ pub(crate) fn support(
     let content = model_content(node);
     Some(match property {
         "maskLayers" => {
-            if layers(values, "maskLayers").is_empty() || background_only(values, content) {
+            let mask = layers(values, "maskLayers");
+            if mask.is_empty() {
                 Ok(())
-            } else {
+            } else if !background_only(values, content) {
                 Err(MASK_REASON)
+            } else if let Some(reason) = mask.iter().find_map(|layer| unreadable(layer, env)) {
+                Err(reason)
+            } else {
+                Ok(())
             }
         }
         "filter" => match steps(values, env) {
             None => Err(FILTER_UNREAD),
             Some(steps) => {
-                if steps.is_empty()
+                if color_filter::exact(&steps).is_some() && emoji_inside(node) {
+                    Err(EMOJI_REASON)
+                } else if steps.is_empty()
                     || color_filter::exact(&steps).is_some()
                     || background_only(values, content)
                 {
@@ -220,6 +232,12 @@ pub(crate) fn support(
             }
         }
         "fillLayers" if blend_modes(values).any(|mode| mode != "normal") => {
+            // A layer the painter cannot read keeps the reason `fill_layers` reports.
+            if let Some(RValue::FillLayers(value)) = values.get("fillLayers")
+                && crate::fill_layers::validate(value, env).is_some()
+            {
+                return None;
+            }
             if blend_modes(values).all(blend::known) {
                 Ok(())
             } else {
@@ -228,6 +246,83 @@ pub(crate) fn support(
         }
         _ => return None,
     })
+}
+
+pub(crate) const EMOJI_REASON: &str =
+    "GPUI paints colour emoji without the colour filter, so the filtered text keeps its emoji";
+
+/// Why the painter cannot read one fill or mask layer, if it cannot.
+fn unreadable(layer: &Value, env: &RenderEnv) -> Option<&'static str> {
+    let wrapped = serde_json::json!({ "layers": [layer] });
+    if crate::fill_layers::validate(&wrapped, env).is_some() {
+        return Some("a mask layer has a paint the painter cannot read");
+    }
+    let paint = layer.get("paint")?;
+    (paint.get("kind").and_then(Value::as_str) == Some("image")
+        && raster::intrinsic(paint, env).is_none())
+    .then_some("a mask image cannot be read, so the mask is not drawn")
+}
+
+/// Colour emoji: the pictographic blocks and the regional indicators.
+fn emoji(c: char) -> bool {
+    matches!(c as u32, 0x1F000..=0x1FAFF | 0x2600..=0x27BF | 0x2B00..=0x2BFF)
+}
+
+fn emoji_inside(node: &Value) -> bool {
+    let text = |part: &Value| {
+        part.get("value")
+            .and_then(Value::as_str)
+            .is_some_and(|text| text.chars().any(emoji))
+    };
+    node.get("parts")
+        .and_then(Value::as_array)
+        .is_some_and(|parts| parts.iter().any(text))
+        || drawn_children(node).any(emoji_inside)
+}
+
+/// Whether filter, mask, blend mode or isolation make the box a stacking context
+/// (Filter Effects 1 §5, CSS Masking 1 §7, Compositing and Blending 1 §3.4).
+// Used by the effect groups of step 5 and the stacking-context painter.
+#[allow(dead_code)]
+pub(crate) fn forms_stacking_context(values: &Values) -> bool {
+    matches!(values.get("filter"), Some(RValue::FillLayers(value))
+        if value.get("operations").and_then(Value::as_array).is_some_and(|list| !list.is_empty()))
+        || !layers(values, "maskLayers").is_empty()
+        || keyword(values, "blendMode").is_some_and(|mode| mode != "normal")
+        || keyword(values, "isolation") == Some("isolate")
+}
+
+/// The padding and border widths, which place the padding and content boxes.
+pub(crate) fn insets(values: &Values) -> String {
+    values
+        .iter()
+        .filter(|(name, _)| {
+            name.starts_with("padding") || (name.starts_with("border") && name.ends_with("Width"))
+        })
+        .map(|(name, value)| format!("{name}={value:?}"))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// The area a box's paint can reach once its filter has spread it: blur and drop
+/// shadows reach past the border box. `scale` is the device pixels per model pixel.
+pub(crate) fn filter_reach(
+    bounds: Bounds<Pixels>,
+    values: &Values,
+    env: &RenderEnv,
+    scale: f32,
+) -> Bounds<Pixels> {
+    let Some(steps) = steps(values, env) else {
+        return bounds;
+    };
+    let [left, top, right, bottom] = crate::effect_group::extent(&steps).map(|v| v * scale);
+    Bounds {
+        origin: point(bounds.left() - px(left), bounds.top() - px(top)),
+        size: size(
+            bounds.size.width + px(left + right),
+            bounds.size.height + px(top + bottom),
+        ),
+    }
 }
 
 fn frame(node: &dui_layout::BoxNode) -> Bounds<Pixels> {
@@ -255,7 +350,8 @@ pub(crate) fn background(
             .get("blendMode")
             .and_then(Value::as_str)
             .unwrap_or("normal");
-        raster::layer(
+        // An unreadable layer is skipped, as the GPU path skips it.
+        let _ = raster::layer(
             raster,
             layer,
             bounds,
@@ -264,7 +360,7 @@ pub(crate) fn background(
             ("paddingBox", "borderBox"),
             radii,
             |pixel, source| blend::composite(pixel, source, mode),
-        )?;
+        );
     }
     Some(())
 }
@@ -354,6 +450,23 @@ pub(crate) fn paint_background(
     if !masked && group.is_empty() && !blended {
         return false;
     }
+    if masked
+        && let Some(reason) = layers(values, "maskLayers")
+            .iter()
+            .find_map(|layer| unreadable(layer, env))
+    {
+        // Drawn unmasked, as before; the report names the reason.
+        raster::report("maskLayers", reason);
+        return false;
+    }
+    // The property a failure is reported under.
+    let effect = if masked {
+        "maskLayers"
+    } else if group.is_empty() {
+        "fillLayers"
+    } else {
+        "filter"
+    };
     let bounds = frame(node);
     let [left, top, right, bottom] = crate::effect_group::extent(&group).map(|v| v * scale);
     let area = Bounds {
@@ -363,10 +476,19 @@ pub(crate) fn paint_background(
             bounds.size.height + px(top + bottom),
         ),
     };
-    let device = window.scale_factor();
+    let Some(raster_scale) = raster::fitting_scale(area, window.scale_factor()) else {
+        raster::report(effect, "a box effect is too large for the CPU raster");
+        return false;
+    };
+    // The raster is built near the origin so moving the box reuses it.
+    let (area, offset) = raster::local(area, raster_scale);
+    let bounds = Bounds {
+        origin: bounds.origin - offset,
+        size: bounds.size,
+    };
     let current = color(values, "color").unwrap_or(0x000000ff);
     let key = format!(
-        "box:{bounds:?}@{device}*{opacity}/{scale}/{}x{}/{}:{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+        "box:{bounds:?}@{raster_scale}*{opacity}/{scale}/{}x{}/{}:{:?}|{:?}|{:?}|{:?}|{:?}|{current}|{}",
         env.width,
         env.height,
         env.root_font_size,
@@ -377,12 +499,12 @@ pub(crate) fn paint_background(
         values.get("maskLayers"),
         values.get("filter"),
         shared::elliptical_radii(values, bounds),
-        current,
+        insets(values),
     );
-    let painted = raster::paint_cached(key, window, || {
-        let mut raster = Raster::new(area, device)?;
+    let painted = raster::paint_cached(key, offset, window, || {
+        let mut raster = Raster::new(area, raster_scale)?;
         background(&mut raster, bounds, values, env)?;
-        crate::effect_group::apply(&mut raster, &group, scale * device, current);
+        crate::effect_group::apply(&mut raster, &group, scale * raster_scale, current);
         if masked {
             let coverage = mask(&raster, bounds, values, env)?;
             for (pixel, coverage) in raster.pixels.iter_mut().zip(coverage) {
@@ -395,7 +517,9 @@ pub(crate) fn paint_background(
         Some(raster)
     });
     if painted.is_none() {
-        eprintln!("unrenderable box effect: raster limits or an unreadable layer");
+        // The GPU path draws the background without the effect rather than nothing.
+        raster::report(effect, "a box effect could not be drawn on the CPU raster");
+        return false;
     }
     true
 }
@@ -499,6 +623,93 @@ mod tests {
         background(&mut out, bounds, &values, &RenderEnv::default()).expect("background");
         let pixel = out.pixels[0];
         assert!((pixel[0] - 128.0 / 255.0).abs() < 1.0e-6 && pixel[1] == 0.0 && pixel[3] == 1.0);
+    }
+
+    #[test]
+    fn a_blurred_box_off_screen_reaches_into_view() {
+        let env = RenderEnv::default();
+        let blur = values(&[(
+            "filter",
+            RValue::FillLayers(
+                json!({"kind":"filters","operations":[{"kind":"blur","radius":{"value":60,"unit":"px"}}]}),
+            ),
+        )]);
+        let off_screen = Bounds {
+            origin: point(px(-200.0), px(0.0)),
+            size: size(px(200.0), px(200.0)),
+        };
+        let view = Bounds {
+            origin: point(px(0.0), px(0.0)),
+            size: size(px(400.0), px(400.0)),
+        };
+        assert!(!off_screen.intersects(&view));
+        let reach = filter_reach(off_screen, &blur, &env, 1.0);
+        assert!(reach.intersects(&view));
+        assert_eq!(reach.right(), px(180.0));
+        assert_eq!(
+            filter_reach(off_screen, &values(&[]), &env, 1.0),
+            off_screen
+        );
+    }
+
+    #[test]
+    fn unreadable_layers_and_emoji_keep_a_reason() {
+        let env = RenderEnv::default();
+        let leaf = json!({"kind":"element","tag":"i","children":[]});
+        let missing = values(&[(
+            "maskLayers",
+            RValue::FillLayers(json!({"layers":[{"paint":{"kind":"image",
+                "source":{"kind":"project","path":"missing-icon.svg"}}}]})),
+        )]);
+        assert!(matches!(
+            support(&leaf, &missing, "maskLayers", &env),
+            Some(Err(_))
+        ));
+        let grey = values(&[(
+            "filter",
+            RValue::FillLayers(
+                json!({"kind":"filters","operations":[{"kind":"grayscale","amount":1}]}),
+            ),
+        )]);
+        let thumb = json!({"kind":"element","tag":"div","children":[
+            {"kind":"element","tag":"span","parts":[{"value":"\u{1F44D} Done"}],"children":[]}
+        ]});
+        assert_eq!(
+            support(&thumb, &grey, "filter", &env),
+            Some(Err(EMOJI_REASON))
+        );
+        // A blended list with a layer the painter cannot read keeps the fill layer reason.
+        let blended = values(&[(
+            "fillLayers",
+            RValue::FillLayers(json!({"layers":[
+                {"paint":{"kind":"linearGradient","interpolation":"unknown-space",
+                    "stops":[{"color":"#000"},{"color":"#fff"}]}},
+                {"paint":{"kind":"solid","color":"#ff0000"},"blendMode":"multiply"}
+            ]})),
+        )]);
+        if crate::fill_layers::validate(
+            &json!({"layers":[{"paint":{"kind":"linearGradient","interpolation":"unknown-space",
+                "stops":[{"color":"#000"},{"color":"#fff"}]}}]}),
+            &env,
+        )
+        .is_some()
+        {
+            assert_eq!(support(&leaf, &blended, "fillLayers", &env), None);
+        }
+    }
+
+    #[test]
+    fn box_raster_keys_name_the_padding_and_border_widths() {
+        let thin = values(&[("paddingTop", RValue::Length(crate::LengthValue::Px(1.0)))]);
+        let thick = values(&[("paddingTop", RValue::Length(crate::LengthValue::Px(4.0)))]);
+        let border = values(&[(
+            "borderLeftWidth",
+            RValue::Length(crate::LengthValue::Px(8.0)),
+        )]);
+        assert_ne!(insets(&thin), insets(&thick));
+        assert_ne!(insets(&border), insets(&values(&[])));
+        let unrelated = values(&[("borderLeftColor", RValue::Color(0xff0000ff))]);
+        assert_eq!(insets(&unrelated), insets(&values(&[])));
     }
 
     #[test]

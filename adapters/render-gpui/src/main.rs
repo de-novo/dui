@@ -161,6 +161,7 @@ fn main() {
         // the window has actually painted the shaped lines.
         let report = Rc::new(RefCell::new(report));
         let paint_report = report.clone();
+        let effect_out = report_out.clone();
         cx.set_global(dui_render_gpui::ShadowFailureHandler(Box::new(
             move |reason| {
                 let mut report = paint_report.borrow_mut();
@@ -171,6 +172,21 @@ fn main() {
                     unrenderable: true,
                 });
                 if let Some(path) = report_out.as_ref() {
+                    write_report(path, &report);
+                }
+            },
+        )));
+        let effect_report = report.clone();
+        cx.set_global(dui_render_gpui::EffectFailureHandler(Box::new(
+            move |property, reason| {
+                let mut report = effect_report.borrow_mut();
+                report.unrenderable.push(dui_render_gpui::RenderIssue {
+                    property: property.into(),
+                    text: property.into(),
+                    reason: reason.into(),
+                    unrenderable: true,
+                });
+                if let Some(path) = effect_out.as_ref() {
                     write_report(path, &report);
                 }
             },

@@ -141,6 +141,8 @@ impl Viewer {
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
+        // Effect sprites evicted two frames ago go back to the atlas.
+        crate::raster::release(window);
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
         let rect_at = self.card_rects();
@@ -480,5 +482,6 @@ impl Viewer {
             obj.insert("activeValueSet".into(), json!(active_value_set));
         }
         (self.status)(status);
+        crate::raster::forward(cx);
     }
 }

@@ -8,7 +8,11 @@
 use crate::{RValue, RenderEnv, fill_layers, gradient, parse_color, pixels_f32, shared};
 use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
 use serde_json::Value;
-use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 /// The most device pixels one raster may hold.
 pub(crate) const MAX_PIXELS: usize = 4 * 1024 * 1024;
@@ -155,16 +159,41 @@ impl Raster {
 }
 
 type Sprites = Vec<Arc<RenderImage>>;
+/// A model property and why it could not be drawn.
+type Failure = (&'static str, &'static str);
 /// A rasterized SVG tile: width, height and straight BGRA bytes.
 type SvgTile = Option<(u32, u32, Arc<[u8]>)>;
 
-const CACHE_ENTRIES: usize = 128;
+const CACHE_ENTRIES: usize = 256;
 const CACHE_PIXELS: usize = 2 * MAX_PIXELS;
 
 #[derive(Default)]
 struct Cache {
     pixels: usize,
-    entries: BTreeMap<String, Option<Entry>>,
+    tick: u64,
+    entries: BTreeMap<String, (u64, Option<Entry>)>,
+}
+
+impl Cache {
+    /// Drops least recently used entries until `incoming` more pixels fit.
+    fn make_room(&mut self, incoming: usize) {
+        while !self.entries.is_empty()
+            && (self.entries.len() >= CACHE_ENTRIES || self.pixels + incoming > CACHE_PIXELS)
+        {
+            let Some(oldest) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, (tick, _))| *tick)
+                .map(|(key, _)| key.clone())
+            else {
+                break;
+            };
+            if let Some((_, Some(Some((image, _, pixels))))) = self.entries.remove(&oldest) {
+                self.pixels = self.pixels.saturating_sub(pixels);
+                discard(image);
+            }
+        }
+    }
 }
 
 thread_local! {
@@ -172,6 +201,9 @@ thread_local! {
     // Atlas sprites that left a cache, dropped once the frames that drew them are shown.
     static DISCARDED: RefCell<(Sprites, Sprites)> =
         const { RefCell::new((Vec::new(), Vec::new())) };
+    // Paint failures not yet handed to the capture report, and those already reported.
+    static FAILURES: RefCell<(Vec<Failure>, BTreeSet<Failure>)> =
+        const { RefCell::new((Vec::new(), BTreeSet::new())) };
 }
 
 /// Hands an image that left a cache back to the atlas two frames from now.
@@ -191,16 +223,89 @@ pub(crate) fn release(window: &mut Window) {
     }
 }
 
+/// Receives each paint the CPU raster could not draw, as a model property and a reason,
+/// so the capture report lists it.
+pub struct EffectFailureHandler(pub Box<dyn Fn(&'static str, &'static str)>);
+impl gpui::Global for EffectFailureHandler {}
+
+/// Records a paint of `property` the CPU raster could not draw. Each reason is reported
+/// once.
+pub(crate) fn report(property: &'static str, reason: &'static str) {
+    FAILURES.with(|failures| {
+        let mut failures = failures.borrow_mut();
+        if failures.1.insert((property, reason)) {
+            eprintln!("unrenderable {property}: {reason}");
+            failures.0.push((property, reason));
+        }
+    });
+}
+
+/// The failures recorded since the last call.
+fn take_reports() -> Vec<(&'static str, &'static str)> {
+    FAILURES.with(|failures| std::mem::take(&mut failures.borrow_mut().0))
+}
+
+/// Hands the failures recorded since the last call to the [`EffectFailureHandler`].
+/// Call after painting a frame.
+pub(crate) fn forward(cx: &gpui::App) {
+    let reports = take_reports();
+    if let Some(handler) = cx.try_global::<EffectFailureHandler>() {
+        for (property, reason) in reports {
+            (handler.0)(property, reason);
+        }
+    }
+}
+
+/// The largest raster scale, at most `device`, at which `area` fits the limits. Paint over
+/// the limit is drawn at a lower resolution rather than not at all.
+pub(crate) fn fitting_scale(area: Bounds<Pixels>, device: f32) -> Option<f32> {
+    let (width, height) = (pixels_f32(area.size.width), pixels_f32(area.size.height));
+    if !(width.is_finite() && height.is_finite()) || width <= 0.0 || height <= 0.0 {
+        return None;
+    }
+    // One extra device pixel on each axis for the phase of the origin.
+    let side = (MAX_SIDE as f32 - 2.0) / width.max(height);
+    let count = ((MAX_PIXELS as f32).sqrt() - 2.0) / (width * height).sqrt();
+    let scale = device.min(side).min(count);
+    (scale >= device / 8.0 && scale > 0.0).then_some(scale)
+}
+
+/// Splits `area` into the integer device offset it is painted at and the same area near
+/// the origin, so a raster built for it does not depend on where the box is on screen.
+pub(crate) fn local(area: Bounds<Pixels>, scale: f32) -> (Bounds<Pixels>, gpui::Point<Pixels>) {
+    let offset = point(
+        px((pixels_f32(area.left()) * scale).floor() / scale),
+        px((pixels_f32(area.top()) * scale).floor() / scale),
+    );
+    (
+        Bounds {
+            origin: area.origin - offset,
+            size: area.size,
+        },
+        offset,
+    )
+}
+
 type Entry = Option<(Arc<RenderImage>, Bounds<Pixels>, usize)>;
 
-/// Paints the raster `build` makes for `key` at its device pixels. A key names everything
-/// the raster depends on. `None` means the raster cannot be built; that is remembered too.
+/// Paints the raster `build` makes for `key`, moved by `offset`. A key names everything
+/// the raster depends on, in the raster's own coordinates. `None` means the raster cannot
+/// be built; that is remembered too.
 pub(crate) fn paint_cached(
     key: String,
+    offset: gpui::Point<Pixels>,
     window: &mut Window,
     build: impl FnOnce() -> Option<Raster>,
 ) -> Option<()> {
-    let cached = CACHE.with(|cache| cache.borrow().entries.get(&key).cloned());
+    let cached = CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        cache.tick += 1;
+        let tick = cache.tick;
+        cache.entries.get_mut(&key).map(|entry| {
+            entry.0 = tick;
+            entry.1.clone()
+        })
+    });
     let entry = match cached {
         Some(entry) => entry,
         None => {
@@ -216,16 +321,10 @@ pub(crate) fn paint_cached(
             CACHE.with(|cache| {
                 let mut cache = cache.borrow_mut();
                 let pixels = built.as_ref().and_then(Option::as_ref).map_or(0, |e| e.2);
-                if cache.entries.len() >= CACHE_ENTRIES || cache.pixels + pixels > CACHE_PIXELS {
-                    for (_, old) in std::mem::take(&mut cache.entries) {
-                        if let Some(Some((image, _, _))) = old {
-                            discard(image);
-                        }
-                    }
-                    cache.pixels = 0;
-                }
+                cache.make_room(pixels);
                 cache.pixels += pixels;
-                cache.entries.insert(key, built.clone());
+                let tick = cache.tick;
+                cache.entries.insert(key, (tick, built.clone()));
             });
             built
         }
@@ -234,6 +333,10 @@ pub(crate) fn paint_cached(
         return Some(());
     };
     let image = crate::color_filter::image(image);
+    let bounds = Bounds {
+        origin: bounds.origin + offset,
+        size: bounds.size,
+    };
     window
         .paint_image(bounds, bounds, gpui::Corners::default(), image, 0, false)
         .ok()
@@ -477,6 +580,66 @@ mod tests {
             2.0,
         )
         .expect("raster")
+    }
+
+    #[test]
+    fn large_effects_lower_their_scale_and_moved_ones_reuse_their_raster() {
+        // A 1440×920 hero at device scale 2 is over the pixel limit at full resolution.
+        let hero = Bounds {
+            origin: point(px(0.0), px(0.0)),
+            size: size(px(1440.0), px(920.0)),
+        };
+        let scale = fitting_scale(hero, 2.0).expect("scale");
+        assert!(scale < 2.0 && scale > 1.0);
+        let raster = Raster::new(hero, scale).expect("fits");
+        assert!(raster.pixels.len() <= MAX_PIXELS);
+        assert_eq!(fitting_scale(hero, 1.0), Some(1.0));
+        // Far beyond the limits is too coarse to draw.
+        let huge = Bounds {
+            origin: point(px(0.0), px(0.0)),
+            size: size(px(40_000.0), px(40_000.0)),
+        };
+        assert_eq!(fitting_scale(huge, 2.0), None);
+        // The same box at two positions with the same pixel phase builds the same raster.
+        let at = |x: f32, y: f32| Bounds {
+            origin: point(px(x), px(y)),
+            size: size(px(30.0), px(20.0)),
+        };
+        let (first, first_offset) = local(at(10.25, 3.0), 2.0);
+        let (second, second_offset) = local(at(510.25, 803.0), 2.0);
+        assert_eq!(first, second);
+        assert_eq!(second_offset - first_offset, point(px(500.0), px(800.0)));
+    }
+
+    #[test]
+    fn the_cache_keeps_recent_entries_within_its_budget() {
+        let mut cache = Cache::default();
+        let image = || {
+            Raster::new(
+                Bounds {
+                    origin: point(px(0.0), px(0.0)),
+                    size: size(px(1.0), px(1.0)),
+                },
+                1.0,
+            )
+            .and_then(|raster| raster.image())
+            .expect("image")
+        };
+        for index in 0..CACHE_ENTRIES + 10 {
+            cache.make_room(MAX_PIXELS);
+            cache.tick += 1;
+            cache.pixels += MAX_PIXELS;
+            let entry = Some((image(), Bounds::default(), MAX_PIXELS));
+            cache
+                .entries
+                .insert(format!("{index}"), (cache.tick, Some(entry)));
+            assert!(cache.pixels <= CACHE_PIXELS);
+        }
+        let last = format!("{}", CACHE_ENTRIES + 9);
+        assert!(cache.entries.contains_key(&last));
+        assert!(!cache.entries.contains_key("0"));
+        assert!(cache.entries.len() <= CACHE_ENTRIES);
+        DISCARDED.with(|discarded| discarded.borrow_mut().0.clear());
     }
 
     #[test]

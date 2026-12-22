@@ -37,6 +37,7 @@ mod shared;
 mod skip_ink;
 mod text_limits;
 mod text_shadow;
+pub use raster::EffectFailureHandler;
 pub use text_shadow::ShadowFailureHandler;
 
 /// Register the rasterizer from the same platform that creates the window.

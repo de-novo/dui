@@ -263,12 +263,15 @@ pub(crate) fn paint(
             continue;
         };
         // Rasterize each layer once, even for repeated tiles and rounded masks.
+        // The filter runs before the opacity, so its cache keys on the stable source image.
         let sprite = if is_gradient(paint) {
             gradient::image(paint, width, height, opacity, env, window)
+                .map(crate::color_filter::image)
         } else {
-            image.and_then(|image| image_with_opacity(image, opacity))
-        }
-        .map(crate::color_filter::image);
+            image
+                .map(crate::color_filter::image)
+                .and_then(|image| image_with_opacity(image, opacity))
+        };
         let color = paint
             .get("color")
             .and_then(Value::as_str)
