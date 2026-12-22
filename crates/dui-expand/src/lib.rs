@@ -21,6 +21,7 @@ mod environment;
 mod html_content;
 pub mod motion;
 mod selection;
+mod text_selection;
 mod viewport;
 
 pub use cascade::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
@@ -333,6 +334,8 @@ pub struct InputEnvironment {
     pub scrollbar: Option<sm::ScrollbarEnvironment>,
     /// The safe-area insets of the screen. Absent means zero, a rectangular screen.
     pub safe_area: Option<sm::SafeAreaInsets>,
+    /// The selected text of the state ([`text_selection`]).
+    pub text_selection: Option<sm::TextSelection>,
 }
 
 impl Default for InputEnvironment {
@@ -344,6 +347,7 @@ impl Default for InputEnvironment {
             font_minimums: None,
             scrollbar: None,
             safe_area: None,
+            text_selection: None,
         }
     }
 }
@@ -1031,6 +1035,7 @@ pub fn input_values(
                  environment: &mut InputEnvironment|
      -> Result<(), ExpandError> {
         layer_environment(entry, &selected, environment)?;
+        text_selection::layer(entry, &selected, &mut environment.text_selection)?;
         read(entry, "slots", slots)?;
         read(entry, "expressions", expressions)?;
         read_provenance(entry, "slots", slot_provenance)?;
@@ -5963,6 +5968,7 @@ impl<'a> Expander<'a> {
                         && when.max_width.is_none()
                         && when.interaction.is_none()
                         && when.color_scheme.is_none()
+                        && when.highlight.is_none()
                     {
                         declaration.when = None;
                     }
@@ -8715,6 +8721,7 @@ fn document_condition_matches(
         || condition.color_scheme.is_some()
         || condition.expr.is_some()
         || condition.equals.is_some()
+        || condition.highlight.is_some()
     {
         return false;
     }
@@ -9022,6 +9029,7 @@ fn simplify_proven_equality_conditions(node: &mut sm::Node) {
                             && when.max_width.is_none()
                             && when.interaction.is_none()
                             && when.color_scheme.is_none()
+                            && when.highlight.is_none()
                         {
                             declaration.when = None;
                         }
@@ -9602,6 +9610,11 @@ fn expand_model_inner(
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
     expander.report.unresolved_style_entries_by_reason = unresolved_style_entries;
     output.viewport_values = expander.viewport_values.clone();
+    text_selection::apply(
+        &mut output,
+        options.values.environment.text_selection.as_ref(),
+        &id_map,
+    )?;
     output.environment = Some(sm::ExpansionEnvironment {
         language: options.values.environment.language.clone(),
         language_source: options.values.environment.language_source,
@@ -11071,6 +11084,7 @@ mod tests {
             color_scheme: None,
             expr: None,
             equals: None,
+            highlight: None,
         };
         let small = expand_root_font_model(
             390.0,
@@ -11231,6 +11245,7 @@ mod tests {
             color_scheme: Some(sm::ColorScheme::Dark),
             expr: None,
             equals: None,
+            highlight: None,
         };
         let expanded = expand_root_font_model(
             390.0,

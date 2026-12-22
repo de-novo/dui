@@ -21,6 +21,7 @@ mod particles;
 mod settled;
 mod symbol;
 mod tab_stops;
+mod text_selection;
 mod validate;
 
 pub use control::{Control, ControlState};
@@ -48,6 +49,10 @@ pub use drawing::{
     DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
 pub use tab_stops::{MAX_TAB_STOPS, TabAlignment, TabStopSpec, parse_tab_stops};
+pub use text_selection::{
+    Highlight, TextPoint, TextSelection, literal_text, problems as text_selection_problems,
+    text_nodes,
+};
 pub use validate::{ModelError, validate, validate_and_find_node};
 
 use serde::{Deserialize, Serialize};
@@ -129,6 +134,10 @@ pub struct SourceModel {
     /// same-origin resources from the build output the executor served.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub executed_document: Option<ExecutedDocument>,
+    /// The selected text of the input state ([`TextSelection`]). Source extraction never
+    /// writes this field; expansion copies it from the selected state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_selection: Option<TextSelection>,
 }
 
 /// Where an executed document's same-origin resources live. `url` is the settled URL of
@@ -5413,6 +5422,8 @@ pub enum ReaderFeature {
     Symbol,
     /// `Element.particles`.
     Particles,
+    /// The `textSelection` input state and the `highlight` declaration condition.
+    TextSelection,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -5554,6 +5565,7 @@ impl ReaderCapabilities {
             ReaderFeature::PlatformControl,
             ReaderFeature::Symbol,
             ReaderFeature::Particles,
+            ReaderFeature::TextSelection,
         ] {
             capabilities.features.insert(feature);
         }
@@ -5593,6 +5605,9 @@ pub struct Condition {
     /// When present, `expr` must resolve to exactly this JSON value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub equals: Option<Value>,
+    /// The declaration styles this highlighted part of the element's text, never the element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlight: Option<Highlight>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -5964,6 +5979,8 @@ impl SourceModel {
             viewport_values: self.viewport_values.clone(),
             environment: self.environment.clone(),
             executed_document: self.executed_document.clone(),
+            // Expansion sets the selection of the expanded tree.
+            text_selection: None,
         }
     }
 

@@ -14751,6 +14751,7 @@ fn collect_decisions(node: &sm::Node, ctx: &mut CollectDecisionsCtx<'_>) {
                     condition.interaction.is_none()
                         && condition.expr.is_none()
                         && condition.equals.is_none()
+                        && condition.highlight.is_none()
                         && (condition.min_width.is_some() || condition.max_width.is_some())
                 });
             let (reference, inferred_rule_ids) = if cascade_incomplete {
@@ -15751,6 +15752,7 @@ fn apply_decisions(node: &mut sm::Node, decisions: &BTreeMap<String, Vec<Cascade
                                     || when.interaction.is_some()
                                     || when.expr.is_some()
                                     || when.equals.is_some()
+                                    || when.highlight.is_some()
                             })
                         {
                             continue;
@@ -19346,6 +19348,10 @@ fn style_condition_state(
     let Some(condition) = condition else {
         return Tri::Yes;
     };
+    // A highlight style applies to part of the text, never to the element itself.
+    if condition.highlight.is_some() {
+        return Tri::No;
+    }
     let mut state = Tri::Yes;
     if let Some(interaction) = condition.interaction {
         state = state.and(match interaction {

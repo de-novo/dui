@@ -375,6 +375,9 @@ impl<'a> Check<'a> {
             }
         }
 
+        for (pointer, message) in super::text_selection::problems(model) {
+            self.error(pointer, message);
+        }
         self.sorted("/files", &model.files, |file| &file.path);
         self.sorted("/screens", &model.screens, |screen| &screen.id);
         self.sorted("/components", &model.components, |component| &component.id);
@@ -4338,6 +4341,7 @@ impl<'a> Check<'a> {
             && condition.interaction.is_none()
             && condition.color_scheme.is_none()
             && condition.expr.is_none()
+            && condition.highlight.is_none()
         {
             self.error(pointer.to_owned(), "must set at least one condition");
         }
@@ -4769,6 +4773,9 @@ impl FeatureScan {
         if model.environment.is_some() {
             self.mark(ReaderFeature::ExpansionEnvironment, "/environment");
         }
+        if model.text_selection.is_some() {
+            self.mark(ReaderFeature::TextSelection, "/textSelection");
+        }
         if !model.redirect_edges.is_empty() {
             self.mark(ReaderFeature::RedirectEdge, "/redirectEdges");
         }
@@ -5198,6 +5205,12 @@ impl FeatureScan {
         }
         if let Some(expr) = &condition.expr {
             self.expr(&format!("{pointer}/expr"), expr);
+        }
+        if condition.highlight.is_some() {
+            self.mark(
+                ReaderFeature::TextSelection,
+                &format!("{pointer}/highlight"),
+            );
         }
     }
 

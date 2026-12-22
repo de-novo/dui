@@ -17,6 +17,9 @@ pub(super) fn condition_state(
     let Some(when) = when else {
         return ConditionState::Yes;
     };
+    if when.highlight.is_some() {
+        return ConditionState::No;
+    }
     if when.interaction.is_some() || when.expr.is_some() || when.equals.is_some() {
         return ConditionState::Maybe;
     }
@@ -59,6 +62,7 @@ const UNCONDITIONAL: m::Condition = m::Condition {
     color_scheme: None,
     expr: None,
     equals: None,
+    highlight: None,
 };
 
 pub(super) fn constrains(when: &m::Condition) -> bool {

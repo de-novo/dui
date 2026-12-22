@@ -1173,7 +1173,7 @@ fn condition_holds(condition: Option<&sm::Condition>, viewport_width: f64) -> bo
     let Some(condition) = condition else {
         return true;
     };
-    if condition.interaction.is_some() || condition.expr.is_some() {
+    if condition.interaction.is_some() || condition.expr.is_some() || condition.highlight.is_some() {
         return false;
     }
     if matches!(condition.color_scheme, Some(sm::ColorScheme::Dark)) {

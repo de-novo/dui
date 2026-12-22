@@ -157,7 +157,8 @@ pub(crate) fn condition_applies(condition: Option<&Value>, env: &RenderEnv) -> b
     {
         return false;
     }
-    if condition.get("interaction").is_some() {
+    // A highlight style applies to part of the text, never to the element itself.
+    if condition.get("interaction").is_some() || condition.get("highlight").is_some() {
         return false;
     }
     if let Some(expr) = condition.get("expr") {

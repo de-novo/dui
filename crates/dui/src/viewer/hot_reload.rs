@@ -1569,6 +1569,7 @@ mod tests {
             viewport_values: vec![],
             environment: None,
             executed_document: None,
+            text_selection: None,
         }
     }
 

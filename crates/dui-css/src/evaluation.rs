@@ -60,6 +60,7 @@ pub fn merge_width_condition(base: Option<&m::Condition>, next: m::Condition) ->
         color_scheme: None,
         expr: None,
         equals: None,
+        highlight: None,
     });
     if let Some(width) = next.min_width {
         out.min_width = Some(match out.min_width {
@@ -97,6 +98,7 @@ pub fn color_scheme_condition(raw: &str) -> Option<m::Condition> {
         color_scheme: Some(color_scheme),
         expr: None,
         equals: None,
+        highlight: None,
     })
 }
 
@@ -173,6 +175,7 @@ pub fn width_condition(raw: &str) -> Option<m::Condition> {
         color_scheme: None,
         expr: None,
         equals: None,
+        highlight: None,
     })
 }
 

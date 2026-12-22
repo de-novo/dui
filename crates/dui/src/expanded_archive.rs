@@ -431,6 +431,7 @@ pub(crate) fn build_for_viewport(
         viewport_values: model.viewport_values.clone(),
         environment,
         executed_document: model.executed_document.clone(),
+        text_selection: None,
     };
 
     if let Some(run) = execution {

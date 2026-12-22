@@ -7389,6 +7389,7 @@ mod tests {
                 safe_area: None,
             }),
             executed_document: None,
+            text_selection: None,
         }
     }
 
@@ -8773,6 +8774,7 @@ mod tests {
                 color_scheme: None,
                 expr: None,
                 equals: None,
+                highlight: None,
             }),
             provenance: None,
             cascade: None,

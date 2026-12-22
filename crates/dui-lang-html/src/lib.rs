@@ -2572,6 +2572,7 @@ fn finish_documents(
         viewport_values: Vec::new(),
         environment: None,
         executed_document: None,
+        text_selection: None,
     };
     if let Err(errors) = m::validate(&model) {
         return Err(errors
