@@ -194,6 +194,7 @@ fn part_text(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }

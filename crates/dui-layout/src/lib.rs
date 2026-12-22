@@ -7,6 +7,7 @@ pub mod containing_block;
 mod depth;
 mod effects;
 mod engine;
+mod gap_cells;
 mod gaps;
 mod measure;
 mod motion;
@@ -17,12 +18,13 @@ pub mod transform;
 
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
-    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, InlineBoxFragment,
+    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, GlyphTurn, InlineBoxFragment,
     LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, LengthUnits, LengthUnitsById,
     ListMarkerSymbol, NodeLayoutFacts, ScrollPosition, Size2, TextLineFragment, default_display,
     layout_model, layout_model_with_facts, layout_model_with_inline_containment,
     layout_model_with_units, mask_text, resolved_text_style, scrolled,
 };
+pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,

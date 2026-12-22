@@ -363,6 +363,12 @@ pub(crate) fn collect_report_node(
             ElementUnits::Unknown
         };
         let computed = compute_style_in(node, parent_values, tokens, env, units);
+        if node.get("tag").and_then(Value::as_str)
+            == Some(dui_core::source_model::GENERATED_FIRST_LINE_TAG)
+        {
+            report_first_line(computed, report);
+            return;
+        }
         if shared && let Some(item) = shared::content_limits::issue(node) {
             report.push(item);
         }
@@ -370,7 +376,10 @@ pub(crate) fn collect_report_node(
             report.push(issue("drawing", &name, reason, true));
         }
         for item in &computed.issues {
-            if shared && shared::font_values::layout_resolves(node, &item.property) {
+            if shared
+                && (shared::font_values::layout_resolves(node, &item.property)
+                    || shared::marker_image::drawn_by_marker(&item.property))
+            {
                 continue;
             }
             report.push(item.clone());
@@ -430,6 +439,28 @@ pub(crate) fn collect_report_node(
         {
             collect_report_node(shared, in_svg, child, parent_values, tokens, env, report);
         }
+    }
+}
+
+/// CSS Pseudo-Elements 4 §2.2: the first-line style changes only the first line. The
+/// painter draws its colour there; everything else would change the line layout, which
+/// dui-layout does not do for the first line.
+fn report_first_line(computed: ComputedStyle, report: &mut RenderReport) {
+    for property in &computed.declared {
+        // The `background` shorthand resets the clip to its initial value.
+        let initial_clip = property == "backgroundClip"
+            && matches!(computed.values.get("backgroundClip"),
+                Some(RValue::Keyword(clip)) if clip == "border-box");
+        if property != "color" && !initial_clip {
+            report.push(unsupported(
+                property,
+                "dui-layout lays out the first line with the element's own style; only the first-line color is drawn",
+            ));
+        }
+    }
+    // A value that did not resolve, the colour included, is not drawn.
+    for item in computed.issues {
+        report.push(item);
     }
 }
 

@@ -52,7 +52,12 @@ pub(crate) fn orient_paint_images(values: &mut BTreeMap<String, RValue>) {
     }
     for (property, value) in values.iter_mut() {
         match value {
-            RValue::FillLayers(layers) if property == "fillLayers" || property == "maskLayers" => {
+            RValue::FillLayers(layers)
+                if matches!(
+                    property.as_str(),
+                    "fillLayers" | "maskLayers" | "foregroundLayers"
+                ) =>
+            {
                 for layer in layers
                     .get_mut("layers")
                     .and_then(Value::as_array_mut)

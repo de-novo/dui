@@ -35,6 +35,7 @@ mod top_layer;
 pub use raster::EffectFailureHandler;
 mod transform;
 mod vector_image;
+mod vertical_text;
 mod viewer_scroll;
 mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
@@ -78,7 +79,7 @@ pub(crate) use colour::{hsla, parse_color, parse_fill_color};
 pub(crate) use computed_style::compute_style;
 pub(crate) use computed_style::{
     ComputedStyle, apply_ua_defaults, collect_tokens, compute_style_in, condition_applies,
-    document_inherited_values, eval_expr, is_inherited, length_px, resolve_style_value,
+    document_inherited_values, eval_expr, is_inherited, is_link, length_px, resolve_style_value,
     simple_inherited,
 };
 pub use document::{

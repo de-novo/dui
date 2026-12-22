@@ -20,6 +20,9 @@ const DIRECT: &[(&str, P)] = &[
     ("zoom", P::Zoom),
     ("clip-path", P::ClipShape),
     ("clip", P::ClipShape),
+    ("shape-outside", P::WrapShape),
+    ("object-view-box", P::ImageCrop),
+    ("border-shape", P::BoxShape),
     ("fill", P::FillPaint),
     ("fill-opacity", P::FillOpacity),
     ("stroke", P::StrokePaint),
@@ -155,6 +158,10 @@ const DIRECT: &[(&str, P)] = &[
     ("max-height", P::MaxHeight),
     ("aspect-ratio", P::AspectRatio),
     ("flex-direction", P::Direction),
+    ("direction", P::WritingDirection),
+    // CSS Sizing 4 §6.2; expansion moves them to the axis of the proven writing mode.
+    ("contain-intrinsic-inline-size", P::ContainedIntrinsicWidth),
+    ("contain-intrinsic-block-size", P::ContainedIntrinsicHeight),
     ("align-items", P::AlignItems),
     ("justify-items", P::JustifyItems),
     ("justify-self", P::JustifySelf),
@@ -489,6 +496,9 @@ pub fn affected(name: &str) -> Vec<P> {
         }
         "margin-left" | "margin-right" => vec![P::MarginStart, P::MarginEnd],
         "inline-size" | "block-size" => vec![P::Width, P::Height],
+        "contain-intrinsic-inline-size" | "contain-intrinsic-block-size" => {
+            vec![P::ContainedIntrinsicWidth, P::ContainedIntrinsicHeight]
+        }
         "min-inline-size" | "min-block-size" => vec![P::MinWidth, P::MinHeight],
         "max-inline-size" | "max-block-size" => vec![P::MaxWidth, P::MaxHeight],
         "all" => direct().map(|(_, p)| p).collect(),

@@ -67,7 +67,9 @@ pub(crate) fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf
 }
 
 /// The nodes an element draws inside itself, in order: its generated `before` box, its
-/// children and its generated `after` box.
+/// children and its generated `after` box, then the `firstLetter` and `firstLine` style
+/// boxes. Layout places the first letter inside the first line; the first line generates
+/// no box. Both inherit from the element.
 pub(crate) fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
     // The content of these is a fallback that is never shown (HTML §4.10.13, §4.10.14).
     let fallback = matches!(
@@ -85,6 +87,8 @@ pub(crate) fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
                 .flatten(),
         )
         .chain(generated("after"))
+        .chain(generated("firstLetter"))
+        .chain(generated("firstLine"))
 }
 
 pub(crate) fn literal_prop(node: &Value, name: &str) -> Option<Value> {

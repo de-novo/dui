@@ -941,6 +941,7 @@ fn border_spacing_component(raw: &str) -> Option<m::LengthExpressionNode> {
         | V::BorderSpacing { .. }
         | V::DashPattern { .. }
         | V::NineSlice { .. }
+        | V::ImageSlice { .. }
         | V::Reflection { .. }
         | V::Position { .. }
         | V::Token { .. }
@@ -1105,6 +1106,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
         | V::NineSlice { .. }
+        | V::ImageSlice { .. }
         | V::Reflection { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
@@ -2654,6 +2656,7 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
         | V::NineSlice { .. }
+        | V::ImageSlice { .. }
         | V::Reflection { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }

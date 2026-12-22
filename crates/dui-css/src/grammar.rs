@@ -1455,6 +1455,11 @@ fn legacy_keyword_overlay(css_property: &str) -> Option<&'static str> {
         // keyword distribute which must compute to inter-character".
         // <https://drafts.csswg.org/css-text-4/#text-justify-property>
         "text-justify" => Some("distribute"),
+        // CSS Writing Modes 4 §3.1.1: "UAs must support these SVG1.1 values for the
+        // writing-mode property in SVG and should support them in CSS" (and Chrome does);
+        // they compute to horizontal-tb or vertical-rl.
+        // <https://drafts.csswg.org/css-writing-modes-4/#svg-writing-mode>
+        "writing-mode" => Some("lr | lr-tb | rl | rl-tb | tb | tb-rl"),
         _ => None,
     }
 }
@@ -1669,6 +1674,19 @@ mod tests {
 
     fn verdict(property: &str, value: &str) -> GrammarVerdict {
         validate_value(property, value)
+    }
+
+    #[test]
+    fn writing_mode_accepts_the_svg_keywords_chrome_accepts() {
+        // Chrome 159: CSS.supports("writing-mode", v) is true for each SVG 1.1 keyword.
+        for value in ["lr", "lr-tb", "rl", "rl-tb", "tb", "tb-rl", "sideways-lr"] {
+            assert_eq!(
+                verdict("writing-mode", value),
+                GrammarVerdict::Valid,
+                "{value}"
+            );
+        }
+        assert_eq!(verdict("writing-mode", "tb-lr"), GrammarVerdict::Invalid);
     }
 
     #[test]

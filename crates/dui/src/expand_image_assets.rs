@@ -69,6 +69,20 @@ impl ExecutedImages {
         };
         for component in &mut model.components {
             self.visit(&mut component.root, &root, dependencies);
+            self.css_images(&mut component.root, &root);
+        }
+    }
+
+    /// See [`materialize_css_images`]. A tree that does not read back keeps its images.
+    fn css_images(&mut self, node: &mut Node, served_root: &Path) {
+        let Ok(mut value) = serde_json::to_value(&*node) else {
+            return;
+        };
+        self.0.served_root = Some(served_root.to_path_buf());
+        materialize_css_images(&mut value, &mut self.0, &mut MaterializeOutcome::default());
+        self.0.served_root = None;
+        if let Ok(updated) = serde_json::from_value(value) {
+            *node = updated;
         }
     }
 
@@ -569,6 +583,27 @@ impl Materializer {
         self.validate_css_image_bytes(digest, extension, &bytes)
     }
 
+    /// Copy the image a CSS `url()` names (a list-marker image) beside the model, with
+    /// its natural size. Served output first, then the project, like
+    /// [`Self::css_image_evidence`].
+    fn publish_css_image(&mut self, path: &str) -> Option<(Value, CssImageEvidence)> {
+        let url_path = format!("/{}", path.trim_start_matches('/'));
+        let (file, extension) = self
+            .served_root
+            .as_ref()
+            .and_then(|root| served_image_path(root, &url_path))
+            .or_else(|| project_image_path(self.project.as_ref()?, path))?;
+        let bytes = fs::read(file).ok()?;
+        let digest = format!("{:x}", Sha256::digest(&bytes));
+        let evidence = self.validate_css_image_bytes(&digest, extension, &bytes)?;
+        let asset = format!("asset-{digest}.{extension}");
+        self.write_asset(&self.project_destinations.clone(), &asset, &bytes)?;
+        let reference = serde_json::json!({
+            "kind": "asset", "asset": asset, "sha256": digest, "bytes": bytes.len(),
+        });
+        Some((reference, evidence))
+    }
+
     /// Evidence for one CSS image reference. Executed same-origin resources are
     /// served-output paths; project references remain the fallback because the
     /// neutral model does not distinguish those two source forms yet. Missing or
@@ -663,6 +698,118 @@ fn annotate_image_styles(element: &mut sm::Element, materializer: &mut Materiali
             annotate_image_style_value(&mut declaration.value, materializer);
         }
     }
+    // The cascade copies the winning image into the marker, which layout reads.
+    if let Some(marker) = element.marker.as_deref_mut()
+        && let sm::ListMarkerContent::Image { image, .. } = &mut marker.content
+    {
+        annotate_image_style_value(image, materializer);
+    }
+}
+
+/// Publish the project image of a CSS image value (`list-style-image`, a marker image):
+/// copy its bytes as an archive asset, point the value at it and stamp its natural size.
+fn materialize_css_image(
+    value: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    match value.get("kind").and_then(Value::as_str) {
+        Some("token") => {
+            if let Some(resolved) = value.get_mut("resolved") {
+                materialize_css_image(resolved, materializer, outcome);
+            }
+        }
+        Some("image") => {
+            let Some(path) = value
+                .pointer("/paint/reference")
+                .filter(|reference| reference["kind"] == "project")
+                .and_then(|reference| reference["path"].as_str())
+                .map(str::to_owned)
+            else {
+                return;
+            };
+            let Some((reference, evidence)) = materializer.publish_css_image(&path) else {
+                return;
+            };
+            value["paint"]["reference"] = reference;
+            for (key, side) in [
+                ("intrinsicWidth", evidence.width),
+                ("intrinsicHeight", evidence.height),
+                ("intrinsicRatio", evidence.ratio),
+            ] {
+                if let (Some(side), Some(object)) = (side, value.as_object_mut()) {
+                    object.insert(key.into(), serde_json::json!(side));
+                }
+            }
+            outcome.linked += 1;
+        }
+        _ => {}
+    }
+}
+
+/// The list-marker image of an element: its marker content and its `listStyleImage` winners.
+fn materialize_marker_images(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    if let Some(image) = node
+        .pointer_mut("/marker/content")
+        .filter(|content| content["kind"] == "image")
+        .and_then(|content| content.get_mut("image"))
+    {
+        materialize_css_image(image, materializer, outcome);
+    }
+    for declaration in node
+        .get_mut("style")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+    {
+        if declaration["property"] == "listStyleImage"
+            && let Some(value) = declaration.get_mut("value")
+        {
+            materialize_css_image(value, materializer, outcome);
+        }
+    }
+}
+
+/// Generated boxes hold the anonymous image boxes of `content: url()`.
+fn materialize_generated_boxes(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    if let Some(boxes) = node
+        .get_mut("generatedBoxes")
+        .and_then(Value::as_object_mut)
+    {
+        for side in ["before", "after"] {
+            if let Some(generated) = boxes.get_mut(side) {
+                materialize_node_in(generated, materializer, outcome, true);
+            }
+        }
+    }
+}
+
+/// The CSS images of an executed tree: list-marker images and the image boxes of
+/// `content: url()`. They come from the built CSS, not from a load the runtime saw, so they
+/// are read from the served output with the containment, digest and magic checks of
+/// published CSS images. Elements' own `img` loads are left to [`ExecutedImages::visit`].
+fn materialize_css_images(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    if node.get("kind").and_then(Value::as_str) == Some("element") {
+        materialize_marker_images(node, materializer, outcome);
+        materialize_generated_boxes(node, materializer, outcome);
+    }
+    if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+        for child in children {
+            materialize_css_images(child, materializer, outcome);
+        }
+    }
 }
 
 fn materialize_node(
@@ -670,7 +817,19 @@ fn materialize_node(
     materializer: &mut Materializer,
     outcome: &mut MaterializeOutcome,
 ) {
+    materialize_node_in(node, materializer, outcome, false);
+}
+
+/// `generated` marks the image boxes of a `content: url()` list, whose URL is CSS and is
+/// served output first, like any other CSS image.
+fn materialize_node_in(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+    generated: bool,
+) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
+        materialize_marker_images(node, materializer, outcome);
         let is_img = node.get("tag").and_then(Value::as_str) == Some("img");
         if let Some(props) = node.get_mut("props").and_then(Value::as_object_mut) {
             let archived = props
@@ -698,6 +857,12 @@ fn materialize_node(
                             return None;
                         }
                         let src = props.get("src").and_then(literal_string)?.to_owned();
+                        if generated
+                            && let Some(found) = materializer
+                                .materialize_served(&format!("/{}", src.trim_start_matches('/')))
+                        {
+                            return Some(found);
+                        }
                         materializer.materialize(&src)
                     })
             {
@@ -708,14 +873,15 @@ fn materialize_node(
                 outcome.linked += 1;
             }
         }
+        materialize_generated_boxes(node, materializer, outcome);
         if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
             for child in children {
-                materialize_node(child, materializer, outcome);
+                materialize_node_in(child, materializer, outcome, generated);
             }
         }
     } else if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
         for child in children {
-            materialize_node(child, materializer, outcome);
+            materialize_node_in(child, materializer, outcome, generated);
         }
     }
 }
@@ -779,6 +945,11 @@ fn annotate_node(
 ) {
     if let Node::Element(element) = node {
         annotate_image_styles(element, materializer);
+        if let Some(boxes) = element.generated_boxes.as_deref_mut() {
+            for generated in [&mut boxes.before, &mut boxes.after].into_iter().flatten() {
+                annotate_node(generated, materializer, outcome);
+            }
+        }
         if (element.tag == "img" || element.props.contains_key("assetSrc"))
             && let Ok(props) = serde_json::to_value(&element.props)
         {
@@ -931,6 +1102,45 @@ mod tests {
         );
         std::fs::write(&file, b"<svg/>").expect("changed");
         assert!(copy(&mut images, "/product.svg").is_none());
+    }
+
+    #[test]
+    fn executed_css_images_are_read_from_the_served_output() {
+        // `.icon::before { content: url(dot.png) }` and `list-style-image: url(dot.png)` on
+        // an executed page: the runtime loads no CSS image, so the bytes come from the
+        // served output.
+        let site = tempfile::tempdir().expect("site");
+        let output = tempfile::tempdir().expect("output");
+        let mut images = super::ExecutedImages::new(&output.path().join("expanded.json"));
+        let bytes = b"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'/>";
+        std::fs::write(site.path().join("dot.svg"), bytes).expect("image");
+        let digest = format!("{:x}", sha2::Sha256::digest(bytes));
+        let location = serde_json::json!({"file":"a.css","line":1,"column":1,"start":0,"end":0});
+        let image = serde_json::json!({"kind":"image","paint":{"kind":"image",
+            "reference":{"kind":"project","path":"dot.svg"}}});
+        let mut node: super::Node = serde_json::from_value(serde_json::json!({
+            "kind":"element","id":"li","tag":"li","location":location,
+            "marker":{"position":{"kind":"outside"},
+                "content":{"kind":"image","image":image},
+                "font":{"kind":"unresolved","reason":"test"},"location":location},
+            "generatedBoxes":{"before":{"kind":"element","id":"li::before","tag":"dui:before",
+                "location":location,"children":[{"kind":"element","id":"li::before/image-0",
+                "tag":"img","location":location,
+                "props":{"src":{"kind":"literal","value":"dot.svg"}}}]}},
+        }))
+        .expect("node");
+        images.css_images(&mut node, site.path());
+        let value = serde_json::to_value(&node).expect("value");
+        let asset = format!("asset-{digest}.svg");
+        assert_eq!(
+            value.pointer("/marker/content/image/paint/reference/asset"),
+            Some(&serde_json::json!(asset))
+        );
+        assert_eq!(
+            value.pointer("/generatedBoxes/before/children/0/props/assetSrc/value"),
+            Some(&serde_json::json!(asset))
+        );
+        assert!(output.path().join(&asset).is_file());
     }
 
     #[test]
@@ -1137,6 +1347,64 @@ mod tests {
     }
 
     #[test]
+    fn published_output_carries_marker_and_generated_content_images() {
+        // `ul { list-style-image: url(dot.png) }` and `.icon::before { content: url(...) }`
+        // must reach `dui expand` output with copied bytes and natural sizes, or layout
+        // drops the marker and the image box.
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("project");
+        fs::create_dir_all(project.join("images")).expect("project");
+        fs::write(project.join("images/dot.png"), png(20, 10)).expect("png");
+        fs::write(
+            dir.path().join("snapshot.json"),
+            json!({"projectRoot":project}).to_string(),
+        )
+        .expect("snapshot");
+        let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});
+        let image = json!({"kind":"image","paint":{"kind":"image","reference":{"kind":"project","path":"images/dot.png"}}});
+        let marker = json!({"position":{"kind":"outside"},
+            "content":{"kind":"image","image":image},
+            "font":{"kind":"unresolved","reason":"test"},
+            "location":location});
+        let generated_image = json!({"kind":"element","id":"icon::before/image-0","tag":"img",
+            "location":location,
+            "props":{"src":{"kind":"literal","value":"images/dot.png"}}});
+        let before = json!({"kind":"element","id":"icon::before",
+            "tag":"dui:before","location":location,"children":[generated_image]});
+        let wire = json!({
+            "schemaVersion":1, "extractor":{"name":"test","version":"0"},
+            "files":[], "screens":[], "motion":[], "itemSchemas":[], "tokens":[],
+            "edges":[], "diagnostics":[], "mockValues":[],
+            "components":[{"id":"x","name":"X","location":location,
+                "root":{"kind":"fragment","id":"root","location":location,"children":[
+                    {"kind":"element","id":"item","tag":"li","location":location,
+                        "marker":marker},
+                    {"kind":"element","id":"icon","tag":"i","location":location,
+                        "generatedBoxes":{"before":before}}
+                ]}}]
+        });
+        let typed: SourceModel = serde_json::from_value(wire).expect("typed model");
+        let path = dir.path().join("source-model.json");
+        let mut document = Document::new(typed).expect("document");
+        let outcome = materialize_output(&mut document, &path, None);
+        assert_eq!(outcome.linked, 2);
+        let published = serde_json::to_value(&document).expect("published");
+        let children = &published["components"][0]["root"]["children"];
+        let marker = &children[0]["marker"]["content"]["image"];
+        assert_eq!(marker["intrinsicWidth"], 20.0, "{marker}");
+        assert_eq!(marker["intrinsicHeight"], 10.0, "{marker}");
+        let reference = &marker["paint"]["reference"];
+        assert_eq!(reference["kind"], "asset", "{reference}");
+        let asset = reference["asset"].as_str().expect("asset name");
+        assert!(dir.path().join(asset).is_file());
+        let props = &children[1]["generatedBoxes"]["before"]["children"][0]["props"];
+        assert_eq!(props["assetSrc"]["value"], asset, "{props}");
+        assert_eq!(props["intrinsicWidth"]["value"], 20, "{props}");
+        // The published model is still a valid model.
+        serde_json::from_value::<SourceModel>(published).expect("valid published model");
+    }
+
+    #[test]
     fn materializes_a_contained_png_and_links_content_addressed_bytes() {
         let dir = tempfile::tempdir().expect("tempdir");
         let project = dir.path().join("project");
@@ -1224,6 +1492,50 @@ mod tests {
             missing_value.get("intrinsicWidth").is_none(),
             "missing bytes are not negative evidence: {missing_value}"
         );
+    }
+
+    #[test]
+    fn marker_images_and_generated_content_images_gain_intrinsic_evidence() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("project");
+        fs::create_dir_all(project.join("images")).expect("project");
+        fs::write(project.join("images/dot.png"), png(20, 10)).expect("png");
+        fs::write(
+            dir.path().join("snapshot.json"),
+            json!({"projectRoot":project}).to_string(),
+        )
+        .expect("snapshot");
+        let model_path = dir.path().join("source-model.json");
+        let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});
+        let image = json!({"kind":"image","paint":{"kind":"image","reference":{"kind":"project","path":"images/dot.png"}}});
+        let wire = json!({
+            "schemaVersion":1, "extractor":{"name":"test","version":"0"},
+            "files":[], "screens":[], "motion":[], "itemSchemas":[], "tokens":[],
+            "edges":[], "diagnostics":[], "mockValues":[],
+            "components":[{"id":"x","name":"X","location":location,
+                "root":{"kind":"element","id":"item","tag":"li","location":location,
+                    "marker":{"position":{"kind":"outside"},
+                        "content":{"kind":"image","image":image},
+                        "font":{"kind":"unresolved","reason":"test"},
+                        "location":location},
+                    "generatedBoxes":{"before":{"kind":"element","id":"item::before",
+                        "tag":"dui:before","location":location,"children":[
+                            {"kind":"element","id":"item::before/image-0","tag":"img",
+                                "location":location,
+                                "props":{"src":{"kind":"literal","value":"images/dot.png"}}}
+                        ]}}
+                }}]
+        });
+        let mut typed: SourceModel = serde_json::from_value(wire).expect("typed model");
+        annotate_intrinsic_dimensions(&mut typed, &model_path);
+        let measured = serde_json::to_value(&typed).expect("feedback");
+        let root = &measured["components"][0]["root"];
+        let marker = &root["marker"]["content"]["image"];
+        assert_eq!(marker["intrinsicWidth"], 20.0, "{marker}");
+        assert_eq!(marker["intrinsicHeight"], 10.0, "{marker}");
+        let props = &root["generatedBoxes"]["before"]["children"][0]["props"];
+        assert_eq!(props["intrinsicWidth"]["value"], 20, "{props}");
+        assert_eq!(props["intrinsicHeight"]["value"], 10, "{props}");
     }
 
     #[test]

@@ -5,6 +5,7 @@
 
 pub mod animation;
 pub mod border_image;
+pub mod box_shape;
 pub mod candidate;
 pub mod cascade;
 pub mod clip;
@@ -18,6 +19,7 @@ pub mod filter;
 pub mod fonts;
 mod gradient;
 pub mod grammar;
+pub mod image_crop;
 pub mod legacy;
 pub mod mask;
 pub mod mask_border;
@@ -38,6 +40,7 @@ pub mod system_colors;
 mod transform;
 pub mod ua;
 pub mod value;
+pub mod wrap_shape;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 pub use cascade::{

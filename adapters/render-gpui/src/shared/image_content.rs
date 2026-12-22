@@ -44,9 +44,20 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
             },
             TINT_VALUE,
         ),
-        "imageOrientation" | "contentTintMode" | "contentMirroring" => Ok(()),
+        // dui-layout divides the natural size of an img by `imageResolution` and reports it
+        // on other elements.
+        "imageOrientation" | "imageResolution" | "contentTintMode" | "contentMirroring" => Ok(()),
         _ => return None,
     })
+}
+
+/// Image pixels per CSS pixel (`imageResolution`); the natural size is the pixel size
+/// divided by it.
+pub(super) fn resolution(values: &Values) -> f32 {
+    match values.get("imageResolution") {
+        Some(RValue::Number(value)) if *value > 0.0 && value.is_finite() => *value as f32,
+        Some(_) | None => 1.0,
+    }
 }
 
 fn is_none(value: &RValue) -> bool {
@@ -93,7 +104,6 @@ impl Adjust {
 }
 
 /// No adjustment but the image's own Exif orientation.
-#[cfg(test)]
 pub(super) const FROM_IMAGE: Adjust = Adjust {
     exif: true,
     turns: 0,

@@ -36,6 +36,29 @@ fn resolved_marker_font(letter_spacing: Value) -> Value {
 }
 
 #[test]
+fn an_unresolved_first_line_colour_is_reported() {
+    // `p::first-line{color:var(--c)}` with an unproven `--c`: Chrome draws the line in
+    // the declared colour, dui in the element's own, so the report must say so.
+    let model = json!({
+        "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+        "components":[{"root":{"kind":"element","id":"p","tag":"p","style":[],"children":[],
+            "generatedBoxes":{"firstLine":{"kind":"element","id":"p::first-line",
+                "tag":dui_core::source_model::GENERATED_FIRST_LINE_TAG,"children":[],
+                "style":[{"property":"color","value":{"kind":"unresolved","text":"var(--c)",
+                    "reason":"custom property --c is not proven"}}]}}}}]
+    });
+    let report = analyze_model(&model, &env());
+    assert!(
+        report
+            .unresolved
+            .iter()
+            .chain(report.unrenderable.iter())
+            .any(|item| item.property == "color"),
+        "{report:?}"
+    );
+}
+
+#[test]
 fn resolved_text_list_marker_is_not_reported() {
     let model = marker_report_model(json!({
         "position":{"kind":"outside"},
@@ -387,6 +410,29 @@ fn non_default_unsupported_values_stay_unrenderable() {
             "{property} must stay unrenderable: {report:?}"
         );
     }
+    // The legacy Div path draws no list-marker image. The shared layout draws it through
+    // the item's model marker, which reports its own content (`listMarkerContent`).
+    let image = proven_model(json!([decl(
+        "listStyleImage",
+        json!({"kind": "image", "paint": {"kind": "image",
+            "reference": {"kind": "project", "path": "x.png"}}})
+    )]));
+    let legacy = analyze_for_layout(&image, &env(), false);
+    assert!(
+        legacy
+            .unrenderable
+            .iter()
+            .any(|item| item.property == "listStyleImage" && item.unrenderable),
+        "{legacy:?}"
+    );
+    let shared = analyze_model(&image, &env());
+    assert!(
+        shared
+            .unrenderable
+            .iter()
+            .all(|item| item.property != "listStyleImage"),
+        "{shared:?}"
+    );
     // The shared painter tracks shaped glyphs; only the legacy Div path lacks the field.
     let spaced = proven_model(json!([decl(
         "letterSpacing",

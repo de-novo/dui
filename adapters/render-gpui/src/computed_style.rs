@@ -278,14 +278,22 @@ pub(crate) fn resolve_style_value(
         "transforms" => Ok(RValue::Transforms(value.clone())),
         // A motion path is a paint-transform input that layout turns into the box
         // matrix; it is kept as JSON like a transform list.
-        // So is a clip shape, which the painter measures against the laid out box.
-        "clipShape" if property == "offsetPath" || property == "clipShape" => {
+        // So is a clip shape, which the painter measures against the laid out box, and a
+        // float shape, a layout input: dui-layout places the lines beside it.
+        "clipShape"
+            if matches!(
+                property,
+                "offsetPath" | "clipShape" | "wrapShape" | "imageCrop" | "boxShape"
+            ) =>
+        {
             Ok(RValue::Transforms(value.clone()))
         }
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "nineSlice" => Ok(RValue::NineSlice(font_relative_px(value, font_size))),
+        // A content image's nine-part cut has the slice and repeat of a nine-slice value.
+        "imageSlice" if property == "imageSlice" => Ok(RValue::NineSlice(value.clone())),
         // A reflection is a structured value like a filter list; `shared::group` reads it.
         "reflection" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
@@ -570,9 +578,19 @@ pub(crate) fn document_inherited_values(
     values
 }
 
+/// Whether the UA sheet styles `node` as a link: `:any-link` matches only an anchor that
+/// has an `href` (HTML §4.16.3), and the link role is drawn the same way.
+pub(crate) fn is_link(node: &Value) -> bool {
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    node.get("role").and_then(Value::as_str) == Some("link")
+        || tag.eq_ignore_ascii_case("a")
+            && node
+                .get("props")
+                .is_some_and(|props| props.get("href").is_some())
+}
+
 pub(crate) fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    let role = node.get("role").and_then(Value::as_str).unwrap_or_default();
     if matches!(tag, "button" | "input" | "select" | "textarea")
         && !computed.declared.contains("boxSizing")
     {
@@ -582,12 +600,7 @@ pub(crate) fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
             RValue::Keyword("border-box".to_owned()),
         );
     }
-    // `:any-link` matches only an anchor that has an `href` (HTML §4.16.3).
-    let anchor_link = tag.eq_ignore_ascii_case("a")
-        && node
-            .get("props")
-            .is_some_and(|props| props.get("href").is_some());
-    if role == "link" || anchor_link {
+    if is_link(node) {
         if !computed.declared.contains("color") {
             // WHATWG HTML Rendering §15.3.4: `:link { color: LinkText; }`.
             // The web reference realizes the light-scheme Chromium system color as #0000ee.

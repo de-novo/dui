@@ -2973,9 +2973,15 @@ impl<'a> Context<'a> {
                 Some(format!("list marker geometry: {reason}"))
             }
             sm::ListMarkerContent::Image { .. } => {
-                // Image markers are not laid out yet. Keep the narrow pre-existing proof
-                // that a small outside image cannot alter the measurements this module
-                // reads, rather than regressing those cases into generic unknowns.
+                // dui-layout lays out an image marker of proven natural size as a marker
+                // box. Without one, keep the narrow pre-existing proof that a small
+                // outside image cannot alter the measurements this module reads.
+                let marker_id = format!("{id}::marker");
+                if node.children.iter().any(|child| {
+                    child.id == marker_id && child.kind == "list-marker" && finite(child)
+                }) {
+                    return None;
+                }
                 let Some(declaration) =
                     final_declaration(element, sm::StyleProperty::ListStyleImage)
                 else {
@@ -7027,6 +7033,8 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            image_view_box: None,
+            block_fragments: Vec::new(),
             contains_positioned: Default::default(),
             scroll_offset: None,
             scroll_shift: None,
@@ -9510,6 +9518,8 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            image_view_box: None,
+            block_fragments: Vec::new(),
             contains_positioned: Default::default(),
             scroll_offset: None,
             scroll_shift: None,
@@ -9527,6 +9537,8 @@ mod tests {
                 list_marker: false,
                 right_to_left: false,
                 marker_symbol: None,
+                turn: None,
+                squeeze: None,
                 style: dui_layout::TextStyle {
                     font: dui_layout::TextFont {
                         family: "test".to_owned(),
@@ -10337,6 +10349,8 @@ mod tests {
             list_marker: false,
             right_to_left: false,
             marker_symbol: None,
+            turn: None,
+            squeeze: None,
             style: dui_layout::TextStyle {
                 font: dui_layout::TextFont {
                     family: "test".to_owned(),

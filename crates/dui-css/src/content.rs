@@ -35,6 +35,9 @@ pub enum Item {
         /// `no-open-quote` and `no-close-quote` move the nesting depth and draw nothing.
         drawn: bool,
     },
+    /// `url(...)`: an image (CSS Generated Content 3 §1.1), kept as the whole component
+    /// for `fill::parse_image_paint`.
+    Url(String),
     /// A valid component whose generated content the model cannot carry yet.
     Unsupported(String),
 }
@@ -71,6 +74,7 @@ pub fn parse(raw: &str) -> Result<Content, String> {
                     "counter" | "counters" => {
                         counter(arguments, name == "counters").ok_or_else(invalid)?
                     }
+                    "url" => Item::Url(raw[pos..close].to_owned()),
                     _ => Item::Unsupported(format!("{name}()")),
                 });
                 pos = close;
@@ -350,9 +354,16 @@ mod tests {
 
     #[test]
     fn unmodeled_components_stay_named() {
+        assert_eq!(
+            parse("url(a.png) \" b\""),
+            Ok(Content::Items(vec![
+                Item::Url("url(a.png)".into()),
+                Item::Text(" b".into())
+            ]))
+        );
         for (raw, name) in [
-            ("url(a.png)", "url()"),
             ("image-set('a.png' 1x)", "image-set()"),
+            ("linear-gradient(red, blue)", "linear-gradient()"),
         ] {
             assert_eq!(
                 parse(raw),

@@ -231,6 +231,14 @@ fn main() {
                     let context = layout
                         .paint_context(&model, &effective_env)
                         .ok_or_else(|| "the laid-out component has no root to paint".to_owned())?;
+                    // Images whose bytes the painter cannot draw are known only once the
+                    // paint context has loaded them.
+                    let mut report = layout_report.borrow_mut();
+                    context.report_unloaded_images(&effective_env, &mut report);
+                    if let Some(path) = layout_out.as_ref() {
+                        write_report(path, &report);
+                    }
+                    drop(report);
                     if let Some(path) = bounds_out.as_ref() {
                         write_bounds(path, &flatten_layout_evidence(&layout.tree, Some(&context)));
                     }

@@ -43,6 +43,21 @@ fn collect(node: &Value, names: &mut BTreeSet<String>) {
     {
         names.insert(name);
     }
+    // A list-marker image (`list-style-image`) is an archive asset reference.
+    if let Some(name) = node
+        .pointer("/marker/content/image/paint/reference")
+        .filter(|reference| reference["kind"] == "asset")
+        .and_then(|reference| reference["asset"].as_str())
+        .filter(|name| digest(name).is_some())
+    {
+        names.insert(name.to_owned());
+    }
+    // The image boxes of `content: url()` live in the generated boxes.
+    for side in ["before", "after"] {
+        if let Some(generated) = node.pointer(&format!("/generatedBoxes/{side}")) {
+            collect(generated, names);
+        }
+    }
     for child in node["children"].as_array().into_iter().flatten() {
         collect(child, names)
     }
@@ -113,5 +128,20 @@ mod tests {
             calls,
             vec![format!("nested/{wrong}"), format!("nested/{name}")]
         );
+    }
+
+    #[test]
+    fn collects_marker_images_and_generated_content_images() {
+        let name = |byte: char| format!("asset-{}.png", byte.to_string().repeat(64));
+        let (marker, generated) = (name('a'), name('b'));
+        let root = json!({"kind":"element","tag":"li",
+        "marker":{"content":{"kind":"image","image":{"kind":"image","paint":{"kind":"image",
+            "reference":{"kind":"asset","asset":marker,"sha256":"a","bytes":1}}}}},
+        "generatedBoxes":{"before":{"kind":"element","tag":"dui:before","children":[
+            {"kind":"element","tag":"img","props":{"assetSrc":{"kind":"literal","value":generated}}}
+        ]}}});
+        let mut names = BTreeSet::new();
+        collect(&root, &mut names);
+        assert_eq!(names, BTreeSet::from([marker, generated]));
     }
 }

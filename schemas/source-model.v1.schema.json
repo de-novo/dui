@@ -2002,6 +2002,14 @@
                 },
                 "after": {
                   "$ref": "#/$defs/node"
+                },
+                "firstLetter": {
+                  "$ref": "#/$defs/node",
+                  "description": "The ::first-letter box: an element with its own style and no children, wrapped around the first letter of the first formatted line when the boxes are attached."
+                },
+                "firstLine": {
+                  "$ref": "#/$defs/node",
+                  "description": "The ::first-line style: an element with no children whose style applies to the first formatted line."
                 }
               }
             },
@@ -2646,6 +2654,11 @@
         "marginTrim",
         "wrapShapeMargin",
         "wrapShapeImageThreshold",
+        "wrapShape",
+        "imageCrop",
+        "imageSlice",
+        "foregroundLayers",
+        "boxShape",
         "placementVisibility",
         "willChange",
         "initialScrollTarget",
@@ -2671,6 +2684,7 @@
         "blendMode",
         "imageSampling",
         "imageOrientation",
+        "imageResolution",
         "dynamicRangeLimit",
         "systemColorOverride",
         "accentColor",
@@ -2784,7 +2798,15 @@
         "wheelCurvature",
         "masonryTolerance",
         "repeatedCopies",
-        "lensMagnification"
+        "lensMagnification",
+        "writingMode",
+        "hangingPunctuation",
+        "lineGridSnap",
+        "avoidLineBreakInside",
+        "listMarkerGap",
+        "listMarkerSize",
+        "tabStops",
+        "invisibleCharacterMarks"
       ]
     },
     "length": {
@@ -3368,6 +3390,9 @@
         },
         {
           "$ref": "#/$defs/nineSliceValue"
+        },
+        {
+          "$ref": "#/$defs/imageSliceValue"
         },
         {
           "$ref": "#/$defs/reflectionValue"
@@ -4397,6 +4422,9 @@
             },
             "image": {
               "$ref": "#/$defs/styleValue"
+            },
+            "fromContent": {
+              "type": "boolean"
             }
           }
         },
@@ -9086,6 +9114,39 @@
           "$ref": "#/$defs/nineSliceEdges"
         },
         "outset": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "repeat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            },
+            "y": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            }
+          }
+        }
+      }
+    },
+    "imageSliceValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "slice",
+        "repeat"
+      ],
+      "properties": {
+        "kind": {
+          "const": "imageSlice"
+        },
+        "slice": {
           "$ref": "#/$defs/nineSliceEdges"
         },
         "repeat": {
