@@ -135,6 +135,13 @@ pub(crate) enum ProgramFlow {
     Fail,
 }
 
+impl ProgramFlow {
+    /// The flow after a statement that only has an effect.
+    pub(crate) fn after(succeeded: bool) -> Self {
+        if succeeded { Self::Normal } else { Self::Fail }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct Scope {
     pub(crate) viewport: Option<Viewport>,

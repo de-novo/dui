@@ -154,6 +154,129 @@ pub fn evaluate_static_expression(
     value.known.then(|| runtime_json(&value.value))?
 }
 
+/// The slots or the expressions of the applied layers, and where each value comes from.
+struct LayeredValues {
+    name: &'static str,
+    values: BTreeMap<String, Value>,
+    provenance: BTreeMap<String, String>,
+}
+
+type StateEntry = Map<String, Value>;
+
+fn entry_provenance<'e>(entry: &'e StateEntry, name: &str) -> Option<&'e Value> {
+    entry.get("provenance")?.as_object()?.get(name)
+}
+
+impl LayeredValues {
+    fn new(name: &'static str) -> Self {
+        Self {
+            name,
+            values: BTreeMap::new(),
+            provenance: BTreeMap::new(),
+        }
+    }
+
+    fn read_values(&mut self, entry: &StateEntry, state: &str) -> Result<(), ExpandError> {
+        let Some(raw) = entry.get(self.name) else {
+            return Ok(());
+        };
+        let object = raw.as_object().ok_or_else(|| {
+            let name = self.name;
+            error(format!(
+                "sourceInputs state {state:?}.{name} must be an object"
+            ))
+        })?;
+        for (key, value) in object {
+            self.values.insert(key.clone(), value.clone());
+        }
+        Ok(())
+    }
+
+    fn read_provenance(&mut self, entry: &StateEntry, state: &str) -> Result<(), ExpandError> {
+        let Some(raw) = entry_provenance(entry, self.name) else {
+            return Ok(());
+        };
+        let object = raw.as_object().ok_or_else(|| {
+            let name = self.name;
+            error(format!(
+                "sourceInputs state {state:?}.provenance.{name} must be an object"
+            ))
+        })?;
+        for (key, value) in object {
+            if let Some(value) = value.as_str() {
+                self.provenance.insert(key.clone(), value.to_owned());
+            }
+        }
+        Ok(())
+    }
+
+    /// A higher layer without explicit provenance still wins. Do not leave a lower
+    /// layer's mock label attached to a declared or first-visit-proven value.
+    fn drop_replaced_provenance(&mut self, entry: &StateEntry) {
+        let Some(values) = entry.get(self.name).and_then(Value::as_object) else {
+            return;
+        };
+        let labelled = entry_provenance(entry, self.name).and_then(Value::as_object);
+        for key in values.keys() {
+            if !labelled.is_some_and(|labelled| labelled.contains_key(key)) {
+                self.provenance.remove(key);
+            }
+        }
+    }
+}
+
+/// What the layers of one state give, the later layer over the earlier one.
+struct InputLayers<'s> {
+    state: &'s str,
+    slots: LayeredValues,
+    expressions: LayeredValues,
+    environment: InputEnvironment,
+}
+
+impl<'s> InputLayers<'s> {
+    fn new(state: &'s str) -> Self {
+        Self {
+            state,
+            slots: LayeredValues::new("slots"),
+            expressions: LayeredValues::new("expressions"),
+            environment: InputEnvironment::default(),
+        }
+    }
+
+    fn apply(&mut self, entry: &StateEntry) -> Result<(), ExpandError> {
+        layer_environment(entry, self.state, &mut self.environment)?;
+        self.slots.read_values(entry, self.state)?;
+        self.expressions.read_values(entry, self.state)?;
+        self.slots.read_provenance(entry, self.state)?;
+        self.expressions.read_provenance(entry, self.state)?;
+        self.slots.drop_replaced_provenance(entry);
+        self.expressions.drop_replaced_provenance(entry);
+        Ok(())
+    }
+
+    /// An explicitly selected measured domain is a control choice, not an estimate.
+    /// It must be able to replace the generated first-render value so reviewers can
+    /// inspect every finite runtime-measurement state; a project-declared default
+    /// still wins in the layer above.
+    fn apply_measured_slots(&mut self, entry: &StateEntry) {
+        let Some(values) = entry.get("slots").and_then(Value::as_object) else {
+            return;
+        };
+        let provenance = entry_provenance(entry, "slots").and_then(Value::as_object);
+        for (key, value) in values {
+            let measured = provenance
+                .and_then(|provenance| provenance.get(key)?.as_str())
+                .filter(|text| text.starts_with("measured:"));
+            if let Some(measured) = measured {
+                self.slots.values.insert(key.clone(), value.clone());
+                self.slots
+                    .provenance
+                    .insert(key.clone(), measured.to_owned());
+            }
+        }
+    }
+}
+
 /// Read one state from the normalized `sourceInputs` shape used by `dui.json`.
 /// The reserved `default` state is the first-visit layer: it is applied underneath the
 /// declared default state and is also the expansion state when no project default exists.
@@ -184,204 +307,48 @@ pub fn input_values(
             .or_else(|| states.keys().next().cloned())
             .ok_or_else(|| error("sourceInputs has no selectable state"))?,
     };
-    let entry = states
-        .get(&selected)
-        .and_then(Value::as_object)
+    let entry_of = |name: &str| states.get(name).and_then(Value::as_object);
+    let entry = entry_of(&selected)
         .ok_or_else(|| error(format!("sourceInputs state {selected:?} does not exist")))?;
-    let default_layer = states.get("default").and_then(Value::as_object);
-    let use_default_layer =
-        declared_default == Some(selected.as_str()) || selected.starts_with("mock:");
-    let read = |entry: &Map<String, Value>,
-                name: &str,
-                out: &mut BTreeMap<String, Value>|
-     -> Result<(), ExpandError> {
-        if let Some(raw) = entry.get(name) {
-            let object = raw.as_object().ok_or_else(|| {
-                error(format!(
-                    "sourceInputs state {selected:?}.{name} must be an object"
-                ))
-            })?;
-            for (key, value) in object {
-                out.insert(key.clone(), value.clone());
-            }
-        }
-        Ok(())
-    };
-    let read_provenance = |entry: &Map<String, Value>,
-                           name: &str,
-                           out: &mut BTreeMap<String, String>|
-     -> Result<(), ExpandError> {
-        if let Some(raw) = entry
-            .get("provenance")
-            .and_then(Value::as_object)
-            .and_then(|p| p.get(name))
-        {
-            let object = raw.as_object().ok_or_else(|| {
-                error(format!(
-                    "sourceInputs state {selected:?}.provenance.{name} must be an object"
-                ))
-            })?;
-            for (key, value) in object {
-                if let Some(value) = value.as_str() {
-                    out.insert(key.clone(), value.to_owned());
-                }
-            }
-        }
-        Ok(())
-    };
-    let mut slots = BTreeMap::new();
-    let mut expressions = BTreeMap::new();
-    let mut slot_provenance = BTreeMap::new();
-    let mut expression_provenance = BTreeMap::new();
-    let mut environment = InputEnvironment::default();
-    let mock_state = selected.starts_with("mock:");
-    let layer = |entry: &Map<String, Value>,
-                 slots: &mut BTreeMap<String, Value>,
-                 expressions: &mut BTreeMap<String, Value>,
-                 slot_provenance: &mut BTreeMap<String, String>,
-                 expression_provenance: &mut BTreeMap<String, String>,
-                 environment: &mut InputEnvironment|
-     -> Result<(), ExpandError> {
-        layer_environment(entry, &selected, environment)?;
-        read(entry, "slots", slots)?;
-        read(entry, "expressions", expressions)?;
-        read_provenance(entry, "slots", slot_provenance)?;
-        read_provenance(entry, "expressions", expression_provenance)?;
-        // A higher layer without explicit provenance still wins. Do not leave a lower
-        // layer's mock label attached to a declared or first-visit-proven value.
-        for (name, values, provenance) in [
-            ("slots", slots as &BTreeMap<String, Value>, slot_provenance),
-            (
-                "expressions",
-                expressions as &BTreeMap<String, Value>,
-                expression_provenance,
-            ),
-        ] {
-            let entry_values = entry.get(name).and_then(Value::as_object);
-            let entry_provenance = entry
-                .get("provenance")
-                .and_then(Value::as_object)
-                .and_then(|p| p.get(name))
-                .and_then(Value::as_object);
-            if let Some(entry_values) = entry_values {
-                for key in entry_values.keys() {
-                    if !entry_provenance.is_some_and(|p| p.contains_key(key))
-                        && values.contains_key(key)
-                    {
-                        provenance.remove(key);
-                    }
-                }
-            }
-        }
-        Ok(())
-    };
-    if mock_state {
+    let first_visit = entry_of("default");
+    let mut layers = InputLayers::new(&selected);
+    if selected.starts_with("mock:") {
         // Mock is the lowest layer. It fills runtime inputs that neither the first-visit
         // contract nor the declared project default proves, so mock expansion cannot drop
         // structure shown by those authoritative layers.
-        layer(
-            entry,
-            &mut slots,
-            &mut expressions,
-            &mut slot_provenance,
-            &mut expression_provenance,
-            &mut environment,
-        )?;
-        if use_default_layer && let Some(layer_entry) = default_layer {
-            let measured = entry
-                .get("slots")
-                .and_then(Value::as_object)
-                .map(|values| {
-                    values
-                        .keys()
-                        .filter(|key| {
-                            entry
-                                .get("provenance")
-                                .and_then(Value::as_object)
-                                .and_then(|p| p.get("slots"))
-                                .and_then(Value::as_object)
-                                .and_then(|p| p.get(*key))
-                                .and_then(Value::as_str)
-                                .is_some_and(|text| text.starts_with("measured:"))
-                        })
-                        .cloned()
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
-            layer(
-                layer_entry,
-                &mut slots,
-                &mut expressions,
-                &mut slot_provenance,
-                &mut expression_provenance,
-                &mut environment,
-            )?;
-            // An explicitly selected measured domain is a control choice, not an estimate.
-            // It must be able to replace the generated first-render value so reviewers can
-            // inspect every finite runtime-measurement state; a project-declared default
-            // still wins in the layer below.
-            for key in measured {
-                if let Some(value) = entry
-                    .get("slots")
-                    .and_then(Value::as_object)
-                    .and_then(|values| values.get(&key))
-                {
-                    slots.insert(key.clone(), value.clone());
-                }
-                if let Some(value) = entry
-                    .get("provenance")
-                    .and_then(Value::as_object)
-                    .and_then(|p| p.get("slots"))
-                    .and_then(Value::as_object)
-                    .and_then(|p| p.get(&key))
-                    .and_then(Value::as_str)
-                {
-                    slot_provenance.insert(key, value.to_owned());
-                }
-            }
+        layers.apply(entry)?;
+        if let Some(first_visit) = first_visit {
+            layers.apply(first_visit)?;
+            layers.apply_measured_slots(entry);
         }
-        if declared_default.is_some_and(|name| name != selected && name != "default")
-            && let Some(base) = declared_default
-                .and_then(|name| states.get(name))
-                .and_then(Value::as_object)
+        if let Some(base) = declared_default
+            .filter(|name| *name != selected && *name != "default")
+            .and_then(entry_of)
         {
-            layer(
-                base,
-                &mut slots,
-                &mut expressions,
-                &mut slot_provenance,
-                &mut expression_provenance,
-                &mut environment,
-            )?;
+            layers.apply(base)?;
         }
     } else {
-        if use_default_layer && let Some(layer_entry) = default_layer {
-            layer(
-                layer_entry,
-                &mut slots,
-                &mut expressions,
-                &mut slot_provenance,
-                &mut expression_provenance,
-                &mut environment,
-            )?;
+        if declared_default == Some(selected.as_str())
+            && let Some(first_visit) = first_visit
+        {
+            layers.apply(first_visit)?;
         }
-        layer(
-            entry,
-            &mut slots,
-            &mut expressions,
-            &mut slot_provenance,
-            &mut expression_provenance,
-            &mut environment,
-        )?;
+        layers.apply(entry)?;
     }
-    let assets = input_assets(root)?;
-    let (slots, exact_slots) = resolve_asset_map(slots, &assets)?;
-    let (expressions, exact_expressions) = resolve_asset_map(expressions, &assets)?;
-    Ok(InputValues {
+    let InputLayers {
         slots,
         expressions,
-        slot_provenance,
-        expression_provenance,
+        environment,
+        ..
+    } = layers;
+    let assets = input_assets(root)?;
+    let (slot_values, exact_slots) = resolve_asset_map(slots.values, &assets)?;
+    let (expression_values, exact_expressions) = resolve_asset_map(expressions.values, &assets)?;
+    Ok(InputValues {
+        slots: slot_values,
+        expressions: expression_values,
+        slot_provenance: slots.provenance,
+        expression_provenance: expressions.provenance,
         state: Some(selected),
         assets,
         environment,
