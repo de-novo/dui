@@ -1,3 +1,4 @@
+import { viewportReads } from "./lib/pagesViewportReads.ts";
 // Check static landing pages, archive evidence and the shipped GPUI WebAssembly viewer.
 import {
   bodyClip,
@@ -596,12 +597,13 @@ async function verifyDemo(port: number, width: number, height: number) {
   try {
     const errors = page.errors;
     const requests = new Set<string>();
-    let archiveRequests = 0;
+    const reads = viewportReads();
+    const switchPaints: { project: string; width: number; elapsedMs: number }[] = [];
     page.ws.addEventListener("message", (event) => {
       const { method, params } = JSON.parse(String(event.data));
       if (method === "Network.requestWillBeSent") {
         const file = new URL(params.request.url).pathname;
-        if (file.startsWith("/demo/archive/")) archiveRequests++;
+        reads.request(file);
         requests.add(file);
         if (/\.png$/i.test(file)) errors.push(file);
       }
@@ -685,7 +687,8 @@ async function verifyDemo(port: number, width: number, height: number) {
     for (const project of ["workspace", "dispatch", "dui-site"]) {
       assert(initial.projects.some((p) => p.key === project));
     }
-    assert(requests.has("/demo/archive/workspace/expanded-model.json"), "workspace");
+    assert.deepEqual(initial.viewport, [width, height]);
+    reads.painted("workspace", width);
     assert(!requests.has("/demo/archive/workspace/source-model.json"), "workspace");
     const metrics = await evaluate(
       page,
@@ -831,23 +834,31 @@ async function verifyDemo(port: number, width: number, height: number) {
       remainingMs -= performance.now() - start;
     }
     async function checkViewports(projectKey: string, loaded: State, route?: string) {
-      const companion = "/demo/archive/" + projectKey + "/expanded-model-1440x920.json";
-      assert(requests.has(companion), projectKey + " must preload both viewport models");
-      const before = archiveRequests;
-      assert.deepEqual(loaded.viewport, [390, 844]);
-      for (const [w, h] of [
-        [1440, 920],
-        [390, 844],
-      ]) {
+      assert.deepEqual(loaded.viewport, [width, height]);
+      reads.painted(projectKey, width);
+      const selected = loaded.selected;
+      const identity = route ?? loaded.selection?.route;
+      const other = width === 390 ? ([1440, 920] as const) : ([390, 844] as const);
+      for (const [w, h] of [other, [width, height]] as const) {
+        const start = performance.now();
         await clickControl("viewport");
-        await waitFor(
+        const painted = await waitFor(
           (s) =>
             s.activeProject === projectKey &&
             s.viewport[0] === w &&
             s.viewport[1] === h &&
-            s.painted > 0 &&
-            (!route || (s.selection?.route === route && !s.selection.error)),
+            s.painted > 0,
         );
+        switchPaints.push({
+          project: projectKey,
+          width: w,
+          elapsedMs: Math.round(performance.now() - start),
+        });
+        reads.painted(projectKey, w);
+        assert(!painted.selection?.error, projectKey);
+        assert.equal(painted.selected, selected, projectKey);
+        assert.equal(painted.selection?.route, identity, projectKey);
+        assert.equal(painted.cards, loaded.cards, projectKey);
         if (w === 1440 && ossKeys.has(projectKey)) await capture(projectKey + "-wide");
         if (w === width) {
           await inspectScreens(projectKey);
@@ -859,14 +870,10 @@ async function verifyDemo(port: number, width: number, height: number) {
             await waitFor((s) => s.selection?.route === route && !s.selection.error);
           }
         }
-        assert.equal(
-          archiveRequests,
-          before,
-          projectKey + " fetched an archive during a viewport switch",
-        );
+        reads.painted(projectKey, w);
       }
     }
-    await checkViewports("workspace", initial, "/orders");
+    await checkViewports("workspace", focused, "/orders");
     await capture("inspect");
     for (const [code, tab] of [
       ["2", "diff"],
@@ -878,10 +885,26 @@ async function verifyDemo(port: number, width: number, height: number) {
       if (tab !== "inspect") await capture(tab);
     }
     await key("p", "KeyP");
-    await waitFor((s) => s.activeProject === "dispatch" && s.cards === 3 && s.painted === s.cards);
+    assert.deepEqual(
+      (
+        await waitFor(
+          (s) => s.activeProject === "dispatch" && s.cards === 3 && s.painted === s.cards,
+        )
+      ).viewport,
+      [width, height],
+    );
+    reads.painted("dispatch", width);
     await capture("dispatch");
     await evaluate(page, 'window.__duiGpuiDispatch("project","dui-site")');
-    await waitFor((s) => s.activeProject === "dui-site" && s.cards >= 7 && s.painted === s.cards);
+    assert.deepEqual(
+      (
+        await waitFor(
+          (s) => s.activeProject === "dui-site" && s.cards >= 7 && s.painted === s.cards,
+        )
+      ).viewport,
+      [width, height],
+    );
+    reads.painted("dui-site", width);
     await capture("site");
 
     // Hard CI gate: EVERY project exposed in the GPUI project switcher must load
@@ -902,10 +925,6 @@ async function verifyDemo(port: number, width: number, height: number) {
         `GPUI project ${projectKey} painted 0/${loaded.cards} model screens`,
       );
       assert(
-        requests.has("/demo/archive/" + projectKey + "/expanded-model.json"),
-        `${projectKey} must request expanded-model.json`,
-      );
-      assert(
         !requests.has("/demo/archive/" + projectKey + "/source-model.json"),
         `${projectKey} must not fall back to source-model.json`,
       );
@@ -916,6 +935,13 @@ async function verifyDemo(port: number, width: number, height: number) {
         checkedOssScreenshot = true;
       }
     }
+    const override = width === 390 ? 1440 : 390;
+    await clickControl("viewport");
+    await waitFor((s) => s.viewport[0] === override && s.painted > 0);
+    await evaluate(page, 'window.__duiGpuiDispatch("project","workspace")');
+    const revisited = await waitFor((s) => s.activeProject === "workspace" && s.painted > 0);
+    assert.equal(revisited.viewport[0], override);
+    reads.painted("workspace", override);
     await clickControl("theme");
     await waitFor((s) => s.theme !== initial.theme);
     assert.deepEqual(errors, []);
@@ -927,6 +953,7 @@ async function verifyDemo(port: number, width: number, height: number) {
       painted: initial.painted,
       projectStates,
       screenResults,
+      switchPaints,
       errors,
     };
   } finally {
