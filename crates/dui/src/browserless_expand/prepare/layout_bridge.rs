@@ -73,7 +73,7 @@ struct BridgeReport {
 }
 
 enum RoundEnd {
-    Finished(Option<ExpandedModel>),
+    Finished(Option<Box<ExpandedModel>>),
     Replay {
         feedback: Value,
         /// Paths a live rectangle reply may answer.
@@ -157,7 +157,7 @@ impl<'a> LayoutBridge<'a> {
             let routes = self.snapshot_routes(run);
             match self.measure_round(round, run, &routes)? {
                 RoundEnd::Finished(result) => {
-                    expanded = result;
+                    expanded = result.map(|model| *model);
                     break;
                 }
                 RoundEnd::Replay {
@@ -250,9 +250,9 @@ impl<'a> LayoutBridge<'a> {
             }
             Err(error) => {
                 self.stop_without_layout(round, executor_cpu_ms, reads, error);
-                return Ok(RoundEnd::Finished(Some(
+                return Ok(RoundEnd::Finished(Some(Box::new(
                     self.publish(expansion, &run.model)?,
-                )));
+                ))));
             }
         };
         let boxes = feedback_boxes(&feedback);
@@ -298,9 +298,9 @@ impl<'a> LayoutBridge<'a> {
                     &lookups,
                 ));
             }
-            return Ok(RoundEnd::Finished(Some(
+            return Ok(RoundEnd::Finished(Some(Box::new(
                 self.publish(expansion, &run.model)?,
-            )));
+            ))));
         }
         self.schedule
             .describe(&mut feedback, self.replies.compact_documents);

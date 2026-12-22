@@ -171,7 +171,7 @@ fn nested_lookup(file: &File, read: Ast<'_>, miss: Ast<'_>) -> Option<Option<Nes
     let creates_cache = same_syntax(file, read.key, write.key)
         && assigned_value(file, write.value, &read.local)
             .is_some_and(|value| is_empty_cache(file, value));
-    Some(creates_cache.then(|| NestedLookup {
+    Some(creates_cache.then_some(NestedLookup {
         cache: read.cache,
         inner: read.local,
         write_id: write.call_id,
