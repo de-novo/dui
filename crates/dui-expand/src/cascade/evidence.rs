@@ -138,6 +138,24 @@ pub(super) enum WritingProof {
 }
 
 impl Decision {
+    /// The same declaration winning with another value.
+    pub(super) fn with_value(self, value: sm::StyleValue) -> Self {
+        match self {
+            Self::Winner {
+                from,
+                rule_id,
+                declaration_css_property,
+                ..
+            } => Self::Winner {
+                value,
+                from,
+                rule_id,
+                declaration_css_property,
+            },
+            Self::Absent | Self::Unresolved { .. } => self,
+        }
+    }
+
     pub(super) fn value(&self) -> Option<&sm::StyleValue> {
         match self {
             Decision::Winner { value, .. } => Some(value),

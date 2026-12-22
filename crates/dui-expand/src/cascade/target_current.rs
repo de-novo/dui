@@ -157,7 +157,7 @@ fn groups(
             match inline.get(&element) {
                 Some(&value) if !important => return value,
                 Some(&value) => values.push(value),
-                None if tree.element(element).inline_style_possible => values.push(Tri::Maybe),
+                None if tree.element(element).inline_possible.style => values.push(Tri::Maybe),
                 None => {}
             }
             // Agreement of every declaration that may apply decides without ordering them.

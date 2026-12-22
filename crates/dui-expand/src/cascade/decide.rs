@@ -94,7 +94,7 @@ const UNPROVEN_AXIS: &str = "document writing mode or direction is unproven";
 /// axis, so checking only the horizontal-tb candidate set would be unsound.
 fn physical_overflow_independent(ctx: ElementCascadeCtx<'_>, settled_execution: bool) -> bool {
     let record = ctx.tree.element(ctx.element);
-    if record.attrs_open || record.inline_style_possible || !ctx.table.unknown_sheets.is_empty() {
+    if record.attrs_open || record.inline_possible.style || !ctx.table.unknown_sheets.is_empty() {
         return false;
     }
     for property in ["overflow-inline", "overflow-block", "all"] {

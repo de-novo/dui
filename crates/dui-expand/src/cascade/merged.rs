@@ -28,7 +28,7 @@ use super::rule_state::rule_state_uncached;
 use super::source_index::index_source_nodes;
 use super::style_evidence::web_document_input;
 use super::target_current;
-use super::text_align::{direction_contexts, resolve_text_align_match_parent_node};
+use super::text_align::{MatchParent, ParentText, direction_contexts};
 use super::unknown_sheets::{applicable_unknown_sheets, unknown_sheet_unresolved};
 use super::unmodeled::{UnmodeledDecisions, apply_unmodeled_decisions, collect_unmodeled};
 use super::white_space::WrapCascade;
@@ -139,8 +139,7 @@ pub(super) fn decide_with_merged_table(
     report.decided_absent = log.absent;
     report.still_unresolved = log.unresolved;
     report.still_unresolved_by_reason = log.unresolved_by_reason;
-    report.undecided_container_rules =
-        collect_undecided_container_rules(table, &tree, viewport, color_scheme);
+    report.undecided_container_rules = collect_undecided_container_rules(pass);
     if generates_boxes {
         generated::restore_rule_ids(&mut report);
     }
@@ -178,9 +177,9 @@ fn decision_tree(
             options.color_scheme,
             options.dom_facts,
             mount_ancestors,
-            options.font_minimums,
-            options.scrollbar,
         );
+        tree.font_minimums = options.font_minimums;
+        tree.scrollbar = options.scrollbar;
         tree.subject_index = Some(SubjectIndex::new(table));
         tree.table_identity = table_id;
         tree.evaluation_scope = next_evaluation_scope();
@@ -288,16 +287,19 @@ fn apply_inheritance(
             font_minimums: options.font_minimums,
         },
     );
-    let initial_text_align = inherited
-        .get(&sm::StyleProperty::TextAlign)
-        .map(|(value, _)| value.clone());
-    resolve_text_align_match_parent_node(
-        root,
-        initial_text_align,
-        initial_direction.as_deref(),
-        &direction_contexts,
+    MatchParent {
+        directions: &direction_contexts,
         viewport,
         color_scheme,
+    }
+    .resolve(
+        root,
+        &ParentText {
+            align: inherited
+                .get(&sm::StyleProperty::TextAlign)
+                .map(|(value, _)| value.clone()),
+            direction: initial_direction,
+        },
     );
     let mut wrapping = WrapCascade {
         table,
@@ -368,7 +370,7 @@ fn proven_default(
     let record = pass.tree.element(index);
     if record.attrs_open
         || record.opaque_component
-        || record.inline_style_possible
+        || record.inline_possible.style
         || record.svg_namespace
     {
         return ComputedValueProjection::Unknown;

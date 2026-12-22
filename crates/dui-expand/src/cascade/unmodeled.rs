@@ -198,7 +198,7 @@ fn decide_element(
     let mut unresolved = Vec::new();
     let mut animations = AnimationContest {
         inline: &ctx.tree.element(ctx.element).inline_animation_declarations,
-        inline_possible: ctx.tree.element(ctx.element).inline_style_possible,
+        inline_possible: ctx.tree.element(ctx.element).inline_possible.style,
         winners: Vec::new(),
         unresolved_lanes: BTreeSet::new(),
     };

@@ -104,7 +104,7 @@ fn computed_axis_keyword(
         };
         if strict
             && (record.attrs_open
-                || (record.inline_axis_possible && *inline == directionality::InlineAxis::Absent)
+                || (record.inline_possible.axis && *inline == directionality::InlineAxis::Absent)
                 || (property == "writing-mode"
                     && unmodeled_inherited_property_may_apply(
                         ctx.table,

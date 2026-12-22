@@ -55,7 +55,7 @@ impl WrapCascade<'_> {
             return;
         };
         let record = self.tree.element(index);
-        if record.inline_style_possible
+        if record.inline_possible.style
             || record.attrs_open
             || element.unmodeled_style.iter().any(is_part)
         {

@@ -30,7 +30,7 @@ pub(super) fn size_logical_competition_may_apply(
         "max-inline-size",
         "max-block-size",
     ];
-    let inline = ctx.tree.element(ctx.element).inline_logical_size_possible;
+    let inline = ctx.tree.element(ctx.element).inline_possible.logical_size;
     logical_competition_may_apply(ctx, settled_execution, &LOGICAL_SIZES, inline)
 }
 
@@ -50,7 +50,7 @@ pub(super) fn corner_logical_competition_may_apply(
             "corner-inline-end-shape",
         ])
         .collect();
-    let inline = ctx.tree.element(ctx.element).inline_style_possible;
+    let inline = ctx.tree.element(ctx.element).inline_possible.style;
     logical_competition_may_apply(ctx, settled_execution, &logical, inline)
 }
 

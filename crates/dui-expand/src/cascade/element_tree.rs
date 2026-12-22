@@ -2,6 +2,7 @@
 //! each element.
 
 use super::evidence::{ClassEvidence, Tri};
+use super::inline_evidence::InlinePossible;
 use super::target_current::ScrollMarkerFacts;
 use crate::cascade::directionality;
 use crate::options::Viewport;
@@ -26,12 +27,7 @@ pub(super) struct ElementRecord {
     pub(super) children_unknown: bool,
     pub(super) rendered: Tri,
     pub(super) inline_display: bool,
-    pub(super) inline_style_possible: bool,
-    pub(super) inline_axis_possible: bool,
-    pub(super) inline_animation_possible: bool,
-    pub(super) inline_logical_size_possible: bool,
-    pub(super) inline_container_type_possible: bool,
-    pub(super) inline_container_name_possible: bool,
+    pub(super) inline_possible: InlinePossible,
     pub(super) inline_custom_properties: BTreeMap<String, String>,
     pub(super) inline_animation_declarations: Vec<(String, String, bool)>,
     pub(super) empty: Tri,
@@ -44,6 +40,52 @@ pub(super) struct ElementRecord {
     pub(super) location: Option<sm::Location>,
     #[serde(skip)]
     pub(super) presentation_rule: Option<Rc<sm::BuiltCssRule>>,
+}
+
+impl ElementRecord {
+    /// An element nothing is known about but its tag and parent.
+    pub(super) fn unproven(tag: String, parent: Option<usize>) -> Self {
+        Self {
+            tag,
+            opaque_component: false,
+            classes: ClassEvidence::PartiallyKnown(BTreeSet::new()),
+            attrs: BTreeMap::new(),
+            unknown_attrs: BTreeSet::new(),
+            attrs_open: true,
+            dynamic_class: false,
+            parent,
+            children: Vec::new(),
+            positional_unknown: false,
+            children_unknown: false,
+            rendered: Tri::Maybe,
+            inline_display: false,
+            inline_possible: InlinePossible::all(true),
+            inline_custom_properties: BTreeMap::new(),
+            inline_animation_declarations: Vec::new(),
+            empty: Tri::No,
+            strong_text: None,
+            inline_direction: directionality::InlineAxis::Absent,
+            inline_writing_mode: directionality::InlineAxis::Absent,
+            svg_namespace: false,
+            location: None,
+            presentation_rule: None,
+        }
+    }
+
+    pub(super) fn set_attributes(&mut self, facts: AttributeFacts) {
+        self.classes = facts.classes;
+        self.attrs = facts.attrs;
+        self.unknown_attrs = facts.unknown_attrs;
+        self.attrs_open = facts.open;
+    }
+}
+
+/// The class list and attributes of an element. `open` attributes may hold more than these.
+pub(super) struct AttributeFacts {
+    pub(super) classes: ClassEvidence,
+    pub(super) attrs: BTreeMap<String, String>,
+    pub(super) unknown_attrs: BTreeSet<String>,
+    pub(super) open: bool,
 }
 
 #[derive(Serialize)]

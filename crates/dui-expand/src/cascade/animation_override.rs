@@ -111,7 +111,7 @@ fn animations_finished_without_effect(
         return false;
     };
     if !ctx.table.unknown_sheets.is_empty()
-        || ctx.tree.element(ctx.element).inline_style_possible
+        || ctx.tree.element(ctx.element).inline_possible.style
         || values.is_empty()
     {
         return false;
