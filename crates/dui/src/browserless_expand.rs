@@ -9584,6 +9584,8 @@ fn retry_document_rectangles(
             snapshot,
             context,
             model,
+            // Bootstrap follows a failed execution. No destination has been
+            // validated yet, even if the failed output contains a URL.
             &SnapshotRoutes {
                 request: &context.base_url,
                 source: (component, context.proof_url()),
@@ -10541,6 +10543,38 @@ fn unknown_read_target(read: &Value) -> Option<&str> {
         return None;
     }
     read.get("settledXpath").unwrap_or(&read["xpath"]).as_str()
+}
+
+fn rectangle_frame_limit(retry: bool, previous_compact: bool, current_compact: bool) -> usize {
+    if retry && previous_compact && current_compact {
+        12
+    } else {
+        6
+    }
+}
+
+// A removed target can be measured across more mutations than the ordinary
+// six-frame budget. Reuse the existing compact retry only for scheduled paths.
+// Repetition grants work, never identity or a prior measurement.
+fn repeated_transient_sizes(reads: &Value, scheduled: &BTreeSet<String>) -> bool {
+    let mut counts = std::collections::BTreeMap::new();
+    for read in reads["reads"].as_array().into_iter().flatten() {
+        if matches!(
+            read["api"].as_str(),
+            Some("offsetWidth" | "offsetHeight" | "clientWidth" | "clientHeight")
+        ) && read["status"] == "unknown"
+            && read.get("settledXpath") == Some(&Value::Null)
+            && let Some(path) = read["xpath"].as_str()
+            && scheduled.contains(path)
+        {
+            let count = counts.entry(path).or_insert(0);
+            *count += 1;
+            if *count > 6 {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 // A size read can first appear after a rectangle was delivered. If the
@@ -13078,7 +13112,7 @@ fn prepare_model_impl<'a>(
         let execution_expand_options = layout_options(expand_options, &active_context);
         let mut read_time: Option<Value> = None;
         let mut rectangle_cache = std::collections::BTreeMap::<_, Option<Value>>::new();
-        let mut dimension_feedback = false;
+        let mut compact_retry = false;
         let mut compact_documents = true;
         // A fresh worker still verifies element and registration identity. Reuse
         // only the pure layout result of an identical request (including targets)
@@ -13312,14 +13346,15 @@ fn prepare_model_impl<'a>(
                     || (input_boxes.is_none() && empty_measurement_input(Some(&boxes))));
             // A non-finite write can invalidate every later measurement.
             // It schedules more work only. Answers still require live layout.
-            dimension_feedback |= reads
-                .pointer("/nonFiniteDimensions/writes")
-                .and_then(Value::as_array)
-                .is_some_and(|writes| {
-                    writes
-                        .iter()
-                        .any(|w| w["precedingNonFiniteRead"].as_u64().is_some_and(|i| i > 0))
-                });
+            compact_retry |= repeated_transient_sizes(&reads, &moved_metrics)
+                || reads
+                    .pointer("/nonFiniteDimensions/writes")
+                    .and_then(Value::as_array)
+                    .is_some_and(|writes| {
+                        writes
+                            .iter()
+                            .any(|w| w["precedingNonFiniteRead"].as_u64().is_some_and(|i| i > 0))
+                    });
             rounds.push(json!({
                 "round": round,
                 "measurementInputRound": input_round,
@@ -13351,7 +13386,7 @@ fn prepare_model_impl<'a>(
             }
             drop(publish);
             let mut next_feedback = feedback;
-            if dimension_feedback && compact_documents {
+            if compact_retry && compact_documents {
                 next_feedback["compactFeedback"] = json!(true);
             }
             if let Some(request) = &read_time {
@@ -13389,11 +13424,7 @@ fn prepare_model_impl<'a>(
                     if let Some(entry) = rectangle_cache.get(&key) {
                         return entry.clone();
                     }
-                    let limit = if dimension_feedback && compact_documents && compact {
-                        12
-                    } else {
-                        6
-                    };
+                    let limit = rectangle_frame_limit(compact_retry, compact_documents, compact);
                     if rectangle_cache.len() >= limit {
                         return None;
                     }
@@ -13821,6 +13852,9 @@ mod tests {
             assert_eq!(routes.resolve(&json!({"settledUrl":url})), None);
         }
         assert_eq!(routes.resolve(&json!({})), None);
+        // The same bytes must lose access before either cache is consulted.
+        routes.destination = None;
+        assert_eq!(routes.resolve(&after), None);
     }
 
     #[test]
@@ -13892,6 +13926,46 @@ mod tests {
         bad["timeStates"]["selection"] = Value::Null;
         bad["timeStates"]["offered"] = json!([state, late]);
         assert!(execution_time_evidence(&bad).is_none());
+    }
+
+    #[test]
+    fn only_an_entirely_compact_retry_gets_extra_frames() {
+        assert_eq!(rectangle_frame_limit(true, true, true), 12);
+        assert_eq!(rectangle_frame_limit(false, true, true), 6);
+        assert_eq!(rectangle_frame_limit(true, true, false), 6);
+        assert_eq!(rectangle_frame_limit(true, false, true), 6);
+        assert_eq!(rectangle_frame_limit(true, false, false), 6);
+    }
+
+    #[test]
+    fn compact_retry_requires_repeated_unresolved_transient_sizes() {
+        let scheduled = BTreeSet::from(["/target".to_owned()]);
+        let row =
+            json!({"api":"offsetWidth","status":"unknown","xpath":"/target","settledXpath":null});
+        let mut rows = vec![row.clone(); 6];
+        assert!(!repeated_transient_sizes(
+            &json!({"reads":rows}),
+            &scheduled
+        ));
+        rows.push(row);
+        assert!(repeated_transient_sizes(&json!({"reads":rows}), &scheduled));
+        assert!(!repeated_transient_sizes(
+            &json!({"reads":rows}),
+            &BTreeSet::new()
+        ));
+        for (key, value) in [
+            ("status", "known"),
+            ("xpath", "/other"),
+            ("settledXpath", "/moved"),
+            ("api", "scrollWidth"),
+        ] {
+            let mut changed = rows.clone();
+            changed[0][key] = json!(value);
+            assert!(!repeated_transient_sizes(
+                &json!({"reads":changed}),
+                &scheduled
+            ));
+        }
     }
 
     #[test]
