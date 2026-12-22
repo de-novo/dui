@@ -1099,3 +1099,40 @@ export default function App({name}: {name: string}) {
         );
     }
 }
+
+#[test]
+fn a_switch_with_only_a_default_clause_keeps_every_statement() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useMemo } from "react";
+function label(kind: string) {
+  let out = "";
+  switch (kind) {
+    default:
+      out += "first";
+      out += "second";
+      break;
+  }
+  return out;
+}
+export default function App() {
+  const text = useMemo(() => label("any"), []);
+  return <main>{text}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let slot = model.components[0]
+        .slots
+        .iter()
+        .find(|slot| slot.name == "text")
+        .expect("text slot");
+    let initial = serde_json::to_string(&slot.initial).expect("json");
+    assert!(initial.contains("\"kind\":\"program\""), "{initial}");
+    assert!(initial.contains("\"first\""), "{initial}");
+    assert!(initial.contains("\"second\""), "{initial}");
+}
