@@ -7676,6 +7676,168 @@ fn inline_mask_longhands_combine_with_the_stylesheet_mask() {
 }
 
 #[test]
+fn inline_mask_longhands_lose_only_to_important_stylesheet_longhands() {
+    // css-4: importance is compared per longhand, in both directions.
+    let important = |id: &str, order: u32, css_property: &str, text: &str| {
+        let mut rule = built_css_rule(id, order, css_property, text);
+        rule["important"] = json!(true);
+        rule["declarations"][0]["important"] = json!(true);
+        rule
+    };
+    let inline = |text: &str| {
+        let mut input = dui_css::mask::MaskInput::default();
+        for piece in text.split(';') {
+            if let Some((name, value)) = piece.split_once(':') {
+                input.push(name.trim(), value.trim());
+            }
+        }
+        let (value, _) = input.inline_value();
+        json!({
+            "property":"maskLayers",
+            "value":serde_json::to_value(value).expect("value"),
+            "from":{"syntax":"inline","text":text,"location":location()},
+        })
+    };
+    let size = |rules: Vec<Value>, inline_text: &str| {
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![declaration("maskLayers", "mask-image"), inline(inline_text)],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+        let values: Vec<_> = target(&expanded.model)
+            .style
+            .iter()
+            .filter(|declaration| declaration.property == sm::StyleProperty::MaskLayers)
+            .map(|declaration| declaration.value.clone())
+            .collect();
+        let Some(sm::StyleValue::FillLayers { layers }) = values.last() else {
+            panic!("{values:#?}")
+        };
+        layers[0].size.clone()
+    };
+    let px = |value: f64| {
+        Some(sm::FillSize::Explicit {
+            width: Some(sm::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            }),
+            height: None,
+        })
+    };
+    // An important stylesheet size beats the normal inline size.
+    let won = size(
+        vec![
+            built_css_rule("r1", 1, "mask-image", "linear-gradient(red, blue)"),
+            important("r2", 2, "mask-size", "10px"),
+        ],
+        "mask-size: 20px",
+    );
+    assert_eq!(won, px(10.0), "{won:#?}");
+    // An important stylesheet image does not take the inline size away.
+    let kept = size(
+        vec![important(
+            "r1",
+            1,
+            "mask-image",
+            "linear-gradient(red, blue)",
+        )],
+        "mask-size: 20px",
+    );
+    assert_eq!(kept, px(20.0), "{kept:#?}");
+    // A fully declared inline mask loses the important longhand too.
+    let full = size(
+        vec![important("r2", 2, "mask-size", "10px")],
+        "mask: linear-gradient(red, blue) 0 0 / 20px",
+    );
+    assert_eq!(full, px(10.0), "{full:#?}");
+}
+
+#[test]
+fn inline_background_longhands_compose_with_the_stylesheet_layers() {
+    // css-3: an inline blend mode over stylesheet images, and inline images under a
+    // stylesheet blend mode, both blend.
+    let inline = |text: &str| {
+        let mut input = dui_css::cascade::BackgroundInput::default();
+        for piece in text.split(';') {
+            if let Some((name, value)) = piece.split_once(':') {
+                input.push(name.trim(), value.trim());
+            }
+        }
+        let values = dui_css::cascade::compose_background(&input);
+        let value = values
+            .into_iter()
+            .find(|(property, _)| *property == sm::StyleProperty::FillLayers)
+            .map(|(_, value)| value)
+            .expect("fill layers");
+        json!({
+            "property":"fillLayers",
+            "value":serde_json::to_value(value).expect("value"),
+            "from":{"syntax":"inline","text":text,"location":location()},
+        })
+    };
+    let layers = |rules: Vec<Value>, inline_text: &str| {
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![
+                declaration("fillLayers", "background-image"),
+                inline(inline_text),
+            ],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+        let values: Vec<_> = target(&expanded.model)
+            .style
+            .iter()
+            .filter(|declaration| declaration.property == sm::StyleProperty::FillLayers)
+            .map(|declaration| declaration.value.clone())
+            .collect();
+        let Some(sm::StyleValue::FillLayers { layers }) = values.last() else {
+            panic!("{values:#?}")
+        };
+        layers.clone()
+    };
+    let images = "linear-gradient(red, red), linear-gradient(blue, blue)";
+    let blended = layers(
+        vec![built_css_rule("r1", 1, "background-image", images)],
+        "background-blend-mode: screen",
+    );
+    assert_eq!(blended.len(), 2, "{blended:#?}");
+    assert!(
+        blended
+            .iter()
+            .all(|layer| layer.blend_mode == Some(sm::FillBlendMode::Screen)),
+        "{blended:#?}"
+    );
+    let kept = layers(
+        vec![built_css_rule("r1", 1, "background-blend-mode", "screen")],
+        &format!("background-image: {images}"),
+    );
+    assert!(
+        kept.iter()
+            .all(|layer| layer.blend_mode == Some(sm::FillBlendMode::Screen)),
+        "{kept:#?}"
+    );
+    // The shorthand does not reset the blend mode either; an explicit one wins.
+    let shorthand = layers(
+        vec![built_css_rule("r1", 1, "background-blend-mode", "screen")],
+        "background: linear-gradient(red, red)",
+    );
+    assert_eq!(shorthand[0].blend_mode, Some(sm::FillBlendMode::Screen));
+    let explicit = layers(
+        vec![built_css_rule("r1", 1, "background-blend-mode", "screen")],
+        "background: linear-gradient(red, red); background-blend-mode: normal",
+    );
+    assert_eq!(explicit[0].blend_mode, Some(sm::FillBlendMode::Normal));
+}
+
+#[test]
 fn background_blend_mode_reaches_each_fill_layer_and_survives_the_shorthand() {
     let target_node = element(
         "target@0",
@@ -7715,6 +7877,79 @@ fn background_blend_mode_reaches_each_fill_layer_and_survives_the_shorthand() {
         Some(sm::FillBlendMode::Screen),
         "{layers:#?}"
     );
+    // The value is modeled, so it is neither unmodeled nor unresolved (css-2).
+    let node = target(&expanded.model);
+    assert!(
+        !node
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "background-blend-mode"),
+        "{:#?}",
+        node.unmodeled_style
+    );
+    assert!(
+        !node
+            .unresolved_style
+            .iter()
+            .any(|entry| entry.css_property.as_deref() == Some("background-blend-mode")),
+        "{:#?}",
+        node.unresolved_style
+    );
+}
+
+#[test]
+fn one_substituted_keyword_reaches_the_layer_aligned_longhands() {
+    // css-1: `background-blend-mode: var(--b)` with one keyword, and the same for
+    // `background-repeat`.
+    let layers = |rules: Vec<Value>| {
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![declaration("fillLayers", "background-image")],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+        match target(&expanded.model)
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
+            .map(|declaration| declaration.value.clone())
+        {
+            Some(sm::StyleValue::FillLayers { layers }) => layers,
+            other => panic!("{other:#?}"),
+        }
+    };
+    let image = || {
+        built_css_rule(
+            "r0",
+            0,
+            "background-image",
+            "linear-gradient(red, red), linear-gradient(blue, blue)",
+        )
+    };
+    let blended = layers(vec![
+        image(),
+        built_css_rule("r1", 1, "--b", "screen"),
+        built_css_rule("r2", 2, "background-blend-mode", "var(--b)"),
+    ]);
+    assert!(
+        blended
+            .iter()
+            .all(|layer| layer.blend_mode == Some(sm::FillBlendMode::Screen)),
+        "{blended:#?}"
+    );
+    let repeated = layers(vec![
+        image(),
+        built_css_rule("r1", 1, "--r", "no-repeat"),
+        built_css_rule("r2", 2, "background-repeat", "var(--r)"),
+    ]);
+    let plain = layers(vec![
+        image(),
+        built_css_rule("r2", 2, "background-repeat", "no-repeat"),
+    ]);
+    assert_eq!(repeated, plain);
 }
 
 #[test]
@@ -9438,7 +9673,7 @@ fn outline_shorthand_never_writes_outline_offset() {
 fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_not() {
     let sheet = dui_css::StylesheetFile::parse(
         "styles/app.css",
-        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { background-blend-mode: multiply; }".into(),
+        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { overflow-anchor: none; }".into(),
     )
     .expect("parse stylesheet");
     let cascade = dui_css::parse_file(&sheet).model;
@@ -9493,17 +9728,17 @@ fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_n
         exp_painted
             .unmodeled_style
             .iter()
-            .any(|u| u.css_property == "background-blend-mode"
+            .any(|u| u.css_property == "overflow-anchor"
                 && u.affects_paint
                 && !u.affects_layout
                 && u.location.file == "styles/app.css"),
-        "background-blend-mode must leave a typed degrading record with source location: {exp_painted:#?}"
+        "overflow-anchor must leave a typed degrading record with source location: {exp_painted:#?}"
     );
     assert!(
         exp_painted
             .unresolved_style
             .iter()
-            .any(|u| u.reason == "unmodeled property background-blend-mode"),
+            .any(|u| u.reason == "unmodeled property overflow-anchor"),
         "unmodeled paint/layout property must degrade unresolved_style: {exp_painted:#?}"
     );
     assert_eq!(
@@ -16253,6 +16488,35 @@ fn box_reflect_reaches_the_reflection() {
 }
 
 #[test]
+fn an_invalid_box_reflect_leaves_the_earlier_declaration() {
+    let below = |css: &str| {
+        matches!(
+            panel_value(css, sm::StyleProperty::Reflection),
+            Some(sm::StyleValue::Reflection {
+                direction: sm::ReflectionDirection::Left,
+                ..
+            })
+        )
+    };
+    for invalid in [
+        "none",
+        "below 10",
+        "below none",
+        "below linear-gradient(red, blue)",
+    ] {
+        assert!(
+            below(&format!(
+                ".panel {{ -webkit-box-reflect: left 7px }} .panel {{ -webkit-box-reflect: {invalid} }}"
+            )),
+            "{invalid}"
+        );
+    }
+    assert!(!below(
+        ".panel { -webkit-box-reflect: left 7px } .panel { -webkit-box-reflect: right 3px }"
+    ));
+}
+
+#[test]
 fn the_border_shorthand_resets_the_border_image() {
     // CSS Backgrounds 3 §4.4: `border` resets all five border-image longhands.
     assert!(matches!(
@@ -16366,4 +16630,78 @@ fn a_physical_corner_shape_needs_no_writing_mode_without_logical_competitors() {
         ),
         Some(sm::StyleValue::Unresolved { .. })
     ));
+}
+
+#[test]
+fn a_substituted_box_reflect_without_its_shape_computes_to_none() {
+    assert_eq!(
+        panel_value(
+            ":root { --r: below 10 } .panel { -webkit-box-reflect: var(--r) }",
+            sm::StyleProperty::Reflection
+        ),
+        Some(sm::StyleValue::Keyword {
+            value: "none".into()
+        })
+    );
+    assert!(matches!(
+        panel_value(
+            ":root { --r: right 3px } .panel { -webkit-box-reflect: var(--r) }",
+            sm::StyleProperty::Reflection
+        ),
+        Some(sm::StyleValue::Reflection {
+            direction: sm::ReflectionDirection::Right,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn substituted_nine_slice_parts_keep_their_slice_width_and_repeat() {
+    for (css, property) in [
+        (
+            ":root { --img: linear-gradient(red, blue) } .panel { -webkit-mask-box-image: var(--img) 10 / 4px round }",
+            sm::StyleProperty::MaskBorder,
+        ),
+        (
+            ":root { --img: linear-gradient(red, blue) } .panel { border-image: var(--img) 10 / 4px round }",
+            sm::StyleProperty::BorderImage,
+        ),
+    ] {
+        let value = panel_value(css, property);
+        let Some(sm::StyleValue::NineSlice {
+            slice,
+            width,
+            repeat,
+            ..
+        }) = &value
+        else {
+            panic!("nine slice for {css}: {value:#?}");
+        };
+        assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0), "{css}");
+        assert_eq!(
+            width.top,
+            sm::NineSliceAmount::Length(sm::Length {
+                value: 4.0,
+                unit: sm::LengthUnit::Px
+            }),
+            "{css}"
+        );
+        assert_eq!(repeat.x, sm::NineSliceRepeat::Round, "{css}");
+    }
+    for (css, property) in [
+        (
+            ":root { --s: 10 } .panel { -webkit-mask-box-image: url(f.png); -webkit-mask-box-image-slice: var(--s) }",
+            sm::StyleProperty::MaskBorder,
+        ),
+        (
+            ":root { --s: 10 } .panel { border-image: url(f.png); border-image-slice: var(--s) }",
+            sm::StyleProperty::BorderImage,
+        ),
+    ] {
+        let value = panel_value(css, property);
+        let Some(sm::StyleValue::NineSlice { slice, .. }) = &value else {
+            panic!("nine slice for {css}: {value:#?}");
+        };
+        assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0), "{css}");
+    }
 }

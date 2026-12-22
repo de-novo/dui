@@ -1,8 +1,10 @@
 //! `-webkit-box-reflect`: a mirror image of the box beside one side of its border box.
 //!
-//! The grammar is the one the reference engine parses: `none`, or a direction (`above`,
+//! The grammar is the one the reference engine parses: a direction (`above`,
 //! `below`, `left`, `right`), an optional offset length or percentage (initially `0px`),
-//! and an optional mask written like the `-webkit-mask-box-image` shorthand.
+//! and an optional mask written like the `-webkit-mask-box-image` shorthand. The mask
+//! needs the offset before it. `none` is the initial value only; as a declared value it
+//! is invalid.
 
 use crate::fill::components;
 use dui_core::source_model as m;
@@ -21,21 +23,36 @@ fn offset(word: &str) -> Option<m::Length> {
     crate::value::numeric_length(word).filter(|length| length.value.is_finite())
 }
 
-/// The model value of a `-webkit-box-reflect` declaration, or `None` when it is invalid.
+/// Whether the words of a declared value have the reflection's shape: a direction,
+/// then an offset whenever anything follows it. The keyword `none` is the initial value
+/// but is not accepted as a declared value.
+fn well_formed(words: &[&str]) -> bool {
+    match words {
+        [] => false,
+        [direction_word] => direction(direction_word).is_some(),
+        [direction_word, offset_word, ..] => {
+            direction(direction_word).is_some() && offset(offset_word).is_some()
+        }
+    }
+}
+
+/// Whether a declared `-webkit-box-reflect` value is invalid at parse time, so an
+/// earlier declaration wins (CSS Cascade 4 §4.2). Only the direction and offset are
+/// checked here: a mask part that dui cannot read stays unresolved instead.
+pub fn invalid(raw: &str) -> bool {
+    !well_formed(&components(raw))
+}
+
+/// The model value of a `-webkit-box-reflect` declaration, or `None` when it is invalid
+/// or its mask cannot be read.
 pub fn parse(raw: &str) -> Option<m::StyleValue> {
     let words = components(raw);
-    match words.as_slice() {
-        [none] if none.eq_ignore_ascii_case("none") => {
-            return Some(m::StyleValue::Keyword {
-                value: "none".into(),
-            });
-        }
-        [] => return None,
-        _ => {}
+    if !well_formed(&words) {
+        return None;
     }
     let direction = direction(words[0])?;
-    let (offset, rest) = match words.get(1).and_then(|word| offset(word)) {
-        Some(length) => (length, &words[2..]),
+    let (offset, rest) = match words.get(1) {
+        Some(word) => (offset(word)?, &words[2..]),
         None => (
             m::Length {
                 value: 0.0,
@@ -44,6 +61,7 @@ pub fn parse(raw: &str) -> Option<m::StyleValue> {
             &words[1..],
         ),
     };
+    // A mask part without an image source is valid and means no mask.
     let mask = if rest.is_empty() {
         None
     } else {
@@ -104,17 +122,27 @@ mod tests {
             (m::ReflectionDirection::Above, px(2.0))
         );
         assert!(matches!(*mask, m::StyleValue::NineSlice { fill: true, .. }));
-        // A mask without an offset.
-        assert!(matches!(
-            parse("below linear-gradient(transparent, #000)"),
-            Some(m::StyleValue::Reflection { mask: Some(_), .. })
-        ));
-        assert_eq!(
-            parse("none"),
-            Some(m::StyleValue::Keyword {
-                value: "none".into()
-            })
-        );
+        // A mask needs an offset before it, and `none` is not a declared value.
+        for invalid_value in [
+            "below linear-gradient(transparent, #000)",
+            "below 10",
+            "below none",
+            "none",
+        ] {
+            assert_eq!(parse(invalid_value), None, "{invalid_value}");
+            assert!(super::invalid(invalid_value), "{invalid_value}");
+        }
+        // A mask part without an image source after the offset means no mask.
+        for no_mask in ["below 0px none", "below 0px 10", "below 2px stretch"] {
+            assert!(
+                matches!(
+                    parse(no_mask),
+                    Some(m::StyleValue::Reflection { mask: None, .. })
+                ),
+                "{no_mask}"
+            );
+            assert!(!super::invalid(no_mask), "{no_mask}");
+        }
         assert_eq!(parse("sideways"), None);
         assert_eq!(parse("below 4px nonsense"), None);
         assert_eq!(parse(""), None);

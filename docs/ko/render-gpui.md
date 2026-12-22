@@ -2,6 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22: 영어판에 CPU 그룹이 페인트 순서 단계(CSS 2.2 부록 E)를 그대로 그리는 방식, overflow 클립 안의 배경 복사, 흐림 범위만큼 넓힌 래스터, 이동·균등 배율 변환 그리기, 카드별 실패 보고, `paint_order::stacking_context` 단일 판단이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 내용이 있는 상자의 불투명도·필터·마스크·마스크 테두리·반사를 하나의 CPU 그룹으로 그리는 방식과 `mix-blend-mode`·`backdrop-filter` 지원이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 이미지 방향(Exif 포함)·틴트·미러링, 빈 표 칸 숨기기, elevation·resizeHandle·boxDecorationBreak: clone이 unsupported인 이유가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 간격 장식을 그리드 컨테이너에서 모든 초안이 합의하는 부분만 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

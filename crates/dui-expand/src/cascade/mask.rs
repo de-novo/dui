@@ -9,7 +9,7 @@ use super::{
     Decision, ElementCascadeCtx, ElementTree, FILL_LONGHAND_DECISION_CACHE, Viewport,
     cascade_css_property_id, decide_simple, element_context_id, inferred_candidate_rule_ids,
     resolve_css_wide_keyword_before_mapping, resolve_custom_properties, singleton, sm,
-    style_value_css_text,
+    style_value_css_text, winner_is_important, winner_is_user_agent_important,
 };
 use dui_css::mask::Geometry;
 
@@ -242,8 +242,40 @@ pub(super) fn compose_decision(
 
 /// An inline block that declares only some mask longhands, composed with the stylesheet
 /// winners of the others (CSS Cascading 5 §6: each longhand cascades on its own).
+/// Whether the stylesheet winner of a longhand beats an inline declaration of it whose
+/// importance is `important`: an important rule beats a normal inline declaration, and a
+/// user-agent important rule beats any (CSS Cascading 5 §6.1).
+fn sheet_wins(
+    decision: &Decision,
+    important: bool,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+) -> bool {
+    winner_is_important(table, tree.table_identity, decision)
+        && (!important || winner_is_user_agent_important(table, tree.table_identity, decision))
+}
+
+/// Whether the stylesheet wins any mask longhand over an inline block of `important`.
+pub(super) fn sheet_wins_a_longhand(
+    important: bool,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    dui_css::mask::LONGHANDS.iter().any(|css_property| {
+        let decision =
+            longhand_decision(css_property, table, tree, element, viewport, color_scheme);
+        sheet_wins(&decision, important, table, tree)
+    })
+}
+
+/// The inline mask longhands `text` (as `MaskInput::css_text` writes them), of importance
+/// `important`, over the stylesheet's: each longhand comes from whichever wins it.
 pub(super) fn compose_inline(
     text: &str,
+    important: bool,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
@@ -259,7 +291,13 @@ pub(super) fn compose_inline(
     let decided = |css_property: &str| {
         longhand_decision(css_property, table, tree, element, viewport, color_scheme)
     };
-    let mut layers = match input.declared("mask-image") {
+    // An inline longhand counts only where the stylesheet does not win it.
+    let declared = |css_property: &str| {
+        input
+            .declared(css_property)
+            .filter(|_| !sheet_wins(&decided(css_property), important, table, tree))
+    };
+    let mut layers = match declared("mask-image") {
         Some(raw) => match dui_css::mask::parse_images(raw) {
             Some(layers) => layers,
             None => {
@@ -291,7 +329,7 @@ pub(super) fn compose_inline(
             break;
         }
         let css_property = geometry.css_property();
-        let applied = match input.declared(css_property) {
+        let applied = match declared(css_property) {
             Some(raw) => geometry.apply(&mut layers, raw),
             None => match decided(css_property) {
                 Decision::Absent => Some(()),

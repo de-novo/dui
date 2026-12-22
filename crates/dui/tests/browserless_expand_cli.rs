@@ -8343,7 +8343,7 @@ fn spec_inert_unmodeled_declarations_unblock_layout_reads() {
         r#"
 const sheet = document.createElement('style');
 sheet.textContent = [
-  '.paint{width:40px;height:10px;background-blend-mode:normal}',
+  '.paint{width:40px;height:10px;overflow-anchor:none}',
   '.line{width:41px;height:10px;line-break:auto}',
   '.indent{width:42px;height:10px;text-indent:0}',
   '.spacing-zero{width:43px;height:10px;border-spacing:0px}',
@@ -8405,7 +8405,7 @@ for (const probe of root.children) {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|entry| entry["cssProperty"] == "background-blend-mode")
+        .filter(|entry| entry["cssProperty"] == "overflow-anchor")
         .collect();
     assert_eq!(entries.len(), 1, "{element}");
     assert_eq!(entries[0]["affectsLayout"], false, "{entries:?}");

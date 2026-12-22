@@ -455,6 +455,7 @@ fn inline_style_declarations(
     let mut unmodeled = Vec::new();
     let mut background_input = dui_css::cascade::BackgroundInput::default();
     let mut mask_input = dui_css::mask::MaskInput::default();
+    let mut mask_border_input = dui_css::mask_border::Input::ordered();
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         let Some((name, value)) = piece.split_once(':') else {
@@ -476,6 +477,7 @@ fn inline_style_declarations(
         }
         background_input.push(&name, value);
         mask_input.push_with_importance(&name, value, importance == Some(true));
+        mask_border_input.push(&name, value, importance == Some(true));
     }
     let has_background_input = background_input.present();
     let mut background_values =
@@ -483,6 +485,10 @@ fn inline_style_declarations(
     // Mask longhands compose into one value, as the background longhands do.
     let has_mask_input = mask_input.present();
     let mut mask_value = has_mask_input.then(|| mask_input.inline_value());
+    // So do the `-webkit-mask-box-image` longhands, into one mask border.
+    let has_mask_border_input = mask_border_input.present();
+    let mut mask_border_value =
+        has_mask_border_input.then(|| (mask_border_input.value(), mask_border_input.important()));
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         if piece.is_empty() {
@@ -529,6 +535,8 @@ fn inline_style_declarations(
         let shared_background =
             has_background_input && dui_css::cascade::background_input_property(&name);
         let shared_mask = has_mask_input && dui_css::mask::input_property(&name);
+        let shared_mask_border =
+            has_mask_border_input && dui_css::mask_border::input_property(&name);
         let mut emitted = false;
         for longhand in declaration
             .longhands
@@ -601,6 +609,21 @@ fn inline_style_declarations(
                 style.push(m::StyleDeclaration {
                     important: importance,
                     property: m::StyleProperty::MaskLayers,
+                    value,
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    font_size_evidence: None,
+                    from: declaration.from.clone(),
+                });
+            }
+        }
+        if shared_mask_border {
+            emitted = true;
+            if let Some((value, importance)) = mask_border_value.take() {
+                style.push(m::StyleDeclaration {
+                    important: Some(importance),
+                    property: m::StyleProperty::MaskBorder,
                     value,
                     when: None,
                     provenance: None,
@@ -2801,6 +2824,64 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    #[test]
+    fn inline_reflections_and_mask_box_images_are_read() {
+        let location = m::Location {
+            file: "index.html".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        let read = |inline: &str| inline_style_declarations(inline, &location, &mut Vec::new());
+        let (style, unresolved, unmodeled) = read("-webkit-box-reflect: right 3px");
+        assert!(
+            unresolved.is_empty() && unmodeled.is_empty(),
+            "{unmodeled:#?}"
+        );
+        assert!(matches!(
+            style.as_slice(),
+            [m::StyleDeclaration {
+                property: m::StyleProperty::Reflection,
+                value: m::StyleValue::Reflection {
+                    direction: m::ReflectionDirection::Right,
+                    ..
+                },
+                ..
+            }]
+        ));
+        let (style, unresolved, unmodeled) = read(
+            "-webkit-mask-box-image: url(a.png) 10 / 4px; -webkit-mask-box-image-repeat: round",
+        );
+        assert!(
+            unresolved.is_empty() && unmodeled.is_empty(),
+            "{unmodeled:#?}"
+        );
+        let [
+            m::StyleDeclaration {
+                property: m::StyleProperty::MaskBorder,
+                value: m::StyleValue::NineSlice { fill, repeat, .. },
+                important: Some(false),
+                ..
+            },
+        ] = style.as_slice()
+        else {
+            panic!("one mask border: {style:#?}");
+        };
+        assert!(*fill);
+        assert_eq!(repeat.x, m::NineSliceRepeat::Round);
+        // Longhands alone are reported, not composed with initial parts.
+        let (style, _, _) = read("-webkit-mask-box-image-slice: 10");
+        assert!(matches!(
+            style.as_slice(),
+            [m::StyleDeclaration {
+                property: m::StyleProperty::MaskBorder,
+                value: m::StyleValue::Unresolved { .. },
+                ..
+            }]
+        ));
     }
 
     #[test]

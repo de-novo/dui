@@ -2,6 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22：英文版新增 CPU 组直接绘制绘制顺序步骤（CSS 2.2 附录 E）的说明、overflow 裁剪内复制背景、按模糊范围扩大的光栅、平移和等比缩放变换的绘制、按卡片报告的失败，以及统一的 `paint_order::stacking_context` 判断。本译文尚未同步。
 > 2026-12-22：英文版新增将带内容的盒子的不透明度、滤镜、蒙版、蒙版边框和倒影作为一个 CPU 组绘制的说明，以及 `mix-blend-mode` 和 `backdrop-filter` 的支持。本译文尚未同步。
 > 2026-12-22：英文版新增了图像方向（含 Exif）、着色与镜像、隐藏空表格单元格，以及 elevation、resizeHandle、boxDecorationBreak: clone 仍为 unsupported 的原因。本译文尚未同步。
 > 2026-12-22：英文版新增了间隙装饰仅在网格容器中绘制各草案一致部分的规则。本译文尚未同步。

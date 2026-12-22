@@ -985,6 +985,9 @@ struct Builder<'a> {
     child_item_context: ItemContext,
     root_line_height: Option<f64>,
     root_element_seen: bool,
+    /// The model id of the primary root when it is the `html` element. A filter on the
+    /// document root makes no containing block (Filter Effects 1 §5).
+    document_root: Option<String>,
     inline_facts: LayoutFacts,
     boundaries: Vec<containment::Boundary>,
     contained: BTreeSet<String>,
@@ -3874,7 +3877,11 @@ impl BoxContainment {
 /// Whether a box with `position: static` still holds its absolutely positioned descendants
 /// (CSS Transforms 1 §transform-rendering, CSS Transforms 2 §perspective-property and
 /// CSS Containment 2 §containment-layout).
-fn holds_positioned_descendants(style: &ComputedStyle, containment: BoxContainment) -> bool {
+fn holds_positioned_descendants(
+    style: &ComputedStyle,
+    containment: BoxContainment,
+    document_root: bool,
+) -> bool {
     use sm::StyleProperty as P;
     containment.layout
         || containment.paint
@@ -3886,8 +3893,9 @@ fn holds_positioned_descendants(style: &ComputedStyle, containment: BoxContainme
             style.values.get(&P::PerspectiveDistance),
             Some(sm::StyleValue::Length { .. })
         )
-        // Filter Effects 1 §5: a filter other than `none` makes a containing block.
-        || crate::effects::filtered(&style.values)
+        // Filter Effects 1 §5: a filter or backdrop filter other than `none` makes a
+        // containing block, except on the document root.
+        || (!document_root && crate::effects::filtered(style))
 }
 
 /// CSS Text 3 §text-justify: `auto` and `inter-word` expand word separators. `none`
@@ -3915,7 +3923,13 @@ fn physical_inline_align(align: Option<&str>, rtl: bool) -> Option<&'static str>
     }
 }
 
-fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: bool) -> Style {
+fn taffy_style(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    tag: &str,
+    leaf: bool,
+    document_root: bool,
+) -> Style {
     let mut out = Style {
         box_sizing: if keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box") {
             BoxSizing::BorderBox
@@ -4315,7 +4329,9 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Left)) {
         out.inset.left = value;
     }
-    if out.position == Position::Static && holds_positioned_descendants(style, containment) {
+    if out.position == Position::Static
+        && holds_positioned_descendants(style, containment, document_root)
+    {
         // Insets do not move a static box.
         out.position = Position::Relative;
         out.inset = Rect::auto();
@@ -8400,7 +8416,14 @@ impl<'a> Builder<'a> {
             parent,
             measure_insets,
         } = spec;
-        let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
+        let document_root = self.document_root.as_deref() == Some(id.as_str());
+        let mut taffy_style = taffy_style(
+            style,
+            self.env,
+            tag.as_deref().unwrap_or("span"),
+            true,
+            document_root,
+        );
         let orientation = self
             .writing_mode_evidence
             .get(&id)
@@ -8654,7 +8677,7 @@ impl<'a> Builder<'a> {
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(style),
             transformed: crate::transform::transform_stacking_context(&style.values),
-            filtered: crate::effects::filtered(&style.values),
+            filtered: !document_root && crate::effects::filtered(style),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9239,6 +9262,9 @@ impl<'a> Builder<'a> {
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
         self.root_element_seen = true;
+        if is_root && element.tag.eq_ignore_ascii_case("html") {
+            self.document_root = Some(element.id.clone());
+        }
         let (element_env, element_line_height) = font_environment(
             &mut style,
             inherited,
@@ -9587,7 +9613,8 @@ impl<'a> Builder<'a> {
             return vec![node];
         }
         let mut children = Vec::new();
-        let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
+        let document_root = self.document_root.as_deref() == Some(element.id.as_str());
+        let mut taffy_style = taffy_style(&style, self.env, &element.tag, false, document_root);
         let orientation = self
             .writing_mode_evidence
             .get(&element.id)
@@ -9827,7 +9854,7 @@ impl<'a> Builder<'a> {
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(&style),
             transformed: crate::transform::transform_stacking_context(&style.values),
-            filtered: crate::effects::filtered(&style.values),
+            filtered: !document_root && crate::effects::filtered(&style),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -14150,6 +14177,34 @@ fn motion_container(records: &[Record], index: usize) -> crate::motion::Containe
     }
 }
 
+/// A transformed or filtered ancestor is the containing block of a `position: fixed`
+/// box (CSS Transforms 1 §transform-rendering, Filter Effects 1 §5). Fixed boxes are
+/// still laid out against the viewport, so their geometry under such an ancestor is
+/// reported as not proven instead of being drawn as if it were.
+const FIXED_HELD_BY_ANCESTOR: &str = "position: fixed box inside a transformed or filtered ancestor uses that ancestor as its containing block, which is not laid out";
+
+fn mark_fixed_held_by_ancestor(records: &mut [Record]) {
+    let held: Vec<usize> = (0..records.len())
+        .filter(|&index| records[index].position.as_deref() == Some("fixed"))
+        .filter(|&index| {
+            let mut parent = records[index].parent;
+            while let Some(taffy) = parent {
+                let Some(candidate) = records.iter().find(|record| record.taffy == taffy) else {
+                    return false;
+                };
+                if candidate.transformed || candidate.filtered {
+                    return true;
+                }
+                parent = candidate.parent;
+            }
+            false
+        })
+        .collect();
+    for index in held {
+        push_unresolved_once(&mut records[index].unresolved, FIXED_HELD_BY_ANCESTOR);
+    }
+}
+
 fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<usize> {
     let mut parent = records[index].parent;
     while let Some(taffy) = parent {
@@ -16705,6 +16760,7 @@ fn layout_impl(
         child_item_context: ItemContext::Flow,
         root_line_height: None,
         root_element_seen: false,
+        document_root: None,
         inline_facts: LayoutFacts::new(),
         boundaries: Vec::new(),
         contained: BTreeSet::new(),
@@ -16825,6 +16881,7 @@ fn layout_impl(
     }
     prepare_inline_out_of_flow(&mut builder)?;
     prepare_inline_truncations(&mut builder)?;
+    mark_fixed_held_by_ancestor(&mut builder.records);
     let mut root_box = absolute_root_box(&builder, root)?;
     let multicol = multicol_facts(&builder);
     apply_multicol_postprocess(&mut root_box, &multicol);
@@ -22467,6 +22524,8 @@ mod tests {
                 0.0,
             ),
             (declaration(P::Containment, keyword("size style")), 0.0),
+            (declaration(P::BackdropBlur, px(1.0)), 40.0),
+            (declaration(P::BackdropBlur, keyword("none")), 0.0),
         ] {
             let name = format!("{:?}", holder.property);
             let tree = laid_out(block(
@@ -22498,6 +22557,107 @@ mod tests {
             assert_eq!(box_by_id(&tree, "holder").x, 40.0, "{name}");
             assert_eq!(box_by_id(&tree, "child").x, x, "{name}");
         }
+    }
+
+    #[test]
+    fn a_filter_on_the_document_root_holds_no_positioned_descendants() {
+        use sm::StyleProperty as P;
+        let grayscale = sm::StyleValue::Filters {
+            operations: vec![sm::FilterOperation::Grayscale { amount: 1.0 }],
+        };
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 0.0 },
+            })],
+        };
+        let half = sm::StyleValue::Length {
+            value: 50.0,
+            unit: sm::LengthUnit::Percent,
+        };
+        let page = |tag: &str, holder: sm::StyleDeclaration| {
+            let pinned = block(
+                "pinned",
+                vec![
+                    declaration(P::Position, keyword("absolute")),
+                    declaration(P::Bottom, px(0.0)),
+                    declaration(P::Left, px(0.0)),
+                    declaration(P::Width, px(5.0)),
+                    declaration(P::Height, half.clone()),
+                ],
+                vec![],
+            );
+            let mut root = element(
+                "root",
+                tag,
+                vec![block(
+                    "body",
+                    vec![declaration(P::Height, px(100.0))],
+                    vec![pinned],
+                )],
+            );
+            root.style = vec![holder];
+            let tree = layout_test_tree(root);
+            let pinned = box_by_id(&tree, "pinned");
+            (pinned.y, pinned.height)
+        };
+        // The viewport is 500px high; the root html box is 100px high.
+        assert_eq!(
+            page("html", declaration(P::Filter, grayscale.clone())),
+            (250.0, 250.0)
+        );
+        assert_eq!(
+            page("html", declaration(P::BackdropBlur, px(1.0))),
+            (250.0, 250.0)
+        );
+        assert_eq!(
+            page("html", declaration(P::Transform, turned)),
+            (50.0, 50.0)
+        );
+        // A component root that is not the document root keeps the filter rule.
+        assert_eq!(page("div", declaration(P::Filter, grayscale)), (50.0, 50.0));
+    }
+
+    #[test]
+    fn a_fixed_box_inside_a_filtered_or_transformed_box_is_reported() {
+        use sm::StyleProperty as P;
+        let blurred = sm::StyleValue::Filters {
+            operations: vec![sm::FilterOperation::Blur {
+                radius: sm::Length {
+                    value: 1.0,
+                    unit: sm::LengthUnit::Px,
+                },
+            }],
+        };
+        let reported = |holder: Vec<sm::StyleDeclaration>| {
+            let tree = laid_out(block(
+                "root",
+                vec![declaration(P::Width, px(200.0))],
+                vec![block(
+                    "holder",
+                    holder,
+                    vec![block(
+                        "fixed",
+                        vec![
+                            declaration(P::Position, keyword("fixed")),
+                            declaration(P::Left, px(0.0)),
+                            declaration(P::Top, px(0.0)),
+                        ],
+                        vec![],
+                    )],
+                )],
+            ));
+            box_by_id(&tree, "fixed")
+                .unresolved
+                .iter()
+                .any(|entry| entry == FIXED_HELD_BY_ANCESTOR)
+        };
+        assert!(reported(vec![declaration(P::Filter, blurred)]));
+        assert!(reported(vec![declaration(P::BackdropBlur, px(1.0))]));
+        assert!(reported(vec![declaration(
+            P::PerspectiveDistance,
+            px(300.0)
+        )]));
+        assert!(!reported(vec![]));
     }
 
     #[test]

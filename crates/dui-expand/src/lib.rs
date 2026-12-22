@@ -1256,6 +1256,40 @@ fn runtime_border_image_input(object: &RuntimeObject) -> Option<dui_css::border_
     input.present().then_some(input)
 }
 
+/// The `-webkit-mask-box-image` declarations of a style object, composed into one value
+/// as the border-image declarations are.
+fn runtime_mask_border_input(object: &RuntimeObject) -> Option<dui_css::mask_border::Input> {
+    let mut input = dui_css::mask_border::Input::default();
+    for (key, value) in &object.fields {
+        let css_key = runtime_style_css_key(key);
+        if !dui_css::mask_border::input_property(&css_key) {
+            continue;
+        }
+        let raw = match value {
+            RuntimeValue::String(raw) => raw.trim().to_owned(),
+            RuntimeValue::Number(number)
+                if number.is_finite()
+                    && matches!(
+                        css_key.as_str(),
+                        "-webkit-mask-box-image-slice"
+                            | "-webkit-mask-box-image-width"
+                            | "-webkit-mask-box-image-outset"
+                    ) =>
+            {
+                number.to_string()
+            }
+            RuntimeValue::Undefined | RuntimeValue::Null => continue,
+            _ => return None,
+        };
+        if dui_css::syntax::split_declaration_importance(&raw).1 == Some(true) {
+            // The runtime decides what an `!important` suffix means in a style object.
+            return None;
+        }
+        input.push(&css_key, &raw, false);
+    }
+    input.present().then_some(input)
+}
+
 fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask::MaskInput<'_>> {
     let mut input = dui_css::mask::MaskInput::default();
     for (key, value) in &object.fields {
@@ -1273,18 +1307,42 @@ fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask::MaskInput
         }
         input.push(&css_key, raw_value);
     }
-    // Object keys are stored sorted, so a shorthand and another mask key may have been
-    // written in either order, and the shorthand resets the longhand written before it.
-    let keys: Vec<String> = object
-        .fields
-        .keys()
-        .map(|key| runtime_style_css_key(key))
-        .filter(|key| dui_css::mask::input_property(key))
-        .collect();
-    let shorthand = keys
-        .iter()
-        .any(|key| dui_css::legacy::canonical_property_name(key) == "mask");
-    if shorthand && keys.len() > 1 {
+    // Object keys are stored sorted, so two mask keys may have been written in either
+    // order. Order matters only where two keys give one longhand different values, such
+    // as a shorthand that resets a longhand written before it.
+    let mut longhands: BTreeMap<&str, String> = BTreeMap::new();
+    let mut conflicts = BTreeSet::new();
+    for (key, value) in &object.fields {
+        let RuntimeValue::String(raw) = value else {
+            continue;
+        };
+        let css_key = runtime_style_css_key(key);
+        let mut own = dui_css::mask::MaskInput::default();
+        if !own.push(&css_key, raw.trim()) {
+            continue;
+        }
+        for longhand in dui_css::mask::LONGHANDS {
+            let Some(value) = own.declared(longhand) else {
+                continue;
+            };
+            match longhands.get(longhand) {
+                Some(earlier) if earlier != value => {
+                    conflicts.insert(key.as_str());
+                }
+                Some(_) => {}
+                None => {
+                    longhands.insert(longhand, value.to_owned());
+                }
+            }
+        }
+    }
+    if !conflicts.is_empty() {
+        let keys: Vec<String> = object
+            .fields
+            .keys()
+            .map(|key| runtime_style_css_key(key))
+            .filter(|key| dui_css::mask::input_property(key))
+            .collect();
         input.fail(format!(
             "{}: declaration order in the style object is unknown",
             keys.join(", ")
@@ -5911,6 +5969,10 @@ impl<'a> Expander<'a> {
         let mut border_image_value = border_image_input
             .as_ref()
             .map(dui_css::border_image::compose_input);
+        let mask_border_input = runtime_mask_border_input(object);
+        let mut mask_border_value = mask_border_input
+            .as_ref()
+            .map(dui_css::mask_border::Input::value);
         let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
@@ -5950,9 +6012,23 @@ impl<'a> Expander<'a> {
                     parsed.push((sm::StyleProperty::BorderImage, composed));
                 }
             }
+            if mask_border_input.is_some()
+                && dui_css::mask_border::input_property(&css_key_owned)
+                && let Some(composed) = mask_border_value.take()
+            {
+                let raw = match value {
+                    RuntimeValue::String(raw) => raw.trim().to_owned(),
+                    RuntimeValue::Number(number) => number.to_string(),
+                    _ => String::new(),
+                };
+                parsed_text = Some(format!("{css_key_owned}: {raw};"));
+                parsed.push((sm::StyleProperty::MaskBorder, composed));
+            }
             match (key.as_str(), value) {
                 _ if border_image_input.is_some()
                     && dui_css::border_image::input_property(&css_key_owned) => {}
+                _ if mask_border_input.is_some()
+                    && dui_css::mask_border::input_property(&css_key_owned) => {}
                 ("width", RuntimeValue::Number(value)) => parsed.push((
                     sm::StyleProperty::Width,
                     sm::StyleValue::Length {
@@ -9361,6 +9437,21 @@ mod tests {
             value(&[("mask", "url(a.svg) no-repeat")]),
             sm::StyleValue::FillLayers { .. }
         ));
+        // css-5: keys that write the same longhand values compose in any order.
+        let pair = value(&[
+            ("WebkitMask", "url(a.svg) no-repeat center"),
+            ("mask", "url(a.svg) no-repeat center"),
+        ]);
+        assert!(
+            matches!(pair, sm::StyleValue::FillLayers { .. }),
+            "{pair:?}"
+        );
+        // Two keys with different values for one longhand have no known order.
+        let sizes = value(&[("WebkitMaskSize", "10px"), ("maskSize", "20px")]);
+        assert!(
+            matches!(&sizes, sm::StyleValue::Unresolved { text, .. } if text.contains("declaration order")),
+            "{sizes:?}"
+        );
     }
 
     fn location() -> Value {
@@ -12188,6 +12279,37 @@ mod tests {
                 "borderImageWidth":{"kind":"literal","value":"2"}
             })),
             Some(sm::StyleValue::Unresolved { .. })
+        ));
+    }
+
+    #[test]
+    fn a_runtime_mask_box_image_composes_into_one_mask_border() {
+        let declarations = |object: serde_json::Value| {
+            let root = expand_inline_style_object(object);
+            root.style
+                .iter()
+                .filter(|declaration| declaration.property == sm::StyleProperty::MaskBorder)
+                .map(|declaration| declaration.value.clone())
+                .collect::<Vec<_>>()
+        };
+        let composed = declarations(json!({
+            "WebkitMaskBoxImage":{"kind":"literal","value":"url(a.png)"}
+        }));
+        let [sm::StyleValue::NineSlice { fill, width, .. }] = composed.as_slice() else {
+            panic!("one mask border: {composed:?}")
+        };
+        assert!(*fill);
+        assert_eq!(
+            width.top,
+            sm::NineSliceAmount::Keyword(sm::NineSliceKeyword::Auto)
+        );
+        // The part keywords of the expanded shorthand no longer overwrite the value.
+        assert!(matches!(
+            declarations(json!({
+                "WebkitMaskBoxImage":{"kind":"literal","value":"url(a.png) 10 / 4px round"}
+            }))
+            .as_slice(),
+            [sm::StyleValue::NineSlice { .. }]
         ));
     }
 

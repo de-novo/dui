@@ -55,6 +55,7 @@ const DIRECT: &[(&str, P)] = &[
     ("overflow-wrap", P::OverflowWrap),
     ("word-wrap", P::OverflowWrap),
     ("backdrop-filter", P::BackdropBlur),
+    ("-webkit-box-reflect", P::Reflection),
     ("border-style", P::BorderStyle),
     ("border-top-width", P::BorderTopWidth),
     ("border-top-color", P::BorderTopColor),

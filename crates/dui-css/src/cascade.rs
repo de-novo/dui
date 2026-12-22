@@ -4370,6 +4370,31 @@ impl<'a> BackgroundInput<'a> {
     }
 }
 
+/// The reason of an inline background value whose block declares layer longhands but no
+/// image: the stylesheet still supplies the image layers and the undeclared longhands.
+pub const BACKGROUND_INLINE_PENDING: &str =
+    "inline background longhands compose with the stylesheet background layers";
+
+impl BackgroundInput<'_> {
+    /// The declared layer longhands as `name: value` text, in a fixed order.
+    fn geometry_text(&self) -> String {
+        [
+            ("background-size", &self.size),
+            ("background-position", &self.position),
+            ("background-position-x", &self.position_x),
+            ("background-position-y", &self.position_y),
+            ("background-repeat", &self.repeat),
+            ("background-origin", &self.origin),
+            ("background-clip", &self.clip),
+            ("background-blend-mode", &self.blend_mode),
+        ]
+        .iter()
+        .filter_map(|(name, value)| value.as_deref().map(|value| format!("{name}: {value}")))
+        .collect::<Vec<_>>()
+        .join("; ")
+    }
+}
+
 pub fn background_input_property(css_property: &str) -> bool {
     matches!(
         crate::properties::canonical_property_name(css_property),
@@ -4525,6 +4550,15 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                 out.push((P::DotRadius, error.clone()));
                 out.push((P::DotColor, error));
             }
+        }
+    }
+    if image.is_none() {
+        let text = input.geometry_text();
+        if !text.is_empty() {
+            out.push((
+                P::FillLayers,
+                unresolved_background(&text, BACKGROUND_INLINE_PENDING),
+            ));
         }
     }
     if let Some(layers) = dot_layers.as_deref() {
