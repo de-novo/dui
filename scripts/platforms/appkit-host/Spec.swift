@@ -56,6 +56,8 @@ enum Probe {
   /// The edge of the drawn shape seen from one side of the frame, along the row or column
   /// at a point: its inset, width and color, and the color inside it.
   case edge(Side, along: CGFloat)
+  /// The runs of ink down the column at `x`, from `top` to `bottom`.
+  case runs(x: CGFloat, top: CGFloat, bottom: CGFloat)
 }
 
 let allSizes: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]

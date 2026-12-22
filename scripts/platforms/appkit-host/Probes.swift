@@ -46,6 +46,10 @@ func bezel(_ view: NSView) -> [String: Probe] {
   if let button = view as? NSButton, button.title.isEmpty {
     probes["symbol"] = .markOnFill(view.bounds.insetBy(dx: 2, dy: 2))
   }
+  // Down the middle, the parts of the help button's question mark: its hook, stem and dot.
+  if let button = view as? NSButton, button.bezelStyle == .helpButton {
+    probes["symbolRuns"] = .runs(x: size.width / 2, top: 2, bottom: size.height - 2)
+  }
   if let button = view as? NSButton, [.toolbar, .smallSquare].contains(button.bezelStyle) {
     probes.merge(edges(view)) { $1 }
   }
