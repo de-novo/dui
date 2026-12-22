@@ -20551,17 +20551,19 @@ host.style.setProperty('--track', ASSIGNMENT);
 }
 
 #[test]
-fn fit_minimum_is_proven_only_for_an_unconstrained_nowrap_row_label() {
-    for (width, extra, text, known) in [
-        (40, "", "Several words", true),
-        (240, "", "Several words", true),
-        (40, "white-space:normal", "Several words", false),
-        (40, "width:20px", "Several words", false),
-        (40, "max-width:20px", "Several words", false),
-        (40, "overflow:hidden", "Several words", false),
-        (40, "aspect-ratio:2", "Several words", false),
-        (40, "", "Several <span>words</span>", false),
-        (40, "position:absolute", "Several words", false),
+fn fit_minimum_takes_the_measured_width_of_the_label() {
+    let mut letter_width = None;
+    // The widths in letters of the monospace font, as Chrome gives them. `None` fills the row.
+    for (width, extra, text, letters) in [
+        (40, "", "Several words", Some(13.0)),
+        (240, "", "Several words", None),
+        (40, "white-space:normal", "Several words", Some(7.0)),
+        (40, "width:20px", "Several words", Some(13.0)),
+        (40, "max-width:20px", "Several words", Some(13.0)),
+        (40, "overflow:hidden", "Several words", Some(13.0)),
+        (40, "aspect-ratio:2", "Several words", Some(13.0)),
+        (40, "", "Several <span>words</span>", Some(12.0)),
+        (40, "position:absolute", "Several words", Some(13.0)),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
@@ -20601,18 +20603,18 @@ main.dataset.width = main.firstChild.offsetWidth;
             "{style:?}"
         );
         let read = &report["measurementReads"]["reads"][0];
-        assert_eq!(
-            read["status"],
-            if known { "known" } else { "unknown" },
-            "{width} {extra} {text} {read}"
-        );
-        if known {
-            let w = read["answer"].as_f64().expect("finite");
-            if width == 40 {
-                assert!(w > 40.0, "{w}");
-            } else {
-                assert_eq!(w, 240.0);
+        assert_eq!(read["status"], "known", "{width} {extra} {text} {read}");
+        let used = read["answer"].as_f64().expect("finite");
+        match letters {
+            Some(letters) => {
+                let letter = *letter_width.get_or_insert(used / letters);
+                assert!(
+                    (used - letters * letter).abs() <= 1.0,
+                    "{width} {extra} {text}: {used} is not {letters} letters of {letter}"
+                );
+                assert!(used > 40.0, "{used}");
             }
+            None => assert_eq!(used, 240.0),
         }
     }
 }

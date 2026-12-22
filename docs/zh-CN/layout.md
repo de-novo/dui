@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-22：英文版 §5 新增了边框宽度取整、最小与最大尺寸的 `min-content`、`max-content`、`fit` 测量、`overlay` 子项共享单元格、`flexBasis: content`、`gridColumnMinimum` 的全部长度形式，以及没有 display 值的表格标签默认值的说明。本译文尚未同步。
 > 2026-12-22：英文版新增了行内盒按行划分的区域 `inlineFragments`、行内盒的外边距与边框布局，以及行内内容中 absolute 盒子的规则。本译文尚未同步。
 > 2026-12-21：英文版 §5 新增 CSS Grid 1 §7.3 与 §8.3 的 `gridTemplateAreas` 及命名 `gridLine` 定位规则：经校验的矩形 `gridAreas` 矩阵仅在 `grid`/`inline-grid` 容器上映射到 Taffy 的 `grid_template_areas`，命名区域、隐式 `<name>-start`/`<name>-end` 网格线与命名 span 直接按规范解析而无猜测回退；非矩形矩阵或无效线名会清除生效值并以精确原因记录在盒的未解析列表中（#1019）。本译文尚未同步。
 > 2026-12-21：英文版 §11 更新了 SVG 内部 `getBoundingClientRect()` 几何证明范围（组合 CTM 旋转/斜切变换、椭圆弧、嵌套 `<svg>` 视口与百分比长度、`ellipse` `auto` 半径、零尺寸非渲染图形、完整不可渲染元素集及未证明原因）（#980）。本译文尚未同步。

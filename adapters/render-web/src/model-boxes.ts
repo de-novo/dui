@@ -8,9 +8,19 @@ import { adapterRoot, type Json } from "./cells.js";
 import { ChromeCdp } from "./chrome.js";
 import { pageHtml, resolvedRenderColorScheme, SETTLE_STYLE_ANIMATIONS } from "./render-page.js";
 
-const PAGES = 6;
+const PAGES = 10;
 
-const BOXES = `[...document.querySelectorAll("[data-dui-node]")].map((element) => {
+// The browser's own table spacing is not part of a model without it; what a model does set
+// still wins. The parts of a drawing are not boxes.
+const NEUTRAL = `{
+  const sheet = document.createElement("style");
+  sheet.textContent = ":where(table) { border-spacing: 0 } :where(td, th) { padding: 0 }";
+  document.head.prepend(sheet);
+}`;
+
+const BOXES = `[...document.querySelectorAll("[data-dui-node]")].filter(
+  (element) => element.localName === "svg" || !element.closest("svg")
+).map((element) => {
   const rect = element.getBoundingClientRect();
   return {
     id: element.getAttribute("data-dui-node"),
@@ -46,6 +56,7 @@ async function worker(index: number): Promise<void> {
       await cdp.navigate(page, pathToFileURL(html).href);
       await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
+      await cdp.evaluate(page, NEUTRAL);
       writeFileSync(out, `${JSON.stringify(await cdp.evaluate(page, BOXES))}\n`);
       await cdp.closePage(page);
     } catch (error) {

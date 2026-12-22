@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-22：英文版更新了 `min-width: fit-content` 的说明：近似布局现在会测量内容来应用该值。本译文尚未同步。
 > 2026-12-22：英文版新增了保存 `::before` 和 `::after` 所生成盒子的 `generatedBoxes` 以及读取器特性 `GeneratedBoxes`。本译文尚未同步。
 > 2026-12-22：英文版新增蒙版图层（`maskLayers`）与滤镜列表（`filter`）一节，说明蒙版模式与合成运算符、`-webkit-mask-*` 别名、填充图层的 `blendMode` 以及 Filter Effects 1 函数的取值。本译文尚未同步。
 > 2026-12-22：英文版的 `cornerTopLeftShape` 条目新增说明：逻辑角形状属性只在已证明的书写模式下与对应的物理角竞争。本译文尚未同步。

@@ -516,7 +516,7 @@ Each `IntersectionObserver` registration has its own pending notification and th
 
 After the first known observation, the worker delivers a callback only if the intersection state changes or the ratio crosses a configured threshold. It compares the full ratio against sorted thresholds, including equality in the upper interval. A zero-area target has ratio 1 when touching or inside the root and 0 when disjoint. Unknown checks leave the previous notification state intact. Every check still counts in the evidence.
 
-A literal `min-width: fit-content` is preserved as `minWidth` with the keyword `fit`. The web viewer applies it directly. For measurement, the automatic minimum of a horizontal flex item is equivalent for a plain, unwrapped text label with visible overflow, auto width, no maximum and no aspect ratio. Such a label has equal min-content and max-content widths. Other cases remain unproven in the approximate layout.
+A literal `min-width: fit-content` is preserved as `minWidth` with the keyword `fit`. The web viewer applies it directly. The approximate layout measures the content for it, as it does for `min-content` and `max-content` limits. An inline box that has no layout node of its own keeps the limit unproven.
 
 Wrapped `fit-content` text uses the available width up to its natural width. An auto-sized flex column that is shorter than its percentage-capped child can be measured again at the resolved column width. These approximations do not establish font load timing, skipped or remembered heights under `content-visibility: auto`, or permission to restore scroll.
 

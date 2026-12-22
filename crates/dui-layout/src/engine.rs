@@ -1,6 +1,7 @@
 mod balance;
 mod containment;
 mod fixed_table;
+mod intrinsic_limits;
 mod pretty;
 mod text_rules;
 
@@ -723,6 +724,7 @@ enum FlowChild<'n> {
 
 #[derive(Clone, Copy, Debug, Default)]
 struct StyleOverrideFacts {
+    grid_template_columns: bool,
     row_gap: bool,
     column_gap: bool,
     border_top_width: bool,
@@ -736,6 +738,7 @@ fn style_override_facts(style: &ComputedStyle) -> StyleOverrideFacts {
         style.values.contains_key(&property) || style.unresolved_values.contains_key(&property)
     };
     StyleOverrideFacts {
+        grid_template_columns: present(sm::StyleProperty::GridTemplateColumns),
         row_gap: present(sm::StyleProperty::RowGap),
         column_gap: present(sm::StyleProperty::ColumnGap),
         border_top_width: present(sm::StyleProperty::BorderTopWidth),
@@ -838,63 +841,6 @@ impl ItemContext {
             (Display::Flex | Display::Grid, _) => Self::OtherItem,
             (Display::Block | Display::FlowRoot | Display::None, _) => Self::Flow,
         }
-    }
-
-    // CSS Sizing 3 and Flexbox 1 §4.5. For plain nowrap text the
-    // min-content and max-content widths coincide. A non-scrolling row
-    // item's automatic minimum is that same width when there is no
-    // preferred size, ratio transfer or maximum to clamp it.
-    fn resolve_fit_minimum(self, element: &sm::Element, style: &mut ComputedStyle) {
-        use sm::StyleProperty as P;
-        if self != Self::FlexRow || keyword(&style.values, P::MinWidth) != Some("fit") {
-            return;
-        }
-        let [sm::Node::Text(text)] = element.visual_children() else {
-            return;
-        };
-        if !matches!(
-            element.tag.as_str(),
-            "button" | "span" | "div" | "p" | "label"
-        ) || !matches!(
-            keyword(&style.values, P::Display),
-            Some("block" | "inline" | "inline-block" | "flex" | "inline-flex")
-        ) || keyword(&style.values, P::WhiteSpace) != Some("nowrap")
-            || !matches!(
-                keyword(&style.values, P::Position),
-                None | Some("static" | "relative")
-            )
-            || style.values.contains_key(&P::AspectRatio)
-            || !text.parts.iter().all(|part| {
-                matches!(
-                    part,
-                    sm::Expr::Literal {
-                        value: serde_json::Value::String(_)
-                    }
-                )
-            })
-            || style
-                .unresolved_values
-                .keys()
-                .copied()
-                .any(crate::style::property_affects_geometry)
-        {
-            return;
-        }
-        for (property, allowed) in [
-            (P::Width, "auto"),
-            (P::MaxWidth, "none"),
-            (P::OverflowX, "visible"),
-            (P::OverflowY, "visible"),
-        ] {
-            if style.values.contains_key(&property)
-                && keyword(&style.values, property) != Some(allowed)
-            {
-                return;
-            }
-        }
-        style
-            .unresolved
-            .retain(|entry| entry != crate::style::FIT_MINIMUM);
     }
 
     // In normal block flow the automatic minimum inline size is zero.
@@ -1026,6 +972,7 @@ struct Builder<'a> {
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
     capped_column_items: BTreeSet<u64>,
+    intrinsic_limits: Vec<intrinsic_limits::IntrinsicLimits>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     scrollbar_environment: Option<sm::ScrollbarEnvironment>,
@@ -1161,8 +1108,15 @@ fn length_auto(
     font_size: f64,
     value: Option<&sm::StyleValue>,
 ) -> Option<LengthPercentageAuto> {
-    if matches!(value, Some(sm::StyleValue::Keyword { value }) if value == "auto") {
-        return Some(LengthPercentageAuto::auto());
+    match value {
+        Some(sm::StyleValue::Keyword { value }) if value == "auto" => {
+            return Some(LengthPercentageAuto::auto());
+        }
+        // The available size, as `dimension` reads it for `width` and `height`.
+        Some(sm::StyleValue::Keyword { value }) if value == "fill" => {
+            return Some(LengthPercentageAuto::percent(1.0));
+        }
+        _ => {}
     }
     match value {
         Some(sm::StyleValue::Length { value, unit }) => {
@@ -1595,7 +1549,63 @@ fn font_environment(
     let mut out = env;
     out.font =
         FontUnitMetrics::from_font_metrics(own_metrics, line_height, resolved_root_line_height);
+    use_border_widths(style, out);
     (out, line_height)
+}
+
+/// A border width as it is used: a whole number of pixels, at least one when there is any
+/// (CSS Values 4 §snap-a-length-as-a-border-width).
+fn border_width_px(width: f64) -> f64 {
+    if width > 0.0 {
+        width.floor().max(1.0)
+    } else {
+        0.0
+    }
+}
+
+/// Replaces the border widths of an element with the widths it uses. A side whose style is
+/// `none` or `hidden` has no width. Widths that depend on a query container stay as they are
+/// until its size is known.
+fn use_border_widths(style: &mut ComputedStyle, env: LayoutEnvironment) {
+    use sm::StyleProperty as P;
+    let font_size = specified_font_size_of(style, env.without_zoom(), env.root_font_size);
+    let sides = [
+        (P::BorderTopWidth, P::BorderTopStyle),
+        (P::BorderRightWidth, P::BorderRightStyle),
+        (P::BorderBottomWidth, P::BorderBottomStyle),
+        (P::BorderLeftWidth, P::BorderLeftStyle),
+    ];
+    let mut used = Vec::new();
+    for (width, line) in sides {
+        let drawn = !matches!(
+            keyword(&style.values, line).or_else(|| keyword(&style.values, P::BorderStyle)),
+            Some("none" | "hidden")
+        );
+        let Some(value) = style
+            .values
+            .get(&width)
+            .or_else(|| style.values.get(&P::BorderWidth))
+        else {
+            continue;
+        };
+        let pixels = if !drawn {
+            Some(0.0)
+        } else if length_contains_percentage(value) {
+            None
+        } else {
+            value_length_px(value, env, font_size, 0.0).filter(|pixels| pixels.is_finite())
+        };
+        let value = match pixels {
+            // The zoom is applied again when the length is used.
+            Some(pixels) if env.zoom > 0.0 => sm::StyleValue::Length {
+                value: border_width_px(pixels) / env.zoom,
+                unit: sm::LengthUnit::Px,
+            },
+            _ => value.clone(),
+        };
+        used.push((width, value));
+    }
+    style.values.extend(used);
 }
 
 fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
@@ -2015,6 +2025,7 @@ fn container_layout_property(property: sm::StyleProperty) -> bool {
             | P::BorderBottomWidth
             | P::BorderLeftWidth
             | P::GridTemplateColumns
+            | P::GridColumnMinimum
             | P::GridTemplateRows
             | P::GridAutoColumns
             | P::GridAutoRows
@@ -2703,7 +2714,18 @@ pub fn default_display(tag: &str) -> &'static str {
     ) {
         "inline-block"
     } else {
-        "block"
+        match tag {
+            "table" => "table",
+            "thead" => "table-header-group",
+            "tbody" => "table-row-group",
+            "tfoot" => "table-footer-group",
+            "tr" => "table-row",
+            "td" | "th" => "table-cell",
+            "caption" => "table-caption",
+            "col" => "table-column",
+            "colgroup" => "table-column-group",
+            _ => "block",
+        }
     }
 }
 
@@ -3125,30 +3147,16 @@ fn auto_fit_grid_tracks(
 ) -> Option<Vec<taffy::GridTemplateComponent<String>>> {
     match value? {
         sm::StyleValue::Keyword { value } if value == "single" => Some(vec![flex(1.0)]),
-        sm::StyleValue::Length { value, unit } => {
-            let minimum = if *unit == sm::LengthUnit::Percent {
-                LengthPercentage::percent((*value / 100.0) as f32)
-            } else {
-                LengthPercentage::length(value_length_px(
-                    &sm::StyleValue::Length {
-                        value: *value,
-                        unit: *unit,
-                    },
-                    env,
-                    font_size,
-                    0.0,
-                )? as f32)
-            };
-            Some(vec![repeat(
-                RepetitionCount::AutoFit,
-                vec![minmax(minimum.into(), MaxTrackSizingFunction::from_fr(1.0))],
-            )])
-        }
-        sm::StyleValue::Token { resolved, .. } => {
-            auto_fit_grid_tracks(resolved.as_deref(), env, font_size)
-        }
-        _ => None,
+        minimum => length(env, font_size, Some(minimum)).map(auto_fit_columns),
     }
+}
+
+/// `repeat(auto-fit, minmax(<minimum>, 1fr))`.
+fn auto_fit_columns(minimum: LengthPercentage) -> Vec<taffy::GridTemplateComponent<String>> {
+    vec![repeat(
+        RepetitionCount::AutoFit,
+        vec![minmax(minimum.into(), MaxTrackSizingFunction::from_fr(1.0))],
+    )]
 }
 
 fn grid_template_areas_style(
@@ -3957,20 +3965,6 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
             )
         }) {
             out.grid_template_columns = columns;
-        } else if !implicit_grid
-            && out.grid_template_areas.is_none()
-            && out.grid_template_columns.is_empty()
-            // Only `normal` and `stretch` grow an automatic track to the container's width
-            // (CSS Grid 2 §12.8); any other alignment keeps it at its content's size.
-            && matches!(
-                keyword(&style.values, sm::StyleProperty::JustifyContent),
-                None | Some("normal" | "stretch")
-            )
-        {
-            // Keep the legacy single-column approximation only when no auto properties
-            // or grid-template-areas were supplied. A synthetic explicit column would skip
-            // the first auto size or override implicit area column tracks.
-            out.grid_template_columns = vec![flex(1.0)];
         }
         if let Some(rows) = grid_tracks(
             style.values.get(&sm::StyleProperty::GridTemplateRows),
@@ -4019,11 +4013,16 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = number(&style.values, sm::StyleProperty::Shrink) {
         out.flex_shrink = value as f32;
     }
-    if let Some(value) = dimension(
-        env,
-        font_size,
-        style.values.get(&sm::StyleProperty::FlexBasis),
-    ) {
+    if let Some(value) = match keyword(&style.values, sm::StyleProperty::FlexBasis) {
+        // CSS Flexbox 1 §7.2.3: the size of the content, whatever `width` or `height` says.
+        Some("content") => Some(Dimension::content()),
+        Some("fit-content") => Some(Dimension::fit_content()),
+        _ => dimension(
+            env,
+            font_size,
+            style.values.get(&sm::StyleProperty::FlexBasis),
+        ),
+    } {
         out.flex_basis = value;
     }
     out.grid_column = grid_item_placement(
@@ -8616,8 +8615,7 @@ impl<'a> Builder<'a> {
             display,
             tag.as_deref().unwrap_or("div"),
         );
-        let no_wrap = matches!(display, "inline-flex")
-            || matches!(text_style.white_space.as_str(), "nowrap" | "pre");
+        let no_wrap = matches!(text_style.white_space.as_str(), "nowrap" | "pre");
         let preserve_boundary_space = self.child_item_context != ItemContext::Flow
             && matches!(display, "inline" | "inline-block" | "inline-flex");
         let text =
@@ -8746,6 +8744,8 @@ impl<'a> Builder<'a> {
             .tree
             .new_leaf_with_context(taffy_style, context)
             .expect("allocate leaf");
+        self.intrinsic_limits
+            .extend(intrinsic_limits::IntrinsicLimits::of(node, style));
         if let Some(tag) = tag.as_deref()
             && let Some(role) =
                 table_role_from_display(keyword(&style.values, sm::StyleProperty::Display), tag)
@@ -9696,8 +9696,6 @@ impl<'a> Builder<'a> {
         if element.shadow_tree_is_unresolved() {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
         }
-        self.child_item_context
-            .resolve_fit_minimum(element, &mut style);
         let parent_env = self.env;
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
@@ -10189,6 +10187,17 @@ impl<'a> Builder<'a> {
                     .chain(bottom_captions),
             );
         }
+        if keyword(&style.values, sm::StyleProperty::Direction) == Some("overlay") {
+            // Every child shares the one cell, whatever its own grid placement says.
+            for &child in &ordered_children {
+                let mut item = self.tree.style(child).expect("built overlay item").clone();
+                item.grid_column = taffy::style_helpers::line(1);
+                item.grid_row = taffy::style_helpers::line(1);
+                self.tree
+                    .set_style(child, item)
+                    .expect("place overlay item");
+            }
+        }
         if previous_context == ItemContext::Flow && taffy_style.display == Display::Flex {
             for &child in &ordered_children {
                 if let Some(height) = capped_column_minimum(&self.tree, &taffy_style, child) {
@@ -10205,6 +10214,8 @@ impl<'a> Builder<'a> {
             .tree
             .new_with_children(taffy_style, &ordered_children)
             .expect("allocate element");
+        self.intrinsic_limits
+            .extend(intrinsic_limits::IntrinsicLimits::of(node, &style));
         if let Some(role) = role {
             self.table_roles.insert(u64::from(node), role);
             if role == TableRole::Caption && caption_side_bottom(&style) {
@@ -14405,6 +14416,10 @@ fn set_resolved_container_length(
         P::MaxWidth => taffy_style.max_size.width = LengthPercentageAuto::length(positive),
         P::MaxHeight => taffy_style.max_size.height = LengthPercentageAuto::length(positive),
         P::FlexBasis => taffy_style.flex_basis = Dimension::length(positive),
+        P::GridColumnMinimum if !overrides.grid_template_columns => {
+            taffy_style.grid_template_columns =
+                auto_fit_columns(LengthPercentage::length(positive));
+        }
         P::Top => taffy_style.inset.top = LengthPercentageAuto::length(signed),
         P::Right => taffy_style.inset.right = LengthPercentageAuto::length(signed),
         P::Bottom => taffy_style.inset.bottom = LengthPercentageAuto::length(signed),
@@ -14453,22 +14468,38 @@ fn set_resolved_container_length(
         }
         P::BorderWidth => {
             if !overrides.border_top_width {
-                taffy_style.border.top = LengthPercentage::length(positive);
+                taffy_style.border.top =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_right_width {
-                taffy_style.border.right = LengthPercentage::length(positive);
+                taffy_style.border.right =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_bottom_width {
-                taffy_style.border.bottom = LengthPercentage::length(positive);
+                taffy_style.border.bottom =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_left_width {
-                taffy_style.border.left = LengthPercentage::length(positive);
+                taffy_style.border.left =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
         }
-        P::BorderTopWidth => taffy_style.border.top = LengthPercentage::length(positive),
-        P::BorderRightWidth => taffy_style.border.right = LengthPercentage::length(positive),
-        P::BorderBottomWidth => taffy_style.border.bottom = LengthPercentage::length(positive),
-        P::BorderLeftWidth => taffy_style.border.left = LengthPercentage::length(positive),
+        P::BorderTopWidth => {
+            taffy_style.border.top =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderRightWidth => {
+            taffy_style.border.right =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderBottomWidth => {
+            taffy_style.border.bottom =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderLeftWidth => {
+            taffy_style.border.left =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
         P::ColumnWidth => {}
         _ => {}
     }
@@ -17253,6 +17284,7 @@ fn layout_impl(
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
+        intrinsic_limits: Vec::new(),
         writing_mode_evidence,
         scrollbar_gutter_risks,
         scrollbar_environment: model
@@ -17313,6 +17345,7 @@ fn layout_impl(
         },
         root_percentage_bases,
     )?;
+    intrinsic_limits::resolve(&mut builder, root, available)?;
     let mut unconverged_float_lines = Vec::new();
     for pass in 0..8 {
         let preliminary = absolute_root_box(&builder, root)?;
@@ -17806,6 +17839,7 @@ mod tests {
     use super::*;
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
+    mod box_sizes_layout;
     mod text_rules_layout;
 
     fn test_text_style() -> TextStyle {
@@ -24844,13 +24878,13 @@ mod tests {
     }
 
     #[test]
-    fn fit_minimum_depends_on_row_context_and_winning_values() {
+    fn fit_minimum_is_measured_on_both_flex_axes() {
         use sm::StyleProperty as P;
-        for (direction, min, unknown) in [
-            ("row", "fit", false),
-            ("row-reverse", "fit", false),
-            ("column", "fit", true),
-            ("column", "auto", false),
+        for (direction, min) in [
+            ("row", "fit"),
+            ("row-reverse", "fit"),
+            ("column", "fit"),
+            ("column", "auto"),
         ] {
             let mut item = displayed(
                 element("label", "button", vec![text("copy", "Long label")]),
@@ -24870,14 +24904,12 @@ mod tests {
             ]);
             let tree = layout_test_tree(root);
             let label = box_by_id(&tree, "label");
+            assert!(label.unresolved.is_empty(), "{direction} {min} {label:?}");
             assert_eq!(
-                label.unresolved.iter().any(|s| s.starts_with("minWidth:")),
-                unknown,
+                label.width > 20.0,
+                min == "fit" || direction != "column",
                 "{direction} {min} {label:?}"
             );
-            if direction != "column" {
-                assert!(label.width > 20.0, "{label:?}");
-            }
         }
     }
 

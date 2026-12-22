@@ -480,19 +480,30 @@ impl TextMeasurer for GpuiTextMeasurer {
 
     fn font_metrics(&mut self, style: &TextStyle) -> dui_layout::FontMetrics {
         // The cap height and x-height of the first available font, as the font tables
-        // give them (CSS Values §6.1.1 `cap` and `ex`).
+        // give them (CSS Values §6.1.1 `cap` and `ex`), and the advances of its `0` and `水`.
+        // A font without the glyph uses 0.5em for `ch` and 1em for `ic`.
         let size = px(style.font.size.max(0.0) as f32);
         let first = styled_runs(&self.text_system, "x", style)
             .first()
             .map(|run| self.text_system.resolve_font(&run.font));
         let metric = |value: Pixels| Some(f64::from(f32::from(value))).filter(|value| *value > 0.0);
+        let em = style.font.size.max(0.0);
+        let advance = |glyph: char, fallback: f64| {
+            first
+                .and_then(|id| self.text_system.advance(id, size, glyph).ok())
+                .and_then(|advance| metric(advance.width))
+                .unwrap_or(fallback)
+        };
+        let zero_advance = Some(advance('0', em * 0.5));
+        let water_advance = Some(advance('水', em));
         dui_layout::FontMetrics {
             normal_line_height: self
                 .first_available_font_metrics(style)
                 .map(|(ascent, descent)| ascent.round() + descent.round()),
             cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
             x_height: first.and_then(|id| metric(self.text_system.x_height(id, size))),
-            ..dui_layout::FontMetrics::default()
+            zero_advance,
+            water_advance,
         }
     }
 
