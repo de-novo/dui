@@ -706,6 +706,7 @@ mod tests {
                 features,
                 variation_axes,
                 variant_numeric: None,
+                glyph_transform: None,
             },
             line_height: Some(size * 1.2),
             white_space: "normal".into(),

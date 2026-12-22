@@ -133,6 +133,7 @@ pub(super) fn fixture_with_data(path: &Path, data: Vec<u8>) -> (serde_json::Valu
             features: Vec::new(),
             variation_axes: Vec::new(),
             variant_numeric: None,
+            glyph_transform: None,
         },
         line_height: Some(12.),
         white_space: "normal".into(),

@@ -45,6 +45,7 @@ export function simpleCss(
     gradientStopOpacity: ["stop-opacity", same],
     textAnchor: ["text-anchor", same],
     paintOrder: ["paint-order", same],
+    pathData: ["d", same],
     edgeRendering: [
       "shape-rendering",
       { speed: "optimizeSpeed", crisp: "crispEdges", precise: "geometricPrecision" },
@@ -107,6 +108,9 @@ export function simpleCss(
     backFaceVisibility: ["backface-visibility", same],
     verticalGlyphOrientation: ["text-orientation", same],
     combinedUprightText: ["text-combine-upright", same],
+    hangingPunctuation: ["hanging-punctuation", same],
+    lineGridSnap: ["line-snap", same],
+    avoidLineBreakInside: ["wrap-inside", same],
     bidiMode: ["unicode-bidi", same],
     rubyPosition: ["ruby-position", same],
     rubyAlign: ["ruby-align", same],

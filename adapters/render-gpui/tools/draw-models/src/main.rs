@@ -4,7 +4,7 @@
 //! One pixel of the picture is one logical pixel.
 
 use dui_render_gpui::{
-    RenderEnv, SharedLayout, SharedPaintContext, analyze_for_layout, canvas_background,
+    RenderEnv, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
     layout_shared, register_text_system, render_env_for_model, render_shared_tree,
     resolve_document_color_scheme,
 };
@@ -79,9 +79,12 @@ fn draw(
             asset_dir,
         },
     );
-    let report = analyze_for_layout(&model, &env, true);
+    let mut report = analyze_model(&model, &env);
     cx.update_window(window.into(), |view, window, cx| {
         let drawing = drawing(&model, env, window.text_system().clone())?;
+        drawing
+            .context
+            .report_unloaded_images(&drawing.env, &mut report);
         let view = view
             .downcast::<Sheet>()
             .map_err(|_| "the window has another view".to_owned())?;

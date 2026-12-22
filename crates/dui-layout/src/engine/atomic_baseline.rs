@@ -86,6 +86,8 @@ pub(super) fn line_mark(
         list_marker: false,
         right_to_left: false,
         marker_symbol: None,
+        turn: None,
+        squeeze: None,
         x: 0.0,
         y,
         width: 0.0,

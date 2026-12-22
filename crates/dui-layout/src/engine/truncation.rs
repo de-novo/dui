@@ -45,34 +45,29 @@ pub(super) fn truncate_single_run(
     let width = |text: &str, measurer: &mut dyn TextMeasurer| {
         measurer.measure(text, &fragment.style, None).width
     };
-    // The longest head and tail that fit in their share of the room.
-    let head_room = match position {
+    // Android `TextUtils.ellipsize` (frameworks/base core/java/android/text/TextUtils.java,
+    // android.googlesource.com): the tail that fits comes first, in half the room for the
+    // middle, and the head takes what the tail leaves.
+    let tail_room = match position {
         Position::Middle => room / 2.0,
+        Position::Start | Position::End => room,
+    };
+    let (tail, tail_width) = longest_tail(&fragment.text, &bounds, tail_room, measurer, &width);
+    let head_room = match position {
+        Position::Middle => room - tail_width,
         Position::Start | Position::End => 0.0,
     };
     let mut head = 0usize;
     let mut head_width = 0.0;
-    if head_room > 0.0 {
-        for end in bounds.iter().copied().skip(1) {
-            let measured = width(&fragment.text[..end], measurer);
-            if measured > head_room + INLINE_TRUNCATION_EPSILON {
-                break;
-            }
-            (head, head_width) = (end, measured);
-        }
-    }
-    let tail_room = room - head_width;
-    let mut tail = fragment.text.len();
-    let mut tail_width = 0.0;
-    for start in bounds.iter().copied().rev().skip(1) {
-        if start < head {
+    for end in bounds.iter().copied().skip(1) {
+        if end > tail || head_room <= 0.0 {
             break;
         }
-        let measured = width(&fragment.text[start..], measurer);
-        if measured > tail_room + INLINE_TRUNCATION_EPSILON {
+        let measured = width(&fragment.text[..end], measurer);
+        if measured > head_room + INLINE_TRUNCATION_EPSILON {
             break;
         }
-        (tail, tail_width) = (start, measured);
+        (head, head_width) = (end, measured);
     }
     let mut out = Vec::new();
     let mut x = left;
@@ -97,6 +92,8 @@ pub(super) fn truncate_single_run(
         list_marker: false,
         right_to_left: false,
         marker_symbol: None,
+        turn: None,
+        squeeze: None,
     });
     x += ellipsis.width;
     if tail < fragment.text.len() {
@@ -107,4 +104,24 @@ pub(super) fn truncate_single_run(
         out.push(part);
     }
     Some(out)
+}
+
+/// The start and width of the longest tail of `text` within `room`.
+fn longest_tail(
+    text: &str,
+    bounds: &[usize],
+    room: f64,
+    measurer: &mut dyn TextMeasurer,
+    width: &dyn Fn(&str, &mut dyn TextMeasurer) -> f64,
+) -> (usize, f64) {
+    let mut tail = text.len();
+    let mut tail_width = 0.0;
+    for start in bounds.iter().copied().rev().skip(1) {
+        let measured = width(&text[start..], measurer);
+        if measured > room + INLINE_TRUNCATION_EPSILON {
+            break;
+        }
+        (tail, tail_width) = (start, measured);
+    }
+    (tail, tail_width)
 }

@@ -307,6 +307,26 @@
    "angles": "radians"
   },
   {
+   "input": "Compose/androidx.compose.ui.graphics.vector.VNode.draw",
+   "op": "vectorImage"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.MultiParagraph.paint",
+   "op": "textBox"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.Paragraph.paint",
+   "op": "textBox"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.TextPainter.paint",
+   "op": "textBox"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.text.TextPainterKt.drawText",
+   "op": "textBox"
+  },
+  {
    "input": "Flutter/rendering.ClipPathLayer.clipPath",
    "op": "clipPath"
   },
@@ -343,6 +363,38 @@
    "op": "translate"
   },
   {
+   "input": "iOS/UIKit.NSAttributedString.draw(at:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSAttributedString.draw(in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSAttributedString.draw(with:options:context:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSString.draw(at:withAttributes:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSString.draw(in:withAttributes:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSString.draw(with:options:attributes:context:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSTextLayoutFragment.draw(at:in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.NSTextLineFragment.draw(at:in:)",
+   "op": "textBox"
+  },
+  {
    "input": "iOS/UIKit.UIBezierPath.addClip()",
    "op": "clipPath"
   },
@@ -363,6 +415,10 @@
    "op": "image"
   },
   {
+   "input": "iOS/UIKit.UILabel.drawText(in:)",
+   "op": "textBox"
+  },
+  {
    "input": "iOS/UIKit.UIRectClip(_:)",
    "op": "clipRect"
   },
@@ -373,6 +429,14 @@
   {
    "input": "iOS/UIKit.UIRectFillUsingBlendMode(_:_:)",
    "op": "rect"
+  },
+  {
+   "input": "iOS/UIKit.UITextField.drawPlaceholder(in:)",
+   "op": "textBox"
+  },
+  {
+   "input": "iOS/UIKit.UITextField.drawText(in:)",
+   "op": "textBox"
   },
   {
    "input": "macOS/AppKit.CoreFoundation.CGRect.clip()",

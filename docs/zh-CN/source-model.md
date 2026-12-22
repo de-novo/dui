@@ -1,4 +1,31 @@
 # dui 源码模型
+> 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。
+> 2026-12-23：英文版的绘图命令新增了由平台排版的段落 `textBox`、dui-layout 的断行规则，以及 Chrome 161 实测的画布文字基线落在整像素上的规则。本译文尚未同步。
+> 2026-12-23：英文版的绘图（Drawings）一节新增了 SVG 2 路径数据（路径字符串与 Compose `PathNode`）、矢量图像 `vectorImage`（Compose `ImageVector`、Android `VectorDrawable`），以及 GPUI 用 alpha 蒙版绘制的 Porter-Duff 运算符规则。本译文尚未同步。
+> 2026-12-23：英文版新增了样式属性 `pathData`（CSS `d`）、`vectorViewBox`、`strokeAlignment`、`strokeWaveAmplitude`、`strokeWaveLength`，说明其他平台的线条标记即 `pathMarker*`，并新增 GPUI 内联 SVG 将单侧描边、波浪描边和固定描边与填充分开绘制的规则。本译文尚未同步。
+> 2026-12-23：英文版中 `edgeConstraint` 的取值语法（线性规则、优先级、链）已更改。本译文尚未同步。
+> 2026-12-23：英文版新增了 `glyphScaleX`、`glyphSkewX`、`textWidthBasis`、`fontExtentPadding`、`truncationTightening` 的布局说明，以及中间截断先放尾部的规则。本译文尚未同步。
+> 2026-12-23：英文版新增不可见字符标记属性 `invisibleCharacterMarks`。本译文尚未同步。
+> 2026-12-23：英文版新增段落显式制表位属性 `tabStops`。本译文尚未同步。
+> 2026-12-23：英文版新增列表标记形状属性 `listMarkerGap`、`listMarkerSize`。本译文尚未同步。
+> 2026-12-23：英文版新增样式属性 `hangingPunctuation`、`lineGridSnap`、`avoidLineBreakInside`。本译文尚未同步。
+> 2026-12-23：英文版新增说明：竖排书写模式中 `paddingStart`、`paddingEnd`（以及外边距对）仍表示左右两边。本译文尚未同步。
+> 2026-12-23：英文版新增说明：行内声明在样式表层叠之前移到真实的边；同一边上的 `!important` 行内声明；样式对象数字转换为 `px`；`dir` 值不去除空白地比较；按 `input` 类型处理 `dir=auto`；挂载在文档中的组件继承的方向；HTML 用户代理规则给出的 `bidiMode`；以及静态位置规则的变化。本译文尚未同步。
+> 2026-12-22：英文版新增了 `-webkit-border-*-spacing`、`-webkit-transform-origin-x|y|z` 的层叠处理，以及 `contain-intrinsic-inline-size`、`contain-intrinsic-block-size` 的映射说明。本译文尚未同步。
+> 2026-12-22：英文版新增了 `writingMode` 属性，并改为先按元素计算 `direction` 和 `writing-mode`（包括 HTML `dir`、`dir=auto` 和 `<bdi>`），再按该方向把逻辑属性映射到物理边。本译文尚未同步。
+> 2026-12-23：英文版新增了 `boxShape`（border-shape）属性。本译文尚未同步。
+> 2026-12-23：英文版新增了 `foregroundLayers` 属性。本译文尚未同步。
+> 2026-12-23：英文版新增了 `imageSlice` 属性及其值。本译文尚未同步。
+> 2026-12-23：英文版新增了 `imageResolution` 属性。本译文尚未同步。
+> 2026-12-23：英文版新增了 `imageCrop`（`object-view-box`）属性。本译文尚未同步。
+> 2026-12-23：英文版新增了从 `servedRoot` 读取已执行页面的 CSS 图像（列表标记图像、`content: url()` 盒子的 `img`）并生成资源的规则。本译文尚未同步。
+> 2026-12-23：英文版修改了只有标点的首字母规则（仅当同一行后面还有行内文本时才成立），并规定在值未知的内容处停止的首字母查找记入 `unresolvedStyle`。本译文尚未同步。
+> 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
+> 2026-12-23：英文版的多栏布局说明新增了以下规则：百分比与自动外边距按栏宽解析，`overflow: hidden` 的盒子不分割，平衡高度增大到不再违反孤行与寡行限制，强制分栏后保留上外边距，最后的下外边距计入平衡高度。本译文尚未同步。
+> 2026-12-22：英文版新增了 `content: url()` 图像成为生成盒的 `img` 子元素的规则，以及标记图像的 `fromContent` 字段。本译文尚未同步。
+> 2026-12-22：英文版新增了 `generatedBoxes.firstLetter` 与 `generatedBoxes.firstLine`（`::first-letter`、`::first-line`）。本译文尚未同步。
+> 2026-12-22：英文版新增了 `wrapShape`（CSS `shape-outside`）属性。本译文尚未同步。
+> 2026-12-22：英文版重写了多列布局的说明：行与块在列间的分段、`breakBefore`/`breakAfter: column`、孤行与寡行、Chrome 式的平衡、`columnHeight` 与 `columnWrap` 的列行、`column-span: all`、`boxDecorationBreak: clone`，以及仍未解决的情况。本译文尚未同步。
 > 2026-12-23：英文版新增了 GPUI 内联 SVG 中以 `fillBox`、`strokeBox` 为参照的变换、`strokeScaling: fixed`、线性光渐变、来自页面的文本方向，以及 HTML 文本 `paintOrder` 的绘制规则。本译文尚未同步。
 > 2026-12-23：英文版为元素新增了 `drawing`（用有序的绘制命令列表表示画布等以命令绘制的图形）。本译文尚未同步。
 > 2026-12-23：英文版新增了已结束动画下普通内联声明的处理、大写 `@KEYFRAMES` 的记录、关键帧声明的校验、样式声明的 `inherited` 来源（provenance），以及 `use` 引用的嵌套 `svg` 和 `symbol` 的变换与尺寸规则。本译文尚未同步。
@@ -13,7 +40,6 @@
 > 2026-12-23：英文版新增了样式属性 `shadowBlurStyle`、`grainTexture`、`materialUnion`、`surfaceLighting` 和 `shaderEffect`。本译文尚未同步。
 > 2026-12-22：英文版新增文档根 `html` 的滤镜例外、`backdrop-filter` 和无法读取的滤镜的包含块规则、变换或滤镜祖先内 fixed 盒子的未解决记录，以及 `-webkit-box-reflect` 无效值规则。本译文尚未同步。
 > 2026-12-22：英文版新增蒙版边框 `maskBorder`（`-webkit-mask-box-image`）和倒影 `reflection`（`-webkit-box-reflect`）属性以及 `reflection` 值。本译文尚未同步。
-> 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
 > 2026-12-23：英文版新增了关键帧字段 `webkitPrefixed`、已结束动画取值的新规则（无前缀 `@keyframes` 优先、中间块精简、important 规则优先、逻辑属性对应项保持未确定、填充的 `transform: none` 视为恒等变换、`currentcolor` 与内联值的处理），以及 GPUI 内联 SVG 的变换规则（按书写顺序的矩阵、外层 `svg` 为 CSS 盒子、嵌套 `svg` 用分组、`display` 与 `overflow`、报告指向其他图形的引用）。本译文尚未同步。
 > 2026-12-22：英文版新增了 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 属性，以及 GPUI 内联 SVG 的 CSS 变换原点组合、标记、嵌套 `svg` 几何、以虚线绘制的轮廓裁剪，和省略并报告无法表达的元素的规则。此译文尚未同步。
 > 2026-12-22：英文版新增 `builtCssCascade.keyframes[].frames`（关键帧块的偏移与声明）字段，以及 settled 展开在动画结束并以 forwards 填充时采用最后关键帧值的条件（方向、迭代次数、缓动端点、important 优先、适用属性列表）。本译文尚未同步。

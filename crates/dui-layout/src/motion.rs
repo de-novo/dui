@@ -1020,6 +1020,48 @@ fn endpoint_arc(
     }
 }
 
+/// The edges of an SVG path's filled area as straight segments in reference-box pixels,
+/// shifted by `origin`. Every subpath is closed, as filling closes it (SVG 2 §13.1), and
+/// curves and arcs are flattened to chords at most a quarter pixel from the curve for
+/// shapes up to a few hundred pixels.
+pub(crate) fn path_outline(
+    segments: &[sm::PathSegment],
+    origin: (f64, f64),
+) -> Vec<((f64, f64), (f64, f64))> {
+    let mut edges = Vec::new();
+    let mut subpath: Vec<sm::PathSegment> = Vec::new();
+    let mut flush = |subpath: &mut Vec<sm::PathSegment>| {
+        if !matches!(subpath.last(), None | Some(sm::PathSegment::Close)) {
+            subpath.push(sm::PathSegment::Close);
+        }
+        if let Ok(path) = Path::from_segments(subpath, origin) {
+            for (piece, _) in &path.pieces {
+                let steps = match piece {
+                    Piece::Line(..) => 1,
+                    Piece::Cubic(_) | Piece::Quadratic(_) | Piece::Arc { .. } => 64,
+                };
+                let mut last = piece.point(0.0);
+                for step in 1..=steps {
+                    let next = piece.point(f64::from(step) / f64::from(steps));
+                    edges.push((last, next));
+                    last = next;
+                }
+            }
+        }
+        subpath.clear();
+    };
+    for segment in segments {
+        if matches!(segment, sm::PathSegment::Move { .. }) && !subpath.is_empty() {
+            flush(&mut subpath);
+        }
+        subpath.push(segment.clone());
+    }
+    if !subpath.is_empty() {
+        flush(&mut subpath);
+    }
+    edges
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

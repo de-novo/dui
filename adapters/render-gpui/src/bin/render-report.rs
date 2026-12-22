@@ -1,7 +1,7 @@
 //! Prints the shared-layout render report of each model without opening a window.
 //! `render-report MODEL...` writes one line per issue: `MODEL<TAB>KIND<TAB>PROPERTY<TAB>REASON`.
 
-use dui_render_gpui::{RenderEnv, analyze_for_layout, resolve_document_color_scheme};
+use dui_render_gpui::{RenderEnv, analyze_model, resolve_document_color_scheme};
 use serde_json::Value;
 use std::{env, fs, process};
 
@@ -33,7 +33,7 @@ fn main() {
             unresolved_labels: true,
             asset_dir: None,
         };
-        let report = analyze_for_layout(&model, &env, true);
+        let report = analyze_model(&model, &env);
         for (kind, issues) in [
             ("unresolved", &report.unresolved),
             ("unrenderable", &report.unrenderable),

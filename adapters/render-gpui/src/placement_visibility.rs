@@ -1,6 +1,7 @@
-//! Boxes that `position-visibility` hides (CSS Anchor Positioning 1 §6). dui-layout decides
-//! which positioned boxes are hidden and marks them `placement_hidden`; the painter leaves out
-//! each such box with everything in it, as Chrome 159 does. Their geometry stays in the layout.
+//! Boxes that `position-visibility` hides (CSS Anchor Positioning 1 §6), and the children a
+//! `fittingAlternative` container does not show. dui-layout decides which boxes are hidden
+//! and marks them `placement_hidden`; the painter leaves out each such box with everything in
+//! it, as Chrome 159 does for the first. Their geometry stays in the layout.
 
 use dui_layout::BoxNode;
 

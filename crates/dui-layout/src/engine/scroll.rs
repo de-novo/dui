@@ -22,7 +22,10 @@
 
 use super::*;
 
+mod indicators;
 mod sticky;
+
+pub use indicators::{IndicatorRect, ScrollIndicator, ScrollIndicators};
 
 /// An offset in CSS pixels.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -76,6 +79,39 @@ impl Align {
     }
 }
 
+/// The overflow, thickness and insets of a scroll container's indicators.
+fn indicator_style(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> indicators::IndicatorStyle {
+    use sm::StyleProperty as P;
+    let bar = |property| matches!(keyword(values, property), Some("auto" | "scroll"));
+    let inset = |property| {
+        values
+            .get(&property)
+            .and_then(|value| value_length_px(value, env, font_size, 0.0))
+            .unwrap_or(0.0)
+    };
+    let rtl = keyword(values, P::WritingDirection) == Some("rtl");
+    let (left, right) = if rtl {
+        (P::ScrollbarInsetEnd, P::ScrollbarInsetStart)
+    } else {
+        (P::ScrollbarInsetStart, P::ScrollbarInsetEnd)
+    };
+    indicators::IndicatorStyle {
+        bars: [bar(P::OverflowY), bar(P::OverflowX)],
+        thin: keyword(values, P::ScrollbarWidth) == Some("thin"),
+        rtl,
+        insets: [
+            inset(P::ScrollbarInsetTop),
+            inset(right),
+            inset(P::ScrollbarInsetBottom),
+            inset(left),
+        ],
+    }
+}
+
 /// A scroll padding, resolved against the scrollport size of its axis.
 #[derive(Clone, Debug)]
 struct Inset {
@@ -116,6 +152,7 @@ pub(super) struct ScrollStyle {
     clips: bool,
     /// Whether `scrollSnapType` names an axis, also on a box that is no container.
     snap_type: bool,
+    indicators: indicators::IndicatorStyle,
 }
 
 impl ScrollStyle {
@@ -196,6 +233,7 @@ impl ScrollStyle {
             rtl: keyword(values, P::WritingDirection) == Some("rtl"),
             clips,
             snap_type,
+            indicators: indicator_style(values, env, font_size),
         }))
     }
 }
@@ -666,6 +704,14 @@ pub(super) fn apply(
     };
     let sticks = frame.sticks(&mut reasons);
     let offsets: Vec<ScrollPosition> = starts.iter().map(|start| start.offset).collect();
+    let shown: Vec<Option<ScrollIndicators>> = flat
+        .iter()
+        .zip(&starts)
+        .map(|(item, start)| {
+            let style = item.scroll.filter(|_| is_container(item))?.indicators;
+            indicators::of(item.node, style, start.offset, start.extent)
+        })
+        .collect();
     // Tree order visits a containing block before the boxes it contains.
     let mut shifts = vec![ScrollPosition::default(); flat.len()];
     for index in 0..flat.len() {
@@ -687,6 +733,7 @@ pub(super) fn apply(
             offsets: &offsets,
             shifts: &shifts,
             recorded: &recorded,
+            indicators: &shown,
         },
         &mut reasons,
     );
@@ -738,6 +785,7 @@ struct Moves<'a> {
     offsets: &'a [ScrollPosition],
     shifts: &'a [ScrollPosition],
     recorded: &'a [bool],
+    indicators: &'a [Option<ScrollIndicators>],
 }
 
 /// A box without a record of this layout keeps its own layout's offset and adds this
@@ -754,6 +802,7 @@ fn write(
     if moves.recorded[index] {
         node.scroll_offset = moves.offsets[index].nonzero();
         node.scroll_shift = shift.nonzero();
+        node.scroll_indicators = moves.indicators[index];
     } else {
         let own = node.scroll_shift.unwrap_or_default();
         node.scroll_shift = ScrollPosition {

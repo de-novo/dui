@@ -44,9 +44,20 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
             },
             TINT_VALUE,
         ),
-        "imageOrientation" | "contentTintMode" | "contentMirroring" => Ok(()),
+        // dui-layout divides the natural size of an img by `imageResolution` and reports it
+        // on other elements.
+        "imageOrientation" | "imageResolution" | "contentTintMode" | "contentMirroring" => Ok(()),
         _ => return None,
     })
+}
+
+/// Image pixels per CSS pixel (`imageResolution`); the natural size is the pixel size
+/// divided by it.
+pub(super) fn resolution(values: &Values) -> f32 {
+    match values.get("imageResolution") {
+        Some(RValue::Number(value)) if *value > 0.0 && value.is_finite() => *value as f32,
+        Some(_) | None => 1.0,
+    }
 }
 
 fn is_none(value: &RValue) -> bool {
@@ -93,7 +104,6 @@ impl Adjust {
 }
 
 /// No adjustment but the image's own Exif orientation.
-#[cfg(test)]
 pub(super) const FROM_IMAGE: Adjust = Adjust {
     exif: true,
     turns: 0,
@@ -336,7 +346,7 @@ mod tests {
             };
             let paints = [&layers["layers"][0]["paint"], &border["source"]];
             assert_eq!(paints[0], paints[1]);
-            let stored = paints[0].get(crate::STORED_PIXELS).is_some();
+            let stored = paints[0].get(crate::paint_images::STORED_PIXELS).is_some();
             let image = crate::fill_paint_image(paints[0], &env)
                 .map(|image| (image.size(0).width.0, image.size(0).height.0));
             (stored, image)

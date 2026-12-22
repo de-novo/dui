@@ -254,6 +254,7 @@ impl Builder<'_> {
         }
         self.table_roles.insert(u64::from(node), role);
         self.records.push(Record {
+            image_view_box: None,
             model_id: format!("{name}/{}", u64::from(node)),
             kind: name.to_owned(),
             tag: None,
@@ -284,8 +285,11 @@ impl Builder<'_> {
             anchor: None,
             top_layer: false,
             placement_hidden: false,
+            placement_anchor: None,
             display: None,
             break_inside: None,
+            fragmentation: super::multicol::FragmentStyle::default(),
+            wrap_shape: None,
             column_span: None,
             column_count: None,
             column_width: None,
@@ -296,7 +300,7 @@ impl Builder<'_> {
             percentage_height_basis: false,
             border_box: false,
             scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
+            scrollbar_content_shift: (0.0, 0.0),
             scrollbar_inline_unknowns: Vec::new(),
             scrollbar_block_unknowns: Vec::new(),
             overflow_x: None,
@@ -313,6 +317,7 @@ impl Builder<'_> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
         });
         node
     }

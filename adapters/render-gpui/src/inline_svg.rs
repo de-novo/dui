@@ -8,9 +8,12 @@ use std::collections::BTreeMap;
 
 use dui_core::source_model as sm;
 
-pub(crate) mod fixed_stroke;
+mod fixed_stroke;
 pub(crate) mod linear_light;
 pub(crate) mod object_box;
+mod stroke_alignment;
+pub(crate) mod stroke_apart;
+mod stroke_wave;
 pub(crate) mod text_anchor;
 
 /// State shared by one serialization of an inline SVG drawing.
@@ -36,10 +39,12 @@ pub(crate) struct SvgWalk {
     pub box_requests: Vec<(String, dui_layout::SvgObjectBox)>,
     /// Measured boxes of elements as `[x, y, width, height]` in their user space, by DOM id.
     pub boxes: BTreeMap<String, [f64; 4]>,
-    /// Elements with a fixed stroke, by DOM id, for the first pass to measure.
-    pub fixed_strokes: Vec<String>,
-    /// Measured outlines of elements with a fixed stroke, by DOM id.
-    pub outlines: BTreeMap<String, fixed_stroke::Outline>,
+    /// Elements whose stroke is drawn apart from a measured outline, by DOM id, for the
+    /// first pass to measure.
+    pub outline_requests: Vec<String>,
+    /// Measured outlines in their element's user space, with the mapping from that space
+    /// to the drawing's root space, by DOM id.
+    pub outlines: BTreeMap<String, (usvg::tiny_skia_path::Path, usvg::tiny_skia_path::Transform)>,
     /// The stops of the gradient drawn in linear light that is being written; `None` for a
     /// stop whose color is not known here.
     pub stops: Option<Vec<Option<linear_light::Stop>>>,
@@ -48,7 +53,7 @@ pub(crate) struct SvgWalk {
 impl SvgWalk {
     /// Whether the first pass left something to measure on its drawing.
     pub fn needs_measuring(&self) -> bool {
-        !(self.trims.is_empty() && self.box_requests.is_empty() && self.fixed_strokes.is_empty())
+        !(self.trims.is_empty() && self.box_requests.is_empty() && self.outline_requests.is_empty())
     }
 }
 
@@ -58,12 +63,12 @@ pub(crate) fn measure(svg: &str, walk: &mut SvgWalk) {
     let trims = std::mem::take(&mut walk.trims);
     let Ok(tree) = usvg::Tree::from_str(svg, &crate::svg_options(svg)) else {
         walk.box_requests.clear();
-        walk.fixed_strokes.clear();
+        walk.outline_requests.clear();
         return;
     };
     outline_lengths(&tree, &trims, walk);
     object_box::measure(&tree, walk);
-    fixed_stroke::measure(&tree, walk);
+    stroke_apart::measure(&tree, walk);
 }
 
 /// Where an element sits in its drawing.
@@ -126,6 +131,23 @@ impl SvgScope {
             anchor: self.anchor,
             linear_light: self.linear_light,
         }
+    }
+}
+
+/// The `viewBox` a `vectorViewBox` style without a condition gives the element, as
+/// `dui_layout` writes it.
+pub(crate) fn styled_view_box(node: &Value) -> Option<String> {
+    let declarations: Vec<&Value> = node["style"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|declaration| declaration.get("when").is_none())
+        .collect();
+    let value = typed(last(&declarations, "vectorViewBox")?)?;
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    match dui_layout::svg_style(tag, sm::StyleProperty::VectorViewBox, &value, |_| None)? {
+        dui_layout::SvgStyle::Attribute(_, text) => Some(text),
+        dui_layout::SvgStyle::Inert | dui_layout::SvgStyle::Unsupported(_) => None,
     }
 }
 
@@ -889,6 +911,83 @@ mod tests {
             (0, 0)
         );
         assert!(issues(&fixed).is_empty(), "{:?}", issues(&fixed));
+    }
+
+    #[test]
+    fn a_stroke_on_one_side_stays_inside_or_outside_the_outline() {
+        // A 4-unit stroke on the rectangle 8,4 16×8: centered it covers x 6..10 at the
+        // left edge; inside 8..12; outside 4..8.
+        let framed = |alignment: f64| {
+            let mut rect = el(
+                "rect",
+                json!({"x":8,"y":4,"width":16,"height":8}),
+                json!({
+                    "fillPaint": {"kind":"keyword","value":"none"},
+                    "strokePaint": {"kind":"color","value":"#000000"},
+                    "strokeWidth": {"kind":"length","value":4,"unit":"px"},
+                    "strokeAlignment": {"kind":"number","value":alignment},
+                }),
+                vec![],
+            );
+            rect["id"] = json!("frame");
+            drawing(vec![rect])
+        };
+        let covered = |alignment: f64| {
+            let node = framed(alignment);
+            assert!(issues(&node).is_empty(), "{:?}", issues(&node));
+            let pixels = pixels(&node);
+            [5, 7, 9, 11].map(|x| alpha(&pixels, x, 8) > 128)
+        };
+        assert_eq!(covered(0.0), [false, true, true, false]);
+        assert_eq!(covered(-1.0), [false, false, true, true]);
+        assert_eq!(covered(1.0), [true, true, false, false]);
+    }
+
+    #[test]
+    fn a_wavy_stroke_follows_its_measured_outline() {
+        let px = |value: f64| json!({"kind":"length","value":value,"unit":"px"});
+        let mut line = el(
+            "path",
+            json!({"d":"M0 8 H32"}),
+            json!({
+                "fillPaint": {"kind":"keyword","value":"none"},
+                "strokePaint": {"kind":"color","value":"#000000"},
+                "strokeWidth": px(1.0),
+                "strokeWaveAmplitude": px(4.0),
+                "strokeWaveLength": px(16.0),
+            }),
+            vec![],
+        );
+        line["id"] = json!("wave");
+        let node = drawing(vec![line]);
+        let pixels = pixels(&node);
+        // A quarter wavelength in, the wave is 4 below the outline; half a wavelength in it
+        // crosses it.
+        assert!(alpha(&pixels, 4, 12) > 50, "{}", alpha(&pixels, 4, 12));
+        assert_eq!(alpha(&pixels, 4, 8), 0);
+        assert!(u16::from(alpha(&pixels, 8, 7)) + u16::from(alpha(&pixels, 8, 8)) > 100);
+        assert!(issues(&node).is_empty(), "{:?}", issues(&node));
+    }
+
+    #[test]
+    fn path_data_and_a_view_box_from_styles_shape_the_drawing() {
+        let outline = json!({"kind":"clipShape","clips":[{"shape":{"path":{"segments":[
+            {"kind":"move","x":0,"y":0},{"kind":"line","x":4,"y":0},
+            {"kind":"line","x":4,"y":4},{"kind":"line","x":0,"y":4},{"kind":"close"}]}}}]});
+        let view_box = json!({"kind":"clipShape","clips":[{"shape":{"xywh":{
+            "x":{"value":0,"unit":"px"},"y":{"value":0,"unit":"px"},
+            "width":{"value":8,"unit":"px"},"height":{"value":4,"unit":"px"}}}}]});
+        let path = el("path", json!({}), json!({"pathData": outline}), vec![]);
+        let node = el(
+            "svg",
+            json!({"width":32,"height":16}),
+            json!({"vectorViewBox": view_box}),
+            vec![path],
+        );
+        let pixels = pixels(&node);
+        // The 4×4 square is the left half of the 8×4 view box, scaled four times.
+        assert_eq!((alpha(&pixels, 12, 8), alpha(&pixels, 20, 8)), (255, 0));
+        assert!(issues(&node).is_empty(), "{:?}", issues(&node));
     }
 
     #[test]

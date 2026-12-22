@@ -9,7 +9,7 @@
 //! The table is platform-neutral. How a platform spells the concept belongs to that
 //! platform's input conversion (for CSS, `dui_css::simple`).
 
-use super::{LengthUnit, StyleDeclaration, StyleProperty, StyleValue};
+use super::{ClipShape, LengthUnit, StyleDeclaration, StyleProperty, StyleValue};
 
 /// The value space of one simple style property. `Unresolved` and the explicit keyword
 /// `inherit` are accepted for every property and are not repeated here.
@@ -38,6 +38,9 @@ pub enum SimpleValue {
         single: &'static [&'static str],
         groups: &'static [&'static [&'static str]],
     },
+    /// One of the listed keywords, or a list of tab stops in the grammar of
+    /// [`super::parse_tab_stops`].
+    TabStops(&'static [&'static str]),
     /// One of the listed keywords, or a text in double quotes. The quotes keep a text such
     /// as `"none"` apart from the keyword.
     Text(&'static [&'static str]),
@@ -56,6 +59,49 @@ pub enum SimpleValue {
         single: &'static [&'static str],
         entries: &'static [&'static [&'static [&'static str]]],
     },
+    /// One shape of the listed kind in user units, as a clip shape list of one entry with
+    /// no reference box, or one of the listed keywords.
+    Shape {
+        kind: ShapeKind,
+        keywords: &'static [&'static str],
+    },
+}
+
+/// The kind of shape a [`SimpleValue::Shape`] holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShapeKind {
+    /// `path()`: an outline.
+    Path,
+    /// `xywh()` without rounded corners: a rectangle.
+    Rectangle,
+}
+
+impl ShapeKind {
+    fn holds(self, value: &StyleValue) -> bool {
+        let StyleValue::ClipShape { clips } = value else {
+            return false;
+        };
+        let [clip] = clips.as_slice() else {
+            return false;
+        };
+        clip.reference_box.is_none()
+            && match (self, &clip.shape) {
+                (ShapeKind::Path, ClipShape::Path(_)) => true,
+                (ShapeKind::Rectangle, ClipShape::Xywh(rect)) => rect.xywh.round.is_none(),
+                (
+                    ShapeKind::Path | ShapeKind::Rectangle,
+                    ClipShape::Inset(_)
+                    | ClipShape::Xywh(_)
+                    | ClipShape::Rect(_)
+                    | ClipShape::Circle(_)
+                    | ClipShape::Ellipse(_)
+                    | ClipShape::Polygon(_)
+                    | ClipShape::Box(_)
+                    | ClipShape::Path(_)
+                    | ClipShape::Ray(_),
+                ) => false,
+            }
+    }
 }
 
 /// The value a simple style has when no source sets it.
@@ -92,7 +138,9 @@ impl SimpleValue {
             | SimpleValue::Number { keywords, .. }
             | SimpleValue::Length { keywords, .. }
             | SimpleValue::Text(keywords)
+            | SimpleValue::TabStops(keywords)
             | SimpleValue::Reference(keywords)
+            | SimpleValue::Shape { keywords, .. }
             | SimpleValue::Names { keywords, .. }
             | SimpleValue::Groups {
                 single: keywords, ..
@@ -176,6 +224,7 @@ impl SimpleStyle {
                 || match self.value {
                     SimpleValue::Groups { groups, .. } => accepts_groups(value, groups),
                     SimpleValue::Text(_) => accepts_text(value),
+                    SimpleValue::TabStops(_) => super::parse_tab_stops(value).is_some(),
                     SimpleValue::Reference(_) => element_reference_id(value).is_some(),
                     SimpleValue::Names { list, .. } => accepts_names(value, list),
                     SimpleValue::Sequence { entries, .. } => value.split(", ").all(|entry| {
@@ -185,16 +234,19 @@ impl SimpleStyle {
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
-                    | SimpleValue::Length { .. } => false,
+                    | SimpleValue::Length { .. }
+                    | SimpleValue::Shape { .. } => false,
                 };
         }
         match self.value {
             SimpleValue::Keywords(_)
             | SimpleValue::Groups { .. }
             | SimpleValue::Text(_)
+            | SimpleValue::TabStops(_)
             | SimpleValue::Reference(_)
             | SimpleValue::Names { .. }
             | SimpleValue::Sequence { .. } => false,
+            SimpleValue::Shape { kind, .. } => kind.holds(value),
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
                 min, max, integer, ..
@@ -277,6 +329,9 @@ pub fn layout_pending(property: StyleProperty) -> bool {
         && !matches!(
             property,
             P::TextAlignLast
+                | P::GlyphScaleX
+                | P::TextWidthBasis
+                | P::FontExtentPadding
                 | P::MinLines
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
@@ -306,6 +361,16 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MarginTrim
                 | P::PlacementVisibility
                 | P::SafeAreaInsets
+                | P::EdgeConstraint
+                | P::AnchorPlacement
+                | P::MaxItemsPerLine
+                | P::FittingAlternative
+                | P::SlotPlacement
+                | P::ScrollbarPlacement
+                | P::OpticalInsetTop
+                | P::OpticalInsetBottom
+                | P::OpticalInsetStart
+                | P::OpticalInsetEnd
                 | P::TextMask
                 | P::HyphenationCharacter
                 | P::LineBreakStrictness
@@ -313,6 +378,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::ParagraphSpacing
                 | P::TextBoxTrim
                 | P::ImageOrientation
+                | P::ImageResolution
                 // Paint transforms of a motion path.
                 | P::OffsetDistance
                 | P::OffsetRotateMode
@@ -327,6 +393,11 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::FirstBaselineOffset
                 | P::LastBaselineOffset
                 | P::BidiMode
+                // Drop caps; what layout cannot place is reported on the letter's box.
+                | P::InitialLetterSize
+                | P::InitialLetterSink
+                | P::ListMarkerGap
+                | P::ListMarkerSize
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -363,6 +434,17 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         P::Hyphenation => value == "auto",
         // Ideographic edges need ideographic baselines.
         P::TextBoxEdge => value.contains("ideographic"),
+        // Rules Chrome does not implement; their initial values change nothing.
+        P::HangingPunctuation | P::LineGridSnap => value != "none",
+        P::AvoidLineBreakInside => value != "auto",
+        // The advances of the substitute marks are not documented.
+        P::InvisibleCharacterMarks => value != "none",
+        // Stops whose text starts at the stop are laid out; other alignments are not yet.
+        P::TabStops => super::parse_tab_stops(value).is_none_or(|stops| {
+            stops
+                .iter()
+                .any(|stop| stop.alignment != super::TabAlignment::Start)
+        }),
         _ => true,
     }
 }
@@ -623,6 +705,9 @@ simple_styles! {
     ImageOrientation, "imageOrientation", true, true, SimpleInitial::Keyword("from-image"),
         SimpleValue::Keywords(&["from-image", "none", "rotate-90", "rotate-180", "rotate-270",
         "flip", "flip-rotate-90", "flip-rotate-180", "flip-rotate-270"]);
+    ImageResolution, "imageResolution", false, true, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false,
+        keywords: &[] };
     DynamicRangeLimit, "dynamicRangeLimit", true, false, SimpleInitial::Keyword("no-limit"),
         SimpleValue::Keywords(&["standard", "constrained", "no-limit"]);
     SystemColorOverride, "systemColorOverride", true, false, SimpleInitial::Keyword("auto"),
@@ -868,6 +953,35 @@ simple_styles! {
         SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
     LensMagnification, "lensMagnification", false, false, SimpleInitial::Number(1.0),
         SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
+    WritingMode, "writingMode", true, true, SimpleInitial::Keyword("horizontal-tb"),
+        SimpleValue::Keywords(&["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl",
+        "sideways-lr"]);
+    HangingPunctuation, "hangingPunctuation", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"],
+        groups: &[&["first"], &["force-end", "allow-end"], &["last"]] };
+    LineGridSnap, "lineGridSnap", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "baseline", "contain"]);
+    AvoidLineBreakInside, "avoidLineBreakInside", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "avoid"]);
+    ListMarkerGap, "listMarkerGap", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    ListMarkerSize, "listMarkerSize", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    TabStops, "tabStops", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::TabStops(&["none"]);
+    InvisibleCharacterMarks, "invisibleCharacterMarks", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"],
+        groups: &[&["spaces"], &["tabs"], &["line-breaks"], &["controls"]] };
+    PathData, "pathData", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
+    VectorViewBox, "vectorViewBox", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Shape { kind: ShapeKind::Rectangle, keywords: &["none"] };
+    StrokeAlignment, "strokeAlignment", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    StrokeWaveAmplitude, "strokeWaveAmplitude", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    StrokeWaveLength, "strokeWaveLength", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a
@@ -1063,6 +1177,8 @@ mod tests {
         ] {
             assert!(!accepts(P::Containment, value), "{value:?}");
         }
+        assert!(accepts(P::InvisibleCharacterMarks, "spaces line-breaks"));
+        assert!(!accepts(P::InvisibleCharacterMarks, "tabs spaces"));
         assert!(accepts(P::TextMask, "disc"));
         assert!(accepts(P::TextMask, "\"*\""));
         for value in ["*", "\"", "\"\"", "\"a\"b\"", "\"\n\""] {
@@ -1109,6 +1225,19 @@ mod tests {
         assert!(!length.accepts(&px(-2.0, LengthUnit::Px)));
         assert!(!length.accepts(&px(2.0, LengthUnit::Percent)));
         assert!(length.accepts(&keyword("none")));
+    }
+
+    #[test]
+    fn tab_stops_other_than_start_stops_are_pending() {
+        let pending = |value: &str| {
+            let text = r#"{"property":"tabStops","value":{"kind":"keyword","value":"VALUE"},"from":{"syntax":"inline","text":"","location":{"file":"a","line":1,"column":1,"start":0,"end":0}}}"#;
+            let declaration: StyleDeclaration =
+                serde_json::from_str(&text.replace("VALUE", value)).unwrap();
+            layout_pending_style(&declaration)
+        };
+        assert!(!pending("none"));
+        assert!(!pending("start 28px, start 56px"));
+        assert!(pending("start 28px, end 120px"));
     }
 
     #[test]

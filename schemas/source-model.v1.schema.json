@@ -2002,6 +2002,14 @@
                 },
                 "after": {
                   "$ref": "#/$defs/node"
+                },
+                "firstLetter": {
+                  "$ref": "#/$defs/node",
+                  "description": "The ::first-letter box: an element with its own style and no children, wrapped around the first letter of the first formatted line when the boxes are attached."
+                },
+                "firstLine": {
+                  "$ref": "#/$defs/node",
+                  "description": "The ::first-line style: an element with no children whose style applies to the first formatted line."
                 }
               }
             },
@@ -2646,6 +2654,11 @@
         "marginTrim",
         "wrapShapeMargin",
         "wrapShapeImageThreshold",
+        "wrapShape",
+        "imageCrop",
+        "imageSlice",
+        "foregroundLayers",
+        "boxShape",
         "placementVisibility",
         "willChange",
         "initialScrollTarget",
@@ -2671,6 +2684,7 @@
         "blendMode",
         "imageSampling",
         "imageOrientation",
+        "imageResolution",
         "dynamicRangeLimit",
         "systemColorOverride",
         "accentColor",
@@ -2784,7 +2798,20 @@
         "wheelCurvature",
         "masonryTolerance",
         "repeatedCopies",
-        "lensMagnification"
+        "lensMagnification",
+        "writingMode",
+        "hangingPunctuation",
+        "lineGridSnap",
+        "avoidLineBreakInside",
+        "listMarkerGap",
+        "listMarkerSize",
+        "tabStops",
+        "invisibleCharacterMarks",
+        "pathData",
+        "vectorViewBox",
+        "strokeAlignment",
+        "strokeWaveAmplitude",
+        "strokeWaveLength"
       ]
     },
     "length": {
@@ -3368,6 +3395,9 @@
         },
         {
           "$ref": "#/$defs/nineSliceValue"
+        },
+        {
+          "$ref": "#/$defs/imageSliceValue"
         },
         {
           "$ref": "#/$defs/reflectionValue"
@@ -4397,6 +4427,9 @@
             },
             "image": {
               "$ref": "#/$defs/styleValue"
+            },
+            "fromContent": {
+              "type": "boolean"
             }
           }
         },
@@ -9106,6 +9139,39 @@
         }
       }
     },
+    "imageSliceValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "slice",
+        "repeat"
+      ],
+      "properties": {
+        "kind": {
+          "const": "imageSlice"
+        },
+        "slice": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "repeat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            },
+            "y": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            }
+          }
+        }
+      }
+    },
     "nineSliceEdges": {
       "type": "object",
       "additionalProperties": false,
@@ -9577,6 +9643,79 @@
             },
             "reason": {
               "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "text",
+            "x",
+            "y",
+            "anchor",
+            "font",
+            "align",
+            "rightToLeft",
+            "paint"
+          ],
+          "properties": {
+            "op": {
+              "const": "textBox"
+            },
+            "text": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "anchor": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "font": {
+              "$ref": "#/$defs/drawFont"
+            },
+            "lineHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "align": {
+              "enum": [
+                "start",
+                "end",
+                "left",
+                "right",
+                "center"
+              ]
+            },
+            "rightToLeft": {
+              "type": "boolean"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "maxLines": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         }

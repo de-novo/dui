@@ -2,18 +2,22 @@ import { replayCanvasFrame } from "./canvas-frame.js";
 import { paintDrawing } from "./canvas-drawing.js";
 import { elevationCss } from "./elevation-css.js";
 import { gradientCss } from "./gradient-css.js";
+import { nativeText } from "./native-text.js";
 import { simpleCss } from "./simple-css.js";
 import { settleStyleAnimations } from "./style-animations.js";
 import type { Json } from "./cells.js";
 import { readElementScroll, restoreElementScroll } from "./element-scroll.js";
+import { pseudoRule } from "./pseudo-rules.js";
 
 export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
 const simpleCss = ${simpleCss.toString()};
 const elevationCss = ${elevationCss.toString()};
+const nativeText = ${nativeText.toString()};
 const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const paintDrawing = ${paintDrawing.toString()};
 const readElementScroll = ${readElementScroll.toString()};
 const restoreElementScroll = ${restoreElementScroll.toString()};
+const pseudoRule = ${pseudoRule.toString()};
 window.__duiSettleStyleAnimations = () => (${settleStyleAnimations.toString()})(true);`;
 
 export type RenderColorScheme = "light" | "dark";

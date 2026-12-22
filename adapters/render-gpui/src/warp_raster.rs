@@ -212,6 +212,9 @@ pub(crate) enum Sampling {
     /// One bilinear sample at the pixel centre, inside the layer's outline as a compositor
     /// draws a rasterized layer through a projection: see `composite`.
     Composited,
+    /// As `Composited`, without edge antialiasing: a device pixel is inside the outline
+    /// when its centre is. See `composite`.
+    Aliased,
 }
 
 /// The local region that may receive paint: an optional rounded rectangle and convex
@@ -468,7 +471,9 @@ pub(crate) fn warp(
     let (left, top) = (x0 as f64, y0 as f64);
     let composited = match layer.sampling {
         Sampling::Supersampled => None,
-        Sampling::Composited => Some(composite::outline(layer, to_screen, scale)),
+        Sampling::Composited | Sampling::Aliased => {
+            Some(composite::outline(layer, to_screen, scale))
+        }
     };
     let mut pixels = vec![0u8; w as usize * h as usize * 4];
     for row in 0..h {

@@ -17,6 +17,8 @@ export type SceneNode = {
   drawing?: Json;
   style?: SceneDecl[];
   children?: SceneNode[];
+  /** `before`, `after`, `firstLetter` or `firstLine` boxes, as extraction writes them. */
+  generatedBoxes?: Record<string, SceneNode>;
   target?: boolean;
   cellTarget?: boolean;
 };
@@ -1299,6 +1301,10 @@ function modelNode(node: SceneNode): Json {
     }));
   }
   if (children.length) out.children = children;
+  if (node.generatedBoxes)
+    out.generatedBoxes = Object.fromEntries(
+      Object.entries(node.generatedBoxes).map(([side, box]) => [side, modelNode(box)]),
+    );
   return out;
 }
 

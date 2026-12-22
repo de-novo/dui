@@ -53,6 +53,9 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
             Some(RValue::Length(_)) => Some(Ok(())),
             Some(_) | None => None,
         },
+        // dui-layout sizes and places a drop cap as a float; what it cannot place it
+        // reports on the letter's box.
+        "initialLetterSize" | "initialLetterSink" => Some(Ok(())),
         // dui-layout draws text at the adjusted used size (CSS Fonts 5 §2.6).
         "fontSizeAdjust" => match values.get(property) {
             Some(RValue::Number(_)) => Some(Ok(())),
