@@ -3,7 +3,7 @@
 use super::{
     Context,
     class_helpers::{
-        project_class_helper, registry_cva_config, registry_export_target, registry_helper_kind,
+        project_class_helper, registry_export_target, registry_helper_kind, registry_variant_config,
     },
     project_functions::{project_function_parts, project_switch_function_parts},
 };
@@ -173,7 +173,7 @@ impl Context<'_> {
         }
         if !self.file.bindings.contains_key(local)
             && let Some((config, module, export)) =
-                registry_cva_config(self.files, self.file, local)
+                registry_variant_config(self.files, self.file, local)
             && let Some(registry) = self.registry
             && let Some((rule, package)) =
                 registry.class_helper_rule(&self.file.path, &module, &export)

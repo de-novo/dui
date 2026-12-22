@@ -269,7 +269,7 @@ fn scalar_choice(value: &serde_json::Value) -> Option<String> {
     }
 }
 
-pub(super) fn registry_cva_config(
+pub(super) fn registry_variant_config(
     files: &Files,
     file: &File,
     local: &str,
