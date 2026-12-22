@@ -227,6 +227,10 @@ fn vertical_writing_modes_map_axes_and_report_what_layout_cannot_draw() {
     assert_eq!(page.style("v", P::Width), px(20.0).as_ref());
     assert_eq!(page.style("v", P::Height), px(50.0).as_ref());
     assert_eq!(page.style("v", P::BorderLeftWidth), px(3.0).as_ref());
+    // The outer boxes in the horizontal parent: Chrome 0,0 23x50 and 0,54 30x40.
+    assert_eq!(page.rect("v"), (0.0, 0.0, 23.0, 50.0));
+    assert_eq!(page.rect("w").2, 30.0);
+    assert_eq!(page.rect("w").3, 40.0);
     // The SVG keyword `tb-rl` computes to vertical-rl.
     assert_eq!(page.style("w", P::WritingMode), kw("vertical-rl").as_ref());
     // The spacing vocabulary has no left and right side in a vertical mode.
@@ -320,5 +324,47 @@ fn block_level_static_position_follows_the_preceding_line_or_is_reported() {
             .any(|reason| reason.starts_with("top: the static position")),
         "{:?}",
         page.layout_unresolved("m1")
+    );
+}
+
+fn unresolved(value: Option<&StyleValue>) -> bool {
+    matches!(value, Some(StyleValue::Unresolved { .. }))
+}
+
+#[test]
+fn prefixed_axis_longhands_and_logical_intrinsic_sizes_follow_chrome() {
+    let page = page(
+        concat!(
+            r#"<div id="a" class="a">a</div><div id="b" class="b">b</div>"#,
+            r#"<table id="c" class="c"></table><table id="d" class="d"></table>"#,
+            r#"<table id="e" style="border-spacing:1px 2px;-webkit-border-vertical-spacing:9px"></table>"#,
+            r#"<div id="ci" style="contain:size;contain-intrinsic-inline-size:50px;contain-intrinsic-block-size:30px;width:max-content"></div>"#,
+            r#"<div dir="rtl"><div id="g" class="g"></div></div>"#,
+        ),
+        ".a{-webkit-transform-origin-x:10px;transform-origin:1px 2px}\
+         .b{transform-origin:1px 2px;-webkit-transform-origin-x:10px}\
+         .c{-webkit-border-horizontal-spacing:7px;border-spacing:1px 2px}\
+         .d{border-spacing:1px 2px;-webkit-border-horizontal-spacing:7px}\
+         .g{contain-intrinsic-width:5px;contain-intrinsic-inline-size:9px}",
+    );
+    // Chrome: a `1px 2px`; c `1px 2px`. A later shorthand wins every axis.
+    assert_eq!(page.style("a", P::TransformOriginX), px(1.0).as_ref());
+    assert_eq!(page.style("a", P::TransformOriginY), px(2.0).as_ref());
+    assert!(matches!(
+        page.style("c", P::BorderSpacing),
+        Some(StyleValue::BorderSpacing { .. })
+    ));
+    // Chrome: b `10px 2px`, d `7px 2px`, e `1px 9px`: one axis from each declaration,
+    // which the one model declaration cannot hold.
+    assert!(unresolved(page.style("b", P::TransformOriginX)));
+    assert!(unresolved(page.style("b", P::TransformOriginY)));
+    assert!(unresolved(page.style("d", P::BorderSpacing)));
+    assert!(unresolved(page.style("e", P::BorderSpacing)));
+    // Chrome: 50x30, and the logical spelling wins by order in rtl (9px).
+    assert_eq!(page.rect("ci").2, 50.0);
+    assert_eq!(page.rect("ci").3, 30.0);
+    assert_eq!(
+        page.style("g", P::ContainedIntrinsicWidth),
+        px(9.0).as_ref()
     );
 }

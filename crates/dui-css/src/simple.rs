@@ -438,7 +438,19 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
     ("initial-letter", P::InitialLetterSink),
 ];
 
+/// CSS Sizing 4 §6.2 logical spellings that take the value of a physical row. Expansion
+/// maps them to the physical axis of the element's proven writing mode; the row named
+/// here is the horizontal-tb one.
+const LOGICAL_ROWS: [(&str, &str); 2] = [
+    ("contain-intrinsic-inline-size", "contain-intrinsic-width"),
+    ("contain-intrinsic-block-size", "contain-intrinsic-height"),
+];
+
 fn css(css_property: &str) -> Option<&'static SimpleCss> {
+    let css_property = LOGICAL_ROWS
+        .iter()
+        .find(|(logical, _)| *logical == css_property)
+        .map_or(css_property, |(_, physical)| *physical);
     SIMPLE_CSS
         .iter()
         .find(|row| row.css_property == css_property)

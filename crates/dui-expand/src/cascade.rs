@@ -9,6 +9,7 @@ mod grid_areas;
 mod line_clamp;
 mod marker;
 mod mask;
+mod prefixed_axes;
 mod writing_mode;
 mod writing_pass;
 
@@ -7157,13 +7158,35 @@ fn writing_proof(
 /// no logical/physical meaning (CSS Text 3 §5.5: `word-wrap` is an alias of
 /// `overflow-wrap`).
 fn writing_independent_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
-    matches!(css_property, "overflow-wrap" | "word-wrap").then(|| {
-        Rc::new(BTreeSet::from([
-            css_property.to_owned(),
-            "overflow-wrap".to_owned(),
-            "word-wrap".to_owned(),
-        ]))
-    })
+    let family: &[&str] = match css_property {
+        "overflow-wrap" | "word-wrap" => &["overflow-wrap", "word-wrap"],
+        // Chrome 159 cascades `border-spacing` as a shorthand of its two prefixed
+        // longhands, and `transform-origin` as one of its prefixed axes: a later
+        // `-webkit-border-horizontal-spacing` or `-webkit-transform-origin-x` overrides
+        // that axis (measured with getComputedStyle). The model keeps one declaration for
+        // both axes, so a winning prefixed longhand leaves the value unresolved instead
+        // of letting the earlier shorthand stand.
+        "border-spacing"
+        | "-webkit-border-horizontal-spacing"
+        | "-webkit-border-vertical-spacing" => &[
+            "border-spacing",
+            "-webkit-border-horizontal-spacing",
+            "-webkit-border-vertical-spacing",
+        ],
+        "transform-origin"
+        | "-webkit-transform-origin-x"
+        | "-webkit-transform-origin-y"
+        | "-webkit-transform-origin-z" => &[
+            "transform-origin",
+            "-webkit-transform-origin-x",
+            "-webkit-transform-origin-y",
+            "-webkit-transform-origin-z",
+        ],
+        _ => return None,
+    };
+    let mut set: BTreeSet<String> = family.iter().map(|name| (*name).to_owned()).collect();
+    set.insert(css_property.to_owned());
+    Some(Rc::new(set))
 }
 
 /// The union of competitors over every writing mode: a prefilter that never misses a
@@ -11721,6 +11744,18 @@ fn resolve_css_wide_keyword_before_mapping(
     }
 }
 
+/// Chrome's prefixed per-axis longhands of `transform-origin` and `border-spacing`.
+fn prefixed_axis_longhand(css_property: &str) -> bool {
+    matches!(
+        css_property,
+        "-webkit-transform-origin-x"
+            | "-webkit-transform-origin-y"
+            | "-webkit-transform-origin-z"
+            | "-webkit-border-horizontal-spacing"
+            | "-webkit-border-vertical-spacing"
+    )
+}
+
 fn project_shared_css_declaration(
     decision: Decision,
     property: sm::StyleProperty,
@@ -11735,6 +11770,18 @@ fn project_shared_css_declaration(
     else {
         return decision;
     };
+    if prefixed_axis_longhand(&declaration_css_property) {
+        // The other axis keeps the value of an earlier declaration, which one shared
+        // decision does not carry (see `writing_independent_competitors`).
+        let reason = format!(
+            "the winning `{declaration_css_property}` sets one axis of a value the model keeps as one declaration for every axis"
+        );
+        return Decision::Unresolved {
+            reasons: vec![reason.clone()],
+            reason,
+            winner_from: Some(from),
+        };
+    }
     if matches!(
         property,
         sm::StyleProperty::GridTemplateColumns | sm::StyleProperty::GridColumnMinimum
@@ -22461,6 +22508,7 @@ fn decide_with_merged_table(
             settled_execution,
         },
     );
+    prefixed_axes::guard_inline_prefixed_axes(root);
     let unmodeled_props: Vec<(String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>)> =
         unmodeled_css_properties(table)
             .into_iter()
