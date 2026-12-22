@@ -534,6 +534,8 @@ struct InlineItem {
     edges: InlineEdges,
     /// Out-of-flow children whose containing block is this non-atomic inline box.
     positioned: Option<Box<InlinePositioned>>,
+    /// The positioned descendants this box holds (see [`crate::containing_block`]).
+    contains: PositionedContainer,
     display: String,
     position: Option<String>,
     horizontal_start: f64,
@@ -4390,9 +4392,6 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Left)) {
         out.inset.left = value;
     }
-    if crate::containing_block::positioned_container(&style.values, false).absolute {
-        hold_positioned_descendants(&mut out);
-    }
 
     let rtl = out.direction == Direction::Rtl;
     out.float = match keyword(&style.values, sm::StyleProperty::Float) {
@@ -4934,6 +4933,33 @@ fn split_flow_node<'n>(
 
 const INLINE_STATIC_POSITION_UNKNOWN: &str =
     "left: the static position after inline content is not proven";
+/// Layout places the positioned descendants of an inline box only against a relatively or
+/// sticky positioned one.
+const INLINE_FILTER_HOLDS_POSITIONED: &str = "position: an inline box holds positioned \
+     descendants through a filter; they are laid out against an outer containing block";
+
+/// Whether an element below `element` is positioned `absolute` (with `absolute`) or `fixed`.
+fn has_positioned_descendant(element: &sm::Element, absolute: bool) -> bool {
+    let children = element.visual_children().iter();
+    children
+        .filter_map(|child| {
+            if let sm::Node::Element(child) = child {
+                Some(child)
+            } else {
+                None
+            }
+        })
+        .any(|child| {
+            child.style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::Position
+                    && matches!(
+                        &declaration.value,
+                        sm::StyleValue::Keyword { value }
+                            if value == "fixed" || (absolute && value == "absolute")
+                    )
+            }) || has_positioned_descendant(child, absolute)
+        })
+}
 const REPLACED_SIZE_UNKNOWN: &str = "replaced element size is unknown";
 const SHADOW_ROOT_UNKNOWN: &str = "shadow root content is unknown";
 const FLOAT_INSIDE_INLINE_UNKNOWN: &str =
@@ -6489,6 +6515,10 @@ fn append_replaced(
         parent: containing_item,
         edges,
         positioned: None,
+        contains: crate::containing_block::positioned_container(
+            &style.values,
+            crate::containing_block::HolderKind::Atomic,
+        ),
         display: display.to_owned(),
         position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
         horizontal_start,
@@ -7521,6 +7551,25 @@ fn inline_content_for_parts(
                                 }
                             }
                         };
+                        let contains = crate::containing_block::positioned_container(
+                            &style.values,
+                            if atomic {
+                                crate::containing_block::HolderKind::Atomic
+                            } else {
+                                crate::containing_block::HolderKind::Inline
+                            },
+                        );
+                        let laid_out_against = !atomic
+                            && matches!(
+                                keyword(&style.values, sm::StyleProperty::Position),
+                                Some("relative" | "sticky")
+                            );
+                        if !atomic
+                            && contains.fixed
+                            && has_positioned_descendant(element, !laid_out_against)
+                        {
+                            push_unresolved_once(&mut unresolved, INLINE_FILTER_HOLDS_POSITIONED);
+                        }
                         items.push(InlineItem {
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
@@ -7533,6 +7582,7 @@ fn inline_content_for_parts(
                             } else {
                                 inline_edges(&style, element_env, font_size)
                             },
+                            contains,
                             positioned: (!atomic
                                 && matches!(
                                     keyword(&style.values, sm::StyleProperty::Position),
@@ -8603,6 +8653,24 @@ impl<'a> Builder<'a> {
         crate::transform::transformable(style, tag, blockified)
     }
 
+    /// The positioned descendants this box holds (see [`crate::containing_block`]).
+    fn positioned_container(
+        &self,
+        id: &str,
+        style: &ComputedStyle,
+        tag: Option<&str>,
+    ) -> PositionedContainer {
+        use crate::containing_block::HolderKind;
+        let kind = if tag == Some("html") && self.root_id.as_deref() == Some(id) {
+            HolderKind::DocumentRoot
+        } else if self.transformable(id, style, tag) {
+            HolderKind::Atomic
+        } else {
+            HolderKind::Inline
+        };
+        crate::containing_block::positioned_container(&style.values, kind)
+    }
+
     fn leaf(&mut self, spec: LeafSpec<'_>) -> NodeId {
         let LeafSpec {
             id,
@@ -8621,7 +8689,8 @@ impl<'a> Builder<'a> {
         } = spec;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         let transformable = self.transformable(&id, style, tag.as_deref());
-        if transformable && crate::transform::transform_stacking_context(&style.values) {
+        let contains = self.positioned_container(&id, style, tag.as_deref());
+        if contains.absolute {
             hold_positioned_descendants(&mut taffy_style);
         }
         let orientation = self
@@ -8902,7 +8971,7 @@ impl<'a> Builder<'a> {
             float: physical_float_side(style),
             transformed: transformable
                 && crate::transform::transform_stacking_context(&style.values),
-            contains: crate::containing_block::positioned_container(&style.values, transformable),
+            contains,
             scroll: scroll::ScrollStyle::of(style, self.env, font_size),
             anchor: anchor::AnchorStyle::of(style, self.env, font_size),
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
@@ -9874,7 +9943,8 @@ impl<'a> Builder<'a> {
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
         let transformable = self.transformable(&element.id, &style, Some(&element.tag));
-        if transformable && crate::transform::transform_stacking_context(&style.values) {
+        let contains = self.positioned_container(&element.id, &style, Some(&element.tag));
+        if contains.absolute {
             hold_positioned_descendants(&mut taffy_style);
         }
         let orientation = self
@@ -10141,7 +10211,7 @@ impl<'a> Builder<'a> {
             float: physical_float_side(&style),
             transformed: transformable
                 && crate::transform::transform_stacking_context(&style.values),
-            contains: crate::containing_block::positioned_container(&style.values, transformable),
+            contains,
             scroll: scroll::ScrollStyle::of(&style, self.env, font_size),
             anchor: anchor::AnchorStyle::of(&style, self.env, font_size),
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
@@ -11796,7 +11866,7 @@ fn absolute_box(
                         inline_fragments: Vec::new(),
                         collapsed_borders: None,
                         decoration_area: None,
-                        contains_positioned: PositionedContainer::default(),
+                        contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
                         gaps: Vec::new(),

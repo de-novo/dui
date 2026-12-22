@@ -132,6 +132,167 @@ fn a_fixed_box_behind_a_relative_box_stays_unresolved() {
     );
 }
 
+fn blur_zero() -> sm::StyleValue {
+    sm::StyleValue::Filters {
+        operations: vec![sm::FilterOperation::Blur {
+            radius: sm::Length {
+                value: 0.0,
+                unit: sm::LengthUnit::Px,
+            },
+        }],
+    }
+}
+
+#[test]
+fn inline_boxes_hold_positioned_descendants_by_the_inline_rules() {
+    // Chrome 159, `<p>a <span ...>x<i abs></i><i fixed></i></span></p>` with
+    // `left: 5px; top: 7px` boxes: a relative inline-block clips its 100px absolute child to
+    // 40px; on plain spans `filter: blur(0)` holds both boxes at the span (48.34, ...),
+    // `position: relative` only the absolute one, and a transform neither (both at 5, 7).
+    let positioned = |id: &str, position: &str| {
+        styled(
+            element(id, "i", Vec::new()),
+            vec![
+                (P::Position, keyword(position)),
+                (P::Left, px(5.0)),
+                (P::Top, px(7.0)),
+                (P::Width, px(10.0)),
+                (P::Height, px(10.0)),
+            ],
+        )
+    };
+    let span = |id: &str, style: Styles| {
+        let mut nodes = vec![text(&format!("{id}-text"), "x")];
+        nodes.extend(children(vec![
+            positioned(&format!("{id}-a"), "absolute"),
+            positioned(&format!("{id}-f"), "fixed"),
+        ]));
+        styled(element(id, "span", nodes), style)
+    };
+    let line = |id: &str, inner: sm::Element| {
+        element(
+            id,
+            "p",
+            vec![text(&format!("{id}-text"), "a "), sm::Node::Element(inner)],
+        )
+    };
+    let root = element(
+        "root",
+        "div",
+        children(vec![
+            line(
+                "p-ib",
+                span(
+                    "ib",
+                    vec![
+                        (P::Position, keyword("relative")),
+                        (P::Display, keyword("inline-block")),
+                        (P::OverflowX, keyword("hidden")),
+                        (P::OverflowY, keyword("hidden")),
+                        (P::Width, px(40.0)),
+                        (P::Height, px(40.0)),
+                    ],
+                ),
+            ),
+            line("p-sf", span("sf", vec![(P::Filter, blur_zero())])),
+            line(
+                "p-st",
+                span(
+                    "st",
+                    vec![(
+                        P::Transform,
+                        sm::StyleValue::Transforms {
+                            operations: vec![sm::TransformOperation::Translate(
+                                sm::TranslateOperation {
+                                    translate: sm::TranslateAxes {
+                                        x: sm::Length {
+                                            value: 1.0,
+                                            unit: sm::LengthUnit::Px,
+                                        },
+                                        y: sm::Length {
+                                            value: 0.0,
+                                            unit: sm::LengthUnit::Px,
+                                        },
+                                        z: None,
+                                    },
+                                },
+                            )],
+                        },
+                    )],
+                ),
+            ),
+            line("p-sr", span("sr", vec![(P::Position, keyword("relative"))])),
+        ]),
+    );
+    let tree = layout_test_tree(root);
+    let holds = |id: &str| box_by_id(&tree, id).contains_positioned;
+    let absolute = crate::containing_block::PositionedContainer {
+        absolute: true,
+        fixed: false,
+    };
+    assert_eq!(holds("ib"), absolute);
+    assert_eq!(holds("sr"), absolute);
+    assert!(holds("st").is_none());
+    assert!(holds("sf").absolute && holds("sf").fixed);
+    // Layout places them against an inline box only when it is positioned.
+    assert!(
+        box_by_id(&tree, "sf")
+            .unresolved
+            .iter()
+            .any(|entry| entry == INLINE_FILTER_HOLDS_POSITIONED)
+    );
+    assert!(
+        !box_by_id(&tree, "sr")
+            .unresolved
+            .iter()
+            .any(|entry| entry == INLINE_FILTER_HOLDS_POSITIONED)
+    );
+}
+
+#[test]
+fn a_filter_on_the_root_element_holds_nothing() {
+    // Chrome 159, 600px viewport, a 2000px body and `position: fixed; inset: 0`: with
+    // `filter: blur(0px)` on html the fixed box stays as tall as the viewport, with it on body
+    // it is 2000px tall. The test viewport is 500px tall.
+    let page = |on_html: bool| {
+        let overlay = styled(
+            element("overlay", "div", Vec::new()),
+            vec![
+                (P::Position, keyword("fixed")),
+                (P::Top, px(0.0)),
+                (P::Right, px(0.0)),
+                (P::Bottom, px(0.0)),
+                (P::Left, px(0.0)),
+            ],
+        );
+        let mut body = styled(
+            element(
+                "body",
+                "body",
+                children(vec![block("tall", 2000.0, Vec::new()), overlay]),
+            ),
+            vec![
+                (P::MarginTop, px(0.0)),
+                (P::MarginBottom, px(0.0)),
+                (P::MarginStart, px(0.0)),
+                (P::MarginEnd, px(0.0)),
+            ],
+        );
+        let mut html = element("html", "html", Vec::new());
+        if on_html {
+            html = styled(html, vec![(P::Filter, blur_zero())]);
+        } else {
+            body = styled(body, vec![(P::Filter, blur_zero())]);
+        }
+        html.children = children(vec![body]);
+        layout_test_tree(html)
+    };
+    let on_html = page(true);
+    assert!(box_by_id(&on_html, "html").contains_positioned.is_none());
+    assert_eq!(box_by_id(&on_html, "overlay").height, 500.0);
+    assert_eq!(box_by_id(&page(false), "overlay").height, 2000.0);
+}
+
 type Styles = Vec<(P, sm::StyleValue)>;
 /// x, y, width, height.
 type Rect4 = (f64, f64, f64, f64);

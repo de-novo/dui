@@ -14,6 +14,9 @@
 //!   `content-visibility: auto | hidden`, which applies both (CSS Containment 2 §4);
 //! - `will-change` naming one of those properties (CSS Will Change 1 §2.1).
 //!
+//! A non-replaced inline box takes no transform or containment, and a filter on the root
+//! element holds nothing (see [`HolderKind`]).
+//!
 //! `will-change: position` contains absolutely positioned boxes only. Size and style
 //! containment and `container-type` contain nothing (CSS Containment 3 §2.1). All of this was
 //! measured in Chrome 159.
@@ -56,9 +59,23 @@ fn keyword(
     }
 }
 
-/// The `will-change` entries that contain fixed descendants; `position` contains only
-/// absolutely positioned ones.
-const WILL_CHANGE_ALL: &[&str] = &[
+/// What kind of box asks: some causes apply only to some boxes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HolderKind {
+    /// Any box that takes transforms (CSS Transforms 1 §3, transformable element).
+    Atomic,
+    /// A non-replaced inline box. It takes no transform (CSS Transforms 1 §3) and no layout
+    /// or paint containment (CSS Containment 2 §3.2, §3.4), so only its position, a filter
+    /// and a backdrop filter hold its positioned descendants.
+    Inline,
+    /// The root element. A filter or backdrop filter on it applies to the whole canvas and
+    /// holds nothing (Filter Effects 1 §5, Filter Effects 2 §3).
+    DocumentRoot,
+}
+
+/// The `will-change` entries that contain fixed descendants on a box that takes
+/// transforms and containment.
+const WILL_CHANGE_TRANSFORMED: &[&str] = &[
     "transform",
     "translate",
     "rotate",
@@ -66,42 +83,42 @@ const WILL_CHANGE_ALL: &[&str] = &[
     "perspective",
     "transform-style",
     "offset-path",
-    "filter",
-    "backdrop-filter",
     "contain",
 ];
 
+/// The `will-change` entries of filters, which contain fixed descendants on every box
+/// except the root.
+const WILL_CHANGE_FILTERS: &[&str] = &["filter", "backdrop-filter"];
+
 /// The positioned descendants a box with these computed values is the containing block of.
-/// `transformable` says whether the box takes transforms at all (CSS Transforms 1 §3: a
-/// non-replaced inline box does not), see [`crate::transform`].
 pub fn positioned_container(
     values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
-    transformable: bool,
+    kind: HolderKind,
 ) -> PositionedContainer {
     use sm::StyleProperty as P;
-    let transformed = transformable && crate::transform::transform_stacking_context(values);
-    let filtered = crate::effects::filtered(values);
-    let backdrop = match values.get(&P::BackdropBlur) {
-        None => false,
-        Some(sm::StyleValue::Keyword { value }) => value != "none",
-        Some(_) => true,
-    };
-    let contained = keyword(values, P::Containment).is_some_and(|kinds| {
-        kinds
-            .split(' ')
-            .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
-    }) || matches!(
-        keyword(values, P::ContentVisibility),
-        Some("auto" | "hidden")
-    );
     let will_change = keyword(values, P::WillChange).unwrap_or("auto");
     let expects = |entry: &str| will_change.split(' ').any(|word| word == entry);
-    if transformed
-        || filtered
-        || backdrop
-        || contained
-        || WILL_CHANGE_ALL.iter().any(|entry| expects(entry))
-    {
+    let transformed = kind != HolderKind::Inline
+        && (crate::transform::transform_stacking_context(values)
+            || keyword(values, P::Containment).is_some_and(|kinds| {
+                kinds
+                    .split(' ')
+                    .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
+            })
+            || matches!(
+                keyword(values, P::ContentVisibility),
+                Some("auto" | "hidden")
+            )
+            || WILL_CHANGE_TRANSFORMED.iter().any(|entry| expects(entry)));
+    let filtered = kind != HolderKind::DocumentRoot
+        && (crate::effects::filtered(values)
+            || match values.get(&P::BackdropBlur) {
+                None => false,
+                Some(sm::StyleValue::Keyword { value }) => value != "none",
+                Some(_) => true,
+            }
+            || WILL_CHANGE_FILTERS.iter().any(|entry| expects(entry)));
+    if transformed || filtered {
         return PositionedContainer::ALL;
     }
     PositionedContainer {
@@ -167,16 +184,44 @@ mod tests {
             (vec![(P::WillChange, "offset-path")], all),
         ] {
             assert_eq!(
-                positioned_container(&with(&entries), true),
+                positioned_container(&with(&entries), HolderKind::Atomic),
                 expected,
                 "{entries:?}"
             );
         }
-        // A non-replaced inline box takes no transform, so its transform holds nothing.
-        assert_eq!(
-            positioned_container(&with(&[(P::TransformDepthMode, "shared")]), false),
-            none
-        );
+        // Chrome 159, `<span>` boxes in a line holding `left: 5px; top: 7px` boxes: with
+        // `transform` or `contain: paint` both escape to (5, 7); with `filter: blur(0)` or
+        // `will-change: filter` both sit at the span (48.34, ...); with `position: relative`
+        // only the absolute one does.
+        for (entries, expected) in [
+            (vec![(P::TransformDepthMode, "shared")], none),
+            (vec![(P::Containment, "paint")], none),
+            (vec![(P::WillChange, "transform")], none),
+            (vec![(P::WillChange, "filter")], all),
+            (vec![(P::Position, "relative")], absolute),
+        ] {
+            assert_eq!(
+                positioned_container(&with(&entries), HolderKind::Inline),
+                expected,
+                "{entries:?}"
+            );
+        }
+        // Chrome 159, 600px viewport and a 2000px body: on `html` a filter, a backdrop
+        // filter and `will-change: filter` leave `position: fixed; inset: 0` 600px tall;
+        // `contain: paint`, a transform and `will-change: transform` make it 2000px.
+        for (entries, expected) in [
+            (vec![(P::WillChange, "filter")], none),
+            (vec![(P::WillChange, "backdrop-filter")], none),
+            (vec![(P::WillChange, "filter transform")], all),
+            (vec![(P::WillChange, "position")], absolute),
+            (vec![(P::Containment, "paint")], all),
+        ] {
+            assert_eq!(
+                positioned_container(&with(&entries), HolderKind::DocumentRoot),
+                expected,
+                "{entries:?}"
+            );
+        }
         let mut values = BTreeMap::new();
         values.insert(
             P::PerspectiveDistance,
@@ -185,7 +230,7 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
         );
-        assert_eq!(positioned_container(&values, true), all);
+        assert_eq!(positioned_container(&values, HolderKind::Atomic), all);
         values.clear();
         values.insert(
             P::BackdropBlur,
@@ -194,7 +239,7 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
         );
-        assert_eq!(positioned_container(&values, true), all);
+        assert_eq!(positioned_container(&values, HolderKind::Atomic), all);
         values.clear();
         values.insert(
             P::Filter,
@@ -207,8 +252,13 @@ mod tests {
                 }],
             },
         );
-        assert_eq!(positioned_container(&values, true), all);
+        assert_eq!(positioned_container(&values, HolderKind::Atomic), all);
+        assert_eq!(positioned_container(&values, HolderKind::Inline), all);
+        assert_eq!(
+            positioned_container(&values, HolderKind::DocumentRoot),
+            none
+        );
         values.insert(P::Filter, sm::StyleValue::Filters { operations: vec![] });
-        assert_eq!(positioned_container(&values, true), none);
+        assert_eq!(positioned_container(&values, HolderKind::Atomic), none);
     }
 }
