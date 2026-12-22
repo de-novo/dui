@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router";
 
 function Overview() {
   return (
@@ -59,8 +59,13 @@ function Overview() {
 }
 
 function Orders() {
-  const [status, setStatus] = useState<"ready" | "empty" | "error">("ready");
-  const [showFilter, setShowFilter] = useState(false);
+  const [status, setStatus] = useState<"ready" | "empty" | "error">(() => {
+    const saved = sessionStorage.getItem("orders.status");
+    return saved === "empty" || saved === "error" ? saved : "ready";
+  });
+  const [showFilter, setShowFilter] = useState<boolean>(
+    () => sessionStorage.getItem("orders.filter") === "open",
+  );
 
   return (
     <main
@@ -253,7 +258,9 @@ function OrderDetail() {
 }
 
 function Settings() {
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [density, setDensity] = useState<"comfortable" | "compact">(() =>
+    sessionStorage.getItem("settings.density") === "compact" ? "compact" : "comfortable",
+  );
 
   return (
     <main

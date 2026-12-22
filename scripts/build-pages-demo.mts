@@ -17,9 +17,15 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
+import { stateScreens, verifyStateScreen, verifyStateBytes } from "./lib/pagesStateModels.ts";
 import { verifyApps } from "./lib/pagesApps.ts";
 import { selectKeepScreenIds, pruneGraphToScreens } from "./lib/pagesGraph.ts";
-import { viewportTimeoutMs, pruneSourceModelDoc, type SourceModelDoc } from "./lib/pagesModel.ts";
+import {
+  viewportTimeoutMs,
+  pruneSourceModelDoc,
+  type ModelScreen,
+  type SourceModelDoc,
+} from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { writePublicRuns } from "./lib/pagesProjects.ts";
 import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
@@ -391,7 +397,11 @@ async function captureOssProject(
 
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
-type PagesModelOptions = { maxScreens?: number; startPath?: string };
+type PagesModelOptions = {
+  maxScreens?: number;
+  startPath?: string;
+  modelRoutes?: string[];
+};
 
 async function exportModel(
   key: string,
@@ -455,22 +465,24 @@ export async function exportMappedModel(
     fs.renameSync(path.join(dest, "graph.json"), path.join(dest, "capture.json"));
   }
   const sourceDoc = JSON.parse(fs.readFileSync(sourceModelPath, "utf8")) as SourceModelDoc;
-  const totalScreens = sourceDoc.screens?.length ?? 0;
+  const screens: ModelScreen[] = sourceDoc.screens ?? [];
+  const totalScreens = screens.length;
   if (totalScreens === 0 || (sourceDoc.components?.length ?? 0) === 0) {
     throw new Error(`Empty source-model.json for ${key}`);
   }
   let keptScreens = totalScreens;
-  if (options?.maxScreens && totalScreens > options.maxScreens) {
+  if (options?.maxScreens && (options.modelRoutes || totalScreens > options.maxScreens)) {
     const capturePath = path.join(dest, "capture.json");
     const capture = fs.existsSync(capturePath)
       ? JSON.parse(fs.readFileSync(capturePath, "utf8"))
       : {};
     const keepScreenIds = selectKeepScreenIds(
-      sourceDoc.screens ?? [],
+      screens,
       options.maxScreens,
       options.startPath,
       capture.cells,
       graph.screenDiscovery as { navigationTargets?: Record<string, unknown> } | undefined,
+      options.modelRoutes,
     );
     const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
     fs.writeFileSync(expansionInput, JSON.stringify(prunedSource));
@@ -572,6 +584,80 @@ export async function expandViewports(
     );
     if (key === "shadcn-admin") verifyApps(published, expandedModel);
   }
+  if (graph.sourceInputs === "source-inputs.json") {
+    const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
+    const inputs = read(path.join(runDir, "source-inputs.json"));
+    const source = read(expansionInput);
+    const variants = stateScreens(
+      source.screens,
+      read(path.join(dest, "source-inputs.json")),
+      inputs,
+    );
+    for (const { state, screen } of variants) {
+      const privateDir = fs.mkdtempSync(path.join(runDir, "state-"));
+      fs.copyFileSync(path.join(runDir, "snapshot.json"), path.join(privateDir, "snapshot.json"));
+      fs.writeFileSync(
+        path.join(privateDir, "source-inputs.json"),
+        JSON.stringify({ ...inputs, defaultState: state }),
+      );
+      const input = path.join(privateDir, "source-model.json");
+      fs.writeFileSync(input, JSON.stringify(pruneSourceModelDoc(source, new Set([screen.id]))));
+      const digest = createHash("sha256")
+        .update(JSON.stringify([state, screen.id]))
+        .digest("hex");
+      for (const viewport of viewportModels) {
+        const { width, height } = viewport;
+        const expandedModel = "state-" + width + "-" + digest + ".json";
+        const output = path.join(privateDir, expandedModel);
+        const result = await run(
+          binary,
+          [
+            "expand",
+            "--all-screens",
+            input,
+            "--width",
+            String(width),
+            "--height",
+            String(height),
+            "--out",
+            output,
+            "--scrollbar",
+            "overlay",
+            "--execute",
+          ],
+          {
+            env: { ...process.env, HOME: home, DUI_OFFLINE: "1" },
+            timeoutMs: viewportTimeoutMs(1, true),
+          },
+        );
+        const report = result.status === 0 ? JSON.parse(result.stdout) : undefined;
+        if (
+          report?.screens !== 1 ||
+          report.execution?.executed !== 1 ||
+          report.execution.staticFallback !== 0
+        )
+          throw Error("State execution failed for " + key + " " + state);
+        verifyStateScreen(screen, read(output));
+        publishModel(output, path.join(dest, expandedModel), home, true);
+        const entry = viewport as typeof viewport & {
+          stateModels?: {
+            sha256: string;
+            state: string;
+            screenId: string;
+            expandedModel: string;
+          }[];
+        };
+        const bytes = fs.readFileSync(path.join(dest, expandedModel));
+        const sha256 = createHash("sha256").update(bytes).digest("hex");
+        verifyStateBytes(
+          source.screens.find((s: ModelScreen) => s.id === screen.id),
+          bytes,
+          sha256,
+        );
+        (entry.stateModels ??= []).push({ state, screenId: screen.id, expandedModel, sha256 });
+      }
+    }
+  }
   graph.viewportModels = viewportModels;
   graph.expandedModel = viewportModels[0]!.expandedModel;
 }
@@ -631,12 +717,31 @@ async function main() {
   const runs: Array<Record<string, unknown>> = [];
 
   try {
-    await exportModel(
-      "workspace",
-      ["adapters/render-gpui/fixtures/workspace", "--entry", "App.tsx"],
-      archiveDir,
-      tmpHome,
-    );
+    // Map a standalone app so discovery resolves its own dist even from a
+    // linked worktree. Keep installed packages outside the mapped source tree.
+    const fixture = path.join(root, "adapters/render-gpui/fixtures/workspace");
+    const workspace = path.join(tmpHome, "workspace");
+    const build = path.join(tmpHome, "workspace-build");
+    fs.mkdirSync(workspace);
+    fs.mkdirSync(build);
+    for (const file of [
+      "App.tsx",
+      "dui.json",
+      "client.tsx",
+      "index.html",
+      "package.json",
+      "package-lock.json",
+    ]) {
+      fs.copyFileSync(path.join(fixture, file), path.join(build, file));
+      fs.copyFileSync(path.join(fixture, file), path.join(workspace, file));
+    }
+    execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], {
+      cwd: build,
+      stdio: "inherit",
+    });
+    execFileSync("npm", ["run", "build"], { cwd: build, stdio: "inherit" });
+    fs.renameSync(path.join(build, "dist"), path.join(workspace, "dist"));
+    await exportModel("workspace", [workspace, "--entry", "App.tsx"], archiveDir, tmpHome);
     await exportModel("dispatch", ["examples/dispatch"], archiveDir, tmpHome);
     runs.push(
       { key: "workspace", project: "Workspace · TSX" },
@@ -681,6 +786,7 @@ async function main() {
           }
           await exportModel(spec.key, [repoDir], archiveDir, subHome, {
             maxScreens: spec.archive.maxRoutes ?? 10,
+            modelRoutes: spec.archive.modelRoutes,
             startPath: spec.archive.startPath || spec.route || "/",
           });
           console.log(

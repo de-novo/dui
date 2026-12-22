@@ -1,3 +1,4 @@
+import { selectKeepScreenIds } from "./lib/pagesGraph.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { bodyClip, hasBodyDetail, screenPlan, screenRecords } from "./lib/pagesScreens.ts";
@@ -139,4 +140,53 @@ test("a blank rounded shell with a two-pixel selection stroke fails the body che
     body.set(shell.subarray(start, start + clip.width * 4), row * clip.width * 4);
   }
   assert(!hasBodyDetail(body, clip.width));
+});
+
+test("fallback reasons preserve exact screen identity", () => {
+  const screens = model.screens.map((s, i) => ({
+    ...s,
+    id: i ? "route:/#overlay:info" : "route:/",
+  }));
+  for (const suffix of ["", " (proof-failed)", " (input-missing)"]) {
+    const diagnostics = [
+      {
+        code: "execution-failed",
+        message: screens[1]!.id + ": execution unavailable or failed, static fallback" + suffix,
+      },
+    ];
+    const result = screenRecords({ ...model, screens, diagnostics });
+    assert.equal(result[0]!.provenance, "static or unverified");
+    assert.equal(result[1]!.provenance, "static fallback");
+  }
+});
+
+import { assertGraphScreens } from "./lib/pagesScreens.ts";
+test("a pruned graph must retain every exact screen ID including the root", () => {
+  const screens = [{ id: "route:/" }, { id: "route:/apps" }];
+  const nodes = screens.map((s) => ({ ...s, kind: "screen" }));
+  assertGraphScreens({ nodes: [...nodes].reverse() }, screens, "project");
+  assert.throws(() => assertGraphScreens({ nodes: nodes.slice(1) }, screens, "project"));
+  assert.throws(() => assertGraphScreens({ nodes: [nodes[1], nodes[1]] }, screens, "project"));
+  assert.throws(() =>
+    assertGraphScreens(
+      { nodes: [nodes[1], { kind: "screen", id: "other", label: "/" }] },
+      screens,
+      "project",
+    ),
+  );
+});
+
+test("reviewed model routes survive missing or unrelated captures without substitution", () => {
+  const screens = ["/", "/other", "/article"].map((route) => ({
+    id: "id:" + route,
+    route,
+  }));
+  const select = (input: typeof screens, routes: string[], cells: { path: string }[] = []) =>
+    selectKeepScreenIds(input, 2, "/", cells, undefined, routes);
+  for (const cells of [[], [{ path: "/other" }]]) {
+    assert.deepEqual([...select(screens, ["/", "/article"], cells)], ["id:/", "id:/article"]);
+  }
+  assert.throws(() => select(screens, ["/", "/gone"]), /Missing or ambiguous/);
+  assert.throws(() => select([...screens, screens[0]!], ["/", "/article"]), /ambiguous/);
+  assert.throws(() => select(screens, ["/", "/"]), /limit/);
 });
