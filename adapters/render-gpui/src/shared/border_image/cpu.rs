@@ -48,7 +48,14 @@ pub(in crate::shared) fn coverage(
     let image = if is_gradient(source) {
         (area[2], area[3])
     } else {
-        raster::intrinsic(source, env)?
+        // An image without a natural size takes the border image area (CSS Images 3 §5.3,
+        // the default object size).
+        let natural = raster::intrinsic(source, env)?;
+        if natural.sized {
+            natural.size
+        } else {
+            (area[2], area[3])
+        }
     };
     if image.0 <= 0.0 || image.1 <= 0.0 {
         return Some(out);

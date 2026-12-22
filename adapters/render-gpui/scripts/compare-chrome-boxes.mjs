@@ -3,10 +3,10 @@
 // through the web renderer. Usage:
 //   node adapters/render-gpui/scripts/compare-chrome-boxes.mjs [--filter a,b] [--dir DIR]
 //     [--width W --height H] [--tolerance PX] [--line-height PX]
-// DIR holds model files; the default is the web renderer's cell fixtures. A root element
-// without a font gets one that both sides have, because their default fonts differ.
-// --line-height gives root elements without one a fixed line height, which hides
-// differences in font metrics.
+// DIR holds model files (more than one folder: a,b); the default is the web renderer's
+// fixtures. A root element without a font gets one that both sides have, because their
+// default fonts differ. --line-height gives root elements without one a fixed line height,
+// which hides differences in font metrics.
 
 import fs from "node:fs";
 import path from "node:path";

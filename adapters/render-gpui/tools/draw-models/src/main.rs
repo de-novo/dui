@@ -5,8 +5,8 @@
 
 use dui_render_gpui::{
     RenderEnv, SharedLayout, SharedPaintContext, analyze_for_layout, canvas_background,
-    layout_shared, render_env_for_model, render_shared_tree, resolve_document_color_scheme,
-    shared_component_paint_context,
+    layout_shared, register_text_system, render_env_for_model, render_shared_tree,
+    resolve_document_color_scheme,
 };
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
@@ -43,7 +43,8 @@ fn drawing(
     text: Rc<gpui::WindowTextSystem>,
 ) -> Result<Drawing, String> {
     let layout = layout_shared(model, &env, None, text).map_err(|error| error.to_string())?;
-    let context = shared_component_paint_context(model, &env, Some(&layout.tree.component))
+    let context = layout
+        .paint_context(model, &env)
         .ok_or("the model has no component to paint")?;
     Ok(Drawing {
         background: canvas_background(model, &env),
@@ -74,7 +75,7 @@ fn draw(
             root_font_size: 16.0,
             color_scheme,
             color_scheme_unproven,
-            unresolved_labels: true,
+            unresolved_labels: false,
             asset_dir,
         },
     );
@@ -115,8 +116,7 @@ fn main() {
         Arc::new(()),
         gpui_platform::current_headless_renderer,
     );
-    // As an app does, so text shadows and effect groups read glyph coverage.
-    cx.update(|cx| dui_render_gpui::install_text_system(cx, fonts));
+    cx.update(|cx| register_text_system(cx, fonts));
     let mut windows: BTreeMap<(u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
     for line in list.lines() {
         let fields: Vec<_> = line.split('\t').collect();

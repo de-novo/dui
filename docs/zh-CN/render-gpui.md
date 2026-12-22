@@ -1,5 +1,7 @@
 # GPUI 渲染器
 
+> 2026-12-23：英文版从不支持列表中移除了图片比较已完成的项目，并新增 `emptyCells`、`resizeHandle`、绘制属性中字体与容器单位的解析、SVG 图片尺寸和 `currentcolor` 默认值的说明。本译文尚未同步。
+
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 > 2026-12-22：英文版新增 CPU 组直接绘制绘制顺序步骤（CSS 2.2 附录 E）的说明、overflow 裁剪内复制背景、按模糊范围扩大的光栅、平移和等比缩放变换的绘制、按卡片报告的失败，以及统一的 `paint_order::stacking_context` 判断。本译文尚未同步。

@@ -1,6 +1,7 @@
 type Json = Record<string, any>;
 
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
+declare const simpleCss: typeof import("./simple-css.js").simpleCss;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
@@ -14,6 +15,16 @@ type RenderInput = {
   unresolvedLabels?: boolean;
   rootFontSize?: number;
   assetBaseUrl?: string;
+  /**
+   * Lays out columns with the browser's own multi-column layout. The default places whole
+   * blocks itself and marks fragmentation unresolved.
+   */
+  nativeColumns?: boolean;
+  /**
+   * Puts `lineSpacing` between two lines only, as the model defines it. The default also adds
+   * half of it above and below the text, which the reference pages of the generated cells expect.
+   */
+  spacingBetweenLines?: boolean;
 };
 
 type StyleValues = Record<string, Json | undefined>;
@@ -40,6 +51,7 @@ type RenderedElement = {
   scope: RenderScope;
   label: HTMLElement;
   presenceUnproven?: boolean;
+  unresolved?: UnresolvedIssue[];
   imageFallbackWidth?: number;
   imageFallbackHeight?: number;
 };
@@ -63,6 +75,8 @@ const RENDERER_CSS = `
 [data-dui-node]{list-style-type:none}
 [data-dui-before]::before{content:attr(data-dui-before)}
 [data-dui-after]::after{content:attr(data-dui-after)}
+[data-dui-line-spacing]:not([data-dui-before])::before{content:"";display:table;margin-bottom:var(--dui-half-line-spacing)}
+[data-dui-line-spacing]:not([data-dui-after])::after{content:"";display:table;margin-top:var(--dui-half-line-spacing)}
 [data-dui-marker-content]::marker{content:attr(data-dui-marker-content)}
 [data-dui-marker-font]::marker{font-family:var(--dui-marker-font-family);font-size:var(--dui-marker-font-size);font-weight:var(--dui-marker-font-weight);font-style:var(--dui-marker-font-style);letter-spacing:var(--dui-marker-letter-spacing);line-height:var(--dui-marker-line-height);white-space:var(--dui-marker-white-space);text-transform:var(--dui-marker-text-transform);font-variant-numeric:var(--dui-marker-variant-numeric);color:var(--dui-marker-color,currentColor)}
 .dui-overlay{display:grid}
@@ -269,6 +283,8 @@ const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
   "fontSize",
   "lineHeight",
   "letterSpacing",
+  "wordSpacing",
+  "textStrokeWidth",
   "tabSize",
   "textIndent",
   "textDecorationThickness",
@@ -281,7 +297,18 @@ const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
 ]);
 
 const FONT_RELATIVE_UNITS = new Set([
-  "em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh", "rex", "rch", "rcap", "ric",
+  "em",
+  "percent",
+  "ch",
+  "ex",
+  "cap",
+  "ic",
+  "lh",
+  "rlh",
+  "rex",
+  "rch",
+  "rcap",
+  "ric",
 ]);
 
 function isFontRelativeValue(value: Json | undefined): boolean {
@@ -357,6 +384,7 @@ const LENGTH_PROPERTIES = new Set([
   "textIndent",
   "textDecorationThickness",
   "textUnderlineOffset",
+  "wordSpacing",
 ]);
 
 function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
@@ -369,6 +397,8 @@ function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
     unresolvedLabels: input?.unresolvedLabels !== false,
     rootFontSize: input?.rootFontSize ?? 16,
     assetBaseUrl: input?.assetBaseUrl ?? "",
+    nativeColumns: input?.nativeColumns === true,
+    spacingBetweenLines: input?.spacingBetweenLines === true,
   };
 }
 
@@ -1505,7 +1535,9 @@ function fillPaintCss(paint: Json, input: Required<RenderInput>): string | undef
     case "image": {
       const reference = paint.reference;
       if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;
-      // Project and archive references are intentionally not fetched from source paths here.
+      if (reference?.kind === "asset" && input.assetBaseUrl)
+        return `url(${JSON.stringify(new URL(reference.asset, input.assetBaseUrl).href)})`;
+      // Project references are intentionally not fetched from source paths here.
       return undefined;
     }
     default:
@@ -1540,42 +1572,229 @@ function fillBoxCss(box: Json | string | undefined, fallback: string): string {
   return String(box ?? fallback).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 }
 
-function applyFillLayers(style: CSSStyleDeclaration, value: Json, input: Required<RenderInput>) {
-  if (value?.kind !== "fillLayers") return;
+type LayerListCss = Record<
+  | "images"
+  | "sizes"
+  | "positions"
+  | "repeats"
+  | "origins"
+  | "clips"
+  | "blends"
+  | "modes"
+  | "composites",
+  string[]
+>;
+
+/** One CSS list per part of the layers, all of the same length. */
+function layerListCss(value: Json, input: Required<RenderInput>): LayerListCss {
+  const list: LayerListCss = {
+    images: [],
+    sizes: [],
+    positions: [],
+    repeats: [],
+    origins: [],
+    clips: [],
+    blends: [],
+    modes: [],
+    composites: [],
+  };
   // CSS uses front-most first; the neutral value is painter order (back to front).
-  const layers = [...(value.layers ?? [])].reverse();
-  const images: string[] = [];
-  const sizes: string[] = [];
-  const positions: string[] = [];
-  const repeats: string[] = [];
-  const origins: string[] = [];
-  const clips: string[] = [];
-  for (const layer of layers) {
+  for (const layer of [...(value.layers ?? [])].reverse()) {
     const image = fillPaintCss(layer.paint, input);
     if (!image) continue;
-    images.push(image);
-    sizes.push(fillSizeCss(layer.size, input));
-    positions.push(fillPositionCss(layer.position, input));
-    repeats.push(fillRepeatCss(layer.repeat));
-    origins.push(fillBoxCss(layer.origin, "padding-box"));
-    clips.push(fillBoxCss(layer.clip, "border-box"));
+    list.images.push(image);
+    list.sizes.push(fillSizeCss(layer.size, input));
+    list.positions.push(fillPositionCss(layer.position, input));
+    list.repeats.push(fillRepeatCss(layer.repeat));
+    list.origins.push(
+      fillBoxCss(layer.origin, value.kind === "fillLayers" ? "padding-box" : "border-box"),
+    );
+    list.clips.push(fillBoxCss(layer.clip, "border-box"));
+    list.blends.push(fillBoxCss(layer.blendMode, "normal"));
+    list.modes.push(fillBoxCss(layer.mode, "match-source"));
+    list.composites.push(layer.composite ?? "add");
   }
-  style.backgroundImage = images.length ? images.join(", ") : "none";
-  style.backgroundSize = sizes.join(", ") || "auto";
-  style.backgroundPosition = positions.join(", ") || "0% 0%";
-  style.backgroundRepeat = repeats.join(", ") || "repeat";
-  style.backgroundOrigin = origins.join(", ") || "padding-box";
-  style.backgroundClip = clips.join(", ") || "border-box";
+  return list;
+}
+
+function applyFillLayers(style: CSSStyleDeclaration, value: Json, input: Required<RenderInput>) {
+  if (value?.kind !== "fillLayers") return;
+  const list = layerListCss(value, input);
+  style.backgroundImage = list.images.length ? list.images.join(", ") : "none";
+  style.backgroundSize = list.sizes.join(", ") || "auto";
+  style.backgroundPosition = list.positions.join(", ") || "0% 0%";
+  style.backgroundRepeat = list.repeats.join(", ") || "repeat";
+  style.backgroundOrigin = list.origins.join(", ") || "padding-box";
+  style.backgroundClip = list.clips.join(", ") || "border-box";
+  style.backgroundBlendMode = list.blends.join(", ") || "normal";
+}
+
+function applyMaskLayers(
+  style: CSSStyleDeclaration,
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind !== "fillLayers") return;
+  const list = layerListCss({ ...value, kind: "maskLayers" }, input);
+  // A layer that cannot be loaded would hide the element or show it whole.
+  if (list.images.length < (value.layers ?? []).length) {
+    unresolved.push({
+      property: "maskLayers",
+      text: "mask image",
+      reason: "a mask image is not available to this renderer",
+    });
+    return;
+  }
+  style.maskImage = list.images.join(", ") || "none";
+  style.maskSize = list.sizes.join(", ") || "auto";
+  style.maskPosition = list.positions.join(", ") || "0% 0%";
+  style.maskRepeat = list.repeats.join(", ") || "repeat";
+  style.maskOrigin = list.origins.join(", ") || "border-box";
+  style.maskClip = list.clips.join(", ") || "border-box";
+  style.setProperty("mask-mode", list.modes.join(", ") || "match-source");
+  style.maskComposite = list.composites.join(", ") || "add";
+}
+
+/** Filter functions in the order they apply (Filter Effects 1 §6). */
+function filterCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  if (value?.kind !== "filters") return undefined;
+  const operations = (value.operations ?? []).map((operation: Json) => {
+    switch (operation.kind) {
+      case "blur":
+        return `blur(${lengthCss(operation.radius, input)})`;
+      case "hueRotate":
+        return `hue-rotate(${operation.degrees}deg)`;
+      case "dropShadow":
+        return `drop-shadow(${[operation.x, operation.y, operation.blur]
+          .map((length: Json) => lengthCss(length, input))
+          .join(" ")}${operation.color ? ` ${operation.color}` : ""})`;
+      default:
+        return `${operation.kind}(${operation.amount})`;
+    }
+  });
+  return operations.join(" ") || "none";
+}
+
+/** A nine-slice image is CSS `border-image` (CSS Backgrounds 3 §6). */
+function applyBorderImage(
+  style: CSSStyleDeclaration,
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind === "keyword") style.borderImage = String(value.value);
+  if (value?.kind !== "nineSlice") return;
+  const source = fillPaintCss(value.source, input);
+  if (!source) {
+    unresolved.push({
+      property: "borderImage",
+      text: "border image",
+      reason: "the border image is not available to this renderer",
+    });
+    return;
+  }
+  const edges = (amounts: Json) =>
+    ["top", "right", "bottom", "left"]
+      .map((side) =>
+        typeof amounts[side] === "object" ? lengthCss(amounts[side], input) : amounts[side],
+      )
+      .join(" ");
+  style.borderImageSource = source;
+  style.borderImageSlice = `${edges(value.slice)}${value.fill ? " fill" : ""}`;
+  style.borderImageWidth = edges(value.width);
+  style.borderImageOutset = edges(value.outset);
+  style.borderImageRepeat = `${value.repeat.x} ${value.repeat.y}`;
+}
+
+/** The place on a path (CSS Motion Path 1). */
+function applyOffsetPath(
+  style: CSSStyleDeclaration,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  const path = values.offsetPath;
+  if (path?.kind === "keyword") style.offsetPath = String(path.value);
+  if (path?.kind === "clipShape") {
+    const clip = path.clips?.[0] ?? {};
+    const shape = clipShapeCss(clip.shape ?? {}, input);
+    const box = clip.referenceBox ? ` ${clipBoxCss(String(clip.referenceBox))}` : "";
+    if (shape) style.offsetPath = `${shape}${box}`;
+    else
+      unresolved.push({
+        property: "offsetPath",
+        text: "offset path",
+        reason: "the shape cannot be written as a CSS offset-path value",
+      });
+  }
+  const distance = scalarCss(values.offsetDistance, input);
+  if (distance) style.offsetDistance = distance;
+  if (values.offsetRotateMode || values.offsetRotateAngle) {
+    const mode = keywordCss(values.offsetRotateMode) ?? "auto";
+    style.offsetRotate = `${mode === "fixed" ? "" : mode} ${values.offsetRotateAngle?.value ?? 0}deg`;
+  }
+  for (const [css, x, y] of [
+    ["offset-anchor", values.offsetAnchorX, values.offsetAnchorY],
+    ["offset-position", values.offsetPositionX, values.offsetPositionY],
+  ] as const) {
+    if (!x && !y) continue;
+    const axes = [x, y].map((axis) => (axis ? scalarCss(axis, input) : "50%"));
+    style.setProperty(
+      css,
+      axes[0] === axes[1] && x?.kind === "keyword" ? axes[0]! : axes.join(" "),
+    );
+  }
+}
+
+/** The segments of a path as SVG path data. */
+function pathDataCss(segments: Json[]): string {
+  return segments
+    .map((segment) => {
+      const { kind, x1, y1, x2, y2, x, y } = segment;
+      switch (kind) {
+        case "move":
+          return `M${x} ${y}`;
+        case "line":
+          return `L${x} ${y}`;
+        case "cubic":
+          return `C${x1} ${y1} ${x2} ${y2} ${x} ${y}`;
+        case "quadratic":
+          return `Q${x1} ${y1} ${x} ${y}`;
+        case "arc": {
+          const flags = [segment.large_arc ?? segment.largeArc, segment.sweep].map(Number);
+          return `A${segment.rx} ${segment.ry} ${segment.rotation} ${flags.join(" ")} ${x} ${y}`;
+        }
+        default:
+          return "Z";
+      }
+    })
+    .join(" ");
 }
 
 function transformCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
   if (!value || value.kind !== "transforms") return undefined;
   const operations = [...(value.operations ?? [])].reverse().map((operation: Json) => {
-    if (operation.translate) {
-      return `translate(${lengthCss(operation.translate.x, input)}, ${lengthCss(operation.translate.y, input)})`;
+    const { translate, scale, rotate, skew, matrix, rotate3d, perspective, matrix3d } = operation;
+    if (translate) {
+      const axes = [translate.x, translate.y].map((axis) => lengthCss(axis, input)).join(", ");
+      return translate.z
+        ? `translate3d(${axes}, ${lengthCss(translate.z, input)})`
+        : `translate(${axes})`;
     }
-    if (operation.scale) return `scale(${operation.scale.x}, ${operation.scale.y})`;
-    if (operation.rotate) return `rotate(${operation.rotate.degrees}deg)`;
+    if (scale)
+      return scale.z === undefined
+        ? `scale(${scale.x}, ${scale.y})`
+        : `scale3d(${scale.x}, ${scale.y}, ${scale.z})`;
+    if (rotate) return `rotate(${rotate.degrees}deg)`;
+    if (skew) return `skew(${skew.x}deg, ${skew.y}deg)`;
+    if (matrix)
+      return `matrix(${[matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].join(", ")})`;
+    if (rotate3d)
+      return `rotate3d(${rotate3d.x}, ${rotate3d.y}, ${rotate3d.z}, ${rotate3d.degrees}deg)`;
+    if (perspective)
+      return `perspective(${perspective.distance ? lengthCss(perspective.distance, input) : "none"})`;
+    if (matrix3d) return `matrix3d(${matrix3d.join(", ")})`;
     return "";
   });
   return operations.filter(Boolean).join(" ") || undefined;
@@ -1676,6 +1895,18 @@ function clipShapeCss(shape: Json, input: Required<RenderInput>): string | undef
       .filter(Boolean)
       .join(" ");
     return `polygon(${prefix ? `${prefix}, ` : ""}${points})`;
+  }
+  if (shape.path) {
+    const rule = shape.path.fillRule ? `${shape.path.fillRule}, ` : "";
+    return `path(${rule}"${pathDataCss(shape.path.segments ?? [])}")`;
+  }
+  if (shape.ray) {
+    const { angle, size, contain, center } = shape.ray;
+    const parts = [`${angle}deg`];
+    if (size) parts.push(clipBoxCss(String(size)));
+    if (contain) parts.push("contain");
+    if (center) parts.push(clipCenterCss(center, input));
+    return `ray(${parts.join(" ")})`;
   }
   if (typeof shape.box === "string") return clipBoxCss(shape.box);
   return undefined;
@@ -2493,6 +2724,16 @@ function applyListMarker(
     return;
   }
   if (content.kind === "image") {
+    const image = content.image as Json | undefined;
+    const css = image?.paint ? fillPaintCss(image.paint, input) : undefined;
+    if (css) {
+      element.style.setProperty("list-style-image", css);
+      element.style.setProperty(
+        "list-style-position",
+        (marker.position as Json | undefined)?.kind === "inside" ? "inside" : "outside",
+      );
+      return;
+    }
     listMarkerIssue(
       unresolved,
       "list marker image",
@@ -2570,6 +2811,7 @@ function clearSolidPaint(element: HTMLElement): void {
   const style = element.style;
   style.backgroundImage = "none";
   style.backgroundColor = "transparent";
+  style.borderImage = "none";
   style.borderColor = "transparent";
   style.outlineColor = "transparent";
   style.boxShadow = "none";
@@ -2581,6 +2823,28 @@ function clearSolidPaint(element: HTMLElement): void {
   style.stroke = "none";
   style.opacity = "";
   style.visibility = "visible";
+}
+
+/**
+ * The model's line spacing lies between two lines only. A taller CSS line also adds half of it
+ * above the first line and below the last one, so a block of text takes those halves back.
+ */
+function applyLineSpacing(element: HTMLElement, base: string, spacing: string): void {
+  const { style } = element;
+  const computed = getComputedStyle(element);
+  style.lineHeight = base;
+  const lineHeight = Number.parseFloat(computed.lineHeight);
+  style.lineHeight = `calc(${base} + ${spacing})`;
+  const half = (Number.parseFloat(computed.lineHeight) - lineHeight) / 2;
+  const text = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE);
+  if (
+    !half ||
+    !text ||
+    !["block", "inline-block", "list-item", "flow-root"].includes(computed.display)
+  )
+    return;
+  element.dataset.duiLineSpacing = "";
+  style.setProperty("--dui-half-line-spacing", `${-half}px`);
 }
 
 function applyResolvedStyle(
@@ -2741,15 +3005,16 @@ function applyResolvedStyle(
   setKeyword("font-style", "fontStyle");
   const lineHeight = values.lineHeight;
   const lineSpacing = values.lineSpacing;
+  delete element.dataset.duiLineSpacing;
   if (lineSpacing) {
     const spacing = scalarCss(lineSpacing, input);
     if (spacing) {
-      if (lineHeight?.kind === "number") {
-        style.lineHeight = `calc(${lineHeight.value}em + ${spacing})`;
-      } else {
-        const base = scalarCss(lineHeight, input) ?? "1em";
-        style.lineHeight = `calc(${base} + ${spacing})`;
-      }
+      const base =
+        lineHeight?.kind === "number"
+          ? `${lineHeight.value}em`
+          : (scalarCss(lineHeight, input) ?? "1em");
+      style.lineHeight = `calc(${base} + ${spacing})`;
+      if (input.spacingBetweenLines) applyLineSpacing(element, base, spacing);
     }
   } else if (lineHeight?.kind === "number") {
     style.lineHeight = String(lineHeight.value);
@@ -2757,6 +3022,7 @@ function applyResolvedStyle(
     setLength("line-height", "lineHeight");
   }
   setLength("letter-spacing", "letterSpacing");
+  setLength("word-spacing", "wordSpacing");
   setKeyword("text-align", "textAlign");
   setKeyword("text-decoration-line", "textDecorationLine");
   setColor("text-decoration-color", "textDecorationColor");
@@ -2916,6 +3182,7 @@ function applyResolvedStyle(
   }
 
   setKeyword("direction", "writingDirection");
+  setKeyword("color-scheme", "colorScheme");
   setKeyword("appearance", "appearance");
   setKeyword("container-type", "containerType");
   setKeyword("box-sizing", "boxSizing");
@@ -2992,7 +3259,8 @@ function applyResolvedStyle(
     style.scale = "none";
   }
   if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
-    style.transformOrigin = `${x} ${y}`;
+    const z = scalarCss(values.transformOriginZ, input);
+    style.transformOrigin = z ? `${x} ${y} ${z}` : `${x} ${y}`;
   }
   const columnCount = numericStyleNumber(values.columnCount);
   const columnWidth = multicolLengthCss(values.columnWidth, input);
@@ -3012,7 +3280,31 @@ function applyResolvedStyle(
   const columnSpan = keywordCss(values.columnSpan);
   if (columnSpan) element.dataset.duiColumnSpan = columnSpan;
   else delete element.dataset.duiColumnSpan;
+  if (input.nativeColumns) {
+    setNumber("column-count", "columnCount");
+    setKeyword("column-count", "columnCount");
+    if (columnWidth !== undefined) style.columnWidth = columnWidth;
+    setKeyword("column-width", "columnWidth");
+    setKeyword("column-fill", "columnFill");
+    setKeyword("break-inside", "breakInside");
+    setKeyword("column-span", "columnSpan");
+  }
   setKeyword("isolation", "isolation");
+  for (const declaration of simpleCss(values, (value) => scalarCss(value, input))) {
+    const { property, css, value } = declaration;
+    if (value !== undefined && CSS.supports(css, value)) style.setProperty(css, value);
+    else
+      unresolved.push({
+        property,
+        text: `${css}: ${value ?? JSON.stringify(values[property]?.value)}`,
+        reason: `this browser has no such ${css} value`,
+      });
+  }
+  applyMaskLayers(style, values.maskLayers, input, unresolved);
+  applyBorderImage(style, values.borderImage, input, unresolved);
+  applyOffsetPath(style, values, input, unresolved);
+  const filter = filterCss(values.filter, input);
+  if (filter) style.filter = filter;
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   applyVectorPaint(style, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
@@ -3874,6 +4166,24 @@ function applyDocumentRootFontSize(model: Json, input: Required<RenderInput>): v
   );
 }
 
+/**
+ * `rlh` is the line height of the root element (CSS Values 4 §6.1.2). The root of the model is
+ * that element, but the page has its own around it, so the page's one gets the same line
+ * height and, for `normal`, the same font. The canvas and the scrollbars of the page follow
+ * the color scheme of the root element as well (CSS Color Adjust 1 §2.2).
+ */
+function carryRootStyle(modelRoot: Element): void {
+  const page = document.documentElement.style;
+  // Reads `rlh` in the root's own style against the initial value, as CSS does.
+  page.lineHeight = "";
+  page.fontFamily = "";
+  page.colorScheme = "";
+  const { lineHeight, fontFamily, colorScheme } = getComputedStyle(modelRoot);
+  page.lineHeight = lineHeight;
+  page.fontFamily = fontFamily;
+  if (colorScheme !== "normal") page.colorScheme = colorScheme;
+}
+
 function htmlStyleForInheritance(model: Json): Json[] {
   return (model.documentStyle?.root?.style as Json[] | undefined) ?? [];
 }
@@ -3933,6 +4243,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   let rootElement: Element | null = null;
 
   const reapply = () => {
+    if (rootElement) carryRootStyle(rootElement);
     for (const entry of rendered) {
       const computed = computeStyleValues(
         entry.node,
@@ -3980,6 +4291,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       applyImageFallbackDimensions(entry, computed.values);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
+      entry.unresolved = unresolved;
       const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
       setFontEvidenceDataset(entry.element, unresolved);
@@ -3990,7 +4302,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
     }
-    layoutMulticolContainers(mount);
+    if (!input.nativeColumns) layoutMulticolContainers(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);
@@ -4346,6 +4658,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reapply);
   (window as any).__duiRenderWeb = {
     reapply,
+    /** The reasons for everything this renderer left out. */
+    unresolvedReasons(): string[] {
+      const reasons = rendered.flatMap((entry) =>
+        (entry.unresolved ?? []).map((issue) => `${issue.property ?? issue.text}: ${issue.reason}`),
+      );
+      return [...new Set(reasons)];
+    },
     setMotionTime(id: string, time: number) {
       const record = motions.find((entry) => entry.motion.id === id);
       if (!record || !record.started) return false;

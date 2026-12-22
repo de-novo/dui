@@ -2,6 +2,7 @@
 // and the Chrome that draws them.
 
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,31 +15,64 @@ export const option = (name, fallback) => {
   return index < 0 ? fallback : process.argv[index + 1];
 };
 
-/// Copies the chosen models to `out/models`. A root element without a font gets one that
-/// both sides have, because their default fonts differ.
+/// The folders whose models are compared by default: the generated cells, and the models of
+/// properties that have no generated cell.
+const MODEL_DIRS = ["cells", "pictures"].map((name) =>
+  path.join(repoRoot, "adapters/render-web/fixtures", name));
+
+/// Writes the images a model carries as `data:` URLs next to it, as extraction does, so that
+/// both sides read the same file.
+function writeImages(value, dir) {
+  if (Array.isArray(value)) return value.forEach((item) => writeImages(item, dir));
+  if (!value || typeof value !== "object") return;
+  const image = value.props?.assetSrc;
+  const data = typeof image?.value === "string" && image.value.match(/^data:image\/(svg|png|jpeg)[^,]*?(;base64)?,(.*)$/s);
+  if (data) {
+    const bytes = data[2] ? Buffer.from(data[3], "base64") : Buffer.from(decodeURIComponent(data[3]));
+    const name = `asset-${createHash("sha256").update(bytes).digest("hex").slice(0, 16)}.${data[1]}`;
+    fs.writeFileSync(path.join(dir, name), bytes);
+    image.value = name;
+  }
+  for (const item of Object.values(value)) writeImages(item, dir);
+}
+
+/// Copies the chosen models to `out/models` as complete documents. A root element without a
+/// font gets one that both sides have, because their default fonts differ. The root element
+/// of the model is the root of the page, so its font size is what `rem` reads (CSS Values 4
+/// §6.1.2); the web renderer does the same for `rlh`.
 export function prepareModels(out) {
-  const dir = path.resolve(option("--dir", path.join(repoRoot, "adapters/render-web/fixtures/cells")));
+  const dirs = option("--dir")?.split(",").map((dir) => path.resolve(dir)) ?? MODEL_DIRS.filter((dir) => fs.existsSync(dir));
   const filters = option("--filter")?.split(",").filter(Boolean);
   const lineHeight = option("--line-height");
-  const names = fs.readdirSync(dir)
-    .filter((name) => name.endsWith(".json") && !name.endsWith(".assert.json") && name !== "manifest.json")
-    .filter((name) => !filters || filters.some((part) => name.includes(part)));
   const prepared = path.join(out, "models");
   fs.rmSync(prepared, { recursive: true, force: true });
   fs.mkdirSync(prepared, { recursive: true });
-  for (const name of names) {
-    const model = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
-    for (const { root } of model.components ?? []) {
-      if (!root?.style) continue;
-      const from = { syntax: "inline", text: "comparison default", location: root.location };
-      const missing = (property, value) => {
-        if (root.style.some((entry) => entry.property === property)) return;
-        root.style.unshift({ property, value, from });
-      };
-      missing("fontFamily", { kind: "keyword", value: "Arial" });
-      if (lineHeight) missing("lineHeight", { kind: "length", value: Number(lineHeight), unit: "px" });
+  const names = [];
+  for (const dir of dirs) {
+    for (const name of fs.readdirSync(dir)) {
+      if (name.startsWith("asset-")) fs.copyFileSync(path.join(dir, name), path.join(prepared, name));
+      if (!name.endsWith(".json") || name.endsWith(".assert.json") || name === "manifest.json") continue;
+      if (filters && !filters.some((part) => name.includes(part))) continue;
+      const model = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+      for (const { root } of model.components ?? []) {
+        if (!root?.style) continue;
+        const from = { syntax: "inline", text: "comparison default", location: root.location };
+        const missing = (property, value) => {
+          if (root.style.some((entry) => entry.property === property)) return;
+          root.style.unshift({ property, value, from });
+        };
+        missing("fontFamily", { kind: "keyword", value: "Arial" });
+        if (lineHeight) missing("lineHeight", { kind: "length", value: Number(lineHeight), unit: "px" });
+      }
+      const size = model.components?.[0]?.root?.style
+        ?.findLast((entry) => entry.property === "fontSize" && !entry.when)?.value;
+      const document = (model.documentStyle ??= {});
+      document.rootFontSize ??= { value: size?.kind === "length" && size.unit === "px" ? size.value : 16, unit: "px" };
+      document.colorScheme ??= "light";
+      writeImages(model, prepared);
+      fs.writeFileSync(path.join(prepared, name), JSON.stringify(model));
+      names.push(name);
     }
-    fs.writeFileSync(path.join(prepared, name), JSON.stringify(model));
   }
   return names;
 }

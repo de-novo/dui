@@ -53,6 +53,13 @@ pub(crate) fn enter(id: &str, bounds: Bounds<Pixels>, values: &Values, opacity: 
     Scope(clipped)
 }
 
+/// Marks the box `id` as painting its own effect over its subtree, so the lines inside do
+/// not take it a second time.
+pub(crate) fn applied(id: &str) -> Scope {
+    OPEN.with(|open| open.borrow_mut().push(id.to_owned()));
+    Scope(false)
+}
+
 /// Whether the box's background paints through the glyphs of its subtree.
 pub(crate) fn clips_text(values: &Values) -> bool {
     matches!(values.get("backgroundClip"), Some(RValue::Keyword(clip)) if clip == "text")
@@ -452,6 +459,19 @@ pub(crate) fn paint_stroke(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_box_that_applies_its_filter_is_open_for_its_text() {
+        // A block with `filter: invert(1)` and black text: Chrome paints the text white, so
+        // the line must not invert it a second time (it came out black).
+        assert!(!is_open("filtered"));
+        {
+            let _applied = applied("filtered");
+            assert!(is_open("filtered"));
+            BACKGROUNDS.with(|stack| assert!(stack.borrow().is_empty()));
+        }
+        assert!(!is_open("filtered"));
+    }
 
     #[test]
     fn a_transformed_descendant_does_not_take_the_background_around_it() {

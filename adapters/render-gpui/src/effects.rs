@@ -216,7 +216,7 @@ pub(crate) fn effect(values: &Values, env: &RenderEnv) -> Effect {
 /// Whether the box paints nothing but its own background.
 pub(crate) fn background_only(values: &Values, content: bool) -> bool {
     if content
-        || values.contains_key("boxShadow")
+        || shared::casts_shadow(values)
         || matches!(values.get("borderImage"), Some(RValue::NineSlice(_)))
     {
         return false;
@@ -362,6 +362,10 @@ pub(crate) fn support(
             }
         }
         "textStrokeWidth" | "textStrokeColor" => Ok(()),
+
+        "paintOrder" if stroked_text(values) && stroke_first(values) => {
+            Err("the stroke of text is drawn over its fill, not below it")
+        }
         // Nothing inside the box blends with its backdrop, so isolating it changes nothing.
         "isolation" => Ok(()),
         // Drawn inside the CPU group of the isolated ancestor or the page; the painter
@@ -465,6 +469,21 @@ pub(crate) fn filter_reach(
     }
 }
 
+fn stroked_text(values: &Values) -> bool {
+    matches!(values.get("textStrokeWidth"),
+        Some(RValue::Length(crate::LengthValue::Px(width))) if *width > 0.0)
+}
+
+/// Whether `paintOrder` puts the stroke below the fill. Parts it does not name follow in
+/// the order fill, stroke, markers (SVG 2 §13.8).
+fn stroke_first(values: &Values) -> bool {
+    let named = keyword(values, "paintOrder").unwrap_or_default();
+    named
+        .split_whitespace()
+        .find(|part| matches!(*part, "fill" | "stroke"))
+        == Some("stroke")
+}
+
 fn frame(node: &dui_layout::BoxNode) -> Bounds<Pixels> {
     Bounds {
         origin: point(px(node.x as f32), px(node.y as f32)),
@@ -483,9 +502,17 @@ pub(crate) fn background(
     let radii = shared::elliptical_radii(values, bounds);
     if let Some(color) = color(values, "backgroundColor").or_else(|| color(values, "background")) {
         let ink = raster::color_pixel(color);
-        raster.for_each_in(bounds, radii, |pixel, _, _| *pixel = ink);
+        let clip = keyword(values, "backgroundClip").unwrap_or("border-box");
+        let (area, radii) = shared::background_area(values, bounds, clip);
+        raster.for_each_in(area, radii, |pixel, _, _| *pixel = ink);
     }
-    for layer in layers(values, "fillLayers") {
+    let dots = crate::fill_layers::dot_pattern(values);
+    let dots = dots
+        .as_ref()
+        .and_then(|dots| dots.get("layers"))
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    for layer in layers(values, "fillLayers").iter().chain(dots) {
         let mode = layer
             .get("blendMode")
             .and_then(Value::as_str)

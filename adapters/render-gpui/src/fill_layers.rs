@@ -1,9 +1,9 @@
 //! Layered box fills: tile size, position, repeat, origin and clip of each layer
 //! (CSS Backgrounds 3 §3, <https://www.w3.org/TR/css-backgrounds-3/#backgrounds>).
+use crate::vector_image::Natural;
 use crate::{
-    RValue, RenderEnv, RenderIssue, fill_area, fill_axis_position, fill_length_px,
-    fill_paint_image, gradient, hsla, image_with_opacity, parse_color, pixels_f32, shared,
-    unsupported,
+    RValue, RenderEnv, RenderIssue, fill_area, fill_axis_position, fill_length_px, gradient, hsla,
+    image_with_opacity, parse_color, pixels_f32, shared, unsupported,
 };
 use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
 use serde_json::Value;
@@ -109,7 +109,7 @@ fn translucent(
     Some(made)
 }
 
-fn is_gradient(paint: &Value) -> bool {
+pub(crate) fn is_gradient(paint: &Value) -> bool {
     matches!(
         paint.get("kind").and_then(Value::as_str),
         Some("linearGradient" | "radialGradient" | "conicGradient")
@@ -125,10 +125,13 @@ fn area_size(area: Bounds<Pixels>) -> (f32, f32) {
 fn tile_size(
     layer: &Value,
     area: (f32, f32),
-    intrinsic: Option<(f32, f32)>,
+    intrinsic: Option<Natural>,
     env: &RenderEnv,
 ) -> (f32, f32) {
-    let natural = intrinsic.unwrap_or(area);
+    let natural = intrinsic.map_or(area, |natural| natural.default_size(area));
+    let proportions = intrinsic
+        .map(|natural| natural.size)
+        .filter(|size| size.0 > 0.0 && size.1 > 0.0);
     let Some(value) = layer.get("size") else {
         return natural;
     };
@@ -140,9 +143,7 @@ fn tile_size(
             let height = value
                 .get("height")
                 .map(|height| fill_length_px(Some(height), area.1, env));
-            let ratio = intrinsic
-                .filter(|size| size.0 > 0.0 && size.1 > 0.0)
-                .map(|size| size.0 / size.1);
+            let ratio = proportions.map(|size| size.0 / size.1);
             match (width, height, ratio) {
                 (Some(width), Some(height), _) => (width, height),
                 (Some(width), None, Some(ratio)) => (width, width / ratio),
@@ -153,8 +154,7 @@ fn tile_size(
             }
         }
         Some(fit @ ("cover" | "contain")) => {
-            let Some((width, height)) = intrinsic.filter(|size| size.0 > 0.0 && size.1 > 0.0)
-            else {
+            let Some((width, height)) = proportions else {
                 return area;
             };
             let (x, y) = (area.0 / width, area.1 / height);
@@ -246,7 +246,7 @@ pub(crate) fn tiles(
     values: &BTreeMap<String, RValue>,
     env: &RenderEnv,
     (origin_box, clip_box): (&str, &str),
-    intrinsic: Option<(f32, f32)>,
+    intrinsic: Option<Natural>,
     visible: Bounds<Pixels>,
 ) -> Option<Tiles> {
     let origin_area = fill_area(bounds, values, layer.get("origin"), origin_box);
@@ -337,13 +337,10 @@ pub(crate) fn paint(
         if unsupported_reason(layer, env).is_some() {
             continue;
         }
-        let image = (paint.get("kind").and_then(Value::as_str) == Some("image"))
-            .then(|| fill_paint_image(paint, env))
+        let is_image = paint.get("kind").and_then(Value::as_str) == Some("image");
+        let intrinsic = is_image
+            .then(|| crate::raster::intrinsic(paint, env))
             .flatten();
-        let intrinsic = image.as_ref().map(|image| {
-            let size = image.size(0);
-            natural_size(paint, (size.width.0 as f32, size.height.0 as f32))
-        });
         let Some(Tiles {
             clip: clip_area,
             width,
@@ -362,13 +359,26 @@ pub(crate) fn paint(
         else {
             continue;
         };
+        // GPUI draws sprites on whole device pixels, which moves and resizes tiles that do
+        // not fit them.
+        if is_gradient(paint)
+            && xs.len() * ys.len() > 1
+            && !crate::transform::active()
+            && crate::raster::fractional((width, height), window.scale_factor())
+            && paint_exact(opacity, bounds, clip_area, layer, values, env, window).is_some()
+        {
+            continue;
+        }
         // Rasterize each layer once, even for repeated tiles and rounded masks.
         // The filter runs before the opacity, so its cache keys on the stable source image.
         let sprite = if is_gradient(paint) {
             gradient::image(paint, width, height, opacity, env, window)
                 .map(crate::color_filter::image)
         } else {
-            image
+            let scale = window.scale_factor() * crate::transform::raster_stretch(clip_area);
+            is_image
+                .then(|| crate::raster::tile_image(paint, (width, height), scale, env, window))
+                .flatten()
                 .map(crate::color_filter::image)
                 .and_then(|image| translucent(image, opacity, window))
         };
@@ -377,40 +387,145 @@ pub(crate) fn paint(
             .and_then(Value::as_str)
             .and_then(parse_color)
             .map(|color| hsla(color).opacity(opacity));
-        crate::transform::with_mask(window, clip_area, &mut |window| {
-            shared::with_clip(
-                window,
-                bounds,
-                shared::elliptical_radii(values, bounds),
-                |window| {
-                    for &y in &ys {
-                        for &x in &xs {
-                            let tile = Bounds {
-                                origin: point(px(x), px(y)),
-                                size: size(px(width), px(height)),
-                            };
-                            if let Some(image) = &sprite {
-                                crate::transform::image(
-                                    window,
-                                    tile,
-                                    tile,
-                                    gpui::Corners::default(),
-                                    image.clone(),
-                                );
-                            } else if let Some(color) = color {
-                                crate::transform::fill_rect(
-                                    window,
-                                    tile,
-                                    gpui::Corners::default(),
-                                    color,
-                                );
-                            }
-                        }
+        // The corners of an inner box are the inner corners of the border.
+        let kind = layer
+            .get("clip")
+            .and_then(Value::as_str)
+            .unwrap_or("borderBox");
+        let (_, radii) = shared::background_area(values, bounds, kind);
+        shared::with_clip(window, clip_area, radii, |window| {
+            for &y in &ys {
+                for &x in &xs {
+                    let tile = Bounds {
+                        origin: point(px(x), px(y)),
+                        size: size(px(width), px(height)),
+                    };
+                    if let Some(image) = &sprite
+                        && xs.len() * ys.len() > 1
+                    {
+                        crate::transform::tile(window, tile, image.clone());
+                    } else if let Some(image) = &sprite {
+                        crate::transform::image(
+                            window,
+                            tile,
+                            tile,
+                            gpui::Corners::default(),
+                            image.clone(),
+                        );
+                    } else if let Some(color) = color {
+                        crate::transform::fill_rect(window, tile, gpui::Corners::default(), color);
                     }
-                },
-            );
+                }
+            }
         });
     }
+}
+
+/// Paints one layer pixel by pixel. `None` when it is too large.
+fn paint_exact(
+    opacity: f32,
+    bounds: Bounds<Pixels>,
+    area: Bounds<Pixels>,
+    layer: &Value,
+    values: &BTreeMap<String, RValue>,
+    env: &RenderEnv,
+    window: &mut Window,
+) -> Option<()> {
+    let device = window.scale_factor();
+    let radii = shared::elliptical_radii(values, bounds);
+    let shown = area.intersect(&bounds);
+    let key = format!(
+        "tiles:{bounds:?}{shown:?}@{device}*{opacity}/{}x{}/{}:{:?}|{radii:?}|{layer}",
+        env.width,
+        env.height,
+        env.root_font_size,
+        ["paddingBox", "contentBox"].map(|kind| fill_area(bounds, values, None, kind)),
+    );
+    // The key holds the absolute bounds, so the raster is not moved.
+    crate::raster::paint_cached(key, gpui::Point::default(), window, || {
+        let mut raster = crate::raster::Raster::new(shown, device)?;
+        crate::raster::layer(
+            &mut raster,
+            layer,
+            bounds,
+            values,
+            env,
+            ("paddingBox", "borderBox"),
+            radii,
+            |pixel, source| {
+                *pixel = source.map(|value| value * opacity);
+            },
+        )?;
+        Some(raster)
+    })
+}
+
+const DOT_PROPERTIES: [&str; 4] = ["dotRadius", "dotColor", "tileWidth", "tileHeight"];
+
+/// The older dot pattern of a box as a fill layer: a circle in the middle of each tile. A
+/// value left out has the size and color `render-web` gives it. `None` without a pattern,
+/// or when a box also has fill layers, which replace it.
+pub(crate) fn dot_pattern(values: &BTreeMap<String, RValue>) -> Option<Value> {
+    if values.contains_key("fillLayers")
+        || !DOT_PROPERTIES.iter().any(|name| values.contains_key(*name))
+    {
+        return None;
+    }
+    let length = |name: &str, default: f32| {
+        let (value, unit) = match values.get(name).map(crate::as_length) {
+            Some(Some(crate::LengthValue::Px(px))) => (px, "px"),
+            Some(Some(crate::LengthValue::Fraction(part))) => (part * 100.0, "percent"),
+            Some(None) => return None,
+            None => (default, "px"),
+        };
+        Some(serde_json::json!({"value": value, "unit": unit}))
+    };
+    let color = match values.get("dotColor") {
+        Some(RValue::Color(color)) => *color,
+        Some(RValue::Keyword(keyword)) if keyword.eq_ignore_ascii_case("currentcolor") => {
+            match values.get("color") {
+                Some(RValue::Color(color)) => *color,
+                Some(_) | None => 0x000000ff,
+            }
+        }
+        Some(_) => return None,
+        None => 0x000000ff,
+    };
+    let radius = length("dotRadius", 1.0)?;
+    let zero = serde_json::json!({"value": 0, "unit": "px"});
+    let ink = format!("#{color:08x}");
+    Some(serde_json::json!({"layers": [{
+        "paint": {
+            "kind": "radialGradient",
+            "shape": "circle",
+            "extent": "farthestCorner",
+            "center": {"x": {"alignment": 0.5}, "y": {"alignment": 0.5}},
+            "stops": [
+                {"color": ink, "start": zero},
+                {"color": ink, "start": radius},
+                {"color": "#00000000", "start": radius},
+            ],
+        },
+        "size": {
+            "kind": "explicit",
+            "width": length("tileWidth", 8.0)?,
+            "height": length("tileHeight", 8.0)?,
+        },
+    }]}))
+}
+
+/// Whether the painter draws the dot pattern of a box. `None` for other properties.
+pub(crate) fn support(
+    values: &BTreeMap<String, RValue>,
+    property: &str,
+) -> Option<Result<(), &'static str>> {
+    DOT_PROPERTIES.contains(&property).then(|| {
+        if values.contains_key("fillLayers") || dot_pattern(values).is_some() {
+            Ok(())
+        } else {
+            Err("the dot pattern has a size or a color the painter cannot read")
+        }
+    })
 }
 
 fn unsupported_reason(layer: &Value, env: &RenderEnv) -> Option<&'static str> {
@@ -445,6 +560,46 @@ pub(crate) fn validate(value: &Value, env: &RenderEnv) -> Option<RenderIssue> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn pixels(width: f32, height: f32) -> Natural {
+        Natural {
+            size: (width, height),
+            sized: true,
+        }
+    }
+
+    #[test]
+    fn dot_values_make_a_layer_with_a_circle_in_each_tile() {
+        // The web renderer writes `radial-gradient(circle, C R, transparent R) 0 0 / W H`
+        // with 1px, black and 8px for the values left out.
+        let px = |value: f32| RValue::Length(crate::LengthValue::Px(value));
+        assert!(dot_pattern(&BTreeMap::new()).is_none());
+        let mut values = BTreeMap::from([
+            (
+                "dotColor".to_owned(),
+                RValue::Keyword("currentcolor".into()),
+            ),
+            ("color".to_owned(), RValue::Color(0x112233ff)),
+            ("tileWidth".to_owned(), px(12.0)),
+        ]);
+        let pattern = dot_pattern(&values).expect("dots");
+        let layer = &pattern["layers"][0];
+        let env = RenderEnv::default();
+        assert_eq!(tile_size(layer, (80.0, 50.0), None, &env), (12.0, 8.0));
+        let color = gradient::sampler(&layer["paint"], 12.0, 8.0, &env).expect("gradient");
+        assert_eq!(
+            color(6.5, 4.5),
+            [17.0 / 255.0, 34.0 / 255.0, 51.0 / 255.0, 1.0]
+        );
+        assert_eq!(color(7.5, 4.5)[3], 0.0);
+        assert_eq!(support(&values, "tileWidth"), Some(Ok(())));
+        // Fill layers replace the pattern.
+        values.insert(
+            "fillLayers".into(),
+            RValue::FillLayers(json!({"layers": []})),
+        );
+        assert!(dot_pattern(&values).is_none());
+    }
 
     #[test]
     fn repeated_tiles_cover_the_visible_range_from_its_edge() {
@@ -508,7 +663,7 @@ mod tests {
         // `cover` and `contain` follow the box and do not scale twice.
         let fit = json!({"paint":image,"size":{"kind":"contain"}});
         assert_eq!(
-            tile_size(&fit, (200.0, 200.0), Some((60.0, 60.0)), &env),
+            tile_size(&fit, (200.0, 200.0), Some(pixels(60.0, 60.0)), &env),
             (200.0, 200.0)
         );
         // The source of a border image scales; its widths are scaled where they are read.
@@ -527,7 +682,7 @@ mod tests {
         let env = RenderEnv::default();
         let layer = json!({"size":{"kind":"explicit","width":{"value":20,"unit":"px"}}});
         assert_eq!(
-            tile_size(&layer, (200.0, 80.0), Some((100.0, 50.0)), &env),
+            tile_size(&layer, (200.0, 80.0), Some(pixels(100.0, 50.0)), &env),
             (20.0, 10.0)
         );
         assert_eq!(tile_size(&layer, (200.0, 80.0), None, &env), (20.0, 80.0));

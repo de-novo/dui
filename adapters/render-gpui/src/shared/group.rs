@@ -76,7 +76,7 @@ fn inline_decorated(node: &BoxNode, values: &Values) -> bool {
         || !effects::layers(values, "fillLayers").is_empty()
         || sides.iter().any(|side| side.width > px(0.0))
         || values.contains_key("boxShadow")
-        || outline(values, frame(node), EllipticalRadii::default()).is_some()
+        || outline(values, frame(node), EllipticalRadii::default(), 1.0).is_some()
 }
 
 /// The effect a box is drawn as a CPU group of its own for, whatever is inside it, as the
@@ -325,7 +325,12 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
             area = area.union(&(frame(node) + shadow.offset).dilate(reach));
         }
     }
-    if let Some((outer, _, _)) = outline(&values, frame(node), EllipticalRadii::default()) {
+    if let Some((outer, _, _)) = outline(
+        &values,
+        frame(node),
+        EllipticalRadii::default(),
+        painter.scale,
+    ) {
         area = area.union(&outer);
     }
     area
@@ -617,7 +622,7 @@ fn step_refusal(
                 return Some("patterned outlines inside an effect group are not drawn on the CPU");
             }
             (of.node.inline_fragments.len() > 1
-                && outline(values, frame(of.node), EllipticalRadii::default()).is_some())
+                && outline(values, frame(of.node), EllipticalRadii::default(), 1.0).is_some())
             .then_some("outlines of wrapped inline boxes inside an effect group are not drawn")
         }
         Step::Group(of, _, steps) => {
@@ -878,6 +883,8 @@ pub(super) trait Glyphs {
 struct WindowGlyphs<'w> {
     window: &'w mut Window,
     cx: &'w App,
+    /// The model comes from web sources, which picks the font families as text does.
+    web: bool,
 }
 
 impl Glyphs for WindowGlyphs<'_> {
@@ -887,7 +894,7 @@ impl Glyphs for WindowGlyphs<'_> {
         text: &str,
         scale: f32,
     ) -> Option<(image::GrayImage, i32, i32, f32)> {
-        let runs = styled_runs(self.window.text_system(), text, &fragment.style);
+        let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
         let font_size = fragment.style.font.size.max(0.0) as f32;
         let mut line = self.window.text_system().shape_line(
             SharedString::from(text.to_string()),
@@ -1314,9 +1321,12 @@ impl Drawer<'_, '_> {
             return;
         }
         let rect = self.at(frame(node));
-        if let Some((outer, outer_radii, stroke)) =
-            outline(&values, rect, elliptical_radii(&values, rect))
-        {
+        if let Some((outer, outer_radii, stroke)) = outline(
+            &values,
+            rect,
+            elliptical_radii(&values, rect),
+            self.painter.scale,
+        ) {
             let inner = inset(outer, outer_radii, gpui::Edges::all(stroke.width));
             let ink = raster::color_pixel(stroke.color).map(|value| value * alpha);
             fill_ring(out, (outer, outer_radii), Some(inner), |pixel| {
@@ -1417,10 +1427,16 @@ impl Drawer<'_, '_> {
         let context = self.painter.context;
         let env = self.painter.env;
         let (image, draw) = if entry.get("tag").and_then(Value::as_str) == Some("svg") {
+            // Rasterized at the device size of the raster, as the GPU path does.
+            let side = |length: Pixels| raster::svg_side(f32::from(length), out.scale);
             let image = context.svg(
                 entry,
                 env,
-                area.size.width.into(),
+                (
+                    side(area.size.width),
+                    side(area.size.height),
+                    out.scale * self.painter.scale,
+                ),
                 color_value(&values, "color"),
                 1.0,
             )?;
@@ -1716,7 +1732,17 @@ impl SharedPainter<'_> {
                 page: None,
                 cull: None,
             };
-            drawer.group(&mut out, of, steps, true, &mut WindowGlyphs { window, cx })?;
+            drawer.group(
+                &mut out,
+                of,
+                steps,
+                true,
+                &mut WindowGlyphs {
+                    window,
+                    cx,
+                    web: self.context.web,
+                },
+            )?;
             for pixel in &mut out.pixels {
                 *pixel = pixel.map(|value| value * of.opacity);
             }
@@ -1803,7 +1829,16 @@ impl SharedPainter<'_> {
                 page: Some(root),
                 cull: Some(source),
             };
-            drawer.steps(&mut page, steps, 1.0, &mut WindowGlyphs { window, cx })?;
+            drawer.steps(
+                &mut page,
+                steps,
+                1.0,
+                &mut WindowGlyphs {
+                    window,
+                    cx,
+                    web: self.context.web,
+                },
+            )?;
             let mut out = Raster::new(local, device)?;
             over_into(&mut out, &page, 1.0);
             Some(out)

@@ -751,7 +751,7 @@ pub(crate) fn image(
     image: Arc<RenderImage>,
 ) {
     let Some(warp) = current() else {
-        let _ = window.paint_image(bounds, image_bounds, corners, image, 0, false);
+        flat_image(window, bounds, image_bounds, corners, image, false);
         return;
     };
     let radii = circular(corners).map(|(r, _)| r);
@@ -773,6 +773,141 @@ pub(crate) fn image(
             Some((Cow::Owned(bytes), size.width.0 as u32, size.height.0 as u32))
         },
     );
+}
+
+/// Paint one of several tiles of an image. The filter mixes the texels at its edges with
+/// those of the next tile.
+pub(crate) fn tile(window: &mut Window, bounds: Bounds<Pixels>, tile: Arc<RenderImage>) {
+    if active() {
+        image(window, bounds, bounds, Corners::default(), tile);
+    } else {
+        flat_image(window, bounds, bounds, Corners::default(), tile, true);
+    }
+}
+
+/// Paint an image that keeps its axes. Where it is enlarged, GPUI's filter mixes the outer
+/// texels with the empty space around the sprite, while a browser extends them or takes
+/// those of the next tile. The image then gets a frame of these texels that the drawn part
+/// leaves out.
+fn flat_image(
+    window: &mut Window,
+    bounds: Bounds<Pixels>,
+    image_bounds: Bounds<Pixels>,
+    corners: Corners<Pixels>,
+    image: Arc<RenderImage>,
+    repeats: bool,
+) {
+    let device = window.scale_factor();
+    let snapped = |bounds: Bounds<Pixels>| {
+        let edge = |at: Pixels| px((f32::from(at) * device + 0.5).floor() / device);
+        Bounds::from_corners(
+            point(edge(bounds.left()), edge(bounds.top())),
+            point(edge(bounds.right()), edge(bounds.bottom())),
+        )
+    };
+    let (bounds, image_bounds) = (snapped(bounds), snapped(image_bounds));
+    let size = image.size(0);
+    let (columns, rows) = (size.width.0 as f32, size.height.0 as f32);
+    let (width, height) = (image_bounds.size.width, image_bounds.size.height);
+    let enlarged = f32::from(width) * device > columns || f32::from(height) * device > rows;
+    let framed = (enlarged && columns > 0.0 && rows > 0.0)
+        .then(|| framed(&image, repeats, window))
+        .flatten();
+    let Some(framed) = framed else {
+        let _ = window.paint_image(bounds, image_bounds, corners, image, 0, false);
+        return;
+    };
+    let texel = gpui::size(width / columns, height / rows);
+    let outer = Bounds {
+        origin: point(
+            image_bounds.origin.x - texel.width,
+            image_bounds.origin.y - texel.height,
+        ),
+        size: gpui::size(width + texel.width * 2.0, height + texel.height * 2.0),
+    };
+    if corners == Corners::default() {
+        // GPUI cuts a sprite at whole texels, so an image that sticks out is masked.
+        let mask = ContentMask { bounds };
+        window.with_content_mask(Some(mask), |window| {
+            let _ = window.paint_image(image_bounds, outer, corners, framed, 0, false);
+        });
+    } else {
+        let _ = window.paint_image(bounds, outer, corners, framed, 0, false);
+    }
+}
+
+type Framed = HashMap<(usize, bool), (Arc<RenderImage>, Arc<RenderImage>)>;
+
+thread_local! {
+    /// Images with a frame, by source image and whether they repeat. Each entry keeps its
+    /// source, so its address stays its own.
+    static FRAMED: RefCell<Framed> = RefCell::default();
+}
+const FRAMED_IMAGES: usize = 128;
+/// The most source pixels an image may have to get a frame. The outer texels of a larger
+/// one are hardly wider than a pixel.
+const FRAMED_PIXELS: i64 = 1024 * 1024;
+
+fn framed(
+    image: &Arc<RenderImage>,
+    repeats: bool,
+    window: &mut Window,
+) -> Option<Arc<RenderImage>> {
+    let key = (Arc::as_ptr(image) as usize, repeats);
+    if let Some(made) = FRAMED.with(|cache| cache.borrow().get(&key).map(|(_, made)| made.clone()))
+    {
+        return Some(made);
+    }
+    let size = image.size(0);
+    let (columns, rows) = (i64::from(size.width.0), i64::from(size.height.0));
+    if columns * rows > FRAMED_PIXELS {
+        return None;
+    }
+    let data = with_frame(
+        image.as_bytes(0)?,
+        (columns as usize, rows as usize),
+        repeats,
+    )?;
+    let made = crate::render_image(image::RgbaImage::from_raw(
+        columns as u32 + 2,
+        rows as u32 + 2,
+        data,
+    )?);
+    let dropped = FRAMED.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let dropped = if cache.len() >= FRAMED_IMAGES {
+            std::mem::take(&mut *cache)
+        } else {
+            HashMap::new()
+        };
+        cache.insert(key, (image.clone(), made.clone()));
+        dropped
+    });
+    if !dropped.is_empty() {
+        for (_, made) in dropped.into_values() {
+            crate::raster::discard(made);
+        }
+        crate::raster::release_later(window);
+    }
+    Some(made)
+}
+
+/// The pixels of an image with one more texel on each side: the edge texel again, or the
+/// one at the opposite edge when the image repeats.
+fn with_frame(pixels: &[u8], (columns, rows): (usize, usize), repeats: bool) -> Option<Vec<u8>> {
+    let source = |at: usize, count: usize| match (at, repeats) {
+        (0, true) => count - 1,
+        (at, true) if at > count => 0,
+        (at, _) => at.saturating_sub(1).min(count - 1),
+    };
+    let mut out = Vec::with_capacity((columns + 2) * (rows + 2) * 4);
+    for row in 0..rows + 2 {
+        for column in 0..columns + 2 {
+            let at = (source(row, rows) * columns + source(column, columns)) * 4;
+            out.extend_from_slice(pixels.get(at..at + 4)?);
+        }
+    }
+    Some(out)
 }
 
 /// What a warped raster depends on. Places are relative to the raster, so a pan by whole
@@ -1057,7 +1192,18 @@ pub(crate) fn line(
     // A glyph is about one font size large and has to fit in one raster.
     let most =
         f64::from(warp_raster::MAX_DIMENSION) / 2.0 / f64::from(f32::from(line.font_size)).max(1.0);
-    let raster = ((sharpest.clamp(1.0, 16.0).min(most) * 64.0).ceil() / 64.0) as f32;
+    let sharpest = sharpest.clamp(1.0, 16.0);
+    // The warp reads two by two texels at each of its two by two samples of a device pixel.
+    // Glyphs four times as fine turn that into their exact coverage of the pixel; at the
+    // resolution of the device they would be blurred. Large glyphs hardly show it, and
+    // Chrome itself resamples device resolution glyphs under a projection.
+    let affine = dui_layout::transform::affine(&warp.plane).is_some();
+    let detail = if affine && f64::from(f32::from(line.font_size)) * sharpest <= 200.0 {
+        4.0
+    } else {
+        1.0
+    };
+    let raster = (((sharpest * detail).min(most) * 64.0).ceil() / 64.0) as f32;
     let k = f64::from(raster);
     let shown = local_rect(local_mask(window));
     let mut glyphs = Vec::new();
@@ -1445,6 +1591,25 @@ pub(crate) fn points(points: &[Point<Pixels>]) -> Vec<(f64, f64)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_enlarged_image_extends_or_repeats_its_edge_texels() {
+        // Chrome, a 2 by 1 image as `background: … 0 0 / 40px 20px`: with `no-repeat` the
+        // outer half texel is flat, while repeated tiles run into each other.
+        let pixels = [1, 1, 1, 255, 2, 2, 2, 255];
+        let row = |repeats| -> Vec<u8> {
+            super::with_frame(&pixels, (2, 1), repeats)
+                .expect("frame")
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .take(4)
+                .map(|texel| texel[0])
+                .collect()
+        };
+        assert_eq!(row(false), [1, 1, 2, 2]);
+        assert_eq!(row(true), [2, 1, 2, 1]);
+    }
+
     #[test]
     fn a_plane_pass_goes_through_the_path_and_skips_other_planes() {
         let tree: BoxNode = serde_json::from_value(serde_json::json!({

@@ -74,7 +74,6 @@ pub(super) fn truncate_single_run(
         }
         (tail, tail_width) = (start, measured);
     }
-    let segment_top = line.y + (line.line_height - ellipsis.height).max(0.0) / 2.0;
     let mut out = Vec::new();
     let mut x = left;
     if head > 0 {
@@ -93,9 +92,10 @@ pub(super) fn truncate_single_run(
         y: line.y,
         width: ellipsis.width,
         height: line.line_height,
-        baseline: segment_top + ellipsis.ascent,
+        baseline: line.y + line.baseline,
         style: ellipsis_style.clone(),
         list_marker: false,
+        right_to_left: false,
         marker_symbol: None,
     });
     x += ellipsis.width;
