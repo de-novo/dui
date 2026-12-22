@@ -9,6 +9,7 @@
 //! rules. Chains are written on the parent.
 
 mod grammar;
+mod simplex;
 pub(super) mod solve;
 
 use super::*;
