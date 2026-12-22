@@ -577,7 +577,7 @@ export async function expandViewports(
         "overlay",
         "--execute",
       ],
-      { env: { ...process.env, HOME: home }, timeoutMs },
+      { env: { ...process.env, HOME: home, DUI_OFFLINE: "1" }, timeoutMs },
     ).finally(() => {
       console.log(`${label} elapsedMs=${Math.round(performance.now() - started)}`);
     });

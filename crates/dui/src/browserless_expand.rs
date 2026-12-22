@@ -3414,10 +3414,7 @@ fn validate_static_document_execution(
                     .as_array()
                     .is_some_and(Vec::is_empty)
             }) {
-                return Err(
-                    "execution-input-missing: runtime document additions have unresolved resources"
-                        .into(),
-                );
+                return Err(UNRESOLVED_DOCUMENT_RESOURCES.into());
             }
         }
     }
@@ -7706,6 +7703,48 @@ struct ProbeFailure {
     module_error: bool,
 }
 
+fn pending_document_images_only(output: &Value) -> bool {
+    output
+        .pointer("/network/failed")
+        .and_then(Value::as_array)
+        .is_some_and(Vec::is_empty)
+        && output
+            .pointer("/network/pending")
+            .and_then(Value::as_array)
+            .is_some_and(|requests| {
+                !requests.is_empty()
+                    && requests.iter().all(|r| {
+                        r["type"] == "img"
+                            && r["method"] == "GET"
+                            && r["hasBody"] == false
+                            && r["explicitCredentials"] == false
+                    })
+            })
+}
+
+#[test]
+fn pending_image_retry_rejects_failed_mixed_and_credentialed_requests() {
+    let image = json!({"type":"img","method":"GET","hasBody":false,"explicitCredentials":false});
+    let mut output = json!({"network":{"pending":[image],"failed":[]}});
+    assert!(pending_document_images_only(&output));
+    output["network"]["failed"] = json!([image]);
+    assert!(!pending_document_images_only(&output));
+    output["network"]["failed"] = json!([]);
+    for key in ["type", "method", "hasBody", "explicitCredentials"] {
+        let mut other = image.clone();
+        other[key] = match key {
+            "type" => json!("script"),
+            "method" => json!("POST"),
+            _ => json!(true),
+        };
+        output["network"]["pending"] = json!([image, other]);
+        assert!(!pending_document_images_only(&output));
+    }
+}
+
+const UNRESOLVED_DOCUMENT_RESOURCES: &str =
+    "execution-input-missing: runtime document additions have unresolved resources";
+
 fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     let failure = output.get("failure").and_then(Value::as_object);
     let module_error = output.get("moduleError").and_then(Value::as_object);
@@ -9728,7 +9767,7 @@ fn execute_context_with_runtime_resources(
     let mut active = context.clone();
     let mut rounds = Vec::new();
     for round in 0..RUNTIME_RESOURCE_MAX_ROUNDS {
-        let (returned, mut output, mut converted) = execute_context_with_session_recovery(
+        let attempt = execute_context_with_session_recovery(
             &active,
             model,
             component,
@@ -9754,7 +9793,39 @@ fn execute_context_with_runtime_resources(
                 return Ok((active.clone(), output, converted));
             }
             Err(failure)
-        })?;
+        });
+        // Conversion can reject pending document resources before the normal
+        // intake round. Only retry with an eligible recorded image response.
+        // The next execution must independently pass every document check.
+        let (returned, mut output, mut converted) = match attempt {
+            Err(failure)
+                if active.static_document
+                    && round + 1 < RUNTIME_RESOURCE_MAX_ROUNDS
+                    && active.state.get("_duiAssetPrefix").is_none()
+                    && failure.reason == UNRESOLVED_DOCUMENT_RESOURCES =>
+            {
+                let Some(output) = failure.output.as_ref() else {
+                    return Err(failure);
+                };
+                if !pending_document_images_only(output) {
+                    return Err(failure);
+                }
+                let intake = crate::remote_resources::read_runtime_resources(
+                    output,
+                    &active.base_url,
+                    &active.state,
+                    &active.remote_records,
+                    &active.initial_remote_records,
+                );
+                if intake.records.is_empty() || !intake.unavailable.is_empty() {
+                    return Err(failure);
+                }
+                rounds.push(runtime_round_evidence(output, round, false));
+                active = context_with_runtime_resource_intake(&active, intake);
+                continue;
+            }
+            result => result?,
+        };
         active = returned;
         let automatic_hash = detect_hash_routing
             && active.base_url != context.base_url
