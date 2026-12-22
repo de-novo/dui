@@ -75,6 +75,7 @@ mod image_loads;
 mod image_slice;
 mod image_view_box;
 mod invisible_marks;
+mod layout_placed;
 mod lighting;
 mod line_pattern;
 mod line_rules;
@@ -87,6 +88,8 @@ mod pixel_snapping;
 mod platform_effects;
 mod popover_arrow;
 mod projected_layer;
+mod repeated_copy;
+pub(crate) use repeated_copy::copy_opacity;
 mod symbol_image;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use text_font::installed_fonts;
@@ -2285,42 +2288,10 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "textJustify" => {
             !keyword(values, property).is_some_and(|value| value.contains("no-compress"))
         }
-        // dui-layout sizes contained boxes and reports the containment it cannot lay out.
-        "containment" => true,
-        // dui-layout trims the margins; the painter draws the boxes where they are.
-        "marginTrim" => true,
-        // dui-layout marks the boxes their placement hides; the painted tree leaves them out.
-        "placementVisibility" => true,
         // It only lets the cascade select the current marker; by itself it draws nothing.
         "scrollMarkers" => true,
-        // dui-layout extends the boxes into the safe area; the painter draws them there.
-        "safeAreaInsets" => true,
-        // dui-layout solves the edge constraints and gives the boxes their frames.
-        "edgeConstraint" => true,
-        // dui-layout places a native popup on its side of the anchor.
-        "anchorPlacement" => true,
-        // dui-layout decides the popover arrow and the painter fills it.
-        "popoverArrowEdge" => true,
-        // dui-layout ends the lines of a wrapping container after the most items.
-        "maxItemsPerLine" => true,
-        // dui-layout keeps the first fitting child and hides the others.
-        "fittingAlternative" => true,
-        // dui-layout aligns the box by its alignment rectangle and the frame reaches past it.
-        "opticalInsetTop" | "opticalInsetBottom" | "opticalInsetStart" | "opticalInsetEnd" => {
-            true
-        }
-        // dui-layout marks the boxes and the painter puts their edges on device pixels.
-        "pixelSnapping" => true,
-        // dui-layout places bar items in their slots and reports those it cannot show.
-        "slotPlacement" => true,
-        // dui-layout places the classic scroll indicators and the painter fills them.
-        "scrollbarPlacement"
-        | "scrollbarInsetTop"
-        | "scrollbarInsetBottom"
-        | "scrollbarInsetStart"
-        | "scrollbarInsetEnd"
-        | "scrollbarColor"
-        | "scrollbarWidth" => true,
+        // dui-layout places these; the painter draws the boxes where it put them.
+        property if layout_placed::PROPERTIES.contains(&property) => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
@@ -2775,9 +2746,11 @@ impl SharedPaintContext {
 
     /// Whether the element of a box has a transform of its own.
     fn transforms(&self, node: &BoxNode) -> bool {
-        self.styles
-            .get(&node.id)
-            .is_some_and(crate::transform::has_own)
+        node.placed_transform.is_some()
+            || self
+                .styles
+                .get(&node.id)
+                .is_some_and(crate::transform::has_own)
     }
 
     /// The box that shows at a point of the painted tree.
@@ -4361,6 +4334,8 @@ impl SharedPainter<'_> {
         // Group opacity, mask borders, reflections, blend modes and backdrop filters are
         // drawn by the CPU group.
         effect.group |= group::own_effect(self, node).is_some() || group::layer(self, node);
+        // A repeated copy is tinted as a whole.
+        effect.group |= repeated_copy::tint(node).is_some();
         // An inline box with line fragments takes no transform (CSS Transforms 1 §3).
         if node.transform.is_some()
             || node.inline_fragments.is_empty() && crate::transform::forms_stacking_context(values)
@@ -4557,7 +4532,10 @@ impl<'a> SharedPainter<'a> {
             let Some(transform) = &node.transform else {
                 return self.paint_group(of, steps, window, cx);
             };
-            let own = self.style(node).is_some_and(crate::transform::has_own);
+            // A transform layout placed on the box (a wheel row, a lens, a depth alignment
+            // or a copy) is its own as well.
+            let own = node.placed_transform.is_some()
+                || self.style(node).is_some_and(crate::transform::has_own);
             // The text clip of an ancestor leaves out what has a transform of its own
             // (measured in Chrome); its own text clip still applies.
             let _glyphs = own.then(crate::glyph_paint::suspend);
@@ -4600,9 +4578,14 @@ impl<'a> SharedPainter<'a> {
         }
         let tried = areas.is_some();
         // A colour filter that never clamps is exact per painted colour; see `color_filter`.
-        let matrix = self
+        // The tint of a repeated copy multiplies what its own filter gives.
+        let own = self
             .style(node)
             .and_then(|values| crate::effects::matrix(values, self.env));
+        let matrix = match (repeated_copy::tint(node), own) {
+            (Some(tint), Some(own)) => Some(tint.after(&own)),
+            (tint, own) => tint.or(own),
+        };
         let mut filtered = |window: &mut Window| {
             // Opacity, a filter or a mask over content may be drawn as one CPU group.
             if !tried && self.paint_cpu_group(of, steps, window, cx) {

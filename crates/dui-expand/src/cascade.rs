@@ -16,6 +16,7 @@ mod marker;
 mod mask;
 mod prefixed_axes;
 mod settled_animation;
+mod target_current;
 mod vector_inheritance;
 mod writing_mode;
 mod writing_pass;
@@ -226,6 +227,8 @@ struct ElementTree {
     /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
     #[serde(skip)]
     execution_quiet_ms: Option<u64>,
+    #[serde(skip)]
+    scroll_markers: target_current::ScrollMarkerFacts,
 }
 
 #[derive(Debug)]
@@ -2234,6 +2237,7 @@ fn build_tree(
         font_minimums,
         scrollbar,
         execution_quiet_ms: None,
+        scroll_markers: Default::default(),
     }
 }
 
@@ -3026,6 +3030,7 @@ fn match_pseudo(
         "focus-visible" => focus_state(tree, index),
         "focus-within" => subtree_autofocus_state(tree, index, depth + 1),
         "hover" | "active" | "target" | "visited" | "link" => Tri::No,
+        "target-current" => target_current::state(tree, index),
         "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => Tri::No,
         "root" => {
             if element.tag == "html" && element.parent.is_none() {
@@ -13508,6 +13513,7 @@ fn animation_override_evidence_uncached(
             font_minimums: tree.font_minimums,
             scrollbar: tree.scrollbar,
             execution_quiet_ms: tree.execution_quiet_ms,
+            scroll_markers: tree.scroll_markers.clone(),
         };
         (table, &uncertain_tree)
     } else {
@@ -16226,6 +16232,7 @@ mod tests {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
             let (ast, _, _) = dui_css::parse_selector(selector);
@@ -16287,6 +16294,7 @@ mod tests {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         };
         for (selector, expected) in [
             ("input:autofill", Tri::No),
@@ -16385,6 +16393,7 @@ mod tests {
                 font_minimums: None,
                 scrollbar: None,
                 execution_quiet_ms: None,
+                scroll_markers: Default::default(),
             };
             for depth in [2, 32, 33, 67] {
                 assert_eq!(
@@ -16428,6 +16437,7 @@ mod tests {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         };
         assert_eq!(
             element_namespace_state(&tree, 2, super::HTML_NAMESPACE),
@@ -23607,6 +23617,14 @@ fn decide_with_merged_table(
             tree.evaluation_scope = next_evaluation_scope();
         }
     }
+    // Group facts are matched before `:target-current` can see them, so that prepass must
+    // leave no proofs behind, as the generated-box prepass above.
+    tree.table_identity = next_table_identity();
+    tree.scroll_markers = target_current::facts(root, table, &tree, viewport, color_scheme);
+    tree.table_identity = table_id;
+    if !tree.scroll_markers.is_empty() {
+        tree.evaluation_scope = next_evaluation_scope();
+    }
     let relevant_attrs = cascade_relevant_attribute_names(table);
     let tree_key = tree_cascade_fingerprint(&tree, &relevant_attrs);
     let preserve_tree_caches = LAST_DECISION_TREE.with(|cached| {
@@ -24806,6 +24824,7 @@ mod cascade_determinism_tests {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         }
     }
 

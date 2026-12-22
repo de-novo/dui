@@ -3164,7 +3164,15 @@
         "edgeCutoutRadius",
         "edgeCutoutMargin",
         "edgeCutoutFilletRadius",
-        "edgeCutoutOffset"
+        "edgeCutoutOffset",
+        "repeatedCopyOffsetX",
+        "repeatedCopyOffsetY",
+        "repeatedCopyScale",
+        "repeatedCopyTurn",
+        "repeatedCopyRedStep",
+        "repeatedCopyGreenStep",
+        "repeatedCopyBlueStep",
+        "repeatedCopyOpacityStep"
       ]
     },
     "length": {

@@ -1,22 +1,15 @@
-//! Why the painter cannot show some drawn platform effects yet: the bend of a wheel picker,
-//! an enlarging lens and replicated copies. Each is reported by name when it is not at its
-//! initial value, so a card never shows a guessed effect.
+//! Why the painter cannot show some platform effects: each is reported by name when it is not
+//! at its initial value, so a card never shows a guessed effect.
 
 pub fn reason(property: &str) -> Option<&'static str> {
-    Some(match property {
-        "wheelCurvature" => "the rows of a wheel picker are not projected onto a wheel yet",
-        "lensMagnification" => "the enlarged view under a lens is not drawn yet",
-        "repeatedCopies" => {
-            "the step that moves and recolors each copy is not in the model, so the copies are \
-             not drawn"
-        }
+    match property {
         // https://developer.apple.com/documentation/swiftui/view/backgroundextensioneffect()
-        "backgroundExtension" => {
+        "backgroundExtension" => Some(
             "SwiftUI `backgroundExtensionEffect` documents mirrored copies under a blur, but no \
-             blur radius and no extent of the copies"
-        }
-        _ => return None,
-    })
+             blur radius and no extent of the copies",
+        ),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -24,9 +17,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn drawn_platform_effects_name_their_cause() {
-        assert!(reason("repeatedCopies").is_some_and(|text| text.contains("copy")));
-        assert!(reason("wheelCurvature").is_some_and(|text| text.contains("wheel")));
+    fn an_undocumented_effect_names_its_cause() {
         assert!(reason("backgroundExtension").is_some_and(|text| text.contains("blur")));
         assert_eq!(reason("opacity"), None);
     }

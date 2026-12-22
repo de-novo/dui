@@ -3982,6 +3982,31 @@ pub enum StyleProperty {
     /// How far the center of the circle lies outside the edge; negative moves it into the
     /// box (Material `fabCradleVerticalOffset`).
     EdgeCutoutOffset,
+    /// The horizontal move from one copy of `repeatedCopies` to the next (the translation of
+    /// Core Animation `CAReplicatorLayer.instanceTransform`).
+    RepeatedCopyOffsetX,
+    /// The vertical move from one copy of `repeatedCopies` to the next (the translation of Core
+    /// Animation `CAReplicatorLayer.instanceTransform`).
+    RepeatedCopyOffsetY,
+    /// The scale from one copy of `repeatedCopies` to the next, around the center of the box
+    /// (the scale of Core Animation `CAReplicatorLayer.instanceTransform`).
+    RepeatedCopyScale,
+    /// The clockwise rotation in degrees from one copy of `repeatedCopies` to the next, around
+    /// the center of the box (the rotation of Core Animation
+    /// `CAReplicatorLayer.instanceTransform`).
+    RepeatedCopyTurn,
+    /// What each next copy of `repeatedCopies` adds to the factor its red is multiplied by,
+    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceRedOffset`).
+    RepeatedCopyRedStep,
+    /// What each next copy of `repeatedCopies` adds to the factor its green is multiplied by,
+    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceGreenOffset`).
+    RepeatedCopyGreenStep,
+    /// What each next copy of `repeatedCopies` adds to the factor its blue is multiplied by,
+    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceBlueOffset`).
+    RepeatedCopyBlueStep,
+    /// What each next copy of `repeatedCopies` adds to its opacity, which is 1 for the first
+    /// copy (Core Animation `CAReplicatorLayer.instanceAlphaOffset`).
+    RepeatedCopyOpacityStep,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.

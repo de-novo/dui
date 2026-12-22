@@ -7,6 +7,8 @@
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 웹 캔버스 기록기가 `globalCompositeOperation`과 그림자 속성을 기록하고, 그리기로 바꾸지 못한 프레임은 `data-dui-canvas-reason`에 이유를 남긴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 GPUI가 칠의 그림자를 HTML 캔버스 그림자 규칙대로 그리는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 점 모드로 그리는 점(`points`)과 다시 그리는 Compose 그래픽 레이어(`drawLayer`)의 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 글꼴 면의 `order`, `settings`, `local()`·`tech()` 원본, 모음 파일(`ttc`, `otc`), `fontPaletteValues`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.

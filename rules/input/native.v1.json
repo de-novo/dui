@@ -19742,6 +19742,11 @@
       ]
     },
     {
+      "input": "iOS/QuartzCore.CALayer.contentsScale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
       "input": "iOS/QuartzCore.CALayer.cornerCurve",
       "writes": [
         {
@@ -19941,6 +19946,72 @@
       "kind": "signedInteger"
     },
     {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+      "property": "repeatedCopyOpacityStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+      "property": "repeatedCopyBlueStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
+      "property": "repeatedCopies",
+      "kind": "positiveInteger"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+      "property": "repeatedCopyGreenStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+      "property": "repeatedCopyRedStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+      "writes": [
+        {
+          "property": "repeatedCopyOffsetX",
+          "kind": "replicatorStep",
+          "aspect": "x"
+        },
+        {
+          "property": "repeatedCopyOffsetY",
+          "kind": "replicatorStep",
+          "aspect": "y"
+        },
+        {
+          "property": "repeatedCopyTurn",
+          "kind": "replicatorStep",
+          "aspect": "turn"
+        },
+        {
+          "property": "repeatedCopyScale",
+          "kind": "replicatorStep",
+          "aspect": "scale"
+        }
+      ]
+    },
+    {
       "input": "iOS/QuartzCore.CAShapeLayer.fillColor",
       "property": "fillPaint",
       "kind": "rgba"
@@ -20076,6 +20147,49 @@
           },
           "partial": true
         }
+      ]
+    },
+    {
+      "input": "iOS/SwiftUI.AsyncImage.init(url:scale:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "ignore": [
+        "url"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUI.AsyncImage.init(url:scale:content:placeholder:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "ignore": [
+        "url",
+        "content",
+        "placeholder"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUI.AsyncImage.init(url:scale:transaction:content:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "ignore": [
+        "url",
+        "transaction",
+        "content"
       ]
     },
     {
@@ -20942,6 +21056,43 @@
         "true": "auto",
         "false": "crisp"
       }
+    },
+    {
+      "input": "iOS/SwiftUICore.Image.init(_:scale:orientation:label:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "cgImage",
+        "label"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.Image.init(decorative:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "cgImage"
+      ]
     },
     {
       "input": "iOS/SwiftUICore.Image.interpolation(_:)",
@@ -24057,6 +24208,91 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIImage.init(CGImage:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "CGImage"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(CIImage:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "CIImage"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(cgImage:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "cgImage"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(ciImage:scale:orientation:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "accepts": {
+        "orientation": [
+          "up"
+        ]
+      },
+      "ignore": [
+        "ciImage"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.init(data:scale:)",
+      "writes": [
+        {
+          "property": "imageResolution",
+          "kind": "positive",
+          "field": "scale"
+        }
+      ],
+      "ignore": [
+        "data"
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIImage.renderingMode",
       "writes": [
         {
@@ -24072,6 +24308,11 @@
         "alwaysTemplate",
         "automatic"
       ]
+    },
+    {
+      "input": "iOS/UIKit.UIImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
     },
     {
       "input": "iOS/UIKit.UIImage.withTintColor(_:)",
@@ -24663,8 +24904,20 @@
         {
           "property": "tickMarks",
           "kind": "nonnegativeInteger",
+          "range": [
+            0,
+            1000
+          ],
           "field": "numberOfTicks"
         }
+      ],
+      "accepts": {
+        "neutralValue": [
+          0
+        ]
+      },
+      "ignore": [
+        "allowsTickValuesOnly"
       ]
     },
     {
@@ -26149,15 +26402,19 @@
     {
       "input": "macOS/AppKit.NSSlider.numberOfTickMarks",
       "property": "tickMarks",
-      "kind": "nonnegativeInteger"
+      "kind": "nonnegativeInteger",
+      "range": [
+        0,
+        1000
+      ]
     },
     {
       "input": "macOS/AppKit.NSSlider.tickMarkPosition",
       "property": "tickMarkSide",
       "kind": "keyword",
       "values": {
-        "above": "before",
         "below": "after",
+        "above": "before",
         "leading": "before",
         "trailing": "after"
       }
@@ -26667,6 +26924,72 @@
       "input": "macOS/QuartzCore.CALayer.opacity",
       "property": "opacity",
       "kind": "opacity"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+      "property": "repeatedCopyOpacityStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+      "property": "repeatedCopyBlueStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",
+      "property": "repeatedCopies",
+      "kind": "positiveInteger"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+      "property": "repeatedCopyGreenStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+      "property": "repeatedCopyRedStep",
+      "kind": "number",
+      "range": [
+        -1,
+        1
+      ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+      "writes": [
+        {
+          "property": "repeatedCopyOffsetX",
+          "kind": "replicatorStep",
+          "aspect": "x"
+        },
+        {
+          "property": "repeatedCopyOffsetY",
+          "kind": "replicatorStep",
+          "aspect": "y"
+        },
+        {
+          "property": "repeatedCopyTurn",
+          "kind": "replicatorStep",
+          "aspect": "turn"
+        },
+        {
+          "property": "repeatedCopyScale",
+          "kind": "replicatorStep",
+          "aspect": "scale"
+        }
+      ]
     },
     {
       "input": "macOS/QuartzCore.CAShapeLayer.fillColor",

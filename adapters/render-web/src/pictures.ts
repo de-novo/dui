@@ -10,6 +10,7 @@ import { deflateSync } from "node:zlib";
 import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
+import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
 
 type Style = Record<string, Json | string | number>;
 type Content = string | SceneNode[] | undefined;
@@ -3688,6 +3689,8 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ]),
   ]);
 }
+
+scrollAnchorPictures({ pictures, div });
 
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");

@@ -14,7 +14,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "whether `auto` skips content far from the viewport depends on a viewport position \
              dui-layout does not decide"
         }
-        "depthAlignment" => "dui-layout places boxes in a plane and has no depth axis",
         "masonryTolerance" => {
             "dui-layout has no masonry layout, and Chrome 159 has none to measure it against"
         }

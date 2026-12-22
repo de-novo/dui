@@ -4696,6 +4696,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     if (pendingImageLoads === 0) resolveImagesSettled();
   };
   const lazyImages: { image: HTMLImageElement; settle: () => void }[] = [];
+  /** Boxes the model puts in the top layer; they are shown as popovers once mounted. */
+  const topLayers: HTMLElement[] = [];
   const executedDocument = executedDocumentUrl(model);
   const resourceLoads: Promise<void>[] = [];
   const labelLayer = document.createElement("div");
@@ -5029,6 +5031,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       layoutReadUnknown,
     );
     addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
+    if (keywordCss(computed.values.topLayer) === "auto" && element instanceof HTMLElement)
+      topLayers.push(element);
     containUncertainPercentTransform(computed.values, computed.unresolved);
     neutralizeUncertainPosition(
       computed.values,
@@ -5154,6 +5158,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   const documentRootScope = renderedRoot instanceof Element ? renderedRoot : mount;
   documentRootScope.setAttribute(MODEL_ROOT_ATTRIBUTE, "");
   mount.append(renderedRoot, labelLayer);
+  // `topLayer: auto` is a box of the top layer (CSS Position 4 §3): an open manual popover is
+  // one, without the backdrop a modal dialog adds. Its own styles replace those of the popover.
+  for (const element of topLayers) {
+    if (!element.hasAttribute("popover")) element.setAttribute("popover", "manual");
+    element.showPopover();
+  }
   // The element that has the focus shows its text cursor, and its ring when it has one.
   focused?.focus({ preventScroll: true });
   const unverifiedMarker = unverifiedScreenMarker(model);

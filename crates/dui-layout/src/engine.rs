@@ -1,3 +1,4 @@
+mod after_layout;
 mod anchor;
 mod atomic_baseline;
 mod balance;
@@ -269,6 +270,16 @@ pub struct BoxNode {
     /// shows ([`scroll::ScrollIndicators`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_indicators: Option<ScrollIndicators>,
+    /// A transform layout itself gives the box, in its border-box coordinates and under its
+    /// own `transform`: the projection of a wheel's row, the enlargement under its lens, a
+    /// depth alignment or the step of a repeated copy. [`crate::transform`] composes it into
+    /// [`BoxNode::transform`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placed_transform: Option<crate::transform::Matrix4>,
+    /// On a copy that `repeatedCopies` adds: the factors its colors and opacity are
+    /// multiplied by ([`crate::repeated_copies`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_tint: Option<crate::repeated_copies::CopyTint>,
     /// The gaps of a grid container, and of a multi-column container between columns
     /// that both have content, for gap decorations and column rules ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1280,6 +1291,10 @@ struct Builder<'a> {
     optical_frames_kept: BTreeSet<String>,
     /// The elements whose computed `pixelSnapping` is `round`.
     pixel_snapped: BTreeSet<String>,
+    /// The boxes whose children are rows of a wheel or under a lens ([`crate::wheel`]).
+    wheels: BTreeMap<String, crate::wheel::Wheel>,
+    /// The boxes that draw copies of their content ([`crate::repeated_copies`]).
+    replicators: BTreeMap<String, crate::repeated_copies::Replicator>,
     /// The bar slots of the elements that have one, by model id.
     slots: BTreeMap<String, slot_placement::Slot>,
     /// Containers whose own size ignores their contents, by layout node.
@@ -8958,6 +8973,15 @@ impl<'a> Builder<'a> {
         if crate::pixel_snapping::rounds(keyword(&style.values, sm::StyleProperty::PixelSnapping)) {
             self.pixel_snapped.insert(id.to_owned());
         }
+        if let Some(wheel) = crate::wheel::Wheel::of(&style.values) {
+            self.wheels.insert(id.to_owned(), wheel);
+        }
+        let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+        if let Some(copies) =
+            crate::repeated_copies::Replicator::of(&style.values, self.env, font_size)
+        {
+            self.replicators.insert(id.to_owned(), copies);
+        }
     }
 
     /// The positioned descendants this box holds (see [`crate::containing_block`]).
@@ -12081,6 +12105,8 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             popover_arrow: None,
             pixel_snapped: false,
             scroll_indicators: None,
+            placed_transform: None,
+            copy_tint: None,
             placement_hidden: false,
             gaps: Vec::new(),
             children: Vec::new(),
@@ -12209,6 +12235,8 @@ fn absolute_box(
         popover_arrow: None,
         pixel_snapped: false,
         scroll_indicators: None,
+        placed_transform: None,
+        copy_tint: None,
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
         transform: None,
@@ -12389,6 +12417,8 @@ fn absolute_box(
                         popover_arrow: None,
                         pixel_snapped: false,
                         scroll_indicators: None,
+                        placed_transform: None,
+                        copy_tint: None,
                         placement_hidden: false,
                         gaps: Vec::new(),
                         children: Vec::new(),
@@ -17990,6 +18020,8 @@ fn layout_pass(
         fitting_alternatives: BTreeMap::new(),
         optical_frames_kept: BTreeSet::new(),
         pixel_snapped: BTreeSet::new(),
+        wheels: BTreeMap::new(),
+        replicators: BTreeMap::new(),
         slots: BTreeMap::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
@@ -18190,34 +18222,16 @@ fn layout_pass(
         },
         outer.is_some(),
     )?;
-    if outer.is_none() {
-        safe_area::apply(
-            &mut root_box,
-            &builder.safe_area_ignores,
-            model
-                .environment
-                .as_ref()
-                .and_then(|environment| environment.safe_area)
-                .unwrap_or_default(),
-            Size2 {
-                width: input.width,
-                height: input.height,
-            },
-        );
-    }
-    let anchors: BTreeMap<String, String> = builder
-        .records
-        .iter()
-        .filter_map(|record| Some((record.model_id.clone(), record.placement_anchor.clone()?)))
-        .collect();
-    crate::popover_arrow::apply(
+    after_layout::apply(
+        &builder,
         &mut root_box,
-        &crate::popover_arrow::Arrows {
-            wanted: &builder.popover_arrows,
-            anchors: &anchors,
+        model,
+        Size2 {
+            width: input.width,
+            height: input.height,
         },
+        outer.is_none(),
     );
-    crate::pixel_snapping::mark(&mut root_box, &builder.pixel_snapped);
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -18514,6 +18528,7 @@ mod tests {
     mod box_sizes_layout;
     mod clone_edges_layout;
     mod containment_layout;
+    mod depth_alignment_layout;
     mod edge_constraint_layout;
     mod edge_fade_layout;
     mod first_letter_layout;
@@ -18533,6 +18548,7 @@ mod tests {
     mod optical_insets_layout;
     mod pixel_snapping_layout;
     mod placement_layout;
+    mod repeated_copies_layout;
     mod safe_area_layout;
     mod scroll_indicators_layout;
     mod slot_placement_layout;
@@ -18542,6 +18558,7 @@ mod tests {
     mod transform_layout;
     mod units_layout;
     mod values_layout;
+    mod wheel_layout;
 
     fn test_text_style() -> TextStyle {
         TextStyle {
