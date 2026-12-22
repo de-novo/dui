@@ -32,6 +32,7 @@ mod native_sizes;
 mod natural_ratio;
 mod optical_insets;
 mod orthogonal;
+mod percentage_tracks;
 mod placed_children;
 mod placement;
 mod pretty;
@@ -18087,6 +18088,7 @@ fn layout_pass(
         },
         root_percentage_bases,
     )?;
+    percentage_tracks::resolve(&mut builder, root, available)?;
     intrinsic_limits::resolve(&mut builder, root, available)?;
     let mut unconverged_float_lines = Vec::new();
     let wrap_inputs: BTreeMap<String, float_shape::WrapInput> = builder
@@ -18536,6 +18538,7 @@ mod tests {
     mod multicol_layout;
     mod native_layout;
     mod optical_insets_layout;
+    mod percentage_tracks_layout;
     mod pixel_snapping_layout;
     mod placement_layout;
     mod repeated_copies_layout;

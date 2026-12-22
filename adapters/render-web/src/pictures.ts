@@ -11,7 +11,7 @@ import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
 import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
-import { lengthSumPictures } from "./length-sum-pictures.js";
+import { lengthSumPictures, trackSumPictures } from "./length-sum-pictures.js";
 
 type Style = Record<string, Json | string | number>;
 type Content = string | SceneNode[] | undefined;
@@ -3778,6 +3778,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 
 scrollAnchorPictures({ pictures, div });
 for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
+for (const [property, name, style] of trackSumPictures) {
+  const items = ["#dd4444", "#44aa44", "#4466dd", "#ddaa22"].map((background, at) =>
+    div({ background }, [div({ width: `${26 + 9 * at}px`, height: `${14 + 8 * at}px` })]),
+  );
+  picture(property, name, [div({ display: "grid", background: "#dddddd", ...style }, items)]);
+}
 
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");
