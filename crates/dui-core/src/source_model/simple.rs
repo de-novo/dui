@@ -329,6 +329,9 @@ pub fn layout_pending(property: StyleProperty) -> bool {
         && !matches!(
             property,
             P::TextAlignLast
+                | P::GlyphScaleX
+                | P::TextWidthBasis
+                | P::FontExtentPadding
                 | P::MinLines
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight

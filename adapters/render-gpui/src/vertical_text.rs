@@ -4,8 +4,8 @@
 //! `dui-layout` gives a turned fragment its turned rectangle, the x of its baseline and the
 //! direction of the turn. It is painted as the horizontal text it was laid out as, under a
 //! quarter turn about the corner where the line starts on its over side, so glyphs,
-//! decorations and shadows all turn together. A squeezed fragment is painted at its natural
-//! width under a horizontal scale about its left edge.
+//! decorations and shadows all turn together. Scaled and leaning glyphs are painted in
+//! [`crate::glyph_transform`].
 
 use dui_layout::transform::{self as t, BoxTransform, Matrix4};
 use dui_layout::{BoxNode, GlyphTurn, TextLineFragment};
@@ -25,30 +25,15 @@ const COUNTER_CLOCKWISE: Matrix4 = [
 ];
 
 /// The fragment as plain horizontal text, the point of the box it is transformed about and
-/// the transform, when the fragment is turned or squeezed.
+/// the transform, when the fragment is turned, or its glyphs are scaled or lean.
 pub(crate) fn transformed(
     node: &BoxNode,
     fragment: &TextLineFragment,
 ) -> Option<(TextLineFragment, BoxNode, BoxTransform)> {
-    match (fragment.turn, fragment.squeeze) {
-        (Some(turn), _) => Some(unturned(node, fragment, turn)),
-        (None, Some(squeeze)) if squeeze > 0.0 => Some(unsqueezed(node, fragment, squeeze)),
-        (None, Some(_) | None) => None,
+    match fragment.turn {
+        Some(turn) => Some(unturned(node, fragment, turn)),
+        None => crate::glyph_transform::flattened(node, fragment),
     }
-}
-
-/// The fragment at its natural width, scaled by `squeeze` about its left edge.
-fn unsqueezed(
-    node: &BoxNode,
-    fragment: &TextLineFragment,
-    squeeze: f64,
-) -> (TextLineFragment, BoxNode, BoxTransform) {
-    let mut flat = fragment.clone();
-    flat.squeeze = None;
-    flat.width = fragment.width / squeeze;
-    let mut local = t::IDENTITY;
-    local[0][0] = squeeze;
-    about(node, (flat.x, flat.y), local, flat)
 }
 
 /// The fragment as horizontal text, and the point of the box it turns about with the
@@ -83,7 +68,7 @@ fn unturned(
 }
 
 /// `local` about the point `(x, y)` of the box, with the flat fragment painted under it.
-fn about(
+pub(crate) fn about(
     node: &BoxNode,
     (x, y): (f64, f64),
     local: Matrix4,
@@ -140,33 +125,5 @@ mod tests {
         // The baseline is 16 from the right edge of the line.
         assert_eq!(flat.baseline, 22.0);
         assert_eq!((pivot.x, pivot.y), (60.0, 6.0));
-    }
-
-    #[test]
-    fn a_squeezed_fragment_is_its_natural_width_scaled_about_its_left_edge() {
-        let node: BoxNode = serde_json::from_value(serde_json::json!({
-            "id": "c", "kind": "element", "x": 30.0, "y": 40.0, "width": 22.0, "height": 20.0
-        }))
-        .expect("box");
-        let fragment = TextLineFragment {
-            line: 0,
-            text: "a b".to_string(),
-            node_id: None,
-            list_marker: false,
-            right_to_left: false,
-            marker_symbol: None,
-            turn: None,
-            squeeze: Some(0.5),
-            x: 2.0,
-            y: 3.0,
-            width: 11.0,
-            height: 20.0,
-            baseline: 17.0,
-            style: dui_layout::TextStyle::default(),
-        };
-        let (flat, pivot, transform) = transformed(&node, &fragment).expect("squeezed");
-        assert_eq!((flat.x, flat.width, flat.squeeze), (2.0, 22.0, None));
-        assert_eq!((pivot.x, pivot.y), (32.0, 43.0));
-        assert_eq!(transform.local[0][0], 0.5);
     }
 }
