@@ -161,7 +161,11 @@ fn is_html(record: &Record) -> bool {
 
 /// Whether the block margins of the children of a box can join its own at the `top` or bottom
 /// edge (CSS 2.1 §8.3.1).
-fn joins_children(builder: &Builder<'_>, node: NodeId, top: bool) -> Result<bool, LayoutError> {
+pub(super) fn joins_children(
+    builder: &Builder<'_>,
+    node: NodeId,
+    top: bool,
+) -> Result<bool, LayoutError> {
     let style = builder.tree.style(node)?;
     let layout = builder.tree.layout(node)?;
     let edge = if top {

@@ -7,6 +7,7 @@ mod fixed;
 mod font_size;
 mod inline_align;
 mod intrinsic_limits;
+mod margin_trim;
 mod placement;
 mod pretty;
 mod scroll;
@@ -1112,6 +1113,8 @@ struct Builder<'a> {
     contained: BTreeSet<String>,
     /// The boxes with layout containment, by model id.
     layout_contained: BTreeSet<String>,
+    /// Block containers with `marginTrim`, in tree order.
+    margin_trims: Vec<(NodeId, margin_trim::Trim)>,
     /// Containers whose own size ignores their contents, by layout node.
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
@@ -10167,6 +10170,9 @@ impl<'a> Builder<'a> {
         if containment.layout {
             self.layout_contained.insert(element.id.clone());
         }
+        if let Some(trim) = margin_trim::Trim::of(&style.values) {
+            self.margin_trims.push((node, trim));
+        }
         if let Some(size) = containment.size {
             self.size_contained.insert(u64::from(node), size);
         } else if containment.inline.is_some() {
@@ -17553,6 +17559,7 @@ fn layout_pass(
         boundaries: Vec::new(),
         contained: BTreeSet::new(),
         layout_contained: BTreeSet::new(),
+        margin_trims: Vec::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
@@ -17603,6 +17610,9 @@ fn layout_pass(
     builder.prepare_size_containment(root)?;
     table::prepare(&mut builder)?;
     builder.compute_layout(root, available)?;
+    if margin_trim::apply(&mut builder)? {
+        builder.compute_layout(root, available)?;
+    }
     if outer.is_none() && placement::join_root_margins(&mut builder, root)? {
         builder.compute_layout(root, available)?;
     }
@@ -18112,6 +18122,7 @@ mod tests {
     mod box_sizes_layout;
     mod containment_layout;
     mod font_size_layout;
+    mod margin_trim_layout;
     mod placement_layout;
     mod table_layout;
     mod text_rules_layout;

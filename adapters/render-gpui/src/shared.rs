@@ -1869,6 +1869,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         ),
         // dui-layout sizes contained boxes and reports the containment it cannot lay out.
         "containment" => true,
+        // dui-layout trims the margins; the painter draws the boxes where they are.
+        "marginTrim" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them

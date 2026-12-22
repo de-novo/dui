@@ -2,7 +2,6 @@
 
 pub fn reason(property: &str) -> Option<&'static str> {
     Some(match property {
-        "marginTrim" => "dui-layout does not trim the margins of children yet",
         "embeddedContentSizing" => {
             "an embedded document is not laid out, so its content size is unknown"
         }
@@ -28,7 +27,7 @@ mod tests {
     #[test]
     fn unsupported_placement_styles_name_their_cause() {
         assert!(reason("scrollMarkerGroup").is_some_and(|text| text.contains("marker")));
-        assert!(reason("marginTrim").is_some());
+        assert_eq!(reason("marginTrim"), None);
         assert!(reason("topLayer").is_some_and(|text| text.contains("::backdrop")));
         assert_eq!(reason("width"), None);
     }
