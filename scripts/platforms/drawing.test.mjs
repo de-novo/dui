@@ -147,7 +147,7 @@ test("what the model cannot express is named", () => {
   const commands = convertDrawing(
     [
       fact(`${canvas}.drawVertices`, {}),
-      fact(`${canvas}.clipRect`, { rect, op: "difference" }),
+      fact(`${canvas}.clipRect`, { rect, op: "union" }),
       fact(`${scope}.drawPath`, {
         path: { segments: [{ op: "conicTo" }] },
         paint: red,

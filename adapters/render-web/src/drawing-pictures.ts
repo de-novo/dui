@@ -360,6 +360,68 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       }),
     ],
   ],
+  // Clips to the outside of a path, written with the clips the model has as the native
+  // converter writes them (scripts/platforms/inverse-clip.mjs): a rectangle around the
+  // drawing wound k times together with the path, for k from -K to K except 0.
+  ...(
+    [
+      ["circle", { segments: [arc(100, 60, 35, 0, Math.PI * 2), close] }, "nonzero", 8],
+      [
+        "wound-twice",
+        {
+          segments: [
+            ...rect(50, 20, 100, 80).segments,
+            ...rect(80, 40, 40, 40).segments,
+          ],
+        },
+        "nonzero",
+        10,
+      ],
+      [
+        "evenodd",
+        {
+          segments: [
+            ...rect(50, 20, 100, 80).segments,
+            ...rect(80, 40, 40, 40).segments,
+          ],
+        },
+        "evenodd",
+        1,
+      ],
+    ] as [string, Json, string, number][]
+  ).map(([name, path, fillRule, bound]): [string, Json[]] => {
+    const around = (times: number): Json[] => {
+      const corners = [
+        [-1, -1],
+        [201, -1],
+        [201, 121],
+        [-1, 121],
+      ];
+      const order = times < 0 ? [...corners].reverse() : corners;
+      const out: Json[] = [];
+      for (let turn = 0; turn < Math.abs(times); turn += 1)
+        order.forEach(([x, y], at) => out.push(at || turn ? lineTo(x, y) : move(x, y)));
+      return [...out, close];
+    };
+    const clip = (times: number, rule: string) => ({
+      op: "clip",
+      path: { segments: [...around(times), ...path.segments] },
+      fillRule: rule,
+    });
+    const clips =
+      fillRule === "evenodd"
+        ? [clip(1, "evenodd")]
+        : Array.from({ length: bound }, (_, k) => [clip(k + 1, "nonzero"), clip(-k - 1, "nonzero")]).flat();
+    return [
+      `inverse-clip-${name}`,
+      [
+        { op: "save" },
+        ...clips,
+        fill(rect(0, 0, 200, 120), color("#3070e0ff")),
+        { op: "restore" },
+      ],
+    ];
+  }),
   // Gradients that repeat or reflect their stops past their ends.
   ...(
     [

@@ -37,6 +37,7 @@ import {
   maskBlurCommands,
   placeFilters,
 } from "./layer-filters.mjs";
+import { inverseClipCommands, placeInverseClips } from "./inverse-clip.mjs";
 import { textBoxCommands } from "./text-box.mjs";
 import { vectorImageCommands } from "./vector-image.mjs";
 
@@ -446,19 +447,22 @@ function clipCommands(op, v, rule) {
   switch (op) {
     case "clipRect":
     case "clipPath": {
-      if ((v.op ?? "intersect") !== "intersect")
-        return [unsupported(op, "only intersecting clips are modeled")];
-      if (op === "clipRect")
-        return [
-          {
-            op: "clip",
-            path: { segments: rectSegments(v.rect) },
-            fillRule: "nonzero",
-          },
-        ];
-      const shape = shapeOf(v.path, (value) => pathOf(value, rule));
-      return typeof shape === "string"
-        ? [unsupported(op, shape)]
+      // Android's ClipOp.Difference and SwiftUI's inverse option keep the outside.
+      const inverse =
+        v.op === "difference" || (v.options ?? []).includes("inverse");
+      if (!inverse && (v.op ?? "intersect") !== "intersect")
+        return [unsupported(op, `the clip operation ${v.op} is not modeled`)];
+      const shape =
+        op === "clipRect"
+          ? {
+              kind: "path",
+              path: { segments: rectSegments(v.rect) },
+              fillRule: "nonzero",
+            }
+          : shapeOf(v.path, (value) => pathOf(value, rule));
+      if (typeof shape === "string") return [unsupported(op, shape)];
+      return inverse
+        ? inverseClipCommands(shape, unsupported)
         : shapeClip(shape, unsupported);
     }
     default:
@@ -670,7 +674,7 @@ export function convertDrawing(facts, { width, height }) {
     source: sourceOf(first.platform, symbol(first.path)),
     width,
     height,
-    commands: placeFilters(out),
+    commands: placeInverseClips(placeFilters(out), { width, height }),
   };
   if (!checkDrawing(drawing))
     throw new Error(ajv.errorsText(checkDrawing.errors));
