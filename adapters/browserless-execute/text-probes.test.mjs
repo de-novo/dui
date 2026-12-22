@@ -191,3 +191,12 @@ test('a queued observer shares client geometry only until its document changes',
     assert.equal(reads.find(r => r.api === 'ResizeObserver').status, mutate ? 'unknown' : 'known');
   }
 });
+
+test('single SVG text runs retain nested span origin, font size and central baseline', () => {
+  const output = runWorker(`
+    document.body.innerHTML = '<svg><text x="1" y="3"><tspan y="20" font-size="10"><tspan x="7" dominant-baseline="central">Apr 1</tspan></tspan></text></svg>';
+    const b = document.querySelector('text').getBBox();
+    document.body.setAttribute('data-run', [b.x,b.y,b.height].join('/'));
+  `);
+  assert.ok(JSON.stringify(output).includes('7/14/12'));
+});
