@@ -2615,6 +2615,7 @@
         "wrapShapeMargin",
         "wrapShapeImageThreshold",
         "wrapShape",
+        "imageCrop",
         "placementVisibility",
         "blendMode",
         "imageSampling",

@@ -6,6 +6,7 @@ mod containment;
 mod float_shape;
 mod font_size;
 mod generated_content;
+mod image_crop;
 mod inline_align;
 mod intrinsic_limits;
 mod multicol;
@@ -164,6 +165,10 @@ pub struct BoxNode {
     /// the whole box: a table without its captions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decoration_area: Option<BoxArea>,
+    /// The view box of a replaced image (`imageCrop`) as fractions of its natural size:
+    /// only this part of the image is drawn, scaled to where the box places the image.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_view_box: Option<BoxArea>,
     /// The gaps of a grid container, and of a multi-column container between columns
     /// that both have content, for gap decorations and column rules ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -535,6 +540,8 @@ struct InlineItem {
     id: String,
     tag: Option<String>,
     unresolved: Vec<String>,
+    /// See [`BoxNode::image_view_box`].
+    image_view_box: Option<BoxArea>,
     atomic: bool,
     /// Atomic inline ancestor whose line box contains this item. Nested replaced elements are
     /// laid out inside that ancestor rather than becoming separately breakable parent-line objects.
@@ -872,6 +879,8 @@ fn style_override_facts(style: &ComputedStyle) -> StyleOverrideFacts {
 #[derive(Clone, Debug)]
 struct Record {
     model_id: String,
+    /// See [`BoxNode::image_view_box`].
+    image_view_box: Option<BoxArea>,
     kind: String,
     tag: Option<String>,
     taffy: NodeId,
@@ -3008,7 +3017,25 @@ fn number_prop(element: &sm::Element, name: &str) -> Option<f64> {
 /// The natural width and height of an image as `imageOrientation` shows it (CSS Images 3
 /// §image-orientation). The model has the size after the Exif orientation, which is what
 /// `from-image` shows. The other values start from the stored pixels.
-fn image_natural_sides(element: &sm::Element, style: &ComputedStyle) -> (Option<f64>, Option<f64>) {
+fn image_natural_sides(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> (Option<f64>, Option<f64>) {
+    let sides = oriented_natural_sides(element, style);
+    // CSS Images 5 §object-view-box: the view box is the natural size.
+    if let (Some(width), Some(height)) = sides
+        && let Some(Ok(area)) = image_crop::view_box(style, env, (width, height))
+    {
+        return (Some(area.width), Some(area.height));
+    }
+    sides
+}
+
+fn oriented_natural_sides(
+    element: &sm::Element,
+    style: &ComputedStyle,
+) -> (Option<f64>, Option<f64>) {
     let sides = (
         number_prop(element, "intrinsicWidth"),
         number_prop(element, "intrinsicHeight"),
@@ -3032,7 +3059,11 @@ fn image_natural_sides(element: &sm::Element, style: &ComputedStyle) -> (Option<
     }
 }
 
-fn replaced_intrinsic(element: &sm::Element, style: &ComputedStyle) -> Option<(f64, f64)> {
+fn replaced_intrinsic(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> Option<(f64, f64)> {
     match element.tag.as_str() {
         "input" | "select" | "textarea" => Some((0.0, 0.0)),
         "video" => Some((0.0, 0.0)),
@@ -3055,7 +3086,7 @@ fn replaced_intrinsic(element: &sm::Element, style: &ComputedStyle) -> Option<(f
             Some((dimension("width", 300.0)?, dimension("height", 150.0)?))
         }
         "img" => {
-            let (natural_width, natural_height) = image_natural_sides(element, style);
+            let (natural_width, natural_height) = image_natural_sides(element, style, env);
             let width = number_prop(element, "width").or(natural_width);
             let height = number_prop(element, "height").or(natural_height);
             match (width, height) {
@@ -5553,10 +5584,10 @@ fn replaced_inline_size(
     let scale_natural = |(width, height): (f64, f64)| (width * zoom, height * zoom);
     let natural = match tag {
         "img" => {
-            let (width, height) = image_natural_sides(element, style);
+            let (width, height) = image_natural_sides(element, style, env);
             positive_pair(width, height).map(scale_natural)
         }
-        "canvas" => replaced_intrinsic(element, style).map(scale_natural),
+        "canvas" => replaced_intrinsic(element, style, env).map(scale_natural),
         "input" | "textarea" => content_natural,
         _ => None,
     };
@@ -6636,10 +6667,12 @@ fn append_replaced(
         ),
         ..replaced
     });
+    let image_view_box = image_crop::of_image(element, style, env, &mut unresolved);
     items.push(InlineItem {
         id: element.id.clone(),
         tag: Some(element.tag.clone()),
         unresolved,
+        image_view_box,
         atomic: true,
         container: containing_item.filter(|item| items[*item].atomic),
         parent: containing_item,
@@ -7722,6 +7755,7 @@ fn inline_content_for_parts(
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
                             unresolved,
+                            image_view_box: None,
                             atomic,
                             container: containing_item.filter(|item| items[*item].atomic),
                             parent: containing_item,
@@ -8880,6 +8914,7 @@ impl<'a> Builder<'a> {
         }
         let item = self.child_item_context != ItemContext::Flow;
         self.records.push(Record {
+            image_view_box: None,
             model_id: id,
             kind,
             tag,
@@ -9417,6 +9452,7 @@ impl<'a> Builder<'a> {
             }
         }
         self.records.push(Record {
+            image_view_box: None,
             model_id: id,
             kind: "fragment".to_owned(),
             tag: None,
@@ -9774,7 +9810,7 @@ impl<'a> Builder<'a> {
             }
         } else {
             let zoom = positive_zoom(self.env.zoom);
-            replaced_intrinsic(element, &style)
+            replaced_intrinsic(element, &style, self.env)
                 .map(|(width, height)| IntrinsicSize::full(width * zoom, height * zoom))
         };
         if (all_text || no_children || inline_group) && !table::holds_parts(role) {
@@ -9903,6 +9939,7 @@ impl<'a> Builder<'a> {
             if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
                 context.no_content = true;
             }
+            self.record_image_view_box(element, &style, node);
             if let Some(part) = part {
                 self.table_parts.insert(u64::from(node), part);
             }
@@ -10148,6 +10185,7 @@ impl<'a> Builder<'a> {
             self.size_contained.insert(u64::from(node), size);
         }
         self.records.push(Record {
+            image_view_box: None,
             model_id: element.id.clone(),
             kind: "element".to_owned(),
             tag: Some(element.tag.clone()),
@@ -11581,6 +11619,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            image_view_box: None,
             block_fragments: Vec::new(),
             gaps: Vec::new(),
             children: Vec::new(),
@@ -11698,6 +11737,7 @@ fn absolute_box(
         inline_fragments: Vec::new(),
         collapsed_borders: None,
         decoration_area: None,
+        image_view_box: record.image_view_box,
         block_fragments: Vec::new(),
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
@@ -11869,6 +11909,7 @@ fn absolute_box(
                         inline_fragments: Vec::new(),
                         collapsed_borders: None,
                         decoration_area: None,
+                        image_view_box: item.image_view_box,
                         block_fragments: Vec::new(),
                         gaps: Vec::new(),
                         children: Vec::new(),
@@ -17857,12 +17898,25 @@ mod tests {
     use super::*;
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
+    fn test_env() -> LayoutEnvironment {
+        LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        }
+    }
+
     mod box_sizes_layout;
     mod clone_edges_layout;
     mod first_letter_layout;
     mod float_shape_layout;
     mod font_size_layout;
     mod generated_image_layout;
+    mod image_crop_layout;
     mod multicol_layout;
     mod table_layout;
     mod text_rules_layout;
@@ -24339,7 +24393,10 @@ mod tests {
     #[test]
     fn button_content_is_not_treated_as_intrinsically_replaced() {
         let button = element("button", "button", vec![text("text", "Open")]);
-        assert_eq!(replaced_intrinsic(&button, &ComputedStyle::default()), None);
+        assert_eq!(
+            replaced_intrinsic(&button, &ComputedStyle::default(), test_env()),
+            None
+        );
     }
 
     struct NormalMetricsMeasurer;
@@ -30706,7 +30763,9 @@ mod tests {
             canvas
         }
 
-        let natural = |canvas: &sm::Element| replaced_intrinsic(canvas, &ComputedStyle::default());
+        let natural = |canvas: &sm::Element| {
+            replaced_intrinsic(canvas, &ComputedStyle::default(), test_env())
+        };
         assert_eq!(natural(&canvas("42junk")), Some((42.0, 20.0)));
         assert_eq!(natural(&canvas(" +42")), Some((42.0, 20.0)));
         assert_eq!(natural(&canvas("0.5")), Some((0.0, 20.0)));
@@ -30729,7 +30788,7 @@ mod tests {
             .props
             .insert("width".to_owned(), sm::Expr::ViewportWidth);
         assert_eq!(
-            replaced_intrinsic(&unknown, &ComputedStyle::default()),
+            replaced_intrinsic(&unknown, &ComputedStyle::default(), test_env()),
             None
         );
     }

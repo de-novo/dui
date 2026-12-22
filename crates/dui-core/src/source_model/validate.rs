@@ -4618,6 +4618,7 @@ impl FeatureScan {
                     | P::BorderImage
                     | P::OffsetPath
                     | P::WrapShape
+                    | P::ImageCrop
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -5569,6 +5570,31 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        // CSS Images 5 §object-view-box: a <basic-shape-rect> with no box.
+        P::ImageCrop => {
+            return match value {
+                StyleValue::ClipShape { clips } => {
+                    clips.len() == 1
+                        && clips.iter().all(|clip| {
+                            clip.reference_box.is_none()
+                                && match clip.shape {
+                                    super::ClipShape::Inset(_)
+                                    | super::ClipShape::Xywh(_)
+                                    | super::ClipShape::Rect(_) => true,
+                                    super::ClipShape::Box(_)
+                                    | super::ClipShape::Circle(_)
+                                    | super::ClipShape::Ellipse(_)
+                                    | super::ClipShape::Polygon(_)
+                                    | super::ClipShape::Path(_)
+                                    | super::ClipShape::Ray(_) => false,
+                                }
+                        })
+                }
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
         P::ScrollbarColor => {
             return match value {
                 StyleValue::ScrollbarColor { .. } | StyleValue::Unresolved { .. } => true,
@@ -6183,6 +6209,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::Filter
         | P::OffsetPath
         | P::WrapShape
+        | P::ImageCrop
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures

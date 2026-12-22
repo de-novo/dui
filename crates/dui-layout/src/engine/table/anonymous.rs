@@ -254,6 +254,7 @@ impl Builder<'_> {
         }
         self.table_roles.insert(u64::from(node), role);
         self.records.push(Record {
+            image_view_box: None,
             model_id: format!("{name}/{}", u64::from(node)),
             kind: name.to_owned(),
             tag: None,

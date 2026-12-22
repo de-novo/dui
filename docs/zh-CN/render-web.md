@@ -1,4 +1,5 @@
 [English](../en/render-web.md) | 简体中文 | [한국어](../ko/render-web.md)
+> 2026-12-23：英文版新增了把 `imageCrop` 写成 `object-view-box` 的规则。本译文尚未同步。
 > 2026-12-23：英文版新增了把 flex 或 grid 生成盒子的内容包在一个块中的规则。本译文尚未同步。
 > 2026-12-23：英文版新增说明：DOM 渲染器使用 Chrome 自身的多列布局（默认 `nativeColumns`）、`shape-outside` 以及 `::first-letter`、`::first-line` 规则。本译文尚未同步。
 

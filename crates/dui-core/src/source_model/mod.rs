@@ -3271,6 +3271,12 @@ pub enum StyleProperty {
     /// means the margin box, the shape-outside default. Image and gradient alpha shapes
     /// stay unresolved.
     WrapShape,
+    /// The part of a replaced element's image that is shown in its box (CSS Images 5
+    /// object-view-box, Core Animation `contentsRect`): `none`, or a clip shape list of one
+    /// `inset()`, `xywh()` or `rect()` with no reference box, resolved against the image's
+    /// natural size. The view box becomes the element's natural size, and what lies outside
+    /// it is not drawn.
+    ImageCrop,
     /// CSS Anchor Positioning 1 position-visibility: the conditions under which an anchored box
     /// stays visible.
     PlacementVisibility,
@@ -4991,6 +4997,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::BorderImage),
             ReaderFeature::StyleProperty(StyleProperty::OffsetPath),
             ReaderFeature::StyleProperty(StyleProperty::WrapShape),
+            ReaderFeature::StyleProperty(StyleProperty::ImageCrop),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

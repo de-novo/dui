@@ -494,7 +494,10 @@ fn resolve_style_value(
         // So is a clip shape, which the painter measures against the laid out box, and a
         // float shape, a layout input: dui-layout places the lines beside it.
         "clipShape"
-            if property == "offsetPath" || property == "clipShape" || property == "wrapShape" =>
+            if matches!(
+                property,
+                "offsetPath" | "clipShape" | "wrapShape" | "imageCrop"
+            ) =>
         {
             Ok(RValue::Transforms(value.clone()))
         }

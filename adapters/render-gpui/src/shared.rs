@@ -52,6 +52,7 @@ mod gap_segments;
 mod generic_family;
 mod image_content;
 mod image_loads;
+mod image_view_box;
 mod line_pattern;
 mod line_style;
 pub(crate) mod marker_image;
@@ -1916,7 +1917,10 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "minimumLinesBeforeBreak"
         | "minimumLinesAfterBreak"
         | "wrapShape"
-        | "wrapShapeMargin" => true,
+        | "wrapShapeMargin"
+        // dui-layout crops the natural size of an img and gives the view box to the image
+        // painter; on other elements it reports the crop as unresolved.
+        | "imageCrop" => true,
         "textBoxEdge" => {
             !keyword(values, property).is_some_and(|edge| edge.contains("ideographic"))
         }
@@ -2343,6 +2347,8 @@ struct Images {
     drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
     // Keep only the last zoom level of each inline SVG.
     svg: BTreeMap<String, (DrawnSize, Option<Image>)>,
+    /// The visible texels of cropped images: see [`image_view_box`].
+    parts: image_view_box::Parts,
 }
 
 impl SharedPaintContext {
@@ -2528,6 +2534,7 @@ impl SharedPaintContext {
         images.decoded.clear();
         images.vectors.clear();
         images.drawn.clear();
+        images.parts.clear();
     }
 
     /// The bytes of a content image: preloaded, in a data URL, or in the project.
@@ -2790,9 +2797,15 @@ fn paint_image_node(
             }
             (None, None) => return,
         };
-        let Some(draw) = fitted_rect(area, natural, values, painter.env, painter.scale) else {
+        // `imageCrop`: the view box is fitted like a whole image and the image is drawn
+        // around it. Chrome 159 clips it to the content box only, not to the view box.
+        let view_box = node.image_view_box.as_ref();
+        let shown_natural = image_view_box::natural(natural, view_box);
+        let Some(shown) = fitted_rect(area, shown_natural, values, painter.env, painter.scale)
+        else {
             return;
         };
+        let draw = image_view_box::whole(shown, view_box);
         let image = decoded.or_else(|| {
             let device = window.scale_factor() * crate::transform::raster_stretch(draw);
             let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
@@ -2804,7 +2817,17 @@ fn paint_image_node(
         let Some(image) = image else {
             return;
         };
-        (image, draw)
+        if view_box.is_none() {
+            (image, draw)
+        } else {
+            let Some(part) = painter
+                .context
+                .visible_part(image, draw, area.intersect(&draw))
+            else {
+                return;
+            };
+            part
+        }
     };
     // GPUI rounds the visible intersection. For a letterboxed image, round
     // only the content box, never the interior edges of the image itself.

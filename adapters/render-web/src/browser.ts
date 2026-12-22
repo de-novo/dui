@@ -2095,6 +2095,21 @@ function applyWrapShape(
   if (css !== undefined) style.setProperty("shape-outside", css);
 }
 
+/** `imageCrop` as `object-view-box` (CSS Images 5), a rectangle shape with no box. */
+function applyImageCrop(
+  style: CSSStyleDeclaration,
+  value: Json,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind === "keyword") {
+    style.setProperty("object-view-box", String(value.value));
+    return;
+  }
+  const css = shapeCss(value, "imageCrop", "object-view-box", input, unresolved);
+  if (css !== undefined) style.setProperty("object-view-box", css);
+}
+
 /** One clip shape with its reference box in CSS, or `undefined` with the reason recorded. */
 function shapeCss(
   value: Json,
@@ -3342,6 +3357,7 @@ function applyResolvedStyle(
   if (filter) style.filter = filter;
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
+  if (values.imageCrop) applyImageCrop(style, values.imageCrop, input, unresolved);
   applyVectorPaint(style, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
   applyListMarker(element, marker, input, unresolved);

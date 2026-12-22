@@ -18,6 +18,7 @@ pub mod filter;
 pub mod fonts;
 mod gradient;
 pub mod grammar;
+pub mod image_crop;
 pub mod legacy;
 pub mod mask;
 pub mod math;

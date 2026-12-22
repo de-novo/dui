@@ -2366,6 +2366,63 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   generated("grid-tall", { display: "grid", height: "40px" }, () => [dot()]);
 }
 
+{
+  // A 20x10 image of four coloured quarters, so a crop shows which part it keeps.
+  const quarters = png(20, 10, (x, y) =>
+    x < 10 ? (y < 5 ? [220, 0, 0] : [0, 160, 0]) : y < 5 ? [0, 0, 220] : [240, 180, 0],
+  );
+  const quartersHash = createHash("sha256").update(quarters).digest("hex");
+  const QUARTERS = `asset-${quartersHash}.png`;
+  files.set(QUARTERS, quarters);
+  const length = (value: number, unit = "px") => ({ value, unit });
+  const zero = length(0);
+  const shape = (shape: Json): Json => ({ kind: "clipShape", clips: [{ shape }] });
+  const cropped = (style: Style) => [
+    el("img", { display: "block", ...style }, [], {
+      src: QUARTERS,
+      assetSrc: QUARTERS,
+      alt: "",
+      intrinsicWidth: 20,
+      intrinsicHeight: 10,
+    }),
+  ];
+  for (const [name, crop, size] of [
+    ["none", "none", { width: "160px" }],
+    [
+      "inset",
+      shape({ inset: { top: zero, right: length(50, "percent"), bottom: zero, left: zero } }),
+      { width: "80px" },
+    ],
+    [
+      "xywh",
+      shape({
+        xywh: { x: length(5), y: length(2), width: length(10), height: length(6) },
+      }),
+      { width: "100px" },
+    ],
+    [
+      "rect",
+      shape({
+        rect: { top: length(5), right: length(20), bottom: length(10), left: length(10) },
+      }),
+      { width: "100px" },
+    ],
+    [
+      "inset-contain",
+      shape({ inset: { top: zero, right: zero, bottom: zero, left: length(50, "percent") } }),
+      {
+        display: "inline-block",
+        verticalAlign: "top",
+        width: "160px",
+        height: "80px",
+        replacedContentFit: "contain",
+        background: "#dddddd",
+      },
+    ],
+  ] as const)
+    picture("imageCrop", name, cropped({ imageCrop: crop, ...size }));
+}
+
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");
 mkdirSync(dir, { recursive: true });
