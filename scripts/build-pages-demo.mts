@@ -17,7 +17,7 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
-import { stateScreens, verifyStateScreen } from "./lib/pagesStateModels.ts";
+import { stateScreens, verifyStateScreen, verifyStateBytes } from "./lib/pagesStateModels.ts";
 import { verifyApps } from "./lib/pagesApps.ts";
 import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
 import {
@@ -663,9 +663,21 @@ export async function expandViewports(
         verifyStateScreen(screen, read(output));
         publishModel(output, path.join(dest, expandedModel), home, true);
         const entry = viewport as typeof viewport & {
-          stateModels?: { state: string; screenId: string; expandedModel: string }[];
+          stateModels?: {
+            sha256: string;
+            state: string;
+            screenId: string;
+            expandedModel: string;
+          }[];
         };
-        (entry.stateModels ??= []).push({ state, screenId: screen.id, expandedModel });
+        const bytes = fs.readFileSync(path.join(dest, expandedModel));
+        const sha256 = createHash("sha256").update(bytes).digest("hex");
+        verifyStateBytes(
+          source.screens.find((s: ModelScreen) => s.id === screen.id),
+          bytes,
+          sha256,
+        );
+        (entry.stateModels ??= []).push({ state, screenId: screen.id, expandedModel, sha256 });
       }
     }
   }

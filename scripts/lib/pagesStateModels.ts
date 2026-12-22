@@ -39,3 +39,19 @@ export function verifyStateScreen(
     "Missing state execution",
   );
 }
+
+import { createHash } from "node:crypto";
+import { requireExecutedScreens } from "./pagesExecutionEvidence.ts";
+
+export function verifyStateBytes(
+  screen: Parameters<typeof requireExecutedScreens>[0][number],
+  bytes: Buffer,
+  sha256: string,
+) {
+  assert.equal(
+    createHash("sha256").update(bytes).digest("hex"),
+    sha256,
+    "State payload digest mismatch",
+  );
+  requireExecutedScreens([screen], JSON.parse(bytes.toString("utf8")), screen.id);
+}

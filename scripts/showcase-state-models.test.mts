@@ -40,3 +40,15 @@ test("a state archive cannot substitute a different screen or a static fallback"
   );
   assert.throws(() => verifyStateScreen(screen, { ...model, diagnostics: [] }));
 });
+
+import { createHash } from "node:crypto";
+import { verifyStateBytes } from "./lib/pagesStateModels.ts";
+test("swapping two payloads for the same screen fails integrity verification", () => {
+  const screen = { ...screens[0]!, location: { file: "App.tsx" } };
+  const bytes = Buffer.from(JSON.stringify({ screens: [screen], state: "empty" }));
+  const swapped = Buffer.from(JSON.stringify({ screens: [screen], state: "error" }));
+  assert.throws(
+    () => verifyStateBytes(screen, swapped, createHash("sha256").update(bytes).digest("hex")),
+    /digest mismatch/,
+  );
+});

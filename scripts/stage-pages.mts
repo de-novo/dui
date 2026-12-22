@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 // Bake the default install ref into the static HTML before uploading Pages.
+import { verifyStateBytes } from "./lib/pagesStateModels.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,6 +15,29 @@ const destination = resolve(target);
 mkdirSync(destination, { recursive: true });
 assert.equal(readdirSync(destination).length, 0, "Pages destination must be empty");
 cpSync("site", destination, { recursive: true });
+const archive = join(destination, "demo/archive");
+for (const { key, captureOnly, comparisonOnly } of JSON.parse(
+  readFileSync(join(archive, "runs.json"), "utf8"),
+)) {
+  if (captureOnly || comparisonOnly) continue;
+  const dir = join(archive, key);
+  const graph = JSON.parse(readFileSync(join(dir, "graph.json"), "utf8"));
+  for (const viewport of graph.viewportModels ?? []) {
+    const seen = new Set();
+    for (const entry of viewport.stateModels ?? []) {
+      const id = JSON.stringify([entry.state, entry.screenId]);
+      assert(!seen.has(id), "Duplicate state entry");
+      seen.add(id);
+      const name =
+        "state-" + viewport.width + "-" + createHash("sha256").update(id).digest("hex") + ".json";
+      assert.equal(entry.expandedModel, name);
+      const { screens } = JSON.parse(readFileSync(join(dir, "source-model.json"), "utf8"));
+      const screen = screens.find((s: { id: string }) => s.id === entry.screenId);
+      assert(screen, "Missing state screen");
+      verifyStateBytes(screen, readFileSync(join(dir, name)), entry.sha256);
+    }
+  }
+}
 copyFileSync("scripts/install", join(destination, "install"));
 for (const name of readdirSync(destination).filter((file) => file.endsWith(".html"))) {
   const path = join(destination, name);
