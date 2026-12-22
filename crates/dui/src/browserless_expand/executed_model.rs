@@ -3,13 +3,12 @@
 use super::{
     dialog,
     document_proof::has_runtime_additions,
-    evidence_props::{execution_canvas_evidence, execution_image_evidence},
-    node_conversion::convert_node,
-    shadow_conversion::{ShadowConvertCtx, attach_shadow_roots},
+    node_conversion::NodeConverter,
+    shadow_conversion::convert_with_shadow_roots,
     shipped_identity::shipped_paths,
     static_evidence::{copy_static_document_evidence, static_document_evidence_map},
     verification::{
-        LAYOUT_READ_UNKNOWN, SCRIPT_ANIMATION_UNVERIFIED, SHADOW_ROOT_UNRESOLVED,
+        LAYOUT_READ_UNKNOWN, LayoutReadTaint, SCRIPT_ANIMATION_UNVERIFIED, SHADOW_ROOT_UNRESOLVED,
         TIMER_DRAIN_INCOMPLETE, layout_read_taint_message, never_settled_time_dependent,
         never_settled_time_dependent_diagnostic, non_finite_layout_answers,
         stamp_layout_read_taint,
@@ -18,7 +17,7 @@ use super::{
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::path::Path;
+use std::{collections::BTreeSet, path::Path};
 
 fn append_file_if_missing(files: &mut Vec<sm::SourceFile>, execution_bytes: &[u8]) {
     const PATH: &str = "browserless-dom.json";
@@ -40,11 +39,7 @@ fn append_file_if_missing(files: &mut Vec<sm::SourceFile>, execution_bytes: &[u8
     );
 }
 
-fn normalize_runtime_locations(
-    value: &mut Value,
-    model_files: &std::collections::BTreeSet<&str>,
-    depth: usize,
-) {
+fn normalize_runtime_locations(value: &mut Value, model_files: &BTreeSet<&str>, depth: usize) {
     if depth > 96 {
         return;
     }
@@ -114,134 +109,23 @@ pub(super) fn model_with_executed_root(
     } else {
         tree
     };
-    let fragment_static_root = static_document && matches!(selected.root, Node::Fragment(_));
-    let mut next_id = 0u64;
-    let images = execution_image_evidence(execution);
-    let canvases = execution_canvas_evidence(execution);
-    let model_files: std::collections::BTreeSet<&str> =
-        model.files.iter().map(|file| file.path.as_str()).collect();
-    let mut root = if fragment_static_root {
-        let mut fragment =
-            serde_json::to_value(&selected.root).map_err(|error| error.to_string())?;
-        let body = tree
-            .get("children")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .find(|child| child.get("tag").and_then(Value::as_str) == Some("body"));
-        let mut children = Vec::new();
-        for child in body
-            .and_then(|body| body.get("children"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter(|child| {
-                !matches!(
-                    child.get("tag").and_then(Value::as_str),
-                    Some("script" | "template")
-                )
-            })
-        {
-            if let Some(mut converted) = convert_node(
-                child,
-                &mut next_id,
-                project,
-                base_url,
-                &images,
-                &canvases,
-                &model_files,
-            ) {
-                attach_shadow_roots(
-                    child,
-                    &mut converted,
-                    &mut next_id,
-                    &ShadowConvertCtx {
-                        project,
-                        base_url,
-                        images: &images,
-                        canvases: &canvases,
-                        model_files: &model_files,
-                    },
-                    false,
-                )?;
-                children.push(converted);
-            }
-        }
-        fragment["children"] = Value::Array(children);
-        fragment
+    let model_files: BTreeSet<&str> = model.files.iter().map(|file| file.path.as_str()).collect();
+    let mut converter = NodeConverter::new(execution, project, base_url, &model_files);
+    let is_fragment = static_document && matches!(selected.root, Node::Fragment(_));
+    let is_whole_static_document = static_document && !is_fragment;
+    let mut root = if is_fragment {
+        fragment_with_executed_body(&selected.root, tree, &mut converter)?
     } else {
-        let mut converted = convert_node(
-            tree,
-            &mut next_id,
-            project,
-            base_url,
-            &images,
-            &canvases,
-            &model_files,
-        )
-        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
-        attach_shadow_roots(
-            tree,
-            &mut converted,
-            &mut next_id,
-            &ShadowConvertCtx {
-                project,
-                base_url,
-                images: &images,
-                canvases: &canvases,
-                model_files: &model_files,
-            },
-            false,
-        )?;
-        converted
+        convert_with_shadow_roots(tree, &mut converter, false)?
+            .ok_or_else(|| "execution output tree is not an element".to_owned())?
     };
     normalize_runtime_locations(&mut root, &model_files, 0);
-    let layout_taint = non_finite_layout_answers(execution);
-    let unresolved_scrolls = execution
-        .pointer("/measurementReads/unresolvedScrolls")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
-    let pending_resizes = execution
-        .pointer("/measurementReads/pendingResizes")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
-    // Recorded offsets alone cannot prove that a renderer reproduced the same
-    // scroll geometry or the same visible portion of the container.
-    let element_scroll_moved = execution
-        .pointer("/measurementReads/elementScrollMoved")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    let unverified = layout_taint.is_some()
-        || unresolved_scrolls > 0
-        || pending_resizes > 0
-        || element_scroll_moved;
-    if unverified {
+    let layout_gaps = LayoutGaps::of(execution);
+    if layout_gaps.any() {
         stamp_layout_read_taint(&mut root);
     }
-    if static_document && !fragment_static_root {
-        let original = serde_json::to_value(&selected.root).map_err(|error| error.to_string())?;
-        let evidence = static_document_evidence_map(&original);
-        let (paths, _) = shipped_paths(execution)?;
-        // Sibling order, ancestry and attribute selectors can affect nodes
-        // other than the mutation target. Let expansion match the live tree.
-        let stable_context = [
-            "childListMutationCount",
-            "attributeMutationCount",
-            "characterDataMutationCount",
-        ]
-        .iter()
-        .all(|key| execution["documentScripts"][key].as_u64() == Some(0))
-            && paths.iter().all(|(current, original)| current == original)
-            && execution["stylesheets"].as_array().is_some_and(|sheets| {
-                sheets.iter().all(|sheet| {
-                    matches!(sheet["kind"].as_str(), Some("style" | "link"))
-                        && sheet["initial"] == true
-                        && sheet["runtimeModified"] == false
-                        && sheet["disabled"] == false
-                        && sheet["status"] == "readable"
-                })
-            });
-        copy_static_document_evidence(&mut root, &evidence, &paths, stable_context);
+    if is_whole_static_document {
+        copy_shipped_evidence(&mut root, &selected.root, execution)?;
     }
     // Hash the same wire representation as before decoding the untrusted root.
     // Other screens and the compiled cascade never need a JSON round trip.
@@ -250,141 +134,254 @@ pub(super) fn model_with_executed_root(
         .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))?;
     let mut converted = model.with_component_root(selected, root);
     if dialog_binding.is_some() {
-        converted.diagnostics.push(sm::Diagnostic{code:"dialog-presentation-unverified".into(), message:"The source button opened the dialog. Top-layer compositing and background inertness are unverified.".into(), location:Some(selected.location.clone())});
+        converted.diagnostics.push(sm::Diagnostic {
+            code: "dialog-presentation-unverified".into(),
+            message: "The source button opened the dialog. Top-layer compositing and background inertness are unverified.".into(),
+            location: Some(selected.location.clone()),
+        });
     }
     append_file_if_missing(&mut converted.files, &execution_bytes);
     dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
-    // A proven static document can deliberately disable every sheet. The
-    // empty runtime cascade then accounts for those map-time observations.
-    // Keep incomplete documents and unreadable or missing sheets conservative.
-    if static_document
-        && !fragment_static_root
-        && execution["stylesheets"].as_array().is_some_and(|sheets| {
-            !sheets.is_empty()
-                && sheets.iter().all(|sheet| {
-                    sheet["initial"] == true
-                        && sheet["disabled"] == true
-                        && sheet["status"] == "readable"
-                })
-        })
-        && let Some(document) = &mut converted.document_style
+    if is_whole_static_document && every_shipped_sheet_is_disabled(execution) {
+        drop_disabled_sheet_evidence(&mut converted, component);
+    }
+    let diagnostics = [
+        static_document
+            .then(|| runtime_only_elements_diagnostic(execution))
+            .flatten(),
+        unresolved_shadow_diagnostic(&converted, component),
+        Some(sm::Diagnostic {
+            code: "browserless-execution".to_owned(),
+            message: "Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence.".to_owned(),
+            location: None,
+        }),
+        unfinished_time_diagnostic(execution),
+        layout_gaps.any().then(|| layout_gaps.diagnostic(execution)),
+        script_animation_diagnostic(execution),
+    ];
+    converted
+        .diagnostics
+        .extend(diagnostics.into_iter().flatten());
+    Ok(converted)
+}
+
+/// Keeps the fragment of the source and fills it with what the executed body shows.
+fn fragment_with_executed_body(
+    fragment: &Node,
+    tree: &Value,
+    converter: &mut NodeConverter<'_>,
+) -> Result<Value, String> {
+    let mut fragment = serde_json::to_value(fragment).map_err(|error| error.to_string())?;
+    let tag = |node: &Value| node.get("tag").and_then(Value::as_str).map(str::to_owned);
+    let body = child_nodes(Some(tree)).find(|child| tag(child).as_deref() == Some("body"));
+    let mut children = Vec::new();
+    for child in child_nodes(body)
+        .filter(|child| !matches!(tag(child).as_deref(), Some("script" | "template")))
     {
-        for evidence in &mut document.style_evidence {
-            if converted
-                .screens
-                .iter()
-                .any(|screen| screen.component == component && screen.id == evidence.screen)
-            {
-                evidence.observed.retain(|kind| {
-                    matches!(
-                        kind,
-                        sm::StyleEvidenceKind::IncompleteDocument
-                            | sm::StyleEvidenceKind::StyleAttribute
-                    )
-                });
-            }
+        children.extend(convert_with_shadow_roots(child, converter, false)?);
+    }
+    fragment["children"] = Value::Array(children);
+    Ok(fragment)
+}
+
+fn child_nodes(node: Option<&Value>) -> impl Iterator<Item = &Value> {
+    node.and_then(|node| node.get("children"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+}
+
+fn copy_shipped_evidence(
+    root: &mut Value,
+    shipped_root: &Node,
+    execution: &Value,
+) -> Result<(), String> {
+    let original = serde_json::to_value(shipped_root).map_err(|error| error.to_string())?;
+    let evidence = static_document_evidence_map(&original);
+    let (paths, _) = shipped_paths(execution)?;
+    // Sibling order, ancestry and attribute selectors can affect nodes
+    // other than the mutation target. Let expansion match the live tree.
+    let stable_context = [
+        "childListMutationCount",
+        "attributeMutationCount",
+        "characterDataMutationCount",
+    ]
+    .iter()
+    .all(|key| execution["documentScripts"][key].as_u64() == Some(0))
+        && paths.iter().all(|(current, original)| current == original)
+        && execution["stylesheets"].as_array().is_some_and(|sheets| {
+            sheets.iter().all(|sheet| {
+                matches!(sheet["kind"].as_str(), Some("style" | "link"))
+                    && sheet["initial"] == true
+                    && sheet["runtimeModified"] == false
+                    && sheet["disabled"] == false
+                    && sheet["status"] == "readable"
+            })
+        });
+    copy_static_document_evidence(root, &evidence, &paths, stable_context);
+    Ok(())
+}
+
+/// A proven static document can deliberately disable every sheet. The empty runtime cascade then
+/// accounts for the style facts observed at map time. Incomplete documents and unreadable or
+/// missing sheets stay conservative.
+fn every_shipped_sheet_is_disabled(execution: &Value) -> bool {
+    execution["stylesheets"].as_array().is_some_and(|sheets| {
+        !sheets.is_empty()
+            && sheets.iter().all(|sheet| {
+                sheet["initial"] == true
+                    && sheet["disabled"] == true
+                    && sheet["status"] == "readable"
+            })
+    })
+}
+
+fn drop_disabled_sheet_evidence(model: &mut SourceModel, component: &str) {
+    let Some(document) = &mut model.document_style else {
+        return;
+    };
+    for evidence in &mut document.style_evidence {
+        if model
+            .screens
+            .iter()
+            .any(|screen| screen.component == component && screen.id == evidence.screen)
+        {
+            evidence.observed.retain(|kind| {
+                matches!(
+                    kind,
+                    sm::StyleEvidenceKind::IncompleteDocument
+                        | sm::StyleEvidenceKind::StyleAttribute
+                )
+            });
         }
     }
-    if static_document
-        && execution["documentScripts"]
-            .as_object()
-            .is_some_and(has_runtime_additions)
-    {
-        converted.diagnostics.push(sm::Diagnostic {
-            code:"runtime-only-document-elements".into(),
-            message:"Generated document elements have no shipped source. Their visual effects are unverified.".into(),
-            location:None,
-        });
-    }
-    let unresolved_shadow_count = unresolved_shadow_hosts(
-        converted
+}
+
+fn runtime_only_elements_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
+    execution["documentScripts"]
+        .as_object()
+        .is_some_and(has_runtime_additions)
+        .then(|| sm::Diagnostic {
+            code: "runtime-only-document-elements".into(),
+            message: "Generated document elements have no shipped source. Their visual effects are unverified.".into(),
+            location: None,
+        })
+}
+
+fn unresolved_shadow_diagnostic(model: &SourceModel, component: &str) -> Option<sm::Diagnostic> {
+    let count = unresolved_shadow_hosts(
+        model
             .components
             .iter()
             .find(|entry| entry.id == component)
             .map(|entry| &entry.root)
             .expect("selected component remains in the converted model"),
     );
-    if unresolved_shadow_count > 0 {
-        converted.diagnostics.push(sm::Diagnostic {
-            code: SHADOW_ROOT_UNRESOLVED.to_owned(),
-            message: format!("The executed document contains {unresolved_shadow_count} shadow host(s) whose content or scoped style evidence is outside the exact default-slot, empty-live-region, or empty-sheetless-tree proofs. Their light children are not credited as rendered content, generated shadow content is not attributed to a source box, and the screen is unverified ({SHADOW_ROOT_UNRESOLVED})."),
-            location: None,
-        });
-    }
-    converted.diagnostics.push(sm::Diagnostic {
-        code: "browserless-execution".to_owned(),
-        message: "Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence.".to_owned(),
+    (count > 0).then(|| sm::Diagnostic {
+        code: SHADOW_ROOT_UNRESOLVED.to_owned(),
+        message: format!("The executed document contains {count} shadow host(s) whose content or scoped style evidence is outside the exact default-slot, empty-live-region, or empty-sheetless-tree proofs. Their light children are not credited as rendered content, generated shadow content is not attributed to a source box, and the screen is unverified ({SHADOW_ROOT_UNRESOLVED})."),
         location: None,
-    });
+    })
+}
+
+/// Reports a run that never settled, or one whose timers a drain bound cut off.
+fn unfinished_time_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
     if never_settled_time_dependent(execution) {
-        converted
-            .diagnostics
-            .push(never_settled_time_dependent_diagnostic(execution));
-    } else if execution["settled"] == true
-        && execution["timeStates"]["selection"].is_null()
-        && let Some(due) = execution["timeStates"]["unfinishedFromMs"].as_u64()
-    {
-        let pending = execution["settle"]["pendingTimers"].as_u64().unwrap_or(0);
-        converted.diagnostics.push(sm::Diagnostic {
-            code: TIMER_DRAIN_INCOMPLETE.into(),
-            location: None,
-            message: format!("A drain bound stopped execution with {pending} virtual task(s) pending, the earliest due at {due} ms inside the time-state horizon. The combined document is drawn but may lack their effects, so the whole screen is unverified ({TIMER_DRAIN_INCOMPLETE}). Only completed deadlines are offered or selectable."),
-        });
+        return Some(never_settled_time_dependent_diagnostic(execution));
     }
-    if unverified {
-        let mut message = layout_taint
-            .as_ref()
-            .map(layout_read_taint_message)
-            .unwrap_or_default();
-        if pending_resizes > 0 {
-            if !message.is_empty() {
-                message.push(' ');
-            }
-            message.push_str(&format!("The layout bridge withheld {pending_resizes} ResizeObserver notification(s) without proven sizes. The screen is unverified and excluded from comparison."));
-        }
-        if unresolved_scrolls > 0 {
-            if !message.is_empty() {
-                message.push(' ');
-            }
-            let methods = execution
-                .pointer("/measurementReads/reads")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter(|read| read["status"] == "unknown")
-                .filter_map(|read| read["api"].as_str())
-                .filter(|api| matches!(*api, "scrollIntoView" | "scrollTo" | "scroll" | "scrollBy"))
-                .collect::<std::collections::BTreeSet<_>>();
-            let kind = if methods.is_empty() {
-                "element scroll".to_owned()
-            } else {
-                methods.into_iter().collect::<Vec<_>>().join(", ")
-            };
-            message.push_str(&format!("The layout bridge could not resolve {unresolved_scrolls} {kind} request(s). Their effects on later reads and event handlers are unknown. The screen is unverified and excluded from comparison."));
-        }
-        if element_scroll_moved {
-            if !message.is_empty() {
-                message.push(' ');
-            }
-            message.push_str("Element scrolling changed the viewport inside a container. The rendered scroll position is unverified and the screen is excluded from comparison.");
-        }
-        converted.diagnostics.push(sm::Diagnostic {
-            code: LAYOUT_READ_UNKNOWN.to_owned(),
-            message,
-            location: None,
-        });
+    if execution["settled"] != true || !execution["timeStates"]["selection"].is_null() {
+        return None;
     }
-    if let Some(count) = execution["scriptAnimationCount"]
+    let due = execution["timeStates"]["unfinishedFromMs"].as_u64()?;
+    let pending = execution["settle"]["pendingTimers"].as_u64().unwrap_or(0);
+    Some(sm::Diagnostic {
+        code: TIMER_DRAIN_INCOMPLETE.into(),
+        location: None,
+        message: format!(
+            "A drain bound stopped execution with {pending} virtual task(s) pending, the earliest due at {due} ms inside the time-state horizon. The combined document is drawn but may lack their effects, so the whole screen is unverified ({TIMER_DRAIN_INCOMPLETE}). Only completed deadlines are offered or selectable."
+        ),
+    })
+}
+
+fn script_animation_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
+    let count = execution["scriptAnimationCount"]
         .as_u64()
-        .filter(|n| *n > 0)
-    {
-        converted.diagnostics.push(sm::Diagnostic {
-            code: SCRIPT_ANIMATION_UNVERIFIED.to_owned(),
-            message: format!("The executor tracked {count} script animation(s) without interpolating keyframes. Intermediate reads and their effects are unverified. No row of this screen is compared."),
-            location: None,
-        });
+        .filter(|count| *count > 0)?;
+    Some(sm::Diagnostic {
+        code: SCRIPT_ANIMATION_UNVERIFIED.to_owned(),
+        message: format!(
+            "The executor tracked {count} script animation(s) without interpolating keyframes. Intermediate reads and their effects are unverified. No row of this screen is compared."
+        ),
+        location: None,
+    })
+}
+
+/// Layout facts the run asked for and could not get, so later script decisions are unknown.
+struct LayoutGaps {
+    non_finite_answers: Option<LayoutReadTaint>,
+    unresolved_scrolls: u64,
+    pending_resizes: u64,
+    /// Recorded offsets alone cannot prove that a renderer reproduced the same scroll geometry or
+    /// the same visible portion of the container.
+    element_scroll_moved: bool,
+}
+
+impl LayoutGaps {
+    fn of(execution: &Value) -> Self {
+        let reads = &execution["measurementReads"];
+        Self {
+            non_finite_answers: non_finite_layout_answers(execution),
+            unresolved_scrolls: reads["unresolvedScrolls"].as_u64().unwrap_or(0),
+            pending_resizes: reads["pendingResizes"].as_u64().unwrap_or(0),
+            element_scroll_moved: reads["elementScrollMoved"].as_bool().unwrap_or(false),
+        }
     }
-    Ok(converted)
+
+    fn any(&self) -> bool {
+        self.non_finite_answers.is_some()
+            || self.unresolved_scrolls > 0
+            || self.pending_resizes > 0
+            || self.element_scroll_moved
+    }
+
+    fn diagnostic(&self, execution: &Value) -> sm::Diagnostic {
+        let mut sentences = Vec::new();
+        sentences.extend(
+            self.non_finite_answers
+                .as_ref()
+                .map(layout_read_taint_message),
+        );
+        if self.pending_resizes > 0 {
+            sentences.push(format!("The layout bridge withheld {} ResizeObserver notification(s) without proven sizes. The screen is unverified and excluded from comparison.", self.pending_resizes));
+        }
+        if self.unresolved_scrolls > 0 {
+            sentences.push(format!("The layout bridge could not resolve {} {} request(s). Their effects on later reads and event handlers are unknown. The screen is unverified and excluded from comparison.", self.unresolved_scrolls, unresolved_scroll_methods(execution)));
+        }
+        if self.element_scroll_moved {
+            sentences.push("Element scrolling changed the viewport inside a container. The rendered scroll position is unverified and the screen is excluded from comparison.".to_owned());
+        }
+        sm::Diagnostic {
+            code: LAYOUT_READ_UNKNOWN.to_owned(),
+            message: sentences.join(" "),
+            location: None,
+        }
+    }
+}
+
+fn unresolved_scroll_methods(execution: &Value) -> String {
+    let methods = execution["measurementReads"]["reads"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|read| read["status"] == "unknown")
+        .filter_map(|read| read["api"].as_str())
+        .filter(|api| matches!(*api, "scrollIntoView" | "scrollTo" | "scroll" | "scrollBy"))
+        .collect::<BTreeSet<_>>();
+    if methods.is_empty() {
+        "element scroll".to_owned()
+    } else {
+        methods.into_iter().collect::<Vec<_>>().join(", ")
+    }
 }
 
 #[cfg(test)]

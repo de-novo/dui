@@ -2,11 +2,15 @@
 
 use super::evidence_props::{
     EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, RUNTIME_INLINE_STYLE_PROP,
-    insert_control_state_props, insert_popover_state_props, insert_scroll_state_props, literal,
-    reserved_popover_prop, reserved_scroll_prop,
+    execution_canvas_evidence, execution_image_evidence, insert_control_state_props,
+    insert_popover_state_props, insert_scroll_state_props, literal, reserved_popover_prop,
+    reserved_scroll_prop,
 };
 use serde_json::{Map, Number, Value, json};
-use std::path::Path;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
 fn inline_style(style: &str) -> Option<Value> {
     let mut properties = Map::new();
@@ -40,7 +44,7 @@ pub(super) fn relative_source_file(file: &str, project: Option<&Path>) -> String
 fn location_for(
     provenance: Option<&Map<String, Value>>,
     project: Option<&Path>,
-    model_files: &std::collections::BTreeSet<&str>,
+    model_files: &BTreeSet<&str>,
 ) -> Value {
     if let Some(original) = provenance
         .and_then(|value| value.get("original"))
@@ -83,332 +87,300 @@ fn same_origin_path(value: &str, base_url: &str) -> Option<String> {
     (parsed.origin() == base.origin()).then(|| parsed.path().to_owned())
 }
 
-pub(super) fn convert_node(
-    node: &Value,
-    next_id: &mut u64,
-    project: Option<&Path>,
-    base_url: &str,
-    images: &std::collections::BTreeMap<String, Value>,
-    canvases: &std::collections::BTreeMap<String, Value>,
-    model_files: &std::collections::BTreeSet<&str>,
-) -> Option<Value> {
-    match node.get("kind").and_then(Value::as_str) {
-        Some("text") => {
-            let text = node
-                .get("value")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            if text.is_empty() {
-                return None;
-            }
-            *next_id += 1;
-            Some(json!({
-                "kind":"text",
-                "id":format!("runtime-dom@{next_id}"),
-                "parts":[literal(Value::String(text.to_owned()))],
-                "location":location_for(None, project, model_files),
-            }))
+/// Converts nodes of one execution, with what it observed about images and canvases.
+pub(super) struct NodeConverter<'a> {
+    project: Option<&'a Path>,
+    base_url: &'a str,
+    images: BTreeMap<String, Value>,
+    canvases: BTreeMap<String, Value>,
+    model_files: &'a BTreeSet<&'a str>,
+    last_id: u64,
+}
+
+impl<'a> NodeConverter<'a> {
+    pub(super) fn new(
+        execution: &Value,
+        project: Option<&'a Path>,
+        base_url: &'a str,
+        model_files: &'a BTreeSet<&'a str>,
+    ) -> Self {
+        Self {
+            project,
+            base_url,
+            images: execution_image_evidence(execution),
+            canvases: execution_canvas_evidence(execution),
+            model_files,
+            last_id: 0,
         }
-        Some("element") => {
-            *next_id += 1;
-            // Reserve the parent ID before converting its descendants.
-            let element_id = *next_id;
-            let provenance = node.get("provenance").and_then(Value::as_object);
-            let mut props = Map::new();
-            if let Some(xpath) = node.get("xpath").and_then(Value::as_str) {
-                props.insert(
-                    "data-dui-execution-xpath".into(),
-                    literal(Value::String(xpath.to_owned())),
-                );
-                if node.get("tag").and_then(Value::as_str) == Some("img")
-                    && let Some(image) = images.get(xpath).and_then(Value::as_object)
-                {
-                    if let Some(status) = image.get("status").and_then(Value::as_str) {
-                        props.insert(
-                            "data-dui-image-status".into(),
-                            literal(Value::String(status.to_owned())),
-                        );
-                    }
-                    if let Some(intersection) = image.get("intersection").and_then(Value::as_str)
-                        && intersection != "not-applicable"
-                    {
-                        props.insert(
-                            "data-dui-lazy-intersection".into(),
-                            literal(Value::String(intersection.to_owned())),
-                        );
-                    }
-                    if image.get("status").and_then(Value::as_str) == Some("loaded") {
-                        for (source, prop) in [
-                            ("naturalWidth", "intrinsicWidth"),
-                            ("naturalHeight", "intrinsicHeight"),
-                            // Only an image that is not stored upright states it.
-                            ("orientation", "intrinsicOrientation"),
-                        ] {
-                            if let Some(value) = image.get(source).and_then(Value::as_f64)
-                                && value > 0.0
-                            {
-                                props.insert(
-                                    prop.into(),
-                                    literal(Value::Number(
-                                        if value.fract() == 0.0 && value <= u64::MAX as f64 {
-                                            Number::from(value as u64)
-                                        } else {
-                                            Number::from_f64(value)
-                                                .expect("positive finite image dimension")
-                                        },
-                                    )),
-                                );
-                            }
-                        }
-                    }
-                    if let Some(reason) = image.get("reason").and_then(Value::as_str) {
-                        props.insert(
-                            "data-dui-image-reason".into(),
-                            literal(Value::String(reason.to_owned())),
-                        );
-                    }
-                    // The executor resolved and loaded this URL against the document base;
-                    // a same-origin one is a path into the served build output.
-                    let served_path = if let Some(prefix) = image.get("assetPrefix") {
-                        props.insert(EXECUTED_ASSET_PREFIX_PROP.into(), literal(prefix.clone()));
-                        // Only an actual local-file load can establish a materializable path.
-                        image
-                            .get("servedPath")
-                            .and_then(Value::as_str)
-                            .map(str::to_owned)
-                    } else {
-                        image
-                            .get("url")
-                            .and_then(Value::as_str)
-                            .and_then(|url| same_origin_path(url, base_url))
-                    };
-                    if let Some(path) = served_path {
-                        props.insert(
-                            EXECUTED_IMAGE_PATH_PROP.into(),
-                            literal(Value::String(path)),
-                        );
-                    }
-                }
-                if node.get("tag").and_then(Value::as_str) == Some("canvas") {
-                    let canvas = canvases.get(xpath).and_then(Value::as_object);
-                    let status = canvas
-                        .and_then(|entry| entry.get("status"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("unrenderable");
-                    let reason = canvas
-                        .and_then(|entry| entry.get("reason"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("canvas drawing not rasterized");
-                    props.insert(
-                        "data-dui-canvas-status".into(),
-                        literal(Value::String(status.to_owned())),
-                    );
-                    if status == "recorded"
-                        && let Some(frame) = canvas.and_then(|entry| entry.get("frame"))
-                    {
-                        props.insert("data-dui-canvas-frame".into(), literal(frame.clone()));
-                    } else {
-                        props.insert(
-                            "data-dui-canvas-reason".into(),
-                            literal(Value::String(reason.to_owned())),
-                        );
-                    }
-                    if let Some(context_type) = canvas
-                        .and_then(|entry| entry.get("contextType"))
-                        .and_then(Value::as_str)
-                    {
-                        props.insert(
-                            "data-dui-canvas-context".into(),
-                            literal(Value::String(context_type.to_owned())),
-                        );
-                    }
-                    if let Some(frame_unavailable) = canvas
-                        .and_then(|entry| entry.get("frameUnavailable"))
-                        .and_then(Value::as_str)
-                    {
-                        props.insert(
-                            "data-dui-canvas-frame-unavailable".into(),
-                            literal(Value::String(frame_unavailable.to_owned())),
-                        );
-                    }
-                    if let Some(total_calls) = canvas
-                        .and_then(|entry| entry.get("calls"))
-                        .and_then(|calls| calls.get("total"))
-                        .and_then(Value::as_u64)
-                        && total_calls > 0
-                    {
-                        props.insert(
-                            "data-dui-canvas-calls".into(),
-                            literal(Value::String(total_calls.to_string())),
-                        );
-                    }
-                    if let Some(unsupported) = canvas
-                        .and_then(|entry| entry.get("unsupportedContextRequests"))
-                        .and_then(Value::as_array)
-                    {
-                        let joined = unsupported
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .collect::<Vec<_>>()
-                            .join(",");
-                        if !joined.is_empty() {
-                            props.insert(
-                                "data-dui-canvas-unsupported-contexts".into(),
-                                literal(Value::String(joined)),
-                            );
-                        }
-                    }
-                }
+    }
+
+    /// Converts a node with its descendants. Empty text and other node kinds have no model node.
+    pub(super) fn convert(&mut self, node: &Value) -> Option<Value> {
+        match node.get("kind").and_then(Value::as_str) {
+            Some("text") => {
+                let text = node
+                    .get("value")
+                    .and_then(Value::as_str)
+                    .filter(|text| !text.is_empty())?;
+                Some(json!({
+                    "kind":"text",
+                    "id":self.next_id(),
+                    "parts":[literal(Value::String(text.to_owned()))],
+                    "location":location_for(None, self.project, self.model_files),
+                }))
             }
-            if node.get("timeDependent").and_then(Value::as_bool) == Some(true) {
-                props.insert(
-                    "data-dui-time-dependent".into(),
-                    literal(Value::String("timer".to_owned())),
-                );
-            }
-            if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
-                && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
+            Some("element") => Some(self.element(node)),
+            _ => None,
+        }
+    }
+
+    fn next_id(&mut self) -> String {
+        self.last_id += 1;
+        format!("runtime-dom@{}", self.last_id)
+    }
+
+    fn element(&mut self, node: &Value) -> Value {
+        // Reserve the parent ID before converting its descendants.
+        let id = self.next_id();
+        let provenance = node.get("provenance").and_then(Value::as_object);
+        let tag = node.get("tag").and_then(Value::as_str);
+        let mut props = Map::new();
+        if let Some(xpath) = node.get("xpath").and_then(Value::as_str) {
+            insert_text(&mut props, "data-dui-execution-xpath", xpath);
+            if tag == Some("img")
+                && let Some(image) = self.images.get(xpath)
             {
-                props.insert(
-                    "data-dui-measurement".into(),
-                    literal(Value::String("unresolved".to_owned())),
-                );
-                if let Some(reads) = measurement.get("reads").and_then(Value::as_array) {
-                    let reads = reads
-                        .iter()
-                        .filter_map(Value::as_str)
-                        .collect::<Vec<_>>()
-                        .join(",");
-                    props.insert(
-                        "data-dui-measurement-reads".into(),
-                        literal(Value::String(reads)),
-                    );
-                }
+                insert_image_props(&mut props, image, self.base_url);
             }
-            let mut has_popover_attribute = false;
-            if let Some(attributes) = node.get("attributes").and_then(Value::as_object) {
-                for (name, value) in attributes {
-                    if name.eq_ignore_ascii_case("popover") {
-                        has_popover_attribute = true;
-                    }
-                    if name == "style"
-                        || name.eq_ignore_ascii_case("data-dui-execution-xpath")
-                        || name.eq_ignore_ascii_case(RUNTIME_INLINE_STYLE_PROP)
-                        || reserved_scroll_prop(name)
-                        || reserved_popover_prop(name)
-                        || (node.get("tag").and_then(Value::as_str) == Some("canvas")
-                            && name.starts_with("data-dui-canvas-"))
-                    {
-                        continue;
-                    }
-                    let value = value.as_str().unwrap_or_default();
-                    let value = if matches!(name.as_str(), "src" | "href" | "action" | "poster") {
-                        rewrite_url_value(value, base_url)
-                    } else {
-                        value.to_owned()
-                    };
-                    props.insert(name.clone(), literal(Value::String(value)));
-                }
-                if let Some(raw_style) = attributes.get("style").and_then(Value::as_str) {
-                    props.insert(
-                        RUNTIME_INLINE_STYLE_PROP.into(),
-                        literal(Value::String(raw_style.to_owned())),
-                    );
-                    if let Some(style) = inline_style(raw_style) {
-                        props.insert("style".into(), style);
-                    }
-                }
+            if tag == Some("canvas") {
+                insert_canvas_props(&mut props, self.canvases.get(xpath));
             }
-            if let Some(control) = node.get("control").and_then(Value::as_object) {
-                insert_control_state_props(&mut props, control);
-            }
-            insert_popover_state_props(&mut props, node.get("popover"), has_popover_attribute);
-            if let Some(scroll) = node.get("scroll").and_then(Value::as_object) {
-                insert_scroll_state_props(&mut props, scroll);
-            }
-            let label = provenance
-                .and_then(|value| value.get("label"))
-                .and_then(Value::as_str)
-                .unwrap_or("unmapped-runtime");
-            let confidence = provenance
-                .and_then(|value| value.get("confidence"))
-                .and_then(Value::as_str)
-                .unwrap_or("none");
-            props.insert(
-                "data-dui-provenance".into(),
-                literal(Value::String(label.to_owned())),
-            );
-            props.insert(
-                "data-dui-provenance-confidence".into(),
-                literal(Value::String(confidence.to_owned())),
-            );
-            let source = provenance
-                .and_then(|value| value.get("original"))
-                .or_else(|| provenance.and_then(|value| value.get("generated")))
-                .and_then(Value::as_object)
-                .and_then(|value| {
-                    match (
-                        value.get("file").and_then(Value::as_str),
-                        value.get("line").and_then(Value::as_u64),
-                        value.get("column").and_then(Value::as_u64),
-                    ) {
-                        (Some(file), Some(line), Some(column)) => Some(format!(
-                            "{}:{line}:{column}",
-                            relative_source_file(file, project)
-                        )),
-                        _ => None,
-                    }
-                });
-            if let Some(source) = source {
-                props.insert(
-                    "data-dui-provenance-source".into(),
-                    literal(Value::String(source)),
-                );
-            }
-            let children = node
-                .get("children")
-                .and_then(Value::as_array)
-                .map(|children| {
-                    children
-                        .iter()
-                        .filter_map(|child| {
-                            convert_node(
-                                child,
-                                next_id,
-                                project,
-                                base_url,
-                                images,
-                                canvases,
-                                model_files,
-                            )
-                        })
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
-            Some(json!({
-                "kind":"element",
-                "id":format!("runtime-dom@{element_id}"),
-                "tag":node.get("tag").and_then(Value::as_str).unwrap_or("div"),
-                "props":props,
-                "propSources":json!([]),
-                "classEvidence":json!(null),
-                "children":children,
-                "location":location_for(provenance, project, model_files),
-            }))
         }
-        _ => None,
+        insert_timing_props(&mut props, node);
+        let has_popover_attribute = self.insert_attributes(&mut props, node);
+        if let Some(control) = node.get("control").and_then(Value::as_object) {
+            insert_control_state_props(&mut props, control);
+        }
+        insert_popover_state_props(&mut props, node.get("popover"), has_popover_attribute);
+        if let Some(scroll) = node.get("scroll").and_then(Value::as_object) {
+            insert_scroll_state_props(&mut props, scroll);
+        }
+        insert_provenance_props(&mut props, provenance, self.project);
+        let children: Vec<Value> = node
+            .get("children")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|child| self.convert(child))
+            .collect();
+        json!({
+            "kind":"element",
+            "id":id,
+            "tag":tag.unwrap_or("div"),
+            "props":props,
+            "propSources":json!([]),
+            "classEvidence":json!(null),
+            "children":children,
+            "location":location_for(provenance, self.project, self.model_files),
+        })
+    }
+
+    /// Copies the attributes, except names dui reserves for its own evidence. Returns whether the
+    /// element has a `popover` attribute.
+    fn insert_attributes(&self, props: &mut Map<String, Value>, node: &Value) -> bool {
+        let Some(attributes) = node.get("attributes").and_then(Value::as_object) else {
+            return false;
+        };
+        let is_canvas = node.get("tag").and_then(Value::as_str) == Some("canvas");
+        for (name, value) in attributes {
+            if name == "style" || is_reserved_prop(name, is_canvas) {
+                continue;
+            }
+            let value = value.as_str().unwrap_or_default();
+            if matches!(name.as_str(), "src" | "href" | "action" | "poster") {
+                insert_text(props, name, &rewrite_url_value(value, self.base_url));
+            } else {
+                insert_text(props, name, value);
+            }
+        }
+        if let Some(raw_style) = attributes.get("style").and_then(Value::as_str) {
+            insert_text(props, RUNTIME_INLINE_STYLE_PROP, raw_style);
+            if let Some(style) = inline_style(raw_style) {
+                props.insert("style".into(), style);
+            }
+        }
+        attributes
+            .keys()
+            .any(|name| name.eq_ignore_ascii_case("popover"))
+    }
+}
+
+fn is_reserved_prop(name: &str, is_canvas: bool) -> bool {
+    name.eq_ignore_ascii_case("data-dui-execution-xpath")
+        || name.eq_ignore_ascii_case(RUNTIME_INLINE_STYLE_PROP)
+        || reserved_scroll_prop(name)
+        || reserved_popover_prop(name)
+        || (is_canvas && name.starts_with("data-dui-canvas-"))
+}
+
+fn insert_text(props: &mut Map<String, Value>, name: &str, value: &str) {
+    props.insert(name.into(), literal(Value::String(value.to_owned())));
+}
+
+fn insert_image_props(props: &mut Map<String, Value>, image: &Value, base_url: &str) {
+    let text = |field: &str| image.get(field).and_then(Value::as_str);
+    let status = text("status");
+    if let Some(status) = status {
+        insert_text(props, "data-dui-image-status", status);
+    }
+    if let Some(intersection) = text("intersection").filter(|value| *value != "not-applicable") {
+        insert_text(props, "data-dui-lazy-intersection", intersection);
+    }
+    if status == Some("loaded") {
+        for (source, prop) in [
+            ("naturalWidth", "intrinsicWidth"),
+            ("naturalHeight", "intrinsicHeight"),
+            // Only an image that is not stored upright states it.
+            ("orientation", "intrinsicOrientation"),
+        ] {
+            if let Some(value) = image.get(source).and_then(Value::as_f64)
+                && value > 0.0
+            {
+                props.insert(prop.into(), literal(Value::Number(whole_or_float(value))));
+            }
+        }
+    }
+    if let Some(reason) = text("reason") {
+        insert_text(props, "data-dui-image-reason", reason);
+    }
+    // The executor resolved and loaded this URL against the document base;
+    // a same-origin one is a path into the served build output.
+    let served_path = if let Some(prefix) = image.get("assetPrefix") {
+        props.insert(EXECUTED_ASSET_PREFIX_PROP.into(), literal(prefix.clone()));
+        // Only an actual local-file load can establish a materializable path.
+        text("servedPath").map(str::to_owned)
+    } else {
+        text("url").and_then(|url| same_origin_path(url, base_url))
+    };
+    if let Some(path) = served_path {
+        insert_text(props, EXECUTED_IMAGE_PATH_PROP, &path);
+    }
+}
+
+fn whole_or_float(value: f64) -> Number {
+    if value.fract() == 0.0 && value <= u64::MAX as f64 {
+        Number::from(value as u64)
+    } else {
+        Number::from_f64(value).expect("positive finite image dimension")
+    }
+}
+
+fn insert_canvas_props(props: &mut Map<String, Value>, canvas: Option<&Value>) {
+    let field = |name: &str| canvas.and_then(|entry| entry.get(name));
+    let text = |name: &str| field(name).and_then(Value::as_str);
+    let status = text("status").unwrap_or("unrenderable");
+    insert_text(props, "data-dui-canvas-status", status);
+    if status == "recorded"
+        && let Some(frame) = field("frame")
+    {
+        props.insert("data-dui-canvas-frame".into(), literal(frame.clone()));
+    } else {
+        let reason = text("reason").unwrap_or("canvas drawing not rasterized");
+        insert_text(props, "data-dui-canvas-reason", reason);
+    }
+    if let Some(context_type) = text("contextType") {
+        insert_text(props, "data-dui-canvas-context", context_type);
+    }
+    if let Some(reason) = text("frameUnavailable") {
+        insert_text(props, "data-dui-canvas-frame-unavailable", reason);
+    }
+    if let Some(total) = field("calls")
+        .and_then(|calls| calls.get("total"))
+        .and_then(Value::as_u64)
+        && total > 0
+    {
+        insert_text(props, "data-dui-canvas-calls", &total.to_string());
+    }
+    let unsupported = joined_strings(field("unsupportedContextRequests"));
+    if !unsupported.is_empty() {
+        insert_text(props, "data-dui-canvas-unsupported-contexts", &unsupported);
+    }
+}
+
+fn joined_strings(list: Option<&Value>) -> String {
+    list.and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// Marks content that a timer or an unanswered layout read may still change.
+fn insert_timing_props(props: &mut Map<String, Value>, node: &Value) {
+    if node.get("timeDependent").and_then(Value::as_bool) == Some(true) {
+        insert_text(props, "data-dui-time-dependent", "timer");
+    }
+    if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
+        && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
+    {
+        insert_text(props, "data-dui-measurement", "unresolved");
+        let reads = measurement.get("reads");
+        if reads.is_some_and(Value::is_array) {
+            insert_text(props, "data-dui-measurement-reads", &joined_strings(reads));
+        }
+    }
+}
+
+fn insert_provenance_props(
+    props: &mut Map<String, Value>,
+    provenance: Option<&Map<String, Value>>,
+    project: Option<&Path>,
+) {
+    let field = |name: &str| provenance.and_then(|value| value.get(name));
+    let label = field("label")
+        .and_then(Value::as_str)
+        .unwrap_or("unmapped-runtime");
+    let confidence = field("confidence")
+        .and_then(Value::as_str)
+        .unwrap_or("none");
+    insert_text(props, "data-dui-provenance", label);
+    insert_text(props, "data-dui-provenance-confidence", confidence);
+    if let Some(source) = field("original").or_else(|| field("generated"))
+        && let (Some(file), Some(line), Some(column)) = (
+            source.get("file").and_then(Value::as_str),
+            source.get("line").and_then(Value::as_u64),
+            source.get("column").and_then(Value::as_u64),
+        )
+    {
+        let file = relative_source_file(file, project);
+        insert_text(
+            props,
+            "data-dui-provenance-source",
+            &format!("{file}:{line}:{column}"),
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{convert_node, inline_style, location_for, rewrite_url_value};
+    use super::{NodeConverter, inline_style, location_for, rewrite_url_value};
     use crate::browserless_expand::{
         evidence_props::{POPOVER_OPEN_PROP, SCROLL_STATE_PROPS, literal, reserved_scroll_prop},
         static_evidence::copy_static_document_evidence,
     };
     use serde_json::{Value, json};
     use std::path::Path;
+
+    fn convert_node(node: &Value) -> Option<Value> {
+        NodeConverter::new(
+            &Value::Null,
+            None,
+            "https://dui.local/",
+            &Default::default(),
+        )
+        .convert(node)
+    }
 
     #[test]
     fn runtime_tree_ids_are_unique_in_preorder_including_text_and_siblings() {
@@ -418,18 +390,7 @@ mod tests {
                 {"kind":"element","tag":"span","children":[{"kind":"text","value":"Inner"}]}]},
             {"kind":"element","tag":"aside","children":[{"kind":"text","value":"End"}]}
         ]});
-        let convert = || {
-            convert_node(
-                &tree,
-                &mut 0,
-                None,
-                "https://dui.local/",
-                &Default::default(),
-                &Default::default(),
-                &Default::default(),
-            )
-            .expect("tree")
-        };
+        let convert = || convert_node(&tree).expect("tree");
         let root = convert();
         assert_eq!(root, convert());
         let mut stack = vec![&root];
@@ -460,17 +421,7 @@ mod tests {
                     "data-user-note":"kept"
                 }
             });
-            let mut next_id = 0;
-            convert_node(
-                &node,
-                &mut next_id,
-                None,
-                "https://dui.local/",
-                &Default::default(),
-                &Default::default(),
-                &Default::default(),
-            )
-            .expect("converted element")["props"]
+            convert_node(&node).expect("converted element")["props"]
                 .as_object()
                 .expect("props")
                 .clone()
@@ -503,17 +454,7 @@ mod tests {
             "kind":"element", "tag":"div", "xpath":"/div[1]",
             "attributes":{"popover":""}
         });
-        let mut next_id = 0;
-        let props = convert_node(
-            &missing_evidence,
-            &mut next_id,
-            None,
-            "https://dui.local/",
-            &Default::default(),
-            &Default::default(),
-            &Default::default(),
-        )
-        .expect("converted element")["props"]
+        let props = convert_node(&missing_evidence).expect("converted element")["props"]
             .as_object()
             .expect("props")
             .clone();
@@ -534,17 +475,7 @@ mod tests {
                     "data-user-note":"kept"
                 }
             });
-            let mut next_id = 0;
-            let mut element = convert_node(
-                &node,
-                &mut next_id,
-                None,
-                "https://dui.local/",
-                &Default::default(),
-                &Default::default(),
-                &Default::default(),
-            )
-            .expect("converted element");
+            let mut element = convert_node(&node).expect("converted element");
             let original = json!({"tag":"div","props":{
                 "data-user-note":literal(json!("kept")),
                 "DATA-DUI-SCROLL-TOP":literal(json!("99"))

@@ -2,11 +2,11 @@
 
 use super::{
     evidence_props::literal,
-    node_conversion::convert_node,
+    node_conversion::NodeConverter,
     shadow_evidence::{shadow_evidence_invalid, shadow_string, shadow_u64},
 };
 use serde_json::{Map, Value, json};
-use std::{collections::BTreeMap, path::Path};
+use std::collections::BTreeMap;
 
 fn report_node_has_model_content(node: &Value) -> bool {
     match node.get("kind").and_then(Value::as_str) {
@@ -125,27 +125,11 @@ fn convert_shadow_stylesheet(
     Ok(Value::Object(out))
 }
 
-pub(super) struct ShadowConvertCtx<'a> {
-    pub(super) project: Option<&'a Path>,
-    pub(super) base_url: &'a str,
-    pub(super) images: &'a std::collections::BTreeMap<String, Value>,
-    pub(super) canvases: &'a std::collections::BTreeMap<String, Value>,
-    pub(super) model_files: &'a std::collections::BTreeSet<&'a str>,
-}
-
 fn convert_shadow_boundary(
     boundary: &Value,
     light_ids: &BTreeMap<u64, String>,
-    next_id: &mut u64,
-    ctx: &ShadowConvertCtx<'_>,
+    converter: &mut NodeConverter<'_>,
 ) -> Result<Value, String> {
-    let ShadowConvertCtx {
-        project,
-        base_url,
-        images,
-        canvases,
-        model_files,
-    } = *ctx;
     let object = boundary.as_object().ok_or_else(shadow_evidence_invalid)?;
     let mut out = Map::new();
     for key in ["version", "mode", "slotAssignment", "projection"] {
@@ -167,97 +151,82 @@ fn convert_shadow_boundary(
         return Ok(Value::Object(out));
     }
 
-    let raw_children = object
-        .get("children")
-        .and_then(Value::as_array)
-        .ok_or_else(shadow_evidence_invalid)?;
     let mut children = Vec::new();
-    for raw_child in raw_children {
-        if !report_node_has_model_content(raw_child) {
-            continue;
-        }
-        let mut converted = convert_node(
-            raw_child,
-            next_id,
-            project,
-            base_url,
-            images,
-            canvases,
-            model_files,
-        )
-        .ok_or_else(shadow_evidence_invalid)?;
-        attach_shadow_roots(raw_child, &mut converted, next_id, ctx, true)?;
-        children.push((raw_child, converted));
-    }
-
     let mut path_ids = BTreeMap::new();
-    for (raw_child, converted) in &children {
-        collect_shadow_path_ids(raw_child, converted, &mut path_ids)?;
-    }
-
-    let slots = object
-        .get("slotAssignments")
-        .and_then(Value::as_array)
-        .ok_or_else(shadow_evidence_invalid)?;
-    let mut converted_slots = Vec::new();
-    for slot in slots {
-        let slot_object = slot.as_object().ok_or_else(shadow_evidence_invalid)?;
-        let path = shadow_string(slot_object, "path").ok_or_else(shadow_evidence_invalid)?;
-        let slot_id = path_ids.get(path).ok_or_else(shadow_evidence_invalid)?;
-        let assigned = slot_object
-            .get("assigned")
-            .and_then(Value::as_array)
+    for raw_child in visible_report_children(array(object, "children")?) {
+        let converted = convert_with_shadow_roots(raw_child, converter, true)?
             .ok_or_else(shadow_evidence_invalid)?;
-        let mut converted_assigned = Vec::new();
-        for entry in assigned {
-            let entry_object = entry.as_object().ok_or_else(shadow_evidence_invalid)?;
-            let kind = shadow_string(entry_object, "kind").ok_or_else(shadow_evidence_invalid)?;
-            let index =
-                shadow_u64(entry_object, "lightIndex").ok_or_else(shadow_evidence_invalid)?;
-            let mut converted_entry = Map::new();
-            converted_entry.insert("kind".into(), Value::String(kind.to_owned()));
-            if let Some(node_id) = light_ids.get(&index) {
-                converted_entry.insert("node".into(), Value::String(node_id.clone()));
-            } else if kind == "element" {
-                return Err(shadow_evidence_invalid());
-            }
-            converted_assigned.push(Value::Object(converted_entry));
-        }
-        converted_slots.push(json!({
-            "slot": slot_id,
-            "name": shadow_string(slot_object, "name").ok_or_else(shadow_evidence_invalid)?,
-            "assigned": converted_assigned,
-        }));
+        collect_shadow_path_ids(raw_child, &converted, &mut path_ids)?;
+        children.push(converted);
     }
-
-    let sheets = object
-        .get("styleSheets")
-        .and_then(Value::as_array)
-        .ok_or_else(shadow_evidence_invalid)?;
-    let mut converted_sheets = Vec::new();
-    for sheet in sheets {
-        converted_sheets.push(convert_shadow_stylesheet(sheet, &path_ids)?);
-    }
-
-    out.insert(
-        "children".into(),
-        Value::Array(
-            children
-                .into_iter()
-                .map(|(_, converted)| converted)
-                .collect(),
-        ),
-    );
-    out.insert("slots".into(), Value::Array(converted_slots));
-    out.insert("styleSheets".into(), Value::Array(converted_sheets));
+    let slots = array(object, "slotAssignments")?
+        .iter()
+        .map(|slot| convert_slot(slot, &path_ids, light_ids))
+        .collect::<Result<Vec<_>, _>>()?;
+    let sheets = array(object, "styleSheets")?
+        .iter()
+        .map(|sheet| convert_shadow_stylesheet(sheet, &path_ids))
+        .collect::<Result<Vec<_>, _>>()?;
+    out.insert("children".into(), Value::Array(children));
+    out.insert("slots".into(), Value::Array(slots));
+    out.insert("styleSheets".into(), Value::Array(sheets));
     Ok(Value::Object(out))
 }
 
-pub(super) fn attach_shadow_roots(
+fn array<'v>(object: &'v Map<String, Value>, field: &str) -> Result<&'v Vec<Value>, String> {
+    object
+        .get(field)
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)
+}
+
+/// Names the light nodes a slot shows. Text that has no model node is kept without a name.
+fn convert_slot(
+    slot: &Value,
+    path_ids: &BTreeMap<String, String>,
+    light_ids: &BTreeMap<u64, String>,
+) -> Result<Value, String> {
+    let slot = slot.as_object().ok_or_else(shadow_evidence_invalid)?;
+    let path = shadow_string(slot, "path").ok_or_else(shadow_evidence_invalid)?;
+    let slot_id = path_ids.get(path).ok_or_else(shadow_evidence_invalid)?;
+    let mut assigned = Vec::new();
+    for entry in array(slot, "assigned")? {
+        let entry = entry.as_object().ok_or_else(shadow_evidence_invalid)?;
+        let kind = shadow_string(entry, "kind").ok_or_else(shadow_evidence_invalid)?;
+        let index = shadow_u64(entry, "lightIndex").ok_or_else(shadow_evidence_invalid)?;
+        let mut converted = Map::new();
+        converted.insert("kind".into(), Value::String(kind.to_owned()));
+        if let Some(node_id) = light_ids.get(&index) {
+            converted.insert("node".into(), Value::String(node_id.clone()));
+        } else if kind == "element" {
+            return Err(shadow_evidence_invalid());
+        }
+        assigned.push(Value::Object(converted));
+    }
+    Ok(json!({
+        "slot": slot_id,
+        "name": shadow_string(slot, "name").ok_or_else(shadow_evidence_invalid)?,
+        "assigned": assigned,
+    }))
+}
+
+/// Converts a node with the shadow roots inside it. A node without model content gives nothing.
+pub(super) fn convert_with_shadow_roots(
+    raw: &Value,
+    converter: &mut NodeConverter<'_>,
+    in_shadow: bool,
+) -> Result<Option<Value>, String> {
+    let Some(mut converted) = converter.convert(raw) else {
+        return Ok(None);
+    };
+    attach_shadow_roots(raw, &mut converted, converter, in_shadow)?;
+    Ok(Some(converted))
+}
+
+fn attach_shadow_roots(
     raw: &Value,
     converted: &mut Value,
-    next_id: &mut u64,
-    ctx: &ShadowConvertCtx<'_>,
+    converter: &mut NodeConverter<'_>,
     in_shadow: bool,
 ) -> Result<(), String> {
     if in_shadow {
@@ -288,12 +257,12 @@ pub(super) fn attach_shadow_roots(
             converted.get_mut("children").and_then(Value::as_array_mut)
         {
             for (position, converted_child) in converted_children.iter_mut().enumerate() {
-                attach_shadow_roots(visible[position], converted_child, next_id, ctx, in_shadow)?;
+                attach_shadow_roots(visible[position], converted_child, converter, in_shadow)?;
             }
         }
     }
     if let Some(boundary) = raw.get("shadowBoundary") {
-        let converted_boundary = convert_shadow_boundary(boundary, &light_ids, next_id, ctx)?;
+        let converted_boundary = convert_shadow_boundary(boundary, &light_ids, converter)?;
         converted
             .as_object_mut()
             .ok_or_else(shadow_evidence_invalid)?
