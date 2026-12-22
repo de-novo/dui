@@ -1,7 +1,7 @@
 //! Border images (CSS Backgrounds 3 §5): each group of four edges blends on its own.
 
 use super::Blend;
-use super::length::{self, mix};
+use super::length::{mix, sum_from_zero};
 use crate::source_model::{NineSliceAmount as Amount, NineSliceEdges as Edges, StyleValue as V};
 
 /// `Discrete` when one of the values is no border image.
@@ -34,20 +34,14 @@ pub(super) fn blend(from: &V, to: &V, p: f64) -> Blend<V> {
     let slice = if a_fill == b_fill {
         edges(a_slice, b_slice, p)
     } else {
-        Some(swap(a_slice, b_slice, p).clone())
-    };
-    let groups = slice
-        .zip(edges(a_width, b_width, p))
-        .zip(edges(a_outset, b_outset, p));
-    let Some(((slice, width), outset)) = groups else {
-        return Blend::Unsupported("the edge of a border image blends lengths of two units");
+        swap(a_slice, b_slice, p).clone()
     };
     Blend::Value(V::NineSlice {
         source: a_source.clone(),
         slice,
         fill: *swap(a_fill, b_fill, p),
-        width,
-        outset,
+        width: edges(a_width, b_width, p),
+        outset: edges(a_outset, b_outset, p),
         repeat: *swap(a_repeat, b_repeat, p),
     })
 }
@@ -56,9 +50,8 @@ fn swap<'a, T>(from: &'a T, to: &'a T, p: f64) -> &'a T {
     if p < 0.5 { from } else { to }
 }
 
-/// Four edges swap together when some edge has values of two kinds. `None` needs a
-/// calculation.
-fn edges(from: &Edges, to: &Edges, p: f64) -> Option<Box<Edges>> {
+/// Four edges swap together when some edge has values of two kinds.
+fn edges(from: &Edges, to: &Edges, p: f64) -> Box<Edges> {
     let same_kind = |(from, to): (&Amount, &Amount)| {
         matches!(
             (from, to),
@@ -68,26 +61,22 @@ fn edges(from: &Edges, to: &Edges, p: f64) -> Option<Box<Edges>> {
         )
     };
     if !from.iter().zip(to.iter()).all(same_kind) {
-        return Some(Box::new(swap(from, to, p).clone()));
+        return Box::new(swap(from, to, p).clone());
     }
-    Some(Box::new(Edges {
-        top: amount(&from.top, &to.top, p)?,
-        right: amount(&from.right, &to.right, p)?,
-        bottom: amount(&from.bottom, &to.bottom, p)?,
-        left: amount(&from.left, &to.left, p)?,
-    }))
+    Box::new(Edges {
+        top: amount(&from.top, &to.top, p),
+        right: amount(&from.right, &to.right, p),
+        bottom: amount(&from.bottom, &to.bottom, p),
+        left: amount(&from.left, &to.left, p),
+    })
 }
 
 /// Edges are never negative, whatever the curve does.
-fn amount(from: &Amount, to: &Amount, p: f64) -> Option<Amount> {
+fn amount(from: &Amount, to: &Amount, p: f64) -> Amount {
     match (from, to) {
-        (Amount::Number(a), Amount::Number(b)) => Some(Amount::Number(mix(*a, *b, p).max(0.0))),
-        (Amount::Length(a), Amount::Length(b)) => {
-            let mut length = length::blend(a, b, p)?;
-            length.value = length.value.max(0.0);
-            Some(Amount::Length(length))
-        }
-        _ => Some(swap(from, to, p).clone()),
+        (Amount::Number(a), Amount::Number(b)) => Amount::Number(mix(*a, *b, p).max(0.0)),
+        (Amount::Length(a), Amount::Length(b)) => Amount::Length(sum_from_zero(a, b, p)),
+        _ => swap(from, to, p).clone(),
     }
 }
 
@@ -130,14 +119,14 @@ mod tests {
     }
 
     #[test]
-    fn what_a_border_image_cannot_hold_is_not_guessed() {
+    fn units_add_up_and_two_images_are_not_guessed() {
         let from = image(&json!(5), false, &px(10), "#ff0000");
-        let share = json!({"value": 50, "unit": "percent"});
-        for to in [
-            image(&json!(5), false, &share, "#ff0000"),
-            image(&json!(5), false, &px(10), "#00ff00"),
-        ] {
-            assert!(matches!(blend(&from, &to, 0.25), Blend::Unsupported(_)));
-        }
+        let share = |value: f64| json!({"value": value, "unit": "percent"});
+        let to = image(&json!(5), false, &share(50.0), "#ff0000");
+        let both = json!({"sum": [{"value": 7.5, "unit": "px"}, share(12.5)]});
+        let quarter = image(&json!(5), false, &both, "#ff0000");
+        assert_eq!(blend(&from, &to, 0.25), Blend::Value(quarter));
+        let green = image(&json!(5), false, &px(10), "#00ff00");
+        assert!(matches!(blend(&from, &green, 0.25), Blend::Unsupported(_)));
     }
 }

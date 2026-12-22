@@ -3172,7 +3172,12 @@
         "repeatedCopyRedStep",
         "repeatedCopyGreenStep",
         "repeatedCopyBlueStep",
-        "repeatedCopyOpacityStep"
+        "repeatedCopyOpacityStep",
+        "borderTopLeftRadiusY",
+        "borderTopRightRadiusY",
+        "borderBottomRightRadiusY",
+        "borderBottomLeftRadiusY",
+        "repeatedCopyColor"
       ]
     },
     "length": {
@@ -3224,6 +3229,30 @@
           ]
         }
       }
+    },
+    "lengthSum": {
+      "description": "A length, or several lengths of different units added up, such as 50% + 10px.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/length"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sum"
+          ],
+          "properties": {
+            "sum": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/length"
+              }
+            }
+          }
+        }
+      ]
     },
     "lengthExpressionNode": {
       "type": "object",
@@ -3492,7 +3521,7 @@
           "type": "number"
         },
         "offset": {
-          "$ref": "#/$defs/length"
+          "$ref": "#/$defs/lengthSum"
         }
       }
     },
@@ -3749,7 +3778,7 @@
               "type": "array",
               "minItems": 1,
               "items": {
-                "$ref": "#/$defs/length"
+                "$ref": "#/$defs/lengthSum"
               }
             }
           }
@@ -5515,7 +5544,7 @@
     "gridTrack": {
       "oneOf": [
         {
-          "$ref": "#/$defs/length"
+          "$ref": "#/$defs/lengthSum"
         },
         {
           "type": "object",
@@ -6354,6 +6383,21 @@
               "const": "decay"
             },
             "rate": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "period"
+          ],
+          "properties": {
+            "kind": {
+              "const": "elastic"
+            },
+            "period": {
               "type": "number",
               "exclusiveMinimum": 0
             }
@@ -7635,13 +7679,13 @@
                     "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                   },
                   "start": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "end": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "hint": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               }
@@ -7739,7 +7783,7 @@
                       "type": "number"
                     },
                     "offset": {
-                      "$ref": "#/$defs/length"
+                      "$ref": "#/$defs/lengthSum"
                     }
                   }
                 },
@@ -7754,7 +7798,7 @@
                       "type": "number"
                     },
                     "offset": {
-                      "$ref": "#/$defs/length"
+                      "$ref": "#/$defs/lengthSum"
                     }
                   }
                 }
@@ -7775,13 +7819,13 @@
                     "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                   },
                   "start": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "end": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "hint": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               }
@@ -7798,10 +7842,10 @@
               ],
               "properties": {
                 "x": {
-                  "$ref": "#/$defs/length"
+                  "$ref": "#/$defs/lengthSum"
                 },
                 "y": {
-                  "$ref": "#/$defs/length"
+                  "$ref": "#/$defs/lengthSum"
                 }
               }
             },
@@ -7875,7 +7919,7 @@
                       "type": "number"
                     },
                     "offset": {
-                      "$ref": "#/$defs/length"
+                      "$ref": "#/$defs/lengthSum"
                     }
                   }
                 },
@@ -7890,7 +7934,7 @@
                       "type": "number"
                     },
                     "offset": {
-                      "$ref": "#/$defs/length"
+                      "$ref": "#/$defs/lengthSum"
                     }
                   }
                 }
@@ -7911,13 +7955,13 @@
                     "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                   },
                   "start": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "end": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "hint": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               }
@@ -8110,13 +8154,13 @@
                               "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                             },
                             "start": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "end": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "hint": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             }
                           }
                         }
@@ -8214,7 +8258,7 @@
                                 "type": "number"
                               },
                               "offset": {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             }
                           },
@@ -8229,7 +8273,7 @@
                                 "type": "number"
                               },
                               "offset": {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             }
                           }
@@ -8250,13 +8294,13 @@
                               "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                             },
                             "start": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "end": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "hint": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             }
                           }
                         }
@@ -8273,10 +8317,10 @@
                         ],
                         "properties": {
                           "x": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "y": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           }
                         }
                       },
@@ -8350,7 +8394,7 @@
                                 "type": "number"
                               },
                               "offset": {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             }
                           },
@@ -8365,7 +8409,7 @@
                                 "type": "number"
                               },
                               "offset": {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             }
                           }
@@ -8386,13 +8430,13 @@
                               "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
                             },
                             "start": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "end": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             },
                             "hint": {
-                              "$ref": "#/$defs/length"
+                              "$ref": "#/$defs/lengthSum"
                             }
                           }
                         }
@@ -8545,10 +8589,10 @@
                         "const": "explicit"
                       },
                       "width": {
-                        "$ref": "#/$defs/length"
+                        "$ref": "#/$defs/lengthSum"
                       },
                       "height": {
-                        "$ref": "#/$defs/length"
+                        "$ref": "#/$defs/lengthSum"
                       }
                     },
                     "anyOf": [
@@ -8585,7 +8629,7 @@
                         "type": "number"
                       },
                       "offset": {
-                        "$ref": "#/$defs/length"
+                        "$ref": "#/$defs/lengthSum"
                       }
                     }
                   },
@@ -8600,7 +8644,7 @@
                         "type": "number"
                       },
                       "offset": {
-                        "$ref": "#/$defs/length"
+                        "$ref": "#/$defs/lengthSum"
                       }
                     }
                   }
@@ -8755,7 +8799,7 @@
                     "const": "blur"
                   },
                   "radius": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   }
                 }
               },
@@ -8773,13 +8817,13 @@
                     "const": "dropShadow"
                   },
                   "x": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "y": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "blur": {
-                    "$ref": "#/$defs/length"
+                    "$ref": "#/$defs/lengthSum"
                   },
                   "color": {
                     "type": "string",
@@ -9000,16 +9044,16 @@
                         ],
                         "properties": {
                           "top": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "right": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "bottom": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "left": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "round": {
                             "type": "object",
@@ -9030,10 +9074,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9046,10 +9090,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9062,10 +9106,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9078,10 +9122,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -9109,16 +9153,16 @@
                         ],
                         "properties": {
                           "x": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "y": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "width": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "height": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           },
                           "round": {
                             "type": "object",
@@ -9139,10 +9183,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9155,10 +9199,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9171,10 +9215,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9187,10 +9231,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -9225,7 +9269,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -9237,7 +9281,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -9249,7 +9293,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -9261,7 +9305,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -9284,10 +9328,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9300,10 +9344,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9316,10 +9360,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9332,10 +9376,10 @@
                                 ],
                                 "properties": {
                                   "x": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   },
                                   "y": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -9366,7 +9410,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -9389,7 +9433,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9404,7 +9448,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -9435,7 +9479,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -9448,7 +9492,7 @@
                                 ]
                               },
                               {
-                                "$ref": "#/$defs/length"
+                                "$ref": "#/$defs/lengthSum"
                               }
                             ]
                           },
@@ -9471,7 +9515,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9486,7 +9530,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -9522,10 +9566,10 @@
                               ],
                               "properties": {
                                 "x": {
-                                  "$ref": "#/$defs/length"
+                                  "$ref": "#/$defs/lengthSum"
                                 },
                                 "y": {
-                                  "$ref": "#/$defs/length"
+                                  "$ref": "#/$defs/lengthSum"
                                 }
                               }
                             }
@@ -9537,7 +9581,7 @@
                             ]
                           },
                           "round": {
-                            "$ref": "#/$defs/length"
+                            "$ref": "#/$defs/lengthSum"
                           }
                         }
                       }
@@ -9798,7 +9842,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               },
@@ -9813,7 +9857,7 @@
                                     "type": "number"
                                   },
                                   "offset": {
-                                    "$ref": "#/$defs/length"
+                                    "$ref": "#/$defs/lengthSum"
                                   }
                                 }
                               }
@@ -10438,7 +10482,7 @@
           "minimum": 0
         },
         {
-          "$ref": "#/$defs/length"
+          "$ref": "#/$defs/lengthSum"
         },
         {
           "const": "auto"
@@ -10478,7 +10522,7 @@
             "properties": {
               "x": {
                 "type": "object",
-                "$ref": "#/$defs/length",
+                "$ref": "#/$defs/lengthSum",
                 "properties": {
                   "unit": {
                     "not": {
@@ -10489,7 +10533,7 @@
               },
               "y": {
                 "type": "object",
-                "$ref": "#/$defs/length",
+                "$ref": "#/$defs/lengthSum",
                 "properties": {
                   "unit": {
                     "not": {
@@ -10500,7 +10544,7 @@
               },
               "blur": {
                 "type": "object",
-                "$ref": "#/$defs/length",
+                "$ref": "#/$defs/lengthSum",
                 "properties": {
                   "unit": {
                     "not": {

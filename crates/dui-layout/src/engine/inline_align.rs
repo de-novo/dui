@@ -2,9 +2,18 @@
 //! them (CSS 2.1 §10.8, CSS Inline 3 §3).
 
 use super::{
-    ComputedStyle, InlineItem, InlineLineEntry, InlineSegment, InlineStrut, InlineToken,
-    LayoutEnvironment, TextMeasurer, TextStyle, keyword, ruby, specified_font_size_of, text_rules,
-    text_style, vertical_align_length_offset,
+    inline::{
+        items::{InlineItem, InlineLineEntry, InlineSegment, InlineToken},
+        line_box::InlineStrut,
+    },
+    ruby,
+    style_values::{keyword, vertical_align_length_offset},
+    text_rules,
+    text_style::{specified_font_size_of, text_style},
+};
+use crate::{
+    measure::{TextMeasurer, TextStyle},
+    style::{ComputedStyle, LayoutEnvironment},
 };
 use dui_core::source_model as sm;
 use std::sync::Arc;

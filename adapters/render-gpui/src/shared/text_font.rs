@@ -1,14 +1,14 @@
 //! Which installed face draws text and how much room a line of it needs, as Chrome on macOS
 //! decides both. GPUI picks faces with its own rules and gives raw metrics.
 
-use super::{Values, exact_gpui_font, styled_runs};
+use super::{font_families::exact_gpui_font, style_values::Values, text_runs::styled_runs};
 use dui_layout::TextStyle;
 use gpui::{Font, FontId, WindowTextSystem, px};
 use std::{cell::RefCell, collections::BTreeMap};
 
 /// The family of web text whose list names no installed family, and of web text without a
 /// list: the browser's standard font.
-pub(super) const STANDARD_FAMILY: &str = super::PLATFORM_SERIF_FAMILY;
+pub(super) const STANDARD_FAMILY: &str = super::font_families::PLATFORM_SERIF_FAMILY;
 
 /// Whether a model comes from web sources. Text without an installed family gets the
 /// browser's standard font there, and the platform's own font in a native app.
@@ -562,7 +562,7 @@ fn typographic_descent(data: &[u8], index: u32) -> Option<f32> {
 /// The style of text that a box has no laid out line for, such as the value of a field.
 /// `values` are at the painted scale.
 pub(super) fn style_of(values: &Values) -> TextStyle {
-    let size = super::length_px_value(values, "fontSize").map_or(16.0, f64::from);
+    let size = super::style_values::length_px_value(values, "fontSize").map_or(16.0, f64::from);
     let spacing = |name: &str| match values.get(name) {
         Some(crate::RValue::Length(crate::LengthValue::Px(value))) => f64::from(*value),
         Some(crate::RValue::Length(crate::LengthValue::Fraction(part))) => f64::from(*part) * size,
@@ -570,12 +570,12 @@ pub(super) fn style_of(values: &Values) -> TextStyle {
     };
     TextStyle {
         font: dui_layout::TextFont {
-            family: super::keyword(values, "fontFamily")
+            family: super::style_values::keyword(values, "fontFamily")
                 .unwrap_or_default()
                 .to_owned(),
             size,
-            weight: super::number(values, "fontWeight").unwrap_or(400.0),
-            italic: super::keyword(values, "fontStyle") == Some("italic"),
+            weight: super::style_values::number(values, "fontWeight").unwrap_or(400.0),
+            italic: super::style_values::keyword(values, "fontStyle") == Some("italic"),
             letter_spacing: spacing("letterSpacing"),
             word_spacing: spacing("wordSpacing"),
             ..Default::default()

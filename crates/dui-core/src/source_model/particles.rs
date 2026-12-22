@@ -114,7 +114,7 @@ pub struct Particle {
 const MOST: f64 = 10_000.0;
 
 /// Numbers between 0 and 1 from a seed (Steele, Lea and Flood, SplitMix64).
-struct Chance(u64);
+pub(super) struct Chance(u64);
 
 impl Chance {
     fn unit(&mut self) -> f64 {

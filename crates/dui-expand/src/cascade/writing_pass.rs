@@ -4,11 +4,12 @@
 //! the element's proven writing mode (CSS Logical 1 §4). Source extraction maps inline
 //! declarations without knowing the writing mode, as if it were horizontal-tb ltr.
 
-use super::writing_mode::{self, WritingMode};
-use super::{
-    ElementCascadeCtx, InheritedKeyword, InlineCascadeCompetitionCtx, WritingProof,
-    attribute_direction, model_property_for_css_property, writing_proof,
-};
+use super::element_ctx::CascadePass;
+use super::evidence::{InheritedKeyword, WritingProof};
+use super::property_names::model_property_for_css_property;
+use super::writing_mode::WritingMode;
+use super::writing_proof::{attribute_direction, writing_proof};
+use crate::cascade::writing_mode;
 use dui_core::source_model as sm;
 
 const SHORTHANDS: [&str; 10] = [
@@ -156,9 +157,9 @@ fn direction_source(keyword: &str, tag: &str) -> String {
 /// Move every inline side, corner or axis declaration to the model property it names in
 /// its element's writing mode. This runs before the stylesheet and user-agent cascade, so
 /// they compete with the inline value on the side it really sets.
-pub(super) fn remap_inline_sides(node: &mut sm::Node, ctx: &InlineCascadeCompetitionCtx<'_>) {
+pub(super) fn remap_inline_sides(node: &mut sm::Node, pass: CascadePass<'_>) {
     if let sm::Node::Element(element) = node
-        && let Some(index) = ctx.tree.by_id.get(&element.id).copied()
+        && let Some(index) = pass.tree.by_id.get(&element.id).copied()
         && (element
             .style
             .iter()
@@ -168,24 +169,13 @@ pub(super) fn remap_inline_sides(node: &mut sm::Node, ctx: &InlineCascadeCompeti
                 .iter()
                 .any(|style| style.syntax == sm::StyleSyntax::Inline))
     {
-        let proof = writing_proof(
-            ElementCascadeCtx {
-                table: ctx.table,
-                tree: ctx.tree,
-                element: index,
-                viewport: ctx.viewport,
-                color_scheme: ctx.color_scheme,
-            },
-            ctx.direction_rule_ids.clone(),
-            ctx.writing_mode_rule_ids.clone(),
-            false,
-        );
+        let proof = writing_proof(pass.at(index), false);
         remap_inline(element, proof);
         model_logical_inline(element, proof);
         drop_overridden_inline(element);
     }
     for child in node.children_mut() {
-        remap_inline_sides(child, ctx);
+        remap_inline_sides(child, pass);
     }
 }
 
@@ -324,8 +314,8 @@ fn drop_overridden_inline(element: &mut sm::Element) {
 /// The `direction` the HTML `dir` rules give an element without its own declaration, and
 /// the direction a component's top-level elements inherit from the document they are
 /// mounted in.
-pub(super) fn apply_writing_modes(node: &mut sm::Node, ctx: &InlineCascadeCompetitionCtx<'_>) {
-    walk(node, ctx, true);
+pub(super) fn apply_writing_modes(node: &mut sm::Node, pass: CascadePass<'_>) {
+    walk(node, pass, true);
 }
 
 const DOCUMENT_DIRECTION: &str =
@@ -333,11 +323,7 @@ const DOCUMENT_DIRECTION: &str =
 
 /// A top-level element of the component inherits `direction` from mount ancestors that the
 /// model does not hold, so the proven value is written on it. The initial `ltr` is not.
-fn inherit_document_direction(
-    element: &mut sm::Element,
-    index: usize,
-    ctx: &InlineCascadeCompetitionCtx<'_>,
-) {
+fn inherit_document_direction(element: &mut sm::Element, index: usize, pass: CascadePass<'_>) {
     let own = element
         .style
         .iter()
@@ -355,18 +341,7 @@ fn inherit_document_direction(
     {
         return;
     }
-    let proof = writing_proof(
-        ElementCascadeCtx {
-            table: ctx.table,
-            tree: ctx.tree,
-            element: index,
-            viewport: ctx.viewport,
-            color_scheme: ctx.color_scheme,
-        },
-        ctx.direction_rule_ids.clone(),
-        ctx.writing_mode_rule_ids.clone(),
-        false,
-    );
+    let proof = writing_proof(pass.at(index), false);
     let value = match proof {
         WritingProof::Proven(mode) if mode.rtl => sm::StyleValue::Keyword {
             value: "rtl".into(),
@@ -408,11 +383,7 @@ fn inherit_document_direction(
 /// isolates block tags such as `div` and `p` is left out: an isolate on a block container
 /// opens nothing its paragraph does not (CSS Writing Modes 4 §2.4.2), so it only matters for
 /// such an element made inline, which stays a gap.
-fn user_agent_bidi_mode(
-    element: &mut sm::Element,
-    index: usize,
-    ctx: &InlineCascadeCompetitionCtx<'_>,
-) {
+fn user_agent_bidi_mode(element: &mut sm::Element, index: usize, pass: CascadePass<'_>) {
     let author = element
         .style
         .iter()
@@ -428,7 +399,7 @@ fn user_agent_bidi_mode(
     if author {
         return;
     }
-    let record = ctx.tree.element(index);
+    let record = pass.tree.element(index);
     let tag = record.tag.to_ascii_lowercase();
     let dir_unknown = record.unknown_attrs.contains("dir");
     let dir = record.attrs.get("dir").map(|dir| dir.to_ascii_lowercase());
@@ -482,21 +453,21 @@ fn user_agent_bidi_mode(
     });
 }
 
-fn walk(node: &mut sm::Node, ctx: &InlineCascadeCompetitionCtx<'_>, top: bool) {
+fn walk(node: &mut sm::Node, pass: CascadePass<'_>, top: bool) {
     let is_element = matches!(node, sm::Node::Element(_));
     if let sm::Node::Element(element) = node
-        && let Some(index) = ctx.tree.by_id.get(&element.id).copied()
+        && let Some(index) = pass.tree.by_id.get(&element.id).copied()
     {
         let declared = element
             .style
             .iter()
             .any(|declaration| declaration.property == sm::StyleProperty::WritingDirection);
-        let inline = &ctx.tree.element(index).inline_direction;
+        let inline = &pass.tree.element(index).inline_direction;
         if !declared
             && *inline == super::directionality::InlineAxis::Absent
-            && let Some(direction) = attribute_direction(ctx.tree, index, false)
+            && let Some(direction) = attribute_direction(pass.tree, index, false)
         {
-            let record = ctx.tree.element(index);
+            let record = pass.tree.element(index);
             let (value, text) = match direction {
                 InheritedKeyword::Value(keyword) => (
                     sm::StyleValue::Keyword {
@@ -530,19 +501,19 @@ fn walk(node: &mut sm::Node, ctx: &InlineCascadeCompetitionCtx<'_>, top: bool) {
                 },
             });
         }
-        user_agent_bidi_mode(element, index, ctx);
+        user_agent_bidi_mode(element, index, pass);
         if top
-            && ctx
+            && pass
                 .tree
                 .element(index)
                 .parent
-                .is_some_and(|parent| !ctx.tree.by_id.values().any(|known| *known == parent))
+                .is_some_and(|parent| !pass.tree.by_id.values().any(|known| *known == parent))
         {
-            inherit_document_direction(element, index, ctx);
+            inherit_document_direction(element, index, pass);
         }
     }
     for child in node.children_mut() {
-        walk(child, ctx, top && !is_element);
+        walk(child, pass, top && !is_element);
     }
 }
 

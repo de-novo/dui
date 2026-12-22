@@ -1,7 +1,8 @@
 //! Whether the painter has drawable bytes for each content image and list-marker image.
 //! The painter leaves an image blank when its bytes are missing (not in the archive, not a
 //! project file, or a remote URL) or do not decode; this reports those images by name.
-use super::{RenderEnv, SharedPaintContext, image_content, marker_image};
+use super::{context::SharedPaintContext, image_content, marker_image};
+use crate::RenderEnv;
 use serde_json::Value;
 
 const MISSING: &str = "the image bytes are missing or cannot be decoded, so it is left blank";
@@ -31,7 +32,11 @@ impl SharedPaintContext {
             let named = crate::string_prop(node, "assetSrc")
                 .or_else(|| crate::string_prop(node, "src"))
                 .is_some();
-            if node["tag"] != "svg" && super::is_image(node) && named && !self.loads(node, env) {
+            if node["tag"] != "svg"
+                && super::context::is_image(node)
+                && named
+                && !self.loads(node, env)
+            {
                 report.push(crate::issue("src", "image", MISSING, false));
             }
         }

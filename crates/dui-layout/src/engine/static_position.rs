@@ -4,9 +4,12 @@
 //! started a block below that line at the start edge.
 
 use super::{
-    BoxNode, ComputedStyle, InlineChar, InlineItem, InlineSegment, LayoutEnvironment, keyword,
-    translate_box_node,
+    inline::items::{InlineChar, InlineItem, InlineSegment},
+    output::BoxNode,
+    style_values::keyword,
+    tree_shift::translate_box_node,
 };
+use crate::style::{ComputedStyle, LayoutEnvironment};
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
@@ -104,7 +107,7 @@ impl Hypothetical {
         let margin = |property| match style.values.get(&property) {
             None => Some(0.0),
             Some(sm::StyleValue::Keyword { value }) if value == "auto" => Some(0.0),
-            Some(value) => super::value_length_px(value, env, font_size, f64::NAN)
+            Some(value) => crate::style::value_length_px(value, env, font_size, f64::NAN)
                 .filter(|margin| margin.is_finite()),
         };
         let start = margin(sm::StyleProperty::MarginStart)?;
@@ -117,7 +120,7 @@ impl Hypothetical {
         Some(Self {
             horizontal,
             vertical,
-            block_level: !super::inline_display(display),
+            block_level: !super::inline::display::inline_display(display),
             rtl: rtl(container),
             margin_left,
             margin_right,
@@ -183,19 +186,9 @@ pub(super) fn hold_strut(
     let changes =
         strut.0 > over || strut.1 > under || item.align != super::inline_align::Align::default();
     changes.then(|| InlineChar {
-        side: None,
-        bidi: Default::default(),
         edge: Some(0.0),
-        rules: Default::default(),
-        glyph: Default::default(),
-        hyphen_after: None,
-        tab: None,
-        break_all: false,
-        ch: PLACEHOLDER,
-        item: Some(index),
         node_id: Some(STRUT.to_owned()),
-        list_marker: false,
-        style: item.style.clone(),
+        ..InlineChar::mark(PLACEHOLDER, Some(index), item.style.clone())
     })
 }
 
@@ -205,7 +198,7 @@ pub(super) fn is_empty(chars: &[InlineChar]) -> bool {
     chars.iter().all(|part| {
         part.edge.is_none()
             && part.node_id.is_some()
-            && super::wrapping_space(part.ch)
+            && super::inline::white_space::wrapping_space(part.ch)
             && matches!(
                 part.style.white_space.as_str(),
                 "normal" | "nowrap" | "pre-line"
@@ -214,7 +207,7 @@ pub(super) fn is_empty(chars: &[InlineChar]) -> bool {
 }
 
 /// Whether a text fragment is a placeholder rather than text.
-pub(super) fn is_placeholder(fragment: &super::TextLineFragment) -> bool {
+pub(super) fn is_placeholder(fragment: &super::output::TextLineFragment) -> bool {
     fragment.text.is_empty() && fragment.node_id.is_some()
 }
 

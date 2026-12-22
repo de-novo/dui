@@ -2,8 +2,7 @@
 //! and knows neither tokens, the units of layout nor the elements around the drawing, so
 //! each element gets its computed values (SVG 2 §6.6).
 
-use super::Values;
-use super::paint_units::ElementUnits;
+use super::{paint_units::ElementUnits, style_values::Values};
 use crate::{ComputedStyle, LengthValue, RValue, RenderEnv, compute_style_in, condition_applies};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;

@@ -31,15 +31,22 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   }
 }
 
-/// A flat bezel with a title: its fill and corner, read left of the title.
+/// A flat bezel with a title: its fill and corner, read left of the title, and the whole
+/// filled shape on the window, whose covered area gives the corner of any bezel, a circle
+/// included. A bezel without a title shows a symbol on its fill.
 func bezel(_ view: NSView) -> [String: Probe] {
   let size = view.frame.size
   let title = (view as? NSControl)?.cell?.titleRect(forBounds: view.bounds).minX ?? size.height
   let x = max(2, min(title - 1.5, size.height / 2))
-  return [
+  var probes: [String: Probe] = [
     "fill": .color(x, size.height / 2),
     "corner": .corner(fill: (x, size.height / 2), column: size.width / 2),
+    "shape": .fill(view.bounds, background: (-margin / 2, -margin / 2)),
   ]
+  if let button = view as? NSButton, button.title.isEmpty {
+    probes["symbol"] = .markOnFill(view.bounds.insetBy(dx: 2, dy: 2))
+  }
+  return probes
 }
 
 /// The box or circle of a checkbox or radio button, and the mark inside it.

@@ -7,10 +7,8 @@
 //! or four characters (`hwid`, `twid`, `qwid`) when they fit, and is otherwise squeezed to
 //! fit (§9.1.1).
 
-use super::advance::UprightAdvances;
-use super::turn::Frame;
-use crate::measure::TextStyle;
-use crate::{BoxNode, TextLineFragment};
+use super::{advance::UprightAdvances, turn::Frame};
+use crate::{BoxNode, TextLineFragment, measure::TextStyle};
 use dui_core::source_model as sm;
 
 use sm::StyleProperty as P;
@@ -76,11 +74,13 @@ pub(super) fn reserve_cell(element: &mut sm::Element) {
         (P::Width, em),
         (P::WhiteSpace, keyword("nowrap")),
     ] {
-        element.style.push(super::super::inline_layout_declaration(
-            property,
-            value,
-            &element.location,
-        ));
+        element.style.push(
+            crate::engine::atomic_inline::probe::inline_layout_declaration(
+                property,
+                value,
+                &element.location,
+            ),
+        );
     }
 }
 

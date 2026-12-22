@@ -2,7 +2,8 @@
 //! run, also across inline boxes, so a font's kerning applies between the last letter of one
 //! box and the first of the next (CSS Text 3 §7.3).
 
-use super::{InlineItem, InlineSegment, InlineToken, TextMeasurer, TextStyle};
+use super::inline::items::{InlineItem, InlineSegment, InlineToken};
+use crate::measure::{TextMeasurer, TextStyle};
 use std::collections::BTreeMap;
 
 /// Whether the boxes between two letters break the run (CSS Text 3 §7.3): one of them is not

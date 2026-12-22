@@ -1,5 +1,9 @@
 //! Containing blocks, scroll offsets and anchored boxes measured in Chrome 159.
 use super::*;
+use crate::engine::fixed;
+use crate::engine::{
+    anchor, inline::content::INLINE_FILTER_HOLDS_POSITIONED, scroll, scroll::scrolled,
+};
 use sm::StyleProperty as P;
 
 fn styled(mut element: sm::Element, style: Vec<(P, sm::StyleValue)>) -> sm::Element {
@@ -69,7 +73,8 @@ fn a_box_that_contains_fixed_boxes_places_them_in_its_padding_box() {
                     radius: sm::Length {
                         value: 0.0,
                         unit: sm::LengthUnit::Px,
-                    },
+                    }
+                    .into(),
                 }],
             },
         ),
@@ -138,7 +143,8 @@ fn blur_zero() -> sm::StyleValue {
             radius: sm::Length {
                 value: 0.0,
                 unit: sm::LengthUnit::Px,
-            },
+            }
+            .into(),
         }],
     }
 }

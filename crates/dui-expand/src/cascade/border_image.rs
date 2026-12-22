@@ -6,12 +6,12 @@
 //! into the source winner. An absent longhand keeps its initial value. A longhand whose
 //! decision cannot be proven leaves the whole value unresolved with that reason.
 
-use super::{
-    Decision, ElementCascadeCtx, ElementTree, FILL_LONGHAND_DECISION_CACHE, Viewport,
-    cascade_css_property_id, decide_simple, element_context_id, inferred_candidate_rule_ids,
-    resolve_css_wide_keyword_before_mapping, resolve_custom_properties, singleton, sm,
-    style_value_css_text,
-};
+use super::element_ctx::ElementCascadeCtx;
+use super::evidence::Decision;
+use super::longhand::{cached_part_decision, decide_longhand};
+use super::property_names::BORDER_IMAGE_PARTS;
+use super::value_text::style_value_css_text;
+use dui_core::source_model as sm;
 
 /// An inherited border image keeps font-relative widths and outsets unresolved: their
 /// computed value is absolute (CSS Backgrounds 3 §6.4, §6.5), measured at the parent.
@@ -30,7 +30,9 @@ pub(super) fn font_relative(
         .iter()
         .chain(outset.iter())
         .any(|amount| match amount {
-            sm::NineSliceAmount::Length(length) => compounds(length.unit),
+            sm::NineSliceAmount::Length(length) => {
+                length.terms().iter().any(|term| compounds(term.unit))
+            }
             sm::NineSliceAmount::Number(_) | sm::NineSliceAmount::Keyword(_) => false,
         })
 }
@@ -57,114 +59,24 @@ pub(super) const INHERITED_SOURCE_ONLY: &str =
 /// The longhand that decides whether there is a border image.
 pub(super) const SOURCE: &str = "border-image-source";
 
-/// The longhands written into the source winner, in shorthand order.
-pub(super) const PARTS: [&str; 4] = [
-    "border-image-slice",
-    "border-image-width",
-    "border-image-outset",
-    "border-image-repeat",
-];
-
-/// Whether a longhand is one of the parts written into the source winner.
-pub(super) fn is_part(css_property: &str) -> bool {
-    PARTS.contains(&css_property)
-}
-
 fn family_part_decision(
     property: sm::StyleProperty,
     css_property: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
-    let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
-    if rule_ids.is_empty() {
-        return Decision::Absent;
-    }
-    let context = element_context_id(table, tree, element, viewport, color_scheme);
-    let key = (
-        tree.table_identity,
-        context,
-        cascade_css_property_id(css_property),
-    );
-    if let Some(cached) =
-        FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned())
-    {
-        return cached;
-    }
-    let ctx = || ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    };
-    let properties = singleton(css_property);
-    let cache_key = Some(rule_ids.identity);
-    let decision = decide_simple(ctx(), &rule_ids, &properties, None, None, cache_key);
-    let decision = resolve_custom_properties(decision, property, &properties, ctx());
-    let decision = resolve_css_wide_keyword_before_mapping(
-        decision,
-        property,
-        css_property,
-        &properties,
-        None,
-        &rule_ids,
-        None,
-        cache_key,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-        0,
-    );
-    FILL_LONGHAND_DECISION_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, decision.clone());
-    });
-    decision
+    cached_part_decision(ctx, css_property, |rule_ids| {
+        decide_longhand(ctx, rule_ids, property, css_property)
+    })
 }
 
 /// The decision of one border-image longhand on its own.
-pub(super) fn part_decision(
-    css_property: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
-    family_part_decision(
-        sm::StyleProperty::BorderImage,
-        css_property,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    )
+pub(super) fn part_decision(css_property: &str, ctx: ElementCascadeCtx<'_>) -> Decision {
+    family_part_decision(sm::StyleProperty::BorderImage, css_property, ctx)
 }
 
 /// The decision of one `-webkit-mask-box-image` longhand on its own.
-pub(super) fn mask_part_decision(
-    css_property: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
-    family_part_decision(
-        sm::StyleProperty::MaskBorder,
-        css_property,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    )
+pub(super) fn mask_part_decision(css_property: &str, ctx: ElementCascadeCtx<'_>) -> Decision {
+    family_part_decision(sm::StyleProperty::MaskBorder, css_property, ctx)
 }
 
 /// The text a longhand winner contributes, or `None` when it is not plain CSS text.
@@ -222,7 +134,7 @@ struct Family {
 
 const BORDER_IMAGE: Family = Family {
     property: sm::StyleProperty::BorderImage,
-    parts: PARTS,
+    parts: BORDER_IMAGE_PARTS,
     set_part: dui_css::border_image::set_part,
     initial: dui_css::border_image::initial,
     label: "border-image",
@@ -260,63 +172,17 @@ pub(super) fn reads_parts(decision: &Decision) -> bool {
     }
 }
 
-pub(super) fn compose(
-    decision: Decision,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
-    compose_family(
-        &BORDER_IMAGE,
-        decision,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    )
+pub(super) fn compose(decision: Decision, ctx: ElementCascadeCtx<'_>) -> Decision {
+    compose_family(&BORDER_IMAGE, decision, ctx)
 }
 
-pub(super) fn compose_mask_border(
-    decision: Decision,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
-    compose_family(
-        &MASK_BORDER,
-        decision,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    )
+pub(super) fn compose_mask_border(decision: Decision, ctx: ElementCascadeCtx<'_>) -> Decision {
+    compose_family(&MASK_BORDER, decision, ctx)
 }
 
-fn compose_family(
-    family: &Family,
-    decision: Decision,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-) -> Decision {
+fn compose_family(family: &Family, decision: Decision, ctx: ElementCascadeCtx<'_>) -> Decision {
     compose_family_parts(family, decision, &|css_property| {
-        family_part_decision(
-            family.property,
-            css_property,
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        )
+        family_part_decision(family.property, css_property, ctx)
     })
 }
 

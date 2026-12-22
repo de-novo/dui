@@ -7428,7 +7428,6 @@
             "cupertino.CupertinoTextSelectionToolbar.anchorAbove",
             "cupertino.CupertinoTextSelectionToolbar.anchorBelow",
             "material.AdaptiveTextSelectionToolbar.anchors",
-            "material.Autocomplete.optionsViewOpenDirection",
             "material.Badge.alignment",
             "material.Badge.offset",
             "material.BadgeThemeData.alignment",
@@ -7440,8 +7439,6 @@
             "material.MenuAnchor.reservedPadding",
             "material.MenuStyle.alignment",
             "material.PopupMenuButton.offset",
-            "material.PopupMenuButton.position",
-            "material.PopupMenuThemeData.position",
             "material.Scaffold.floatingActionButtonLocation",
             "material.SpellCheckSuggestionsToolbar.anchor",
             "material.SpellCheckSuggestionsToolbarLayoutDelegate.anchor",
@@ -7449,9 +7446,7 @@
             "material.TextSelectionToolbar.anchorAbove",
             "material.TextSelectionToolbar.anchorBelow",
             "material.Tooltip.positionDelegate",
-            "material.Tooltip.preferBelow",
             "material.Tooltip.verticalOffset",
-            "material.TooltipThemeData.preferBelow",
             "material.TooltipThemeData.verticalOffset",
             "rendering.FollowerLayer.linkedOffset",
             "rendering.FollowerLayer.showWhenUnlinked",
@@ -7465,13 +7460,10 @@
             "widgets.CompositedTransformFollower.showWhenUnlinked",
             "widgets.CompositedTransformFollower.targetAnchor",
             "widgets.DesktopTextSelectionToolbarLayoutDelegate.anchor",
-            "widgets.RawAutocomplete.optionsViewOpenDirection",
             "widgets.RawTooltip.positionDelegate",
             "widgets.SystemContextMenu.anchor",
             "widgets.TextSelectionToolbarLayoutDelegate.anchorAbove",
-            "widgets.TextSelectionToolbarLayoutDelegate.anchorBelow",
-            "widgets.TooltipPositionContext.preferBelow",
-            "widgets.TooltipPositionContext.verticalOffset"
+            "widgets.TextSelectionToolbarLayoutDelegate.anchorBelow"
           ]
         },
         {
@@ -7509,14 +7501,8 @@
           "needs": "imageResolution",
           "inputs": [
             "painting.DecorationImage.scale",
-            "painting.ExactAssetImage.scale",
-            "painting.FileImage.scale",
-            "painting.MemoryImage.scale",
-            "painting.NetworkImage.scale",
             "painting.ResizeImage.height",
-            "painting.ResizeImage.width",
-            "rendering.RenderImage.scale",
-            "widgets.RawImage.scale"
+            "painting.ResizeImage.width"
           ]
         },
         {
@@ -7531,18 +7517,8 @@
           "needs": "lensMagnification",
           "inputs": [
             "cupertino.CupertinoMagnifier.additionalFocalPointOffset",
-            "cupertino.CupertinoMagnifier.magnificationScale",
-            "cupertino.CupertinoPicker.magnification",
-            "cupertino.CupertinoPicker.useMagnifier",
             "material.Magnifier.additionalFocalPointOffset",
-            "rendering.RenderListWheelViewport.magnification",
-            "rendering.RenderListWheelViewport.useMagnifier",
-            "widgets.ListWheelScrollView.magnification",
-            "widgets.ListWheelScrollView.useMagnifier",
-            "widgets.ListWheelViewport.magnification",
-            "widgets.ListWheelViewport.useMagnifier",
-            "widgets.RawMagnifier.focalPointOffset",
-            "widgets.RawMagnifier.magnificationScale"
+            "widgets.RawMagnifier.focalPointOffset"
           ]
         },
         {
@@ -7570,14 +7546,6 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "safeAreaInsets",
-          "inputs": [
-            "widgets.MediaQueryData.padding",
-            "widgets.MediaQueryData.viewPadding"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "scrollbarInset",
           "inputs": [
             "material.ScrollbarThemeData.crossAxisMargin",
@@ -7588,15 +7556,6 @@
             "widgets.ScrollbarPainter.crossAxisMargin",
             "widgets.ScrollbarPainter.mainAxisMargin",
             "widgets.ScrollbarPainter.padding"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "scrollbarPlacement",
-          "inputs": [
-            "material.Scrollbar.scrollbarOrientation",
-            "widgets.RawScrollbar.scrollbarOrientation",
-            "widgets.ScrollbarPainter.scrollbarOrientation"
           ]
         },
         {
@@ -7613,15 +7572,6 @@
           "inputs": [
             "rendering.RenderEditable.cursorOffset",
             "widgets.EditableText.cursorOffset"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "tickMarks",
-          "inputs": [
-            "cupertino.CupertinoSlider.divisions",
-            "material.RangeSlider.divisions",
-            "material.Slider.divisions"
           ]
         },
         {
@@ -7644,18 +7594,14 @@
           "reason": "no-model-property",
           "needs": "wheelCurvature",
           "inputs": [
-            "cupertino.CupertinoPicker.diameterRatio",
             "cupertino.CupertinoPicker.offAxisFraction",
             "cupertino.CupertinoPicker.squeeze",
-            "rendering.RenderListWheelViewport.diameterRatio",
             "rendering.RenderListWheelViewport.offAxisFraction",
             "rendering.RenderListWheelViewport.perspective",
             "rendering.RenderListWheelViewport.squeeze",
-            "widgets.ListWheelScrollView.diameterRatio",
             "widgets.ListWheelScrollView.offAxisFraction",
             "widgets.ListWheelScrollView.perspective",
             "widgets.ListWheelScrollView.squeeze",
-            "widgets.ListWheelViewport.diameterRatio",
             "widgets.ListWheelViewport.offAxisFraction",
             "widgets.ListWheelViewport.perspective",
             "widgets.ListWheelViewport.squeeze"
@@ -7667,17 +7613,6 @@
           "inputs": [
             "rendering.RenderEditable.paintCursorAboveText",
             "widgets.EditableText.paintCursorAboveText"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "whether the text cursor is shown",
-          "inputs": [
-            "cupertino.CupertinoTextField.showCursor",
-            "material.SelectableText.showCursor",
-            "material.TextField.showCursor",
-            "rendering.RenderEditable.showCursor",
-            "widgets.EditableText.showCursor"
           ]
         },
         {
@@ -8216,6 +8151,29 @@
           "inputs": [
             "rendering.RenderEditable.backgroundCursorColor",
             "widgets.EditableText.backgroundCursorColor"
+          ]
+        },
+        {
+          "reason": "not-visual",
+          "needs": "discrete steps of a slider that draws no marks",
+          "inputs": [
+            "cupertino.CupertinoSlider.divisions"
+          ]
+        },
+        {
+          "reason": "device",
+          "needs": "the insets that the window and the system bars give the app",
+          "inputs": [
+            "widgets.MediaQueryData.padding",
+            "widgets.MediaQueryData.viewPadding"
+          ]
+        },
+        {
+          "reason": "measure-code",
+          "needs": "a value handed to the app's own tooltip position delegate",
+          "inputs": [
+            "widgets.TooltipPositionContext.preferBelow",
+            "widgets.TooltipPositionContext.verticalOffset"
           ]
         }
       ]

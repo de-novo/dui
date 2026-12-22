@@ -6,7 +6,7 @@ typealias Facts = [String: Any]
 func number(_ value: CGFloat) -> Double { (Double(value) * 10_000).rounded() / 10_000 }
 
 /// The pixels of a picture as sRGB bytes, and where its points are.
-struct Pixels {
+struct Pixels: Raster {
   let width: Int
   let height: Int
   let scale: CGFloat
@@ -28,6 +28,8 @@ struct Pixels {
     let start = (y * width + x) * 4
     return bytes[start..<start + 4].map(Int.init)
   }
+
+  func pixel(_ x: Int, _ y: Int) -> [Int] { at(x, y) }
 
   /// The device pixel of a point of the view, measured from the view's top left.
   func device(_ value: CGFloat) -> Int { Int(((value + margin) * scale).rounded(.down)) }
@@ -85,7 +87,8 @@ func extent(_ pixels: Pixels, at point: CGPoint) -> Facts {
   while bottom < pixels.height - 1 && same(x, bottom + 1) { bottom += 1 }
   return ["x": pixels.point(left), "y": pixels.point(top),
           "width": number(CGFloat(right - left + 1) / pixels.scale),
-          "height": number(CGFloat(bottom - top + 1) / pixels.scale), "color": hex(color)]
+          "height": number(CGFloat(bottom - top + 1) / pixels.scale), "color": hex(color),
+          "at": ["x": number(point.x), "y": number(point.y)]]
 }
 
 /// What to read from a picture, in points from the view's top left.
@@ -94,6 +97,14 @@ enum Probe {
   case extent(CGPoint)
   /// The ink runs along the row at this height.
   case segments(CGFloat)
+  /// A mark drawn in one ink inside a rect, on the color at a point.
+  case mark(CGRect, background: CGPoint)
+  /// A filled shape inside a rect on the color at a point: its box, covered area and fill.
+  case fill(CGRect, background: CGPoint)
+  /// A mark on a filled shape inside a rect, on the rect's most frequent color.
+  case markOnFill(CGRect)
+  /// The system font weight of a text of this size drawn inside a rect.
+  case weight(CGRect, text: String, size: CGFloat)
 }
 
 func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
@@ -104,6 +115,14 @@ func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
       facts[name] = hex(pixels.at(pixels.device(point.x), pixels.device(point.y)))
     case .extent(let point): facts[name] = extent(pixels, at: point)
     case .segments(let y): facts[name] = segments(pixels, y: y)
+    case .mark(let rect, let background):
+      facts[name] = mark(pixels, in: rect, on: (background.x, background.y))
+    case .fill(let rect, let background):
+      facts[name] = mark(pixels, in: rect, on: (background.x, background.y), filled: true)
+    case .markOnFill(let rect):
+      facts[name] = mark(pixels, in: rect, on: (rect.minX, rect.minY), onFill: true)
+    case .weight(let rect, let text, let size):
+      facts[name] = textWeight(pixels, in: rect, text: text, size: size)
     }
   }
   return facts

@@ -4,7 +4,7 @@
 //! and a horizontal box inside a vertical container is placed along the wrong block axis.
 //! Those boxes get a reason here instead of a silent position.
 
-use super::WritingModeOrientation;
+use super::writing_mode::WritingModeOrientation;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 

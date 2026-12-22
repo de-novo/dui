@@ -6,8 +6,17 @@
 //! The half-width form is the font's own (`halt`), so punctuation of a font without it keeps
 //! its width, as in Chrome.
 
-use super::{ComputedStyle, InlineChar, InlineLine, InlineLineEntry, InlineToken, keyword};
-use crate::measure::{TextMeasurer, TextStyle};
+use super::{
+    inline::{
+        items::{InlineChar, InlineLineEntry, InlineToken},
+        line_box::InlineLine,
+    },
+    style_values::keyword,
+};
+use crate::{
+    measure::{TextMeasurer, TextStyle},
+    style::ComputedStyle,
+};
 use dui_core::source_model as sm;
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -309,15 +318,15 @@ pub(super) fn prepare(chars: &mut [InlineChar], measurer: &mut dyn TextMeasurer)
     }
 }
 
-fn text_segment(token: &InlineToken, last: bool) -> Option<&super::InlineSegment> {
+fn text_segment(token: &InlineToken, last: bool) -> Option<&super::inline::items::InlineSegment> {
     let mut text = token.segments.iter().filter(|part| !part.text.is_empty());
     if last { text.next_back() } else { text.next() }
 }
 
 /// The edge of a ruby whose annotation reaches over the text before or after it, when the
 /// token starts or ends with it.
-fn overhang(token: &InlineToken, last: bool) -> Option<&super::InlineSegment> {
-    let edge = |part: &&super::InlineSegment| part.glyph.overhang != 0.0;
+fn overhang(token: &InlineToken, last: bool) -> Option<&super::inline::items::InlineSegment> {
+    let edge = |part: &&super::inline::items::InlineSegment| part.glyph.overhang != 0.0;
     let mut outside = token
         .segments
         .iter()
@@ -335,7 +344,7 @@ fn overhang(token: &InlineToken, last: bool) -> Option<&super::InlineSegment> {
 }
 
 /// The segment that takes what a line start or end changes.
-fn changing(token: &InlineToken, last: bool) -> Option<&super::InlineSegment> {
+fn changing(token: &InlineToken, last: bool) -> Option<&super::inline::items::InlineSegment> {
     overhang(token, last).or_else(|| text_segment(token, last))
 }
 
@@ -421,11 +430,11 @@ pub(super) fn end_line(
 /// What `entry` changes in the width of `segment` of its token.
 pub(super) fn segment_change(
     token: &InlineToken,
-    segment: &super::InlineSegment,
+    segment: &super::inline::items::InlineSegment,
     entry: &InlineLineEntry,
 ) -> f64 {
     let mut change = 0.0;
-    let is = |other: Option<&super::InlineSegment>| {
+    let is = |other: Option<&super::inline::items::InlineSegment>| {
         other.is_some_and(|part| std::ptr::eq(part, segment))
     };
     if entry.start_change != 0.0 && is(changing(token, false)) {

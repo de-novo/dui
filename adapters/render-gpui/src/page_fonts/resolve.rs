@@ -150,10 +150,16 @@ fn fresh_choice(system: &TextSystem, alias: &str, request: &Request, character: 
     };
     let palette = palettes::palette(&page.palettes, request.palette.as_deref(), &family.name);
     match registry::prepared(system, file, &changes(face, file, request, palette)) {
-        Ok(family) => Choice::Face {
-            family,
-            features: face.planned.features.clone(),
-        },
+        Ok(family) => {
+            if let Some(limit) = file.limit {
+                let limited = (face.planned.family.clone(), limit);
+                page.limited.borrow_mut().insert(limited);
+            }
+            Choice::Face {
+                family,
+                features: face.planned.features.clone(),
+            }
+        }
         // The text falls back as if the face had not loaded, and the report names it.
         Err(reason) => {
             let failure = (face.planned.family.clone(), reason);

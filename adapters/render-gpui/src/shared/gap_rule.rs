@@ -19,8 +19,11 @@
 //!
 //! Anything else is reported with its reason and not drawn.
 
-use super::gap_segments::{self, Plan};
-use super::{Values, color_value, keyword, line_pattern, line_style, with_opacity};
+use super::{
+    gap_segments::{self, Plan},
+    line_pattern, line_style,
+    style_values::{Values, color_value, keyword, with_opacity},
+};
 use crate::{RValue, hsla};
 use dui_layout::{BoxNode, GapAxis, GapSegment};
 use gpui::{Bounds, Corners, Window, point, px, size};
@@ -49,7 +52,7 @@ fn axis_of(property: &str) -> Option<GapAxis> {
 }
 
 /// Whether a divider property is drawn, and why not. `None` for other properties.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     if property == "dividerOverlap" {
         return Some(
             [GapAxis::Column, GapAxis::Row]

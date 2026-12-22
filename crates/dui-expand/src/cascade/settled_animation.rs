@@ -7,14 +7,19 @@
 //! easing functions keep that end in place. This module proves those cases from the built
 //! cascade and leaves every other case to the existing animation uncertainty.
 
-use super::{
-    ANIMATION_UNCERTAINTY, Decision, ElementCascadeCtx, Substitution, Tri,
+use super::animation_override::{ANIMATION_UNCERTAINTY, shorthand_or_logical_overlap};
+use super::animation_values::{
     animation_candidate_rule_ids, animation_rule_ranked_values, canonical_animation_property,
-    rule_index_by_id, rule_state_uncached, shorthand_or_logical_overlap, sm, substitute_vars,
 };
+use super::custom_properties::{Substitution, substitute_vars};
+use super::element_ctx::ElementCascadeCtx;
+use super::evidence::{Decision, Tri};
+use super::rule_lookup::rule_index_by_id;
+use super::rule_state::rule_state_uncached;
 use crate::motion::definitions::definition;
 use dui_core::motion::easing::{EasingInput, ease};
 use dui_core::motion::timing::progress;
+use dui_core::source_model as sm;
 use dui_core::source_model::animation::{AnimationComposition, AnimationIterations, Easing};
 use dui_css::animation_list::{Declared, ListedAnimation, ListedTimeline, listed_animations};
 use std::collections::BTreeSet;
@@ -82,7 +87,9 @@ pub(super) fn completion_properties(
     SETTLED_PROPERTIES
         .iter()
         .filter(|css_property| may_supply(table, css_property))
-        .flat_map(|css_property| super::model_properties_for_css_property(css_property))
+        .flat_map(|css_property| {
+            super::property_names::model_properties_for_css_property(css_property)
+        })
 }
 
 /// Combine the static cascade `decision` for `css_property` with the settled animation
@@ -122,7 +129,7 @@ pub(super) fn settle_decision(
 /// Whether the inline style of `element` may declare an animation, which would change what
 /// a finished animation leaves on it. Other inline declarations leave the proof alone.
 pub(super) fn inline_animation_possible(element: &sm::Element) -> bool {
-    let (open, properties) = super::inline_style_property_evidence(element);
+    let (open, properties) = super::inline_evidence::inline_style_property_evidence(element);
     open || properties.iter().any(|property| {
         property == "all"
             || property.starts_with("animation")
@@ -243,7 +250,7 @@ fn final_value(
             return None;
         }
         let value = if css_property == "transform" && is_none(&value) {
-            super::identity_transform_value()
+            super::transform::identity_transform_value()
         } else {
             value
         };
@@ -395,17 +402,7 @@ fn important_declared(ctx: ElementCascadeCtx<'_>, css_property: &str) -> Option<
         if !declares || dui_css::rule_targets_pseudo_element(rule) {
             continue;
         }
-        match rule_state_uncached(
-            rule,
-            index,
-            ctx.table,
-            ctx.tree,
-            ctx.element,
-            ctx.viewport,
-            ctx.color_scheme,
-        )
-        .0
-        {
+        match rule_state_uncached(rule, index, ctx).0 {
             Tri::No => {}
             Tri::Maybe => return None,
             Tri::Yes => important = true,
@@ -476,17 +473,7 @@ fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<ListedAnimation>
         if values.is_empty() {
             continue;
         }
-        match rule_state_uncached(
-            rule,
-            index,
-            ctx.table,
-            ctx.tree,
-            ctx.element,
-            ctx.viewport,
-            ctx.color_scheme,
-        )
-        .0
-        {
+        match rule_state_uncached(rule, index, ctx).0 {
             Tri::No => continue,
             Tri::Maybe => return None,
             Tri::Yes => entries.extend(values),
@@ -499,7 +486,8 @@ fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<ListedAnimation>
     if entries.iter().any(|(property, _, other)| {
         let canonical = canonical_animation_property(property);
         canonical != "animation"
-            && (other > rank || !super::animation_shorthand_reset_longhand(canonical))
+            && (other > rank
+                || !super::animation_values::animation_shorthand_reset_longhand(canonical))
     }) {
         return None;
     }

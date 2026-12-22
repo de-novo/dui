@@ -2,14 +2,19 @@
 //! the fields and the icon of a date, the button of a file control, the color of a color
 //! control and the arrow of a menu. The places are the ones of Chrome's own boxes.
 
-use super::control_text::{Line, Setting, content_box};
-use super::native_controls::{self, Kind, Pen, snapped, text_attribute};
-use super::{SharedPainter, Values, color_value, frame, keyword, with_clip};
-use dui_core::source_model as sm;
-use dui_layout::controls::{
-    DateTimeKind, DateTimePart, InputKind, SelectRow, date_time_parts, select_rows,
+use super::{
+    clips::with_clip,
+    control_text::{Line, Setting, content_box},
+    native_controls::{self, Kind, Pen, snapped, text_attribute},
+    painter::SharedPainter,
+    style_values::{Values, color_value, frame, keyword},
 };
-use dui_layout::{BoxNode, date_time_icon, list_line_height};
+use dui_core::source_model as sm;
+use dui_layout::{
+    BoxNode,
+    controls::{DateTimeKind, DateTimePart, InputKind, SelectRow, date_time_parts, select_rows},
+    date_time_icon, list_line_height,
+};
 use gpui::{App, Bounds, Window, point, px, size};
 use serde_json::Value;
 

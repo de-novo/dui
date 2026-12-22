@@ -1,6 +1,6 @@
 // Controls that show a value: sliders and progress indicators.
-import { round, sized } from "./facts.mjs";
-import { plain, text, without } from "./shared.mjs";
+import { sized } from "./facts.mjs";
+import { plain } from "./shared.mjs";
 
 /// The bar under the knob, the filled part up to the knob's center, and the knob at the
 /// value. `knobRect` and `barRect` are AppKit's.
