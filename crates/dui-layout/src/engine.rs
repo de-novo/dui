@@ -2,6 +2,7 @@ mod atomic_baseline;
 mod balance;
 mod bidi;
 mod containment;
+mod font_size;
 mod intrinsic_limits;
 mod pretty;
 mod static_position;
@@ -12,8 +13,8 @@ pub use text_rules::mask_text;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
 use crate::style::{
-    ComputedStyle, ContainerUnitBases, FontUnitMetrics, LayoutEnvironment, compute_style,
-    container_query_unit, font_relative_unit, length_expression_px, value_length_px,
+    ComputedStyle, ContainerUnitBases, FontUnitMetrics, LayoutEnvironment, RootFontUnits,
+    compute_style, container_query_unit, font_relative_unit, length_expression_px, value_length_px,
 };
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
@@ -1020,6 +1021,7 @@ struct Builder<'a> {
     child_item_context: ItemContext,
     root_id: Option<String>,
     root_line_height: Option<f64>,
+    root_font_units: RootFontUnits,
     root_element_seen: bool,
     inline_facts: LayoutFacts,
     boundaries: Vec<containment::Boundary>,
@@ -1475,6 +1477,7 @@ pub fn resolved_text_style(
     };
     let mut parent = ComputedStyle::default();
     let mut root_line_height = None;
+    let mut root_units = RootFontUnits::default();
     for (index, element) in ancestors.iter().enumerate() {
         let mut style = compute_element_style(element, &parent, env);
         let element_env = apply_element_zoom(&mut style, env);
@@ -1483,11 +1486,12 @@ pub fn resolved_text_style(
             &parent,
             element_env,
             measurer,
-            root_line_height,
+            (root_line_height, root_units),
             index == 0,
         );
         if index == 0 {
             root_line_height = line_height;
+            root_units = next.font.root;
         }
         env = next;
         parent = style;
@@ -1500,7 +1504,7 @@ fn font_environment(
     inherited: &ComputedStyle,
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
-    root_line_height: Option<f64>,
+    (root_line_height, root_units): (Option<f64>, RootFontUnits),
     is_root: bool,
 ) -> (LayoutEnvironment, Option<f64>) {
     // Font-relative units in `font-size` are relative to the parent's unzoomed
@@ -1515,55 +1519,29 @@ fn font_environment(
     let mut parent_env = unit_env;
     parent_env.font =
         FontUnitMetrics::from_font_metrics(parent_metrics, parent_line_height, root_line_height);
+    parent_env.font.root = root_units;
 
     let parent_specified_size = specified_font_size_of(inherited, env, env.root_font_size);
-    let own_font_state = if let Some(evidence) = style.font_size_evidence {
-        Some((evidence.specified_px, evidence.computed_px))
-    } else {
-        style
-            .values
-            .get(&sm::StyleProperty::FontSize)
-            .cloned()
-            .and_then(|value| {
-                value_length_px(
-                    &value,
-                    parent_env,
-                    parent_specified_size,
-                    parent_specified_size,
-                )
-            })
-            .map(|px| (px, px))
-    };
-    if let Some((specified, computed)) = own_font_state {
-        // Computed font sizes are absolute lengths. Freezing the winning value here both
-        // prevents font-relative units from being reinterpreted against the element's own
-        // metrics later and keeps inheritance from applying `em` a second time. The dual
-        // state remains beside the value: descendants use `specified` for font-relative
-        // resolution even when the environment raises `computed`.
-        style.values.insert(
-            sm::StyleProperty::FontSize,
-            sm::StyleValue::Length {
-                value: computed,
-                unit: sm::LengthUnit::Px,
-            },
-        );
-        if style.font_size_evidence.is_none() {
-            style.font_size_evidence = Some(sm::FontSizeEvidence {
-                specified_px: specified,
-                computed_px: computed,
-                absolutely_sized: false,
-            });
-        }
-    }
+    font_size::resolve_font_size(style, inherited, parent_env, parent_specified_size);
     let size_probe = text_style(style, parent_env);
+    font_size::freeze_font_lengths(style, parent_env, &size_probe);
+    let mut size_probe = text_style(style, parent_env);
     let mut metrics_style = size_probe.clone();
     metrics_style.line_height = None;
-    let own_metrics = measurer.font_metrics(&metrics_style);
+    let mut own_metrics = measurer.font_metrics(&metrics_style);
+    if font_size::apply_size_adjust(style, own_metrics, size_probe.font.size) {
+        size_probe = text_style(style, parent_env);
+        metrics_style = size_probe.clone();
+        metrics_style.line_height = None;
+        own_metrics = measurer.font_metrics(&metrics_style);
+    }
 
-    // Resolve line-height against the element's own font. `lh` itself is circular in
-    // the line-height property, so it stays unknown in this probe.
+    // Resolve line-height against the element's own font, except `lh`, which in
+    // `line-height` is the parent's line height (CSS Values 4 §6.1.1).
     let mut line_env = unit_env;
-    line_env.font = FontUnitMetrics::from_font_metrics(own_metrics, None, root_line_height);
+    line_env.font =
+        FontUnitMetrics::from_font_metrics(own_metrics, parent_line_height, root_line_height);
+    line_env.font.root = root_units;
     if let Some(value) = style.values.get(&sm::StyleProperty::LineHeight).cloned()
         && !matches!(value, sm::StyleValue::Number { .. })
         && !matches!(value, sm::StyleValue::Keyword { .. })
@@ -1608,6 +1586,11 @@ fn font_environment(
     let mut out = env;
     out.font =
         FontUnitMetrics::from_font_metrics(own_metrics, line_height, resolved_root_line_height);
+    out.font.root = if is_root {
+        RootFontUnits::of(&out.font)
+    } else {
+        root_units
+    };
     use_border_widths(style, out);
     (out, line_height)
 }
@@ -1678,6 +1661,10 @@ fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
         sm::LengthUnit::Ic => font.ic.is_none(),
         sm::LengthUnit::Lh => font.lh.is_none(),
         sm::LengthUnit::Rlh => font.rlh.is_none(),
+        sm::LengthUnit::Rex => font.root.ex.is_none(),
+        sm::LengthUnit::Rch => font.root.ch.is_none(),
+        sm::LengthUnit::Rcap => font.root.cap.is_none(),
+        sm::LengthUnit::Ric => font.root.ic.is_none(),
         sm::LengthUnit::Vw
         | sm::LengthUnit::Vh
         | sm::LengthUnit::Svw
@@ -1964,6 +1951,10 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             sm::LengthUnit::Ic => "ic",
             sm::LengthUnit::Lh => "lh",
             sm::LengthUnit::Rlh => "rlh",
+            sm::LengthUnit::Rex => "rex",
+            sm::LengthUnit::Rch => "rch",
+            sm::LengthUnit::Rcap => "rcap",
+            sm::LengthUnit::Ric => "ric",
             sm::LengthUnit::Vw
             | sm::LengthUnit::Vh
             | sm::LengthUnit::Svw
@@ -2675,6 +2666,7 @@ fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
         unresolved: style.unresolved.clone(),
         unresolved_values: BTreeMap::new(),
         inherited_display: style.inherited_display.clone(),
+        font_state: style.font_state,
     }
 }
 
@@ -9496,11 +9488,14 @@ impl<'a> Builder<'a> {
             inherited,
             zoomed_env,
             self.measurer,
-            self.root_line_height,
+            (self.root_line_height, self.root_font_units),
             is_root,
         );
         if is_root && element_line_height.is_some() {
             self.root_line_height = element_line_height;
+        }
+        if is_root {
+            self.root_font_units = element_env.font.root;
         }
         blockify_out_of_flow(element, &mut style);
         if table::internal(table_role(element, &style))
@@ -10384,8 +10379,11 @@ fn inline_entries_line_metrics(
             .token
             .is_some_and(|token_index| inline_token_has_outside_marker(&tokens[token_index]))
     });
-    let mut ascent = 0.0f64;
-    let mut descent = 0.0f64;
+    // CSS 2.1 §10.8.1: an inline box's half-leading may be negative, so a box can
+    // reach less than its font's descent below the baseline. Start below every
+    // segment so a negative extent survives; a line without content stays at zero.
+    let mut ascent = f64::NEG_INFINITY;
+    let mut descent = f64::NEG_INFINITY;
     let mut has_content = false;
     if has_outside_marker {
         let strut = strut.unwrap_or_else(|| fallback_inline_strut(fallback_line_height));
@@ -10410,6 +10408,10 @@ fn inline_entries_line_metrics(
             }
             has_content = true;
         }
+    }
+    if !has_content {
+        ascent = 0.0;
+        descent = 0.0;
     }
     if has_outside_marker {
         InlineEntryMetrics {
@@ -17169,6 +17171,7 @@ fn layout_impl(
         child_item_context: ItemContext::Flow,
         root_id: None,
         root_line_height: None,
+        root_font_units: RootFontUnits::default(),
         root_element_seen: false,
         inline_facts: LayoutFacts::new(),
         boundaries: Vec::new(),
@@ -17716,6 +17719,7 @@ mod tests {
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
     mod box_sizes_layout;
+    mod font_size_layout;
     mod table_layout;
     mod text_rules_layout;
     mod transform_layout;
@@ -21596,6 +21600,7 @@ mod tests {
                 ic: Some(10.0),
                 lh: Some(12.0),
                 rlh: Some(15.0),
+                root: Default::default(),
             },
         };
         let dim = math_dimension;
@@ -23828,6 +23833,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let label = "abcdefghij";
         for rule in ["normal", "break-word", "anywhere"] {
@@ -23870,6 +23876,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         for rule in ["normal", "break-all"] {
             inherited
@@ -24180,6 +24187,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -24563,6 +24571,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -24962,6 +24971,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -25038,6 +25048,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let inherited = compute_style(
             &[
@@ -25176,6 +25187,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let inherited = compute_style(
             &[
@@ -25213,6 +25225,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let inherited = compute_style(
             &[
@@ -26068,6 +26081,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -26360,6 +26374,7 @@ mod tests {
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
             inherited_display: None,
+            font_state: Default::default(),
         };
         let env = LayoutEnvironment {
             width: 500.0,

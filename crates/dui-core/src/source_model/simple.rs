@@ -527,6 +527,12 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "none"]);
     FontPalette, "fontPalette", true, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "light", "dark"]);
+    FontSizeAdjust, "fontSizeAdjust", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["none",
+        "from-font"] };
+    FontSizeAdjustMetric, "fontSizeAdjustMetric", true, true,
+        SimpleInitial::Keyword("ex-height"), SimpleValue::Keywords(&["ex-height", "cap-height",
+        "ch-width", "ic-width", "ic-height"]);
     TextSizeAdjust, "textSizeAdjust", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["auto",
         "none"] };

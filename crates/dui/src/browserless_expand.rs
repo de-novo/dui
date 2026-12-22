@@ -10152,7 +10152,11 @@ fn transform_length_px(
         | sm::LengthUnit::Cap
         | sm::LengthUnit::Ic
         | sm::LengthUnit::Lh
-        | sm::LengthUnit::Rlh => return None,
+        | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric => return None,
     };
     (value.is_finite() && zoom.is_finite() && zoom > 0.0).then_some(
         value

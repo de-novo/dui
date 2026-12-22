@@ -33,9 +33,12 @@ use unicode_segmentation::UnicodeSegmentation;
 mod border_image;
 mod box_extras;
 mod box_shadow;
+pub(crate) mod content_limits;
 mod control_value;
 mod corner_shape;
+pub(crate) mod font_values;
 mod gap_rule;
+mod generic_family;
 mod image_content;
 mod line_pattern;
 mod line_style;
@@ -60,6 +63,7 @@ const PLATFORM_SERIF_FAMILY: &str = "Roboto";
 const PLATFORM_SERIF_FAMILY: &str = "Times New Roman";
 
 fn shared_family_names(stack: &str) -> Vec<String> {
+    let stack = &generic_family::chrome_family_stack(stack);
     let mut families = Vec::new();
     for raw in stack.split(',') {
         let name = raw.trim().trim_matches('"').trim_matches('\'');
@@ -1636,9 +1640,11 @@ pub(super) fn support(
 ) -> Option<Result<(), &'static str>> {
     match property {
         "borderImage" => Some(border_image::support(values, Some(env))),
+        "glyphSmoothing" => crate::glyph_smoothing::support(),
         _ => gap_rule::support(values, property)
             .or_else(|| image_content::support(values, property))
-            .or_else(|| box_extras::support(values, property)),
+            .or_else(|| box_extras::support(values, property))
+            .or_else(|| font_values::support(values, property)),
     }
 }
 
