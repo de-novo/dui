@@ -90,7 +90,7 @@ if (!isMainThread) {
   const threads = Math.max(1, Math.min(6, os.availableParallelism() - 2));
   const parts = Array.from({ length: threads }, (_, index) => names.filter((_, at) => at % threads === index));
   const rows = (await Promise.all(parts.filter((part) => part.length).map((part) => new Promise((resolve, reject) => {
-    const worker = new Worker(fileURLToPath(import.meta.url), { workerData: { names: part, limit } });
+    const worker = new Worker(fileURLToPath(import.meta.url), { argv: process.argv.slice(2), workerData: { names: part, limit } });
     worker.on("message", resolve);
     worker.on("error", reject);
   })))).flat().sort((a, b) => a.name.localeCompare(b.name));
