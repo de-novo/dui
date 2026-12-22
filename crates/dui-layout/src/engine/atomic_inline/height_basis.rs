@@ -10,13 +10,20 @@ use crate::{
             length_evidence::pending_percentage_length_expression,
         },
         style_values::{keyword, length_contains_percentage, style_value_length_expression},
-        tree_build::{builder::Builder, record::record_geometry_unproven},
+        tree_build::{
+            builder::Builder,
+            record::{Record, record_geometry_unproven},
+        },
     },
     style::{ComputedStyle, FontUnitMetrics, LayoutEnvironment, length_expression_px},
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
-use taffy::prelude::{Display, FlexDirection, Style};
+use taffy::{
+    NodeId,
+    prelude::{Display, FlexDirection, Style},
+    style::ExpandedDimension,
+};
 
 /// How the block containing block outside an atomic inline box treats a
 /// percentage height on that atomic box's root. `Auto` is a proven CSS outcome,
@@ -210,6 +217,142 @@ fn atomic_item_stretches_in_block_axis(item_style: &Style, parent_style: &Style)
     )
 }
 
+/// The box whose used height is a basis, and what the proof reads.
+struct HeightProof<'a, 'b> {
+    builder: &'a Builder<'b>,
+    indices: &'a BTreeMap<u64, usize>,
+    depth: usize,
+    record: &'a Record,
+    style: &'a Style,
+    /// The used height of the content box.
+    used: f64,
+}
+
+impl HeightProof<'_, '_> {
+    fn out_of_flow(&self) -> bool {
+        matches!(self.record.position.as_deref(), Some("absolute" | "fixed"))
+    }
+
+    /// The basis that a box gives its own contents.
+    fn basis_of(&self, node: NodeId) -> Result<Option<AtomicOuterHeightBasis>, LayoutError> {
+        let Some(&index) = self.indices.get(&u64::from(node)) else {
+            return Ok(None);
+        };
+        atomic_containing_block_height_basis(self.builder, self.indices, index, self.depth + 1)
+            .map(Some)
+    }
+
+    /// Whether the flex or grid container around the box gives it a definite height. `None`
+    /// when what is known about the container does not prove either.
+    fn definite_in_container(&self) -> Result<Option<bool>, LayoutError> {
+        let Some(parent) = self.record.parent.filter(|_| !self.out_of_flow()) else {
+            return Ok(Some(false));
+        };
+        let parent_style = self
+            .builder
+            .tree
+            .style(parent)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        if !matches!(parent_style.display, Display::Flex | Display::Grid) {
+            return Ok(Some(false));
+        }
+        let context_proven = self
+            .indices
+            .get(&u64::from(parent))
+            .is_some_and(|&index| !atomic_parent_context_unproven(&self.builder.records[index]));
+        if !context_proven {
+            return Ok(None);
+        }
+        // CSS Grid 1 §11: after track sizing the grid area is definite for laying out
+        // the item, and a stretched item's resulting size is therefore definite for its
+        // contents. Flexbox §9.4 step 11 / §9.8: after the line cross size is
+        // determined, a stretched item's cross size is definite for
+        // relayout of its contents, including in an auto-sized container.
+        let column = matches!(
+            parent_style.flex_direction,
+            FlexDirection::Column | FlexDirection::ColumnReverse
+        );
+        if parent_style.display == Display::Flex && column {
+            return self.definite_main_size(parent).map(Some);
+        }
+        Ok(Some(atomic_item_stretches_in_block_axis(
+            self.style,
+            parent_style,
+        )))
+    }
+
+    /// With `flex-basis: auto`, the main size property supplies the
+    /// flex base size (Flexbox §7.1.1). Flexbox §9.8 then makes the
+    /// post-flexing main size definite either because that basis is
+    /// definite or because the container's main size is definite.
+    fn definite_main_size(&self, parent: NodeId) -> Result<bool, LayoutError> {
+        let container_definite = matches!(
+            self.basis_of(parent)?,
+            Some(AtomicOuterHeightBasis::Definite(_))
+        );
+        let basis = match self.style.flex_basis.expand() {
+            ExpandedDimension::Auto => self.style.size.height.expand(),
+            basis => basis,
+        };
+        Ok(container_definite || matches!(basis, ExpandedDimension::Length(_)))
+    }
+
+    fn length_basis(&self) -> AtomicOuterHeightBasis {
+        independent_content_height(self.record, self.style)
+            .filter(|input| (self.used - input).abs() <= 0.01)
+            .map_or(
+                AtomicOuterHeightBasis::Unproven,
+                AtomicOuterHeightBasis::Definite,
+            )
+    }
+
+    /// Grid item percentages use the grid area rather than simply the grid
+    /// container's content box, and flex items have main/cross-axis special
+    /// rules. Keep those recursive cases outside this proof. For an ordinary
+    /// in-flow block, a definite containing-block height makes the final
+    /// percentage-used height definite; an indefinite one proves `auto`.
+    fn percentage_basis(&self) -> Result<AtomicOuterHeightBasis, LayoutError> {
+        let Some(parent) = self.record.parent else {
+            return Ok(AtomicOuterHeightBasis::Unproven);
+        };
+        let parent_style = self
+            .builder
+            .tree
+            .style(parent)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        if matches!(parent_style.display, Display::Flex | Display::Grid) {
+            return Ok(AtomicOuterHeightBasis::Unproven);
+        }
+        Ok(match self.basis_of(parent)? {
+            Some(AtomicOuterHeightBasis::Definite(_)) => {
+                AtomicOuterHeightBasis::Definite(self.used)
+            }
+            Some(AtomicOuterHeightBasis::Auto) => AtomicOuterHeightBasis::Auto,
+            Some(AtomicOuterHeightBasis::Unproven) | None => AtomicOuterHeightBasis::Unproven,
+        })
+    }
+
+    /// An automatic height is content-dependent only when no other definite
+    /// sizing rule can supply it. Aspect-ratio transfer, opposed absolute
+    /// insets, size containment and table row sizing can make the used height
+    /// definite; those proofs are separate and must not be laundered into the
+    /// `auto` outcome.
+    fn auto_basis(&self) -> AtomicOuterHeightBasis {
+        if self.style.aspect_ratio.is_some()
+            || self.out_of_flow()
+            || self.record.container_type.as_deref() == Some("size")
+            || matches!(
+                self.record.display.as_deref(),
+                Some("table-cell" | "table-caption")
+            )
+        {
+            AtomicOuterHeightBasis::Unproven
+        } else {
+            AtomicOuterHeightBasis::Auto
+        }
+    }
+}
+
 /// The height basis an in-flow atomic inline root sees in the block container
 /// whose inline formatting context contains it. This follows the relayout part
 /// of the flex/grid algorithms: once a stretched cross size, flexed main size
@@ -222,7 +365,6 @@ pub(super) fn atomic_containing_block_height_basis(
     record_index: usize,
     depth: usize,
 ) -> Result<AtomicOuterHeightBasis, LayoutError> {
-    use taffy::style::ExpandedDimension;
     if depth > 24 {
         return Ok(AtomicOuterHeightBasis::Unproven);
     }
@@ -259,140 +401,23 @@ pub(super) fn atomic_containing_block_height_basis(
     if !used.is_finite() {
         return Ok(AtomicOuterHeightBasis::Unproven);
     }
-    let height_input = style.size.height.expand();
-
-    if !matches!(record.position.as_deref(), Some("absolute" | "fixed"))
-        && let Some(parent) = record.parent
-    {
-        let parent_style = builder
-            .tree
-            .style(parent)
-            .map_err(|error| LayoutError(error.to_string()))?;
-        let parent_context_proven = !matches!(parent_style.display, Display::Flex | Display::Grid)
-            || indices
-                .get(&u64::from(parent))
-                .is_some_and(|&parent_index| {
-                    !atomic_parent_context_unproven(&builder.records[parent_index])
-                });
-        if !parent_context_proven {
-            return Ok(AtomicOuterHeightBasis::Unproven);
-        }
-        match parent_style.display {
-            Display::Flex
-                if matches!(
-                    parent_style.flex_direction,
-                    FlexDirection::Row | FlexDirection::RowReverse
-                ) =>
-            {
-                // Flexbox §9.4 step 11 / §9.8: after the line cross size is
-                // determined, a stretched item's cross size is definite for
-                // relayout of its contents, including in an auto-sized container.
-                if atomic_item_stretches_in_block_axis(style, parent_style) {
-                    return Ok(AtomicOuterHeightBasis::Definite(used));
-                }
-            }
-            Display::Flex
-                if matches!(
-                    parent_style.flex_direction,
-                    FlexDirection::Column | FlexDirection::ColumnReverse
-                ) =>
-            {
-                let mut container_definite = false;
-                if let Some(&parent_index) = indices.get(&u64::from(parent)) {
-                    container_definite = matches!(
-                        atomic_containing_block_height_basis(
-                            builder,
-                            indices,
-                            parent_index,
-                            depth + 1,
-                        )?,
-                        AtomicOuterHeightBasis::Definite(_)
-                    );
-                }
-                let basis = style.flex_basis.expand();
-                // With `flex-basis: auto`, the main size property supplies the
-                // flex base size (Flexbox §7.1.1). Flexbox §9.8 then makes the
-                // post-flexing main size definite either because that basis is
-                // definite or because the container's main size is definite.
-                let definite_basis = match basis {
-                    ExpandedDimension::Length(_) => true,
-                    ExpandedDimension::Percent(_) => container_definite,
-                    ExpandedDimension::Auto => match height_input {
-                        ExpandedDimension::Length(_) => true,
-                        ExpandedDimension::Percent(_) => container_definite,
-                        _ => false,
-                    },
-                    _ => false,
-                };
-                if definite_basis || container_definite {
-                    return Ok(AtomicOuterHeightBasis::Definite(used));
-                }
-            }
-            // CSS Grid 1 §11: after track sizing the grid area is definite for laying out
-            // the item, and a stretched item's resulting size is therefore definite for its
-            // contents.
-            Display::Grid if atomic_item_stretches_in_block_axis(style, parent_style) => {
-                return Ok(AtomicOuterHeightBasis::Definite(used));
-            }
-            _ => {}
-        }
+    let proof = HeightProof {
+        builder,
+        indices,
+        depth,
+        record,
+        style,
+        used,
+    };
+    match proof.definite_in_container()? {
+        Some(true) => return Ok(AtomicOuterHeightBasis::Definite(used)),
+        Some(false) => {}
+        None => return Ok(AtomicOuterHeightBasis::Unproven),
     }
-
-    match height_input {
-        ExpandedDimension::Length(_) => {
-            let Some(input) = independent_content_height(record, style) else {
-                return Ok(AtomicOuterHeightBasis::Unproven);
-            };
-            if (used - input).abs() <= 0.01 {
-                Ok(AtomicOuterHeightBasis::Definite(input))
-            } else {
-                Ok(AtomicOuterHeightBasis::Unproven)
-            }
-        }
-        ExpandedDimension::Percent(_) => {
-            // Grid item percentages use the grid area rather than simply the grid
-            // container's content box, and flex items have main/cross-axis special
-            // rules. Keep those recursive cases outside this proof. For an ordinary
-            // in-flow block, a definite containing-block height makes the final
-            // percentage-used height definite; an indefinite one proves `auto`.
-            let Some(parent) = record.parent else {
-                return Ok(AtomicOuterHeightBasis::Unproven);
-            };
-            let parent_style = builder
-                .tree
-                .style(parent)
-                .map_err(|error| LayoutError(error.to_string()))?;
-            if matches!(parent_style.display, Display::Flex | Display::Grid) {
-                return Ok(AtomicOuterHeightBasis::Unproven);
-            }
-            let Some(&parent_index) = indices.get(&u64::from(parent)) else {
-                return Ok(AtomicOuterHeightBasis::Unproven);
-            };
-            match atomic_containing_block_height_basis(builder, indices, parent_index, depth + 1)? {
-                AtomicOuterHeightBasis::Definite(_) => Ok(AtomicOuterHeightBasis::Definite(used)),
-                AtomicOuterHeightBasis::Auto => Ok(AtomicOuterHeightBasis::Auto),
-                AtomicOuterHeightBasis::Unproven => Ok(AtomicOuterHeightBasis::Unproven),
-            }
-        }
-        ExpandedDimension::Auto => {
-            // An automatic height is content-dependent only when no other definite
-            // sizing rule can supply it. Aspect-ratio transfer, opposed absolute
-            // insets, size containment and table row sizing can make the used height
-            // definite; those proofs are separate and must not be laundered into the
-            // `auto` outcome.
-            if style.aspect_ratio.is_some()
-                || matches!(record.position.as_deref(), Some("absolute" | "fixed"))
-                || record.container_type.as_deref() == Some("size")
-                || matches!(
-                    record.display.as_deref(),
-                    Some("table-cell" | "table-caption")
-                )
-            {
-                Ok(AtomicOuterHeightBasis::Unproven)
-            } else {
-                Ok(AtomicOuterHeightBasis::Auto)
-            }
-        }
+    match style.size.height.expand() {
+        ExpandedDimension::Length(_) => Ok(proof.length_basis()),
+        ExpandedDimension::Percent(_) => proof.percentage_basis(),
+        ExpandedDimension::Auto => Ok(proof.auto_basis()),
         // Intrinsic sizing keywords are not plain `auto`; whether their used size
         // is definite depends on the sizing keyword and layout context. Until that
         // proof is implemented they must not be laundered into the `auto` outcome.

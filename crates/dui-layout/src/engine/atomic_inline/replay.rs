@@ -12,192 +12,246 @@ use super::{
 };
 use crate::{
     engine::{
-        atomic_baseline, container_units::length_evidence::container_property_name,
+        atomic_baseline,
+        container_units::length_evidence::container_property_name,
         element_style::compute_element_style,
-        inline::item_bounds::inline_item_inside_laid_out_subtree, output::LayoutError,
-        tree_build::builder::Builder,
+        inline::{
+            item_bounds::inline_item_inside_laid_out_subtree,
+            items::{InlineItem, InlineSubtree, InlineToken, TransformStyles},
+        },
+        output::{BoxNode, LayoutError, LayoutFacts},
+        reasons::push_unresolved_once,
+        tree_build::{builder::Builder, record::Record},
     },
+    measure::TextMeasurer,
     style::{ComputedStyle, LayoutEnvironment},
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 use taffy::{AvailableSpace, NodeId, prelude::Size};
 
-// Atomic inline containers are measured before the parent line's containing
-// width is known. Replay their independent formatting context with the used
-// inline containing width, then measure the parent line again. This is the
-// same shrink-to-fit/percentage basis CSS gives the atomic box; viewport units
-// still come from the original layout environment.
+/// An atomic inline box to lay out again.
+struct Job {
+    record_index: usize,
+    item_index: usize,
+    element: sm::Element,
+    computed: ComputedStyle,
+    inherited: ComputedStyle,
+    env: LayoutEnvironment,
+    display: String,
+    width_basis: f64,
+    fallback_width: Option<f64>,
+}
+
+type Outcome = Result<(BoxNode, LayoutFacts, TransformStyles), LayoutError>;
+
+fn holds_item(token: &InlineToken, item_index: usize) -> bool {
+    token
+        .segments
+        .iter()
+        .any(|segment| segment.item == Some(item_index))
+}
+
+impl Job {
+    /// The job of an item that has a layout of its own. `width_basis` is the width its
+    /// percentages resolve against.
+    fn of(
+        record: &Record,
+        (record_index, item_index): (usize, usize),
+        subtree: &InlineSubtree,
+        width_basis: f64,
+    ) -> Self {
+        let mut element = subtree.element.clone();
+        apply_resolved_atomic_child_heights(&mut element, &record.inline_items);
+        let fallback_width = record
+            .inline_tokens
+            .iter()
+            .find(|token| holds_item(token, item_index))
+            .map(|token| token.width.max(0.0));
+        Self {
+            record_index,
+            item_index,
+            computed: compute_element_style(&element, &subtree.inherited, subtree.env),
+            element,
+            inherited: subtree.inherited.clone(),
+            env: subtree.env,
+            display: record.inline_items[item_index].display.clone(),
+            width_basis,
+            fallback_width,
+        }
+    }
+
+    fn layout(
+        &self,
+        height_basis: AtomicOuterHeightBasis,
+        measurer: &mut dyn TextMeasurer,
+    ) -> Outcome {
+        inline_atomic_subtree_probe(
+            AtomicInlineProbeInput {
+                element: &self.element,
+                style: &self.computed,
+                inherited: &self.inherited,
+                env: self.env,
+                display: &self.display,
+            },
+            Some(self.width_basis),
+            self.fallback_width,
+            height_basis,
+            measurer,
+        )
+    }
+}
+
+/// The items of a record whose contents have a layout of their own that no other item holds.
+fn laid_out_items(record: &Record) -> impl Iterator<Item = (usize, &InlineItem, &InlineSubtree)> {
+    let items = &record.inline_items;
+    items.iter().enumerate().filter_map(|(index, item)| {
+        let subtree = item.subtree.as_ref()?;
+        (subtree.root.is_some() && !inline_item_inside_laid_out_subtree(items, index))
+            .then_some((index, item, subtree))
+    })
+}
+
+/// Gives an item and its token the size of its new layout. Returns the new tokens of the
+/// record.
+fn keep_layout(
+    record: &mut Record,
+    job: &Job,
+    (root_box, facts, transforms): (BoxNode, LayoutFacts, TransformStyles),
+) -> Option<Vec<InlineToken>> {
+    let item = record.inline_items.get_mut(job.item_index)?;
+    if root_box.width.is_finite() {
+        item.border_box_width = Some(root_box.width);
+    }
+    if root_box.height.is_finite() {
+        item.border_box_height = Some(root_box.height);
+    }
+    if let Some(subtree) = item.subtree.as_mut() {
+        subtree.width_basis = job.width_basis;
+        subtree.root = Some(Box::new(root_box));
+        subtree.facts = facts;
+        subtree.transforms = transforms;
+    }
+    atomic_baseline::apply(item);
+    if let Some(token) = record
+        .inline_tokens
+        .iter_mut()
+        .find(|token| holds_item(token, job.item_index))
+    {
+        refresh_atomic_container_token(token, item, job.item_index);
+    }
+    Some(record.inline_tokens.clone())
+}
+
+/// The boxes whose containing block is not as wide as in their layout.
+fn width_jobs(builder: &Builder<'_>) -> Result<Vec<Job>, LayoutError> {
+    let mut jobs = Vec::new();
+    for (record_index, record) in builder.records.iter().enumerate() {
+        if laid_out_items(record).next().is_none() {
+            continue;
+        }
+        let layout = builder
+            .tree
+            .layout(record.taffy)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        let content_width = (f64::from(layout.size.width)
+            - f64::from(layout.border.left)
+            - f64::from(layout.border.right)
+            - f64::from(layout.padding.left)
+            - f64::from(layout.padding.right))
+        .max(0.0);
+        for (item_index, _, subtree) in laid_out_items(record) {
+            if (subtree.width_basis - content_width).abs() > 0.01 {
+                let place = (record_index, item_index);
+                jobs.push(Job::of(record, place, subtree, content_width));
+            }
+        }
+    }
+    Ok(jobs)
+}
+
+fn keep_width_layout(
+    builder: &mut Builder<'_>,
+    job: &Job,
+    outcome: Outcome,
+) -> Result<(), LayoutError> {
+    let record = &mut builder.records[job.record_index];
+    let Ok(outcome) = outcome else {
+        if let Some(item) = record.inline_items.get_mut(job.item_index) {
+            push_unresolved_once(
+                &mut item.unresolved,
+                "inline atomic contents: nested layout is not proven",
+            );
+            if let Some(subtree) = item.subtree.as_mut() {
+                subtree.width_basis = job.width_basis;
+            }
+        }
+        return Ok(());
+    };
+    let Some(tokens) = keep_layout(record, job, outcome) else {
+        return Ok(());
+    };
+    if let Some(context) = builder.tree.get_node_context_mut(record.taffy) {
+        context.inline_tokens = tokens;
+    }
+    builder
+        .tree
+        .mark_dirty(record.taffy)
+        .map_err(|error| LayoutError(error.to_string()))
+}
+
+/// Atomic inline containers are measured before the parent line's containing
+/// width is known. Replay their independent formatting context with the used
+/// inline containing width, then measure the parent line again. This is the
+/// same shrink-to-fit/percentage basis CSS gives the atomic box; viewport units
+/// still come from the original layout environment.
 pub(in crate::engine) fn replay_inline_atomic_contexts(
     builder: &mut Builder<'_>,
     root: NodeId,
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
-    struct Job {
-        record_index: usize,
-        item_index: usize,
-        element: sm::Element,
-        inherited: ComputedStyle,
-        env: LayoutEnvironment,
-        display: String,
-        width_basis: f64,
-        fallback_width: Option<f64>,
-    }
-
-    let mut converged = false;
     for _pass in 0..6 {
-        let mut jobs = Vec::new();
-        for (record_index, record) in builder.records.iter().enumerate() {
-            if !record.inline_items.iter().enumerate().any(|(index, item)| {
-                item.subtree
-                    .as_ref()
-                    .is_some_and(|subtree| subtree.root.is_some())
-                    && !inline_item_inside_laid_out_subtree(&record.inline_items, index)
-            }) {
-                continue;
-            }
-            let layout = builder
-                .tree
-                .layout(record.taffy)
-                .map_err(|error| LayoutError(error.to_string()))?;
-            let content_width = (f64::from(layout.size.width)
-                - f64::from(layout.border.left)
-                - f64::from(layout.border.right)
-                - f64::from(layout.padding.left)
-                - f64::from(layout.padding.right))
-            .max(0.0);
-            for (item_index, item) in record.inline_items.iter().enumerate() {
-                if inline_item_inside_laid_out_subtree(&record.inline_items, item_index) {
-                    continue;
-                }
-                let Some(subtree) = item.subtree.as_ref() else {
-                    continue;
-                };
-                if subtree.root.is_none() || (subtree.width_basis - content_width).abs() <= 0.01 {
-                    continue;
-                }
-                let mut element = subtree.element.clone();
-                apply_resolved_atomic_child_heights(&mut element, &record.inline_items);
-                let fallback_width = record
-                    .inline_tokens
-                    .iter()
-                    .find(|token| {
-                        token
-                            .segments
-                            .iter()
-                            .any(|segment| segment.item == Some(item_index))
-                    })
-                    .map(|token| token.width.max(0.0));
-                jobs.push(Job {
-                    record_index,
-                    item_index,
-                    element,
-                    inherited: subtree.inherited.clone(),
-                    env: subtree.env,
-                    display: item.display.clone(),
-                    width_basis: content_width,
-                    fallback_width,
-                });
-            }
-        }
+        let jobs = width_jobs(builder)?;
         if jobs.is_empty() {
-            converged = true;
-            break;
+            return Ok(());
         }
-
         let mut results = Vec::new();
         for job in jobs {
-            let computed = compute_element_style(&job.element, &job.inherited, job.env);
-            let outcome = inline_atomic_subtree_probe(
-                AtomicInlineProbeInput {
-                    element: &job.element,
-                    style: &computed,
-                    inherited: &job.inherited,
-                    env: job.env,
-                    display: &job.display,
-                },
-                Some(job.width_basis),
-                job.fallback_width,
-                AtomicOuterHeightBasis::Unproven,
-                &mut *builder.measurer,
-            );
+            let outcome = job.layout(AtomicOuterHeightBasis::Unproven, &mut *builder.measurer);
             results.push((job, outcome));
         }
-
         for (job, outcome) in results {
-            match outcome {
-                Ok((root_box, facts, transforms)) => {
-                    let record = &mut builder.records[job.record_index];
-                    let Some(item) = record.inline_items.get_mut(job.item_index) else {
-                        continue;
-                    };
-                    if root_box.width.is_finite() {
-                        item.border_box_width = Some(root_box.width);
-                    }
-                    if root_box.height.is_finite() {
-                        item.border_box_height = Some(root_box.height);
-                    }
-                    if let Some(subtree) = item.subtree.as_mut() {
-                        subtree.width_basis = job.width_basis;
-                        subtree.root = Some(Box::new(root_box));
-                        subtree.facts = facts;
-                        subtree.transforms = transforms;
-                    }
-                    atomic_baseline::apply(item);
-                    let item = item.clone();
-                    let tokens = {
-                        if let Some(token) = record.inline_tokens.iter_mut().find(|token| {
-                            token
-                                .segments
-                                .iter()
-                                .any(|segment| segment.item == Some(job.item_index))
-                        }) {
-                            refresh_atomic_container_token(token, &item, job.item_index);
-                        }
-                        record.inline_tokens.clone()
-                    };
-                    if let Some(context) = builder.tree.get_node_context_mut(record.taffy) {
-                        context.inline_tokens = tokens;
-                    }
-                    builder
-                        .tree
-                        .mark_dirty(record.taffy)
-                        .map_err(|error| LayoutError(error.to_string()))?;
-                }
-                Err(_) => {
-                    let record = &mut builder.records[job.record_index];
-                    if let Some(item) = record.inline_items.get_mut(job.item_index) {
-                        let reason =
-                            "inline atomic contents: nested layout is not proven".to_owned();
-                        if !item.unresolved.contains(&reason) {
-                            item.unresolved.push(reason);
-                        }
-                        if let Some(subtree) = item.subtree.as_mut() {
-                            subtree.width_basis = job.width_basis;
-                        }
-                    }
-                }
-            }
+            keep_width_layout(builder, &job, outcome)?;
         }
         builder.compute_layout(root, available)?;
     }
-
-    if !converged {
-        let reason = "inline atomic contents: containing-width replay did not converge".to_owned();
-        for record in &mut builder.records {
-            for item in &mut record.inline_items {
-                if item
-                    .subtree
-                    .as_ref()
-                    .is_some_and(|subtree| subtree.root.is_some())
-                    && !item.unresolved.contains(&reason)
-                {
-                    item.unresolved.push(reason.clone());
-                }
+    for record in &mut builder.records {
+        for item in &mut record.inline_items {
+            if item
+                .subtree
+                .as_ref()
+                .is_some_and(|subtree| subtree.root.is_some())
+            {
+                push_unresolved_once(
+                    &mut item.unresolved,
+                    "inline atomic contents: containing-width replay did not converge",
+                );
             }
         }
     }
     Ok(())
+}
+
+/// The boxes of a record with a percentage height.
+fn percentage_height_jobs(record: &Record, record_index: usize) -> Vec<Job> {
+    laid_out_items(record)
+        .filter(|(_, item, _)| !matches!(item.position.as_deref(), Some("absolute" | "fixed")))
+        .map(|(item_index, _, subtree)| {
+            let place = (record_index, item_index);
+            Job::of(record, place, subtree, subtree.width_basis)
+        })
+        .filter(|job| atomic_root_has_percentage_height_input(&job.computed))
+        .collect()
 }
 
 /// Resolve percentage heights of atomic inline roots after flex/grid negotiation.
@@ -207,19 +261,6 @@ pub(in crate::engine) fn replay_inline_atomic_contexts(
 pub(in crate::engine) fn resolve_inline_atomic_percentage_heights(
     builder: &mut Builder<'_>,
 ) -> Result<(), LayoutError> {
-    struct Job {
-        record_index: usize,
-        item_index: usize,
-        element: sm::Element,
-        computed: ComputedStyle,
-        inherited: ComputedStyle,
-        env: LayoutEnvironment,
-        display: String,
-        width_basis: f64,
-        height_basis: AtomicOuterHeightBasis,
-        fallback_width: Option<f64>,
-    }
-
     let indices: BTreeMap<_, _> = builder
         .records
         .iter()
@@ -227,91 +268,25 @@ pub(in crate::engine) fn resolve_inline_atomic_percentage_heights(
         .map(|(index, record)| (u64::from(record.taffy), index))
         .collect();
     let mut jobs = Vec::new();
-    for record_index in 0..builder.records.len() {
-        let record = &builder.records[record_index];
-        let mut candidates = Vec::new();
-        for (item_index, item) in record.inline_items.iter().enumerate() {
-            if inline_item_inside_laid_out_subtree(&record.inline_items, item_index)
-                || matches!(item.position.as_deref(), Some("absolute" | "fixed"))
-            {
-                continue;
-            }
-            let Some(subtree) = item.subtree.as_ref() else {
-                continue;
-            };
-            if subtree.root.is_none() {
-                continue;
-            }
-            let mut element = subtree.element.clone();
-            apply_resolved_atomic_child_heights(&mut element, &record.inline_items);
-            let computed = compute_element_style(&element, &subtree.inherited, subtree.env);
-            if !atomic_root_has_percentage_height_input(&computed) {
-                continue;
-            }
-            let fallback_width = record
-                .inline_tokens
-                .iter()
-                .find(|token| {
-                    token
-                        .segments
-                        .iter()
-                        .any(|segment| segment.item == Some(item_index))
-                })
-                .map(|token| token.width.max(0.0));
-            candidates.push(Job {
-                record_index,
-                item_index,
-                element,
-                computed,
-                inherited: subtree.inherited.clone(),
-                env: subtree.env,
-                display: item.display.clone(),
-                width_basis: subtree.width_basis,
-                height_basis: AtomicOuterHeightBasis::Unproven,
-                fallback_width,
-            });
-        }
+    for (record_index, record) in builder.records.iter().enumerate() {
+        let candidates = percentage_height_jobs(record, record_index);
         if candidates.is_empty() {
             continue;
         }
         let height_basis =
             atomic_containing_block_height_basis(builder, &indices, record_index, 0)?;
-        if height_basis == AtomicOuterHeightBasis::Unproven {
-            continue;
-        }
-        for mut job in candidates {
-            job.height_basis = height_basis;
-            jobs.push(job);
+        if height_basis != AtomicOuterHeightBasis::Unproven {
+            jobs.extend(candidates.into_iter().map(|job| (job, height_basis)));
         }
     }
-
-    for job in jobs {
-        let outcome = inline_atomic_subtree_probe(
-            AtomicInlineProbeInput {
-                element: &job.element,
-                style: &job.computed,
-                inherited: &job.inherited,
-                env: job.env,
-                display: &job.display,
-            },
-            Some(job.width_basis),
-            job.fallback_width,
-            job.height_basis,
-            &mut *builder.measurer,
-        );
-        let Ok((root_box, facts, transforms)) = outcome else {
+    for (job, height_basis) in jobs {
+        let Ok(outcome) = job.layout(height_basis, &mut *builder.measurer) else {
             continue;
         };
         let record = &mut builder.records[job.record_index];
-        let Some(item) = record.inline_items.get_mut(job.item_index) else {
+        let Some(tokens) = keep_layout(record, &job, outcome) else {
             continue;
         };
-        if root_box.width.is_finite() {
-            item.border_box_width = Some(root_box.width);
-        }
-        if root_box.height.is_finite() {
-            item.border_box_height = Some(root_box.height);
-        }
         for property in [
             sm::StyleProperty::Height,
             sm::StyleProperty::MinHeight,
@@ -321,26 +296,10 @@ pub(in crate::engine) fn resolve_inline_atomic_percentage_heights(
                 "{}: atomic inline percentage height basis is not proven",
                 container_property_name(property)
             );
-            item.unresolved.retain(|entry| entry != &reason);
+            record.inline_items[job.item_index]
+                .unresolved
+                .retain(|entry| entry != &reason);
         }
-        if let Some(subtree) = item.subtree.as_mut() {
-            subtree.root = Some(Box::new(root_box));
-            subtree.facts = facts;
-            subtree.transforms = transforms;
-        }
-        atomic_baseline::apply(item);
-        let item = item.clone();
-        let tokens = {
-            if let Some(token) = record.inline_tokens.iter_mut().find(|token| {
-                token
-                    .segments
-                    .iter()
-                    .any(|segment| segment.item == Some(job.item_index))
-            }) {
-                refresh_atomic_container_token(token, &item, job.item_index);
-            }
-            record.inline_tokens.clone()
-        };
         if let Some(context) = builder.tree.get_node_context_mut(record.taffy) {
             context.inline_tokens = tokens;
         }

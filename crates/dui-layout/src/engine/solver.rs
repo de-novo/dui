@@ -2,15 +2,15 @@
 
 use super::{
     inline::lines::{InlineMeasureOptions, measure_inline_tokens_with_indent},
-    leaf_context::LeafContext,
+    leaf_context::{FloatRect, IntrinsicSize, LeafContext},
     output::LayoutError,
     text_style::container_fallback_line_height,
     tree_build::item_context::ItemContext,
 };
-use crate::measure::{TextMeasure, TextMeasurer};
+use crate::measure::TextMeasurer;
 use taffy::{
     AvailableSpace, LayoutInput as TaffyInput, NodeId, TraversePartialTree, compute_leaf_layout,
-    prelude::{Dimension, Position, Size, TaffyTree},
+    prelude::{Dimension, Position, Size, Style, TaffyTree},
 };
 
 pub(super) fn measure_block_cell(
@@ -69,6 +69,181 @@ pub(super) fn measure_block_cell(
     Ok((min_content, max_content))
 }
 
+/// The size of an image or a control with the sides the solver knows.
+fn intrinsic_size(
+    context: &LeafContext,
+    intrinsic: IntrinsicSize,
+    known: Size<Option<f32>>,
+    available: Size<AvailableSpace>,
+) -> Size<f32> {
+    // An unknown axis is not evidence. Controls keep main's
+    // existing zero-box fallback in the measure result only;
+    // their unresolved entry, not this fallback, is the fact.
+    let natural_width = intrinsic.width.unwrap_or(0.0);
+    let natural_height = intrinsic.height.unwrap_or(0.0);
+    // A zero natural axis carries no aspect ratio. Keep the
+    // independent axis, including zero, instead of transferring
+    // a known width into the height of a control or vice versa.
+    let ratio = (intrinsic.pair().is_some() && natural_width > 0.0 && natural_height > 0.0)
+        .then(|| natural_height / natural_width);
+    match (known.width, known.height) {
+        (Some(width), Some(height)) => Size { width, height },
+        (Some(width), None) => Size {
+            width,
+            height: ratio.map_or(natural_height as f32, |r| width * r as f32),
+        },
+        (None, Some(height)) => Size {
+            width: ratio.map_or(natural_width as f32, |r| height / r as f32),
+            height,
+        },
+        (None, None) => {
+            let available_width = context
+                .replaced_shrink_to_available
+                .then(|| available.width.into_option().map(f64::from))
+                .flatten()
+                .filter(|width| width.is_finite() && *width >= 0.0);
+            let width = available_width
+                .map_or(natural_width, |limit| natural_width.min(limit))
+                .max(0.0);
+            Size {
+                width: width as f32,
+                height: ratio.map_or(natural_height, |r| width * r).max(0.0) as f32,
+            }
+        }
+    }
+}
+
+/// The width that the text of a leaf is broken in.
+#[derive(Clone, Copy)]
+struct TextWidth {
+    limit: Option<f64>,
+    min_content: bool,
+}
+
+impl TextWidth {
+    fn of(context: &LeafContext, available: Size<AvailableSpace>) -> Self {
+        let min_content = !context.no_wrap && matches!(available.width, AvailableSpace::MinContent);
+        let limit = if context.no_wrap {
+            None
+        } else if min_content {
+            Some(0.0)
+        } else {
+            available.width.into_option().map(f64::from)
+        };
+        Self {
+            limit: limit.map(|width| (width - context.measure_insets.width).max(0.0)),
+            min_content,
+        }
+    }
+}
+
+/// The size of the broken tokens of a leaf.
+fn token_size(
+    context: &LeafContext,
+    width: TextWidth,
+    line_height: f64,
+    floats: &[FloatRect],
+) -> (f64, f64) {
+    // Taffy has already subtracted padding and border from a definite
+    // available width. That is exactly the block container's own
+    // inline-axis inner size required by CSS Text 3 §8.1.
+    let intrinsic = width.min_content || width.limit.is_none();
+    let first_line_indent = context
+        .text_indent
+        .as_ref()
+        .and_then(|indent| indent.px(width.limit, intrinsic))
+        .unwrap_or(0.0);
+    measure_inline_tokens_with_indent(
+        &context.inline_tokens,
+        width.limit,
+        width.min_content,
+        context.no_wrap,
+        line_height,
+        floats,
+        InlineMeasureOptions {
+            first_line_indent,
+            max_lines: context.max_lines,
+            strut: Some(context.container_strut),
+        },
+    )
+}
+
+/// The size of the text of a leaf. `shrinks` is a box that is as wide as its text.
+fn text_size(
+    context: &LeafContext,
+    available: Size<AvailableSpace>,
+    shrinks: bool,
+    measurer: &mut dyn TextMeasurer,
+) -> (f64, f64) {
+    let width = TextWidth::of(context, available);
+    let line_height =
+        container_fallback_line_height(&context.style, context.container_normal_line_height);
+    let min_height = f64::from(context.min_lines) * line_height;
+    if context.inline_tokens.is_empty() {
+        let mut measured = measurer.measure(&context.text, &context.style, width.limit);
+        if width.min_content && measured.width > 0.0 {
+            measured = measurer.measure(&context.text, &context.style, Some(measured.width));
+        }
+        return (measured.width, measured.height.max(min_height));
+    }
+    let (mut used, height) = token_size(context, width, line_height, &context.float_rects);
+    if shrinks
+        && !width.min_content
+        && !context.longest_line
+        && let Some(limit) = width.limit
+    {
+        // The longest wrapped line can be shorter than the available
+        // width. Shrink-to-fit clamps max-content, not that line. Width counts every
+        // line; only the discarded height would stop at the clamp point.
+        let natural = TextWidth {
+            limit: None,
+            min_content: false,
+        };
+        let (natural, _) = token_size(context, natural, line_height, &[]);
+        used = used.max(natural.min(limit));
+    }
+    (used, height.max(min_height))
+}
+
+/// The size of the content of a leaf with the sides the solver knows.
+fn leaf_size(
+    context: &LeafContext,
+    known: Size<Option<f32>>,
+    available: Size<AvailableSpace>,
+    style: &Style,
+    measurer: &mut dyn TextMeasurer,
+) -> Size<f32> {
+    let known = context.contained_known(known);
+    if context.contained_size.is_some()
+        && let Size {
+            width: Some(width),
+            height: Some(height),
+        } = known
+    {
+        return Size { width, height };
+    }
+    if !context.no_content
+        && let Some(intrinsic) = context.intrinsic
+    {
+        return intrinsic_size(context, intrinsic, known, available);
+    }
+    let (width, height) = if context.no_content {
+        (0.0, 0.0)
+    } else {
+        let shrinks = known.width.is_none()
+            && (style.size.width == Dimension::fit_content() || style.size.width.is_auto());
+        text_size(context, available, shrinks, measurer)
+    };
+    Size {
+        width: known
+            .width
+            .unwrap_or((width + context.measure_insets.width) as f32),
+        height: known
+            .height
+            .unwrap_or((height + context.measure_insets.height) as f32),
+    }
+}
+
 pub(super) fn compute_tree_layout(
     tree: &mut TaffyTree<LeafContext>,
     root: NodeId,
@@ -83,165 +258,10 @@ pub(super) fn compute_tree_layout(
                 inputs,
                 style,
                 |_, _| 0.0,
-                |known_dimensions, available_space| {
-                    let Some(context) = context else {
-                        return Size::zero();
-                    };
-                    let known_dimensions = context.contained_known(known_dimensions);
-                    if context.contained_size.is_some()
-                        && let Size {
-                            width: Some(width),
-                            height: Some(height),
-                        } = known_dimensions
-                    {
-                        return Size { width, height };
-                    }
-                    if context.no_content {
-                        return Size {
-                            width: known_dimensions
-                                .width
-                                .unwrap_or(context.measure_insets.width as f32),
-                            height: known_dimensions
-                                .height
-                                .unwrap_or(context.measure_insets.height as f32),
-                        };
-                    }
-                    if let Some(intrinsic) = context.intrinsic {
-                        // An unknown axis is not evidence. Controls keep main's
-                        // existing zero-box fallback in the measure result only;
-                        // their unresolved entry, not this fallback, is the fact.
-                        let natural_width = intrinsic.width.unwrap_or(0.0);
-                        let natural_height = intrinsic.height.unwrap_or(0.0);
-                        // A zero natural axis carries no aspect ratio. Keep the
-                        // independent axis, including zero, instead of transferring
-                        // a known width into the height of a control or vice versa.
-                        let ratio = (intrinsic.pair().is_some()
-                            && natural_width > 0.0
-                            && natural_height > 0.0)
-                            .then(|| natural_height / natural_width);
-                        return match (known_dimensions.width, known_dimensions.height) {
-                            (Some(width), Some(height)) => Size { width, height },
-                            (Some(width), None) => Size {
-                                width,
-                                height: ratio.map_or(natural_height as f32, |r| width * r as f32),
-                            },
-                            (None, Some(height)) => Size {
-                                width: ratio.map_or(natural_width as f32, |r| height / r as f32),
-                                height,
-                            },
-                            (None, None) => {
-                                let available_width = context
-                                    .replaced_shrink_to_available
-                                    .then(|| available_space.width.into_option().map(f64::from))
-                                    .flatten()
-                                    .filter(|width| width.is_finite() && *width >= 0.0);
-                                let width = available_width
-                                    .map_or(natural_width, |limit| natural_width.min(limit))
-                                    .max(0.0);
-                                Size {
-                                    width: width as f32,
-                                    height: ratio.map_or(natural_height, |r| width * r).max(0.0)
-                                        as f32,
-                                }
-                            }
-                        };
-                    }
-                    let min_content = !context.no_wrap
-                        && matches!(available_space.width, AvailableSpace::MinContent);
-                    let width_limit = if context.no_wrap {
-                        None
-                    } else if min_content {
-                        Some(0.0)
-                    } else {
-                        available_space.width.into_option().map(f64::from)
-                    };
-                    let width_limit =
-                        width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
-                    let fallback_line_height = container_fallback_line_height(
-                        &context.style,
-                        context.container_normal_line_height,
-                    );
-                    // Taffy has already subtracted padding and border from a definite
-                    // available width. That is exactly the block container's own
-                    // inline-axis inner size required by CSS Text 3 §8.1.
-                    let indent_basis = width_limit;
-                    let indent_intrinsic = min_content || width_limit.is_none();
-                    let first_line_indent = context
-                        .text_indent
-                        .as_ref()
-                        .and_then(|indent| indent.px(indent_basis, indent_intrinsic))
-                        .unwrap_or(0.0);
-                    let mut measured = if context.inline_tokens.is_empty() {
-                        measurer.measure(&context.text, &context.style, width_limit)
-                    } else {
-                        let (width, height) = measure_inline_tokens_with_indent(
-                            &context.inline_tokens,
-                            width_limit,
-                            min_content,
-                            context.no_wrap,
-                            fallback_line_height,
-                            &context.float_rects,
-                            InlineMeasureOptions {
-                                first_line_indent,
-                                max_lines: context.max_lines,
-                                strut: Some(context.container_strut),
-                            },
-                        );
-                        TextMeasure {
-                            width,
-                            height,
-                            ascent: fallback_line_height * 0.8,
-                        }
-                    };
-                    if (style.size.width == Dimension::fit_content() || style.size.width.is_auto())
-                        && known_dimensions.width.is_none()
-                        && !min_content
-                        && !context.longest_line
-                        && let Some(limit) = width_limit
-                        && !context.inline_tokens.is_empty()
-                    {
-                        // The longest wrapped line can be shorter than the available
-                        // width. Shrink-to-fit clamps max-content, not that line.
-                        let natural_indent = context
-                            .text_indent
-                            .as_ref()
-                            .and_then(|indent| indent.px(None, true))
-                            .unwrap_or(0.0);
-                        let (natural, _) = measure_inline_tokens_with_indent(
-                            &context.inline_tokens,
-                            None,
-                            false,
-                            context.no_wrap,
-                            fallback_line_height,
-                            &[],
-                            // Width counts every line; only the discarded height
-                            // would stop at the clamp point.
-                            InlineMeasureOptions {
-                                first_line_indent: natural_indent,
-                                max_lines: context.max_lines,
-                                strut: Some(context.container_strut),
-                            },
-                        );
-                        measured.width = measured.width.max(natural.min(limit));
-                    }
-                    // The token pass already gives the min-content height of the
-                    // tokens it broke; a whole-string remeasure would measure the source
-                    // text, not the masked and hyphenated text the line shows.
-                    if min_content && measured.width > 0.0 && context.inline_tokens.is_empty() {
-                        measured =
-                            measurer.measure(&context.text, &context.style, Some(measured.width));
-                    }
-                    measured.height = measured
-                        .height
-                        .max(f64::from(context.min_lines) * fallback_line_height);
-                    Size {
-                        width: known_dimensions
-                            .width
-                            .unwrap_or((measured.width + context.measure_insets.width) as f32),
-                        height: known_dimensions
-                            .height
-                            .unwrap_or((measured.height + context.measure_insets.height) as f32),
-                    }
+                |known, available| {
+                    context.map_or(Size::zero(), |context| {
+                        leaf_size(context, known, available, style, measurer)
+                    })
                 },
             )
         },

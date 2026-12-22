@@ -215,13 +215,121 @@ impl MarkerMetrics {
     }
 }
 
-/// Resolve a modeled marker into a measured atomic text run. Layout uses this run as
-/// first-line input, then moves its fragments into a generated `list-marker` box.
 /// The side of the box of a disclosure triangle and the space after it inside a line, in
 /// ems. The triangle stands on the baseline (measured in Chrome).
 const DISCLOSURE_SIDE: f64 = 0.66;
 const DISCLOSURE_GAP: f64 = 0.4;
 
+/// The box of a marker along the line, and the shape in it.
+struct MarkerBox {
+    width: f64,
+    margin_start: f64,
+    margin_end: f64,
+    symbol: Option<ListMarkerSymbol>,
+}
+
+impl MarkerBox {
+    fn of(
+        counter_style: Option<&str>,
+        metrics: &MarkerMetrics,
+        font_size: f64,
+        zoom: f64,
+        outside: bool,
+    ) -> Self {
+        match counter_style {
+            Some(kind @ ("disc" | "circle" | "square")) => {
+                Self::symbolic(kind, metrics.content_ascent, font_size, zoom, outside)
+            }
+            Some(kind @ ("disclosure-open" | "disclosure-closed")) => {
+                Self::disclosure(kind, metrics.content_ascent, font_size, zoom, outside)
+            }
+            _ => Self {
+                width: metrics.width,
+                margin_start: if outside { -metrics.width } else { 0.0 },
+                margin_end: 0.0,
+                symbol: None,
+            },
+        }
+    }
+
+    /// Counter Styles 3 lets the UA render the three symbolic predefined styles with a
+    /// UA-chosen image or font. The modeled symbolic shape advances in thirds of the
+    /// first-font ascent with a small padding, rather than exposing the counter character
+    /// and suffix as ordinary element-font text advances. The integer progression is the
+    /// same fixed-point progression used by the reference engine: the shape itself is
+    /// half of two-thirds of the ascent (rounded up), with one pixel of padding on each
+    /// inline side.
+    fn symbolic(kind: &str, ascent: f64, font_size: f64, zoom: f64, outside: bool) -> Self {
+        let ascent = ascent.max(0.0) as i64;
+        let offset = ascent * 2 / 3;
+        let shape_size = (offset + 1) / 2;
+        let width = shape_size as f64 + 2.0 * zoom;
+        let (margin_start, margin_end) = if outside {
+            (
+                -(offset as f64) - 8.0 * zoom,
+                offset as f64 + 8.0 * zoom - width,
+            )
+        } else {
+            (-zoom, font_size)
+        };
+        Self {
+            width,
+            margin_start,
+            margin_end,
+            symbol: Some(ListMarkerSymbol {
+                kind: kind.to_owned(),
+                x: zoom,
+                y: (3 * (ascent - offset) / 2) as f64,
+                width: shape_size as f64,
+                height: shape_size as f64,
+                paint: None,
+            }),
+        }
+    }
+
+    fn disclosure(kind: &str, ascent: f64, font_size: f64, zoom: f64, outside: bool) -> Self {
+        let side = DISCLOSURE_SIDE * font_size;
+        let (margin_start, margin_end) = if outside {
+            (-side - 8.0 * zoom, 8.0 * zoom)
+        } else {
+            (0.0, DISCLOSURE_GAP * font_size)
+        };
+        Self {
+            width: side,
+            margin_start,
+            margin_end,
+            symbol: Some(ListMarkerSymbol {
+                kind: kind.to_owned(),
+                x: 0.0,
+                y: ascent - side,
+                width: side,
+                height: side,
+                paint: None,
+            }),
+        }
+    }
+}
+
+/// The text a marker shows, or `None` when it shows nothing.
+fn shown_text(
+    text: &str,
+    font: &sm::ListMarkerFontResolved,
+    outside: bool,
+    right_to_left: bool,
+) -> Result<Option<String>, String> {
+    let transform = marker_style_keyword(&font.text_transform, "text-transform")?;
+    let mut text = transformed_marker_text(text, &transform)?;
+    if outside {
+        text = marker_text::seen(&text, right_to_left);
+    }
+    if text.chars().any(|ch| matches!(ch, '\n' | '\r')) {
+        return Err("list marker forced line breaks are not modeled".to_owned());
+    }
+    Ok((!text.is_empty()).then_some(text))
+}
+
+/// Resolve a modeled marker into a measured atomic text run. Layout uses this run as
+/// first-line input, then moves its fragments into a generated `list-marker` box.
 pub(super) fn prepare_list_marker(
     element: &sm::Element,
     env: LayoutEnvironment,
@@ -237,12 +345,13 @@ pub(super) fn prepare_list_marker(
         sm::ListMarkerPosition::Inside => false,
         sm::ListMarkerPosition::Unresolved { reason } => return Err(reason.clone()),
     };
+    let right_to_left = right_to_left && outside;
     let (text, counter_style) = match &marker.content {
         sm::ListMarkerContent::None => return Ok(None),
         sm::ListMarkerContent::Text {
             text,
             counter_style,
-        } => (text.clone(), counter_style.clone()),
+        } => (text, counter_style.as_deref()),
         sm::ListMarkerContent::Image {
             image,
             from_content,
@@ -252,7 +361,7 @@ pub(super) fn prepare_list_marker(
                 element,
                 (image, *from_content),
                 text_style,
-                (outside, right_to_left && outside),
+                (outside, right_to_left),
                 env,
                 leading_share,
                 measurer,
@@ -262,20 +371,9 @@ pub(super) fn prepare_list_marker(
         sm::ListMarkerContent::Unresolved { reason } => return Err(reason.clone()),
     };
     let font = resolved_marker_font(&marker.font)?;
-    let transform = marker_style_keyword(&font.text_transform, "text-transform")?;
-    let text = transformed_marker_text(&text, &transform)?;
-    let right_to_left = right_to_left && outside;
-    let text = if outside {
-        marker_text::seen(&text, right_to_left)
-    } else {
-        text
-    };
-    if text.is_empty() {
+    let Some(text) = shown_text(text, font, outside, right_to_left)? else {
         return Ok(None);
-    }
-    if text.chars().any(|ch| matches!(ch, '\n' | '\r')) {
-        return Err("list marker forced line breaks are not modeled".to_owned());
-    }
+    };
     let text_style = list_marker_text_style(font, env)?;
     if !matches!(text_style.white_space.as_str(), "pre" | "nowrap") {
         return Err(format!(
@@ -285,84 +383,13 @@ pub(super) fn prepare_list_marker(
     }
     let mut metrics = MarkerMetrics::of(&text, &text_style, leading_share, measurer);
     if text_style.line_height.is_none()
-        && (counter_style.as_deref()).is_none_or(|kind| !marker_text::drawn(kind))
+        && counter_style.is_none_or(|kind| !marker_text::drawn(kind))
     {
         metrics.make_room_for_glyphs();
     }
-    let MarkerMetrics {
-        content_ascent,
-        content_descent,
-        line_height,
-        line_ascent,
-        line_descent,
-        ..
-    } = metrics;
-    let mut width = metrics.width;
-
-    // Counter Styles 3 lets the UA render the three symbolic predefined styles with a
-    // UA-chosen image or font. The modeled symbolic shape advances in thirds of the
-    // first-font ascent with a small padding, rather than exposing the counter character
-    // and suffix as ordinary element-font text advances. The integer progression is the
-    // same fixed-point progression used by the reference engine: the shape itself is
-    // half of two-thirds of the ascent (rounded up), with one pixel of padding on each
-    // inline side.
-    let mut symbol = None;
-    let mut symbolic_offset = 0.0;
     let zoom = positive_zoom(env.zoom);
-    if let Some(kind) = counter_style
-        .as_deref()
-        .filter(|kind| matches!(*kind, "disc" | "circle" | "square"))
-    {
-        let ascent = content_ascent.max(0.0) as i64;
-        let offset = ascent * 2 / 3;
-        let shape_size = (offset + 1) / 2;
-        symbolic_offset = offset as f64;
-        width = shape_size as f64 + 2.0 * zoom;
-        symbol = Some(ListMarkerSymbol {
-            kind: kind.to_owned(),
-            x: zoom,
-            y: (3 * (ascent - offset) / 2) as f64,
-            width: shape_size as f64,
-            height: shape_size as f64,
-            paint: None,
-        });
-    }
-    let disclosure = counter_style
-        .as_deref()
-        .filter(|kind| matches!(*kind, "disclosure-open" | "disclosure-closed"));
-    if let Some(kind) = disclosure {
-        let side = DISCLOSURE_SIDE * text_style.font.size;
-        width = side;
-        symbol = Some(ListMarkerSymbol {
-            kind: kind.to_owned(),
-            x: 0.0,
-            y: content_ascent - side,
-            width: side,
-            height: side,
-            paint: None,
-        });
-    }
-    let (margin_start, margin_end) = if disclosure.is_some() {
-        if outside {
-            (-width - 8.0 * zoom, 8.0 * zoom)
-        } else {
-            (0.0, DISCLOSURE_GAP * text_style.font.size)
-        }
-    } else if symbol.is_some() {
-        if outside {
-            (
-                -symbolic_offset - 8.0 * zoom,
-                symbolic_offset + 8.0 * zoom - width,
-            )
-        } else {
-            (-zoom, text_style.font.size)
-        }
-    } else if outside {
-        (-width, 0.0)
-    } else {
-        (0.0, 0.0)
-    };
-    if !width.is_finite() || width < 0.0 {
+    let marker_box = MarkerBox::of(counter_style, &metrics, text_style.font.size, zoom, outside);
+    if !marker_box.width.is_finite() || marker_box.width < 0.0 {
         return Err("list marker width is not finite".to_owned());
     }
     metrics.check()?;
@@ -372,15 +399,15 @@ pub(super) fn prepare_list_marker(
         right_to_left,
         text,
         style: text_style,
-        width,
-        margin_start,
-        margin_end,
-        line_height,
-        line_ascent,
-        line_descent,
-        content_ascent,
-        content_descent,
-        symbol,
+        width: marker_box.width,
+        margin_start: marker_box.margin_start,
+        margin_end: marker_box.margin_end,
+        line_height: metrics.line_height,
+        line_ascent: metrics.line_ascent,
+        line_descent: metrics.line_descent,
+        content_ascent: metrics.content_ascent,
+        content_descent: metrics.content_descent,
+        symbol: marker_box.symbol,
     }))
 }
 

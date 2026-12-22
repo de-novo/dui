@@ -10,8 +10,11 @@ use crate::engine::{
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
-use taffy::prelude::{
-    Dimension, Display, FlexDirection, FlexWrap, GridAutoFlow, LengthPercentageAuto, Style,
+use taffy::{
+    NodeId,
+    prelude::{
+        Dimension, Display, FlexDirection, FlexWrap, GridAutoFlow, LengthPercentageAuto, Style,
+    },
 };
 
 /// Unresolved parent properties that decide which flex/grid axis and alignment
@@ -307,6 +310,162 @@ fn stretched_fractional_grid_item(
         })
 }
 
+/// The proof that the size of one box along an axis does not depend on its contents.
+struct AxisProof<'a, 'b> {
+    builder: &'a Builder<'b>,
+    indices: &'a BTreeMap<u64, usize>,
+    axis: ContainerAxis,
+    depth: usize,
+    record: &'a Record,
+    style: &'a Style,
+}
+
+impl AxisProof<'_, '_> {
+    fn definite_input(&self) -> bool {
+        container_definite_input_proven(self.builder, self.record, self.style, self.axis)
+    }
+
+    fn record_index(&self, node: NodeId) -> Option<usize> {
+        self.indices.get(&u64::from(node)).copied()
+    }
+
+    /// The tree walk is acyclic; the depth bound is only a
+    /// defense against malformed anonymous-box parent chains.
+    fn parent_independent(&self, parent_index: usize) -> bool {
+        container_axis_input_independent(
+            self.builder,
+            self.indices,
+            parent_index,
+            self.axis,
+            self.depth + 1,
+        )
+    }
+
+    /// A length can also be a substituted intrinsic, multicol, or other post-pass
+    /// size. Only an explicit non-auto input (or the viewport-sized root inline
+    /// box) is a definite input rather than a content-dependent used size.
+    fn length_independent(&self) -> bool {
+        let explicit = container_axis_auto(self.record, self.axis) == Some(false)
+            || (self.axis == ContainerAxis::Inline && self.record.parent.is_none());
+        explicit && self.definite_input()
+    }
+
+    fn percentage_independent(&self) -> bool {
+        let (record, style) = (self.record, self.style);
+        if matches!(record.position.as_deref(), Some("absolute" | "fixed")) {
+            return false;
+        }
+        let definite = self.definite_input();
+        let Some(parent) = record.parent else {
+            return definite;
+        };
+        let Some(parent_index) = self.record_index(parent) else {
+            return false;
+        };
+        let parent_style = self.builder.tree.style(parent).ok();
+        // Flexbox §4.5 gives auto minima a content-based value only
+        // on the main axis. A stretched column item's percentage width
+        // has a definite basis once the parent width is proven below.
+        let stretched_column_item = || {
+            self.axis == ContainerAxis::Inline
+                && style.aspect_ratio.is_none()
+                && container_display_supports_size_containment(record.display.as_deref())
+                && parent_style.is_some_and(|flex| {
+                    let parent = &self.builder.records[parent_index];
+                    flex.display == Display::Flex
+                        && column_item_stretches_inline(record, style, parent, flex)
+                })
+        };
+        if !definite && !stretched_column_item() {
+            return false;
+        }
+        // Grid item percentages resolve against their grid area, not simply the grid
+        // container's content box. An auto or content-sized track can feed the item's
+        // own contents back into that area, so only a separately proven track sizing
+        // rule could use this input. That proof does not exist yet.
+        if parent_style.is_some_and(|parent_style| parent_style.display == Display::Grid) {
+            return false;
+        }
+        // A percentage input is definite only when the containing block's axis is
+        // itself independent.
+        self.parent_independent(parent_index)
+    }
+
+    fn in_columns(&self) -> bool {
+        let mut ancestor = self.record.parent;
+        while let Some(index) = ancestor.and_then(|node| self.record_index(node)) {
+            let record = &self.builder.records[index];
+            if record.column_count.is_some() || record.column_width.is_some() {
+                return true;
+            }
+            ancestor = record.parent;
+        }
+        false
+    }
+
+    /// CSS2 §10.3.3: an in-flow block-level box with inline size auto fills the
+    /// containing block. That used width does not intrinsically depend on the
+    /// box's own contents. The same is not true for floats, atomic inlines,
+    /// out-of-flow boxes, tables, or grid items. Column flex items have
+    /// a separate stretch proof.
+    fn fills_containing_block(&self) -> bool {
+        let record = self.record;
+        // The root inline box is viewport-sized, so descendant floats cannot narrow it.
+        // Other fill-available boxes can be affected by a float in their formatting
+        // context; without a same-context proof, any float in the layout tree stays unsafe.
+        let beside_float =
+            || record.parent.is_some() && self.builder.records.iter().any(|it| it.float.is_some());
+        record.width_auto == Some(true)
+            && record.float.is_none()
+            && self.style.aspect_ratio.is_none()
+            && container_fill_margins_absolute_or_auto(self.style)
+            && matches!(
+                record.position.as_deref(),
+                None | Some("static" | "relative" | "sticky")
+            )
+            && matches!(
+                record.display.as_deref(),
+                Some("block" | "flow-root" | "list-item" | "flex" | "grid")
+            )
+            && !self.in_columns()
+            && !beside_float()
+    }
+
+    fn auto_inline_independent(&self) -> bool {
+        let (record, style) = (self.record, self.style);
+        if !self.fills_containing_block() {
+            return false;
+        }
+        let Some(parent) = record.parent else {
+            return self.definite_input();
+        };
+        let Some(parent_index) = self.record_index(parent) else {
+            return false;
+        };
+        let Ok(parent_style) = self.builder.tree.style(parent) else {
+            return false;
+        };
+        let parent = &self.builder.records[parent_index];
+        let filled = match parent_style.display {
+            Display::Flex => column_item_stretches_inline(record, style, parent, parent_style),
+            Display::Grid => {
+                self.definite_input()
+                    && stretched_fractional_grid_item(
+                        self.builder,
+                        self.indices,
+                        record,
+                        style,
+                        parent,
+                        parent_style,
+                    )
+                    && parent.display.as_deref() != Some("inline")
+            }
+            _ => self.definite_input() && parent.display.as_deref() != Some("inline"),
+        };
+        filled && self.parent_independent(parent_index)
+    }
+}
+
 pub(in crate::engine) fn container_axis_input_independent(
     builder: &Builder<'_>,
     indices: &BTreeMap<u64, usize>,
@@ -314,19 +473,15 @@ pub(in crate::engine) fn container_axis_input_independent(
     axis: ContainerAxis,
     depth: usize,
 ) -> bool {
+    use taffy::style::ExpandedDimension;
     if depth > 24 {
         return false;
     }
     let Some(record) = builder.records.get(index) else {
         return false;
     };
-    if builder
-        .scrollbar_gutter_risks
-        .get(&record.model_id)
-        .copied()
-        .unwrap_or_default()
-        .axis(axis)
-    {
+    let gutter_risk = builder.scrollbar_gutter_risks.get(&record.model_id);
+    if gutter_risk.copied().unwrap_or_default().axis(axis) {
         return false;
     }
     let Ok(style) = builder.tree.style(record.taffy) else {
@@ -341,143 +496,22 @@ pub(in crate::engine) fn container_axis_input_independent(
     if axis == ContainerAxis::Inline && builder.contained.contains(&record.model_id) {
         return true;
     }
+    let proof = AxisProof {
+        builder,
+        indices,
+        axis,
+        depth,
+        record,
+        style,
+    };
     if let Some(basis_proven) = container_flex_basis_override(builder, indices, index, axis, depth)
     {
-        return basis_proven && container_definite_input_proven(builder, record, style, axis);
+        return basis_proven && proof.definite_input();
     }
     match container_axis_dimension(style, axis).expand() {
-        taffy::style::ExpandedDimension::Length(_) => {
-            // A length can also be a substituted intrinsic, multicol, or other post-pass
-            // size. Only an explicit non-auto input (or the viewport-sized root inline
-            // box) is a definite input rather than a content-dependent used size.
-            let definite_input = container_axis_auto(record, axis) == Some(false)
-                || (axis == ContainerAxis::Inline && record.parent.is_none());
-            definite_input && container_definite_input_proven(builder, record, style, axis)
-        }
-        taffy::style::ExpandedDimension::Percent(_) => {
-            if matches!(record.position.as_deref(), Some("absolute" | "fixed")) {
-                return false;
-            }
-            let definite = container_definite_input_proven(builder, record, style, axis);
-            let Some(parent) = record.parent else {
-                return definite;
-            };
-            let Some(&parent_index) = indices.get(&u64::from(parent)) else {
-                return false;
-            };
-            // Flexbox §4.5 gives auto minima a content-based value only
-            // on the main axis. A stretched column item's percentage width
-            // has a definite basis once the parent width is proven below.
-            if !definite
-                && !(axis == ContainerAxis::Inline
-                    && style.aspect_ratio.is_none()
-                    && container_display_supports_size_containment(record.display.as_deref())
-                    && builder.tree.style(parent).is_ok_and(|flex| {
-                        flex.display == Display::Flex
-                            && column_item_stretches_inline(
-                                record,
-                                style,
-                                &builder.records[parent_index],
-                                flex,
-                            )
-                    }))
-            {
-                return false;
-            }
-            // Grid item percentages resolve against their grid area, not simply the grid
-            // container's content box. An auto or content-sized track can feed the item's
-            // own contents back into that area, so only a separately proven track sizing
-            // rule could use this input. That proof does not exist yet.
-            if builder
-                .tree
-                .style(parent)
-                .is_ok_and(|parent_style| parent_style.display == Display::Grid)
-            {
-                return false;
-            }
-            // A percentage input is definite only when the containing block's axis is
-            // itself independent. The tree walk is acyclic; the depth bound is only a
-            // defense against malformed anonymous-box parent chains.
-            container_axis_input_independent(builder, indices, parent_index, axis, depth + 1)
-        }
-        taffy::style::ExpandedDimension::Auto if axis == ContainerAxis::Inline => {
-            // CSS2 §10.3.3: an in-flow block-level box with inline size auto fills the
-            // containing block. That used width does not intrinsically depend on the
-            // box's own contents. The same is not true for floats, atomic inlines,
-            // out-of-flow boxes, tables, or grid items. Column flex items have
-            // a separate stretch proof below.
-            let mut multicol_ancestor = false;
-            let mut ancestor = record.parent;
-            while let Some(taffy) = ancestor {
-                let Some(&ancestor_index) = indices.get(&u64::from(taffy)) else {
-                    break;
-                };
-                let ancestor_record = &builder.records[ancestor_index];
-                multicol_ancestor |= ancestor_record.column_count.is_some()
-                    || ancestor_record.column_width.is_some();
-                ancestor = ancestor_record.parent;
-            }
-            // The root inline box is viewport-sized, so descendant floats cannot narrow it.
-            // Other fill-available boxes can be affected by a float in their formatting
-            // context; without a same-context proof, any float in the layout tree stays unsafe.
-            if record.width_auto != Some(true)
-                || record.float.is_some()
-                || multicol_ancestor
-                || style.aspect_ratio.is_some()
-                || !container_fill_margins_absolute_or_auto(style)
-                || (record.parent.is_some()
-                    && builder
-                        .records
-                        .iter()
-                        .any(|candidate| candidate.float.is_some()))
-                || !matches!(
-                    record.position.as_deref(),
-                    None | Some("static" | "relative" | "sticky")
-                )
-                || !matches!(
-                    record.display.as_deref(),
-                    Some("block" | "flow-root" | "list-item" | "flex" | "grid")
-                )
-            {
-                return false;
-            }
-            let Some(parent) = record.parent else {
-                return container_definite_input_proven(builder, record, style, axis);
-            };
-            let Some(&parent_index) = indices.get(&u64::from(parent)) else {
-                return false;
-            };
-            let Ok(parent_style) = builder.tree.style(parent) else {
-                return false;
-            };
-            if parent_style.display == Display::Flex {
-                if !column_item_stretches_inline(
-                    record,
-                    style,
-                    &builder.records[parent_index],
-                    parent_style,
-                ) {
-                    return false;
-                }
-            } else if !container_definite_input_proven(builder, record, style, axis)
-                || (parent_style.display == Display::Grid
-                    && !stretched_fractional_grid_item(
-                        builder,
-                        indices,
-                        record,
-                        style,
-                        &builder.records[parent_index],
-                        parent_style,
-                    ))
-                || matches!(
-                    builder.records[parent_index].display.as_deref(),
-                    Some("inline")
-                )
-            {
-                return false;
-            }
-            container_axis_input_independent(builder, indices, parent_index, axis, depth + 1)
-        }
+        ExpandedDimension::Length(_) => proof.length_independent(),
+        ExpandedDimension::Percent(_) => proof.percentage_independent(),
+        ExpandedDimension::Auto if axis == ContainerAxis::Inline => proof.auto_inline_independent(),
         _ => false,
     }
 }
