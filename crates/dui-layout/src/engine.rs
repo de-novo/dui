@@ -2385,6 +2385,7 @@ fn list_marker_geometry_entry(element: &sm::Element, reason: &str) -> String {
 fn prepare_list_marker(
     element: &sm::Element,
     env: LayoutEnvironment,
+    leading_share: Option<f64>,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<Option<PreparedListMarker>, String> {
     let Some(marker) = element.marker.as_deref() else {
@@ -2449,8 +2450,9 @@ fn prepare_list_marker(
         .line_height
         .unwrap_or(normal_line_height)
         .max(0.0);
+    // The marker's leading follows the list item's `leadingDistribution`.
     let (line_ascent, line_descent) =
-        inline_leading_metrics(content_ascent, content_descent, line_height);
+        text_rules::leading(content_ascent, content_descent, line_height, leading_share);
 
     // Counter Styles 3 lets the UA render the three symbolic predefined styles with a
     // UA-chosen image or font. The modeled symbolic shape advances in thirds of the
@@ -7883,7 +7885,7 @@ fn inline_content_for_parts(
                                 .unwrap_or_default();
                             let probe = InlineChar {
                                 edge: None,
-                                rules: Default::default(),
+                                rules: text_rules::TextRules::of(&probe_inherited, env),
                                 hyphen_after: None,
                                 tab: None,
                                 break_all: false,
@@ -9781,16 +9783,18 @@ impl<'a> Builder<'a> {
         mark_container_query_lengths(&mut style);
         mark_percentage_length_expressions(&mut style);
         let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
-        let mut list_marker = match prepare_list_marker(element, self.env, self.measurer) {
-            Ok(marker) => marker,
-            Err(reason) => {
-                push_unresolved_once(
-                    &mut style.unresolved,
-                    &list_marker_geometry_entry(element, &reason),
-                );
-                None
-            }
-        };
+        let leading_share = text_rules::TextRules::of(&style, self.env).leading_share;
+        let mut list_marker =
+            match prepare_list_marker(element, self.env, leading_share, self.measurer) {
+                Ok(marker) => marker,
+                Err(reason) => {
+                    push_unresolved_once(
+                        &mut style.unresolved,
+                        &list_marker_geometry_entry(element, &reason),
+                    );
+                    None
+                }
+            };
         if list_marker.as_ref().is_some_and(|marker| marker.outside)
             && (keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl")
                 || style

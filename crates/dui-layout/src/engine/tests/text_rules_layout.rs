@@ -530,3 +530,62 @@ fn line_spacing_belongs_to_the_block_whatever_its_first_content() {
         );
     }
 }
+
+#[test]
+fn a_list_marker_follows_the_items_leading_distribution() {
+    let item = |marked: bool| {
+        let mut li = marked_li("item", vec![text("item-text", "alpha")], false, "1. ");
+        let mut marker = list_marker(false, "1. ", 20.0);
+        if let sm::ListMarkerFont::Resolved(font) = &mut marker.font {
+            font.line_height = px(40.0);
+        }
+        li.marker = marked.then(|| Box::new(marker));
+        li.style.extend([
+            declaration(P::FontSize, px(20.0)),
+            declaration(P::LineHeight, px(40.0)),
+            declaration(
+                P::LeadingDistribution,
+                sm::StyleValue::Number { value: 0.0 },
+            ),
+        ]);
+        let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+        let tree = layout_test_tree_with_measurer(
+            element("root", "div", vec![sm::Node::Element(li)]),
+            &mut measurer,
+        );
+        let item = box_by_id(&tree, "item");
+        (item.height, first_line_baseline(item))
+    };
+    // The line keeps its 40px height, with the 16px ascent at the top.
+    assert_eq!(item(false), (40.0, 16.0));
+    assert_eq!(item(true), item(false));
+}
+
+#[test]
+fn a_replaced_box_strut_follows_the_leading_distribution() {
+    let mut image = element("image", "img", Vec::new());
+    image.style.extend([
+        declaration(P::Width, px(10.0)),
+        declaration(P::Height, px(10.0)),
+    ]);
+    let mut block = element(
+        "block",
+        "div",
+        vec![text("t", "a "), sm::Node::Element(image)],
+    );
+    block.style.extend([
+        declaration(P::FontSize, px(20.0)),
+        declaration(P::LineHeight, px(40.0)),
+        declaration(
+            P::LeadingDistribution,
+            sm::StyleValue::Number { value: 0.0 },
+        ),
+    ]);
+    let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+    let tree = layout_test_tree_with_measurer(
+        element("root", "div", vec![sm::Node::Element(block)]),
+        &mut measurer,
+    );
+    let block = box_by_id(&tree, "block");
+    assert!((block.height - 40.0).abs() < 0.01, "{block:?}");
+}
