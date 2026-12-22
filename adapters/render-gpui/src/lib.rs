@@ -1065,9 +1065,11 @@ fn shadow_layer(layer: &str, scale: f32, opacity: f32) -> Result<gpui::BoxShadow
     let mut lengths = [0.; 4];
     let mut count = 0;
     let mut color = None;
+    let mut inset = false;
     for part in layer.split_whitespace() {
-        if part == "inset" {
-            return Err("inset shadow layers are unsupported");
+        if part == "inset" && !inset && count == 0 && color.is_none() {
+            inset = true;
+            continue;
         }
         if let Some(ink) = parse_color(part) {
             if color.replace(ink).is_some() {
@@ -1096,7 +1098,7 @@ fn shadow_layer(layer: &str, scale: f32, opacity: f32) -> Result<gpui::BoxShadow
         offset: point(px(lengths[0]), px(lengths[1])),
         blur_radius: px(lengths[2]),
         spread_radius: px(lengths[3]),
-        inset: false,
+        inset,
     })
 }
 

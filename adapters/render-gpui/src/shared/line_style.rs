@@ -1,0 +1,124 @@
+//! The line styles of borders, outlines and gap dividers (CSS Backgrounds 3 §4.2).
+//!
+//! `solid`, `double`, `groove`, `ridge`, `inset` and `outset` are drawn as bands across the
+//! line's width. Each band covers a fraction of the width measured from the outer edge, so a
+//! band follows the same corner seams and the same inset radii as the whole line.
+//! `dashed` and `dotted` are stroked patterns and have no bands.
+//!
+//! The specification leaves the two shades of the three-dimensional styles to the user
+//! agent ("slightly lighter and darker than the border color"). The painter uses the line
+//! color itself as the light shade, and as the dark shade the color whose largest sRGB
+//! channel is one third lower, keeping the channel ratios; black, which has no darker
+//! shade, becomes a gray of one third. Top and left sides are the sides away from the
+//! light for `inset`, `groove` (outer half) and their opposites.
+
+/// Whether a line of this style takes its width.
+pub(super) fn draws(style: &str) -> bool {
+    matches!(
+        style,
+        "solid" | "dashed" | "dotted" | "double" | "groove" | "ridge" | "inset" | "outset"
+    )
+}
+
+/// Whether a style is a stroked pattern rather than bands.
+pub(super) fn patterned(style: &str) -> bool {
+    matches!(style, "dashed" | "dotted")
+}
+
+/// The darker shade of a three-dimensional line.
+pub(super) fn dark(color: u32) -> u32 {
+    let [r, g, b, a] = color.to_be_bytes().map(|c| f32::from(c) / 255.0);
+    let value = r.max(g).max(b);
+    let [r, g, b] = if value <= 0.0 {
+        [1.0 / 3.0; 3]
+    } else {
+        let scale = ((value - 1.0 / 3.0) / value).max(0.0);
+        [r * scale, g * scale, b * scale]
+    };
+    u32::from_be_bytes([r, g, b, a].map(|c| (c * 255.0).round().clamp(0.0, 255.0) as u8))
+}
+
+/// One band of a line: the fractions of its width from the outer edge where it starts and
+/// ends, and its color.
+pub(super) type Band = (f32, f32, u32);
+
+/// The bands of one side of a line. `side` counts clockwise from the top (0 top, 1 right,
+/// 2 bottom, 3 left). Patterned styles and styles that draw nothing have no bands.
+pub(super) fn bands(style: &str, color: u32, side: usize) -> Vec<Band> {
+    let shaded = dark(color);
+    // Top and left face away from the light.
+    let away = side == 0 || side == 3;
+    let (near, far) = if away {
+        (shaded, color)
+    } else {
+        (color, shaded)
+    };
+    match style {
+        "solid" => vec![(0.0, 1.0, color)],
+        // CSS Backgrounds 3 §4.3: two lines whose widths and the space between them add up
+        // to the width. The painter gives each a third.
+        "double" => vec![(0.0, 1.0 / 3.0, color), (2.0 / 3.0, 1.0, color)],
+        "groove" => vec![(0.0, 0.5, near), (0.5, 1.0, far)],
+        "ridge" => vec![(0.0, 0.5, far), (0.5, 1.0, near)],
+        "inset" => vec![(0.0, 1.0, near)],
+        "outset" => vec![(0.0, 1.0, far)],
+        _ => Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_dark_shade_lowers_the_largest_channel_by_a_third() {
+        assert_eq!(dark(0xff0000ff), 0xaa0000ff);
+        assert_eq!(dark(0x808080ff), 0x2b2b2bff);
+        // Black has no darker shade.
+        assert_eq!(dark(0x00000080), 0x55555580);
+        // A dim color cannot go below black.
+        assert_eq!(dark(0x202020ff), 0x000000ff);
+    }
+
+    #[test]
+    fn double_lines_leave_the_middle_third_empty() {
+        assert_eq!(
+            bands("double", 0x0000ffff, 1),
+            vec![(0.0, 1.0 / 3.0, 0x0000ffff), (2.0 / 3.0, 1.0, 0x0000ffff)]
+        );
+    }
+
+    #[test]
+    fn three_dimensional_styles_shade_the_sides_away_from_the_light() {
+        let red = 0xff0000ff;
+        let shade = dark(red);
+        assert_eq!(bands("inset", red, 0), vec![(0.0, 1.0, shade)]);
+        assert_eq!(bands("inset", red, 2), vec![(0.0, 1.0, red)]);
+        assert_eq!(bands("outset", red, 3), vec![(0.0, 1.0, red)]);
+        assert_eq!(bands("outset", red, 1), vec![(0.0, 1.0, shade)]);
+        assert_eq!(
+            bands("groove", red, 0),
+            vec![(0.0, 0.5, shade), (0.5, 1.0, red)]
+        );
+        assert_eq!(
+            bands("groove", red, 2),
+            vec![(0.0, 0.5, red), (0.5, 1.0, shade)]
+        );
+        assert_eq!(
+            bands("ridge", red, 3),
+            vec![(0.0, 0.5, red), (0.5, 1.0, shade)]
+        );
+        assert_eq!(
+            bands("ridge", red, 1),
+            vec![(0.0, 0.5, shade), (0.5, 1.0, red)]
+        );
+    }
+
+    #[test]
+    fn patterns_and_absent_lines_have_no_bands() {
+        for style in ["dashed", "dotted", "none", "hidden", "auto"] {
+            assert!(bands(style, 0x000000ff, 0).is_empty(), "{style}");
+        }
+        assert!(draws("ridge") && !draws("hidden") && !draws("auto"));
+    }
+}

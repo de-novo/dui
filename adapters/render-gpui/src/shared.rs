@@ -28,6 +28,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
 
+mod box_shadow;
+mod corner_shape;
+mod line_style;
+
 #[cfg(target_family = "wasm")]
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
@@ -984,6 +988,8 @@ fn color_value(values: &BTreeMap<String, crate::RValue>, name: &str) -> Option<u
 struct EllipticalRadius {
     horizontal: f32,
     vertical: f32,
+    /// The superellipse exponent of the corner curve; `None` is the round curve.
+    curve: Option<f32>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1040,12 +1046,14 @@ fn radius_value(
         Some(crate::RValue::Length(crate::LengthValue::Px(radius))) => Some(EllipticalRadius {
             horizontal: radius.max(0.0),
             vertical: radius.max(0.0),
+            curve: None,
         }),
         Some(crate::RValue::Length(crate::LengthValue::Fraction(fraction))) => {
             let fraction = fraction.max(0.0);
             Some(EllipticalRadius {
                 horizontal: fraction * width,
                 vertical: fraction * height,
+                curve: None,
             })
         }
         _ => None,
@@ -1062,13 +1070,16 @@ pub(super) fn elliptical_radii(
     let width = f32::from(rect.size.width);
     let height = f32::from(rect.size.height);
     let uniform = radius_value(values, "borderRadius", width, height).unwrap_or_default();
-    let corner = |name: &str| radius_value(values, name, width, height).unwrap_or(uniform);
+    let corner = |name: &str, shape: &str| EllipticalRadius {
+        curve: corner_shape::exponent(values, shape),
+        ..radius_value(values, name, width, height).unwrap_or(uniform)
+    };
     scale_radii(
         EllipticalRadii {
-            top_left: corner("borderTopLeftRadius"),
-            top_right: corner("borderTopRightRadius"),
-            bottom_right: corner("borderBottomRightRadius"),
-            bottom_left: corner("borderBottomLeftRadius"),
+            top_left: corner("borderTopLeftRadius", "cornerTopLeftShape"),
+            top_right: corner("borderTopRightRadius", "cornerTopRightShape"),
+            bottom_right: corner("borderBottomRightRadius", "cornerBottomRightShape"),
+            bottom_left: corner("borderBottomLeftRadius", "cornerBottomLeftShape"),
         },
         width,
         height,
@@ -1084,7 +1095,7 @@ fn circular_radii(radii: EllipticalRadii) -> Option<Corners<Pixels>> {
     ];
     if corners
         .iter()
-        .all(|radius| radius.horizontal == radius.vertical)
+        .all(|radius| radius.horizontal == radius.vertical && corner_shape::round(*radius))
     {
         Some(Corners {
             top_left: px(radii.top_left.horizontal),
@@ -1127,9 +1138,10 @@ fn rounded_rectangle_contour(
             let angle = (start_degrees
                 + (end_degrees - start_degrees) * step as f32 / steps as f32)
                 .to_radians();
+            let (x, y) = corner_shape::point_at(angle, radius.curve);
             builder.line_to(point(
-                center.x + px(angle.cos() * radius.horizontal),
-                center.y + px(angle.sin() * radius.vertical),
+                center.x + px(x * radius.horizontal),
+                center.y + px(y * radius.vertical),
             ));
         }
         builder.line_to(end);
@@ -1206,6 +1218,7 @@ fn inset_border_radii(
     let inset = |radius: EllipticalRadius, horizontal: f32, vertical: f32| EllipticalRadius {
         horizontal: (radius.horizontal - horizontal).max(0.0),
         vertical: (radius.vertical - vertical).max(0.0),
+        ..radius
     };
     scale_radii(
         EllipticalRadii {
@@ -1383,7 +1396,7 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         ]
         .iter()
         .filter_map(|name| keyword(values, name))
-        .all(|s| matches!(s, "none" | "hidden" | "solid" | "dashed" | "dotted")),
+        .all(|s| matches!(s, "none" | "hidden") || line_style::draws(s)),
         "borderColor"
         | "textDecorationColor"
         | "outlineColor"
@@ -1392,10 +1405,13 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "inlineTruncation"
         | "replacedContentFit"
         | "replacedContentPosition" => true,
-        "outlineStyle" => matches!(
-            keyword(values, property),
-            Some("none" | "solid" | "dashed" | "dotted")
-        ),
+        "outlineStyle" => {
+            keyword(values, property).is_some_and(|s| s == "none" || line_style::draws(s))
+        }
+        "boxShadow" => box_shadow::paints(values),
+        property if corner_shape::PROPERTIES.contains(&property) => {
+            corner_shape::paints(values, property)
+        }
         "textFillColor" => true,
         // dui-layout already placed the boxes and text lines these styles move.
         "textAlignLast"
@@ -1465,7 +1481,7 @@ fn border_sides(values: &Values, widths: Edges<Pixels>) -> [Stroke<'_>; 4] {
             .or_else(|| keyword(values, "borderStyle"))
             .unwrap_or("none");
         Stroke {
-            width: if matches!(style, "solid" | "dashed" | "dotted") {
+            width: if line_style::draws(style) {
                 width
             } else {
                 px(0.)
@@ -1488,7 +1504,7 @@ fn outline(
     radii: EllipticalRadii,
 ) -> Option<(Rect, EllipticalRadii, Stroke<'_>)> {
     let style = keyword(values, "outlineStyle")?;
-    if !matches!(style, "solid" | "dashed" | "dotted") {
+    if !line_style::draws(style) {
         return None;
     }
     let width = length_px_value(values, "outlineWidth")?;
@@ -1554,9 +1570,8 @@ fn side_points(rect: Rect, radii: EllipticalRadii, side: usize) -> Vec<Point<Pix
         }
         for i in 0..=8 {
             let a = (225. + side as f32 * 90. + (end as f32 + i as f32 / 8.) * 45.).to_radians();
-            points.push(
-                corner + contour_point((sx + a.cos()) * r.horizontal, (sy + a.sin()) * r.vertical),
-            );
+            let (x, y) = corner_shape::point_at(a, r.curve);
+            points.push(corner + contour_point((sx + x) * r.horizontal, (sy + y) * r.vertical));
         }
     }
     points
@@ -1595,18 +1610,25 @@ fn paint_ring(
         }
         return;
     }
-    let (inner, inner_radii) = inset(rect, radii, widths);
     let (middle, mid_radii) = inset(rect, radii, widths.map(|w| *w * 0.5));
     for (index, side) in sides.into_iter().enumerate() {
         if side.width <= px(0.) {
             continue;
         }
-        let builder = if side.style == "solid" {
-            let mut points = side_points(rect, radii, index);
-            points.extend(side_points(inner, inner_radii, index).into_iter().rev());
-            let mut path = gpui::PathBuilder::fill();
-            path.add_polygon(&points, true);
-            path
+        let builder = if !line_style::patterned(side.style) {
+            // Every band keeps the corner seams of the whole line.
+            for (from, to, color) in line_style::bands(side.style, side.color, index) {
+                let (outer, outer_radii) = inset(rect, radii, widths.map(|w| *w * from));
+                let (inner, inner_radii) = inset(rect, radii, widths.map(|w| *w * to));
+                let mut points = side_points(outer, outer_radii, index);
+                points.extend(side_points(inner, inner_radii, index).into_iter().rev());
+                let mut path = gpui::PathBuilder::fill();
+                path.add_polygon(&points, true);
+                if let Ok(path) = path.build() {
+                    window.paint_path(path, with_opacity(hsla(color), opacity));
+                }
+            }
+            continue;
         } else {
             let mut path = gpui::PathBuilder::stroke(side.width);
             let step = side.width.max(px(0.5));
@@ -2641,7 +2663,7 @@ fn corner_inset(radius: EllipticalRadius, distance: f32) -> f32 {
         return 0.;
     }
     let t = 1. - distance.max(0.) / radius.vertical;
-    radius.horizontal * (1. - (1. - t * t).sqrt())
+    radius.horizontal * (1. - corner_shape::span(t, radius.curve))
 }
 
 // ContentMask is rectangular. Intersect first, then coalesce identical rows of
@@ -2685,16 +2707,6 @@ pub(super) fn with_clip(
             start = row;
         }
         previous = span;
-    }
-}
-
-fn shadow_corners(r: EllipticalRadii) -> Corners<Pixels> {
-    let radius = |r: EllipticalRadius| px(r.horizontal.min(r.vertical));
-    Corners {
-        top_left: radius(r.top_left),
-        top_right: radius(r.top_right),
-        bottom_left: radius(r.bottom_left),
-        bottom_right: radius(r.bottom_right),
     }
 }
 
@@ -2776,10 +2788,11 @@ impl<'a> SharedPainter<'a> {
         let rect = frame(node);
         let radii = elliptical_radii(values, rect);
         let element = node.kind != "text" && node.kind != "placeholder";
-        if element && let Some(shadow) = keyword(values, "boxShadow") {
-            let (shadows, _) = crate::parse_box_shadow(shadow, self.scale, opacity);
-            window.paint_drop_shadows(rect, shadow_corners(radii), &shadows);
-        }
+        let shadows = keyword(values, "boxShadow")
+            .filter(|_| element)
+            .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
+            .unwrap_or_default();
+        box_shadow::paint_outer(window, rect, radii, &shadows);
         let model_node = self.context.nodes.get(&node.id);
         let tag = model_node
             .and_then(|entry| entry.get("tag"))
@@ -2799,6 +2812,8 @@ impl<'a> SharedPainter<'a> {
             }
         } else if node.kind != "text" {
             paint_fill(node, values, self.env, opacity, window);
+            let (padding, padding_radii) = inset(rect, radii, edges(node.border));
+            box_shadow::paint_inset(window, padding, padding_radii, &shadows);
         }
         if element && !native {
             paint_border(node, values, opacity, window);
@@ -3001,6 +3016,7 @@ mod tests {
             EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
+                curve: None,
             }
         );
         assert_eq!(circular_radii(radii), None);
@@ -3023,6 +3039,7 @@ mod tests {
                 EllipticalRadius {
                     horizontal: 150.0,
                     vertical: 150.0,
+                    curve: None,
                 }
             );
         }
@@ -3034,18 +3051,22 @@ mod tests {
             top_left: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
+                curve: None,
             },
             top_right: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
+                curve: None,
             },
             bottom_right: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
+                curve: None,
             },
             bottom_left: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
+                curve: None,
             },
         };
         let inner = inset_border_radii(outer, Edges::all(px(8.0)), 284.0, 304.0);
@@ -3054,6 +3075,7 @@ mod tests {
             EllipticalRadius {
                 horizontal: 7.0,
                 vertical: 8.0,
+                curve: None,
             }
         );
     }
@@ -3149,21 +3171,32 @@ mod tests {
     }
 
     #[test]
-    fn shadows_keep_valid_siblings_in_paint_order_and_report_inset() {
+    fn shadows_keep_valid_siblings_and_inset_layers_in_paint_order() {
         let (shadows, issues) = crate::parse_box_shadow(
-            "1px -2px 3px -4px #12345680, inset 0 0 #ffffff, #aabbcc 0 4px",
+            "1px -2px 3px -4px #12345680, inset 0 0 2px 1px #ffffff, #aabbcc 0 4px, 1px #000000",
             2.,
             0.5,
         );
         assert_eq!(issues.len(), 1);
-        assert!(issues[0].unrenderable && issues[0].reason.contains("inset"));
-        assert_eq!(shadows.len(), 2);
+        assert_eq!(shadows.len(), 3);
         assert_eq!(shadows[0].offset, contour_point(0., 8.));
         assert_eq!(shadows[0].blur_radius, px(0.));
-        assert_eq!(shadows[1].offset, contour_point(2., -4.));
-        assert_eq!(shadows[1].blur_radius, px(6.));
-        assert_eq!(shadows[1].spread_radius, px(-8.));
-        assert_eq!(shadows[1].color, hsla(0x12345680).opacity(0.5));
+        assert!(!shadows[0].inset);
+        assert!(shadows[1].inset);
+        assert_eq!(shadows[1].blur_radius, px(4.));
+        assert_eq!(shadows[1].spread_radius, px(2.));
+        assert_eq!(shadows[2].offset, contour_point(2., -4.));
+        assert_eq!(shadows[2].blur_radius, px(6.));
+        assert_eq!(shadows[2].spread_radius, px(-8.));
+        assert_eq!(shadows[2].color, hsla(0x12345680).opacity(0.5));
+        // `inset` comes first in the canonical list and only once.
+        for misplaced in ["0 inset 0 #ffffff", "inset inset 0 0 #ffffff"] {
+            assert_eq!(
+                crate::parse_box_shadow(misplaced, 1., 1.).1.len(),
+                1,
+                "{misplaced}"
+            );
+        }
         assert_eq!(crate::parse_box_shadow("none", 1., 1.).1.len(), 0);
         for invalid in [
             "1px #ffffff",
@@ -3346,7 +3379,8 @@ mod tests {
                 r.top_left,
                 EllipticalRadius {
                     horizontal: 9.,
-                    vertical: 7.
+                    vertical: 7.,
+                    curve: None,
                 }
             );
             assert_eq!(corner_inset(r.top_left, 0.), 9.);

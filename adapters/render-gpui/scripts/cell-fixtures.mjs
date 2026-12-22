@@ -1264,6 +1264,176 @@ function detailCases() {
   ];
 }
 
+// Box decoration. One 160×80 border box at 20,24 with a blue background and 12px lines, so
+// a sample a quarter or three quarters into a line lies inside one band of it.
+const BOX = { left: 20, top: 24, width: 160, height: 80, line: 12 };
+const [DECO_RED, DECO_DARK, DECO_BLUE, DECO_WHITE] = ["#ff0000", "#aa0000", "#0000ff", "#ffffff"];
+
+function decoratedBox(extra, children = []) {
+  return element("node:box", styles({
+    boxSizing: keyword("border-box"), width: length(BOX.width, "px"), height: length(BOX.height, "px"),
+    marginStart: length(BOX.left, "px"), alignSelf: keyword("start"), shrink: number(0),
+    background: color(DECO_BLUE), ...extra,
+  }), children);
+}
+
+// Points `depth` px into a side's line, measured from the outer edge, at the side's middle.
+function sidePoint(side, depth) {
+  const midX = BOX.left + BOX.width / 2;
+  const midY = BOX.top + BOX.height / 2;
+  return {
+    top: [midX, BOX.top + depth],
+    right: [BOX.left + BOX.width - depth, midY],
+    bottom: [midX, BOX.top + BOX.height - depth],
+    left: [BOX.left + depth, midY],
+  }[side];
+}
+
+// The expected color a quarter and three quarters into a side line.
+function lineBands(style, side) {
+  const away = side === "top" || side === "left";
+  const [near, far] = away ? [DECO_DARK, DECO_RED] : [DECO_RED, DECO_DARK];
+  return {
+    solid: [DECO_RED, DECO_RED],
+    double: [DECO_RED, DECO_RED],
+    groove: [near, far],
+    ridge: [far, near],
+    inset: [near, near],
+    outset: [far, far],
+    none: [DECO_BLUE, DECO_BLUE],
+    hidden: [DECO_BLUE, DECO_BLUE],
+  }[style];
+}
+
+function linePoints(style, side, depthOf = (depth) => depth) {
+  const line = BOX.line;
+  if (style === "double") {
+    // Two thirds of the width are lines; the middle third shows the background.
+    return [
+      [...sidePoint(side, depthOf(line / 6)), DECO_RED],
+      [...sidePoint(side, depthOf(line / 2)), DECO_BLUE],
+      [...sidePoint(side, depthOf(line * 5 / 6)), DECO_RED],
+    ];
+  }
+  if (style === "dashed" || style === "dotted") {
+    // Along the top line, the pattern starts at the line's start corner.
+    const y = BOX.top + depthOf(line / 2);
+    const start = BOX.left + line / 2;
+    return style === "dashed"
+      ? [[start + 18, y, DECO_RED], [start + 48, y, DECO_BLUE]]
+      : [[start + 24, y, DECO_RED], [start + 12, y, DECO_BLUE]];
+  }
+  const [outer, inner] = lineBands(style, side);
+  return [
+    [...sidePoint(side, depthOf(line / 4)), outer],
+    [...sidePoint(side, depthOf(line * 3 / 4)), inner],
+  ];
+}
+
+function patternStart(side) {
+  const half = BOX.line / 2;
+  const [right, bottom] = [BOX.left + BOX.width - half, BOX.top + BOX.height - half];
+  return { right: [right, BOX.top + half + 1], bottom: [right - 1, bottom], left: [BOX.left + half, bottom - 1] }[side];
+}
+
+function borderStyleCases() {
+  const styles4 = ["solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset", "none", "hidden"];
+  const sides = ["top", "right", "bottom", "left"];
+  const cases = [];
+  for (const value of styles4) {
+    // All four sides: check every side for the three-dimensional shades.
+    const checked = value === "dashed" || value === "dotted" ? ["top"] : sides;
+    cases.push(detailCase("borderStyle", keyword(value),
+      value === "none" || value === "hidden"
+        ? "the line is not drawn"
+        : `each side draws the ${value} line in bands of its width, shaded by side`,
+      [decoratedBox({ borderWidth: length(BOX.line, "px"), borderColor: color(DECO_RED), borderStyle: keyword(value) })],
+      [...checked.flatMap((side) => linePoints(value, side)), [100, 64, DECO_BLUE]]));
+    for (const side of sides) {
+      const property = `border${side[0].toUpperCase()}${side.slice(1)}Style`;
+      const own = value === "dashed" || value === "dotted" ? side === "top" : true;
+      cases.push(detailCase(property, keyword(value), `the ${side} side draws the ${value} line; the others draw none`,
+        [decoratedBox({ borderWidth: length(BOX.line, "px"), borderColor: color(DECO_RED), borderStyle: keyword("none"),
+          [property]: keyword(value) })],
+        [
+          // A pattern on another side starts at that side's clockwise start corner.
+          ...(own ? linePoints(value, side) : [[...patternStart(side), DECO_RED]]),
+          // The opposite side draws nothing.
+          [...sidePoint(sides[(sides.indexOf(side) + 2) % 4], BOX.line / 2), DECO_BLUE],
+        ]));
+    }
+  }
+  return cases;
+}
+
+function outlineStyleCases() {
+  // The outline ring lies outside the border box, from 12px out to the border edge.
+  const outward = (depth) => depth - BOX.line;
+  return ["solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset", "none"].map((value) => {
+    const points = value === "dashed" || value === "dotted"
+      ? linePoints(value, "top", outward).map(([x, y, rgb]) => [x - BOX.line, y, rgb === DECO_BLUE ? DECO_WHITE : rgb])
+      : linePoints(value, "top", outward).concat(linePoints(value, "bottom", outward))
+        .map(([x, y, rgb]) => [x, y, rgb === DECO_BLUE ? DECO_WHITE : rgb]);
+    return detailCase("outlineStyle", keyword(value),
+      value === "none" ? "no outline is drawn" : `the outline draws the ${value} line outside the border box`,
+      [element("node:frame", styles({ paddingTop: length(BOX.line, "px"), paddingStart: length(BOX.line, "px") }), [
+        decoratedBox({ marginStart: length(BOX.left - BOX.line, "px"), outlineWidth: length(BOX.line, "px"),
+          outlineColor: color(DECO_RED), outlineStyle: keyword(value) }),
+      ])],
+      // The frame's padding moves the box 12px down and right; undo that in the samples.
+      [...points.map(([x, y, rgb]) => [x, y + BOX.line, rgb]), [100, 64 + BOX.line, DECO_BLUE]]);
+  });
+}
+
+function boxShadowCases() {
+  // A transparent box: an outer shadow shows only outside it, an inset one only inside.
+  const shadowBox = (shadow, extra = {}) => decoratedBox({ background: color("#00000000"), borderRadius: length(20, "px"),
+    boxShadow: keyword(shadow), ...extra });
+  const right = BOX.left + BOX.width;
+  const bottom = BOX.top + BOX.height;
+  const cell = (variant, mapping, children, points) => ({ ...detailCase("boxShadow", keyword(variant), mapping, children, points),
+    cell: `style.boxShadow=${variant}` });
+  return [
+    cell("text", "layers paint back to front: outer shadows outside the border box with spread radii, inset shadows inside the padding box",
+      [shadowBox("inset 0px 0px 0px 10px #0000ff, 20px 20px #ff0000, 30px 30px 0px 5px #008800")],
+      [
+        // Inset spread: a 10px band inside the padding box; the middle stays clear.
+        [BOX.left + 80, BOX.top + 5, DECO_BLUE], [BOX.left + 80, BOX.top + 40, DECO_WHITE],
+        // The red shadow is on top of the green one beyond the box's bottom right.
+        [right + 10, bottom + 10, DECO_RED],
+        // The green one reaches 5px further than its offset.
+        [right + 33, 90, "#008800"], [right + 37, 90, DECO_WHITE],
+        // Nothing is painted under the transparent box outside the inset band.
+        [right - 25, bottom - 25, DECO_WHITE],
+        // The red shape keeps the box's round corners.
+        [right + 18, bottom + 18, "#008800"], [right + 18.5, BOX.top + 21, DECO_WHITE],
+      ]),
+    // The parent has no height, so its own shadow is empty.
+    cell("inherit", "inherit copies the parent's shadow list", [element("node:parent", styles({ height: length(0, "px"),
+      boxShadow: keyword("20px 20px #ff0000") }), [
+      decoratedBox({ background: color("#00000000"), boxShadow: keyword("inherit") }),
+    ])], [[right + 10, bottom + 10, DECO_RED]]),
+  ];
+}
+
+function cornerShapeCases() {
+  // A 40px radius. At 8px from both outer edges the round curve leaves the corner empty,
+  // a square fills it and a notch empties the whole radius box.
+  const corner = (property, value, mapping, points) => detailCase(property, value, mapping,
+    [decoratedBox({ borderRadius: length(40, "px"), [property]: value })], points);
+  const near = [BOX.left + 8, BOX.top + 8];
+  const inside = [BOX.left + 30, BOX.top + 30];
+  const diagonal = (t) => [BOX.left + t, BOX.top + t];
+  return [
+    corner("cornerTopLeftShape", keyword("square"), "the corner fills its radius box", [[...near, DECO_BLUE]]),
+    corner("cornerTopLeftShape", keyword("notch"), "the corner removes its radius box",
+      [[...inside, DECO_WHITE], [BOX.left + 42, BOX.top + 30, DECO_BLUE], [BOX.left + 30, BOX.top + 42, DECO_BLUE]]),
+    // bevel: the straight line x + y = 40 from the corner box's outer corner.
+    corner("cornerTopLeftShape", number(0), "the superellipse exponent shapes the curve; 0 is a straight bevel",
+      [[...diagonal(17), DECO_WHITE], [...diagonal(23), DECO_BLUE], [...near, DECO_WHITE]]),
+  ];
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -1291,5 +1461,9 @@ export function cellCases() {
     ...vectorCases(),
     ...detailCases(),
     fillLayersCase(),
+    ...borderStyleCases(),
+    ...outlineStyleCases(),
+    ...boxShadowCases(),
+    ...cornerShapeCases(),
   ];
 }
