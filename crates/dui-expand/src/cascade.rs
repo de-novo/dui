@@ -3833,6 +3833,8 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
     }
     match shorthand {
         "border-image" => dui_css::border_image::longhand(css_property),
+        // CSS Backgrounds 3 §4.4: `border` resets the border image too.
+        "border" if dui_css::border_image::longhand(css_property) => true,
         // CSS Cascading 5 §3.1: `all` resets every property except custom
         // properties, `direction`, and `unicode-bidi`.
         "all" => {
@@ -7175,11 +7177,68 @@ fn size_logical_competition_may_apply(
         "max-inline-size",
         "max-block-size",
     ];
+    let inline = tree.element(element).inline_logical_size_possible;
+    logical_competition_may_apply(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        settled_execution,
+        &LOGICAL_SIZES,
+        inline,
+    )
+}
+
+/// Whether a logical corner shape can compete with a physical one on this element. A
+/// physical corner does not depend on the writing mode when none can.
+fn corner_logical_competition_may_apply(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+) -> bool {
+    let logical: Vec<&str> = dui_css::simple::LOGICAL_CORNER_SHAPES
+        .iter()
+        .map(|(logical, _)| *logical)
+        .chain([
+            "corner-block-start-shape",
+            "corner-block-end-shape",
+            "corner-inline-start-shape",
+            "corner-inline-end-shape",
+        ])
+        .collect();
+    let inline = tree.element(element).inline_style_possible;
+    logical_competition_may_apply(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        settled_execution,
+        &logical,
+        inline,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn logical_competition_may_apply(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+    logical: &[&str],
+    inline_possible: bool,
+) -> bool {
     let record = tree.element(element);
-    if record.inline_logical_size_possible || record.attrs_open {
+    if inline_possible || record.attrs_open {
         return true;
     }
-    for property in LOGICAL_SIZES {
+    for &property in logical {
         for id in exact_rule_ids(table, tree.table_identity, property).iter() {
             let Some(index) = rule_index_by_id(table, tree.table_identity, id) else {
                 return true;
@@ -7213,7 +7272,7 @@ fn size_logical_competition_may_apply(
         AnimationOverrideEvidence::All => true,
         AnimationOverrideEvidence::Properties(properties) => properties
             .iter()
-            .any(|animated| LOGICAL_SIZES.contains(&animated.as_str())),
+            .any(|animated| logical.contains(&animated.as_str())),
     }
 }
 
@@ -9370,6 +9429,10 @@ fn resolve_custom_properties(
                     | "border-right-color"
                     | "border-bottom-color"
                     | "border-left-color"
+                    | "border-image-slice"
+                    | "border-image-width"
+                    | "border-image-outset"
+                    | "border-image-repeat"
             ) {
                 // A custom property's scalar value must still match the consuming grammar.
                 // A single length becomes a one-track implicit pattern, a bare identifier
@@ -9443,11 +9506,17 @@ fn resolve_custom_properties(
                     sm::StyleProperty::Display | sm::StyleProperty::Zoom
                 ) && (css_wide_keyword_name(&typed).is_some()
                     || matches!(typed, sm::StyleValue::Unresolved { .. }));
+                // A border-image part is checked when it is written into the source winner.
+                let border_image_part = property == sm::StyleProperty::BorderImage
+                    && css_properties
+                        .iter()
+                        .any(|name| border_image::is_part(name));
                 if accepts_style_value(property, &typed)
                     || border_width_keyword_value(property, &typed)
                     || outline_width_keyword_value(property, &typed)
                     || fill_scalar_context
                     || display_or_zoom_passthrough
+                    || border_image_part
                 {
                     Decision::Winner {
                         value: typed,
@@ -13313,7 +13382,7 @@ fn decide_declaration_uncached(
     let mut properties = singleton_cached(&reference.css_property);
     let mut extra_rule_ids = None;
     if let Some(competitors) = logical_competitors(&reference.css_property) {
-        let size_proof_unneeded = physical_size_property(&reference.css_property)
+        let size_proof_unneeded = (physical_size_property(&reference.css_property)
             && !size_logical_competition_may_apply(
                 table,
                 tree,
@@ -13321,7 +13390,18 @@ fn decide_declaration_uncached(
                 viewport,
                 color_scheme,
                 settled_execution,
-            );
+            ))
+            || (dui_css::simple::LOGICAL_CORNER_SHAPES
+                .iter()
+                .any(|(_, physical)| *physical == reference.css_property)
+                && !corner_logical_competition_may_apply(
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                ));
         match writing_proof(
             ElementCascadeCtx {
                 table,
@@ -13652,7 +13732,30 @@ fn decide_declaration_uncached(
     let decision = if property == sm::StyleProperty::MaskLayers {
         mask::compose_decision(decision, table, tree, element, viewport, color_scheme)
     } else if property == sm::StyleProperty::BorderImage {
-        border_image::compose(decision, table, tree, element, viewport, color_scheme)
+        let decision =
+            border_image::compose(decision, table, tree, element, viewport, color_scheme);
+        // Each part is an input of the composed value, so an animated part invalidates it.
+        if matches!(
+            decision,
+            Decision::Winner {
+                value: sm::StyleValue::NineSlice { .. },
+                ..
+            }
+        ) && border_image::PARTS.iter().any(|part| {
+            css_animation_may_override(
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+                settled_execution,
+                part,
+            )
+        }) {
+            animation_uncertainty_decision()
+        } else {
+            decision
+        }
     } else {
         decision
     };

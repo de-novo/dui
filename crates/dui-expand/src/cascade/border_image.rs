@@ -35,13 +35,22 @@ pub(super) fn font_relative(
         })
 }
 
+/// Why an inherited source with the element's own parts is not composed.
+pub(super) const INHERITED_SOURCE_ONLY: &str =
+    "border-image-source: inherit needs the parent's source without its other parts";
+
 /// The longhands written into the source winner, in shorthand order.
-const PARTS: [&str; 4] = [
+pub(super) const PARTS: [&str; 4] = [
     "border-image-slice",
     "border-image-width",
     "border-image-outset",
     "border-image-repeat",
 ];
+
+/// Whether a longhand is one of the parts written into the source winner.
+pub(super) fn is_part(css_property: &str) -> bool {
+    PARTS.contains(&css_property)
+}
 
 fn part_decision(
     css_property: &str,
@@ -155,6 +164,32 @@ pub(super) fn compose(
     else {
         return decision;
     };
+    // Only the source is inherited: the child's own parts still apply (§6). The model has
+    // no value for a parent's source without its parts, so a mixed case stays unresolved.
+    if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("inherit"))
+    {
+        let whole = PARTS.iter().all(|css_property| {
+            matches!(
+                part_decision(css_property, table, tree, element, viewport, color_scheme),
+                Decision::Winner { value: sm::StyleValue::Keyword { value: keyword }, .. }
+                    if keyword.eq_ignore_ascii_case("inherit")
+            )
+        });
+        if !whole {
+            let reason = INHERITED_SOURCE_ONLY.to_owned();
+            value = sm::StyleValue::Unresolved {
+                text: format!("border-image-source: inherit ({reason})"),
+                reason,
+                refinement: None,
+            };
+        }
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
     if !matches!(value, sm::StyleValue::NineSlice { .. }) {
         return Decision::Winner {
             value,
