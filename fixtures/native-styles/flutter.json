@@ -90,7 +90,7 @@
    "unresolved": 1
   },
   {
-   "name": "TextStyle height places extra space proportionally",
+   "name": "Text style height with a proportional leadingDistribution",
    "facts": [
     {
      "input": "Flutter/widgets.Text.style",
@@ -113,6 +113,9 @@
         "underline",
         "lineThrough"
        ]
+      },
+      "leadingDistribution": {
+       "value": "proportional"
       }
      }
     }
@@ -141,17 +144,17 @@
      }
     },
     {
-     "property": "textDecorationLine",
-     "value": {
-      "kind": "keyword",
-      "value": "underline line-through"
-     }
-    },
-    {
      "property": "leadingDistribution",
      "value": {
       "kind": "keyword",
       "value": "proportional"
+     }
+    },
+    {
+     "property": "textDecorationLine",
+     "value": {
+      "kind": "keyword",
+      "value": "underline line-through"
      }
     }
    ],
@@ -411,6 +414,550 @@
    ],
    "style": [],
    "unresolved": 3
+  },
+  {
+   "name": "Container constraints apply to the padded extent",
+   "facts": [
+    {
+     "input": "Flutter/widgets.Container.constraints",
+     "value": {
+      "minWidth": {
+       "value": 100,
+       "unit": "dp"
+      },
+      "maxWidth": {
+       "value": 100,
+       "unit": "dp"
+      },
+      "minHeight": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "maxHeight": {
+       "value": "infinity"
+      }
+     }
+    },
+    {
+     "input": "Flutter/widgets.Container.padding",
+     "value": {
+      "top": {
+       "value": 16,
+       "unit": "dp"
+      },
+      "bottom": {
+       "value": 16,
+       "unit": "dp"
+      },
+      "start": {
+       "value": 16,
+       "unit": "dp"
+      },
+      "end": {
+       "value": 16,
+       "unit": "dp"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    },
+    {
+     "property": "minWidth",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "minHeight",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "maxWidth",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "maxHeight",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a shown Visibility that keeps its size writes nothing",
+   "facts": [
+    {
+     "input": "Flutter/widgets.Visibility.visible",
+     "value": {
+      "visible": {
+       "value": true
+      },
+      "maintainSize": {
+       "value": true
+      }
+     }
+    }
+   ],
+   "style": [],
+   "unresolved": 0
+  },
+  {
+   "name": "Text style height needs the merged leadingDistribution",
+   "facts": [
+    {
+     "input": "Flutter/widgets.Text.style",
+     "value": {
+      "height": {
+       "value": 1.5
+      },
+      "leadingDistribution": {
+       "value": null
+      }
+     }
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "a bare TextStyle height needs its leadingDistribution",
+   "facts": [
+    {
+     "input": "Flutter/painting.TextStyle.height",
+     "value": 2
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "a TextStyle height with an even leadingDistribution",
+   "facts": [
+    {
+     "input": "Flutter/painting.TextStyle.leadingDistribution",
+     "value": "even"
+    },
+    {
+     "input": "Flutter/painting.TextStyle.height",
+     "value": 2
+    }
+   ],
+   "style": [
+    {
+     "property": "leadingDistribution",
+     "value": {
+      "kind": "number",
+      "value": 0.5
+     }
+    },
+    {
+     "property": "lineHeight",
+     "value": {
+      "kind": "number",
+      "value": 2
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "an ellipsis without maxLines drops lines and stays unresolved",
+   "facts": [
+    {
+     "input": "Flutter/widgets.Text.overflow",
+     "value": "ellipsis"
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "an ellipsis with maxLines converts",
+   "facts": [
+    {
+     "input": "Flutter/widgets.Text.maxLines",
+     "value": 2
+    },
+    {
+     "input": "Flutter/widgets.Text.overflow",
+     "value": "ellipsis"
+    }
+   ],
+   "style": [
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "number",
+      "value": 2
+     }
+    },
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "an Expanded child gets exactly its share",
+   "facts": [
+    {
+     "input": "Flutter/widgets.Flexible.flex",
+     "value": {
+      "flex": {
+       "value": 1
+      },
+      "fit": {
+       "value": "tight"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "grow",
+     "value": {
+      "kind": "number",
+      "value": 1
+     }
+    },
+    {
+     "property": "flexBasis",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "minWidth",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "minHeight",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a zero-width solid side is a hairline and stays unresolved",
+   "facts": [
+    {
+     "input": "Flutter/painting.BoxDecoration.border",
+     "value": {
+      "top.width": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "top.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "top.style": {
+       "value": "solid"
+      },
+      "top.strokeAlign": {
+       "value": -1
+      },
+      "right.width": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "right.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "right.style": {
+       "value": "solid"
+      },
+      "right.strokeAlign": {
+       "value": -1
+      },
+      "bottom.width": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "bottom.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "bottom.style": {
+       "value": "solid"
+      },
+      "bottom.strokeAlign": {
+       "value": -1
+      },
+      "left.width": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "left.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "left.style": {
+       "value": "solid"
+      },
+      "left.strokeAlign": {
+       "value": -1
+      }
+     }
+    },
+    {
+     "input": "Flutter/painting.BoxDecoration.border",
+     "value": {
+      "top.width": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "top.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "top.style": {
+       "value": "none"
+      },
+      "top.strokeAlign": {
+       "value": -1
+      },
+      "right.width": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "right.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "right.style": {
+       "value": "none"
+      },
+      "right.strokeAlign": {
+       "value": -1
+      },
+      "bottom.width": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "bottom.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "bottom.style": {
+       "value": "none"
+      },
+      "bottom.strokeAlign": {
+       "value": -1
+      },
+      "left.width": {
+       "value": 0,
+       "unit": "dp"
+      },
+      "left.color": {
+       "value": [
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "left.style": {
+       "value": "none"
+      },
+      "left.strokeAlign": {
+       "value": -1
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "borderTopWidth",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "borderTopColor",
+     "value": {
+      "kind": "color",
+      "value": "#000000ff"
+     }
+    },
+    {
+     "property": "borderTopStyle",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "borderRightWidth",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "borderRightColor",
+     "value": {
+      "kind": "color",
+      "value": "#000000ff"
+     }
+    },
+    {
+     "property": "borderRightStyle",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "borderBottomWidth",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "borderBottomColor",
+     "value": {
+      "kind": "color",
+      "value": "#000000ff"
+     }
+    },
+    {
+     "property": "borderBottomStyle",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "borderLeftWidth",
+     "value": {
+      "kind": "length",
+      "value": 0,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "borderLeftColor",
+     "value": {
+      "kind": "color",
+      "value": "#000000ff"
+     }
+    },
+    {
+     "property": "borderLeftStyle",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    }
+   ],
+   "unresolved": 1
   }
  ]
 }

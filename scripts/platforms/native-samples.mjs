@@ -28,7 +28,11 @@ function scalar(write) {
   if (write.values) {
     const keys = Object.keys(write.values);
     if (write.kind === "keywordSet") return { value: [keys.find((k) => k !== "none") ?? keys[0]] };
-    if (keys.length) return { value: constantFact(keys[0]) };
+    // A constant whose meaning depends on other facts of the element is not a sample.
+    const free = keys.filter(
+      (k) => !(write.context ?? []).some((c) => c.values?.includes(constantFact(k))),
+    );
+    if (free.length) return { value: constantFact(free[0]) };
   }
   switch (write.kind) {
     case "rgba":
@@ -61,6 +65,7 @@ function scalar(write) {
     case "fontWeight":
       return { value: 700 };
     case "positiveInteger":
+    case "flexWeight":
       return { value: 2 };
     case "signedInteger":
       return { value: 3 };
@@ -111,6 +116,10 @@ function argumentsFor(entry, write) {
   }
   if (write.equal) args[write.equal] = args[write.field];
   if (write.when) args[write.when.field] = { value: write.when.any[0] };
+  for (const [name, allowed] of Object.entries(write.needs ?? {})) {
+    const source = entry.writes.find((w) => w.field === name);
+    args[name] = allowed === true ? scalar(source) : { value: allowed[0] };
+  }
   for (const [name, allowed] of Object.entries(entry.accepts ?? {}))
     if (Object.hasOwn(args, name)) args[name] = { ...args[name], value: allowed[0] };
   return args;
@@ -133,9 +142,18 @@ function factsFor(entry) {
     return [{ platform, path, value, unit, from }];
   }
   const whole = entry.writes.every((write) => write.field === undefined && !write.fields);
-  if (entry.writes.length === 0)
-    return [{ platform, path, value: (entry.noEffect ?? [])[0], from }];
-  const writes = whole ? entry.writes.filter((w) => w.kind !== "constant") : entry.writes;
+  if (entry.writes.length === 0) {
+    if (Array.isArray(entry.noEffect ?? []))
+      return [{ platform, path, value: (entry.noEffect ?? [])[0], from }];
+    // Named arguments that draw nothing, with the other required arguments accepted.
+    const args = {};
+    for (const name of entry.required ?? []) args[name] = { value: entry.accepts?.[name]?.[0] ?? null };
+    for (const [name, values] of Object.entries(entry.noEffect)) args[name] = { value: values[0] };
+    return [{ platform, path, value: args, from }];
+  }
+  const writes = whole
+    ? entry.writes.filter((w) => w.kind !== "constant" && w.kind !== "owner")
+    : entry.writes;
   const facts = (writes.length ? writes : entry.writes).map((write) => {
     if (whole) return { platform, path, ...scalar(write), from };
     return { platform, path, value: argumentsFor(entry, write), from };
@@ -147,11 +165,20 @@ function factsFor(entry) {
   });
 }
 
+// Facts that an entry's context requires on the same element, such as the Flutter
+// `leadingDistribution` that a bare `height` needs.
+function companions(entry) {
+  return (entry.context ?? [])
+    .filter((c) => c.when === "missing")
+    .flatMap((c) => [c.input].flat())
+    .map((input) => factsFor(registry.entries.find((e) => e.input === input))[0]);
+}
+
 export function samples() {
   return registry.entries.flatMap((entry) =>
     factsFor(entry).map(({ platform, path, value, unit }) => {
       const fact = { platform, path, value, unit, from };
-      const { style, unresolvedStyle } = convertElement([fact]);
+      const { style, unresolvedStyle } = convertElement([...companions(entry), fact]);
       return {
         input: entry.input,
         value: value === undefined ? null : value,

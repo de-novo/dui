@@ -8,13 +8,26 @@ for (const entry of registry.entries) {
   rules.set(entry.input, entry);
 }
 // Assessed inputs that stay unconverted, each with the reason from its SDK documentation.
+// `affects` names model properties whose converted value the gap makes incomplete.
 const unconverted = new Map();
-for (const { input, reason } of registry.unconverted ?? []) {
+const gapAffects = new Map();
+for (const { input, reason, affects } of registry.unconverted ?? []) {
   if (rules.has(input) || unconverted.has(input))
     throw new Error("Duplicate style assessment " + input);
   if (!Object.hasOwn(registry.reasons, reason)) throw new Error("Unknown reason " + reason);
   unconverted.set(input, registry.reasons[reason]);
+  if (affects) gapAffects.set(input, affects);
 }
+
+export const ruleFor = (input) => rules.get(input);
+
+// A value the model reads as "known to be set, but not proven", so neither a renderer nor
+// a later reader falls back to the property's initial value.
+export function unresolvedValue(from, reason) {
+  return { kind: "unresolved", text: from.text, reason };
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function hasOnly(record, keys) {
   return (
@@ -169,6 +182,14 @@ function convertValue(kind, value, unit, values, options = {}) {
     if (scalar && Object.hasOwn(values, key)) return constant(values[key]);
   }
   if (kind === "keyword") return;
+  // A native layout weight. LinearLayout and Compose divide the remaining space by the sum
+  // of the weights, while flexbox `grow` below a sum of 1 hands out only that fraction.
+  // One weight of at least 1 guarantees a sum of at least 1. A fractional weight needs the
+  // siblings, which one element's facts do not show.
+  if (kind === "flexWeight") {
+    if (unit !== undefined || !Number.isFinite(value) || value < 1) return;
+    return { kind: "number", value };
+  }
   // Several constants that combine into one ordered keyword list, such as decorations.
   if (kind === "keywordSet") {
     const names = Array.isArray(value) ? value : [value];
@@ -343,15 +364,26 @@ const fieldsOf = (write) => (write.field === undefined ? [] : [write.field]).con
 // object such as an inset or a text style, or one constant with several meanings.
 // The fact supplies every bound argument as `{value, unit}` under its documented name.
 // Arguments left at an SDK default must be supplied too. A missing name writes nothing.
+// `required` arguments must be present. `needs` lets a write apply only when other
+// arguments hold accepted constants (`true` accepts any non-null value). `substitute`
+// replaces a constant that the SDK documents to act as another under a condition.
+// An `owner` write takes a constant that depends on the element that owns the input;
+// an owner the write does not list leaves that property unresolved.
 function convertCompound(rule, fact) {
   const known = new Set(rule.writes.flatMap(fieldsOf));
   for (const write of rule.writes) {
     if (write.when) known.add(write.when.field);
     if (write.equal) known.add(write.equal);
+    for (const name of Object.keys(write.needs ?? {})) known.add(name);
   }
   for (const name of Object.keys(rule.accepts ?? {})) known.add(name);
   for (const name of rule.ignore ?? []) known.add(name);
-  const whole = rule.writes.every((write) => write.field === undefined && !write.fields);
+  for (const name of rule.required ?? []) known.add(name);
+  for (const { field, when } of rule.substitute ?? []) known.add(field).add(when.field);
+  // An entry without writes reads named arguments when its inert constants are named.
+  const whole =
+    rule.writes.every((write) => write.field === undefined && !write.fields) &&
+    (rule.writes.length > 0 || Array.isArray(rule.noEffect ?? []));
   let args;
   if (whole) args = { "": { value: fact.value, unit: fact.unit } };
   else {
@@ -360,9 +392,16 @@ function convertCompound(rule, fact) {
     for (const arg of Object.values(args))
       if (!hasOnly(arg, ["value", "unit"]) || !Object.hasOwn(arg, "value")) return;
   }
+  for (const name of rule.required ?? []) if (!Object.hasOwn(args, name)) return;
   for (const [name, allowed] of Object.entries(rule.accepts ?? {}))
     if (Object.hasOwn(args, name) && !allowed.includes(args[name].value)) return;
+  for (const { field, values, when, as } of rule.substitute ?? []) {
+    const limit = args[when.field]?.value;
+    if (values.includes(args[field]?.value) && Number.isFinite(limit) && limit >= when.atLeast)
+      args = { ...args, [field]: { value: as } };
+  }
   const results = [];
+  const missing = [];
   const written = new Map();
   // Whether some argument asked for a visible effect, so writing nothing would lose it.
   let effective = rule.writes.length === 0;
@@ -389,26 +428,45 @@ function convertCompound(rule, fact) {
         if (!other || other.value !== value || other.unit !== unit) return;
       }
     }
-    if (value === null) {
+    if (value === null && !(write.values && Object.hasOwn(write.values, "null"))) {
       if (write.unset) continue;
       return;
     }
     effective = true;
-    const converted = convertValue(write.kind, value, unit, write.values, write);
+    for (const [name, allowed] of Object.entries(write.needs ?? {})) {
+      const given = args[name]?.value;
+      if (given === undefined || given === null) return;
+      if (allowed !== true && !allowed.includes(given)) return;
+    }
+    if (write.kind === "owner") {
+      if (!Object.hasOwn(write.owners, fact.owner ?? "")) {
+        missing.push(write.property);
+        continue;
+      }
+    }
+    const converted =
+      write.kind === "owner"
+        ? constant(write.owners[fact.owner])
+        : convertValue(write.kind, value, unit, write.values, write);
     if (!converted) {
       // A partial constant map: this write has no meaning for the given constant.
       if (write.partial && !Object.hasOwn(write.values, String(value))) continue;
       return;
     }
-    const precedence = write.precedence ?? 0;
+    // A platform default that any explicit setting of the property replaces.
+    const precedence = write.default ? -Infinity : (write.precedence ?? 0);
     // Within one input, an explicit argument can override a value object it also takes.
     const earlier = written.get(write.property);
     if (earlier) {
-      if (earlier.precedence === precedence) return;
+      if (earlier.precedence === precedence) {
+        if (same(earlier.value, converted)) continue;
+        return;
+      }
       if (earlier.precedence > precedence) continue;
       results.splice(results.indexOf(earlier), 1);
     }
     const result = { property: write.property, value: converted, precedence };
+    if (write.default) result.default = true;
     written.set(write.property, result);
     results.push(result);
   }
@@ -418,25 +476,53 @@ function convertCompound(rule, fact) {
     const inert = Object.entries(noEffect).some(
       ([name, values]) => Object.hasOwn(args, name) && values.includes(args[name].value),
     );
-    if (!inert) return;
+    if (!inert && missing.length === 0) return;
   }
+  results.missing = missing;
   return results;
 }
 
-export function convertNativeStyle({ platform, path, value, unit, from }) {
+// A failed fact. With `keepUnresolved` the entry's properties also get the unresolved
+// value, because their absence would read as a default the SDK does not use here, such
+// as a transform pivot at the centre.
+function failed(rule, input, from, reason) {
+  const results = [{ unresolvedStyle: { ...from, reason }, input }];
+  if (rule?.keepUnresolved)
+    for (const { property, precedence } of inputWrites(input))
+      if (!results.some((r) => r.style?.property === property))
+        results.push({
+          style: { property, value: unresolvedValue(from, reason), from },
+          precedence,
+          input,
+          placeholder: true,
+        });
+  return results;
+}
+
+export function convertNativeStyle({ platform, path, value, unit, from, owner }) {
   const input = platform + "/" + path;
   const rule = rules.get(input);
   if (rule?.writes) {
-    const results = convertCompound(rule, { value, unit });
-    if (!results)
-      return [
-        { unresolvedStyle: { ...from, reason: "Unresolved native style value or unit" }, input },
-      ];
-    return results.map(({ property, value, precedence }) => ({
+    const results = convertCompound(rule, { value, unit, owner });
+    if (!results) return failed(rule, input, from, "Unresolved native style value or unit");
+    const output = results.map(({ property, value, precedence, default: fallback }) => ({
       style: { property, value, from },
       precedence,
       input,
+      ...(fallback ? { default: true } : {}),
     }));
+    if (results.missing.length) {
+      const reason = "Its SDK default depends on the owning view class, which the registry does not list for this owner";
+      for (const property of results.missing)
+        output.push({
+          style: { property, value: unresolvedValue(from, reason), from },
+          precedence: 0,
+          input,
+          placeholder: true,
+        });
+      output.push({ unresolvedStyle: { ...from, reason }, input, properties: results.missing });
+    }
+    return output;
   }
   const converted = rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, rule);
   if (!converted) {
@@ -445,7 +531,7 @@ export function convertNativeStyle({ platform, path, value, unit, from }) {
         ? "Not converted: " + unconverted.get(input)
         : "Unmapped native style input"
       : "Unresolved native style value or unit";
-    return [{ unresolvedStyle: { ...from, reason }, input }];
+    return failed(rule, input, from, reason);
   }
   return [
     { style: { property: rule.property, value: converted, from }, precedence: rule.precedence ?? 0, input },
@@ -488,21 +574,19 @@ function groupedShadow(entries, sourceForGroup) {
   return result(android && layer.blur.value === 0 ? [] : [layer]);
 }
 
-// View transforms set by separate attributes. Translation moves the laid-out view
-// afterwards (Android `translationX`: "added post-layout"; Qt `x`/`y` are separate),
+// View transforms set by separate properties of one view. Translation moves the laid-out
+// view afterwards (Android `translationX`: "added post-layout"; Qt `x`/`y` are separate),
 // so it comes first in the model's list. Rotation and scale turn about the same pivot,
-// the box centre unless an origin property moves it. They commute only when the scale
-// is uniform; otherwise the SDK reference does not state their order and the group
-// stays unresolved.
+// which `transformOriginX/Y` carry when an origin property moves it. They commute only
+// when the scale is uniform; otherwise the SDK reference does not state their order and
+// the group stays unresolved. The parts are separate assignments, so they combine across
+// source locations, and a later assignment of a part replaces the earlier one.
 function groupedTransform(entries, sourceForGroup) {
   const parts = new Map();
-  for (const { fact, rule } of entries) {
-    if (parts.has(rule.part)) return;
-    parts.set(rule.part, fact);
-  }
+  for (const { fact, rule } of entries) parts.set(rule.part, fact);
   const from = sourceForGroup
     ? sourceForGroup(entries.map(({ fact }) => fact.from))
-    : entries[0].fact.from;
+    : entries.at(-1).fact.from;
   if (!from) return;
   const number = (name, fallback) => {
     const fact = parts.get(name);
@@ -540,22 +624,83 @@ function groupedTransform(entries, sourceForGroup) {
   };
 }
 
+// GTK multiplies the clamped CSS opacity by the widget's own opacity
+// (gtk/gtkwidget.c: `opacity = CLAMP (css_opacity, 0.0, 1.0) * priv->user_alpha / 255.0`).
+// A missing part is 1; a later value of a part replaces the earlier one.
+function groupedOpacity(entries, sourceForGroup) {
+  const parts = new Map();
+  for (const { fact, rule } of entries) parts.set(rule.part, fact);
+  let product = 1;
+  for (const { value, unit } of parts.values()) {
+    if (unit !== undefined || !Number.isFinite(value) || value < 0 || value > 1) return;
+    product *= value;
+  }
+  const from = sourceForGroup
+    ? sourceForGroup(entries.map(({ fact }) => fact.from))
+    : entries.at(-1).fact.from;
+  if (!from) return;
+  return { style: { property: "opacity", from, value: { kind: "number", value: product } }, precedence: 0 };
+}
+
 const GROUPS = {
   androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
   reactNativeShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
   labelShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
   viewTransform: [
     groupedTransform,
-    "Native transform parts are invalid, repeated or compose in an undocumented order",
+    "Native transform parts are invalid or compose in an undocumented order",
   ],
+  opacityProduct: [groupedOpacity, "A native opacity factor is invalid"],
 };
+// Groups of independent properties of one view, as opposed to the fields of one declaration.
+const VIEW_GROUPS = new Set(["viewTransform", "opacityProduct"]);
+
+// Element context: whether another fact of the same element changes what this fact means.
+// The condition reads the last fact of the named input. `missing` holds when that input is
+// absent or unresolved; `any` and `atLeast` test its value, and an unresolved value leaves
+// this fact unresolved. A holding condition either substitutes the constant `as`, which
+// the SDK documents to act in its place, or leaves the fact unresolved with its reason.
+// `scope: "parent"` names a fact of the parent, which one element's facts never show.
+function contextOf(rule, fact, facts) {
+  const converts = (other) => {
+    const results = convertNativeStyle(other);
+    return results.every((r) => !r.unresolvedStyle);
+  };
+  for (const condition of rule.context ?? []) {
+    if (condition.values && !condition.values.includes(fact.value)) continue;
+    const inputs = [condition.input].flat();
+    const reason = condition.reason ?? "Its meaning depends on " + inputs.join(" and ");
+    if (condition.scope === "parent") return { reason };
+    const refs = inputs
+      .map((input) => facts.findLast((f) => f.platform + "/" + f.path === input))
+      .filter(Boolean);
+    const known = refs.filter(converts);
+    if (condition.when === "missing") {
+      if (known.length === 0) return { reason };
+      continue;
+    }
+    if (known.length < refs.length)
+      return { reason: "Its meaning depends on " + inputs.join(" and ") + ", which is unresolved" };
+    const { any, atLeast } = condition.when;
+    const holds = known.some(({ value }) =>
+      any ? any.includes(value) : Number.isFinite(value) && value >= atLeast,
+    );
+    if (!holds) continue;
+    if (Object.hasOwn(condition, "as")) return { as: condition.as };
+    return { reason };
+  }
+}
 
 // Results keep their registry precedence and input for callers whose source order
 // carries no meaning, such as XML attributes.
 export function convertNativeStyles(facts, sourceForGroup) {
   const groups = new Map();
   const results = facts.map((fact, index) => {
-    const rule = rules.get(fact.platform + "/" + fact.path);
+    const input = fact.platform + "/" + fact.path;
+    const rule = rules.get(input);
+    const context = rule && contextOf(rule, fact, facts);
+    if (context?.reason) return failed(rule, input, fact.from, "Not converted here: " + context.reason);
+    if (context) fact = { ...fact, value: context.as };
     if (!rule?.part) return convertNativeStyle(fact);
     // Combine resolved parts only within one declaration. A syntax adapter
     // that holds the source bytes can join attribute spans for one element.
@@ -564,8 +709,9 @@ export function convertNativeStyles(facts, sourceForGroup) {
       text,
       location: { file, line, column, start, end },
     } = fact.from;
-    const key = sourceForGroup
-      ? rule.kind
+    const key =
+      sourceForGroup || VIEW_GROUPS.has(rule.kind)
+        ? rule.kind
       : JSON.stringify([rule.kind, syntax, text, file, line, column, start, end]);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ fact, index, rule });
@@ -582,14 +728,24 @@ export function convertNativeStyles(facts, sourceForGroup) {
       }
     }
   }
-  return results.flat();
+  // Each result keeps the position of the fact that produced it.
+  return results.flatMap((list, index) => list.map((result) => ({ ...result, index })));
 }
 
-// The properties an input can write, with the precedence its SDK documents.
+// The properties an input can write, with the precedence its SDK documents. A constant
+// write also names its constant, which does not depend on the fact's value. An assessed
+// gap lists the properties it makes incomplete, ranked above every write.
 export function inputWrites(input) {
   const rule = rules.get(input);
-  if (!rule) return [];
-  if (rule.writes)
-    return rule.writes.map(({ property, precedence = 0 }) => ({ property, precedence }));
-  return [{ property: rule.property, precedence: rule.precedence ?? 0 }];
+  if (!rule) return (gapAffects.get(input) ?? []).map((property) => ({ property, precedence: Infinity }));
+  const writes = rule.writes ?? [rule];
+  const unique = new Map();
+  for (const write of writes) {
+    const precedence = write.default ? -Infinity : (write.precedence ?? 0);
+    const entry = { property: write.property, precedence };
+    if (write.kind === "constant") entry.constant = constant(write.constant);
+    const earlier = unique.get(write.property);
+    if (!earlier || earlier.precedence < precedence) unique.set(write.property, entry);
+  }
+  return [...unique.values()];
 }

@@ -1,7 +1,7 @@
 {
  "cases": [
   {
-   "name": "layout size constants",
+   "name": "layout size constants size the border box",
    "facts": [
     {
      "input": "Android/R.attr.layout_width",
@@ -13,6 +13,13 @@
     }
    ],
    "style": [
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    },
     {
      "property": "width",
      "value": {
@@ -135,7 +142,7 @@
    "unresolved": 0
   },
   {
-   "name": "gone removes the box, invisible keeps it",
+   "name": "invisible after gone keeps the box",
    "facts": [
     {
      "input": "Android/R.attr.visibility",
@@ -148,13 +155,6 @@
    ],
    "style": [
     {
-     "property": "display",
-     "value": {
-      "kind": "keyword",
-      "value": "none"
-     }
-    },
-    {
      "property": "visibility",
      "value": {
       "kind": "keyword",
@@ -165,7 +165,7 @@
    "unresolved": 0
   },
   {
-   "name": "tint uses SRC_ATOP until tintMode says otherwise",
+   "name": "the tint mode default depends on the owning class",
    "facts": [
     {
      "input": "Android/R.attr.tint",
@@ -188,12 +188,13 @@
     {
      "property": "contentTintMode",
      "value": {
-      "kind": "keyword",
-      "value": "source-atop"
+      "kind": "unresolved",
+      "text": "opacity: input",
+      "reason": "Its SDK default depends on the owning view class, which the registry does not list for this owner"
      }
     }
    ],
-   "unresolved": 0
+   "unresolved": 1
   },
   {
    "name": "center crop fits and centers",
@@ -291,6 +292,266 @@
    ],
    "style": [],
    "unresolved": 5
+  },
+  {
+   "name": "a fixed size includes the padding",
+   "facts": [
+    {
+     "input": "Android/R.attr.layout_width",
+     "value": 100,
+     "unit": "dp"
+    },
+    {
+     "input": "Android/R.attr.padding",
+     "value": 16,
+     "unit": "dp"
+    }
+   ],
+   "style": [
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "visible writes nothing, so a hidden ancestor still hides the view",
+   "facts": [
+    {
+     "input": "Android/R.attr.visibility",
+     "value": "visible"
+    }
+   ],
+   "style": [],
+   "unresolved": 0
+  },
+  {
+   "name": "a later lineSpacingExtra cannot combine with lineHeight",
+   "facts": [
+    {
+     "input": "Android/R.attr.lineSpacingExtra",
+     "value": 2,
+     "unit": "dp"
+    },
+    {
+     "input": "Android/R.attr.lineHeight",
+     "value": 24,
+     "unit": "sp"
+    },
+    {
+     "input": "Android/R.attr.lineSpacingExtra",
+     "value": 8,
+     "unit": "dp"
+    }
+   ],
+   "style": [
+    {
+     "property": "lineHeight",
+     "value": {
+      "kind": "length",
+      "value": 24,
+      "unit": "sp"
+     }
+    }
+   ],
+   "unresolved": 1
+  },
+  {
+   "name": "weights of at least one convert, fractional weights need the siblings",
+   "facts": [
+    {
+     "input": "Android/R.attr.layout_weight",
+     "value": 0.5
+    },
+    {
+     "input": "Android/R.attr.layout_weight",
+     "value": 0
+    },
+    {
+     "input": "Android/R.attr.layout_weight",
+     "value": 2
+    },
+    {
+     "input": "Android/R.attr.weightSum",
+     "value": 1
+    }
+   ],
+   "style": [
+    {
+     "property": "grow",
+     "value": {
+      "kind": "number",
+      "value": 0
+     }
+    },
+    {
+     "property": "grow",
+     "value": {
+      "kind": "number",
+      "value": 2
+     }
+    }
+   ],
+   "unresolved": 2
+  },
+  {
+   "name": "start and middle ellipses need a single line",
+   "facts": [
+    {
+     "input": "Android/R.attr.ellipsize",
+     "value": "middle"
+    },
+    {
+     "input": "Android/R.attr.maxLines",
+     "value": 2
+    }
+   ],
+   "style": [
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "clip"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "no-ellipsis"
+     }
+    },
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "number",
+      "value": 2
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a single-line middle ellipsis converts",
+   "facts": [
+    {
+     "input": "Android/R.attr.ellipsize",
+     "value": "middle"
+    },
+    {
+     "input": "Android/R.attr.lines",
+     "value": 1
+    }
+   ],
+   "style": [
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "truncationPosition",
+     "value": {
+      "kind": "keyword",
+      "value": "middle"
+     }
+    },
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "number",
+      "value": 1
+     }
+    },
+    {
+     "property": "minLines",
+     "value": {
+      "kind": "number",
+      "value": 1
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a negative margin shorthand is ignored by the SDK",
+   "facts": [
+    {
+     "input": "Android/R.attr.layout_margin",
+     "value": -8,
+     "unit": "dp"
+    }
+   ],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "gone then visible restores the box",
+   "facts": [
+    {
+     "input": "Android/R.attr.visibility",
+     "value": "gone"
+    },
+    {
+     "input": "Android/R.attr.visibility",
+     "value": "visible"
+    }
+   ],
+   "style": [],
+   "unresolved": 0
   }
  ]
 }

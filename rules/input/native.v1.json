@@ -79,7 +79,24 @@
           },
           "partial": true
         }
-      ]
+      ],
+      "context": [
+        {
+          "input": [
+            "Android/R.attr.maxLines",
+            "Android/R.attr.lines"
+          ],
+          "values": [
+            "start",
+            "middle"
+          ],
+          "when": {
+            "atLeast": 2
+          },
+          "as": "none"
+        }
+      ],
+      "assigns": true
     },
     {
       "input": "Android/R.attr.fadingEdgeLength",
@@ -164,7 +181,8 @@
             "inter_character": "inter-character"
           }
         }
-      ]
+      ],
+      "assigns": true
     },
     {
       "input": "Android/R.attr.lastBaselineToBottomHeight",
@@ -182,35 +200,45 @@
     },
     {
       "input": "Android/R.attr.layout_height",
-      "property": "height",
-      "kind": "dimension",
-      "values": {
-        "match_parent": "fill",
-        "fill_parent": "fill",
-        "wrap_content": "fit"
-      }
+      "writes": [
+        {
+          "property": "height",
+          "kind": "dimension",
+          "values": {
+            "match_parent": "fill",
+            "fill_parent": "fill",
+            "wrap_content": "fit"
+          }
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Android/R.attr.layout_margin",
       "writes": [
         {
           "property": "marginTop",
-          "kind": "signedDimension",
+          "kind": "dimension",
           "precedence": 3
         },
         {
           "property": "marginBottom",
-          "kind": "signedDimension",
+          "kind": "dimension",
           "precedence": 3
         },
         {
           "property": "marginStart",
-          "kind": "signedDimension",
+          "kind": "dimension",
           "precedence": 3
         },
         {
           "property": "marginEnd",
-          "kind": "signedDimension",
+          "kind": "dimension",
           "precedence": 3
         }
       ]
@@ -232,12 +260,12 @@
       "writes": [
         {
           "property": "marginStart",
-          "kind": "signedDimension",
+          "kind": "dimension",
           "precedence": 2
         },
         {
           "property": "marginEnd",
-          "kind": "signedDimension",
+          "kind": "dimension",
           "precedence": 2
         }
       ]
@@ -259,12 +287,12 @@
       "writes": [
         {
           "property": "marginTop",
-          "kind": "signedDimension",
+          "kind": "dimension",
           "precedence": 2
         },
         {
           "property": "marginBottom",
-          "kind": "signedDimension",
+          "kind": "dimension",
           "precedence": 2
         }
       ]
@@ -272,17 +300,30 @@
     {
       "input": "Android/R.attr.layout_weight",
       "property": "grow",
-      "kind": "nonnegative"
+      "kind": "flexWeight",
+      "values": {
+        "0": 0
+      }
     },
     {
       "input": "Android/R.attr.layout_width",
-      "property": "width",
-      "kind": "dimension",
-      "values": {
-        "match_parent": "fill",
-        "fill_parent": "fill",
-        "wrap_content": "fit"
-      }
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dimension",
+          "values": {
+            "match_parent": "fill",
+            "fill_parent": "fill",
+            "wrap_content": "fit"
+          }
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Android/R.attr.letterSpacing",
@@ -292,7 +333,10 @@
     {
       "input": "Android/R.attr.lineHeight",
       "property": "lineHeight",
-      "kind": "dimension"
+      "kind": "dimension",
+      "overrides": [
+        "lineSpacing"
+      ]
     },
     {
       "input": "Android/R.attr.lineSpacingExtra",
@@ -314,8 +358,18 @@
     },
     {
       "input": "Android/R.attr.maxHeight",
-      "property": "maxHeight",
-      "kind": "dimension"
+      "writes": [
+        {
+          "property": "maxHeight",
+          "kind": "dimension"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Android/R.attr.maxLines",
@@ -324,13 +378,33 @@
     },
     {
       "input": "Android/R.attr.maxWidth",
-      "property": "maxWidth",
-      "kind": "dimension"
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "dimension"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Android/R.attr.minHeight",
-      "property": "minHeight",
-      "kind": "dimension"
+      "writes": [
+        {
+          "property": "minHeight",
+          "kind": "dimension"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Android/R.attr.minLines",
@@ -339,8 +413,18 @@
     },
     {
       "input": "Android/R.attr.minWidth",
-      "property": "minWidth",
-      "kind": "dimension"
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dimension"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Android/R.attr.outlineAmbientShadowColor",
@@ -514,7 +598,8 @@
             }
           }
         }
-      ]
+      ],
+      "assigns": true
     },
     {
       "input": "Android/R.attr.scaleX",
@@ -667,8 +752,15 @@
         },
         {
           "property": "contentTintMode",
-          "kind": "constant",
-          "constant": "source-atop"
+          "kind": "owner",
+          "owners": {
+            "ImageView": "source-atop",
+            "ImageButton": "source-atop",
+            "vector": "source-in",
+            "bitmap": "source-in",
+            "nine-patch": "source-in",
+            "shape": "source-in"
+          }
         }
       ]
     },
@@ -689,12 +781,14 @@
     {
       "input": "Android/R.attr.transformPivotX",
       "property": "transformOriginX",
-      "kind": "signedDimension"
+      "kind": "signedDimension",
+      "keepUnresolved": true
     },
     {
       "input": "Android/R.attr.transformPivotY",
       "property": "transformOriginY",
-      "kind": "signedDimension"
+      "kind": "signedDimension",
+      "keepUnresolved": true
     },
     {
       "input": "Android/R.attr.translationX",
@@ -740,7 +834,6 @@
           "property": "visibility",
           "kind": "keyword",
           "values": {
-            "visible": "visible",
             "invisible": "hidden"
           },
           "partial": true
@@ -753,7 +846,11 @@
           },
           "partial": true
         }
-      ]
+      ],
+      "noEffect": [
+        "visible"
+      ],
+      "assigns": true
     },
     {
       "input": "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -768,7 +865,8 @@
         "shape": [
           "RectangleShape"
         ]
-      }
+      },
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.AspectRatioKt.aspectRatio",
@@ -783,14 +881,15 @@
         "matchHeightConstraintsFirst": [
           false
         ]
-      }
+      },
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.ColumnScope.weight",
       "writes": [
         {
           "property": "grow",
-          "kind": "positive",
+          "kind": "flexWeight",
           "field": "weight"
         },
         {
@@ -808,7 +907,8 @@
         "fill": [
           true
         ]
-      }
+      },
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.OffsetKt.absoluteOffset",
@@ -821,7 +921,8 @@
             "y": "y"
           }
         }
-      ]
+      ],
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.OffsetKt.offset",
@@ -839,7 +940,8 @@
         "x": [
           0
         ]
-      }
+      },
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
@@ -924,14 +1026,16 @@
           "kind": "dp",
           "field": "paddingValues.bottom"
         }
-      ]
+      ],
+      "modifier": "outer-first",
+      "box": "padding"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.RowScope.weight",
       "writes": [
         {
           "property": "grow",
-          "kind": "positive",
+          "kind": "flexWeight",
           "field": "weight"
         },
         {
@@ -949,7 +1053,8 @@
         "fill": [
           true
         ]
-      }
+      },
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.fillMaxHeight",
@@ -962,7 +1067,9 @@
             "1": "fill"
           }
         }
-      ]
+      ],
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.fillMaxSize",
@@ -983,7 +1090,9 @@
             "1": "fill"
           }
         }
-      ]
+      ],
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.fillMaxWidth",
@@ -996,12 +1105,16 @@
             "1": "fill"
           }
         }
-      ]
+      ],
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.height",
       "property": "height",
-      "kind": "dp"
+      "kind": "dp",
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.heightIn",
@@ -1018,7 +1131,9 @@
           "field": "max",
           "unset": true
         }
-      ]
+      ],
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.size",
@@ -1053,7 +1168,9 @@
           "kind": "dp",
           "field": "size.height"
         }
-      ]
+      ],
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.sizeIn",
@@ -1082,12 +1199,16 @@
           "field": "maxHeight",
           "unset": true
         }
-      ]
+      ],
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.width",
       "property": "width",
-      "kind": "dp"
+      "kind": "dp",
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.widthIn",
@@ -1104,7 +1225,9 @@
           "field": "max",
           "unset": true
         }
-      ]
+      ],
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Compose/androidx.compose.material3.TextKt.Text",
@@ -1159,7 +1282,15 @@
           "property": "lineHeight",
           "kind": "textUnit",
           "unset": true,
-          "field": "lineHeight"
+          "field": "lineHeight",
+          "needs": {
+            "style.lineHeightStyle.alignment": [
+              "Center"
+            ],
+            "style.lineHeightStyle.trim": [
+              "None"
+            ]
+          }
         },
         {
           "property": "textAlign",
@@ -1251,7 +1382,15 @@
           "kind": "textUnit",
           "unset": true,
           "field": "style.lineHeight",
-          "precedence": -1
+          "precedence": -1,
+          "needs": {
+            "style.lineHeightStyle.alignment": [
+              "Center"
+            ],
+            "style.lineHeightStyle.trim": [
+              "None"
+            ]
+          }
         },
         {
           "property": "textAlign",
@@ -1347,7 +1486,21 @@
         "softWrap": [
           true
         ]
-      }
+      },
+      "substitute": [
+        {
+          "field": "overflow",
+          "values": [
+            "StartEllipsis",
+            "MiddleEllipsis"
+          ],
+          "when": {
+            "field": "maxLines",
+            "atLeast": 2
+          },
+          "as": "Clip"
+        }
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.ZIndexModifierKt.zIndex",
@@ -1357,12 +1510,14 @@
           "kind": "signedInteger",
           "field": "zIndex"
         }
-      ]
+      ],
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.ui.draw.AlphaKt.alpha",
       "property": "opacity",
-      "kind": "opacity"
+      "kind": "opacity",
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.ui.draw.ClipKt.clip",
@@ -1401,7 +1556,8 @@
             }
           }
         }
-      ]
+      ],
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.ui.draw.ClipKt.clipToBounds",
@@ -1437,7 +1593,8 @@
             ]
           }
         }
-      ]
+      ],
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.ui.draw.RotateKt.rotate",
@@ -1447,7 +1604,8 @@
           "kind": "degrees",
           "field": "degrees"
         }
-      ]
+      ],
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.ui.draw.ScaleKt.scale",
@@ -1465,7 +1623,8 @@
             "y": "scaleY"
           }
         }
-      ]
+      ],
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.ui.draw.ShadowKt.shadow",
@@ -1493,7 +1652,8 @@
         "clip": [
           false
         ]
-      }
+      },
+      "modifier": "outer-first"
     },
     {
       "input": "Compose/androidx.compose.ui.graphics.Paint.isAntiAlias",
@@ -1659,7 +1819,38 @@
     {
       "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeight",
       "property": "lineHeight",
-      "kind": "textUnit"
+      "kind": "textUnit",
+      "context": [
+        {
+          "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+          "when": "missing",
+          "reason": "Compose places the line height by LineHeightStyle, which converts only as Center with Trim.None"
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+      "writes": [],
+      "required": [
+        "alignment",
+        "trim"
+      ],
+      "accepts": {
+        "alignment": [
+          "Center"
+        ],
+        "trim": [
+          "None"
+        ],
+        "mode": [
+          "Fixed"
+        ]
+      },
+      "noEffect": {
+        "alignment": [
+          "Center"
+        ]
+      }
     },
     {
       "input": "Compose/androidx.compose.ui.text.TextStyle.shadow",
@@ -1750,8 +1941,25 @@
       "writes": [
         {
           "property": "borderTopWidth",
+          "kind": "positiveDp",
+          "field": "top.width",
+          "when": {
+            "field": "top.style",
+            "any": [
+              "solid"
+            ]
+          }
+        },
+        {
+          "property": "borderTopWidth",
           "kind": "dp",
-          "field": "top.width"
+          "field": "top.width",
+          "when": {
+            "field": "top.style",
+            "any": [
+              "none"
+            ]
+          }
         },
         {
           "property": "borderTopColor",
@@ -1769,8 +1977,25 @@
         },
         {
           "property": "borderRightWidth",
+          "kind": "positiveDp",
+          "field": "right.width",
+          "when": {
+            "field": "right.style",
+            "any": [
+              "solid"
+            ]
+          }
+        },
+        {
+          "property": "borderRightWidth",
           "kind": "dp",
-          "field": "right.width"
+          "field": "right.width",
+          "when": {
+            "field": "right.style",
+            "any": [
+              "none"
+            ]
+          }
         },
         {
           "property": "borderRightColor",
@@ -1788,8 +2013,25 @@
         },
         {
           "property": "borderBottomWidth",
+          "kind": "positiveDp",
+          "field": "bottom.width",
+          "when": {
+            "field": "bottom.style",
+            "any": [
+              "solid"
+            ]
+          }
+        },
+        {
+          "property": "borderBottomWidth",
           "kind": "dp",
-          "field": "bottom.width"
+          "field": "bottom.width",
+          "when": {
+            "field": "bottom.style",
+            "any": [
+              "none"
+            ]
+          }
         },
         {
           "property": "borderBottomColor",
@@ -1807,8 +2049,25 @@
         },
         {
           "property": "borderLeftWidth",
+          "kind": "positiveDp",
+          "field": "left.width",
+          "when": {
+            "field": "left.style",
+            "any": [
+              "solid"
+            ]
+          }
+        },
+        {
+          "property": "borderLeftWidth",
           "kind": "dp",
-          "field": "left.width"
+          "field": "left.width",
+          "when": {
+            "field": "left.style",
+            "any": [
+              "none"
+            ]
+          }
         },
         {
           "property": "borderLeftColor",
@@ -1986,7 +2245,14 @@
     {
       "input": "Flutter/painting.TextStyle.height",
       "property": "lineHeight",
-      "kind": "positive"
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/painting.TextStyle.leadingDistribution",
+          "when": "missing",
+          "reason": "A null leadingDistribution inherits from the enclosing text style"
+        }
+      ]
     },
     {
       "input": "Flutter/painting.TextStyle.leadingDistribution",
@@ -2201,6 +2467,13 @@
           "values": {
             "infinity": "none"
           }
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true,
+          "field": "minWidth"
         }
       ]
     },
@@ -2466,6 +2739,26 @@
             "value": 0,
             "unit": "dp"
           }
+        },
+        {
+          "property": "minWidth",
+          "kind": "constant",
+          "field": "flex",
+          "constant": {
+            "kind": "length",
+            "value": 0,
+            "unit": "dp"
+          }
+        },
+        {
+          "property": "minHeight",
+          "kind": "constant",
+          "field": "flex",
+          "constant": {
+            "kind": "length",
+            "value": 0,
+            "unit": "dp"
+          }
         }
       ],
       "accepts": {
@@ -2643,6 +2936,16 @@
             "ellipsis": "ellipsis"
           }
         }
+      ],
+      "context": [
+        {
+          "input": "Flutter/widgets.Text.maxLines",
+          "values": [
+            "ellipsis"
+          ],
+          "when": "missing",
+          "reason": "Without maxLines Flutter ellipsizes the first line that overflows and drops later lines"
+        }
       ]
     },
     {
@@ -2698,7 +3001,10 @@
           "property": "lineHeight",
           "kind": "positive",
           "unset": true,
-          "field": "height"
+          "field": "height",
+          "needs": {
+            "leadingDistribution": true
+          }
         },
         {
           "property": "leadingDistribution",
@@ -2746,14 +3052,6 @@
           "kind": "quotedText",
           "unset": true,
           "field": "locale"
-        },
-        {
-          "property": "leadingDistribution",
-          "kind": "constant",
-          "field": "height",
-          "constant": "proportional",
-          "precedence": -1,
-          "unset": true
         }
       ]
     },
@@ -2800,15 +3098,15 @@
           "kind": "keyword",
           "field": "visible",
           "values": {
-            "false": "hidden",
-            "true": "visible"
+            "false": "hidden"
           },
           "when": {
             "field": "maintainSize",
             "any": [
               true
             ]
-          }
+          },
+          "partial": true
         }
       ],
       "noEffect": {
@@ -2838,7 +3136,24 @@
         "SpaceBetween": "spaceBetween",
         "SpaceAround": "spaceAround",
         "SpaceEvenly": "spaceEvenly"
-      }
+      },
+      "context": [
+        {
+          "input": "GPUI/Style.flex_wrap",
+          "values": [
+            "Start",
+            "End",
+            "FlexStart",
+            "FlexEnd"
+          ],
+          "when": {
+            "any": [
+              "WrapReverse"
+            ]
+          },
+          "reason": "GPUI places Start and FlexStart at opposite edges when lines wrap in reverse, and the model has one start keyword"
+        }
+      ]
     },
     {
       "input": "GPUI/Style.align_items",
@@ -2852,7 +3167,24 @@
         "Center": "center",
         "Stretch": "stretch",
         "Baseline": "baseline"
-      }
+      },
+      "context": [
+        {
+          "input": "GPUI/Style.flex_wrap",
+          "values": [
+            "Start",
+            "End",
+            "FlexStart",
+            "FlexEnd"
+          ],
+          "when": {
+            "any": [
+              "WrapReverse"
+            ]
+          },
+          "reason": "GPUI places Start and FlexStart at opposite edges when lines wrap in reverse, and the model has one start keyword"
+        }
+      ]
     },
     {
       "input": "GPUI/Style.align_self",
@@ -2866,7 +3198,20 @@
         "Center": "center",
         "Stretch": "stretch",
         "Baseline": "baseline"
-      }
+      },
+      "context": [
+        {
+          "input": "GPUI/Style.flex_wrap",
+          "scope": "parent",
+          "values": [
+            "Start",
+            "End",
+            "FlexStart",
+            "FlexEnd"
+          ],
+          "reason": "Start and FlexStart differ when the parent wraps in reverse, which this element's facts do not show"
+        }
+      ]
     },
     {
       "input": "GPUI/Style.aspect_ratio",
@@ -2877,6 +3222,15 @@
       "input": "GPUI/Style.border_color",
       "property": "borderColor",
       "kind": "rgba"
+    },
+    {
+      "input": "GPUI/Style.border_style",
+      "property": "borderStyle",
+      "kind": "keyword",
+      "values": {
+        "Solid": "solid",
+        "Dashed": "dashed"
+      }
     },
     {
       "input": "GPUI/Style.border_widths",
@@ -2916,6 +3270,13 @@
             "px",
             "rem"
           ]
+        },
+        {
+          "property": "borderStyle",
+          "kind": "constant",
+          "field": "top",
+          "constant": "solid",
+          "default": true
         }
       ]
     },
@@ -2973,15 +3334,25 @@
     },
     {
       "input": "GPUI/Style.flex_basis",
-      "property": "flexBasis",
-      "kind": "length",
-      "units": [
-        "px",
-        "rem"
-      ],
-      "values": {
-        "auto": "auto"
-      }
+      "writes": [
+        {
+          "property": "flexBasis",
+          "kind": "length",
+          "units": [
+            "px",
+            "rem"
+          ],
+          "values": {
+            "auto": "auto"
+          }
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "GPUI/Style.flex_direction",
@@ -3051,7 +3422,25 @@
         "SpaceBetween": "spaceBetween",
         "SpaceAround": "spaceAround",
         "SpaceEvenly": "spaceEvenly"
-      }
+      },
+      "context": [
+        {
+          "input": "GPUI/Style.flex_direction",
+          "values": [
+            "Start",
+            "End",
+            "FlexStart",
+            "FlexEnd"
+          ],
+          "when": {
+            "any": [
+              "RowReverse",
+              "ColumnReverse"
+            ]
+          },
+          "reason": "GPUI places Start and FlexStart at opposite edges of a reversed row or column, and the model has one start keyword"
+        }
+      ]
     },
     {
       "input": "GPUI/Style.margin",
@@ -3138,6 +3527,20 @@
           "values": {
             "auto": "none"
           }
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true,
+          "field": "width"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true,
+          "field": "height"
         }
       ]
     },
@@ -3167,13 +3570,37 @@
           "values": {
             "auto": "auto"
           }
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true,
+          "field": "width"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true,
+          "field": "height"
         }
       ]
     },
     {
       "input": "GPUI/Style.opacity",
-      "property": "opacity",
-      "kind": "opacity"
+      "writes": [
+        {
+          "property": "opacity",
+          "kind": "opacity"
+        },
+        {
+          "property": "opacityCompositing",
+          "kind": "constant",
+          "constant": "per-draw",
+          "default": true
+        }
+      ]
     },
     {
       "input": "GPUI/Style.padding",
@@ -3257,17 +3684,39 @@
           "values": {
             "auto": "auto"
           }
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true,
+          "field": "width"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true,
+          "field": "height"
         }
       ]
     },
     {
       "input": "GPUI/Style.visibility",
-      "property": "visibility",
-      "kind": "keyword",
-      "values": {
-        "Visible": "visible",
-        "Hidden": "hidden"
-      }
+      "writes": [
+        {
+          "property": "visibility",
+          "kind": "keyword",
+          "values": {
+            "Hidden": "hidden"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        "Visible"
+      ],
+      "assigns": true
     },
     {
       "input": "GPUI/TextStyle.color",
@@ -3529,7 +3978,8 @@
     {
       "input": "GTK/Gtk.opacity",
       "property": "opacity",
-      "kind": "opacity"
+      "kind": "opacityProduct",
+      "part": "css"
     },
     {
       "input": "GTK/Gtk.outline-color",
@@ -3627,7 +4077,8 @@
     {
       "input": "GTK/Widget.opacity",
       "property": "opacity",
-      "kind": "opacity"
+      "kind": "opacityProduct",
+      "part": "widget"
     },
     {
       "input": "Qt/Item.antialiasing",
@@ -3678,7 +4129,8 @@
       ],
       "noEffect": [
         false
-      ]
+      ],
+      "assigns": true
     },
     {
       "input": "Qt/Item.height",
@@ -3686,9 +4138,36 @@
       "kind": "dp"
     },
     {
+      "input": "Qt/Item.layer.enabled",
+      "writes": [
+        {
+          "property": "opacityCompositing",
+          "kind": "keyword",
+          "values": {
+            "true": "group"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ],
+      "assigns": true
+    },
+    {
       "input": "Qt/Item.opacity",
-      "property": "opacity",
-      "kind": "opacity"
+      "writes": [
+        {
+          "property": "opacity",
+          "kind": "opacity"
+        },
+        {
+          "property": "opacityCompositing",
+          "kind": "constant",
+          "constant": "per-draw",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Qt/Item.rotation",
@@ -3701,6 +4180,114 @@
       "property": "transform",
       "kind": "viewTransform",
       "part": "scale"
+    },
+    {
+      "input": "Qt/Item.transformOrigin",
+      "writes": [
+        {
+          "property": "transformOriginX",
+          "kind": "keyword",
+          "values": {
+            "TopLeft": {
+              "kind": "length",
+              "value": 0,
+              "unit": "percent"
+            },
+            "Top": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "TopRight": {
+              "kind": "length",
+              "value": 100,
+              "unit": "percent"
+            },
+            "Left": {
+              "kind": "length",
+              "value": 0,
+              "unit": "percent"
+            },
+            "Center": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "Right": {
+              "kind": "length",
+              "value": 100,
+              "unit": "percent"
+            },
+            "BottomLeft": {
+              "kind": "length",
+              "value": 0,
+              "unit": "percent"
+            },
+            "Bottom": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "BottomRight": {
+              "kind": "length",
+              "value": 100,
+              "unit": "percent"
+            }
+          }
+        },
+        {
+          "property": "transformOriginY",
+          "kind": "keyword",
+          "values": {
+            "TopLeft": {
+              "kind": "length",
+              "value": 0,
+              "unit": "percent"
+            },
+            "Top": {
+              "kind": "length",
+              "value": 0,
+              "unit": "percent"
+            },
+            "TopRight": {
+              "kind": "length",
+              "value": 0,
+              "unit": "percent"
+            },
+            "Left": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "Center": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "Right": {
+              "kind": "length",
+              "value": 50,
+              "unit": "percent"
+            },
+            "BottomLeft": {
+              "kind": "length",
+              "value": 100,
+              "unit": "percent"
+            },
+            "Bottom": {
+              "kind": "length",
+              "value": 100,
+              "unit": "percent"
+            },
+            "BottomRight": {
+              "kind": "length",
+              "value": 100,
+              "unit": "percent"
+            }
+          }
+        }
+      ],
+      "keepUnresolved": true
     },
     {
       "input": "Qt/Item.width",
@@ -3776,6 +4363,15 @@
       "kind": "dp"
     },
     {
+      "input": "ReactNative/ViewStyle.boxSizing",
+      "property": "boxSizing",
+      "kind": "keyword",
+      "values": {
+        "border-box": "border-box",
+        "content-box": "content-box"
+      }
+    },
+    {
       "input": "ReactNative/ViewStyle.columnGap",
       "property": "columnGap",
       "kind": "dp"
@@ -3802,8 +4398,18 @@
     },
     {
       "input": "ReactNative/ViewStyle.height",
-      "property": "height",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "height",
+          "kind": "dp"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "ReactNative/ViewStyle.marginBottom",
@@ -3827,23 +4433,63 @@
     },
     {
       "input": "ReactNative/ViewStyle.maxHeight",
-      "property": "maxHeight",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "maxHeight",
+          "kind": "dp"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "ReactNative/ViewStyle.maxWidth",
-      "property": "maxWidth",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "dp"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "ReactNative/ViewStyle.minHeight",
-      "property": "minHeight",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "minHeight",
+          "kind": "dp"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "ReactNative/ViewStyle.minWidth",
-      "property": "minWidth",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "minWidth",
+          "kind": "dp"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "ReactNative/ViewStyle.opacity",
@@ -3877,8 +4523,18 @@
     },
     {
       "input": "ReactNative/ViewStyle.width",
-      "property": "width",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp"
+        },
+        {
+          "property": "boxSizing",
+          "kind": "constant",
+          "constant": "border-box",
+          "default": true
+        }
+      ]
     },
     {
       "input": "WinUI/UIElement.Opacity",
@@ -3899,7 +4555,8 @@
       ],
       "noEffect": [
         "Visible"
-      ]
+      ],
+      "assigns": true
     },
     {
       "input": "iOS/QuartzCore.CALayer.backgroundColor",
@@ -4051,7 +4708,8 @@
           "kind": "constant",
           "constant": "hidden"
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.FillStyle.isAntialiased",
@@ -4118,7 +4776,8 @@
       "values": {
         "true": "allow",
         "false": "none"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
@@ -4137,12 +4796,14 @@
       ],
       "ignore": [
         "ignoresSafeAreaEdges"
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.baselineOffset(_:)",
       "property": "verticalAlign",
-      "kind": "signedDp"
+      "kind": "signedDp",
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.blendMode(_:)",
@@ -4165,7 +4826,8 @@
         "saturation": "saturation",
         "color": "color",
         "luminosity": "luminosity"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.clipped(antialiased:)",
@@ -4207,7 +4869,8 @@
         "antialiased": [
           true
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.cornerRadius(_:antialiased:)",
@@ -4222,7 +4885,8 @@
         "antialiased": [
           true
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.font(_:)",
@@ -4251,7 +4915,8 @@
         "width": [
           null
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.fontDesign(_:)",
@@ -4262,12 +4927,14 @@
         "serif": "ui-serif",
         "monospaced": "ui-monospace",
         "rounded": "ui-rounded"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.foregroundColor(_:)",
       "property": "color",
-      "kind": "rgba"
+      "kind": "rgba",
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.foregroundStyle(_:)",
@@ -4277,7 +4944,8 @@
           "kind": "rgba",
           "field": "style.color"
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.frame(minWidth:idealWidth:maxWidth:minHeight:idealHeight:maxHeight:alignment:)",
@@ -4341,7 +5009,9 @@
         "idealHeight": [
           null
         ]
-      }
+      },
+      "modifier": "inner-first",
+      "box": "size"
     },
     {
       "input": "iOS/SwiftUICore.View.frame(width:height:alignment:)",
@@ -4361,7 +5031,9 @@
       ],
       "ignore": [
         "alignment"
-      ]
+      ],
+      "modifier": "inner-first",
+      "box": "size"
     },
     {
       "input": "iOS/SwiftUICore.View.italic(_:)",
@@ -4375,20 +5047,33 @@
             "false": "normal"
           }
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.layoutPriority(_:)",
       "property": "spacePriority",
-      "kind": "number"
+      "kind": "number",
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.lineLimit(_:)",
-      "property": "maxLines",
-      "kind": "positiveInteger",
-      "values": {
-        "null": "none"
-      }
+      "writes": [
+        {
+          "property": "maxLines",
+          "kind": "positiveInteger",
+          "values": {
+            "null": "none"
+          }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "constant",
+          "constant": "ellipsis",
+          "unset": true
+        }
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.lineLimit(_:reservesSpace:)",
@@ -4408,13 +5093,21 @@
               true
             ]
           }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "constant",
+          "field": "limit",
+          "constant": "ellipsis"
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.lineSpacing(_:)",
       "property": "lineSpacing",
-      "kind": "dp"
+      "kind": "dp",
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.multilineTextAlignment(_:)",
@@ -4424,7 +5117,8 @@
         "leading": "start",
         "center": "center",
         "trailing": "end"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.offset(_:)",
@@ -4437,7 +5131,8 @@
             "y": "offset.height"
           }
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.offset(x:y:)",
@@ -4450,12 +5145,14 @@
             "y": "y"
           }
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.opacity(_:)",
       "property": "opacity",
-      "kind": "opacity"
+      "kind": "opacity",
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.padding(_:)",
@@ -4500,7 +5197,9 @@
           "kind": "dp",
           "field": "insets.trailing"
         }
-      ]
+      ],
+      "modifier": "inner-first",
+      "box": "padding"
     },
     {
       "input": "iOS/SwiftUICore.View.padding(_:_:)",
@@ -4557,7 +5256,9 @@
             ]
           }
         }
-      ]
+      ],
+      "modifier": "inner-first",
+      "box": "padding"
     },
     {
       "input": "iOS/SwiftUICore.View.rotationEffect(_:anchor:)",
@@ -4575,7 +5276,8 @@
         "anchor.y": [
           0.5
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.scaleEffect(_:anchor:)",
@@ -4601,7 +5303,8 @@
         "anchor.y": [
           0.5
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.scaleEffect(x:y:anchor:)",
@@ -4622,7 +5325,8 @@
         "anchor.y": [
           0.5
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.symbolRenderingMode(_:)",
@@ -4634,7 +5338,8 @@
         "hierarchical": "hierarchical",
         "palette": "palette",
         "null": "automatic"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.textCase(_:)",
@@ -4644,7 +5349,8 @@
         "uppercase": "uppercase",
         "lowercase": "lowercase",
         "null": "none"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.tint(_:)",
@@ -4652,22 +5358,47 @@
       "kind": "rgba",
       "values": {
         "null": "auto"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.tracking(_:)",
       "property": "letterSpacing",
-      "kind": "signedDp"
+      "kind": "signedDp",
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.truncationMode(_:)",
-      "property": "truncationPosition",
-      "kind": "keyword",
-      "values": {
-        "head": "start",
-        "middle": "middle",
-        "tail": "end"
-      }
+      "writes": [
+        {
+          "property": "inlineTruncation",
+          "kind": "keyword",
+          "values": {
+            "head": "ellipsis",
+            "middle": "ellipsis",
+            "tail": "ellipsis"
+          }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "keyword",
+          "values": {
+            "head": "ellipsis",
+            "middle": "ellipsis",
+            "tail": "ellipsis"
+          }
+        },
+        {
+          "property": "truncationPosition",
+          "kind": "keyword",
+          "values": {
+            "head": "start",
+            "middle": "middle",
+            "tail": "end"
+          }
+        }
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.underline(_:pattern:color:)",
@@ -4709,12 +5440,14 @@
             ]
           }
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/SwiftUICore.View.zIndex(_:)",
       "property": "zIndex",
-      "kind": "signedInteger"
+      "kind": "signedInteger",
+      "modifier": "inner-first"
     },
     {
       "input": "iOS/UIKit.NSAttributedString.Key.shadow",
@@ -4795,7 +5528,8 @@
             "byTruncatingHead": "ellipsis",
             "byTruncatingMiddle": "ellipsis",
             "byTruncatingTail": "ellipsis",
-            "byClipping": "clip"
+            "byClipping": "clip",
+            "byWordWrapping": "clip"
           }
         },
         {
@@ -4806,7 +5540,8 @@
             "byTruncatingHead": "ellipsis",
             "byTruncatingMiddle": "ellipsis",
             "byTruncatingTail": "ellipsis",
-            "byClipping": "no-ellipsis"
+            "byClipping": "no-ellipsis",
+            "byWordWrapping": "no-ellipsis"
           }
         },
         {
@@ -4820,9 +5555,7 @@
           }
         }
       ],
-      "noEffect": [
-        "byWordWrapping"
-      ]
+      "assigns": true
     },
     {
       "input": "iOS/UIKit.UILabel.numberOfLines",
@@ -5056,25 +5789,6 @@
       ]
     },
     {
-      "input": "iOS/UIKit.UIView.isHidden",
-      "property": "visibility",
-      "kind": "keyword",
-      "values": {
-        "true": "hidden",
-        "false": "visible"
-      }
-    },
-    {
-      "input": "macOS/AppKit.NSBox.cornerRadius",
-      "property": "borderRadius",
-      "kind": "dp"
-    },
-    {
-      "input": "macOS/AppKit.NSBox.fillColor",
-      "property": "background",
-      "kind": "rgba"
-    },
-    {
       "input": "macOS/AppKit.NSControl.alignment",
       "property": "textAlign",
       "kind": "keyword",
@@ -5110,7 +5824,8 @@
             "byTruncatingHead": "ellipsis",
             "byTruncatingMiddle": "ellipsis",
             "byTruncatingTail": "ellipsis",
-            "byClipping": "clip"
+            "byClipping": "clip",
+            "byWordWrapping": "clip"
           }
         },
         {
@@ -5121,7 +5836,8 @@
             "byTruncatingHead": "ellipsis",
             "byTruncatingMiddle": "ellipsis",
             "byTruncatingTail": "ellipsis",
-            "byClipping": "no-ellipsis"
+            "byClipping": "no-ellipsis",
+            "byWordWrapping": "no-ellipsis"
           }
         },
         {
@@ -5135,9 +5851,7 @@
           }
         }
       ],
-      "noEffect": [
-        "byWordWrapping"
-      ]
+      "assigns": true
     },
     {
       "input": "macOS/AppKit.NSImageView.imageScaling",
@@ -5165,11 +5879,6 @@
       "kind": "dp"
     },
     {
-      "input": "macOS/AppKit.NSTextField.backgroundColor",
-      "property": "background",
-      "kind": "rgba"
-    },
-    {
       "input": "macOS/AppKit.NSTextField.maximumNumberOfLines",
       "property": "maxLines",
       "kind": "positiveInteger",
@@ -5186,15 +5895,6 @@
       "input": "macOS/AppKit.NSView.alphaValue",
       "property": "opacity",
       "kind": "opacity"
-    },
-    {
-      "input": "macOS/AppKit.NSView.hidden",
-      "property": "visibility",
-      "kind": "keyword",
-      "values": {
-        "true": "hidden",
-        "false": "visible"
-      }
     },
     {
       "input": "macOS/QuartzCore.CALayer.backgroundColor",
@@ -5366,7 +6066,8 @@
       "values": {
         "true": "allow",
         "false": "none"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
@@ -5385,12 +6086,14 @@
       ],
       "ignore": [
         "ignoresSafeAreaEdges"
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.baselineOffset(_:)",
       "property": "verticalAlign",
-      "kind": "signedDp"
+      "kind": "signedDp",
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.blendMode(_:)",
@@ -5413,7 +6116,8 @@
         "saturation": "saturation",
         "color": "color",
         "luminosity": "luminosity"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.clipped(antialiased:)",
@@ -5455,7 +6159,8 @@
         "antialiased": [
           true
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.cornerRadius(_:antialiased:)",
@@ -5470,7 +6175,8 @@
         "antialiased": [
           true
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.font(_:)",
@@ -5499,7 +6205,8 @@
         "width": [
           null
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.fontDesign(_:)",
@@ -5510,12 +6217,14 @@
         "serif": "ui-serif",
         "monospaced": "ui-monospace",
         "rounded": "ui-rounded"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.foregroundColor(_:)",
       "property": "color",
-      "kind": "rgba"
+      "kind": "rgba",
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.foregroundStyle(_:)",
@@ -5525,7 +6234,8 @@
           "kind": "rgba",
           "field": "style.color"
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.frame(minWidth:idealWidth:maxWidth:minHeight:idealHeight:maxHeight:alignment:)",
@@ -5589,7 +6299,9 @@
         "idealHeight": [
           null
         ]
-      }
+      },
+      "modifier": "inner-first",
+      "box": "size"
     },
     {
       "input": "macOS/SwiftUICore.View.frame(width:height:alignment:)",
@@ -5609,7 +6321,9 @@
       ],
       "ignore": [
         "alignment"
-      ]
+      ],
+      "modifier": "inner-first",
+      "box": "size"
     },
     {
       "input": "macOS/SwiftUICore.View.italic(_:)",
@@ -5623,20 +6337,33 @@
             "false": "normal"
           }
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.layoutPriority(_:)",
       "property": "spacePriority",
-      "kind": "number"
+      "kind": "number",
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.lineLimit(_:)",
-      "property": "maxLines",
-      "kind": "positiveInteger",
-      "values": {
-        "null": "none"
-      }
+      "writes": [
+        {
+          "property": "maxLines",
+          "kind": "positiveInteger",
+          "values": {
+            "null": "none"
+          }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "constant",
+          "constant": "ellipsis",
+          "unset": true
+        }
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.lineLimit(_:reservesSpace:)",
@@ -5656,13 +6383,21 @@
               true
             ]
           }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "constant",
+          "field": "limit",
+          "constant": "ellipsis"
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.lineSpacing(_:)",
       "property": "lineSpacing",
-      "kind": "dp"
+      "kind": "dp",
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.multilineTextAlignment(_:)",
@@ -5672,7 +6407,8 @@
         "leading": "start",
         "center": "center",
         "trailing": "end"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.offset(_:)",
@@ -5685,7 +6421,8 @@
             "y": "offset.height"
           }
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.offset(x:y:)",
@@ -5698,12 +6435,14 @@
             "y": "y"
           }
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.opacity(_:)",
       "property": "opacity",
-      "kind": "opacity"
+      "kind": "opacity",
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.padding(_:)",
@@ -5748,7 +6487,9 @@
           "kind": "dp",
           "field": "insets.trailing"
         }
-      ]
+      ],
+      "modifier": "inner-first",
+      "box": "padding"
     },
     {
       "input": "macOS/SwiftUICore.View.padding(_:_:)",
@@ -5805,7 +6546,9 @@
             ]
           }
         }
-      ]
+      ],
+      "modifier": "inner-first",
+      "box": "padding"
     },
     {
       "input": "macOS/SwiftUICore.View.rotationEffect(_:anchor:)",
@@ -5823,7 +6566,8 @@
         "anchor.y": [
           0.5
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.scaleEffect(_:anchor:)",
@@ -5849,7 +6593,8 @@
         "anchor.y": [
           0.5
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.scaleEffect(x:y:anchor:)",
@@ -5870,7 +6615,8 @@
         "anchor.y": [
           0.5
         ]
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.symbolRenderingMode(_:)",
@@ -5882,7 +6628,8 @@
         "hierarchical": "hierarchical",
         "palette": "palette",
         "null": "automatic"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.textCase(_:)",
@@ -5892,7 +6639,8 @@
         "uppercase": "uppercase",
         "lowercase": "lowercase",
         "null": "none"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.tint(_:)",
@@ -5900,22 +6648,47 @@
       "kind": "rgba",
       "values": {
         "null": "auto"
-      }
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.tracking(_:)",
       "property": "letterSpacing",
-      "kind": "signedDp"
+      "kind": "signedDp",
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.truncationMode(_:)",
-      "property": "truncationPosition",
-      "kind": "keyword",
-      "values": {
-        "head": "start",
-        "middle": "middle",
-        "tail": "end"
-      }
+      "writes": [
+        {
+          "property": "inlineTruncation",
+          "kind": "keyword",
+          "values": {
+            "head": "ellipsis",
+            "middle": "ellipsis",
+            "tail": "ellipsis"
+          }
+        },
+        {
+          "property": "blockEllipsis",
+          "kind": "keyword",
+          "values": {
+            "head": "ellipsis",
+            "middle": "ellipsis",
+            "tail": "ellipsis"
+          }
+        },
+        {
+          "property": "truncationPosition",
+          "kind": "keyword",
+          "values": {
+            "head": "start",
+            "middle": "middle",
+            "tail": "end"
+          }
+        }
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.underline(_:pattern:color:)",
@@ -5957,12 +6730,14 @@
             ]
           }
         }
-      ]
+      ],
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUICore.View.zIndex(_:)",
       "property": "zIndex",
-      "kind": "signedInteger"
+      "kind": "signedInteger",
+      "modifier": "inner-first"
     }
   ],
   "reasons": {
@@ -6151,7 +6926,10 @@
     },
     {
       "input": "Android/R.attr.lineSpacingMultiplier",
-      "reason": "no-model-property"
+      "reason": "no-model-property",
+      "affects": [
+        "lineSpacing"
+      ]
     },
     {
       "input": "Android/R.attr.longClickable",
@@ -6258,6 +7036,10 @@
       "reason": "no-model-property"
     },
     {
+      "input": "Android/R.attr.weightSum",
+      "reason": "context"
+    },
+    {
       "input": "Android/R.attr.width",
       "reason": "context"
     },
@@ -6355,10 +7137,6 @@
     },
     {
       "input": "Compose/androidx.compose.ui.text.TextStyle.lineBreak",
-      "reason": "no-recipe"
-    },
-    {
-      "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
       "reason": "no-recipe"
     },
     {
@@ -6571,10 +7349,6 @@
     },
     {
       "input": "GPUI/Style.background",
-      "reason": "no-recipe"
-    },
-    {
-      "input": "GPUI/Style.border_style",
       "reason": "no-recipe"
     },
     {
@@ -7054,10 +7828,6 @@
       "reason": "no-recipe"
     },
     {
-      "input": "Qt/Item.transformOrigin",
-      "reason": "context"
-    },
-    {
       "input": "Qt/Item.transitions",
       "reason": "not-visual"
     },
@@ -7374,11 +8144,31 @@
       "reason": "no-recipe"
     },
     {
+      "input": "iOS/UIKit.UIView.isHidden",
+      "reason": "context"
+    },
+    {
       "input": "iOS/UIKit.UIView.tintColor",
       "reason": "context"
     },
     {
+      "input": "macOS/AppKit.NSBox.cornerRadius",
+      "reason": "context"
+    },
+    {
+      "input": "macOS/AppKit.NSBox.fillColor",
+      "reason": "context"
+    },
+    {
       "input": "macOS/AppKit.NSStackView.alignment",
+      "reason": "context"
+    },
+    {
+      "input": "macOS/AppKit.NSTextField.backgroundColor",
+      "reason": "context"
+    },
+    {
+      "input": "macOS/AppKit.NSView.hidden",
       "reason": "context"
     },
     {

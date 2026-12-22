@@ -323,6 +323,13 @@
   "value": "match_parent",
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "height",
     {
      "kind": "keyword",
@@ -486,13 +493,13 @@
  },
  {
   "input": "Android/R.attr.layout_weight",
-  "value": 1,
+  "value": 0,
   "style": [
    [
     "grow",
     {
      "kind": "number",
-     "value": 1
+     "value": 0
     }
    ]
   ],
@@ -502,6 +509,13 @@
   "input": "Android/R.attr.layout_width",
   "value": "match_parent",
   "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
    [
     "width",
     {
@@ -607,6 +621,13 @@
   "unit": "dp",
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "maxHeight",
     {
      "kind": "length",
@@ -637,6 +658,13 @@
   "unit": "dp",
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "maxWidth",
     {
      "kind": "length",
@@ -652,6 +680,13 @@
   "value": 2,
   "unit": "dp",
   "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
    [
     "minHeight",
     {
@@ -682,6 +717,13 @@
   "value": 2,
   "unit": "dp",
   "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
    [
     "minWidth",
     {
@@ -1144,12 +1186,13 @@
    [
     "contentTintMode",
     {
-     "kind": "keyword",
-     "value": "source-atop"
+     "kind": "unresolved",
+     "text": "sample",
+     "reason": "Its SDK default depends on the owning view class, which the registry does not list for this owner"
     }
    ]
   ],
-  "unresolved": 0
+  "unresolved": 1
  },
  {
   "input": "Android/R.attr.tintMode",
@@ -1255,13 +1298,13 @@
  },
  {
   "input": "Android/R.attr.visibility",
-  "value": "visible",
+  "value": "invisible",
   "style": [
    [
     "visibility",
     {
      "kind": "keyword",
-     "value": "visible"
+     "value": "hidden"
     }
    ]
   ],
@@ -1326,7 +1369,7 @@
   "input": "Compose/androidx.compose.foundation.layout.ColumnScope.weight",
   "value": {
    "weight": {
-    "value": 1.5
+    "value": 2
    }
   },
   "style": [
@@ -1334,7 +1377,7 @@
     "grow",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 2
     }
    ],
    [
@@ -1684,7 +1727,7 @@
   "input": "Compose/androidx.compose.foundation.layout.RowScope.weight",
   "value": {
    "weight": {
-    "value": 1.5
+    "value": 2
    }
   },
   "style": [
@@ -1692,7 +1735,7 @@
     "grow",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 2
     }
    ],
    [
@@ -2190,6 +2233,12 @@
    "lineHeight": {
     "value": 2,
     "unit": "sp"
+   },
+   "style.lineHeightStyle.alignment": {
+    "value": "Center"
+   },
+   "style.lineHeightStyle.trim": {
+    "value": "None"
    }
   },
   "style": [
@@ -2383,6 +2432,12 @@
    "style.lineHeight": {
     "value": 2,
     "unit": "sp"
+   },
+   "style.lineHeightStyle.alignment": {
+    "value": "Center"
+   },
+   "style.lineHeightStyle.trim": {
+    "value": "None"
    }
   },
   "style": [
@@ -3177,6 +3232,19 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
+  "value": {
+   "alignment": {
+    "value": "Center"
+   },
+   "trim": {
+    "value": "None"
+   }
+  },
+  "style": [],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.text.TextStyle.shadow",
   "value": {
    "offset": {
@@ -3376,6 +3444,9 @@
    "top.width": {
     "value": 2,
     "unit": "dp"
+   },
+   "top.style": {
+    "value": "solid"
    }
   },
   "style": [
@@ -3385,6 +3456,43 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ],
+   [
+    "borderTopStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.BoxDecoration.border",
+  "value": {
+   "top.width": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "top.style": {
+    "value": "none"
+   }
+  },
+  "style": [
+   [
+    "borderTopWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderTopStyle",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -3437,6 +3545,9 @@
    "right.width": {
     "value": 2,
     "unit": "dp"
+   },
+   "right.style": {
+    "value": "solid"
    }
   },
   "style": [
@@ -3446,6 +3557,43 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ],
+   [
+    "borderRightStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.BoxDecoration.border",
+  "value": {
+   "right.width": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right.style": {
+    "value": "none"
+   }
+  },
+  "style": [
+   [
+    "borderRightWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderRightStyle",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -3498,6 +3646,9 @@
    "bottom.width": {
     "value": 2,
     "unit": "dp"
+   },
+   "bottom.style": {
+    "value": "solid"
    }
   },
   "style": [
@@ -3507,6 +3658,43 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ],
+   [
+    "borderBottomStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.BoxDecoration.border",
+  "value": {
+   "bottom.width": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "bottom.style": {
+    "value": "none"
+   }
+  },
+  "style": [
+   [
+    "borderBottomWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderBottomStyle",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -3559,6 +3747,9 @@
    "left.width": {
     "value": 2,
     "unit": "dp"
+   },
+   "left.style": {
+    "value": "solid"
    }
   },
   "style": [
@@ -3568,6 +3759,43 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ],
+   [
+    "borderLeftStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.BoxDecoration.border",
+  "value": {
+   "left.width": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left.style": {
+    "value": "none"
+   }
+  },
+  "style": [
+   [
+    "borderLeftWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderLeftStyle",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -4022,6 +4250,13 @@
   "value": 1.5,
   "style": [
    [
+    "leadingDistribution",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ],
+   [
     "lineHeight",
     {
      "kind": "number",
@@ -4403,6 +4638,13 @@
    }
   },
   "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
    [
     "minWidth",
     {
@@ -5109,6 +5351,22 @@
      "value": 0,
      "unit": "dp"
     }
+   ],
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
    ]
   ],
   "unresolved": 0
@@ -5465,6 +5723,13 @@
   "value": "clip",
   "style": [
    [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ],
+   [
     "inlineTruncation",
     {
      "kind": "keyword",
@@ -5623,6 +5888,9 @@
   "value": {
    "height": {
     "value": 1.5
+   },
+   "leadingDistribution": {
+    "value": "even"
    }
   },
   "style": [
@@ -5636,8 +5904,8 @@
    [
     "leadingDistribution",
     {
-     "kind": "keyword",
-     "value": "proportional"
+     "kind": "number",
+     "value": 0.5
     }
    ]
   ],
@@ -5812,13 +6080,13 @@
  },
  {
   "input": "GPUI/Style.align_content",
-  "value": "Start",
+  "value": "Center",
   "style": [
    [
     "alignContent",
     {
      "kind": "keyword",
-     "value": "start"
+     "value": "center"
     }
    ]
   ],
@@ -5826,13 +6094,13 @@
  },
  {
   "input": "GPUI/Style.align_items",
-  "value": "Start",
+  "value": "Center",
   "style": [
    [
     "alignItems",
     {
      "kind": "keyword",
-     "value": "start"
+     "value": "center"
     }
    ]
   ],
@@ -5840,13 +6108,13 @@
  },
  {
   "input": "GPUI/Style.align_self",
-  "value": "Start",
+  "value": "Center",
   "style": [
    [
     "alignSelf",
     {
      "kind": "keyword",
-     "value": "start"
+     "value": "center"
     }
    ]
   ],
@@ -5886,6 +6154,20 @@
   "unresolved": 0
  },
  {
+  "input": "GPUI/Style.border_style",
+  "value": "Solid",
+  "style": [
+   [
+    "borderStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "GPUI/Style.border_widths",
   "value": {
    "top": {
@@ -5894,6 +6176,13 @@
    }
   },
   "style": [
+   [
+    "borderStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ],
    [
     "borderTopWidth",
     {
@@ -6064,6 +6353,13 @@
   "value": "auto",
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "flexBasis",
     {
      "kind": "keyword",
@@ -6171,13 +6467,13 @@
  },
  {
   "input": "GPUI/Style.justify_content",
-  "value": "Start",
+  "value": "Center",
   "style": [
    [
     "justifyContent",
     {
      "kind": "keyword",
-     "value": "start"
+     "value": "center"
     }
    ]
   ],
@@ -6284,6 +6580,13 @@
   },
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "maxWidth",
     {
      "kind": "keyword",
@@ -6301,6 +6604,13 @@
    }
   },
   "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
    [
     "maxHeight",
     {
@@ -6320,6 +6630,13 @@
   },
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "minWidth",
     {
      "kind": "keyword",
@@ -6338,6 +6655,13 @@
   },
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "minHeight",
     {
      "kind": "keyword",
@@ -6351,6 +6675,13 @@
   "input": "GPUI/Style.opacity",
   "value": 0.5,
   "style": [
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "per-draw"
+    }
+   ],
    [
     "opacity",
     {
@@ -6488,6 +6819,13 @@
   },
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "width",
     {
      "kind": "keyword",
@@ -6506,6 +6844,13 @@
   },
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "height",
     {
      "kind": "keyword",
@@ -6517,13 +6862,13 @@
  },
  {
   "input": "GPUI/Style.visibility",
-  "value": "Visible",
+  "value": "Hidden",
   "style": [
    [
     "visibility",
     {
      "kind": "keyword",
-     "value": "visible"
+     "value": "hidden"
     }
    ]
   ],
@@ -7103,20 +7448,6 @@
   "unresolved": 0
  },
  {
-  "input": "GTK/Gtk.opacity",
-  "value": 0.5,
-  "style": [
-   [
-    "opacity",
-    {
-     "kind": "number",
-     "value": 0.5
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
   "input": "GTK/Gtk.outline-color",
   "value": [
    0,
@@ -7334,20 +7665,6 @@
   "unresolved": 0
  },
  {
-  "input": "GTK/Widget.opacity",
-  "value": 0.5,
-  "style": [
-   [
-    "opacity",
-    {
-     "kind": "number",
-     "value": 0.5
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
   "input": "Qt/Item.antialiasing",
   "value": true,
   "style": [
@@ -7415,14 +7732,58 @@
   "unresolved": 0
  },
  {
+  "input": "Qt/Item.layer.enabled",
+  "value": true,
+  "style": [
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "group"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Qt/Item.opacity",
   "value": 0.5,
   "style": [
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "per-draw"
+    }
+   ],
    [
     "opacity",
     {
      "kind": "number",
      "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/Item.transformOrigin",
+  "value": "TopLeft",
+  "style": [
+   [
+    "transformOriginX",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "percent"
+    }
+   ],
+   [
+    "transformOriginY",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "percent"
     }
    ]
   ],
@@ -7610,6 +7971,20 @@
   "unresolved": 0
  },
  {
+  "input": "ReactNative/ViewStyle.boxSizing",
+  "value": "border-box",
+  "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "ReactNative/ViewStyle.columnGap",
   "value": 2,
   "unit": "dp",
@@ -7691,6 +8066,13 @@
   "unit": "dp",
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "height",
     {
      "kind": "length",
@@ -7771,6 +8153,13 @@
   "unit": "dp",
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "maxHeight",
     {
      "kind": "length",
@@ -7786,6 +8175,13 @@
   "value": 2,
   "unit": "dp",
   "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
    [
     "maxWidth",
     {
@@ -7803,6 +8199,13 @@
   "unit": "dp",
   "style": [
    [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
+   [
     "minHeight",
     {
      "kind": "length",
@@ -7818,6 +8221,13 @@
   "value": 2,
   "unit": "dp",
   "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
    [
     "minWidth",
     {
@@ -7928,6 +8338,13 @@
   "value": 2,
   "unit": "dp",
   "style": [
+   [
+    "boxSizing",
+    {
+     "kind": "keyword",
+     "value": "border-box"
+    }
+   ],
    [
     "width",
     {
@@ -8959,6 +9376,13 @@
      "kind": "number",
      "value": 2
     }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
    ]
   ],
   "unresolved": 0
@@ -8986,6 +9410,13 @@
     {
      "kind": "number",
      "value": 1
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
     }
    ]
   ],
@@ -9491,6 +9922,20 @@
   "value": "head",
   "style": [
    [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
     "truncationPosition",
     {
      "kind": "keyword",
@@ -9960,55 +10405,6 @@
   "unresolved": 0
  },
  {
-  "input": "iOS/UIKit.UIView.isHidden",
-  "value": true,
-  "style": [
-   [
-    "visibility",
-    {
-     "kind": "keyword",
-     "value": "hidden"
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
-  "input": "macOS/AppKit.NSBox.cornerRadius",
-  "value": 2,
-  "unit": "dp",
-  "style": [
-   [
-    "borderRadius",
-    {
-     "kind": "length",
-     "value": 2,
-     "unit": "dp"
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
-  "input": "macOS/AppKit.NSBox.fillColor",
-  "value": [
-   0,
-   1,
-   254,
-   255
-  ],
-  "style": [
-   [
-    "background",
-    {
-     "kind": "color",
-     "value": "#0001feff"
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
   "input": "macOS/AppKit.NSControl.alignment",
   "value": "center",
   "style": [
@@ -10133,25 +10529,6 @@
   "unresolved": 0
  },
  {
-  "input": "macOS/AppKit.NSTextField.backgroundColor",
-  "value": [
-   0,
-   1,
-   254,
-   255
-  ],
-  "style": [
-   [
-    "background",
-    {
-     "kind": "color",
-     "value": "#0001feff"
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
   "input": "macOS/AppKit.NSTextField.maximumNumberOfLines",
   "value": 0,
   "style": [
@@ -10193,20 +10570,6 @@
     {
      "kind": "number",
      "value": 0.5
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
-  "input": "macOS/AppKit.NSView.hidden",
-  "value": true,
-  "style": [
-   [
-    "visibility",
-    {
-     "kind": "keyword",
-     "value": "hidden"
     }
    ]
   ],
@@ -11155,6 +11518,13 @@
      "kind": "number",
      "value": 2
     }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
    ]
   ],
   "unresolved": 0
@@ -11182,6 +11552,13 @@
     {
      "kind": "number",
      "value": 1
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
     }
    ]
   ],
@@ -11686,6 +12063,20 @@
   "input": "macOS/SwiftUICore.View.truncationMode(_:)",
   "value": "head",
   "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
    [
     "truncationPosition",
     {

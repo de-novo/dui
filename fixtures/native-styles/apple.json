@@ -195,12 +195,19 @@
       "kind": "number",
       "value": 2
      }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
     }
    ],
    "unresolved": 0
   },
   {
-   "name": "UIKit label truncation and stack layout",
+   "name": "UIKit word wrapping after head truncation and stack layout",
    "facts": [
     {
      "input": "iOS/UIKit.UILabel.lineBreakMode",
@@ -221,27 +228,6 @@
    ],
    "style": [
     {
-     "property": "inlineTruncation",
-     "value": {
-      "kind": "keyword",
-      "value": "ellipsis"
-     }
-    },
-    {
-     "property": "blockEllipsis",
-     "value": {
-      "kind": "keyword",
-      "value": "ellipsis"
-     }
-    },
-    {
-     "property": "truncationPosition",
-     "value": {
-      "kind": "keyword",
-      "value": "start"
-     }
-    },
-    {
      "property": "maxLines",
      "value": {
       "kind": "keyword",
@@ -253,6 +239,20 @@
      "value": {
       "kind": "keyword",
       "value": "baseline"
+     }
+    },
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "clip"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "no-ellipsis"
      }
     }
    ],
@@ -346,6 +346,215 @@
     }
    ],
    "unresolved": 0
+  },
+  {
+   "name": "a SwiftUI frame around padding sizes the border box",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.padding(_:)",
+     "value": {
+      "length": {
+       "value": 16,
+       "unit": "dp"
+      }
+     }
+    },
+    {
+     "input": "iOS/SwiftUICore.View.frame(width:height:alignment:)",
+     "value": {
+      "width": {
+       "value": 100,
+       "unit": "dp"
+      },
+      "height": {
+       "value": null
+      },
+      "alignment": {
+       "value": "center"
+      }
+     }
+    }
+   ],
+   "style": [
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 16,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "width",
+     "value": {
+      "kind": "length",
+      "value": 100,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "boxSizing",
+     "value": {
+      "kind": "keyword",
+      "value": "border-box"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "UIKit and AppKit hidden depend on a stack parent",
+   "facts": [
+    {
+     "input": "iOS/UIKit.UIView.isHidden",
+     "value": true
+    },
+    {
+     "input": "iOS/UIKit.UIView.isHidden",
+     "value": false
+    },
+    {
+     "input": "macOS/AppKit.NSView.hidden",
+     "value": false
+    }
+   ],
+   "style": [],
+   "unresolved": 3
+  },
+  {
+   "name": "SwiftUI truncation adds an ellipsis",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.View.lineLimit(_:)",
+     "value": 1
+    },
+    {
+     "input": "iOS/SwiftUICore.View.truncationMode(_:)",
+     "value": "tail"
+    }
+   ],
+   "style": [
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "number",
+      "value": 1
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "truncationPosition",
+     "value": {
+      "kind": "keyword",
+      "value": "end"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "a later word wrapping mode removes the ellipsis",
+   "facts": [
+    {
+     "input": "iOS/UIKit.UILabel.lineBreakMode",
+     "value": "byTruncatingTail"
+    },
+    {
+     "input": "iOS/UIKit.UILabel.lineBreakMode",
+     "value": "byWordWrapping"
+    }
+   ],
+   "style": [
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "clip"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "no-ellipsis"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "AppKit box and field backgrounds depend on enabling properties",
+   "facts": [
+    {
+     "input": "macOS/AppKit.NSBox.fillColor",
+     "value": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "input": "macOS/AppKit.NSBox.cornerRadius",
+     "value": 4,
+     "unit": "dp"
+    },
+    {
+     "input": "macOS/AppKit.NSTextField.backgroundColor",
+     "value": [
+      255,
+      0,
+      0,
+      255
+     ]
+    }
+   ],
+   "style": [],
+   "unresolved": 3
   }
  ]
 }

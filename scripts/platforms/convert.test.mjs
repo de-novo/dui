@@ -253,8 +253,11 @@ test("Android XML combines literal shadow attributes per element with byte-exact
 test("Flutter word spacing accepts signed logical pixels and keeps unknown units unresolved", () => {
   const input = "Flutter/painting.TextStyle.wordSpacing";
   const result = convertElement([fact(input, -2, "dp"), fact(input, 4, "sp")]);
+  // The later value cannot be read, so it replaces the earlier one as unresolved.
+  const reason = "Unresolved native style value or unit";
   assert.deepEqual(result.style, [
     { property: "wordSpacing", value: { kind: "length", unit: "dp", value: -2 }, from },
+    { property: "wordSpacing", value: { kind: "unresolved", text: from.text, reason }, from },
   ]);
   assert.equal(result.unresolvedStyle.length, 1);
 });
@@ -458,4 +461,132 @@ test("Android XML ranks shorthand attributes by documented precedence, not sourc
   assert.equal(winner(gap, "paddingTop"), undefined);
   assert.equal(winner(gap, "transform"), undefined);
   assert.equal(gap.unresolvedStyle.length, 4);
+});
+
+const winnerOf = (element, property) =>
+  element.style.filter((d) => d.property === property).at(-1)?.value;
+const keyword = (value) => ({ kind: "keyword", value });
+
+test("Android XML sizes include padding, once per element, even with an unresolved size", () => {
+  // R.attr.padding: "A view's size will include its padding."
+  const xml = `<LinearLayout xmlns:a="http://schemas.android.com/apk/res/android"
+  a:layout_width="100dp" a:layout_height="40dp" a:padding="16dp">
+  <TextView a:layout_width="@dimen/w" a:layout_height="wrap_content" a:padding="4dp"/>
+</LinearLayout>`;
+  const [root, text] = androidLayout("res/layout/main.xml", xml);
+  assert.deepEqual(root.unresolvedStyle, []);
+  assert.deepEqual(
+    root.style.filter((d) => d.property === "boxSizing").map((d) => d.value),
+    [keyword("border-box")],
+  );
+  assert.deepEqual(winnerOf(text, "boxSizing"), keyword("border-box"));
+  assert.equal(winnerOf(text, "width"), undefined);
+  assert.equal(text.unresolvedStyle.length, 1);
+});
+
+test("Android XML reports assessed gaps and accepts inert constants", () => {
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+  <TextView a:paddingLeft="16dp" a:visibility="visible"/>
+  <TextView a:lineSpacingMultiplier="1.5" a:lineSpacingExtra="2dp"/>
+</FrameLayout>`;
+  const [, gap, spacing] = androidLayout("res/layout/main.xml", xml);
+  assert.deepEqual(gap.style, []);
+  assert.deepEqual(
+    gap.unresolvedStyle.map((u) => [u.text, u.reason]),
+    [['a:paddingLeft="16dp"', "Not converted: " + registry.reasons["physical-side"]]],
+  );
+  // Line pitch is extra + multiplier × font height, and the model has no multiplier.
+  assert.deepEqual(spacing.style, []);
+  assert.deepEqual(
+    spacing.unresolvedStyle.map((u) => u.text),
+    ['a:lineSpacingMultiplier="1.5"', 'a:lineSpacingExtra="2dp"'],
+  );
+});
+
+test("Android XML lineHeight overrides lineSpacingExtra", () => {
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+  <TextView a:lineSpacingExtra="8dp" a:lineHeight="24sp"/>
+  <TextView a:lineSpacingExtra="8dp" a:lineHeight="@dimen/line"/>
+</FrameLayout>`;
+  const [, fixed, unresolved] = androidLayout("res/layout/main.xml", xml);
+  assert.deepEqual(fixed.unresolvedStyle, []);
+  assert.deepEqual(
+    fixed.style.map((d) => [d.property, d.value.value]),
+    [["lineHeight", 24]],
+  );
+  assert.deepEqual(unresolved.style, []);
+  assert.deepEqual(
+    unresolved.unresolvedStyle.map((u) => u.text).sort(),
+    ['a:lineHeight="@dimen/line"', 'a:lineSpacingExtra="8dp"'],
+  );
+});
+
+test("Android XML tint mode defaults by owner: SRC_ATOP for ImageView, SRC_IN for drawables", () => {
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+  <ImageView a:tint="#80ff0000"/>
+  <ImageView a:tint="#80ff0000" a:tintMode="src_in"/>
+  <com.example.Badge a:tint="#80ff0000"/>
+</FrameLayout>`;
+  const [, image, explicit, custom] = androidLayout("res/layout/main.xml", xml);
+  assert.deepEqual(winnerOf(image, "contentTintMode"), keyword("source-atop"));
+  assert.deepEqual(winnerOf(explicit, "contentTintMode"), keyword("source-in"));
+  assert.deepEqual([image.unresolvedStyle, explicit.unresolvedStyle], [[], []]);
+  // An owner the registry does not list keeps the colour and leaves the mode unresolved.
+  assert.deepEqual(winnerOf(custom, "contentTintColor"), { kind: "color", value: "#ff000080" });
+  assert.equal(winnerOf(custom, "contentTintMode").kind, "unresolved");
+  assert.equal(custom.unresolvedStyle.length, 1);
+  const vector = `<vector xmlns:a="http://schemas.android.com/apk/res/android" a:tint="#80ff0000"/>`;
+  assert.deepEqual(winnerOf(androidLayout("res/drawable/v.xml", vector)[0], "contentTintMode"),
+    keyword("source-in"));
+});
+
+test("Android XML start and middle ellipses depend on the line limit", () => {
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+  <TextView a:ellipsize="middle" a:maxLines="2"/>
+  <TextView a:ellipsize="middle" a:maxLines="@integer/lines"/>
+  <TextView a:ellipsize="end" a:maxLines="2"/>
+</FrameLayout>`;
+  const [, two, unknown, end] = androidLayout("res/layout/main.xml", xml);
+  assert.deepEqual(winnerOf(two, "inlineTruncation"), keyword("clip"));
+  assert.equal(winnerOf(two, "truncationPosition"), undefined);
+  assert.equal(winnerOf(unknown, "inlineTruncation"), undefined);
+  assert.equal(unknown.unresolvedStyle.length, 2);
+  assert.deepEqual(winnerOf(end, "truncationPosition"), keyword("end"));
+});
+
+test("Android XML ignores a negative margin shorthand instead of letting it win", () => {
+  // MarginLayoutParams applies layout_margin only when it is >= 0.
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+  <View a:layout_margin="-8dp" a:layout_marginTop="4dp"/>
+</FrameLayout>`;
+  const [, view] = androidLayout("res/layout/main.xml", xml);
+  assert(!view.style.some((d) => d.value.value === -8));
+  assert.equal(winnerOf(view, "marginTop"), undefined);
+});
+
+test("Android XML keeps an unresolved pivot as unresolved, not the centre", () => {
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+  <View a:rotation="30" a:transformPivotX="@dimen/pivot" a:transformPivotY="4dp"/>
+</FrameLayout>`;
+  const [, view] = androidLayout("res/layout/main.xml", xml);
+  assert.equal(winnerOf(view, "transformOriginX").kind, "unresolved");
+  assert.deepEqual(winnerOf(view, "transformOriginY"), { kind: "length", value: 4, unit: "dp" });
+  assert.equal(view.unresolvedStyle.length, 1);
+});
+
+test("view transform parts from separate declarations combine into one list", () => {
+  const second = { ...from, location: { ...from.location, line: 2, start: 20, end: 34 } };
+  const { style, unresolvedStyle } = convertElement([
+    fact("Qt/Item.rotation", 30),
+    { ...fact("Qt/Item.scale", 2), from: second },
+    { ...fact("Qt/Item.rotation", 45), from: second },
+  ]);
+  assert.deepEqual(unresolvedStyle, []);
+  assert.deepEqual(style, [
+    {
+      property: "transform",
+      from: second,
+      value: { kind: "transforms", operations: [{ rotate: { degrees: 45 } }, { scale: { x: 2, y: 2 } }] },
+    },
+  ]);
 });
