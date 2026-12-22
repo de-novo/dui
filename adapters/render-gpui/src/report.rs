@@ -377,6 +377,9 @@ pub(crate) fn collect_report_node(
         if let Some(item) = group_opacity::issue(node, &computed.values) {
             report.push(item);
         }
+        if let Some(item) = shared::box_shadow::issue(&computed.values) {
+            report.push(item);
+        }
         for item in &computed.issues {
             if shared::font_values::layout_resolves(node, &item.property)
                 || shared::marker_image::drawn_by_marker(&item.property)

@@ -38,7 +38,7 @@ use paint_units::ElementUnits;
 mod blur_style;
 mod border_image;
 mod box_extras;
-mod box_shadow;
+pub(crate) mod box_shadow;
 mod box_shape;
 #[cfg(test)]
 mod box_tests;
@@ -88,6 +88,7 @@ mod symbol_image;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use text_font::installed_fonts;
 mod scroll_indicators;
+mod shadow_edges;
 mod text_font;
 mod vertical_metrics;
 
@@ -2079,6 +2080,7 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "selectionHighlightHeight" | "selectionHighlightWidth" => true,
         "tickMarks" | "tickMarkSide" => true,
         "boxShadow" => box_shadow::paints(values),
+        property if box_shadow::PARTS.contains(&property) => true,
         "borderImage" => border_image::paints(values),
         // The native chrome draws the progress and meter value in the accent colour and
         // their track in the track colour. `auto` keeps the chrome's own colours.
@@ -2134,6 +2136,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "placementFallbacks"
         | "placementFallbackOrder"
         | "textMask"
+        // Layout picks the hyphens and the line breaks of the language.
+        | "contentLanguage"
         | "hyphenation"
         | "hyphenationCharacter"
         | "hyphenationLimits"

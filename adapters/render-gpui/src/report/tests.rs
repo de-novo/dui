@@ -435,6 +435,9 @@ fn text_styles_the_layout_applies_are_not_false_unrenderable() {
     let px = |value: i32| json!({"kind": "length", "value": value, "unit": "px"});
     let model = proven_model(json!([
         decl("bidiMode", keyword_value("isolate")),
+        decl("contentLanguage", keyword_value("\"en\"")),
+        decl("shadowX", px(20)),
+        decl("shadowBlur", px(20)),
         decl("firstBaselineOffset", px(30)),
         decl("lastBaselineOffset", px(20)),
         decl("tabSize", px(20)),
@@ -450,6 +453,16 @@ fn text_styles_the_layout_applies_are_not_false_unrenderable() {
     let shared = analyze_model(&model, &env());
     assert_eq!(unrenderable_properties(&shared), ["bidiMode"]);
     assert!(shared.unrenderable[0].reason.contains("natural order"));
+}
+
+#[test]
+fn only_a_shadow_chrome_draws_unevenly_is_named() {
+    let named = |shadow: &str| {
+        let model = proven_model(json!([decl("boxShadow", keyword_value(shadow))]));
+        unrenderable_properties(&analyze_model(&model, &env())).len()
+    };
+    assert_eq!(named("5px 2.5px 2.5px 1.25px #bf0040ff"), 1);
+    assert_eq!(named("10px 5px 5px 2.5px #800080ff"), 0);
 }
 
 #[test]
