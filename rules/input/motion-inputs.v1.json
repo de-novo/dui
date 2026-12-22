@@ -199,6 +199,7 @@
       {"inputs": ["AppKit.NSSound.duration"], "verdict": "not-visual", "note": "sound"}
     ],
     "macOS": [
+      {"inputs": ["SwiftUI._ScrollViewConfig.decelerationRate"], "verdict": "open", "note": "The default rate stands only in an underscored type of the SDK, which is no public contract"},
       {"inputs": ["SwiftUICore.withAnimation*", "SwiftUICore.Binding.animation*", "SwiftUICore.View.animation*", "SwiftUICore.ViewModifier.animation*", "SwiftUICore.Transaction.init*", "SwiftUICore.Transaction.animation", "SwiftUICore.withTransaction*", "SwiftUICore._Animation*", "SwiftUI.*Representable*animate*", "SwiftUI.UIView.animate*", "SwiftUI.AppKit.NSAnimationContext.animate*", "SwiftUI.SwiftUICore.HoverEffectContent.animation*"], "verdict": "converted", "where": "`change` animation of the inputs that read the value"},
       {"inputs": ["SwiftUICore.Transaction.disablesAnimations", "UIKit.UIView.performWithoutAnimation*", "UIKit.UIView.setAnimationsEnabled*", "UIKit.UIView.areAnimationsEnabled", "QuartzCore.CATransaction.*isableActions*"], "verdict": "not-visual", "note": "The transaction runs without an animation, so the end state shows at once"},
       {"inputs": ["SwiftUICore.AnimationCompletionCriteria.*", "SwiftUICore.Animation.logicallyComplete*", "SwiftUICore.AnimationContext.isLogicallyComplete", "SwiftUICore.Transaction.addAnimationCompletion*"], "verdict": "not-visual", "note": "end"},
