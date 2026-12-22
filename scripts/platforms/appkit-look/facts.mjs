@@ -26,10 +26,17 @@ export class Facts {
     return this.case(id).cell;
   }
 
-  /// A probe of the picture in the active window of one scheme.
+  /// A probe of the picture in the active window of one scheme, its numbers to two
+  /// decimals.
   probe(id, name, scheme = "light") {
     const value = this.case(id).scenes[scheme]?.measured?.[name];
     if (value === undefined) throw new Error(`${id} has no ${name} in ${scheme}`);
+    if (typeof value === "number") return round(value);
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      return Object.fromEntries(
+        Object.entries(value).map(([key, one]) => [key, typeof one === "number" ? round(one) : one]),
+      );
+    }
     return value;
   }
 

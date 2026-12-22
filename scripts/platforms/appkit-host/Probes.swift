@@ -13,6 +13,9 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "progress-bar": return bar
   case "text-field", "password-field", "search-field", "autocomplete-field": return field
   case "segmented-control": return segments
+  case "stepper": return bezel
+  case "group-box": return box
+  case "progress-ring": return ring
   case "list-row": return { view in ["fill": .color(view.frame.width / 2, 2)] }
   case "divider": return { view in ["line": .extent(view.frame.width / 2, 2)] }
   default: return { _ in [:] }
@@ -95,5 +98,29 @@ func segments(_ view: NSView) -> [String: Probe] {
     "selected": .color(4, size.height / 2),
     "track": .color(size.width - 3, size.height / 2),
     "corner": .corner(fill: (size.height / 2, size.height / 2), column: control.width(forSegment: 0) / 2 + 4),
+  ]
+}
+
+/// A box's content area: its fill and corner. AppKit gives `borderRect`.
+func box(_ view: NSView) -> [String: Probe] {
+  guard let box = view as? NSBox else { return [:] }
+  let area = box.borderRect
+  let flipped = box.isFlipped ? area : NSRect(
+    x: area.minX, y: box.bounds.height - area.maxY, width: area.width, height: area.height)
+  return [
+    "fill": .color(flipped.midX, flipped.midY),
+    "area": .extent(flipped.midX, flipped.midY),
+    "corner": .corner(fill: (flipped.minX + 12, flipped.midY), column: flipped.midX),
+  ]
+}
+
+/// A determinate ring: its track and filled arc, read at twelve and six o'clock, and the
+/// width of the stroke at six o'clock.
+func ring(_ view: NSView) -> [String: Probe] {
+  let size = view.frame.size
+  return [
+    "filled": .color(size.width / 2 + 1, 1),
+    "rest": .color(size.width / 2, size.height - 1.5),
+    "stroke": .extent(size.width / 2, size.height - 1.5),
   ]
 }

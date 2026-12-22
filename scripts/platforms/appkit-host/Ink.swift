@@ -51,7 +51,7 @@ func corner(
   let fill = pixel(rep, fx, fy)
   let differences = (0..<3).map { abs(fill[$0] - background[$0]) }
   guard let channel = (0..<3).max(by: { differences[$0] < differences[$1] }),
-    differences[channel] > 12
+    differences[channel] > 6
   else { return nil }
   let coverage = { (x: Int, y: Int) -> Double in
     let value = Double(pixel(rep, x, y)[channel] - background[channel])
@@ -68,20 +68,32 @@ func corner(
   return number(CGFloat((missing / (1 - Double.pi / 4)).squareRoot()) / scale)
 }
 
-/// How far the color at a point reaches left, right, up and down, in points.
+/// How far the color at a point reaches left, right, up and down, in points. An edge pixel
+/// counts by its coverage: how far its color lies from the color beyond it toward the
+/// inside color.
 func extent(_ rep: NSBitmapImageRep, scale: CGFloat, at point: (CGFloat, CGFloat)) -> Facts {
   let device = { (value: CGFloat) in Int(((value + margin) * scale).rounded(.down)) }
   let (x, y) = (device(point.0), device(point.1))
-  let color = pixel(rep, x, y)
-  let same = { (x: Int, y: Int) in !zip(pixel(rep, x, y), color).contains { abs($0 - $1) > 8 } }
-  var (left, right, top, bottom) = (x, x, y, y)
-  while left > 0 && same(left - 1, y) { left -= 1 }
-  while right < rep.pixelsWide - 1 && same(right + 1, y) { right += 1 }
-  while top > 0 && same(x, top - 1) { top -= 1 }
-  while bottom < rep.pixelsHigh - 1 && same(x, bottom + 1) { bottom += 1 }
-  let point = { (value: Int) in number(CGFloat(value) / scale - margin) }
-  return ["x": point(left), "y": point(top), "width": number(CGFloat(right - left + 1) / scale),
-          "height": number(CGFloat(bottom - top + 1) / scale), "color": hex(color)]
+  let inside = pixel(rep, x, y)
+  let same = { (x: Int, y: Int) in !zip(pixel(rep, x, y), inside).contains { abs($0 - $1) > 3 } }
+  let inBounds = { (x: Int, y: Int) in x >= 0 && y >= 0 && x < rep.pixelsWide && y < rep.pixelsHigh }
+  /// The run's length from the start along a step, plus the coverage of the edge pixel.
+  func reach(_ dx: Int, _ dy: Int) -> Double {
+    var (cx, cy, length) = (x, y, 0)
+    while inBounds(cx + dx, cy + dy) && same(cx + dx, cy + dy) { (cx, cy, length) = (cx + dx, cy + dy, length + 1) }
+    let (ex, ey) = (cx + dx, cy + dy)
+    guard inBounds(ex, ey), inBounds(ex + dx, ey + dy) else { return Double(length) }
+    let (edge, beyond) = (pixel(rep, ex, ey), pixel(rep, ex + dx, ey + dy))
+    let channel = (0..<3).max { abs(inside[$0] - beyond[$0]) < abs(inside[$1] - beyond[$1]) }!
+    let span = Double(inside[channel] - beyond[channel])
+    guard abs(span) > 8 else { return Double(length) }
+    return Double(length) + min(1, max(0, Double(edge[channel] - beyond[channel]) / span))
+  }
+  let (left, right, up, down) = (reach(-1, 0), reach(1, 0), reach(0, -1), reach(0, 1))
+  let points = { (value: Double) in number(CGFloat(value) / scale) }
+  let place = { (value: Double) in number(CGFloat(value) / scale - margin) }
+  return ["x": place(Double(x) - left), "y": place(Double(y) - up),
+          "width": points(left + right + 1), "height": points(up + down + 1), "color": hex(inside)]
 }
 
 /// Along a row, the first point at or after `x` whose color is within a small tolerance of

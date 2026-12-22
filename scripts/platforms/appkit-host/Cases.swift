@@ -11,6 +11,10 @@ func button(_ title: String, _ style: NSButton.BezelStyle) -> NSButton {
 /// `knobRect` and the gap AppKit leaves in the track sit at the value.
 let knob = "The knob of a disabled slider is drawn at the start of the track offscreen"
 
+/// A scroller outside a scroll view draws nothing offscreen; AppKit shows it while content
+/// scrolls.
+let scrolling = "A scroller outside a scrolling scroll view draws nothing offscreen"
+
 let pressable = [[], ["disabled"], ["pressed"]]
 let checkable = [[], ["checked"], ["disabled"], ["checked", "disabled"], ["pressed"]]
 
@@ -241,9 +245,9 @@ let containerSpecs: [Spec] = [
          return tabs
        }),
   Spec(kind: "scrollbar", variant: "legacy", source: "NSScroller.Style.legacy", states: [[]],
-       make: { scroller(.legacy) }),
+       limits: ["*": scrolling], make: { scroller(.legacy) }),
   Spec(kind: "scrollbar", variant: "overlay", source: "NSScroller.Style.overlay", states: [[]],
-       make: { scroller(.overlay) }),
+       limits: ["*": scrolling], make: { scroller(.overlay) }),
   Spec(kind: "list-row", variant: nil, source: "NSTableRowView", states: [[], ["selected"]],
        make: { row(.regular) }),
 ]
