@@ -2213,6 +2213,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::DashPattern { .. }
             | m::StyleValue::NineSlice { .. }
+            | m::StyleValue::Reflection { .. }
             | m::StyleValue::TextShadows { .. }
             | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
@@ -2914,6 +2915,29 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             raw_unresolved(raw, &format!("Unsupported {css_property} value"))
         };
     }
+    if matches!(
+        css_property,
+        "-webkit-mask-box-image-slice"
+            | "-webkit-mask-box-image-width"
+            | "-webkit-mask-box-image-outset"
+            | "-webkit-mask-box-image-repeat"
+    ) {
+        use crate::border_image as b;
+        let valid = css_wide_keyword(raw).is_some()
+            || match css_property {
+                "-webkit-mask-box-image-slice" => b::parse_slice(raw).is_some(),
+                "-webkit-mask-box-image-width" => b::parse_width(raw).is_some(),
+                "-webkit-mask-box-image-outset" => b::parse_outset(raw).is_some(),
+                _ => b::parse_repeat(raw).is_some(),
+            };
+        return if valid {
+            m::StyleValue::Keyword {
+                value: raw.trim().to_ascii_lowercase(),
+            }
+        } else {
+            raw_unresolved(raw, &format!("Unsupported {css_property} value"))
+        };
+    }
     let implicit_grid = matches!(
         css_property,
         "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
@@ -3456,6 +3480,9 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
                 .map(|(name, _)| name)
                 .to_vec(),
         ),
+        "-webkit-mask-box-image" => {
+            Some(crate::mask_border::LONGHANDS.map(|(name, _)| name).to_vec())
+        }
         "background" => Some(vec![
             "background-color",
             "background-image",
@@ -4303,6 +4330,8 @@ pub struct BackgroundInput<'a> {
     repeat: Option<Cow<'a, str>>,
     origin: Option<Cow<'a, str>>,
     clip: Option<Cow<'a, str>>,
+    // Not part of the `background` shorthand (Compositing and Blending 1 §3.2).
+    blend_mode: Option<Cow<'a, str>>,
 }
 
 impl<'a> BackgroundInput<'a> {
@@ -4337,6 +4366,7 @@ impl<'a> BackgroundInput<'a> {
             "background-repeat" => self.repeat = Some(raw),
             "background-origin" => self.origin = Some(raw),
             "background-clip" => self.clip = Some(raw),
+            "background-blend-mode" => self.blend_mode = Some(raw),
             _ => return false,
         }
         true
@@ -4352,6 +4382,32 @@ impl<'a> BackgroundInput<'a> {
             || self.repeat.is_some()
             || self.origin.is_some()
             || self.clip.is_some()
+            || self.blend_mode.is_some()
+    }
+}
+
+/// The reason of an inline background value whose block declares layer longhands but no
+/// image: the stylesheet still supplies the image layers and the undeclared longhands.
+pub const BACKGROUND_INLINE_PENDING: &str =
+    "inline background longhands compose with the stylesheet background layers";
+
+impl BackgroundInput<'_> {
+    /// The declared layer longhands as `name: value` text, in a fixed order.
+    fn geometry_text(&self) -> String {
+        [
+            ("background-size", &self.size),
+            ("background-position", &self.position),
+            ("background-position-x", &self.position_x),
+            ("background-position-y", &self.position_y),
+            ("background-repeat", &self.repeat),
+            ("background-origin", &self.origin),
+            ("background-clip", &self.clip),
+            ("background-blend-mode", &self.blend_mode),
+        ]
+        .iter()
+        .filter_map(|(name, value)| value.as_deref().map(|value| format!("{name}: {value}")))
+        .collect::<Vec<_>>()
+        .join("; ")
     }
 }
 
@@ -4367,6 +4423,7 @@ pub fn background_input_property(css_property: &str) -> bool {
             | "background-repeat"
             | "background-origin"
             | "background-clip"
+            | "background-blend-mode"
     )
 }
 
@@ -4466,6 +4523,7 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                     repeat: repeat.as_deref(),
                     origin: origin.as_deref(),
                     clip: clip.as_deref(),
+                    blend_mode: input.blend_mode.as_deref(),
                 };
                 match crate::fill::compose_layers(raw, geometry) {
                     Ok(layers) => out.push((P::FillLayers, m::StyleValue::FillLayers { layers })),
@@ -4488,6 +4546,9 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                             crate::fill::FillCompositionError::Clip => {
                                 clip.as_deref().unwrap_or_default()
                             }
+                            crate::fill::FillCompositionError::BlendMode => {
+                                input.blend_mode.as_deref().unwrap_or_default()
+                            }
                         };
                         let reason =
                             format!("{css_property} requires unsupported layered-fill evaluation");
@@ -4505,6 +4566,15 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                 out.push((P::DotRadius, error.clone()));
                 out.push((P::DotColor, error));
             }
+        }
+    }
+    if image.is_none() {
+        let text = input.geometry_text();
+        if !text.is_empty() {
+            out.push((
+                P::FillLayers,
+                unresolved_background(&text, BACKGROUND_INLINE_PENDING),
+            ));
         }
     }
     if let Some(layers) = dot_layers.as_deref() {
@@ -5297,6 +5367,32 @@ pub fn expand_declaration(
                 );
             }
         }
+        "-webkit-mask-box-image" => {
+            if let Some(parts) = crate::border_image::split_shorthand(value) {
+                for (index, ((property, initial), part)) in
+                    crate::mask_border::LONGHANDS.iter().zip(parts).enumerate()
+                {
+                    match part {
+                        // The shorthand keeps the middle slice.
+                        Some(token)
+                            if index == 1 && !token.to_ascii_lowercase().contains("fill") =>
+                        {
+                            longhands.push(longhand(property, &format!("{token} fill")))
+                        }
+                        Some(token) => longhands.push(longhand(property, &token)),
+                        None => resets.push(m::BuiltCssLonghand {
+                            css_property: (*property).into(),
+                            value: typed_value(property, initial),
+                        }),
+                    }
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &crate::mask_border::LONGHANDS.map(|(name, _)| name.to_owned()),
+                );
+            }
+        }
         "background" => {
             if let Some(parts) = parse_background(value) {
                 let explicit: BTreeSet<String> = parts
@@ -5625,6 +5721,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
         P::BorderImage => "border-image-source",
+        P::MaskBorder => "-webkit-mask-box-image-source",
+        P::Reflection => "-webkit-box-reflect",
         // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
         // together with the box's display (CSS Overflow 4 §line-clamp), never from one
         // CSS longhand of the reference engine.

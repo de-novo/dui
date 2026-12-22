@@ -6,6 +6,9 @@
 > 2026-12-22：英文版新增了 `anchorName`、`anchorScope`、`placementAnchor`、`placementArea`、`placementFallbacks`、`placementFallbackOrder` 属性、`anchor` 计算节点，以及 `alignSelf` 与 `justifySelf` 的 `anchorCenter` 取值。本译文尚未同步。
 > 2026-12-22：英文版新增了 `initialScrollTarget`、`initialScrollPosition`、`scrollSnapType`、`scrollSnapAlign`、`scrollPadding*`、`scrollMargin*`、`scrollMarkerGroup` 属性。本译文尚未同步。
 > 2026-12-22：英文版新增了 `willChange` 属性。本译文尚未同步。
+> 2026-12-23：英文版新增了样式属性 `shadowBlurStyle`、`grainTexture`、`materialUnion`、`surfaceLighting` 和 `shaderEffect`。本译文尚未同步。
+> 2026-12-22：英文版新增文档根 `html` 的滤镜例外、`backdrop-filter` 和无法读取的滤镜的包含块规则、变换或滤镜祖先内 fixed 盒子的未解决记录，以及 `-webkit-box-reflect` 无效值规则。本译文尚未同步。
+> 2026-12-22：英文版新增蒙版边框 `maskBorder`（`-webkit-mask-box-image`）和倒影 `reflection`（`-webkit-box-reflect`）属性以及 `reflection` 值。本译文尚未同步。
 > 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
 > 2026-12-22：英文版的 `display` 取值新增 `inline-table`、`table-column` 和 `table-column-group`，并说明表格布局适用于包含合并单元格在内的所有结构。本译文尚未同步。
 > 2026-12-22：英文版更新了 `min-width: fit-content` 的说明：近似布局现在会测量内容来应用该值。本译文尚未同步。

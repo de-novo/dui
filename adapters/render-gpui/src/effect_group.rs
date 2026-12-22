@@ -20,11 +20,12 @@ pub(crate) fn extent(steps: &[Step]) -> [f32; 4] {
                 x, y, deviation, ..
             } => {
                 let reach = 3.0 * deviation;
-                // The shadow sits under the input, so it only ever adds reach.
-                out[0] = out[0].max(reach - x);
-                out[1] = out[1].max(reach - y);
-                out[2] = out[2].max(reach + x);
-                out[3] = out[3].max(reach + y);
+                // The shadow is cast from everything drawn so far, so its reach adds to
+                // the reach before it; the input stays, so no side shrinks.
+                out[0] += (reach - x).max(0.0);
+                out[1] += (reach - y).max(0.0);
+                out[2] += (reach + x).max(0.0);
+                out[3] += (reach + y).max(0.0);
             }
             Step::Color(_) | Step::Opacity(_) => {}
         }
@@ -40,9 +41,74 @@ fn straight([red, green, blue, alpha]: Pixel) -> [f32; 3] {
     }
 }
 
-/// A separable Gaussian with clamped transparent edges.
+/// One box blur of `size` samples along rows or columns, transparent outside. `shift`
+/// moves an even box half a sample left (-1) or right (+1) of the output pixel.
+fn box_pass(raster: &mut Raster, size: i32, shift: i32, horizontal: bool) {
+    let (width, height) = (raster.width, raster.height);
+    let (lines, length) = if horizontal {
+        (height, width)
+    } else {
+        (width, height)
+    };
+    // Samples `start..start + size` around each output pixel.
+    let start = -(size / 2) + if size % 2 == 0 && shift > 0 { 1 } else { 0 };
+    let weight = 1.0 / size as f32;
+    let index = |line: i32, at: i32| {
+        if horizontal {
+            (line * width + at) as usize
+        } else {
+            (at * width + line) as usize
+        }
+    };
+    let mut line_out = vec![[0.0f32; 4]; length as usize];
+    for line in 0..lines {
+        let mut sum = [0.0f32; 4];
+        for at in start..start + size {
+            if (0..length).contains(&at) {
+                for (sum, value) in sum.iter_mut().zip(raster.pixels[index(line, at)]) {
+                    *sum += value;
+                }
+            }
+        }
+        for at in 0..length {
+            line_out[at as usize] = sum.map(|value| value * weight);
+            let (leave, enter) = (at + start, at + start + size);
+            if (0..length).contains(&leave) {
+                for (sum, value) in sum.iter_mut().zip(raster.pixels[index(line, leave)]) {
+                    *sum -= value;
+                }
+            }
+            if (0..length).contains(&enter) {
+                for (sum, value) in sum.iter_mut().zip(raster.pixels[index(line, enter)]) {
+                    *sum += value;
+                }
+            }
+        }
+        for (at, value) in line_out.iter().enumerate() {
+            raster.pixels[index(line, at as i32)] = *value;
+        }
+    }
+}
+
+/// A Gaussian with transparent edges. From a deviation of 2 on, the three box blurs that
+/// Filter Effects 1 §feGaussianBlur allows keep the cost per pixel constant.
 fn blur(raster: &mut Raster, deviation: f32) {
     if deviation < 0.05 {
+        return;
+    }
+    if deviation >= 2.0 {
+        let d = (deviation * 3.0 * (2.0 * std::f32::consts::PI).sqrt() / 4.0 + 0.5).floor() as i32;
+        for horizontal in [true, false] {
+            if d % 2 == 1 {
+                for _ in 0..3 {
+                    box_pass(raster, d, 0, horizontal);
+                }
+            } else {
+                box_pass(raster, d, -1, horizontal);
+                box_pass(raster, d, 1, horizontal);
+                box_pass(raster, d + 1, 0, horizontal);
+            }
+        }
         return;
     }
     let radius = (3.0 * deviation).ceil() as i32;
@@ -152,6 +218,42 @@ mod tests {
         let centre = (raster.width / 2 * raster.width + raster.width / 2) as usize;
         raster.pixels[centre] = [1.0, 0.0, 0.0, 1.0];
         raster
+    }
+
+    #[test]
+    fn shadow_reach_adds_to_the_reach_before_it() {
+        let shadow = |x, y, deviation| Step::DropShadow {
+            x,
+            y,
+            deviation,
+            color: None,
+        };
+        assert_eq!(
+            extent(&[shadow(10.0, 10.0, 0.0), shadow(10.0, 10.0, 0.0)]),
+            [0.0, 0.0, 20.0, 20.0]
+        );
+        assert_eq!(
+            extent(&[Step::Blur(10.0), shadow(40.0, 0.0, 0.0)]),
+            [30.0, 30.0, 70.0, 30.0]
+        );
+    }
+
+    #[test]
+    fn large_blurs_use_box_passes_and_keep_their_total() {
+        let mut raster = square(81.0);
+        apply(&mut raster, &[Step::Blur(6.0)], 1.0, 0x000000ff);
+        let total: f32 = raster.pixels.iter().map(|pixel| pixel[3]).sum();
+        assert!((total - 1.0).abs() < 1.0e-3, "{total}");
+        // Symmetric around the centre and close to a Gaussian of deviation 6.
+        let at = |dx: i32| raster.pixels[(40 * 81 + 40 + dx) as usize][3];
+        assert!((at(-5) - at(5)).abs() < 1.0e-6);
+        let gauss = |x: f32| (-(x * x) / 72.0).exp() / (72.0 * std::f32::consts::PI);
+        assert!(
+            (at(0) - gauss(0.0)).abs() / gauss(0.0) < 0.1,
+            "{} {}",
+            at(0),
+            gauss(0.0)
+        );
     }
 
     #[test]

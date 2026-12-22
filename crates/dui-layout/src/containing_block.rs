@@ -90,9 +90,12 @@ const WILL_CHANGE_TRANSFORMED: &[&str] = &[
 /// except the root.
 const WILL_CHANGE_FILTERS: &[&str] = &["filter", "backdrop-filter"];
 
-/// The positioned descendants a box with these computed values is the containing block of.
+/// The positioned descendants a box is the containing block of, from its computed `values`
+/// and the winning declarations layout could not resolve (`unresolved`): an unread filter
+/// is still not `none`.
 pub fn positioned_container(
     values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    unresolved: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
     kind: HolderKind,
 ) -> PositionedContainer {
     use sm::StyleProperty as P;
@@ -111,12 +114,7 @@ pub fn positioned_container(
             )
             || WILL_CHANGE_TRANSFORMED.iter().any(|entry| expects(entry)));
     let filtered = kind != HolderKind::DocumentRoot
-        && (crate::effects::filtered(values)
-            || match values.get(&P::BackdropBlur) {
-                None => false,
-                Some(sm::StyleValue::Keyword { value }) => value != "none",
-                Some(_) => true,
-            }
+        && (crate::effects::filtered(values, unresolved)
             || WILL_CHANGE_FILTERS.iter().any(|entry| expects(entry)));
     if transformed || filtered {
         return PositionedContainer::ALL;
@@ -163,7 +161,7 @@ mod tests {
     fn holds(cases: &[(Vec<(P, &str)>, PositionedContainer)], kind: HolderKind) {
         for (entries, expected) in cases {
             assert_eq!(
-                positioned_container(&with(entries), kind),
+                positioned_container(&with(entries), &BTreeMap::new(), kind),
                 *expected,
                 "{entries:?}"
             );
@@ -246,7 +244,10 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
         );
-        assert_eq!(positioned_container(&values, HolderKind::Atomic), all);
+        assert_eq!(
+            positioned_container(&values, &BTreeMap::new(), HolderKind::Atomic),
+            all
+        );
         values.clear();
         values.insert(
             P::BackdropBlur,
@@ -255,7 +256,10 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
         );
-        assert_eq!(positioned_container(&values, HolderKind::Atomic), all);
+        assert_eq!(
+            positioned_container(&values, &BTreeMap::new(), HolderKind::Atomic),
+            all
+        );
         values.clear();
         values.insert(
             P::Filter,
@@ -268,13 +272,22 @@ mod tests {
                 }],
             },
         );
-        assert_eq!(positioned_container(&values, HolderKind::Atomic), all);
-        assert_eq!(positioned_container(&values, HolderKind::Inline), all);
         assert_eq!(
-            positioned_container(&values, HolderKind::DocumentRoot),
+            positioned_container(&values, &BTreeMap::new(), HolderKind::Atomic),
+            all
+        );
+        assert_eq!(
+            positioned_container(&values, &BTreeMap::new(), HolderKind::Inline),
+            all
+        );
+        assert_eq!(
+            positioned_container(&values, &BTreeMap::new(), HolderKind::DocumentRoot),
             none
         );
         values.insert(P::Filter, sm::StyleValue::Filters { operations: vec![] });
-        assert_eq!(positioned_container(&values, HolderKind::Atomic), none);
+        assert_eq!(
+            positioned_container(&values, &BTreeMap::new(), HolderKind::Atomic),
+            none
+        );
     }
 }

@@ -3035,6 +3035,14 @@ pub enum StyleProperty {
     /// drawables, UIKit resizable images with cap insets, Flutter `centerSlice` and WinUI
     /// `NineGrid`. Paint-only: the border widths still size the box.
     BorderImage,
+    /// An image cut into nine slices whose alpha masks the box and its content (CSS Masking 1
+    /// §6 `mask-border`, read from `-webkit-mask-box-image`). It masks together with
+    /// `maskLayers`. Paint-only.
+    MaskBorder,
+    /// A mirror image of the box and its content beside one side of its border box
+    /// (`-webkit-box-reflect`), seen through an optional nine-slice mask. Paint-only: it
+    /// takes no layout space.
+    Reflection,
 
     // Simple styles. Their value space, inheritance and layout effect are the rows of
     // `SIMPLE_STYLES`; keep both in the same order.
@@ -3522,6 +3530,19 @@ pub enum StyleProperty {
     OffsetPositionX,
     /// CSS Motion Path 1 offset-position: the vertical start of the path.
     OffsetPositionY,
+    /// Which parts of a blurred box shadow are drawn around the outline (Flutter `BlurStyle`):
+    /// fuzzy on both sides, solid inside, outside only, or inside only.
+    ShadowBlurStyle,
+    /// The amount of fine noise laid over a blurred surface (Compose `BlurRadiusSpec`
+    /// `grainIntensity`).
+    GrainTexture,
+    /// The group of glass elements drawn as one joined shape (SwiftUI `glassEffectUnion`).
+    MaterialUnion,
+    /// The kind of light that shades the surface (WinUI composition lights).
+    SurfaceLighting,
+    /// The kind of custom shader that recolors or distorts the drawn element (SwiftUI
+    /// `colorEffect`, `distortionEffect`, `layerEffect`).
+    ShaderEffect,
     /// The side of its anchor where a native popup, menu or tooltip prefers to sit; it flips to the
     /// other side when that one has no room (Compose `MenuAnchorPosition`, Flutter
     /// `Tooltip.preferBelow`, GTK `Popover` position, WinUI `FlyoutPlacementMode`). `over` covers
@@ -3765,6 +3786,15 @@ pub enum StyleValue {
         outset: Box<NineSliceEdges>,
         repeat: NineSliceRepeatAxes,
     },
+    /// A mirror image of the box's painting beside it: flipped across the side named by
+    /// `direction`, moved `offset` further out (a percentage is of the box's size along
+    /// that axis), and seen through `mask`, a nine-slice value, when there is one.
+    Reflection {
+        direction: ReflectionDirection,
+        offset: Length,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mask: Option<Box<StyleValue>>,
+    },
     /// A two-axis alignment point. `alignment` is the fraction of the positioning
     /// area's free space (0 start, 0.5 center, 1 end), plus an optional signed length
     /// offset. This is the `<position>` value reduced to axes.
@@ -3786,6 +3816,16 @@ pub enum StyleValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         refinement: Option<Box<StyleValue>>,
     },
+}
+
+/// The side of the border box a reflection is placed beyond.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReflectionDirection {
+    Above,
+    Below,
+    Left,
+    Right,
 }
 
 /// One edge amount of a nine-slice value. A number is a multiple: image pixels of the source
@@ -5200,6 +5240,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::OutlineWidth),
             ReaderFeature::StyleProperty(StyleProperty::OutlineOffset),
             ReaderFeature::StyleProperty(StyleProperty::BorderImage),
+            ReaderFeature::StyleProperty(StyleProperty::MaskBorder),
+            ReaderFeature::StyleProperty(StyleProperty::Reflection),
             ReaderFeature::StyleProperty(StyleProperty::OffsetPath),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,

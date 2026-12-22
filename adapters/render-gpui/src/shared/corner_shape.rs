@@ -9,8 +9,12 @@
 //! A negative K is concave: `superellipse(-K)` is the curve of `superellipse(K)` mirrored
 //! inside the corner box, so `scoop` is the quarter circle around the outer corner. The
 //! inner edge of a border on a notch keeps the notch's radius, which moves its vertex by the
-//! border width. The inner edge on another concave curve is not a plain inset of the outer
-//! one, so a concave corner with a border or an outline stays unsupported.
+//! border width. On another concave curve the inner edge is the same curve, still anchored
+//! at the outer corner, with each radius grown by the width of the side the curve meets
+//! along it (measured in Chrome: a 4px scoop of 30px has its inner edge on the circle of
+//! 34px; `superellipse(-2)` at 80px with a 10px top and 20px left border on the curve of
+//! 90px × 100px), and cut by the padding box. The outline's outer edge of a concave corner
+//! is not measured yet, so a concave corner with an outline stays unsupported.
 //!
 //! The Apple continuous curve has no published equation; `continuous` stays unsupported.
 
@@ -48,9 +52,7 @@ pub(super) fn point_at(a: f32, curve: Option<f32>) -> (f32, f32) {
     if n > 0.0 && n < 1.0 {
         // The mirror of the convex curve with exponent 1/n, around the outer corner. The
         // corner's quadrant gives the signs; an end of the arc is exact on its axis.
-        let quadrant = (a / std::f32::consts::FRAC_PI_2).floor() * std::f32::consts::FRAC_PI_2
-            + std::f32::consts::FRAC_PI_4;
-        let (sx, sy) = (quadrant.cos().signum(), quadrant.sin().signum());
+        let (sx, sy) = quadrant(a);
         let power = 2.0 * n;
         let (bx, by) = (x.abs().powf(power), y.abs().powf(power));
         return (sx * (1.0 - by), sy * (1.0 - bx));
@@ -58,6 +60,54 @@ pub(super) fn point_at(a: f32, curve: Option<f32>) -> (f32, f32) {
     let power = 2.0 / n;
     let bend = |c: f32| c.signum() * c.abs().powf(power);
     (bend(x), bend(y))
+}
+
+/// The corner's curve offset from its center, in px: the point at the angle `a` scaled
+/// by the radii. The inner edge of a concave corner is anchored beyond its radius box.
+pub(super) fn offset(a: f32, radius: EllipticalRadius) -> (f32, f32) {
+    let (x, y) = point_at(a, radius.curve);
+    let (h, v) = (radius.horizontal, radius.vertical);
+    let (bx, by) = radius.beyond;
+    if !concave(radius.curve) || (bx == 0.0 && by == 0.0) {
+        return (x * h, y * v);
+    }
+    let (sx, sy) = quadrant(a);
+    // The curve's distances from its anchor, then from the box's own corner inside the box.
+    let along = ((h + bx) * (1.0 - sx * x) - bx).max(0.0);
+    let across = ((v + by) * (1.0 - sy * y) - by).max(0.0);
+    (sx * (h - along), sy * (v - across))
+}
+
+/// The signs of the corner quadrant of the angle `a`.
+fn quadrant(a: f32) -> (f32, f32) {
+    let middle = (a / std::f32::consts::FRAC_PI_2).floor() * std::f32::consts::FRAC_PI_2
+        + std::f32::consts::FRAC_PI_4;
+    (middle.cos().signum(), middle.sin().signum())
+}
+
+/// The radius of the inner edge of a border whose sides at this corner are `x` wide
+/// across the vertical side and `y` wide across the horizontal side.
+pub(super) fn inset(radius: EllipticalRadius, x: f32, y: f32) -> EllipticalRadius {
+    // A notch's edges are straight lines through the radius box, so its inset contour keeps
+    // the radius and its vertex moves by the widths.
+    if notch(radius.curve) {
+        return radius;
+    }
+    if concave(radius.curve) && radius.horizontal > 0.0 && radius.vertical > 0.0 {
+        // Anchored at the outer corner: the curve grows by the width of the side it meets.
+        let (bx, by) = (radius.beyond.0 + x, radius.beyond.1 + y);
+        return EllipticalRadius {
+            horizontal: (radius.horizontal + radius.beyond.0 + y - bx).max(0.0),
+            vertical: (radius.vertical + radius.beyond.1 + x - by).max(0.0),
+            curve: radius.curve,
+            beyond: (bx, by),
+        };
+    }
+    EllipticalRadius {
+        horizontal: (radius.horizontal - x).max(0.0),
+        vertical: (radius.vertical - y).max(0.0),
+        ..radius
+    }
 }
 
 /// Whether a curve bends toward the box's inside.
@@ -92,9 +142,9 @@ pub(super) fn paints(values: &Values, property: &str) -> bool {
         Some(RValue::Keyword(name)) if matches!(name.as_str(), "square" | "notch") => {}
         _ => return false,
     }
-    // A concave inner edge is not an inset of the outer curve, except for the notch.
+    // The outer edge of an outline around a concave curve is not measured yet.
     let curve = exponent(values, property);
-    !concave(curve) || notch(curve) || !(super::has_border(values) || super::has_outline(values))
+    !concave(curve) || notch(curve) || !super::has_outline(values)
 }
 
 #[cfg(test)]
@@ -168,15 +218,61 @@ mod tests {
             &shape(RValue::Keyword("continuous".into())),
             "cornerTopLeftShape"
         ));
-        // A bordered scoop has no exact inner edge yet; a bordered notch has.
+        // A bordered scoop has an inner edge; an outline around it is not measured yet.
         let mut scoop = shape(RValue::Number(-1.0));
         scoop.insert("borderStyle".into(), RValue::Keyword("solid".into()));
         scoop.insert(
             "borderWidth".into(),
             RValue::Length(crate::LengthValue::Px(4.0)),
         );
+        assert!(paints(&scoop, "cornerTopLeftShape"));
+        scoop.insert("outlineStyle".into(), RValue::Keyword("solid".into()));
         assert!(!paints(&scoop, "cornerTopLeftShape"));
         scoop.insert("cornerTopLeftShape".into(), RValue::Keyword("notch".into()));
         assert!(paints(&scoop, "cornerTopLeftShape"));
+    }
+
+    /// The inner edge's points of the top-left corner, from the outer corner.
+    fn inner_edge(radius: f32, curve: f32, (left, top): (f32, f32)) -> Vec<(f32, f32)> {
+        let outer = EllipticalRadius {
+            horizontal: radius,
+            vertical: radius,
+            curve: Some(curve),
+            beyond: (0.0, 0.0),
+        };
+        let inner = inset(outer, left, top);
+        let center = (left + inner.horizontal, top + inner.vertical);
+        (0..=64)
+            .map(|step| {
+                let a = std::f32::consts::PI * (1.0 + 0.5 * step as f32 / 64.0);
+                let (x, y) = offset(a, inner);
+                (center.0 + x, center.1 + y)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_bordered_concave_corner_keeps_its_anchor_as_chrome_draws() {
+        // Chrome: a 30px scoop with a 4px border meets the corner's diagonal at 24px.
+        let scoop = inner_edge(30.0, 0.5, (4.0, 4.0));
+        assert!(scoop.iter().all(|&(x, y)| x >= 4.0 && y >= 4.0));
+        let (x, y) = scoop[32];
+        assert!((x - 34.0 * 0.5f32.sqrt()).abs() < 0.01 && (x - y).abs() < 0.01);
+        // Chrome: superellipse(-2) of 80px, 20px left and 10px top border. The inner edge
+        // crosses y = 60 at x = 87 and y = 90 at x = 68, on the curve of 90px × 100px.
+        let deep = inner_edge(80.0, 0.25, (20.0, 10.0));
+        for &(x, y) in &deep {
+            if x > 20.0 && y > 10.0 {
+                let on = (x / 90.0).powi(4) + (y / 100.0).powi(4);
+                assert!((on - 1.0).abs() < 1e-3, "{x} {y}");
+            }
+        }
+        let at = |row: f32| {
+            deep.windows(2)
+                .find(|pair| (pair[0].1 - row) * (pair[1].1 - row) <= 0.0)
+                .map(|pair| pair[0].0)
+        };
+        assert!(at(60.0).is_some_and(|x| (x - 87.0).abs() < 1.0));
+        assert!(at(90.0).is_some_and(|x| (x - 68.5).abs() < 1.5));
     }
 }

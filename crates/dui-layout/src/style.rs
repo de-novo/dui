@@ -704,6 +704,7 @@ pub fn value_length_px(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
@@ -832,6 +833,7 @@ fn resolve_value(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
@@ -1135,6 +1137,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::OutlineWidth => "outlineWidth",
             sm::StyleProperty::OutlineOffset => "outlineOffset",
             sm::StyleProperty::BorderImage => "borderImage",
+            sm::StyleProperty::MaskBorder => "maskBorder",
+            sm::StyleProperty::Reflection => "reflection",
             dui_core::simple_style_properties!() => {
                 self.property.simple().map_or("unknown", |style| style.name)
             }
@@ -1216,6 +1220,9 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::FillLayers
         // CSS Masking 1 §7: masks hide painted output and never move a box.
         | sm::StyleProperty::MaskLayers
+        | sm::StyleProperty::MaskBorder
+        // A reflection is drawn beside the box and takes no layout space.
+        | sm::StyleProperty::Reflection
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
         | sm::StyleProperty::ReplacedContentFit

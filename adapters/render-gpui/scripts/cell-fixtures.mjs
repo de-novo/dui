@@ -1132,6 +1132,54 @@ function effectCases() {
         [100, 224, "#006d6d"],
         [100, 304, BLUE], [185, 300, RED], [100, 350, RED], [25, 350, WHITE],
       ]),
+    ...groupCases(),
+  ];
+}
+
+// Effects drawn on the CPU group raster: the box and the paint around it are one group.
+function groupCases() {
+  const [RED, BLUE, WHITE, BLACK] = ["#ff0000", "#0000ff", "#ffffff", "#000000"];
+  const bare = (value, unit = "px") => ({ value, unit });
+  const edges = (amount) => ({ top: amount, right: amount, bottom: amount, left: amount });
+  const box = (index, fill, extra) =>
+    element(`node:group-${index}`, styles({
+      width: length(160, "px"), height: length(80, "px"), marginStart: length(20, "px"), shrink: number(0),
+      background: color(fill), ...extra,
+    }));
+  // A mask with hard bands: opaque over the left half, transparent over the right half.
+  const halfMask = (extra = {}) => ({
+    kind: "nineSlice",
+    source: { kind: "linearGradient", angle: 90, stops: [
+      { color: "#000000ff", start: bare(50, "percent"), end: bare(50, "percent") },
+      { color: "#00000000", start: bare(50, "percent") },
+    ] },
+    slice: edges(0), fill: true, width: edges("auto"), outset: edges(0),
+    repeat: { x: "stretch", y: "stretch" }, ...extra,
+  });
+  return [
+    detailCase("maskBorder", { kind: "nineSlice" },
+      "the mask border image masks the box as a nine-slice over its border box",
+      [box(0, BLUE, { maskBorder: halfMask() })],
+      [[60, 64, BLUE], [140, 64, WHITE]]),
+    // The reflection lies 8px below the box: a white gap, then the mirrored box.
+    detailCase("reflection", { kind: "reflection" },
+      "the box is mirrored across its bottom edge, offset, and masked after the flip",
+      [box(0, RED, { reflection: { kind: "reflection", direction: "below", offset: bare(8), mask: halfMask() } })],
+      [[100, 64, RED], [100, 108, WHITE], [60, 150, RED], [140, 150, WHITE]]),
+    // The second box overlaps the bottom half of the first and multiplies with the page.
+    detailCase("blendMode", keyword("multiply"),
+      "the box mixes with the page group behind it",
+      [box(0, BLUE), box(1, RED, { marginTop: length(-40, "px"), blendMode: keyword("multiply") })],
+      [[100, 44, BLUE], [100, 84, BLACK], [100, 124, RED]]),
+    // A clear box over the first box's top half: only the backdrop inside it is blurred,
+    // so its middle keeps the colour of the uniform backdrop.
+    detailCase("backdropBlur", length(6, "px"),
+      "the backdrop inside the border box is blurred under the box",
+      [box(0, BLUE), element("node:group-1", styles({
+        width: length(80, "px"), height: length(40, "px"), marginStart: length(60, "px"), marginTop: length(-80, "px"),
+        shrink: number(0), backdropBlur: length(6, "px"),
+      }))],
+      [[100, 44, BLUE], [100, 84, BLUE]]),
   ];
 }
 

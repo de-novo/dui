@@ -112,10 +112,58 @@ struct Placement {
     top_layer: bool,
 }
 
-fn lays_out_items(values: Option<&Values>) -> bool {
+/// Whether the box lays out its children as flex or grid items.
+pub(crate) fn lays_out_items(values: Option<&Values>) -> bool {
     values
         .and_then(|values| keyword(values, "display"))
         .is_some_and(|display| matches!(display, "flex" | "inline-flex" | "grid" | "inline-grid"))
+}
+
+/// Whether layout or paint containment, which also makes the box a containing block of
+/// fixed descendants, applies (CSS Containment 2 §3.2, §3.3, §4).
+fn contains(values: &Values) -> bool {
+    keyword(values, "containment").is_some_and(|kinds| {
+        kinds
+            .split(' ')
+            .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
+    }) || matches!(
+        keyword(values, "contentVisibility"),
+        Some("auto" | "hidden")
+    )
+}
+
+/// Whether a box with `values` and `effect` is a stacking context (CSS 2.2 §9.9.1, CSS
+/// Positioned Layout 3 §4, CSS Color 4 §3.2, Compositing and Blending 1 §3.4). `item` says
+/// that its parent lays out flex or grid items, on which `zIndex` acts without a position.
+pub(crate) fn stacking_context(values: &Values, item: bool, effect: Effect) -> bool {
+    let position = keyword(values, "position").unwrap_or("static");
+    let positioned = matches!(position, "relative" | "absolute" | "fixed" | "sticky");
+    let z = matches!(values.get("zIndex"), Some(RValue::Number(_))) && (positioned || item);
+    let translucent = matches!(values.get("opacity"), Some(RValue::Number(o)) if *o < 1.0);
+    let blended = keyword(values, "blendMode").is_some_and(|mode| mode != "normal");
+    let isolated = keyword(values, "isolation") == Some("isolate");
+    z || matches!(position, "fixed" | "sticky")
+        || translucent
+        || blended
+        || isolated
+        || contains(values)
+        || anticipated(values, positioned, item)
+        || crate::top_layer::is_top_layer(values)
+        || effect.group
+        || effect.holds_fixed
+}
+
+/// CSS Will Change 1 §2.1: an entry whose non-initial value makes a stacking context makes
+/// one now. Chrome 159 also makes one for `position`, and for `z-index` on a positioned box
+/// or a flex or grid item.
+fn anticipated(values: &Values, positioned: bool, item: bool) -> bool {
+    keyword(values, "willChange").is_some_and(|entries| {
+        entries.split(' ').any(|entry| match entry {
+            "auto" => false,
+            "z-index" => positioned || item,
+            _ => true,
+        })
+    })
 }
 
 fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Placement {
@@ -133,44 +181,13 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         Some(RValue::Number(z)) if positioned || item => Some(*z as i64),
         _ => None,
     };
-    let translucent = matches!(values.get("opacity"), Some(RValue::Number(o)) if *o < 1.0);
-    let blended = keyword(values, "blendMode").is_some_and(|mode| mode != "normal");
-    let isolated = keyword(values, "isolation") == Some("isolate");
-    let contained = keyword(values, "containment").is_some_and(|kinds| {
-        kinds
-            .split(' ')
-            .any(|kind| matches!(kind, "layout" | "paint" | "strict" | "content"))
-    }) || matches!(
-        keyword(values, "contentVisibility"),
-        Some("auto" | "hidden")
-    );
     let effect = styles.effect(node);
-    // CSS Will Change 1 §2.1: an entry whose non-initial value makes a stacking context makes
-    // one now. Chrome 159 also makes one for `position`, and for `z-index` on a positioned box
-    // or a flex or grid item.
-    let anticipated = keyword(values, "willChange").is_some_and(|entries| {
-        entries.split(' ').any(|entry| match entry {
-            "auto" => false,
-            "z-index" => positioned || item,
-            _ => true,
-        })
-    });
     // Layout and paint use one answer for the boxes that hold positioned descendants
     // (`dui_layout::containing_block`).
     let holds = node.contains_positioned;
-    let context = z.is_some()
-        || matches!(position, "fixed" | "sticky")
-        || translucent
-        || blended
-        || isolated
-        || contained
-        || anticipated
-        || effect.group
-        || effect.holds_fixed
-        || holds.fixed;
+    let context = stacking_context(values, item, effect) || holds.fixed;
     let holds_fixed = holds.fixed;
     let top_layer = crate::top_layer::is_top_layer(values);
-    let context = context || top_layer;
     let display = keyword(values, "display").unwrap_or_default();
     Placement {
         layered: positioned || context,

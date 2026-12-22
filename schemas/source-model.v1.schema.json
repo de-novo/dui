@@ -2524,6 +2524,8 @@
         "outlineWidth",
         "outlineOffset",
         "borderImage",
+        "maskBorder",
+        "reflection",
         "fillRule",
         "clipFillRule",
         "gradientStopColor",
@@ -2717,6 +2719,11 @@
         "offsetAnchorY",
         "offsetPositionX",
         "offsetPositionY",
+        "shadowBlurStyle",
+        "grainTexture",
+        "materialUnion",
+        "surfaceLighting",
+        "shaderEffect",
         "anchorPlacement",
         "edgeConstraint",
         "safeAreaInsets",
@@ -3323,6 +3330,9 @@
         },
         {
           "$ref": "#/$defs/nineSliceValue"
+        },
+        {
+          "$ref": "#/$defs/reflectionValue"
         },
         {
           "$ref": "#/$defs/fontFeaturesValue"
@@ -8944,6 +8954,34 @@
         },
         "value": {
           "$ref": "#/$defs/expr"
+        }
+      }
+    },
+    "reflectionValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "direction",
+        "offset"
+      ],
+      "properties": {
+        "kind": {
+          "const": "reflection"
+        },
+        "direction": {
+          "enum": [
+            "above",
+            "below",
+            "left",
+            "right"
+          ]
+        },
+        "offset": {
+          "$ref": "#/$defs/length"
+        },
+        "mask": {
+          "$ref": "#/$defs/nineSliceValue"
         }
       }
     },

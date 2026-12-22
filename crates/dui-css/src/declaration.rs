@@ -1853,6 +1853,32 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     },
                 ));
             }
+            "-webkit-mask-box-image" => (
+                vec![P::MaskBorder],
+                crate::mask_border::shorthand_value(raw),
+            ),
+            "-webkit-mask-box-image-source" => (vec![P::MaskBorder], {
+                let [_, slice, width, outset, repeat] =
+                    crate::mask_border::LONGHANDS.map(|(_, initial)| initial);
+                crate::mask_border::compose([raw, slice, width, outset, repeat])
+            }),
+            // As for border images, the other parts apply to the cascade's winning source.
+            "-webkit-mask-box-image-slice"
+            | "-webkit-mask-box-image-width"
+            | "-webkit-mask-box-image-outset"
+            | "-webkit-mask-box-image-repeat" => {
+                return Some((
+                    vec![P::MaskBorder],
+                    V::Unresolved {
+                        text: raw.into(),
+                        reason:
+                            "a mask-box-image part applies only to the cascade's winning source"
+                                .into(),
+                        refinement: None,
+                    },
+                ));
+            }
+            "-webkit-box-reflect" => (vec![P::Reflection], crate::reflection::parse(raw)),
             "border-color" => (vec![P::BorderColor], color(raw)),
             "outline-width" => (vec![P::OutlineWidth], Some(outline_width_value(raw))),
             "outline-style" => (vec![P::OutlineStyle], Some(outline_style_value(raw))),

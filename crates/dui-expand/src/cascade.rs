@@ -1,5 +1,6 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
+mod background;
 mod border_image;
 mod composed;
 mod counters;
@@ -3850,6 +3851,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
     }
     match shorthand {
         "border-image" => dui_css::border_image::longhand(css_property),
+        "-webkit-mask-box-image" => dui_css::mask_border::longhand(css_property),
         // CSS Backgrounds 3 §4.4: `border` resets the border image too.
         "border" if dui_css::border_image::longhand(css_property) => true,
         // CSS Cascading 5 §3.1: `all` resets every property except custom
@@ -7586,6 +7588,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -9398,7 +9401,18 @@ fn resolve_custom_properties(
         0,
     );
     match substitution {
-        Substitution::Invalid => Decision::Absent,
+        Substitution::Invalid => match (property == sm::StyleProperty::MaskLayers)
+            .then(|| mask::invalid_substitution(css_properties))
+            .flatten()
+        {
+            Some(value) => Decision::Winner {
+                value,
+                from,
+                rule_id,
+                declaration_css_property,
+            },
+            None => Decision::Absent,
+        },
         Substitution::Unknown => Decision::Winner {
             value,
             from,
@@ -9412,7 +9426,25 @@ fn resolve_custom_properties(
             // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
             // remove a trailing flag before substitution-time parsing.
             let text = declaration_value_without_importance(&text).to_owned();
-            if declaration_css_property == "background-size" {
+            if property == sm::StyleProperty::MaskLayers
+                && let Some(value) =
+                    mask::substituted(&declaration_css_property, &text, css_properties)
+            {
+                return Decision::Winner {
+                    value,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
+            // A layer-aligned longhand keeps its text: the fill layers apply it per layer,
+            // and one substituted keyword such as `screen` is no fill layer value.
+            if declaration_css_property == "background-size"
+                || property == sm::StyleProperty::FillLayers
+                    && FillGeometry::ALL
+                        .iter()
+                        .any(|geometry| geometry.css_property() == declaration_css_property)
+            {
                 return Decision::Winner {
                     value: sm::StyleValue::Unresolved {
                         text,
@@ -9438,6 +9470,18 @@ fn resolve_custom_properties(
                         text,
                         reason: "CSS custom property substitution makes the declaration invalid at computed-value time".into(),
                         refinement: None,
+                    },
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
+            // A substituted reflection without the declared shape is invalid at
+            // computed-value time and computes to the initial `none`.
+            if property == sm::StyleProperty::Reflection && dui_css::reflection::invalid(&text) {
+                return Decision::Winner {
+                    value: sm::StyleValue::Keyword {
+                        value: "none".into(),
                     },
                     from,
                     rule_id,
@@ -9552,11 +9596,17 @@ fn resolve_custom_properties(
                     sm::StyleProperty::Display | sm::StyleProperty::Zoom
                 ) && (css_wide_keyword_name(&typed).is_some()
                     || matches!(typed, sm::StyleValue::Unresolved { .. }));
-                // A border-image part is checked when it is written into the source winner.
+                // A border-image or mask-box-image part is checked when it is written
+                // into the source winner.
                 let border_image_part = property == sm::StyleProperty::BorderImage
                     && css_properties
                         .iter()
-                        .any(|name| border_image::is_part(name));
+                        .any(|name| border_image::is_part(name))
+                    || property == sm::StyleProperty::MaskBorder
+                        && css_properties.iter().any(|name| {
+                            dui_css::mask_border::longhand(name)
+                                && name != "-webkit-mask-box-image-source"
+                        });
                 if accepts_style_value(property, &typed)
                     || border_width_keyword_value(property, &typed)
                     || outline_width_keyword_value(property, &typed)
@@ -9773,6 +9823,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
         P::BorderImage => "border-image-source",
+        P::MaskBorder => "-webkit-mask-box-image-source",
+        P::Reflection => "-webkit-box-reflect",
         _ => return dui_css::simple::css_property(property),
     })
 }
@@ -9917,6 +9969,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "outline-width" => P::OutlineWidth,
         "outline-offset" => P::OutlineOffset,
         "border-image-source" => P::BorderImage,
+        "-webkit-mask-box-image-source" => P::MaskBorder,
+        "-webkit-box-reflect" => P::Reflection,
         "fill" => P::FillPaint,
         "fill-opacity" => P::FillOpacity,
         "stroke" => P::StrokePaint,
@@ -10828,10 +10882,11 @@ enum FillGeometry {
     Repeat,
     Origin,
     Clip,
+    BlendMode,
 }
 
 impl FillGeometry {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Size,
         Self::Position,
         Self::PositionX,
@@ -10839,6 +10894,7 @@ impl FillGeometry {
         Self::Repeat,
         Self::Origin,
         Self::Clip,
+        Self::BlendMode,
     ];
 
     fn css_property(self) -> &'static str {
@@ -10850,6 +10906,7 @@ impl FillGeometry {
             Self::Repeat => "background-repeat",
             Self::Origin => "background-origin",
             Self::Clip => "background-clip",
+            Self::BlendMode => "background-blend-mode",
         }
     }
 
@@ -10861,6 +10918,7 @@ impl FillGeometry {
             Self::Repeat => "repeat",
             Self::Origin => "padding-box",
             Self::Clip => "border-box",
+            Self::BlendMode => "normal",
         }
     }
 
@@ -10874,6 +10932,7 @@ impl FillGeometry {
             Self::Repeat => fill::apply_repeat(layers, text),
             Self::Origin => fill::apply_origin(layers, text),
             Self::Clip => fill::apply_clip(layers, text),
+            Self::BlendMode => fill::apply_blend_mode(layers, text),
         }
     }
 
@@ -10899,6 +10958,7 @@ impl FillGeometry {
                 Self::Repeat => layer.repeat = source.repeat.clone(),
                 Self::Origin => layer.origin = source.origin,
                 Self::Clip => layer.clip = source.clip,
+                Self::BlendMode => layer.blend_mode = source.blend_mode,
             }
         }
     }
@@ -11062,6 +11122,7 @@ fn compose_fill_geometry_decision(
                     | sm::StyleValue::FontVariationAxes { .. }
                     | sm::StyleValue::DashPattern { .. }
                     | sm::StyleValue::NineSlice { .. }
+                    | sm::StyleValue::Reflection { .. }
                     | sm::StyleValue::TextShadows { .. }
                     | sm::StyleValue::BorderSpacing { .. }
                     | sm::StyleValue::Position { .. }
@@ -13412,6 +13473,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Filters { .. } => "filter list",
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::NineSlice { .. } => "nine-slice value",
+                sm::StyleValue::Reflection { .. } => "reflection value",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
@@ -13852,19 +13914,60 @@ fn decide_declaration_uncached(
         } else {
             decision
         }
+    } else if property == sm::StyleProperty::MaskBorder {
+        let decision = border_image::compose_mask_border(
+            decision,
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        );
+        // Each `-webkit-mask-box-image` part is an input of the composed value too.
+        if matches!(
+            decision,
+            Decision::Winner {
+                value: sm::StyleValue::NineSlice { .. },
+                ..
+            }
+        ) && dui_css::mask_border::LONGHANDS.iter().any(|(part, _)| {
+            css_animation_may_override(
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+                settled_execution,
+                part,
+            )
+        }) {
+            animation_uncertainty_decision()
+        } else {
+            decision
+        }
     } else {
         decision
     };
-    let decision = if matches!(decision, Decision::Winner { .. })
-        && css_animation_may_override(
+    // Every mask longhand shapes the composed mask layers, not only `mask-image`.
+    let animated = |css_property: &str| {
+        css_animation_may_override(
             table,
             tree,
             element,
             viewport,
             color_scheme,
             settled_execution,
-            &reference.css_property,
-        ) {
+            css_property,
+        )
+    };
+    let decision = if matches!(decision, Decision::Winner { .. })
+        && (animated(&reference.css_property)
+            || (property == sm::StyleProperty::MaskLayers
+                && dui_css::mask::LONGHANDS
+                    .iter()
+                    .chain(&["mask"])
+                    .any(|css_property| animated(css_property))))
+    {
         animation_uncertainty_decision()
     } else {
         decision
@@ -14553,12 +14656,14 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
                 | "background-origin"
                 | "background-size"
                 | "background-clip"
+                | "background-blend-mode"
                 | "writing-mode"
                 | "grid-gap"
                 | "grid-row-gap"
                 | "grid-column-gap"
         )
         || dui_css::border_image::longhand(css_property)
+        || dui_css::mask_border::longhand(css_property)
 }
 
 /// Whether the layout already accounts for a CSS property: the model holds it, and it is not
@@ -16773,6 +16878,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => {}
     }
@@ -17291,6 +17397,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => (value.clone(), None),
@@ -17436,6 +17543,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -17706,6 +17814,20 @@ fn compute_inherited_value(
             }
             (sm::StyleValue::DashPattern { dashes: computed }, first_px)
         }
+        sm::StyleValue::Reflection { .. } => {
+            if border_image::reflection_font_relative(value, length_unit_compounds_on_inheritance) {
+                (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason: border_image::INHERITED_FONT_RELATIVE.into(),
+                        refinement: None,
+                    },
+                    None,
+                )
+            } else {
+                (value.clone(), None)
+            }
+        }
         sm::StyleValue::NineSlice { .. } => {
             if border_image::font_relative(value, length_unit_compounds_on_inheritance) {
                 (
@@ -17848,6 +17970,9 @@ fn value_compounds_on_inheritance(
         }),
         sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
         sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
+        sm::StyleValue::Reflection { .. } => {
+            border_image::reflection_font_relative(value, compounds)
+        }
         sm::StyleValue::LengthExpression { expression } => {
             let mut compounds_on_inheritance = false;
             expression.dimensions(&mut |_, unit| {
@@ -22087,6 +22212,88 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 settled_execution,
             );
         }
+        // An inline block that declares only some mask longhands takes the others from
+        // the stylesheet. An unknown sheet or an animation leaves it unresolved.
+        let mask_animated = || {
+            dui_css::mask::LONGHANDS
+                .iter()
+                .chain(&["mask"])
+                .any(|css_property| {
+                    css_animation_may_override(
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                        settled_execution,
+                        css_property,
+                    )
+                })
+        };
+        // Masks composed here took each longhand from whichever side wins it, so they skip
+        // the whole-property contest below.
+        let mut mask_composed = false;
+        for declaration in &mut element.style {
+            if declaration.property != sm::StyleProperty::MaskLayers
+                || declaration.when.is_some()
+                || !table.unknown_sheets.is_empty()
+                || declaration.from.syntax != sm::StyleSyntax::Inline
+                    && !matches!(
+                        &declaration.value,
+                        sm::StyleValue::Unresolved { reason, .. } if reason == dui_css::mask::INLINE_PENDING
+                    )
+            {
+                continue;
+            }
+            let important = declaration.important == Some(true);
+            let pending = if let sm::StyleValue::Unresolved { text, reason, .. } =
+                &declaration.value
+                && reason == dui_css::mask::INLINE_PENDING
+            {
+                Some(text.clone())
+            } else {
+                None
+            };
+            let text = match pending {
+                Some(text) => text,
+                // A fully declared inline mask still loses each longhand an important rule
+                // wins.
+                None if matches!(declaration.value, sm::StyleValue::FillLayers { .. })
+                    && mask::sheet_wins_a_longhand(
+                        important,
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                    ) =>
+                {
+                    let mut input = dui_css::mask::MaskInput::default();
+                    for piece in declaration.from.text.split(';') {
+                        if let Some((name, value)) = piece.split_once(':') {
+                            let value = value.trim();
+                            let value = value.strip_suffix("!important").unwrap_or(value).trim();
+                            input.push(name.trim(), value);
+                        }
+                    }
+                    input.css_text()
+                }
+                None => continue,
+            };
+            if mask_animated() {
+                continue;
+            }
+            declaration.value = mask::compose_inline(
+                &text,
+                important,
+                table,
+                tree,
+                element_index,
+                viewport,
+                color_scheme,
+            );
+            mask_composed = true;
+        }
         // The inline declaration uses the same inherited custom-property
         // environment as a stylesheet winner. Resolve supported values
         // before the existing !important competition and unknown-sheet checks.
@@ -22168,6 +22375,84 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 };
             }
         }
+        // Inline background longhands without an image take the stylesheet's image
+        // layers, and an inline background without a blend mode keeps the stylesheet's.
+        let background_animated = || {
+            FillGeometry::ALL
+                .iter()
+                .map(|geometry| geometry.css_property())
+                .chain(["background", "background-image"])
+                .any(|css_property| {
+                    css_animation_may_override(
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                        settled_execution,
+                        css_property,
+                    )
+                })
+        };
+        for declaration in &mut element.style {
+            if declaration.property != sm::StyleProperty::FillLayers
+                || declaration.from.syntax != sm::StyleSyntax::Inline
+                || declaration.when.is_some()
+                || !table.unknown_sheets.is_empty()
+                || background_animated()
+            {
+                continue;
+            }
+            if let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value
+                && reason == dui_css::cascade::BACKGROUND_INLINE_PENDING
+            {
+                let Some((reference, css_property)) =
+                    inferred_reference(sm::StyleProperty::FillLayers)
+                else {
+                    continue;
+                };
+                let rule_ids =
+                    inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
+                let sheet = if rule_ids.is_empty() {
+                    Decision::Absent
+                } else {
+                    decide_declaration(
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element: element_index,
+                            viewport,
+                            color_scheme,
+                        },
+                        direction_rule_ids.clone(),
+                        writing_mode_rule_ids.clone(),
+                        sm::StyleProperty::FillLayers,
+                        &reference,
+                        Some(rule_ids),
+                        settled_execution,
+                    )
+                };
+                declaration.value = background::compose_inline(text, sheet);
+                continue;
+            }
+            if let sm::StyleValue::FillLayers { layers } = &mut declaration.value
+                && background::keep_sheet_blend_mode(
+                    layers,
+                    table,
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                )
+                .is_none()
+            {
+                declaration.value = sm::StyleValue::Unresolved {
+                    text: declaration.from.text.clone(),
+                    reason: "the stylesheet background-blend-mode cannot be applied to the inline background layers".into(),
+                    refinement: None,
+                };
+            }
+        }
         let inline_properties: Vec<(sm::StyleProperty, bool)> = element
             .style
             .iter()
@@ -22194,6 +22479,9 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
         );
         let mut additions = Vec::new();
         for (property, inline_important) in inline_properties {
+            if mask_composed && property == sm::StyleProperty::MaskLayers {
+                continue;
+            }
             let Some((reference, css_property)) = inferred_reference(property) else {
                 continue;
             };

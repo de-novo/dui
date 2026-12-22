@@ -725,6 +725,7 @@ mod tests {
                 horizontal: radius,
                 vertical: radius,
                 curve: None,
+                beyond: (0.0, 0.0),
             });
         let rect = Rect::new(point(px(0.0), px(0.0)), gpui::size(px(width), px(height)));
         let radii = EllipticalRadii {
