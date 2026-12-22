@@ -15,7 +15,7 @@
 mod simple;
 mod validate;
 
-pub use simple::{SIMPLE_STYLES, SimpleStyle, SimpleValue};
+pub use simple::{SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, layout_pending};
 
 /// Returns whether a typed style value is representable for a model property.
 /// Expansion uses this before replacing an unresolved cascade declaration.
@@ -3070,6 +3070,326 @@ pub enum StyleProperty {
     PathTrimEnd,
     /// A shift, in path lengths, applied to both trim fractions.
     PathTrimOffset,
+    /// CSS Fragmentation 4 box-decoration-break: whether borders, padding and background are
+    /// cut at a fragment break or repeated on every fragment.
+    BoxDecorationBreak,
+    /// CSS Borders 4 corner-top-left-shape: the curve inside the corner radius as a
+    /// superellipse exponent (1 round, 2 squircle, 0 bevel, -1 scoop). `square` and `notch` are
+    /// its limits; `continuous` is the Apple continuous curve.
+    CornerTopLeftShape,
+    /// CSS Borders 4 corner-top-right-shape: the curve inside the corner radius as a
+    /// superellipse exponent (1 round, 2 squircle, 0 bevel, -1 scoop). `square` and `notch` are
+    /// its limits; `continuous` is the Apple continuous curve.
+    CornerTopRightShape,
+    /// CSS Borders 4 corner-bottom-right-shape: the curve inside the corner radius as a
+    /// superellipse exponent (1 round, 2 squircle, 0 bevel, -1 scoop). `square` and `notch` are
+    /// its limits; `continuous` is the Apple continuous curve.
+    CornerBottomRightShape,
+    /// CSS Borders 4 corner-bottom-left-shape: the curve inside the corner radius as a
+    /// superellipse exponent (1 round, 2 squircle, 0 bevel, -1 scoop). `square` and `notch` are
+    /// its limits; `continuous` is the Apple continuous curve.
+    CornerBottomLeftShape,
+    /// CSS Gaps 1 column-rule-width: the thickness of the line drawn between columns. It takes
+    /// no space.
+    ColumnDividerWidth,
+    /// CSS Gaps 1 row-rule-width: the thickness of the line drawn between rows. It takes no
+    /// space.
+    RowDividerWidth,
+    /// CSS Gaps 1 column-rule-style: the line style between columns.
+    ColumnDividerStyle,
+    /// CSS Gaps 1 row-rule-style: the line style between rows.
+    RowDividerStyle,
+    /// CSS Gaps 1 column-rule-color: the line color between columns.
+    ColumnDividerColor,
+    /// CSS Gaps 1 row-rule-color: the line color between rows.
+    RowDividerColor,
+    /// CSS Gaps 1 column-rule-inset-cap-start: how far a column divider stops short of an outer
+    /// end at its start; negative values extend it.
+    ColumnDividerInsetCapStart,
+    /// CSS Gaps 1 column-rule-inset-cap-end: how far a column divider stops short of an outer
+    /// end at its end; negative values extend it.
+    ColumnDividerInsetCapEnd,
+    /// CSS Gaps 1 column-rule-inset-junction-start: how far a column divider stops short of a
+    /// crossing with another divider at its start; negative values extend it.
+    ColumnDividerInsetJunctionStart,
+    /// CSS Gaps 1 column-rule-inset-junction-end: how far a column divider stops short of a
+    /// crossing with another divider at its end; negative values extend it.
+    ColumnDividerInsetJunctionEnd,
+    /// CSS Gaps 1 row-rule-inset-cap-start: how far a row divider stops short of an outer end
+    /// at its start; negative values extend it.
+    RowDividerInsetCapStart,
+    /// CSS Gaps 1 row-rule-inset-cap-end: how far a row divider stops short of an outer end at
+    /// its end; negative values extend it.
+    RowDividerInsetCapEnd,
+    /// CSS Gaps 1 row-rule-inset-junction-start: how far a row divider stops short of a
+    /// crossing with another divider at its start; negative values extend it.
+    RowDividerInsetJunctionStart,
+    /// CSS Gaps 1 row-rule-inset-junction-end: how far a row divider stops short of a crossing
+    /// with another divider at its end; negative values extend it.
+    RowDividerInsetJunctionEnd,
+    /// CSS Gaps 1 column-rule-break: where a column divider is interrupted by crossing gaps.
+    ColumnDividerBreak,
+    /// CSS Gaps 1 row-rule-break: where a row divider is interrupted by crossing gaps.
+    RowDividerBreak,
+    /// CSS Gaps 1 column-rule-visibility-items: beside which items a column divider segment is
+    /// drawn.
+    ColumnDividerVisibility,
+    /// CSS Gaps 1 row-rule-visibility-items: beside which items a row divider segment is drawn.
+    RowDividerVisibility,
+    /// CSS Gaps 1 rule-overlap: which divider is on top where both cross.
+    DividerOverlap,
+    /// CSS Tables 3 empty-cells: whether an empty table cell draws its border and background; a
+    /// row of hidden cells has no height.
+    EmptyCells,
+    /// CSS Overflow 4 overflow-clip-margin: the box edge where `clip` overflow is measured
+    /// from.
+    OverflowClipBox,
+    /// CSS Overflow 4 overflow-clip-margin: how far content may paint past that edge before it
+    /// is clipped.
+    OverflowClipMargin,
+    /// CSS UI 4 resize: the axes a user may drag the box along, shown by a corner handle.
+    ResizeHandle,
+    /// CSS Transforms 2 perspective: the viewer distance that projects transformed children.
+    PerspectiveDistance,
+    /// CSS Transforms 2 perspective-origin: the horizontal vanishing point inside the box.
+    PerspectiveOriginX,
+    /// CSS Transforms 2 perspective-origin: the vertical vanishing point inside the box.
+    PerspectiveOriginY,
+    /// CSS Transforms 2 transform-style: whether children are flattened into this element or
+    /// share its 3D space.
+    TransformDepthMode,
+    /// CSS Transforms 2 backface-visibility: whether the element shows when its back faces the
+    /// viewer.
+    BackFaceVisibility,
+    /// CSS Writing Modes 4 text-orientation: how glyphs stand in a vertical line.
+    VerticalGlyphOrientation,
+    /// CSS Writing Modes 4 text-combine-upright: which run is squeezed into one upright cell of
+    /// a vertical line.
+    CombinedUprightText,
+    /// CSS Writing Modes 4 unicode-bidi: how the element takes part in bidirectional reordering
+    /// together with `writingDirection`.
+    BidiMode,
+    /// CSS Ruby 1 ruby-position: the side of the base text an annotation sits on.
+    RubyPosition,
+    /// CSS Ruby 1 ruby-align: how the shorter of base and annotation is spread.
+    RubyAlign,
+    /// CSS Ruby 1 ruby-overhang: whether an annotation may hang over neighbouring text.
+    RubyOverhang,
+    /// CSS Fragmentation 4 break-before: a forced or avoided break before the box.
+    BreakBefore,
+    /// CSS Fragmentation 4 break-after: a forced or avoided break after the box.
+    BreakAfter,
+    /// CSS Multi-column 2 column-height: the height of one row of columns.
+    ColumnHeight,
+    /// CSS Multi-column 2 column-wrap: whether overflowing columns start a new row of columns.
+    ColumnWrap,
+    /// CSS Flexbox 2 flex-line-count: the least number of lines a balanced wrapping row uses.
+    BalancedLineCount,
+    /// CSS Containment 2 contain: which effects of the content stay inside the box.
+    Containment,
+    /// CSS Sizing 4 contain-intrinsic-width: the content width a size-contained box pretends to
+    /// have. A remembered size (`auto`) does not exist in a first frame, so only its fallback
+    /// is kept.
+    ContainedIntrinsicWidth,
+    /// CSS Sizing 4 contain-intrinsic-height: the content height a size-contained box pretends
+    /// to have. A remembered size (`auto`) does not exist in a first frame, so only its
+    /// fallback is kept.
+    ContainedIntrinsicHeight,
+    /// CSS Containment 2 content-visibility: whether the content is laid out and painted at
+    /// all.
+    ContentVisibility,
+    /// CSS Sizing 4 frame-sizing: which axis of an embedded document sizes its frame.
+    EmbeddedContentSizing,
+    /// CSS Box 4 margin-trim: which edges drop the margins of the children that touch them.
+    MarginTrim,
+    /// CSS Shapes 1 shape-margin: extra distance between a float shape and the text around it.
+    WrapShapeMargin,
+    /// CSS Shapes 1 shape-image-threshold: the alpha above which an image pixel belongs to the
+    /// float shape.
+    WrapShapeImageThreshold,
+    /// CSS Anchor Positioning 1 position-visibility: the conditions under which an anchored box
+    /// stays visible.
+    PlacementVisibility,
+    /// How the element mixes with what is behind it: the CSS Compositing 2 blend modes and the
+    /// Porter-Duff operators of native canvases.
+    BlendMode,
+    /// CSS Images 3 image-rendering: how a scaled image is resampled.
+    ImageSampling,
+    /// CSS Images 3 image-orientation: the quarter turns and mirroring applied to image pixels
+    /// before layout.
+    ImageOrientation,
+    /// CSS Color HDR 1 dynamic-range-limit: how far content may exceed standard white.
+    DynamicRangeLimit,
+    /// CSS Color Adjustment 1 forced-color-adjust: whether a forced system palette replaces the
+    /// element colors.
+    SystemColorOverride,
+    /// CSS UI 4 accent-color: the accent of native controls; `auto` is the platform accent.
+    AccentColor,
+    /// CSS Compatibility 1 -webkit-text-stroke-width: the width of a stroke centered on glyph
+    /// outlines.
+    TextStrokeWidth,
+    /// CSS Compatibility 1 -webkit-text-stroke-color: the color of the glyph stroke.
+    TextStrokeColor,
+    /// The mark that replaces every character of secret text, as in password fields.
+    TextMask,
+    /// CSS Text 4 hyphens: whether words may break with a hyphen.
+    Hyphenation,
+    /// CSS Text 4 hyphenate-character: the text shown at a hyphenated break.
+    HyphenationCharacter,
+    /// CSS Text 4 line-break: how strict the line breaking rules around punctuation are.
+    LineBreakStrictness,
+    /// The content language that selects glyph variants, line breaking and hyphenation.
+    ContentLanguage,
+    /// CSS Fonts 4 font-synthesis-weight: whether a missing bold face may be faked.
+    FontSynthesisWeight,
+    /// CSS Fonts 4 font-synthesis-style: whether a missing slanted face may be faked.
+    FontSynthesisStyle,
+    /// CSS Fonts 4 font-synthesis-small-caps: whether missing small capitals may be faked.
+    FontSynthesisSmallCaps,
+    /// CSS Fonts 4 font-synthesis-position: whether missing superscript and subscript glyphs
+    /// may be faked.
+    FontSynthesisPosition,
+    /// CSS Fonts 4 font-palette: which palette of a color font is used. Named palettes stay
+    /// unresolved.
+    FontPalette,
+    /// CSS Size Adjustment 1 text-size-adjust: the factor for text enlarged on small screens.
+    TextSizeAdjust,
+    /// CSS Text 4 text-align-last: the alignment of a last line or a line before a forced
+    /// break.
+    TextAlignLast,
+    /// CSS Text 4 text-justify: where justified lines put their extra space.
+    TextJustify,
+    /// CSS Text 5 text-fit: whether text is scaled to fill its line. `grow-shrink` is the
+    /// native automatic size between two limits.
+    TextFit,
+    /// The smallest font size fitted text may reach; a percentage is relative to `fontSize`.
+    TextFitMinimumSize,
+    /// The largest font size fitted text may reach; a percentage is relative to `fontSize`.
+    TextFitMaximumSize,
+    /// CSS Inline 3 text-box-trim: at which block edges the space around the text metrics is
+    /// removed.
+    TextBoxTrim,
+    /// CSS Inline 3 text-box-edge: the over and under font metrics that `textBoxTrim` trims to.
+    TextBoxEdge,
+    /// CSS Text Decoration 4 text-emphasis-style: the mark repeated beside every character.
+    TextEmphasisMark,
+    /// CSS Text Decoration 4 text-emphasis-color: the color of the emphasis marks.
+    TextEmphasisColor,
+    /// CSS Text Decoration 4 text-emphasis-position: the side of the marks in horizontal and
+    /// vertical lines.
+    TextEmphasisPosition,
+    /// CSS Text Decoration 4 text-decoration-inset: how far a decoration line stops short of
+    /// the text start.
+    TextDecorationInsetStart,
+    /// CSS Text Decoration 4 text-decoration-inset: how far a decoration line stops short of
+    /// the text end.
+    TextDecorationInsetEnd,
+    /// CSS Text 4 text-autospace: the extra space between ideographs and other scripts.
+    TextAutospace,
+    /// CSS Text 4 text-spacing-trim: where full-width punctuation loses its blank half.
+    TextSpacingTrim,
+    /// CSS Inline 3 initial-letter: how many lines tall an enlarged first letter is.
+    InitialLetterSize,
+    /// CSS Inline 3 initial-letter: how many lines that letter sinks into the text.
+    InitialLetterSink,
+    /// CSS Inline 3 baseline-source: which baseline of an inline-level box is aligned.
+    BaselineSource,
+    /// CSS Fragmentation 4 orphans: the least number of lines left before a break.
+    MinimumLinesBeforeBreak,
+    /// CSS Fragmentation 4 widows: the least number of lines carried after a break.
+    MinimumLinesAfterBreak,
+    /// MathML Core math-style: whether formulas are laid out tall or compact.
+    MathStyle,
+    /// MathML Core math-shift: how far superscripts are raised.
+    MathShift,
+    /// The height above the surface that casts a platform shadow (Android `elevation`, WinUI
+    /// `Translation.Z`).
+    Elevation,
+    /// The ambient part of the elevation shadow (Android `outlineAmbientShadowColor`).
+    ElevationAmbientColor,
+    /// The directional part of the elevation shadow (Android `outlineSpotShadowColor`).
+    ElevationSpotColor,
+    /// The color that recolors an image or symbol (Android `tint`, UIKit `tintColor` on
+    /// template images).
+    ContentTintColor,
+    /// How `contentTintColor` combines with the image (Android `tintMode`).
+    ContentTintMode,
+    /// The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`).
+    SurfaceMaterial,
+    /// The tint of `surfaceMaterial`.
+    SurfaceMaterialTint,
+    /// How content on a material takes color from it (UIKit `UIVibrancyEffectStyle`).
+    ContentVibrancy,
+    /// The share of extra line height placed above the glyphs; `proportional` splits it by
+    /// ascent and descent (Flutter `TextLeadingDistribution`).
+    LeadingDistribution,
+    /// The least height of a line box (`NSParagraphStyle.minimumLineHeight`).
+    MinLineBoxHeight,
+    /// The greatest height of a line box (`NSParagraphStyle.maximumLineHeight`).
+    MaxLineBoxHeight,
+    /// Whether the first and last line keep room for the tallest glyphs of the font (Android
+    /// `includeFontPadding`).
+    FontExtentPadding,
+    /// Where truncated text shows its ellipsis (Android `ellipsize`, SwiftUI `truncationMode`).
+    TruncationPosition,
+    /// Whether wrapped text is as wide as its box or its longest line (Flutter
+    /// `TextWidthBasis`).
+    TextWidthBasis,
+    /// Extra space between paragraphs of one text (`NSParagraphStyle.paragraphSpacing`).
+    ParagraphSpacing,
+    /// The horizontal stretch of glyphs (Android `textScaleX`, `NSAttributedString` expansion).
+    GlyphScaleX,
+    /// The horizontal shift of glyphs per unit of height; positive leans toward the line end
+    /// (`NSAttributedString` obliqueness).
+    GlyphSkewX,
+    /// Whether letters move closer before text is truncated (SwiftUI `allowsTightening`).
+    TruncationTightening,
+    /// How a whole subtree is scaled into its box (Flutter `FittedBox`, WPF `Viewbox`);
+    /// `normal` does not scale.
+    SubtreeFit,
+    /// Whether opacity applies to the element as one image or to each drawing step (Android
+    /// `hasOverlappingRendering`).
+    OpacityCompositing,
+    /// How content fades at the edge of a scroll area (SwiftUI `scrollEdgeEffectStyle`, Android
+    /// fading edge).
+    ScrollEdgeEffect,
+    /// The length of that fade (Android `fadingEdgeLength`).
+    ScrollEdgeEffectLength,
+    /// How the layers of a symbol take their colors (SwiftUI `symbolRenderingMode`).
+    SymbolRenderingMode,
+    /// The filled share of a variable symbol (SwiftUI `Image(systemName:variableValue:)`).
+    SymbolVariableValue,
+    /// The track color of a switch, slider or progress control (Android `trackTint`).
+    ControlTrackColor,
+    /// The thumb color of a switch or slider (Android `thumbTint`).
+    ControlThumbColor,
+    /// The size class of native controls (SwiftUI `controlSize`).
+    ControlSize,
+    /// The distance from the top edge to the first text baseline (Android
+    /// `firstBaselineToTopHeight`).
+    FirstBaselineOffset,
+    /// The distance from the last text baseline to the bottom edge (Android
+    /// `lastBaselineToBottomHeight`).
+    LastBaselineOffset,
+    /// The least radius of a corner that follows its container (SwiftUI `ConcentricRectangle`).
+    ConcentricCornerMinimum,
+    /// Whether content is replaced by placeholder shapes (SwiftUI `redacted(reason:)`).
+    ContentRedaction,
+    /// Whether the edges of the content are mirrored and blurred outside its box (SwiftUI
+    /// `backgroundExtensionEffect`).
+    BackgroundExtension,
+    /// Whether the drawing is mirrored in right-to-left layouts (Android `autoMirrored`).
+    ContentMirroring,
+    /// Which sibling receives space first; higher values come first (SwiftUI `layoutPriority`).
+    SpacePriority,
+    /// The strikethrough color when it differs from `textDecorationColor` (`NSAttributedString`
+    /// strikethroughColor).
+    LineThroughColor,
+    /// The strikethrough line style when it differs from `textDecorationStyle`.
+    LineThroughStyle,
+    /// The least number of text lines the box keeps room for (Android `minLines`, Compose
+    /// `minLines`).
+    MinLines,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.

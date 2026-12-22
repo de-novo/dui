@@ -10899,8 +10899,9 @@ fn layout_proven_container_sizes(
         .executed_document
         .as_ref()
         .and_then(|document| document.time.as_ref());
+    let evidence = crate::layout_reads::geometry_evidence(root);
     let index = crate::layout_reads::measurement_elements_with_report(
-        root,
+        &evidence,
         model.built_css_cascade.as_ref(),
         cascade_report,
         execution_time,
@@ -11095,8 +11096,9 @@ fn measurement_feedback(
         .executed_document
         .as_ref()
         .and_then(|document| document.time.as_ref());
+    let evidence = crate::layout_reads::geometry_evidence(root);
     let index = crate::layout_reads::measurement_elements_with_report(
-        root,
+        &evidence,
         model.built_css_cascade.as_ref(),
         cascade_report,
         execution_time,

@@ -415,6 +415,12 @@ pub fn affected(name: &str) -> Vec<P> {
     if let Some((_, prop)) = direct().find(|(css, _)| *css == name) {
         return vec![prop];
     }
+    if let Some(targets) = crate::simple_shorthand::targets(name) {
+        return targets
+            .iter()
+            .filter_map(|target| crate::simple::property(target))
+            .collect();
+    }
     match name {
         "overflow" => vec![P::OverflowX],
         "background" => vec![

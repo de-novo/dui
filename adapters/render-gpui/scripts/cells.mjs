@@ -124,6 +124,7 @@ function acceptance() {
       dashes: [{ value: 1, unit: "px" }, { value: 2, unit: "px" }],
     });
     push(property, "text", { kind: "keyword", value: "zz-open-keyword-probe" });
+    push(property, "quotedText", { kind: "keyword", value: '"zz quoted probe"' });
     for (const keyword of keywords) {
       push(property, "keyword", { kind: "keyword", value: keyword }, { keyword });
     }
@@ -139,6 +140,7 @@ function acceptance() {
         color: false,
         keywords: [],
         text: false,
+        quotedText: false,
         tracks: false,
         transforms: false,
         fillLayers: false,
@@ -185,7 +187,7 @@ export function generateCellIds() {
     if (spec.clamp) add(`style.${property}=clamp`);
     if (spec.number) add(`style.${property}=number`);
     if (spec.color) add(`style.${property}=color`);
-    if (spec.text) add(`style.${property}=text`);
+    if (spec.text || spec.quotedText) add(`style.${property}=text`);
     if (spec.tracks) {
       add(`style.${property}=tracks`);
       for (const kind of ["length", "fr", "auto", "min-content", "max-content", "minmax"])

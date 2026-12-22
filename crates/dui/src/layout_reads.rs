@@ -603,6 +603,10 @@ fn own_geometry_unknowns(
             if empty_independent_grid && property.is_some_and(grid_template_model_property) {
                 continue;
             }
+            // `geometry_evidence` reports these through the unmodeled entries below.
+            if property.is_some_and(sm::layout_pending) {
+                continue;
+            }
             if property == Some(sm::StyleProperty::BorderWidth) && zero_border_edges(element, node)
             {
                 continue;
@@ -700,6 +704,11 @@ fn own_geometry_unknowns(
 /// but unresolved declarations on it or either ancestor still matter.
 pub(crate) fn text_probe_style_proven(element: &sm::Element) -> bool {
     use sm::StyleProperty as P;
+    let node = sm::Node::Element(element.clone());
+    let node = geometry_evidence(&node);
+    let sm::Node::Element(element) = node.as_ref() else {
+        return false;
+    };
     let ignored = literal_initial_unmodeled_properties(element);
     own_geometry_unknowns(element, None, false, &ignored, false).is_empty()
         && element.style.iter().all(|declaration| {
@@ -879,6 +888,13 @@ fn typography_no_effect(
         // synthesized face. This says nothing about browser glyph advances.
         ("font-optical-sizing", Some("auto" | "none"))
         | ("font-synthesis", Some("style" | "weight" | "none"))
+        | (
+            "font-synthesis-weight"
+            | "font-synthesis-style"
+            | "font-synthesis-small-caps"
+            | "font-synthesis-position",
+            Some("auto" | "none"),
+        )
         | (
             "text-rendering",
             Some("auto" | "optimizelegibility" | "optimizespeed" | "geometricprecision"),
@@ -1754,6 +1770,80 @@ fn horizontal_axis(elements: &BTreeMap<String, ElementEntry<'_>>, id: &str) -> b
         current = entry.parent.as_deref();
     }
     true
+}
+
+/// The element tree the geometry proofs read. Typed styles that `dui-layout` does not apply
+/// yet appear as unmodeled winners, so that every proof treats them as it treats any other
+/// CSS effect the layout lacks. An inherited copy is left out: the winner on the ancestor
+/// already covers its subtree.
+pub(crate) fn geometry_evidence(root: &sm::Node) -> std::borrow::Cow<'_, sm::Node> {
+    fn pending(node: &sm::Node) -> bool {
+        matches!(node, sm::Node::Element(element)
+            if element.style.iter().any(|style| sm::layout_pending(style.property)))
+            || node.children().iter().any(|child| pending(child))
+    }
+    if !pending(root) {
+        return std::borrow::Cow::Borrowed(root);
+    }
+    let mut root = root.clone();
+    pending_as_unmodeled(&mut root, &BTreeMap::new());
+    std::borrow::Cow::Owned(root)
+}
+
+fn pending_as_unmodeled(
+    node: &mut sm::Node,
+    inherited: &BTreeMap<sm::StyleProperty, sm::StyleSource>,
+) {
+    let mut passed_on = None;
+    if let sm::Node::Element(element) = node {
+        let own = inherited;
+        let mut next = BTreeMap::new();
+        for style in std::mem::take(&mut element.style) {
+            if !sm::layout_pending(style.property) {
+                element.style.push(style);
+                continue;
+            }
+            let inherits = style.property.simple().is_some_and(|row| row.inherited);
+            let copied = inherits && own.get(&style.property) == Some(&style.from);
+            if inherits {
+                next.insert(style.property, style.from.clone());
+            }
+            if !copied
+                && let Some(entry) = unmodeled_evidence(&style)
+                && !element.unmodeled_style.contains(&entry)
+            {
+                element.unmodeled_style.push(entry);
+            }
+        }
+        passed_on = Some(next);
+    }
+    for child in node.children_mut() {
+        pending_as_unmodeled(child, passed_on.as_ref().unwrap_or(inherited));
+    }
+}
+
+fn unmodeled_evidence(style: &sm::StyleDeclaration) -> Option<sm::UnmodeledStyle> {
+    let css_property = dui_css::simple::source_css_property(style.property)?;
+    let effect = dui_css::property_effects::classify(css_property);
+    // The value a shorthand gave this longhand is no longer in the source text.
+    let text = dui_css::simple::keyword_text(style.property, &style.value).map_or_else(
+        || style.from.text.clone(),
+        |value| format!("{css_property}: {value}"),
+    );
+    let substituted = style.from.text.contains("var(");
+    Some(sm::UnmodeledStyle {
+        substituted_value: substituted.then(|| declaration_value_text(&text).to_owned()),
+        css_property: css_property.to_owned(),
+        syntax: style.from.syntax,
+        text: if substituted {
+            style.from.text.clone()
+        } else {
+            text
+        },
+        affects_paint: effect.affects_paint,
+        affects_layout: effect.affects_layout,
+        location: style.from.location.clone(),
+    })
 }
 
 /// Only offer the layout engine axes with known containment semantics. The
@@ -3177,6 +3267,10 @@ impl<'a> Context<'a> {
         for property in [
             "font-optical-sizing",
             "font-synthesis",
+            "font-synthesis-weight",
+            "font-synthesis-style",
+            "font-synthesis-small-caps",
+            "font-synthesis-position",
             "text-rendering",
             "text-spacing-trim",
             "text-autospace",
@@ -3205,7 +3299,14 @@ impl<'a> Context<'a> {
             && !entry.element.props.contains_key("style")
         {
             out.insert("content-visibility".to_owned());
-            out.insert("contain-intrinsic-size".to_owned());
+            out.extend(
+                entry
+                    .element
+                    .unmodeled_style
+                    .iter()
+                    .filter(|style| style.css_property.starts_with("contain-intrinsic-"))
+                    .map(|style| style.css_property.clone()),
+            );
         }
         if !matches!(
             self.animation_effects
@@ -6372,6 +6473,72 @@ mod tests {
                 location: location(),
             },
         });
+    }
+
+    #[test]
+    fn typed_styles_the_layout_lacks_stay_geometry_evidence() {
+        let typed = |property, value: &str, text: &str| sm::StyleDeclaration {
+            important: None,
+            property,
+            value: sm::StyleValue::Keyword {
+                value: value.to_owned(),
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: text.to_owned(),
+                location: location(),
+            },
+        };
+        use sm::StyleProperty as P;
+        let mut child = element("child@0", "p", vec![]);
+        // The computed copy of the parent's winner.
+        child
+            .style
+            .push(typed(P::Hyphenation, "auto", "hyphens: auto"));
+        let mut parent = element("parent@0", "div", vec![sm::Node::Element(child)]);
+        parent.style = vec![
+            typed(P::Hyphenation, "auto", "hyphens: auto"),
+            typed(P::FontSynthesisStyle, "none", "font-synthesis: weight"),
+            typed(P::BlendMode, "multiply", "mix-blend-mode: multiply"),
+            typed(
+                P::TransformDepthMode,
+                "shared",
+                "transform-style: var(--depth)",
+            ),
+        ];
+        let root = sm::Node::Element(parent);
+        let evidence = geometry_evidence(&root);
+        let sm::Node::Element(parent) = evidence.as_ref() else {
+            panic!("element");
+        };
+        let texts: Vec<_> = parent
+            .unmodeled_style
+            .iter()
+            .map(|style| (style.css_property.as_str(), style.text.as_str()))
+            .collect();
+        assert_eq!(
+            texts,
+            [
+                ("hyphens", "hyphens: auto"),
+                ("font-synthesis-style", "font-synthesis-style: none"),
+                ("transform-style", "transform-style: var(--depth)"),
+            ]
+        );
+        assert_eq!(
+            parent.unmodeled_style[2].substituted_value.as_deref(),
+            Some("preserve-3d")
+        );
+        // Paint-only styles are no geometry evidence.
+        assert_eq!(parent.style.len(), 1);
+        let sm::Node::Element(child) = &parent.children[0] else {
+            panic!("element");
+        };
+        assert!(child.style.is_empty() && child.unmodeled_style.is_empty());
+        assert!(!text_probe_style_proven(parent));
     }
 
     fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {

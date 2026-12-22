@@ -2895,9 +2895,9 @@ fn keyframe_var_longhand_targets_keep_unanimated_properties_proven() {
 
 #[test]
 fn keyframe_unexpanded_shorthand_var_keeps_every_property_unknown() {
-    // `column-rule` has no local longhand expansion, so a pending substitution in its
+    // `border-image` has no local longhand expansion, so a pending substitution in its
     // value cannot be attributed to a proven property set.
-    let css = "@keyframes ring { to { column-rule: var(--ring) } }\
+    let css = "@keyframes ring { to { border-image: var(--ring) } }\
         .panel[data-state=closed] { animation: .3s ease-out ring; height: 120px }\
         [hidden] { display: none }";
     let source = keyframe_var_source(css);
@@ -14575,6 +14575,68 @@ fn simple_vector_styles_inherit_only_where_the_model_says_so() {
     ));
     assert!(paint_style(&path, P::ShapeCenterX).is_none());
     for element in [&image, &path, &circle] {
+        assert!(element.unmodeled_style.is_empty(), "{element:#?}");
+    }
+}
+
+#[test]
+fn simple_styles_take_part_in_the_cascade_with_their_shorthands() {
+    let child = element("child@0", "p", "text", vec![], vec![]);
+    let panel = element("panel@0", "div", "panel", vec![child], vec![]);
+    let root = element("root@0", "section", "shell", vec![panel], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            parsed_class_css_rule("r01", 1, "panel", "column-rule-width", "7px"),
+            // The later shorthand resets the width it does not mention.
+            parsed_class_css_rule("r02", 2, "panel", "column-rule", "dashed #112233"),
+            parsed_class_css_rule("r03", 3, "panel", "hyphens", "auto"),
+            parsed_class_css_rule("r04", 4, "panel", "mix-blend-mode", "multiply"),
+            parsed_class_css_rule("r05", 5, "panel", "perspective-origin", "left 20px"),
+            parsed_class_css_rule("r06", 6, "panel", "contain", "content"),
+            parsed_class_css_rule("r07", 7, "text", "initial-letter", "2.5"),
+            parsed_class_css_rule("r08", 8, "text", "-webkit-text-stroke", "1px currentcolor"),
+            parsed_class_css_rule("r09", 9, "panel", "color", "#445566"),
+            parsed_class_css_rule("r10", 10, "text", "font-synthesis", "none"),
+        ],
+        vec![],
+    );
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let panel = nested_target(&expanded.model, &[0]);
+    let text = nested_target(&expanded.model, &[0, 0]);
+    let keyword = |element: &sm::Element, property| match paint_style(element, property) {
+        Some(sm::StyleValue::Keyword { value }) => Some(value.clone()),
+        _ => None,
+    };
+    use sm::StyleProperty as P;
+    assert_length_px(&panel, P::ColumnDividerWidth, 3.0);
+    assert_eq!(
+        keyword(&panel, P::ColumnDividerStyle).as_deref(),
+        Some("dashed")
+    );
+    assert_eq!(keyword(&panel, P::BlendMode).as_deref(), Some("multiply"));
+    assert_eq!(
+        keyword(&panel, P::Containment).as_deref(),
+        Some("layout style paint")
+    );
+    assert_length_px(&panel, P::PerspectiveOriginY, 20.0);
+    assert!(paint_style(&text, P::BlendMode).is_none());
+    assert_eq!(keyword(&text, P::Hyphenation).as_deref(), Some("auto"));
+    assert_eq!(
+        keyword(&text, P::FontSynthesisStyle).as_deref(),
+        Some("none")
+    );
+    assert!(matches!(
+        paint_style(&text, P::InitialLetterSink),
+        Some(sm::StyleValue::Number { value }) if *value == 2.0
+    ));
+    assert_length_px(&text, P::TextStrokeWidth, 1.0);
+    assert!(matches!(
+        paint_style(&text, P::TextStrokeColor),
+        Some(sm::StyleValue::Color { value, .. }) if value == "#445566"
+    ));
+    for element in [&panel, &text] {
         assert!(element.unmodeled_style.is_empty(), "{element:#?}");
     }
 }

@@ -13,6 +13,9 @@ pub enum CssInput {
     Same,
     /// CSS keywords, in lower case, and the model keywords they mean.
     Keywords(&'static [(&'static str, &'static str)]),
+    /// The model keywords, or words of these groups in any order, at most one from each. The
+    /// model value lists them in group order.
+    Set(&'static [&'static [&'static str]]),
     /// A grammar the value space alone does not describe.
     With(fn(&str) -> Option<V>),
 }
@@ -115,6 +118,306 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
             ("view-box", "viewBox"),
         ]),
     ),
+    row(
+        "box-decoration-break",
+        P::BoxDecorationBreak,
+        CssInput::Same,
+    ),
+    row(
+        "corner-top-left-shape",
+        P::CornerTopLeftShape,
+        CssInput::With(corner_shape),
+    ),
+    row(
+        "corner-top-right-shape",
+        P::CornerTopRightShape,
+        CssInput::With(corner_shape),
+    ),
+    row(
+        "corner-bottom-right-shape",
+        P::CornerBottomRightShape,
+        CssInput::With(corner_shape),
+    ),
+    row(
+        "corner-bottom-left-shape",
+        P::CornerBottomLeftShape,
+        CssInput::With(corner_shape),
+    ),
+    row(
+        "column-rule-width",
+        P::ColumnDividerWidth,
+        CssInput::With(line_width),
+    ),
+    row(
+        "row-rule-width",
+        P::RowDividerWidth,
+        CssInput::With(line_width),
+    ),
+    row("column-rule-style", P::ColumnDividerStyle, CssInput::Same),
+    row("row-rule-style", P::RowDividerStyle, CssInput::Same),
+    row("column-rule-color", P::ColumnDividerColor, CssInput::Same),
+    row("row-rule-color", P::RowDividerColor, CssInput::Same),
+    row(
+        "column-rule-inset-cap-start",
+        P::ColumnDividerInsetCapStart,
+        CssInput::Same,
+    ),
+    row(
+        "column-rule-inset-cap-end",
+        P::ColumnDividerInsetCapEnd,
+        CssInput::Same,
+    ),
+    row(
+        "column-rule-inset-junction-start",
+        P::ColumnDividerInsetJunctionStart,
+        CssInput::Same,
+    ),
+    row(
+        "column-rule-inset-junction-end",
+        P::ColumnDividerInsetJunctionEnd,
+        CssInput::Same,
+    ),
+    row(
+        "row-rule-inset-cap-start",
+        P::RowDividerInsetCapStart,
+        CssInput::Same,
+    ),
+    row(
+        "row-rule-inset-cap-end",
+        P::RowDividerInsetCapEnd,
+        CssInput::Same,
+    ),
+    row(
+        "row-rule-inset-junction-start",
+        P::RowDividerInsetJunctionStart,
+        CssInput::Same,
+    ),
+    row(
+        "row-rule-inset-junction-end",
+        P::RowDividerInsetJunctionEnd,
+        CssInput::Same,
+    ),
+    row("column-rule-break", P::ColumnDividerBreak, CssInput::Same),
+    row("row-rule-break", P::RowDividerBreak, CssInput::Same),
+    row(
+        "column-rule-visibility-items",
+        P::ColumnDividerVisibility,
+        CssInput::Same,
+    ),
+    row(
+        "row-rule-visibility-items",
+        P::RowDividerVisibility,
+        CssInput::Same,
+    ),
+    row("rule-overlap", P::DividerOverlap, CssInput::Same),
+    row("empty-cells", P::EmptyCells, CssInput::Same),
+    row("resize", P::ResizeHandle, CssInput::Same),
+    row("perspective", P::PerspectiveDistance, CssInput::Same),
+    row(
+        "transform-style",
+        P::TransformDepthMode,
+        CssInput::Keywords(&[("flat", "flat"), ("preserve-3d", "shared")]),
+    ),
+    row("backface-visibility", P::BackFaceVisibility, CssInput::Same),
+    row(
+        "text-orientation",
+        P::VerticalGlyphOrientation,
+        CssInput::Same,
+    ),
+    row(
+        "text-combine-upright",
+        P::CombinedUprightText,
+        CssInput::With(combine_upright),
+    ),
+    row("unicode-bidi", P::BidiMode, CssInput::Same),
+    row(
+        "ruby-position",
+        P::RubyPosition,
+        CssInput::Set(&[&["alternate"], &["over", "under"]]),
+    ),
+    row("ruby-align", P::RubyAlign, CssInput::Same),
+    row(
+        "ruby-overhang",
+        P::RubyOverhang,
+        CssInput::Keywords(&[("auto", "auto"), ("spaces", "spaces"), ("none", "none")]),
+    ),
+    row("break-before", P::BreakBefore, CssInput::Same),
+    row("break-after", P::BreakAfter, CssInput::Same),
+    row("column-height", P::ColumnHeight, CssInput::Same),
+    row("column-wrap", P::ColumnWrap, CssInput::Same),
+    row("flex-line-count", P::BalancedLineCount, CssInput::Same),
+    row("contain", P::Containment, CssInput::With(containment)),
+    row(
+        "contain-intrinsic-width",
+        P::ContainedIntrinsicWidth,
+        CssInput::With(contained_size),
+    ),
+    row(
+        "contain-intrinsic-height",
+        P::ContainedIntrinsicHeight,
+        CssInput::With(contained_size),
+    ),
+    row("content-visibility", P::ContentVisibility, CssInput::Same),
+    row("frame-sizing", P::EmbeddedContentSizing, CssInput::Same),
+    row("margin-trim", P::MarginTrim, CssInput::With(margin_trim)),
+    row("shape-margin", P::WrapShapeMargin, CssInput::Same),
+    row(
+        "shape-image-threshold",
+        P::WrapShapeImageThreshold,
+        CssInput::Same,
+    ),
+    row(
+        "position-visibility",
+        P::PlacementVisibility,
+        CssInput::Set(&[&["anchor-valid"], &["anchor-visible"], &["no-overflow"]]),
+    ),
+    row(
+        "mix-blend-mode",
+        P::BlendMode,
+        CssInput::Keywords(&[
+            ("normal", "normal"),
+            ("multiply", "multiply"),
+            ("screen", "screen"),
+            ("overlay", "overlay"),
+            ("darken", "darken"),
+            ("lighten", "lighten"),
+            ("color-dodge", "color-dodge"),
+            ("color-burn", "color-burn"),
+            ("hard-light", "hard-light"),
+            ("soft-light", "soft-light"),
+            ("difference", "difference"),
+            ("exclusion", "exclusion"),
+            ("hue", "hue"),
+            ("saturation", "saturation"),
+            ("color", "color"),
+            ("luminosity", "luminosity"),
+            ("plus-lighter", "plus-lighter"),
+        ]),
+    ),
+    row("image-rendering", P::ImageSampling, CssInput::Same),
+    row(
+        "image-orientation",
+        P::ImageOrientation,
+        CssInput::With(image_orientation),
+    ),
+    row("dynamic-range-limit", P::DynamicRangeLimit, CssInput::Same),
+    row(
+        "forced-color-adjust",
+        P::SystemColorOverride,
+        CssInput::Same,
+    ),
+    row("accent-color", P::AccentColor, CssInput::Same),
+    row(
+        "-webkit-text-stroke-width",
+        P::TextStrokeWidth,
+        CssInput::With(line_width),
+    ),
+    row(
+        "-webkit-text-stroke-color",
+        P::TextStrokeColor,
+        CssInput::Same,
+    ),
+    row("-webkit-text-security", P::TextMask, CssInput::Same),
+    row("hyphens", P::Hyphenation, CssInput::Same),
+    row(
+        "hyphenate-character",
+        P::HyphenationCharacter,
+        CssInput::Same,
+    ),
+    row("line-break", P::LineBreakStrictness, CssInput::Same),
+    row("-webkit-locale", P::ContentLanguage, CssInput::Same),
+    row(
+        "font-synthesis-weight",
+        P::FontSynthesisWeight,
+        CssInput::Same,
+    ),
+    row(
+        "font-synthesis-style",
+        P::FontSynthesisStyle,
+        CssInput::Same,
+    ),
+    row(
+        "font-synthesis-small-caps",
+        P::FontSynthesisSmallCaps,
+        CssInput::Same,
+    ),
+    row(
+        "font-synthesis-position",
+        P::FontSynthesisPosition,
+        CssInput::Same,
+    ),
+    row("font-palette", P::FontPalette, CssInput::Same),
+    row(
+        "text-size-adjust",
+        P::TextSizeAdjust,
+        CssInput::With(size_adjust),
+    ),
+    row("text-align-last", P::TextAlignLast, CssInput::Same),
+    row("text-justify", P::TextJustify, CssInput::With(text_justify)),
+    row("text-fit", P::TextFit, CssInput::With(text_fit)),
+    row(
+        "text-box-trim",
+        P::TextBoxTrim,
+        CssInput::Keywords(&[
+            ("none", "none"),
+            ("trim-start", "start"),
+            ("trim-end", "end"),
+            ("trim-both", "both"),
+        ]),
+    ),
+    row(
+        "text-box-edge",
+        P::TextBoxEdge,
+        CssInput::With(text_box_edge),
+    ),
+    row(
+        "text-emphasis-style",
+        P::TextEmphasisMark,
+        CssInput::With(emphasis_mark),
+    ),
+    row("text-emphasis-color", P::TextEmphasisColor, CssInput::Same),
+    row(
+        "text-emphasis-position",
+        P::TextEmphasisPosition,
+        CssInput::With(emphasis_position),
+    ),
+    row(
+        "text-autospace",
+        P::TextAutospace,
+        CssInput::Set(&[
+            &["ideograph-alpha"],
+            &["ideograph-numeric"],
+            &["punctuation"],
+            &["insert", "replace"],
+        ]),
+    ),
+    row(
+        "text-spacing-trim",
+        P::TextSpacingTrim,
+        CssInput::Set(&[
+            &["trim-start", "space-start", "space-first"],
+            &["trim-adjacent", "space-adjacent"],
+            &["trim-end", "space-end", "allow-end"],
+        ]),
+    ),
+    row("baseline-source", P::BaselineSource, CssInput::Same),
+    row("orphans", P::MinimumLinesBeforeBreak, CssInput::Same),
+    row("widows", P::MinimumLinesAfterBreak, CssInput::Same),
+    row("math-style", P::MathStyle, CssInput::Same),
+    row("math-shift", P::MathShift, CssInput::Same),
+];
+
+/// CSS longhands that set more than one simple style. No single winner value covers one of
+/// these properties, so expansion splits the proven winner after the cascade.
+pub const SPLIT_CSS: &[(&str, P)] = &[
+    ("overflow-clip-margin", P::OverflowClipBox),
+    ("overflow-clip-margin", P::OverflowClipMargin),
+    ("perspective-origin", P::PerspectiveOriginX),
+    ("perspective-origin", P::PerspectiveOriginY),
+    ("text-decoration-inset", P::TextDecorationInsetStart),
+    ("text-decoration-inset", P::TextDecorationInsetEnd),
+    ("initial-letter", P::InitialLetterSize),
+    ("initial-letter", P::InitialLetterSink),
 ];
 
 fn css(css_property: &str) -> Option<&'static SimpleCss> {
@@ -128,13 +431,134 @@ pub fn property(css_property: &str) -> Option<P> {
     css(css_property).map(|row| row.property)
 }
 
-/// The CSS longhand that sets a simple style. Styles that only native platforms have
-/// return `None`.
+/// The CSS longhand that sets a simple style by itself. Styles that only native platforms
+/// have and those of [`SPLIT_CSS`] return `None`.
 pub fn css_property(property: P) -> Option<&'static str> {
     SIMPLE_CSS
         .iter()
         .find(|row| row.property == property)
         .map(|row| row.css_property)
+}
+
+/// The CSS longhand whose winner a simple style comes from, split or not.
+pub fn source_css_property(property: P) -> Option<&'static str> {
+    css_property(property).or_else(|| {
+        SPLIT_CSS
+            .iter()
+            .find(|(_, split)| *split == property)
+            .map(|(css_property, _)| *css_property)
+    })
+}
+
+/// The CSS spelling of a typed keyword value, when the table alone gives it.
+pub fn keyword_text(property: P, value: &V) -> Option<String> {
+    let V::Keyword { value } = value else {
+        return None;
+    };
+    let row = SIMPLE_CSS.iter().find(|row| row.property == property)?;
+    match row.input {
+        CssInput::Same | CssInput::Set(_) => Some(value.clone()),
+        CssInput::Keywords(keywords) => keywords
+            .iter()
+            .find(|(_, model)| model == value)
+            .map(|(css, _)| (*css).to_owned()),
+        CssInput::With(_) => None,
+    }
+}
+
+/// The model values of one [`SPLIT_CSS`] declaration. `None` when the value is outside the
+/// model, so that no part of it is guessed.
+pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
+    let raw = raw.trim();
+    let raw = match crate::cascade::css_wide_keyword(raw) {
+        // None of these properties inherits, so `unset` is `initial`.
+        Some("initial" | "unset") => crate::property_values::facts(css_property)?
+            .initial
+            .as_str(),
+        Some(_) => return None,
+        None => raw,
+    };
+    let parts = match css_property {
+        "perspective-origin" => {
+            let (x, y) = crate::value::transform_origin(raw)?;
+            vec![(P::PerspectiveOriginX, x), (P::PerspectiveOriginY, y)]
+        }
+        "overflow-clip-margin" => {
+            let mut edge = None;
+            let mut margin = None;
+            for word in raw.split_ascii_whitespace() {
+                let lower = word.to_ascii_lowercase();
+                if matches!(lower.as_str(), "content-box" | "padding-box" | "border-box") {
+                    if edge.replace(V::Keyword { value: lower }).is_some() {
+                        return None;
+                    }
+                } else if margin.replace(crate::value::length(word)?).is_some() {
+                    return None;
+                }
+            }
+            let initial = || V::Keyword {
+                value: "padding-box".into(),
+            };
+            vec![
+                (P::OverflowClipBox, edge.unwrap_or_else(initial)),
+                (P::OverflowClipMargin, margin.unwrap_or_else(|| px(0.0))),
+            ]
+        }
+        "text-decoration-inset" => {
+            let words: Vec<&str> = raw.split_ascii_whitespace().collect();
+            let (start, end) = match words.as_slice() {
+                [word] if word.eq_ignore_ascii_case("auto") => (auto(), auto()),
+                [both] => (crate::value::length(both)?, crate::value::length(both)?),
+                [start, end] => (crate::value::length(start)?, crate::value::length(end)?),
+                _ => return None,
+            };
+            vec![
+                (P::TextDecorationInsetStart, start),
+                (P::TextDecorationInsetEnd, end),
+            ]
+        }
+        "initial-letter" => {
+            let words: Vec<String> = raw
+                .split_ascii_whitespace()
+                .map(str::to_ascii_lowercase)
+                .collect();
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            let normal = V::Keyword {
+                value: "normal".into(),
+            };
+            let (size, sink) = match words.as_slice() {
+                ["normal"] => (normal, 1.0),
+                // CSS Inline 3 §7.2: without a sink the letter drops by its size rounded
+                // down; `raise` is a sink of one line.
+                [size] | [size, "drop"] | ["drop", size] => {
+                    let size = number(size)?;
+                    (V::Number { value: size }, size.floor())
+                }
+                [size, "raise"] | ["raise", size] => (
+                    V::Number {
+                        value: number(size)?,
+                    },
+                    1.0,
+                ),
+                [size, sink] => (
+                    V::Number {
+                        value: number(size)?,
+                    },
+                    number(sink)?,
+                ),
+                _ => return None,
+            };
+            vec![
+                (P::InitialLetterSize, size),
+                (P::InitialLetterSink, V::Number { value: sink }),
+            ]
+        }
+        _ => return None,
+    };
+    parts
+        .iter()
+        .all(|(property, value)| dui_core::source_model::accepts_style_value(*property, value))
+        .then_some(parts)
 }
 
 /// The typed value of a simple style declaration. Values outside the model's value space
@@ -169,20 +593,18 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
                 });
             }
         }
-        CssInput::Same => {}
+        CssInput::Same | CssInput::Set(_) => {}
     }
     let shape = row.property.simple()?.value;
-    let keywords = match shape {
-        SimpleValue::Keywords(keywords)
-        | SimpleValue::Color(keywords)
-        | SimpleValue::Number { keywords, .. }
-        | SimpleValue::Length { keywords, .. } => keywords,
-    };
-    if matches!(row.input, CssInput::Same) && keywords.contains(&lower.as_str()) {
+    if !matches!(row.input, CssInput::Keywords(_)) && shape.keywords().contains(&lower.as_str()) {
         return Some(V::Keyword { value: lower });
     }
+    if let CssInput::Set(groups) = row.input {
+        return word_set(&lower, groups).map(|value| V::Keyword { value });
+    }
     match shape {
-        SimpleValue::Keywords(_) => None,
+        SimpleValue::Keywords(_) | SimpleValue::Groups { .. } => None,
+        SimpleValue::Text(_) => quoted_text(raw),
         SimpleValue::Color(_) => crate::value::color(raw),
         // `<number> | <percentage>` clamped to the unit interval is one CSS grammar,
         // shared by every opacity-like property (CSS Color 4 §3.3).
@@ -203,23 +625,275 @@ fn number(raw: &str) -> Option<f64> {
     })
 }
 
+fn px(value: f64) -> V {
+    V::Length {
+        value,
+        unit: dui_core::source_model::LengthUnit::Px,
+    }
+}
+
+fn auto() -> V {
+    V::Keyword {
+        value: "auto".into(),
+    }
+}
+
+fn word_set(lower: &str, groups: &[&[&str]]) -> Option<String> {
+    let mut chosen: Vec<Option<&str>> = vec![None; groups.len()];
+    for word in lower.split_ascii_whitespace() {
+        let index = groups.iter().position(|group| group.contains(&word))?;
+        if chosen.get_mut(index)?.replace(word).is_some() {
+            return None;
+        }
+    }
+    let words: Vec<&str> = chosen.into_iter().flatten().collect();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
+fn words(value: String) -> Option<V> {
+    Some(V::Keyword { value })
+}
+
+/// One CSS string in either quote style. Escapes stay unresolved instead of being guessed.
+fn quoted_text(raw: &str) -> Option<V> {
+    let quote = raw.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    let text = raw.strip_prefix(quote)?.strip_suffix(quote)?;
+    if text.contains(['\\', quote]) {
+        return None;
+    }
+    words(format!("\"{text}\""))
+}
+
+/// CSS Borders 4 `<corner-shape-value>`, where every name is a superellipse exponent.
+fn corner_shape(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let exponent = lower
+        .strip_prefix("superellipse(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .map(str::trim);
+    let value = match exponent.unwrap_or(lower.as_str()) {
+        "round" if exponent.is_none() => 1.0,
+        "squircle" if exponent.is_none() => 2.0,
+        "bevel" if exponent.is_none() => 0.0,
+        "scoop" if exponent.is_none() => -1.0,
+        "square" if exponent.is_none() => return words("square".into()),
+        "notch" if exponent.is_none() => return words("notch".into()),
+        "infinity" if exponent.is_some() => return words("square".into()),
+        "-infinity" if exponent.is_some() => return words("notch".into()),
+        text => {
+            exponent?;
+            number(text)?
+        }
+    };
+    Some(V::Number { value })
+}
+
+/// CSS `<line-width>`. The keyword thicknesses are those of borders.
+fn line_width(raw: &str) -> Option<V> {
+    match crate::value::border_width_keyword_px(raw) {
+        Some(value) => Some(px(value)),
+        None => crate::value::length(raw),
+    }
+}
+
+/// CSS Writing Modes 4 §9.1: `digits` without a count is `digits 2`.
+fn combine_upright(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
+    words(match parts.as_slice() {
+        ["digits"] => "digits 2".into(),
+        parts => parts.join(" "),
+    })
+}
+
+/// CSS Containment 2 §2: `strict` and `content` name fixed sets.
+fn containment(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    words(match lower.as_str() {
+        "none" => lower,
+        "strict" => "size layout style paint".into(),
+        "content" => "layout style paint".into(),
+        other => word_set(
+            other,
+            &[
+                &["size", "inline-size"],
+                &["layout"],
+                &["style"],
+                &["paint"],
+            ],
+        )?,
+    })
+}
+
+/// `auto? [ none | <length> ]`: a first frame has no remembered size.
+fn contained_size(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let fallback = lower
+        .strip_prefix("auto")
+        .filter(|rest| rest.starts_with(|c: char| c.is_ascii_whitespace()))
+        .map_or(lower.as_str(), str::trim);
+    if fallback == "none" {
+        return words("none".into());
+    }
+    crate::value::length(fallback)
+}
+
+fn margin_trim(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    words(match lower.as_str() {
+        "none" => lower,
+        "block" => "block-start block-end".into(),
+        other => word_set(other, &[&["block-start"], &["block-end"]])?,
+    })
+}
+
+/// CSS Images 3 §6.1: the angle rounds to the nearest quarter turn, up when ambiguous.
+fn image_orientation(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if matches!(lower.as_str(), "from-image" | "none") {
+        return words(lower);
+    }
+    let mut flip = false;
+    let mut turns = None;
+    for word in lower.split_ascii_whitespace() {
+        if word == "flip" {
+            if flip {
+                return None;
+            }
+            flip = true;
+        } else {
+            let quarter = angle_degrees(word)? / 90.0;
+            let quarter = (quarter + 0.5).floor().rem_euclid(4.0);
+            if turns.replace(quarter).is_some() {
+                return None;
+            }
+        }
+    }
+    let rotation = match turns {
+        Some(1.0) => "rotate-90",
+        Some(2.0) => "rotate-180",
+        Some(3.0) => "rotate-270",
+        _ => "",
+    };
+    words(match (flip, rotation) {
+        (true, "") => "flip".into(),
+        (true, rotation) => format!("flip-{rotation}"),
+        // An upright image with its metadata ignored.
+        (false, "") => "none".into(),
+        (false, rotation) => rotation.into(),
+    })
+}
+
+fn angle_degrees(word: &str) -> Option<f64> {
+    if word == "0" {
+        return Some(0.0);
+    }
+    [
+        ("deg", 1.0),
+        ("grad", 0.9),
+        ("rad", 180.0 / std::f64::consts::PI),
+        ("turn", 360.0),
+    ]
+    .into_iter()
+    .find_map(|(unit, factor)| {
+        let value: f64 = word.strip_suffix(unit)?.parse().ok()?;
+        value.is_finite().then_some(value * factor)
+    })
+}
+
+fn size_adjust(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if matches!(lower.as_str(), "auto" | "none") {
+        return words(lower);
+    }
+    let percent: f64 = lower.strip_suffix('%')?.trim().parse().ok()?;
+    Some(V::Number {
+        value: percent / 100.0,
+    })
+}
+
+fn text_justify(raw: &str) -> Option<V> {
+    const METHOD: &[&str] = &["auto", "none", "inter-word", "inter-character", "ruby"];
+    let lower = raw.to_ascii_lowercase();
+    let value = match lower.as_str() {
+        // The CSS Text 3 name of `inter-character`.
+        "distribute" => "inter-character".into(),
+        "no-compress" => "auto no-compress".into(),
+        other => word_set(other, &[METHOD, &["no-compress"]])?,
+    };
+    words(value)
+}
+
+fn text_fit(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "none" {
+        return words(lower);
+    }
+    // A percentage limits the scale. It is a separate concept, so the value stays whole.
+    let value = word_set(
+        &lower,
+        &[
+            &["grow", "shrink"],
+            &["consistent", "per-line", "per-line-all"],
+        ],
+    )?;
+    value.starts_with(['g', 's']).then_some(())?;
+    words(value)
+}
+
+/// CSS Inline 3 §5.2: one metric names both edges.
+fn text_box_edge(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
+    words(match parts.as_slice() {
+        ["auto"] => "auto".into(),
+        [edge] => format!("{edge} {edge}"),
+        [over, under] => format!("{over} {under}"),
+        _ => return None,
+    })
+}
+
+/// CSS Text Decoration 4 §3.1. A shape alone is filled. A fill alone picks its shape from
+/// the writing mode, so it stays unresolved.
+fn emphasis_mark(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "none" {
+        return words(lower);
+    }
+    if let Some(text) = quoted_text(raw) {
+        return Some(text);
+    }
+    const SHAPES: &[&str] = &["dot", "circle", "double-circle", "triangle", "sesame"];
+    let value = word_set(&lower, &[&["filled", "open"], SHAPES])?;
+    words(if SHAPES.contains(&value.as_str()) {
+        format!("filled {value}")
+    } else {
+        value
+    })
+}
+
+fn emphasis_position(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let value = word_set(&lower, &[&["over", "under"], &["right", "left"]])?;
+    words(if matches!(value.as_str(), "over" | "under") {
+        format!("{value} right")
+    } else {
+        value
+    })
+}
+
 /// A plain number in a vector geometry value counts user units, which are CSS px (SVG 2
 /// §8.9). Engines accept it in style sheets as well as in presentation attributes.
 fn user_length(raw: &str) -> Option<V> {
     if let Some(value) = number(raw) {
-        return Some(V::Length {
-            value,
-            unit: dui_core::source_model::LengthUnit::Px,
-        });
+        return Some(px(value));
     }
     crate::value::length(raw)
 }
 
 fn user_radius(raw: &str) -> Option<V> {
     if raw.eq_ignore_ascii_case("auto") {
-        return Some(V::Keyword {
-            value: "auto".into(),
-        });
+        return Some(auto());
     }
     user_length(raw)
 }
@@ -310,6 +984,135 @@ mod tests {
                 row.css_property,
                 facts.initial
             );
+            assert!(
+                style.is_initial(&value(row.css_property, &facts.initial)),
+                "{} initial {}",
+                row.css_property,
+                facts.initial
+            );
+        }
+    }
+
+    #[test]
+    fn styles_without_a_geometry_effect_are_classified_so() {
+        for row in SIMPLE_CSS {
+            let style = row.property.simple().unwrap();
+            assert!(
+                style.affects_geometry
+                    || !crate::property_effects::classify(row.css_property).affects_layout,
+                "{}",
+                row.css_property
+            );
+        }
+    }
+
+    #[test]
+    fn grammars_with_parts_take_one_canonical_form() {
+        for (css, raw, model) in [
+            ("contain", "strict", "size layout style paint"),
+            ("contain", "paint inline-size", "inline-size paint"),
+            ("margin-trim", "block", "block-start block-end"),
+            (
+                "position-visibility",
+                "no-overflow anchor-valid",
+                "anchor-valid no-overflow",
+            ),
+            ("ruby-position", "under alternate", "alternate under"),
+            ("ruby-position", "inter-character", "inter-character"),
+            ("text-combine-upright", "digits", "digits 2"),
+            ("text-box-edge", "text", "text text"),
+            ("text-box-trim", "trim-both", "both"),
+            ("text-emphasis-style", "sesame open", "open sesame"),
+            ("text-emphasis-style", "circle", "filled circle"),
+            ("text-emphasis-style", "'x'", "\"x\""),
+            ("text-emphasis-position", "under", "under right"),
+            ("text-justify", "no-compress ruby", "ruby no-compress"),
+            ("text-fit", "per-line shrink", "shrink per-line"),
+            (
+                "text-autospace",
+                "insert ideograph-numeric",
+                "ideograph-numeric insert",
+            ),
+            (
+                "text-spacing-trim",
+                "allow-end trim-start",
+                "trim-start allow-end",
+            ),
+            ("image-orientation", "from-image", "from-image"),
+            ("image-orientation", "-45deg", "none"),
+            ("image-orientation", "0.25turn flip", "flip-rotate-90"),
+            ("hyphenate-character", "\"-\"", "\"-\""),
+            ("transform-style", "preserve-3d", "shared"),
+            ("corner-top-left-shape", "superellipse(infinity)", "square"),
+        ] {
+            assert_eq!(value(css, raw), keyword(model), "{css}: {raw}");
+        }
+        assert_eq!(
+            value("corner-top-left-shape", "squircle"),
+            V::Number { value: 2.0 }
+        );
+        assert_eq!(value("text-size-adjust", "80%"), V::Number { value: 0.8 });
+        assert_eq!(value("column-rule-width", "thick"), px(5.0));
+        assert_eq!(value("contain-intrinsic-width", "auto 30px"), px(30.0));
+        for (css, raw) in [
+            ("contain", "size inline-size"),
+            ("contain", "none paint"),
+            ("text-emphasis-style", "open"),
+            ("text-fit", "per-line"),
+            ("text-fit", "grow 50%"),
+            ("resize", "block"),
+            ("column-rule-width", "1px, 2px"),
+            ("orphans", "0"),
+            ("orphans", "1.5"),
+            ("hyphenate-character", "\"\\2010\""),
+            ("text-combine-upright", "digits 5"),
+            ("mix-blend-mode", "xor"),
+        ] {
+            assert!(
+                matches!(value(css, raw), V::Unresolved { .. }),
+                "{css}: {raw}"
+            );
+        }
+    }
+
+    #[test]
+    fn split_longhands_give_every_part_or_none() {
+        let split = |css: &str, raw: &str| split(css, raw);
+        assert_eq!(
+            split("initial-letter", "3.5"),
+            Some(vec![
+                (P::InitialLetterSize, V::Number { value: 3.5 }),
+                (P::InitialLetterSink, V::Number { value: 3.0 }),
+            ])
+        );
+        assert_eq!(
+            split("initial-letter", "raise 3").unwrap()[1],
+            (P::InitialLetterSink, V::Number { value: 1.0 })
+        );
+        assert_eq!(
+            split("overflow-clip-margin", "content-box 4px"),
+            Some(vec![
+                (P::OverflowClipBox, keyword("content-box")),
+                (P::OverflowClipMargin, px(4.0)),
+            ])
+        );
+        assert_eq!(
+            split("text-decoration-inset", "2px").unwrap()[1],
+            (P::TextDecorationInsetEnd, px(2.0))
+        );
+        for (css, raw) in [
+            ("initial-letter", "2 1.5"),
+            ("overflow-clip-margin", "4px 5px"),
+            ("text-decoration-inset", "inherit"),
+            ("perspective-origin", "var(--x)"),
+        ] {
+            assert_eq!(split(css, raw), None, "{css}: {raw}");
+        }
+        for (css, property) in SPLIT_CSS {
+            let initial = split(css, "initial").unwrap();
+            let (_, value) = initial.iter().find(|(p, _)| p == property).unwrap();
+            assert!(property.simple().unwrap().is_initial(value), "{css}");
+            assert_eq!(source_css_property(*property), Some(*css));
         }
     }
 

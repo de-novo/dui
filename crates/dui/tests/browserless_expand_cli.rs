@@ -7659,16 +7659,11 @@ root.dataset.measured = String(cell.getBoundingClientRect().width);
         if !child.is_empty() {
             let cell = find_element_by_class(&root, "cell").expect("cell");
             assert!(
-                cell["unmodeledStyle"]
+                cell["style"]
                     .as_array()
                     .expect("style evidence")
                     .iter()
-                    .any(|entry| {
-                        entry["cssProperty"]
-                            .as_str()
-                            .is_some_and(|name| name.ends_with("backface-visibility"))
-                            && entry["affectsPaint"] == true
-                    }),
+                    .any(|entry| entry["property"] == "backFaceVisibility"),
                 "{cell}"
             );
         }
@@ -8294,21 +8289,26 @@ for (const probe of root.children) {
     }
 
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
-    for (class, property, layout_evidence, width) in [
-        ("paint", "border-image", false, "40"),
-        ("line", "line-break", true, "41"),
-    ] {
-        let element = find_element_by_class(&root, class).expect(class);
-        assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
-        let entries: Vec<&Value> = element["unmodeledStyle"]
+    let line = find_element_by_class(&root, "line").expect("line");
+    assert_eq!(line["props"]["data-width"]["value"], "41", "{line}");
+    assert!(
+        line["style"]
             .as_array()
             .into_iter()
             .flatten()
-            .filter(|entry| entry["cssProperty"] == property)
-            .collect();
-        assert_eq!(entries.len(), 1, "{class}: {element}");
-        assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
-    }
+            .any(|entry| entry["property"] == "lineBreakStrictness"),
+        "{line}"
+    );
+    let element = find_element_by_class(&root, "paint").expect("paint");
+    assert_eq!(element["props"]["data-width"]["value"], "40", "{element}");
+    let entries: Vec<&Value> = element["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "border-image")
+        .collect();
+    assert_eq!(entries.len(), 1, "{element}");
+    assert_eq!(entries[0]["affectsLayout"], false, "{entries:?}");
 
     // `border-spacing` is a modeled property now, so both winners cascade into
     // the typed `borderSpacing` pair with no unmodeled residue. The zero initial
@@ -8667,15 +8667,15 @@ if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let probe = find_element_by_class(&root, "probe").expect("probe");
     assert!(probe["props"]["data-width"].is_null(), "{probe}");
-    let entries: Vec<&Value> = probe["unresolvedStyle"]
+    let entries: Vec<&Value> = probe["style"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|entry| entry["cssProperty"] == "line-break")
+        .filter(|entry| entry["property"] == "lineBreakStrictness")
         .collect();
     assert_eq!(entries.len(), 1, "{probe}");
     assert!(
-        entries[0]["reason"]
+        entries[0]["value"]["reason"]
             .as_str()
             .is_some_and(|reason| reason.contains("@supports")),
         "{entries:?}"
@@ -9399,11 +9399,15 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let host = find_element_by_class(&root, "host").expect("host");
     assert_eq!(host["props"]["data-probe"]["value"], "13,0,165,44,165");
-    let unmodeled = host["unmodeledStyle"].as_array().expect("paint evidence");
-    assert!(unmodeled.iter().any(|s| s["cssProperty"] == "accent-color"
-        && s["affectsPaint"] == true
-        && s["affectsLayout"] == false));
-    assert!(!unmodeled.iter().any(|s| s["cssProperty"] == "text-shadow"));
+    let typed = host["style"].as_array().expect("paint evidence");
+    assert!(typed.iter().any(|s| s["property"] == "accentColor"));
+    assert!(
+        !host["unmodeledStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|s| s["cssProperty"] == "text-shadow")
+    );
     let shadow = host["style"]
         .as_array()
         .expect("style")
@@ -22796,11 +22800,11 @@ pane.scrollTo(0,100);
         );
         let port = find_element_by_class(&root, "pane").expect("pane");
         assert!(
-            port["unmodeledStyle"]
+            port["style"]
                 .as_array()
                 .expect("styles")
                 .iter()
-                .any(|s| s["cssProperty"] == "contain" && s["affectsLayout"] == true)
+                .any(|s| s["property"] == "containment")
         );
     }
 }
@@ -23100,13 +23104,13 @@ root.dataset.measured=[box.offsetHeight,child.getBoundingClientRect().height].jo
             "{visibility} {extra}"
         );
         let section = find_element_by_tag(&root, "section").expect("section");
-        for property in ["content-visibility", "contain-intrinsic-size"] {
+        for property in ["contentVisibility", "containedIntrinsicHeight"] {
             assert!(
-                section["unmodeledStyle"]
+                section["style"]
                     .as_array()
                     .expect("styles")
                     .iter()
-                    .any(|s| s["cssProperty"] == property && s["affectsLayout"] == true)
+                    .any(|s| s["property"] == property)
             );
         }
         let report = report_json(&report);

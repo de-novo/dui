@@ -3429,11 +3429,11 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "grid-row-end",
             "grid-column-end",
         ]),
-        _ => None,
+        _ => crate::simple_shorthand::targets(name).map(<[_]>::to_vec),
     }
 }
 
-fn color_like(word: &str) -> bool {
+pub(crate) fn color_like(word: &str) -> bool {
     let lower = word.trim().to_ascii_lowercase();
     if lower == "currentcolor" || crate::value::system_color_keyword(word).is_some() {
         return true;
@@ -3464,13 +3464,13 @@ fn color_like(word: &str) -> bool {
     false
 }
 
-struct BorderParts<'a> {
-    width: Option<&'a str>,
-    style: Option<&'a str>,
-    color: Option<&'a str>,
+pub(crate) struct BorderParts<'a> {
+    pub(crate) width: Option<&'a str>,
+    pub(crate) style: Option<&'a str>,
+    pub(crate) color: Option<&'a str>,
 }
 
-fn parse_border_parts(raw: &str) -> Option<BorderParts<'_>> {
+pub(crate) fn parse_border_parts(raw: &str) -> Option<BorderParts<'_>> {
     let mut out = BorderParts {
         width: None,
         style: None,
@@ -5347,6 +5347,27 @@ pub fn expand_declaration(
             });
         }
         "-webkit-appearance" => longhands.push(longhand("appearance", value)),
+        _ if crate::simple_shorthand::targets(name).is_some() => {
+            match crate::simple_shorthand::expand(name, value) {
+                Some(parts) => {
+                    for (property, part) in parts {
+                        if let Some(part) = part {
+                            longhands.push(longhand(property, &part));
+                        } else if let Some(facts) = crate::property_values::facts(property) {
+                            resets.push(longhand(property, &facts.initial));
+                        }
+                    }
+                }
+                None => {
+                    let properties: Vec<String> = crate::simple_shorthand::targets(name)
+                        .unwrap_or_default()
+                        .iter()
+                        .map(|target| (*target).to_owned())
+                        .collect();
+                    push_shorthand_failure(&mut longhands, &properties);
+                }
+            }
+        }
         _ => longhands.push(longhand(name, value)),
     }
     if longhands.is_empty() {
@@ -8447,8 +8468,8 @@ mod tests {
     fn keyframes_extract_sorted_expanded_properties_and_unknown_custom_values() {
         let css = "@keyframes fade{from{opacity:0;margin:1px}50%{inset:2px}to{transform:translateX(1px)}}\
             @keyframes custom{to{--distance:var(--x);width:var(--distance)}}\
-            @keyframes columnrule{to{column-rule:1px solid red}}\
-            @keyframes opaque-columnrule{to{column-rule:var(--columnrule)}}\
+            @keyframes borderimage{to{border-image:url(a.png) 1}}\
+            @keyframes opaque-borderimage{to{border-image:var(--image)}}\
             @keyframes outline{to{outline:1px solid red}}";
         let file =
             crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())

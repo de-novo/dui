@@ -17,6 +17,40 @@ pub enum SvgStyle {
     Inert,
 }
 
+/// The style that has to differ from its initial value before `property` shows anything.
+pub fn activated_by(property: P) -> Option<P> {
+    Some(match property {
+        P::ColumnDividerWidth
+        | P::ColumnDividerColor
+        | P::ColumnDividerInsetCapStart
+        | P::ColumnDividerInsetCapEnd
+        | P::ColumnDividerInsetJunctionStart
+        | P::ColumnDividerInsetJunctionEnd
+        | P::ColumnDividerBreak
+        | P::ColumnDividerVisibility
+        | P::DividerOverlap => P::ColumnDividerStyle,
+        P::RowDividerWidth
+        | P::RowDividerColor
+        | P::RowDividerInsetCapStart
+        | P::RowDividerInsetCapEnd
+        | P::RowDividerInsetJunctionStart
+        | P::RowDividerInsetJunctionEnd
+        | P::RowDividerBreak
+        | P::RowDividerVisibility => P::RowDividerStyle,
+        P::PerspectiveOriginX | P::PerspectiveOriginY => P::PerspectiveDistance,
+        P::TextStrokeColor => P::TextStrokeWidth,
+        P::TextFitMinimumSize | P::TextFitMaximumSize => P::TextFit,
+        P::TextBoxEdge => P::TextBoxTrim,
+        P::TextEmphasisColor | P::TextEmphasisPosition => P::TextEmphasisMark,
+        P::InitialLetterSink => P::InitialLetterSize,
+        P::ElevationAmbientColor | P::ElevationSpotColor => P::Elevation,
+        P::ContentTintMode => P::ContentTintColor,
+        P::SurfaceMaterialTint => P::SurfaceMaterial,
+        P::ScrollEdgeEffectLength => P::ScrollEdgeEffect,
+        _ => return None,
+    })
+}
+
 /// Styles that only vector drawings can show. On an ordinary box they are carried for
 /// vector descendants and paint nothing themselves.
 pub fn only_affects_vectors(property: P) -> bool {

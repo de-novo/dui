@@ -3808,7 +3808,10 @@ struct Contribution<'a> {
 }
 
 fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
-    if shorthand == css_property {
+    if shorthand == css_property
+        || dui_css::simple_shorthand::targets(shorthand)
+            .is_some_and(|targets| targets.contains(&css_property))
+    {
         return true;
     }
     match shorthand {
@@ -4769,7 +4772,7 @@ fn container_unmodeled_animation_layout_uncertain(
         AnimationOverrideEvidence::All => true,
         AnimationOverrideEvidence::Properties(properties) => properties.iter().any(|property| {
             !property.starts_with("--")
-                && !is_handled_css_property(property)
+                && !is_layout_applied_css_property(property)
                 && dui_css::property_effects::classify(property).affects_layout
         }),
     }
@@ -4785,7 +4788,7 @@ fn container_unmodeled_layout_uncertain(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> bool {
-    unmodeled_css_properties(table)
+    author_css_properties(table, is_layout_applied_css_property)
         .into_iter()
         .filter(|css_property| {
             // Scrollbar and logical-overflow effects are already part of the explicit
@@ -14222,7 +14225,19 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
         )
 }
 
+/// Whether the layout already accounts for a CSS property: the model holds it, and it is not
+/// one of the simple styles the shared layout does not apply yet.
+fn is_layout_applied_css_property(css_property: &str) -> bool {
+    is_handled_css_property(css_property)
+        && !dui_css::simple::property(css_property).is_some_and(sm::layout_pending)
+}
+
 fn unmodeled_css_properties(table: &sm::BuiltCssCascade) -> Vec<String> {
+    author_css_properties(table, is_handled_css_property)
+}
+
+/// The longhands author rules declare, without those `known` covers.
+fn author_css_properties(table: &sm::BuiltCssCascade, known: fn(&str) -> bool) -> Vec<String> {
     let mut out = BTreeSet::new();
     for rule in &table.rules {
         if dui_css::rule_targets_pseudo_element(rule) {
@@ -14238,7 +14253,7 @@ fn unmodeled_css_properties(table: &sm::BuiltCssCascade) -> Vec<String> {
                 .chain(declaration.omitted_longhand_resets.iter())
             {
                 let prop = longhand.css_property.as_str();
-                if prop.is_empty() || prop.starts_with("--") || is_handled_css_property(prop) {
+                if prop.is_empty() || prop.starts_with("--") || known(prop) {
                     continue;
                 }
                 out.insert(prop.to_owned());

@@ -32,7 +32,29 @@ pub enum SimpleValue {
         percent: bool,
         keywords: &'static [&'static str],
     },
+    /// One of the `single` keywords, or at most one keyword of each group, at least one in
+    /// all, separated by single spaces and in group order.
+    Groups {
+        single: &'static [&'static str],
+        groups: &'static [&'static [&'static str]],
+    },
+    /// One of the listed keywords, or a text in double quotes. The quotes keep a text such
+    /// as `"none"` apart from the keyword.
+    Text(&'static [&'static str]),
 }
+
+/// The value a simple style has when no source sets it.
+#[derive(Clone, Copy, Debug)]
+pub enum SimpleInitial {
+    Keyword(&'static str),
+    Color(&'static str),
+    Number(f64),
+    Px(f64),
+    Percent(f64),
+}
+
+/// The longest quoted text a simple style keeps.
+const MAX_TEXT_BYTES: usize = 256;
 
 #[derive(Clone, Copy, Debug)]
 pub struct SimpleStyle {
@@ -42,25 +64,80 @@ pub struct SimpleStyle {
     pub inherited: bool,
     /// Whether a value can change the size or position of any laid-out box.
     pub affects_geometry: bool,
+    pub initial: SimpleInitial,
     pub value: SimpleValue,
 }
 
+impl SimpleValue {
+    /// The keywords accepted as a whole value.
+    pub fn keywords(&self) -> &'static [&'static str] {
+        match *self {
+            SimpleValue::Keywords(keywords)
+            | SimpleValue::Color(keywords)
+            | SimpleValue::Number { keywords, .. }
+            | SimpleValue::Length { keywords, .. }
+            | SimpleValue::Text(keywords)
+            | SimpleValue::Groups {
+                single: keywords, ..
+            } => keywords,
+        }
+    }
+}
+
+fn accepts_groups(value: &str, groups: &[&[&str]]) -> bool {
+    let mut groups = groups.iter();
+    value
+        .split(' ')
+        .all(|word| groups.any(|group| group.contains(&word)))
+}
+
+fn accepts_text(value: &str) -> bool {
+    value.len() <= MAX_TEXT_BYTES
+        && value
+            .strip_prefix('"')
+            .and_then(|value| value.strip_suffix('"'))
+            .is_some_and(|text| {
+                !text.is_empty() && !text.contains(|c: char| c == '"' || c.is_control())
+            })
+}
+
 impl SimpleStyle {
+    /// Whether `value` is what the property has without any declaration, so it asks nothing
+    /// of a layout engine or painter.
+    pub fn is_initial(&self, value: &StyleValue) -> bool {
+        match (self.initial, value) {
+            (SimpleInitial::Keyword(initial), StyleValue::Keyword { value }) => value == initial,
+            (SimpleInitial::Color(initial), StyleValue::Color { value, .. }) => value == initial,
+            (SimpleInitial::Number(initial), StyleValue::Number { value }) => *value == initial,
+            (SimpleInitial::Px(initial), StyleValue::Length { value, unit }) => {
+                *value == initial
+                    && (*unit == LengthUnit::Px || initial == 0.0 && *unit != LengthUnit::Percent)
+            }
+            (SimpleInitial::Percent(initial), StyleValue::Length { value, unit }) => {
+                *value == initial && *unit == LengthUnit::Percent
+            }
+            _ => false,
+        }
+    }
+
     pub fn accepts(&self, value: &StyleValue) -> bool {
         if matches!(value, StyleValue::Unresolved { .. }) {
             return true;
         }
-        let keywords = match self.value {
-            SimpleValue::Keywords(keywords)
-            | SimpleValue::Color(keywords)
-            | SimpleValue::Number { keywords, .. }
-            | SimpleValue::Length { keywords, .. } => keywords,
-        };
         if let StyleValue::Keyword { value } = value {
-            return value == "inherit" || keywords.contains(&value.as_str());
+            return value == "inherit"
+                || self.value.keywords().contains(&value.as_str())
+                || match self.value {
+                    SimpleValue::Groups { groups, .. } => accepts_groups(value, groups),
+                    SimpleValue::Text(_) => accepts_text(value),
+                    SimpleValue::Keywords(_)
+                    | SimpleValue::Color(_)
+                    | SimpleValue::Number { .. }
+                    | SimpleValue::Length { .. } => false,
+                };
         }
         match self.value {
-            SimpleValue::Keywords(_) => false,
+            SimpleValue::Keywords(_) | SimpleValue::Groups { .. } | SimpleValue::Text(_) => false,
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
                 min, max, integer, ..
@@ -101,13 +178,14 @@ impl SimpleStyle {
 }
 
 macro_rules! simple_styles {
-    ($($variant:ident, $name:literal, $inherited:literal, $geometry:literal, $value:expr;)*) => {
+    ($($variant:ident, $name:literal, $inherited:literal, $geometry:literal, $initial:expr, $value:expr;)*) => {
         /// Every simple style property, in model declaration order.
         pub const SIMPLE_STYLES: &[SimpleStyle] = &[$(SimpleStyle {
             property: StyleProperty::$variant,
             name: $name,
             inherited: $inherited,
             affects_geometry: $geometry,
+            initial: $initial,
             value: $value,
         }),*];
 
@@ -132,60 +210,408 @@ macro_rules! simple_styles {
     };
 }
 
+/// Whether `property` is a simple style that the shared layout does not apply to boxes or
+/// text yet. A value other than the initial one may then move or size something, so no
+/// reader may call the geometry around it proven.
+pub fn layout_pending(property: StyleProperty) -> bool {
+    use StyleProperty as P;
+    property.simple().is_some_and(|style| style.affects_geometry)
+        // Vector drawings apply these. They do not reach a box or its text.
+        && !matches!(
+            property,
+            P::TextAnchor
+                | P::DominantBaseline
+                | P::AlignmentBaseline
+                | P::ShapeX
+                | P::ShapeY
+                | P::ShapeCenterX
+                | P::ShapeCenterY
+                | P::ShapeRadius
+                | P::ShapeRadiusX
+                | P::ShapeRadiusY
+                | P::TransformReferenceBox
+        )
+}
+
 /// CSS `<color>` properties whose used value may be the element's own color.
 const CURRENT_COLOR: &[&str] = &["currentcolor"];
 
 simple_styles! {
-    // variant, model name, inherited, affects geometry, value space
-    FillRule, "fillRule", true, false, SimpleValue::Keywords(&["nonzero", "evenodd"]);
-    ClipFillRule, "clipFillRule", true, false, SimpleValue::Keywords(&["nonzero", "evenodd"]);
-    GradientStopColor, "gradientStopColor", false, false, SimpleValue::Color(CURRENT_COLOR);
-    GradientStopOpacity, "gradientStopOpacity", false, false, UNIT_INTERVAL;
-    TextAnchor, "textAnchor", true, true, SimpleValue::Keywords(&["start", "middle", "end"]);
-    PaintOrder, "paintOrder", true, false, SimpleValue::Keywords(&[
+    // variant, model name, inherited, affects geometry, initial value, value space
+    FillRule, "fillRule", true, false, SimpleInitial::Keyword("nonzero"),
+        SimpleValue::Keywords(&["nonzero", "evenodd"]);
+    ClipFillRule, "clipFillRule", true, false, SimpleInitial::Keyword("nonzero"),
+        SimpleValue::Keywords(&["nonzero", "evenodd"]);
+    GradientStopColor, "gradientStopColor", false, false, SimpleInitial::Color("#000000"),
+        SimpleValue::Color(CURRENT_COLOR);
+    GradientStopOpacity, "gradientStopOpacity", false, false, SimpleInitial::Number(1.0),
+        UNIT_INTERVAL;
+    TextAnchor, "textAnchor", true, true, SimpleInitial::Keyword("start"),
+        SimpleValue::Keywords(&["start", "middle", "end"]);
+    PaintOrder, "paintOrder", true, false, SimpleInitial::Keyword("fill stroke markers"),
+        SimpleValue::Keywords(&[
         "fill stroke markers", "fill markers stroke", "stroke fill markers",
         "stroke markers fill", "markers fill stroke", "markers stroke fill",
     ]);
-    EdgeRendering, "edgeRendering", true, false,
+    EdgeRendering, "edgeRendering", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "speed", "crisp", "precise"]);
-    StrokeScaling, "strokeScaling", false, false, SimpleValue::Keywords(&["scaled", "fixed"]);
-    TextFillColor, "textFillColor", true, false, SimpleValue::Color(CURRENT_COLOR);
-    GlyphSmoothing, "glyphSmoothing", true, false,
+    StrokeScaling, "strokeScaling", false, false, SimpleInitial::Keyword("scaled"),
+        SimpleValue::Keywords(&["scaled", "fixed"]);
+    TextFillColor, "textFillColor", true, false, SimpleInitial::Keyword("currentcolor"),
+        SimpleValue::Color(CURRENT_COLOR);
+    GlyphSmoothing, "glyphSmoothing", true, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "grayscale", "subpixel"]);
-    DominantBaseline, "dominantBaseline", true, true, SimpleValue::Keywords(&[
+    DominantBaseline, "dominantBaseline", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&[
         "auto", "text-bottom", "alphabetic", "ideographic", "middle", "central",
         "mathematical", "hanging", "text-top",
     ]);
-    AlignmentBaseline, "alignmentBaseline", false, true, SimpleValue::Keywords(&[
+    AlignmentBaseline, "alignmentBaseline", false, true, SimpleInitial::Keyword("baseline"),
+        SimpleValue::Keywords(&[
         "baseline", "text-bottom", "alphabetic", "ideographic", "middle", "central",
         "mathematical", "hanging", "text-top",
     ]);
-    MaskChannel, "maskChannel", false, false, SimpleValue::Keywords(&["luminance", "alpha"]);
-    VectorColorInterpolation, "vectorColorInterpolation", true, false,
+    MaskChannel, "maskChannel", false, false, SimpleInitial::Keyword("luminance"),
+        SimpleValue::Keywords(&["luminance", "alpha"]);
+    VectorColorInterpolation, "vectorColorInterpolation", true, false, SimpleInitial::Keyword("srgb"),
         SimpleValue::Keywords(&["auto", "srgb", "linear-rgb"]);
-    FilterColorSpace, "filterColorSpace", true, false,
+    FilterColorSpace, "filterColorSpace", true, false, SimpleInitial::Keyword("linear-srgb"),
         SimpleValue::Keywords(&["auto", "srgb", "linear-srgb"]);
-    FilterFloodColor, "filterFloodColor", false, false, SimpleValue::Color(CURRENT_COLOR);
-    FilterFloodOpacity, "filterFloodOpacity", false, false, UNIT_INTERVAL;
-    FilterLightingColor, "filterLightingColor", false, false, SimpleValue::Color(CURRENT_COLOR);
-    ShapeX, "shapeX", false, true, SIGNED_LENGTH;
-    ShapeY, "shapeY", false, true, SIGNED_LENGTH;
-    ShapeCenterX, "shapeCenterX", false, true, SIGNED_LENGTH;
-    ShapeCenterY, "shapeCenterY", false, true, SIGNED_LENGTH;
-    ShapeRadius, "shapeRadius", false, true,
+    FilterFloodColor, "filterFloodColor", false, false, SimpleInitial::Color("#000000"),
+        SimpleValue::Color(CURRENT_COLOR);
+    FilterFloodOpacity, "filterFloodOpacity", false, false, SimpleInitial::Number(1.0),
+        UNIT_INTERVAL;
+    FilterLightingColor, "filterLightingColor", false, false, SimpleInitial::Color("#ffffff"),
+        SimpleValue::Color(CURRENT_COLOR);
+    ShapeX, "shapeX", false, true, SimpleInitial::Px(0.0), SIGNED_LENGTH;
+    ShapeY, "shapeY", false, true, SimpleInitial::Px(0.0), SIGNED_LENGTH;
+    ShapeCenterX, "shapeCenterX", false, true, SimpleInitial::Px(0.0), SIGNED_LENGTH;
+    ShapeCenterY, "shapeCenterY", false, true, SimpleInitial::Px(0.0), SIGNED_LENGTH;
+    ShapeRadius, "shapeRadius", false, true, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: false, percent: true, keywords: &[] };
-    ShapeRadiusX, "shapeRadiusX", false, true,
+    ShapeRadiusX, "shapeRadiusX", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
-    ShapeRadiusY, "shapeRadiusY", false, true,
+    ShapeRadiusY, "shapeRadiusY", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
-    TransformReferenceBox, "transformReferenceBox", false, true, SimpleValue::Keywords(&[
+    TransformReferenceBox, "transformReferenceBox", false, true, SimpleInitial::Keyword("viewBox"),
+        SimpleValue::Keywords(&[
         "contentBox", "borderBox", "fillBox", "strokeBox", "viewBox",
     ]);
-    PathTrimStart, "pathTrimStart", false, false, UNIT_INTERVAL;
-    PathTrimEnd, "pathTrimEnd", false, false, UNIT_INTERVAL;
-    PathTrimOffset, "pathTrimOffset", false, false, SimpleValue::Number {
+    PathTrimStart, "pathTrimStart", false, false, SimpleInitial::Number(0.0), UNIT_INTERVAL;
+    PathTrimEnd, "pathTrimEnd", false, false, SimpleInitial::Number(1.0), UNIT_INTERVAL;
+    PathTrimOffset, "pathTrimOffset", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number {
         min: f64::MIN, max: f64::MAX, integer: false, keywords: &[],
     };
+    BoxDecorationBreak, "boxDecorationBreak", false, true, SimpleInitial::Keyword("slice"),
+        SimpleValue::Keywords(&["slice", "clone"]);
+    CornerTopLeftShape, "cornerTopLeftShape", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &["square",
+        "notch", "continuous"] };
+    CornerTopRightShape, "cornerTopRightShape", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &["square",
+        "notch", "continuous"] };
+    CornerBottomRightShape, "cornerBottomRightShape", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &["square",
+        "notch", "continuous"] };
+    CornerBottomLeftShape, "cornerBottomLeftShape", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &["square",
+        "notch", "continuous"] };
+    ColumnDividerWidth, "columnDividerWidth", false, false, SimpleInitial::Px(3.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    RowDividerWidth, "rowDividerWidth", false, false, SimpleInitial::Px(3.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    ColumnDividerStyle, "columnDividerStyle", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "hidden", "dotted", "dashed", "solid", "double", "groove",
+        "ridge", "inset", "outset"]);
+    RowDividerStyle, "rowDividerStyle", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "hidden", "dotted", "dashed", "solid", "double", "groove",
+        "ridge", "inset", "outset"]);
+    ColumnDividerColor, "columnDividerColor", false, false,
+        SimpleInitial::Keyword("currentcolor"), SimpleValue::Color(CURRENT_COLOR);
+    RowDividerColor, "rowDividerColor", false, false, SimpleInitial::Keyword("currentcolor"),
+        SimpleValue::Color(CURRENT_COLOR);
+    ColumnDividerInsetCapStart, "columnDividerInsetCapStart", false, false,
+        SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["overlap-join"] };
+    ColumnDividerInsetCapEnd, "columnDividerInsetCapEnd", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["overlap-join"] };
+    ColumnDividerInsetJunctionStart, "columnDividerInsetJunctionStart", false, false,
+        SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["overlap-join"] };
+    ColumnDividerInsetJunctionEnd, "columnDividerInsetJunctionEnd", false, false,
+        SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["overlap-join"] };
+    RowDividerInsetCapStart, "rowDividerInsetCapStart", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["overlap-join"] };
+    RowDividerInsetCapEnd, "rowDividerInsetCapEnd", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["overlap-join"] };
+    RowDividerInsetJunctionStart, "rowDividerInsetJunctionStart", false, false,
+        SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["overlap-join"] };
+    RowDividerInsetJunctionEnd, "rowDividerInsetJunctionEnd", false, false,
+        SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["overlap-join"] };
+    ColumnDividerBreak, "columnDividerBreak", false, false, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["none", "normal", "intersection"]);
+    RowDividerBreak, "rowDividerBreak", false, false, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["none", "normal", "intersection"]);
+    ColumnDividerVisibility, "columnDividerVisibility", false, false,
+        SimpleInitial::Keyword("normal"), SimpleValue::Keywords(&["all", "around", "between",
+        "normal"]);
+    RowDividerVisibility, "rowDividerVisibility", false, false, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["all", "around", "between", "normal"]);
+    DividerOverlap, "dividerOverlap", false, false, SimpleInitial::Keyword("row-over-column"),
+        SimpleValue::Keywords(&["row-over-column", "column-over-row"]);
+    EmptyCells, "emptyCells", true, true, SimpleInitial::Keyword("show"),
+        SimpleValue::Keywords(&["show", "hide"]);
+    OverflowClipBox, "overflowClipBox", false, true, SimpleInitial::Keyword("padding-box"),
+        SimpleValue::Keywords(&["content-box", "padding-box", "border-box"]);
+    OverflowClipMargin, "overflowClipMargin", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    ResizeHandle, "resizeHandle", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "both", "horizontal", "vertical"]);
+    PerspectiveDistance, "perspectiveDistance", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    PerspectiveOriginX, "perspectiveOriginX", false, true, SimpleInitial::Percent(50.0),
+        SIGNED_LENGTH;
+    PerspectiveOriginY, "perspectiveOriginY", false, true, SimpleInitial::Percent(50.0),
+        SIGNED_LENGTH;
+    TransformDepthMode, "transformDepthMode", false, true, SimpleInitial::Keyword("flat"),
+        SimpleValue::Keywords(&["flat", "shared"]);
+    BackFaceVisibility, "backFaceVisibility", false, true, SimpleInitial::Keyword("visible"),
+        SimpleValue::Keywords(&["visible", "hidden"]);
+    VerticalGlyphOrientation, "verticalGlyphOrientation", true, true,
+        SimpleInitial::Keyword("mixed"), SimpleValue::Keywords(&["mixed", "upright", "sideways"]);
+    CombinedUprightText, "combinedUprightText", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "all", "digits 2", "digits 3", "digits 4"]);
+    BidiMode, "bidiMode", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "embed", "isolate", "bidi-override", "isolate-override",
+        "plaintext"]);
+    RubyPosition, "rubyPosition", true, true, SimpleInitial::Keyword("alternate"),
+        SimpleValue::Keywords(&["alternate", "over", "under", "alternate over", "alternate under",
+        "inter-character"]);
+    RubyAlign, "rubyAlign", true, true, SimpleInitial::Keyword("space-around"),
+        SimpleValue::Keywords(&["start", "center", "space-between", "space-around"]);
+    RubyOverhang, "rubyOverhang", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "spaces", "none"]);
+    BreakBefore, "breakBefore", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "avoid", "always", "all", "avoid-page", "page", "left",
+        "right", "recto", "verso", "avoid-column", "column", "avoid-region", "region"]);
+    BreakAfter, "breakAfter", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "avoid", "always", "all", "avoid-page", "page", "left",
+        "right", "recto", "verso", "avoid-column", "column", "avoid-region", "region"]);
+    ColumnHeight, "columnHeight", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    ColumnWrap, "columnWrap", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "nowrap", "wrap"]);
+    BalancedLineCount, "balancedLineCount", false, true, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    Containment, "containment", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"], groups: &[&["size", "inline-size"], &["layout"],
+        &["style"], &["paint"]] };
+    ContainedIntrinsicWidth, "containedIntrinsicWidth", false, true,
+        SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    ContainedIntrinsicHeight, "containedIntrinsicHeight", false, true,
+        SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    ContentVisibility, "contentVisibility", false, true, SimpleInitial::Keyword("visible"),
+        SimpleValue::Keywords(&["visible", "auto", "hidden"]);
+    EmbeddedContentSizing, "embeddedContentSizing", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "content-width", "content-height", "content-block-size",
+        "content-inline-size"]);
+    MarginTrim, "marginTrim", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"], groups: &[&["block-start"], &["block-end"]] };
+    WrapShapeMargin, "wrapShapeMargin", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: true, keywords: &[] };
+    WrapShapeImageThreshold, "wrapShapeImageThreshold", false, true, SimpleInitial::Number(0.0),
+        UNIT_INTERVAL;
+    PlacementVisibility, "placementVisibility", false, true,
+        SimpleInitial::Keyword("anchor-visible"), SimpleValue::Groups { single: &["always"],
+        groups: &[&["anchor-valid"], &["anchor-visible"], &["no-overflow"]] };
+    BlendMode, "blendMode", false, false, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten",
+        "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",
+        "saturation", "color", "luminosity", "plus-lighter", "plus-darker", "plus", "modulate",
+        "clear", "source", "destination", "source-in", "source-out", "source-atop",
+        "destination-over", "destination-in", "destination-out", "destination-atop", "xor"]);
+    ImageSampling, "imageSampling", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "smooth", "high-quality", "crisp-edges", "pixelated"]);
+    ImageOrientation, "imageOrientation", true, true, SimpleInitial::Keyword("from-image"),
+        SimpleValue::Keywords(&["from-image", "none", "rotate-90", "rotate-180", "rotate-270",
+        "flip", "flip-rotate-90", "flip-rotate-180", "flip-rotate-270"]);
+    DynamicRangeLimit, "dynamicRangeLimit", true, false, SimpleInitial::Keyword("no-limit"),
+        SimpleValue::Keywords(&["standard", "constrained", "no-limit"]);
+    SystemColorOverride, "systemColorOverride", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none", "preserve-parent-color"]);
+    AccentColor, "accentColor", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Color(&["auto", "currentcolor"]);
+    TextStrokeWidth, "textStrokeWidth", true, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    TextStrokeColor, "textStrokeColor", true, false, SimpleInitial::Keyword("currentcolor"),
+        SimpleValue::Color(CURRENT_COLOR);
+    TextMask, "textMask", true, true, SimpleInitial::Keyword("none"), SimpleValue::Text(&["none",
+        "disc", "circle", "square"]);
+    Hyphenation, "hyphenation", true, true, SimpleInitial::Keyword("manual"),
+        SimpleValue::Keywords(&["none", "manual", "auto"]);
+    HyphenationCharacter, "hyphenationCharacter", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Text(&["auto"]);
+    LineBreakStrictness, "lineBreakStrictness", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "loose", "normal", "strict", "anywhere"]);
+    ContentLanguage, "contentLanguage", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Text(&["auto"]);
+    FontSynthesisWeight, "fontSynthesisWeight", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none"]);
+    FontSynthesisStyle, "fontSynthesisStyle", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none", "oblique-only"]);
+    FontSynthesisSmallCaps, "fontSynthesisSmallCaps", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none"]);
+    FontSynthesisPosition, "fontSynthesisPosition", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none"]);
+    FontPalette, "fontPalette", true, false, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "light", "dark"]);
+    TextSizeAdjust, "textSizeAdjust", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["auto",
+        "none"] };
+    TextAlignLast, "textAlignLast", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "start", "end", "left", "right", "center", "justify"]);
+    TextJustify, "textJustify", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Groups { single: &[], groups: &[&["auto", "none", "inter-word",
+        "inter-character", "ruby"], &["no-compress"]] };
+    TextFit, "textFit", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"], groups: &[&["grow", "shrink", "grow-shrink"],
+        &["consistent", "per-line", "per-line-all"]] };
+    TextFitMinimumSize, "textFitMinimumSize", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["none"] };
+    TextFitMaximumSize, "textFitMaximumSize", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["none"] };
+    TextBoxTrim, "textBoxTrim", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "start", "end", "both"]);
+    TextBoxEdge, "textBoxEdge", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "text text", "text ideographic", "text ideographic-ink",
+        "text alphabetic", "ideographic text", "ideographic ideographic",
+        "ideographic ideographic-ink", "ideographic alphabetic", "ideographic-ink text",
+        "ideographic-ink ideographic", "ideographic-ink ideographic-ink",
+        "ideographic-ink alphabetic", "cap text", "cap ideographic", "cap ideographic-ink",
+        "cap alphabetic", "ex text", "ex ideographic", "ex ideographic-ink", "ex alphabetic"]);
+    TextEmphasisMark, "textEmphasisMark", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Text(&["none", "filled dot", "filled circle", "filled double-circle",
+        "filled triangle", "filled sesame", "open dot", "open circle", "open double-circle",
+        "open triangle", "open sesame"]);
+    TextEmphasisColor, "textEmphasisColor", true, false, SimpleInitial::Keyword("currentcolor"),
+        SimpleValue::Color(CURRENT_COLOR);
+    TextEmphasisPosition, "textEmphasisPosition", true, true,
+        SimpleInitial::Keyword("over right"), SimpleValue::Keywords(&["over right", "over left",
+        "under right", "under left"]);
+    TextDecorationInsetStart, "textDecorationInsetStart", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["auto"] };
+    TextDecorationInsetEnd, "textDecorationInsetEnd", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["auto"] };
+    TextAutospace, "textAutospace", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Groups { single: &["normal", "auto", "no-autospace"],
+        groups: &[&["ideograph-alpha"], &["ideograph-numeric"], &["punctuation"], &["insert",
+        "replace"]] };
+    TextSpacingTrim, "textSpacingTrim", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Groups { single: &["normal", "auto", "space-all", "trim-both", "trim-all"],
+        groups: &[&["trim-start", "space-start", "space-first"], &["trim-adjacent",
+        "space-adjacent"], &["trim-end", "space-end", "allow-end"]] };
+    InitialLetterSize, "initialLetterSize", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: false, keywords: &["normal"] };
+    InitialLetterSink, "initialLetterSink", false, true, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    BaselineSource, "baselineSource", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "first", "last"]);
+    MinimumLinesBeforeBreak, "minimumLinesBeforeBreak", true, true, SimpleInitial::Number(2.0),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    MinimumLinesAfterBreak, "minimumLinesAfterBreak", true, true, SimpleInitial::Number(2.0),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    MathStyle, "mathStyle", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "compact"]);
+    MathShift, "mathShift", true, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "compact"]);
+    Elevation, "elevation", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    ElevationAmbientColor, "elevationAmbientColor", false, false, SimpleInitial::Color("#000000"),
+        SimpleValue::Color(&[]);
+    ElevationSpotColor, "elevationSpotColor", false, false, SimpleInitial::Color("#000000"),
+        SimpleValue::Color(&[]);
+    ContentTintColor, "contentTintColor", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Color(&["none", "currentcolor"]);
+    ContentTintMode, "contentTintMode", false, false, SimpleInitial::Keyword("source-in"),
+        SimpleValue::Keywords(&["source-in", "source-atop", "source-over", "multiply", "screen",
+        "plus"]);
+    SurfaceMaterial, "surfaceMaterial", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "ultra-thin", "thin", "regular", "thick", "ultra-thick",
+        "bar", "chrome", "glass", "glass-clear"]);
+    SurfaceMaterialTint, "surfaceMaterialTint", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Color(&["none"]);
+    ContentVibrancy, "contentVibrancy", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "label", "secondary-label", "tertiary-label",
+        "quaternary-label", "fill", "secondary-fill", "tertiary-fill", "separator"]);
+    LeadingDistribution, "leadingDistribution", true, true, SimpleInitial::Number(0.5),
+        SimpleValue::Number { min: 0.0, max: 1.0, integer: false, keywords: &["proportional"] };
+    MinLineBoxHeight, "minLineBoxHeight", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    MaxLineBoxHeight, "maxLineBoxHeight", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "font-extents"]);
+    TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
+        SimpleValue::Keywords(&["end", "start", "middle"]);
+    TextWidthBasis, "textWidthBasis", true, true, SimpleInitial::Keyword("available"),
+        SimpleValue::Keywords(&["available", "longest-line"]);
+    ParagraphSpacing, "paragraphSpacing", true, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    GlyphScaleX, "glyphScaleX", true, true, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false,
+        keywords: &[] };
+    GlyphSkewX, "glyphSkewX", true, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    TruncationTightening, "truncationTightening", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "allow"]);
+    SubtreeFit, "subtreeFit", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "fill", "contain", "cover", "fit-width", "fit-height",
+        "none", "scale-down"]);
+    OpacityCompositing, "opacityCompositing", false, false, SimpleInitial::Keyword("group"),
+        SimpleValue::Keywords(&["group", "per-draw"]);
+    ScrollEdgeEffect, "scrollEdgeEffect", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "soft", "hard"]);
+    ScrollEdgeEffectLength, "scrollEdgeEffectLength", false, false,
+        SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    SymbolRenderingMode, "symbolRenderingMode", true, false, SimpleInitial::Keyword("automatic"),
+        SimpleValue::Keywords(&["automatic", "monochrome", "hierarchical", "palette",
+        "multicolor"]);
+    SymbolVariableValue, "symbolVariableValue", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: 0.0, max: 1.0, integer: false, keywords: &["none"] };
+    ControlTrackColor, "controlTrackColor", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Color(&["auto"]);
+    ControlThumbColor, "controlThumbColor", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Color(&["auto"]);
+    ControlSize, "controlSize", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "mini", "small", "regular", "large", "extra-large"]);
+    FirstBaselineOffset, "firstBaselineOffset", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    LastBaselineOffset, "lastBaselineOffset", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    ConcentricCornerMinimum, "concentricCornerMinimum", false, false,
+        SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    ContentRedaction, "contentRedaction", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "placeholder", "privacy"]);
+    BackgroundExtension, "backgroundExtension", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "mirror-blur"]);
+    ContentMirroring, "contentMirroring", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "rtl"]);
+    SpacePriority, "spacePriority", false, true, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    LineThroughColor, "lineThroughColor", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Color(&["auto", "currentcolor"]);
+    LineThroughStyle, "lineThroughStyle", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "solid", "double", "dotted", "dashed", "wavy"]);
+    MinLines, "minLines", false, true, SimpleInitial::Number(0.0), SimpleValue::Number { min: 0.0,
+        max: f64::MAX, integer: true, keywords: &[] };
 }
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {
@@ -219,6 +645,59 @@ mod tests {
     }
 
     #[test]
+    fn every_initial_value_is_a_value_of_its_property() {
+        for row in SIMPLE_STYLES {
+            let length = |value, unit| StyleValue::Length { value, unit };
+            let value = match row.initial {
+                SimpleInitial::Keyword(value) => StyleValue::Keyword {
+                    value: value.into(),
+                },
+                SimpleInitial::Color(value) => StyleValue::Color {
+                    value: value.into(),
+                    css: None,
+                },
+                SimpleInitial::Number(value) => StyleValue::Number { value },
+                SimpleInitial::Px(value) => length(value, LengthUnit::Px),
+                SimpleInitial::Percent(value) => length(value, LengthUnit::Percent),
+            };
+            assert!(
+                row.accepts(&value) && row.is_initial(&value),
+                "{}",
+                row.name
+            );
+        }
+    }
+
+    #[test]
+    fn grouped_and_quoted_values_have_one_spelling() {
+        let accepts = |property: StyleProperty, value: &str| {
+            super::super::accepts_style_value(
+                property,
+                &StyleValue::Keyword {
+                    value: value.into(),
+                },
+            )
+        };
+        use StyleProperty as P;
+        assert!(accepts(P::Containment, "none"));
+        assert!(accepts(P::Containment, "inline-size style"));
+        for value in [
+            "",
+            "style layout",
+            "none style",
+            "size inline-size",
+            "layout  style",
+        ] {
+            assert!(!accepts(P::Containment, value), "{value:?}");
+        }
+        assert!(accepts(P::TextMask, "disc"));
+        assert!(accepts(P::TextMask, "\"*\""));
+        for value in ["*", "\"", "\"\"", "\"a\"b\"", "\"\n\""] {
+            assert!(!accepts(P::TextMask, value), "{value:?}");
+        }
+    }
+
+    #[test]
     fn values_stay_inside_their_declared_space() {
         let keyword = |value: &str| StyleValue::Keyword {
             value: value.into(),
@@ -245,6 +724,7 @@ mod tests {
             name: "width",
             inherited: false,
             affects_geometry: true,
+            initial: SimpleInitial::Px(0.0),
             value: SimpleValue::Length {
                 negative: false,
                 percent: false,

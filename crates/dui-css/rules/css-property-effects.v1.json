@@ -1448,6 +1448,228 @@
       "affectsLayout": false,
       "category": "engine-readout",
       "spec": "No specification. Engine readout of the decoration lines propagated from ancestors for editing commands; the painted lines come from text-decoration-line (CSS Text Decoration Module Level 3 §2.1)."
+    },
+    "corner-top-left-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "corner-top-left-shape: the shape is drawn inside the border radius and does not size or position a box (CSS Borders and Box Decorations Module Level 4 §3.7)."
+    },
+    "corner-top-right-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "corner-top-right-shape: the shape is drawn inside the border radius and does not size or position a box (CSS Borders and Box Decorations Module Level 4 §3.7)."
+    },
+    "corner-bottom-right-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "corner-bottom-right-shape: the shape is drawn inside the border radius and does not size or position a box (CSS Borders and Box Decorations Module Level 4 §3.7)."
+    },
+    "corner-bottom-left-shape": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "corner-bottom-left-shape: the shape is drawn inside the border radius and does not size or position a box (CSS Borders and Box Decorations Module Level 4 §3.7)."
+    },
+    "column-rule-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-width: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-width: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-style": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-style: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-style": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-style: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-color: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-color: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-inset-cap-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-inset-cap-start: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-inset-cap-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-inset-cap-end: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-inset-junction-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-inset-junction-start: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-inset-junction-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-inset-junction-end: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-inset-cap-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-inset-cap-start: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-inset-cap-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-inset-cap-end: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-inset-junction-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-inset-junction-start: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-inset-junction-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-inset-junction-end: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-break": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-break: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-break": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-break: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "column-rule-visibility-items": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "column-rule-visibility-items: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "row-rule-visibility-items": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "row-rule-visibility-items: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "rule-overlap": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "rule-overlap: gap decorations are painted in existing gaps and take no space (CSS Gap Decorations Module Level 1)."
+    },
+    "image-rendering": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "image-rendering: resampling keeps the image box (CSS Images Module Level 3)."
+    },
+    "dynamic-range-limit": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "dynamic-range-limit: it limits brightness only (CSS Color HDR Module Level 1)."
+    },
+    "-webkit-text-stroke-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "-webkit-text-stroke-width: the stroke is centered on the glyph outline and keeps its advance (Compatibility Standard)."
+    },
+    "-webkit-text-stroke-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "-webkit-text-stroke-color: the stroke is centered on the glyph outline and keeps its advance (Compatibility Standard)."
+    },
+    "font-palette": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "font-palette: a palette changes the colors of a glyph, not its metrics (CSS Fonts Module Level 4)."
+    },
+    "text-emphasis-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "text-emphasis-color: it colors marks whose space text-emphasis-style reserves (CSS Text Decoration Module Level 4)."
+    },
+    "text-decoration-inset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "text-decoration-inset: decoration lines take no space (CSS Text Decoration Module Level 4)."
+    },
+    "shape-rendering": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "shape-rendering: it chooses the edge quality of a shape, not its outline (SVG 2 §13.9)."
+    },
+    "vector-effect": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "vector-effect: it changes how a stroke is painted; shapes have no CSS box (SVG 2 §8.12)."
+    },
+    "-webkit-text-fill-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "-webkit-text-fill-color: it colors glyph interiors and keeps their advances (Compatibility Standard)."
+    },
+    "color-interpolation-filters": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "color-interpolation-filters: it chooses the color space of a filter step (Filter Effects Module Level 1 §10)."
+    },
+    "flood-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "flood-color: it colors a filter step (Filter Effects Module Level 1 §9.14)."
+    },
+    "flood-opacity": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "flood-opacity: it sets the alpha of a filter step (Filter Effects Module Level 1 §9.14)."
+    },
+    "lighting-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "lighting-color: it colors the light of a filter step (Filter Effects Module Level 1 §9.8)."
     }
   }
 }

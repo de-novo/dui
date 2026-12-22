@@ -820,6 +820,35 @@ fn css_paint_noop(property: &str, value: &RValue) -> bool {
     }
 }
 
+/// Whether a simple style has its initial value, or belongs to a style that has, such as
+/// the color of a divider without a line style.
+fn simple_style_shows_nothing(values: &BTreeMap<String, RValue>, property: &str) -> bool {
+    use dui_core::source_model::{SIMPLE_STYLES, SimpleInitial};
+    let Some(style) = SIMPLE_STYLES.iter().find(|style| style.name == property) else {
+        return false;
+    };
+    let initial = |style: &dui_core::source_model::SimpleStyle| {
+        let Some(value) = values.get(style.name) else {
+            return true;
+        };
+        match (style.initial, value) {
+            (SimpleInitial::Keyword(initial), RValue::Keyword(value)) => value == initial,
+            (SimpleInitial::Number(initial), RValue::Number(value)) => f64::from(*value) == initial,
+            (SimpleInitial::Px(initial), RValue::Length(LengthValue::Px(px))) => {
+                f64::from(*px) == initial
+            }
+            (SimpleInitial::Percent(initial), RValue::Length(LengthValue::Fraction(part))) => {
+                f64::from(*part) * 100.0 == initial
+            }
+            _ => false,
+        }
+    };
+    initial(style)
+        || dui_layout::activated_by(style.property)
+            .and_then(|activator| activator.simple())
+            .is_some_and(initial)
+}
+
 fn letter_spacing_noop(value: &RValue) -> bool {
     match value {
         RValue::Keyword(keyword) => keyword == "normal",
@@ -2161,9 +2190,7 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => {
-                issues.push(unsupported("wrap", "unknown flex wrap value"))
-            }
+            | RValue::FillLayers(_) => issues.push(unsupported("wrap", "unknown flex wrap value")),
         }
     }
     if let Some(value) = values.get("flexBasis") {
@@ -2849,7 +2876,7 @@ fn apply_values(
 
     for (property, value) in values {
         if !used.contains(property.as_str()) {
-            if css_paint_noop(property, value) {
+            if css_paint_noop(property, value) || simple_style_shows_nothing(values, property) {
                 continue;
             }
             issues.push(unsupported(property, "no native GPUI API"));

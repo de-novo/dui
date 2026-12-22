@@ -169,10 +169,7 @@ impl Context<'_> {
                 "flex"
                     if self.style_keyword(parent, P::Direction) == Some("column")
                         && matches!(self.style_keyword(parent, P::Wrap), None | Some("nowrap"))
-                        && stretch(style(P::AlignItems)) =>
-                {
-                    ()
-                }
+                        && stretch(style(P::AlignItems)) => {}
                 "block" => (),
                 _ => return None,
             }

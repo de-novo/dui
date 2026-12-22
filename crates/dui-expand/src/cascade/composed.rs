@@ -16,7 +16,60 @@ pub(crate) fn apply(node: &mut sm::Node) {
     }
 }
 
+/// One CSS winner that states several simple styles becomes those styles.
+fn split_winners(element: &mut sm::Element) {
+    for index in (0..element.unmodeled_style.len()).rev() {
+        let Some(entry) = element.unmodeled_style.get(index) else {
+            continue;
+        };
+        let css_property = entry.css_property.as_str();
+        if !dui_css::simple::SPLIT_CSS
+            .iter()
+            .any(|(split, _)| *split == css_property)
+            || !matches!(
+                entry.syntax,
+                sm::StyleSyntax::Stylesheet | sm::StyleSyntax::Inline
+            )
+            || element
+                .unmodeled_style
+                .iter()
+                .filter(|other| other.css_property == css_property)
+                .count()
+                > 1
+        {
+            continue;
+        }
+        let value = super::line_clamp::declaration_value(&entry.text);
+        let Some(parts) = dui_css::simple::split(css_property, &value) else {
+            continue;
+        };
+        let entry = element.unmodeled_style.remove(index);
+        let reason = format!("unmodeled property {}", entry.css_property);
+        element.unresolved_style.retain(|issue| {
+            issue.css_property.as_deref() != Some(entry.css_property.as_str())
+                || issue.reason != reason
+        });
+        for (property, value) in parts {
+            element.style.push(sm::StyleDeclaration {
+                property,
+                value,
+                important: None,
+                when: None,
+                provenance: None,
+                cascade: None,
+                font_size_evidence: None,
+                from: sm::StyleSource {
+                    syntax: entry.syntax,
+                    text: entry.text.clone(),
+                    location: entry.location.clone(),
+                },
+            });
+        }
+    }
+}
+
 fn map_element(element: &mut sm::Element) {
+    split_winners(element);
     let mut settled = Vec::new();
     for entry in &element.unmodeled_style {
         if !matches!(
