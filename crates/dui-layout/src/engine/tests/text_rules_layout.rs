@@ -769,3 +769,63 @@ fn baseline_source_on_an_inline_flex_box_is_reported() {
         "{chip:#?}"
     );
 }
+
+fn baseline_offset_box(styles: &[(P, sm::StyleValue)]) -> BoxNode {
+    let mut root = sized_text_root("root", "aa", 100.0);
+    root.style.extend([
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(10.0)),
+    ]);
+    root.style.extend(
+        styles
+            .iter()
+            .map(|(property, value)| declaration(*property, value.clone())),
+    );
+    let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+    box_by_id(&layout_test_tree_with_measurer(root, &mut measurer), "root").clone()
+}
+
+#[test]
+fn baseline_offsets_replace_the_padding_that_keeps_the_baselines_at_their_distance() {
+    // A 10px line with its baseline 8px below its top.
+    let plain = baseline_offset_box(&[(P::PaddingTop, px(4.0))]);
+    assert_eq!(
+        (plain.height, plain.text_lines[0].baseline - plain.y),
+        (14.0, 12.0)
+    );
+    let node = baseline_offset_box(&[
+        (P::PaddingTop, px(4.0)),
+        (P::FirstBaselineOffset, px(20.0)),
+        (P::LastBaselineOffset, px(6.0)),
+    ]);
+    assert!(node.unresolved.is_empty(), "{node:#?}");
+    // 20px down to the baseline, then 2px of the line and 4px more below it.
+    assert_eq!(node.text_lines[0].baseline - node.y, 20.0);
+    assert_eq!(node.height, 26.0);
+    // A distance shorter than the line's own ascent leaves no padding at all.
+    let node = baseline_offset_box(&[(P::PaddingTop, px(4.0)), (P::FirstBaselineOffset, px(5.0))]);
+    assert_eq!(
+        (node.text_lines[0].baseline - node.y, node.height),
+        (8.0, 10.0)
+    );
+}
+
+#[test]
+fn a_baseline_offset_over_a_percentage_padding_is_reported() {
+    let node = baseline_offset_box(&[
+        (
+            P::PaddingTop,
+            sm::StyleValue::Length {
+                value: 10.0,
+                unit: sm::LengthUnit::Percent,
+            },
+        ),
+        (P::FirstBaselineOffset, px(20.0)),
+    ]);
+    assert!(
+        node.unresolved
+            .iter()
+            .any(|reason| reason.starts_with("firstBaselineOffset:")),
+        "{node:#?}"
+    );
+}

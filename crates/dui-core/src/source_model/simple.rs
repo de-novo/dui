@@ -235,6 +235,8 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::TextEmphasisMark
                 | P::TextEmphasisPosition
                 | P::TruncationPosition
+                | P::FirstBaselineOffset
+                | P::LastBaselineOffset
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -792,6 +794,9 @@ mod tests {
             P::TextBoxTrim,
             P::TextEmphasisMark,
             P::TextEmphasisPosition,
+            P::TruncationPosition,
+            P::FirstBaselineOffset,
+            P::LastBaselineOffset,
         ] {
             assert!(!layout_pending(property), "{property:?}");
         }

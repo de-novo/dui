@@ -375,7 +375,19 @@ pub(super) struct BoxTrim {
     pub start: Option<f64>,
     /// The under edge below the last baseline.
     pub end: Option<f64>,
+    /// A distance from the top edge to the first baseline that replaces the top padding,
+    /// with that padding.
+    pub first_baseline: Option<(f64, f64)>,
+    /// A distance from the last baseline to the bottom edge that replaces the bottom
+    /// padding, with that padding.
+    pub last_baseline: Option<(f64, f64)>,
 }
+
+/// Why a baseline-to-edge distance is not laid out.
+pub(super) const BASELINE_OFFSET_PADDING: &str =
+    "firstBaselineOffset: a baseline distance over a percentage padding is not laid out";
+pub(super) const BASELINE_OFFSET_BLOCK_CHILDREN: &str =
+    "firstBaselineOffset: the first and last lines inside block children are not moved";
 
 impl BoxTrim {
     /// The trim of a block from its first available font. `text` is that font's ascent and
@@ -417,7 +429,46 @@ impl BoxTrim {
         Self {
             start: over.filter(|_| start),
             end: under.filter(|_| end),
+            ..Self::default()
         }
+    }
+
+    /// Android `firstBaselineToTopHeight` and `lastBaselineToBottomHeight`: the distance
+    /// between an edge of the view and its first or last baseline. The view's padding on
+    /// that side becomes whatever keeps that distance, and never less than zero.
+    pub fn with_baseline_offsets(
+        mut self,
+        style: &ComputedStyle,
+        env: LayoutEnvironment,
+        font_size: f64,
+    ) -> Result<Self, &'static str> {
+        let length = |property| {
+            style
+                .values
+                .get(&property)
+                .and_then(|value| value_length_px(value, env, font_size, f64::NAN))
+        };
+        let side = |offset, padding| -> Result<Option<(f64, f64)>, &'static str> {
+            let Some(offset) = length(offset) else {
+                return Ok(None);
+            };
+            let padding = match style.values.get(&padding) {
+                None => 0.0,
+                Some(_) => length(padding)
+                    .filter(|padding| padding.is_finite())
+                    .ok_or(BASELINE_OFFSET_PADDING)?,
+            };
+            Ok(Some((offset, padding)))
+        };
+        self.first_baseline = side(
+            sm::StyleProperty::FirstBaselineOffset,
+            sm::StyleProperty::PaddingTop,
+        )?;
+        self.last_baseline = side(
+            sm::StyleProperty::LastBaselineOffset,
+            sm::StyleProperty::PaddingBottom,
+        )?;
+        Ok(self)
     }
 
     /// Remove the space above the first line's over edge and below the last line's under
@@ -431,6 +482,16 @@ impl BoxTrim {
         }
         if let (Some(under), Some(last)) = (self.end, lines.last_mut()) {
             last.trim_end = last.line_height - (last.baseline + under).max(0.0);
+        }
+        if let (Some((offset, padding)), Some(first)) = (self.first_baseline, lines.first()) {
+            let shift = (offset - (first.y + first.baseline)).max(0.0) - padding;
+            for line in lines.iter_mut() {
+                line.y += shift;
+            }
+        }
+        if let (Some((offset, padding)), Some(last)) = (self.last_baseline, lines.last_mut()) {
+            let below = last.line_height - last.trim_end - last.baseline;
+            last.trim_end -= (offset - below).max(0.0) - padding;
         }
     }
 }

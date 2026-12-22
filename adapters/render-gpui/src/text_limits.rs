@@ -35,9 +35,7 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "baselineSource" => {
             "dui-layout picks the first or last line baseline of an inline-block only; flex, grid and table items keep their own baselines"
         }
-        "textWidthBasis" | "firstBaselineOffset" | "lastBaselineOffset" | "fontExtentPadding" => {
-            "dui-layout does not apply this text metric yet"
-        }
+        "textWidthBasis" | "fontExtentPadding" => "dui-layout does not apply this text metric yet",
         _ => return None,
     })
 }

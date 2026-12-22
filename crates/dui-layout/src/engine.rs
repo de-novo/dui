@@ -8781,8 +8781,15 @@ impl<'a> Builder<'a> {
         // it.
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("span")));
+        let mut baseline_offset_reason = None;
         if text_rules::trims_its_lines(display) {
-            container_strut.trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
+            let trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
+            container_strut.trim = trim
+                .with_baseline_offsets(style, self.env, font_size)
+                .unwrap_or_else(|reason| {
+                    baseline_offset_reason = Some(reason);
+                    trim
+                });
         }
         // Line and paragraph spacing belong to the block, not to its first token.
         let rules = text_rules::TextRules::of(style, self.env);
@@ -8847,6 +8854,9 @@ impl<'a> Builder<'a> {
             .or_else(|| tag.as_deref().map(|tag| default_display(tag).to_owned()));
         let (mut unresolved, scroll_indicator_evidence) =
             split_scrollbar_unresolved(style.unresolved.clone());
+        if let Some(reason) = baseline_offset_reason {
+            unresolved.push(reason.to_owned());
+        }
         let mut scrollbar_inline_unknowns = scrollbar_plan.inline_reasons.clone();
         let mut scrollbar_block_unknowns = scrollbar_plan.block_reasons.clone();
         if scrollbar_plan.inline_unknown {
@@ -10354,6 +10364,19 @@ impl<'a> Builder<'a> {
             )
         {
             unresolved.push(TEXT_BOX_TRIM_BLOCK_CHILDREN.to_owned());
+        }
+        if [
+            sm::StyleProperty::FirstBaselineOffset,
+            sm::StyleProperty::LastBaselineOffset,
+        ]
+        .into_iter()
+        .any(|property| {
+            matches!(
+                style.values.get(&property),
+                Some(sm::StyleValue::Length { .. })
+            )
+        }) {
+            unresolved.push(text_rules::BASELINE_OFFSET_BLOCK_CHILDREN.to_owned());
         }
         if let Some(size) = BoxContainment::of(&style, self.env, font_size).size {
             self.size_contained.insert(u64::from(node), size);
