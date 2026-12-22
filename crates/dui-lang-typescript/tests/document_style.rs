@@ -1148,3 +1148,25 @@ fn document_color_scheme_is_proven_as_a_keyword() {
             })
     );
 }
+
+#[test]
+fn document_links_are_read_once_per_extraction() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    project(dir.path(), &paper_theme(""), TOKENS);
+    write(
+        dir.path(),
+        "index.html",
+        "<html><head><link rel=\"stylesheet\" href=\"./print.css\"></head><body></body></html>",
+    );
+    let log = dir.path().join("phases.jsonl");
+    dui_lang_typescript::set_extract_phase_log(Some(log.clone()));
+    let extracted = extract(dir.path(), Path::new("src/App.tsx"));
+    dui_lang_typescript::set_extract_phase_log(None);
+    extracted.expect("extract");
+    let phases = fs::read_to_string(log).expect("phases");
+    assert_eq!(
+        phases.matches("\"external_stylesheet_scan\"").count(),
+        1,
+        "{phases}"
+    );
+}

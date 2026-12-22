@@ -314,7 +314,6 @@ pub(crate) fn extract_request<'a>(
 
     model.document_style =
         document_style::document_style(&files, &artifact, built.sheet(), &source, cache);
-    let resources = request.document_resources(&artifact);
     add_mount_ancestors(project, &resources, &files, &entry, &mut model);
     let font_face_start = Instant::now();
     if let Some(html) = &resources.html_file
