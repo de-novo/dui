@@ -10838,14 +10838,20 @@ fn layout_inline_tokens_with_indent(
             && line_width + space_before + width > limit + 0.01
         {
             loop {
-                let carried = text_rules::end_line_at_hyphen(
-                    &mut entries,
-                    &mut line_width,
-                    &mut line_height,
-                    tokens,
-                    limit,
-                    fallback_line_height,
-                );
+                // A collapsible space before the token is the break: the line ends there
+                // with no hyphen, whatever soft hyphen precedes the space.
+                let carried = if space_before > 0.0 {
+                    Vec::new()
+                } else {
+                    text_rules::end_line_at_hyphen(
+                        &mut entries,
+                        &mut line_width,
+                        &mut line_height,
+                        tokens,
+                        limit,
+                        fallback_line_height,
+                    )
+                };
                 close_line!(true);
                 pending_space = 0.0;
                 pending_space_token = None;

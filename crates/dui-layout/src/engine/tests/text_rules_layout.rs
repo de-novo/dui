@@ -264,3 +264,15 @@ fn mask_text_marks_each_utf16_unit_and_keeps_text_without_a_mark() {
     assert_eq!(mask_text("pw", "\"*\""), "**");
     assert_eq!(mask_text("pw", "none"), "pw");
 }
+
+#[test]
+fn a_soft_hyphen_before_a_space_is_no_break_and_keeps_the_space() {
+    // The line breaks at the space, so no hyphen shows.
+    assert_eq!(lines_of("aaaa\u{ad} bbbb", 40.0, &[]), ["aaaa", "bbbb"]);
+    // "cccc aaaa" is 44.4px and fits at 50px; the word is not carried down and the space
+    // between the words stays.
+    assert_eq!(
+        lines_of("cccc aaaa\u{ad} bbbb", 50.0, &[]),
+        ["cccc aaaa", "bbbb"]
+    );
+}
