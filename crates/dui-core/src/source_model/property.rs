@@ -723,6 +723,9 @@ pub enum StyleProperty {
     ElevationAmbientColor,
     /// The directional part of the elevation shadow (Android `outlineSpotShadowColor`).
     ElevationSpotColor,
+    /// The light that casts the elevation shadow: Material's published levels, a light above
+    /// the window (Android), or one from above and in front (Flutter `Canvas.drawShadow`).
+    ElevationLight,
     /// The color that recolors an image or symbol (Android `tint`, UIKit `tintColor` on
     /// template images).
     ContentTintColor,

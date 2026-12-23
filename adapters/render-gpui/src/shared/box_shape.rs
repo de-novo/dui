@@ -17,6 +17,7 @@ use super::{
     border_sides::border_sides,
     box_shadow,
     clip_path::{self, Area},
+    light_shadow,
     painter::SharedPainter,
     radii::{EllipticalRadii, contour_points},
     style_values::{Rect, Values, edges, frame, keyword},
@@ -298,6 +299,16 @@ impl SharedPainter<'_> {
         let Some(shapes) = shapes else {
             return false;
         };
+        let outline = match &shapes.outer {
+            Area::Rounded(rect, radii) => Some(light_shadow::Outline::Rounded(*rect, *radii)),
+            Area::Shape { contours, .. } => match contours.as_slice() {
+                [contour] => Some(light_shadow::Outline::Polygon(contour.clone())),
+                _ => None,
+            },
+        };
+        if let Some(outline) = outline {
+            light_shadow::paint(window, values, &outline, self.scene(&node.id, opacity));
+        }
         if let Area::Rounded(rect, radii) = &shapes.outer {
             let shadows = box_shadow::layers(values, self.scale, opacity);
             let style = super::blur_style::BlurStyle::of(values);

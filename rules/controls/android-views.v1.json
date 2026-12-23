@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "look": "android-views",
   "textUnit": "sp",
-  "base": {"fontFamily": "\"Roboto\""},
+  "base": {"fontFamily": "\"Roboto\"", "elevationLight": "window"},
   "sources": {
     "colors": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/colors_material.xml",
     "dimens": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens_material.xml",
@@ -36,7 +36,8 @@
     "media": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/media_controller.xml",
     "dividerShape": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/drawable/list_divider_material.xml",
     "tooltip": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/layout/tooltip.xml",
-    "dimensMain": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens.xml"
+    "dimensMain": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens.xml",
+    "elevations": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens_material.xml: button_elevation_material 2dp, action_bar_elevation_material 4dp, floating_window_z 16dp; dimens.xml: toast_elevation 2dp, default_magnifier_elevation 4dp"
   },
   "colors": {
     "textPrimary": {"light": "#000000de", "dark": "#ffffff", "source": "colors"},
@@ -115,11 +116,6 @@
   "controls": {
     "alert-dialog": {
       "source": "dialog",
-      "open": [
-        {
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "surface",
         "style": {
@@ -128,7 +124,7 @@
           "borderRadius": 2,
           "background": "$floating",
           "color": "$textPrimary",
-          "boxShadow": "0px 6px 30px 0px #0000001f, 0px 16px 24px 0px #00000024"
+          "elevation": 16
         },
         "parts": [
           {
@@ -235,12 +231,6 @@
     },
     "button": {
       "source": "buttonShape",
-      "open": [
-        {
-          "if": ["!disabled", "!variant:borderless|borderless-colored"],
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "button",
         "type": "button",
@@ -271,22 +261,22 @@
               "bottom": 6,
               "borderRadius": 2,
               "background": "$button",
-              "boxShadow": "0px 1px 5px 0px #00000033, 0px 2px 2px 0px #00000024"
+              "elevation": 2
             },
             "when": [
               {
                 "if": ["disabled"],
-                "style": {"boxShadow": {"kind": "keyword", "value": "none"}, "background": "$button/0.26"}
+                "style": {"elevation": 0, "background": "$button/0.26"}
               },
               {"if": ["variant:colored", "!disabled"], "style": {"background": "$accent"}},
               {
                 "if": ["variant:borderless"],
-                "style": {"background": "#00000000", "boxShadow": {"kind": "keyword", "value": "none"}}
+                "style": {"background": "#00000000", "elevation": 0}
               },
               {"if": ["size:small"]},
               {
                 "if": ["variant:borderless-colored"],
-                "style": {"background": "#00000000", "boxShadow": {"kind": "keyword", "value": "none"}}
+                "style": {"background": "#00000000", "elevation": 0}
               }
             ]
           },
@@ -616,11 +606,6 @@
     },
     "dialog": {
       "source": "dialog",
-      "open": [
-        {
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "surface",
         "style": {
@@ -629,7 +614,7 @@
           "borderRadius": 2,
           "background": "$floating",
           "color": "$textPrimary",
-          "boxShadow": "0px 6px 30px 0px #0000001f, 0px 16px 24px 0px #00000024"
+          "elevation": 16
         },
         "parts": [
           {
@@ -698,12 +683,6 @@
     },
     "icon-button": {
       "source": "buttonShape",
-      "open": [
-        {
-          "if": ["!disabled"],
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "button",
         "style": {
@@ -723,12 +702,12 @@
               "bottom": 6,
               "borderRadius": 2,
               "background": "$button",
-              "boxShadow": "0px 1px 5px 0px #00000033, 0px 2px 2px 0px #00000024"
+              "elevation": 2
             },
             "when": [
               {
                 "if": ["disabled"],
-                "style": {"boxShadow": {"kind": "keyword", "value": "none"}, "background": "$button/0.26"}
+                "style": {"elevation": 0, "background": "$button/0.26"}
               }
             ]
           },
@@ -927,11 +906,6 @@
     },
     "menu": {
       "source": "popup",
-      "open": [
-        {
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "menu",
         "style": {
@@ -940,7 +914,7 @@
           "borderRadius": 2,
           "background": "$floating",
           "color": "$textPrimary",
-          "boxShadow": "0px 6px 30px 0px #0000001f, 0px 16px 24px 0px #00000024"
+          "elevation": 16
         },
         "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
       }
@@ -1019,12 +993,6 @@
     },
     "navigation-bar": {
       "source": "themes",
-      "open": [
-        {
-          "if": ["!variant:toolbar"],
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "bar",
         "style": {
@@ -1033,12 +1001,12 @@
           "width": "fill",
           "background": "$primary",
           "color": "$textPrimary",
-          "boxShadow": "0px 2px 4px 0px #00000033"
+          "elevation": 4
         },
         "when": [
           {
             "if": ["variant:toolbar"],
-            "style": {"background": "#00000000", "boxShadow": {"kind": "keyword", "value": "none"}}
+            "style": {"background": "#00000000", "elevation": 0}
           }
         ],
         "parts": [
@@ -1122,11 +1090,6 @@
     },
     "popover": {
       "source": "popup",
-      "open": [
-        {
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "surface",
         "style": {
@@ -1134,7 +1097,7 @@
           "borderRadius": 2,
           "background": "$floating",
           "color": "$textPrimary",
-          "boxShadow": "0px 6px 30px 0px #0000001f, 0px 16px 24px 0px #00000024"
+          "elevation": 16
         },
         "parts": [{"name": "content", "style": {"direction": "column"}, "slot": "content"}]
       }
@@ -1611,8 +1574,7 @@
     "text-magnifier": {
       "source": "dimensMain",
       "open": [
-        {"what": "The enlarged picture inside the lens"},
-        {"what": "The exact shadow of an elevated surface"}
+        {"what": "The enlarged picture inside the lens"}
       ],
       "root": {
         "name": "lens",
@@ -1622,7 +1584,7 @@
           "borderRadius": 2,
           "overflow": "hidden",
           "background": "$background",
-          "boxShadow": "0px 4px 4px 0px #0000003d"
+          "elevation": 4
         },
         "parts": [{"name": "content", "slot": "content"}]
       }
@@ -1891,11 +1853,6 @@
     },
     "toast": {
       "source": "toast",
-      "open": [
-        {
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "toast",
         "style": {
@@ -1904,7 +1861,7 @@
           "borderRadius": 28,
           "background": "$floating",
           "color": "$textPrimary",
-          "boxShadow": "0px 1px 5px 0px #00000033, 0px 2px 2px 0px #00000024",
+          "elevation": 2,
           "maxWidth": 300
         },
         "parts": [
@@ -1916,12 +1873,6 @@
     },
     "toggle-button": {
       "source": "toggle",
-      "open": [
-        {
-          "if": ["!disabled"],
-          "what": "The shadow of an elevation; Android computes it from a light source and publishes no picture values"
-        }
-      ],
       "root": {
         "name": "button",
         "type": "button",
@@ -1946,12 +1897,12 @@
               "bottom": 6,
               "borderRadius": 2,
               "background": "$button",
-              "boxShadow": "0px 1px 5px 0px #00000033, 0px 2px 2px 0px #00000024"
+              "elevation": 2
             },
             "when": [
               {
                 "if": ["disabled"],
-                "style": {"boxShadow": {"kind": "keyword", "value": "none"}, "background": "$button/0.26"}
+                "style": {"elevation": 0, "background": "$button/0.26"}
               }
             ]
           },

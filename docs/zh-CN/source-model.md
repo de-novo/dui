@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增投射高度阴影的光源 `elevationLight`（`levels`、`window`、`overhead`），以及说明其定义、官方来源和测量结果的“Elevation shadows”一节。本译文尚未同步。
 > 2026-12-23：英文版新增了选中文本的输入状态 `textSelection`（文本节点与 UTF-8 字节偏移）以及只作用于选中文字的样式条件 `highlight: "selection"`（CSS `::selection`）的说明。本译文尚未同步。
 > 2026-12-23：英文版外观表的颜色值新增将一种颜色叠在另一种之上的 `over`。本译文尚未同步。
 > 2026-12-23：英文版外观列表新增扩展 `material3` 的 `flutter` 外观。本译文尚未同步。

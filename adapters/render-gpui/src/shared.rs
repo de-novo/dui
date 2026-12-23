@@ -59,6 +59,7 @@ mod images;
 mod invisible_marks;
 mod layout;
 mod layout_placed;
+mod light_shadow;
 mod lighting;
 mod line_pattern;
 mod line_rules;

@@ -1,4 +1,5 @@
 # GPUI 渲染器
+> 2026-12-23：英文版新增 `elevation` 按 `elevationLight` 指定的光源绘制阴影的说明。本译文尚未同步。
 > 2026-12-23：英文版“One card for every viewer”一节新增 100 个画面运行的速度与内存测量及后续工作、桌面二进制大小的来源，以及所有图片夹具均为有效模型的证明。本译文尚未同步。
 > 2026-12-23：英文版新增“One card for every viewer”一节，介绍所有查看器共用的卡片 API（`card.rs`）、`dui desktop` 改用该卡片绘制、图片共享以及 `--draw-cards` 对比结果。本译文尚未同步。
 > 2026-12-23：英文版新增了 `compare-canvas-pages.mjs` 的说明，它把画布页面从头到尾与 Chrome 比较。本译文尚未同步。

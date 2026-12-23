@@ -38,7 +38,7 @@ fn spans(polygon: &[Point], y: f64) -> Vec<(f32, f32)> {
 }
 
 /// How much of every pixel of `raster` `polygon` covers, blurred by `deviation`.
-fn coverage(polygon: &[Point], deviation: f32, raster: &Raster) -> Vec<f32> {
+pub(super) fn coverage(polygon: &[Point], deviation: f32, raster: &Raster) -> Vec<f32> {
     let pixel = 1.0 / raster.scale;
     let reach = (3.5 * deviation / pixel).ceil() as i32 + 1;
     let edge = |row: i32| (raster.top as f32 + row as f32 / ROWS as f32) * pixel;

@@ -2,7 +2,7 @@
 //! its effects reach.
 
 use super::{
-    super::{box_shadow, clip_coverage, clip_path, projected_layer},
+    super::{box_shadow, clip_coverage, clip_path, light_shadow, projected_layer},
     isolation,
     masks::{mask_border, mirror, mirrored, reflection},
 };
@@ -265,6 +265,10 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
         }
         let reach = shadow.blur_radius * 1.5 + shadow.spread_radius.max(px(0.0));
         area = area.union(&(frame(node) + shadow.offset).dilate(reach));
+    }
+    let raised = light_shadow::Outline::Rounded(frame(node), EllipticalRadii::default());
+    if let Some(reach) = light_shadow::reach(&values, &raised, painter.scene(&node.id, 1.0)) {
+        area = area.union(&reach);
     }
     if let Some((outer, _, _)) = outline(
         &values,

@@ -3108,6 +3108,7 @@
         "elevation",
         "elevationAmbientColor",
         "elevationSpotColor",
+        "elevationLight",
         "contentTintColor",
         "contentTintMode",
         "surfaceMaterial",

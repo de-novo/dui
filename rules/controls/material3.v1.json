@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "look": "material3",
   "textUnit": "sp",
-  "base": {"fontFamily": "Roboto"},
+  "base": {"fontFamily": "Roboto", "elevationLight": "window"},
   "sources": {
     "button": "https://m3.material.io/components/buttons/specs",
     "iconButton": "https://m3.material.io/components/icon-buttons/specs",
@@ -232,7 +232,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {
@@ -296,7 +296,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "when": [{"if": ["slot:icon"], "style": {"alignItems": "stretch", "gap": 0}}],
         "parts": [
@@ -588,7 +588,7 @@
           "borderTopLeftRadius": 28,
           "borderTopRightRadius": 28,
           "background": "$surfaceContainerLow",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+          "elevation": 1
         },
         "parts": [
           {
@@ -639,7 +639,7 @@
             "style": {
               "background": "$surfaceContainerLow",
               "color": "$primary",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -659,13 +659,13 @@
           {"if": ["variant:text", "slot:icon"], "style": {"paddingEnd": 16}},
           {
             "if": ["hovered", "!pressed", "!variant:elevated|outlined|text"],
-            "style": {"boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"}
+            "style": {"elevation": 1}
           },
           {
             "if": ["hovered", "!pressed", "variant:elevated"],
-            "style": {"boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"}
+            "style": {"elevation": 3}
           },
-          {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "boxShadow": "none"}},
+          {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "elevation": 0}},
           {"if": ["disabled", "!variant:text|outlined"], "style": {"background": "$onSurface/0.12"}},
           {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
         ],
@@ -792,19 +792,19 @@
           "borderRadius": 12,
           "background": "$surfaceContainerLow",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026",
+          "elevation": 1,
           "overflow": "hidden"
         },
         "when": [
           {
             "if": ["variant:filled"],
-            "style": {"background": "$surfaceContainerHighest", "boxShadow": "none"}
+            "style": {"background": "$surfaceContainerHighest", "elevation": 0}
           },
           {
             "if": ["variant:outlined"],
             "style": {
               "background": "$surface",
-              "boxShadow": "none",
+              "elevation": 0,
               "border": 1,
               "borderColor": "$outlineVariant"
             }
@@ -1139,7 +1139,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026",
+          "elevation": 6,
           "overflow": "hidden"
         },
         "parts": [
@@ -1210,7 +1210,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {
@@ -1462,7 +1462,7 @@
           "borderRadius": 16,
           "background": "$primaryContainer",
           "color": "$onPrimaryContainer",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "when": [
           {"if": ["slot:label"], "style": {"paddingStart": 16, "paddingEnd": 20, "minWidth": 80}},
@@ -1869,7 +1869,7 @@
           "borderRadius": 4,
           "background": "$surfaceContainer",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+          "elevation": 3
         },
         "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
       }
@@ -1885,7 +1885,7 @@
           "borderRadius": 4,
           "background": "$surfaceContainer",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+          "elevation": 3
         },
         "parts": [{"name": "item", "type": "labelLarge", "repeat": "slot:content", "slot": "item"}]
       }
@@ -2632,12 +2632,12 @@
                   "square": 20,
                   "borderRadius": 9999,
                   "background": "$primary",
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 },
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "elevation": 0}
                   }
                 ]
               },
@@ -2650,12 +2650,12 @@
                   "square": 20,
                   "borderRadius": 9999,
                   "background": "$primary",
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 },
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "elevation": 0}
                   }
                 ]
               }
@@ -2693,7 +2693,7 @@
               "square": 40,
               "borderRadius": 9999,
               "background": "$surfaceContainerHigh",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "elevation": 3
             }
           }
         ]
@@ -2736,7 +2736,7 @@
           "borderRadius": 9999,
           "background": "$surfaceContainerHigh",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {
@@ -2884,12 +2884,12 @@
                   "square": 20,
                   "borderRadius": 9999,
                   "background": "$primary",
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 },
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "elevation": 0}
                   }
                 ]
               },
@@ -2924,7 +2924,7 @@
           "borderRadius": 4,
           "background": "$inverseSurface",
           "color": "$inverseOnSurface",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "when": [{"if": ["slot:action"], "style": {"paddingEnd": 8}}],
         "parts": [
@@ -3636,7 +3636,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026"
+          "elevation": 6
         },
         "parts": [
           {

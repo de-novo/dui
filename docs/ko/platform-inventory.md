@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 
 # 플랫폼 목록
+> 2026-12-23: 영어판에 높이 입력이 함께 쓰는 `elevationLight`, 창 크기에 따른 그림자 비교 조건, Flutter 테스트 엔진의 3배 그림자, 갱신된 Compose·Flutter 비교 표가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 Android SDK 없이 JVM의 Compose Multiplatform 데스크톱으로 Material 3를 그리는 Compose 측정 호스트, 그 측정에서 생성하는 `compose` 룩(`material3` 확장), 데스크톱 Compose가 대신할 수 없는 것, Compose 그림 비교 표가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 설정 메서드 호출과 뷰 수식어를 인자로 바꾸는 규칙, 날짜·시간 표시 형식, 변환을 증명하는 사례(`fixtures/native-content`), AppKit과 Material 3에서 아직 모양이 없는 컨트롤 목록이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 Flutter 전용 `flutter` 룩(`material3` 확장), 최소 터치 크기, Flutter 호스트에서 측정한 `cupertino` 색과 잉크를 맞추는 생성기, AppKit의 비활성 화살표 토큰 규칙과 상자 제목 위치, 갱신된 AppKit·Flutter 비교 표가 추가되었다. 이 번역은 아직 반영하지 않았다.
