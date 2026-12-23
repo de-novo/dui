@@ -56,7 +56,6 @@ export const WITHOUT_PROOF: Group[] = [
       "shadowBlurStyle",
       "backgroundExtension",
       "textLetterpress",
-      "lensMagnification",
       "concentricCornerMinimum",
       "contentRedaction",
     ],
@@ -153,10 +152,6 @@ export const WITHOUT_PROOF: Group[] = [
       "contentHuggingY",
       "contentResistanceX",
       "contentResistanceY",
-      "placementMarginTop",
-      "placementMarginBottom",
-      "placementMarginLeft",
-      "placementMarginRight",
       "layoutQuarterTurns",
       "baselineGroupPosition",
       "baselineChild",
@@ -232,6 +227,16 @@ export const WITHOUT_PROOF: Group[] = [
     reason:
       "CSS has no line height relative to the font's normal line height (NSParagraphStyle.lineHeightMultiple)",
     properties: ["lineHeightMultiple"],
+  },
+  {
+    reason:
+      "CSS anchor positioning keeps an overflowing box inside its original containing block, whose edges no property moves in, and the room to them also decides the fallback and the size from the area, which only a second placement could follow",
+    properties: [
+      "placementMarginTop",
+      "placementMarginBottom",
+      "placementMarginLeft",
+      "placementMarginRight",
+    ],
   },
   {
     reason:

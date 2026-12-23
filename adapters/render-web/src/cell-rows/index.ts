@@ -17,6 +17,7 @@ import { textWidthRows } from "./text-widths.js";
 import { shrinkRows } from "./shrink.js";
 import { decorationRows } from "./decoration.js";
 import { topLayerRows } from "./top-layer.js";
+import { lensRows } from "./lens.js";
 import { effectRows } from "./effects.js";
 import { textRows } from "./text.js";
 import { typesettingRows } from "./typesetting.js";
@@ -45,6 +46,7 @@ function build(): Map<string, CellRow> {
     shrinkRows(),
     decorationRows(),
     topLayerRows(),
+    lensRows(),
   ]) {
     for (const [property, entry] of Object.entries(table)) {
       if (out.has(property)) throw new Error(`two cell rows for ${property}`);

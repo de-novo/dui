@@ -306,6 +306,24 @@ export function applyResolvedStyle(
     style.setProperty("--dui-glyph-advance-rounding", glyphRounding);
     element.dataset.duiGlyphAdvanceRounding = glyphRounding;
   } else delete element.dataset.duiGlyphAdvanceRounding;
+  // Read by the pass of src/lens-magnification.ts; the rows of a wheel are not curved here.
+  const lens = values.lensMagnification;
+  delete element.dataset.duiLensMagnification;
+  delete element.dataset.duiWheelOffAxis;
+  if (lens?.kind === "number" && lens.value !== 1) {
+    const curved = values.wheelCurvature && keywordCss(values.wheelCurvature) !== "none";
+    if (curved)
+      unresolved.push({
+        property: "lensMagnification",
+        text: `lensMagnification: ${lens.value}`,
+        reason: "the lens of a wheel enlarges a row on the cylinder, which is not drawn",
+      });
+    else {
+      element.dataset.duiLensMagnification = String(lens.value);
+      const offAxis = values.wheelOffAxis;
+      if (offAxis?.kind === "number") element.dataset.duiWheelOffAxis = String(offAxis.value);
+    }
+  }
   // Read by the pass of src/shrink-order.ts, which serves the items one after the other.
   const order = keywordCss(values.shrinkOrder);
   if (order === "last-first") element.dataset.duiShrinkOrder = order;

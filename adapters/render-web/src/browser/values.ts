@@ -29,6 +29,7 @@ export declare const serveItemsInOrder: typeof import("../shrink-order.js").serv
 export declare const raisePaintedTopLayers: typeof import("../top-layer-paint.js").raisePaintedTopLayers;
 export declare const clearGlyphRounding: typeof import("../glyph-advance-rounding.js").clearGlyphRounding;
 export declare const roundGlyphAdvances: typeof import("../glyph-advance-rounding.js").roundGlyphAdvances;
+export declare const magnifyLensRows: typeof import("../lens-magnification.js").magnifyLensRows;
 export declare const clearDecorationLayers: typeof import("../decoration-area.js").clearDecorationLayers;
 export declare const paintOnDecorationAreas: typeof import("../decoration-area.js").paintOnDecorationAreas;
 

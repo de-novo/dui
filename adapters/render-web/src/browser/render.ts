@@ -10,6 +10,7 @@ import {
   roundTextWidths,
   serveItemsInOrder,
   raisePaintedTopLayers,
+  magnifyLensRows,
   clearGlyphRounding,
   roundGlyphAdvances,
   clearDecorationLayers,
@@ -236,6 +237,7 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
     serveItemsInOrder(mount);
     paintOnDecorationAreas(mount);
     raisePaintedTopLayers(mount);
+    magnifyLensRows(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

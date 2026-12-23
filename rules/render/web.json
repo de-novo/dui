@@ -45089,18 +45089,24 @@
     },
     {
       "cell": "style.lensMagnification=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=number"
     },
     {
       "cell": "style.lensMagnification=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=inherit"
     },
     {
       "cell": "style.lensMagnification=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of a scale of the row under the lens about the viewport's center",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.lens.json#style.lensMagnification=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lensMagnification=token"
     },
     {
       "cell": "style.lensMagnification=unresolved",
