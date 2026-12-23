@@ -57,6 +57,11 @@
       "gives": {"tag":"cupertino.CupertinoPicker","control":{"kind":"picker-wheel","look":"cupertino","numbers":{"index":1}},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]},{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}]}
     },
     {
+      "widget": {"type":"cupertino.CupertinoPicker","arguments":{"childDelegate":{"type":"widgets.ListWheelChildListDelegate","arguments":{"children":[{"type":"widgets.Text","arguments":{"data":"One"}},{"type":"widgets.Text","arguments":{"data":"Two"}}]}},"selectionOverlay":{"type":"cupertino.CupertinoPickerDefaultSelectionOverlay","arguments":{}}}},
+      "proves": {"":["cupertino.CupertinoPicker"],"arguments/selectionOverlay":["cupertino.CupertinoPicker.selectionOverlay"]},
+      "gives": {"tag":"cupertino.CupertinoPicker","control":{"kind":"picker-wheel","look":"cupertino"},"slots":{"selection":[{"tag":"cupertino.CupertinoPickerDefaultSelectionOverlay","control":{"kind":"picker-overlay","look":"cupertino"}}]},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]},{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}]}
+    },
+    {
       "widget": {"type":"widgets.PageView","arguments":{"children":[{"type":"widgets.Text","arguments":{"data":"One"}},{"type":"widgets.Text","arguments":{"data":"Two"}}],"controller":{"type":"widgets.PageController","arguments":{"initialPage":1}}}},
       "proves": {"":["widgets.PageView"],"arguments/controller/arguments/initialPage":["widgets.PageController.initialPage"]},
       "gives": {"tag":"widgets.PageView","content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Two"]}]}
@@ -127,19 +132,9 @@
       "gives": {"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"headline":["Thu, Aug 17"],"month":["August 2023"]}}
     },
     {
-      "widget": {"type":"material.DatePickerDialog","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"firstDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":3}},"lastDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":30}},"currentDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":15}},"helpText":"Pick","cancelText":"No","confirmText":"Yes","switchToInputEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.edit"}},"switchToCalendarEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.event"}}}},
-      "proves": {"":["material.DatePickerDialog"],"arguments/firstDate":["material.DatePickerDialog.firstDate"],"arguments/lastDate":["material.DatePickerDialog.lastDate"],"arguments/currentDate":["material.DatePickerDialog.currentDate"],"arguments/helpText":["material.DatePickerDialog.helpText"],"arguments/cancelText":["material.DatePickerDialog.cancelText"],"arguments/confirmText":["material.DatePickerDialog.confirmText"],"arguments/switchToInputEntryModeIcon":["material.DatePickerDialog.switchToInputEntryModeIcon"],"arguments/switchToCalendarEntryModeIcon":["material.DatePickerDialog.switchToCalendarEntryModeIcon"]},
-      "gives": {"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"days":31,"firstWeekday":2,"index":16,"today":14,"first-enabled":2,"last-enabled":29}},"slots":{"cancel":["No"],"confirm":["Yes"],"headline":["Thu, Aug 17"],"help":["Pick"],"mode-icon":[{"tag":"widgets.Icon","symbol":"edit of MaterialIcons","style":{"fontSize":24}},{"tag":"widgets.Icon","symbol":"event of MaterialIcons","style":{"fontSize":24}}],"month":["August 2023"]}}
-    },
-    {
       "widget": {"type":"material.DateRangePickerDialog","arguments":{"initialDateRange":{"type":"DateTimeRange","arguments":{"start":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"end":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":23}}}}}},
       "proves": {"":["material.DateRangePickerDialog"],"arguments/initialDateRange":["material.DateRangePickerDialog.initialDateRange"]},
-      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Thu, Aug 17 – Wed, Aug 23"],"month":["August 2023"]}}
-    },
-    {
-      "widget": {"type":"material.DateRangePickerDialog","arguments":{"initialDateRange":{"type":"DateTimeRange","arguments":{"start":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"end":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":23}}}},"firstDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":3}},"lastDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":30}},"currentDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":15}},"helpText":"Pick","cancelText":"No","confirmText":"Yes","saveText":"Keep","switchToInputEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.edit"}},"switchToCalendarEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.event"}}}},
-      "proves": {"":["material.DateRangePickerDialog"],"arguments/firstDate":["material.DateRangePickerDialog.firstDate"],"arguments/lastDate":["material.DateRangePickerDialog.lastDate"],"arguments/currentDate":["material.DateRangePickerDialog.currentDate"],"arguments/helpText":["material.DateRangePickerDialog.helpText"],"arguments/cancelText":["material.DateRangePickerDialog.cancelText"],"arguments/confirmText":["material.DateRangePickerDialog.confirmText"],"arguments/saveText":["material.DateRangePickerDialog.saveText"],"arguments/switchToInputEntryModeIcon":["material.DateRangePickerDialog.switchToInputEntryModeIcon"],"arguments/switchToCalendarEntryModeIcon":["material.DateRangePickerDialog.switchToCalendarEntryModeIcon"]},
-      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22,"today":14,"first-enabled":2,"last-enabled":29}},"slots":{"cancel":["No"],"confirm":["Yes","Keep"],"headline":["Thu, Aug 17 – Wed, Aug 23"],"help":["Pick"],"mode-icon":[{"tag":"widgets.Icon","symbol":"edit of MaterialIcons","style":{"fontSize":24}},{"tag":"widgets.Icon","symbol":"event of MaterialIcons","style":{"fontSize":24}}],"month":["August 2023"]}}
+      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17 – Aug 23, 2023"],"month":["August 2023"]}}
     },
     {
       "widget": {"type":"material.InputDatePickerFormField","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"fieldLabelText":"Birthday","fieldHintText":"mm/dd/yyyy"}},
@@ -152,24 +147,94 @@
       "gives": {"tag":"material.TimePickerDialog","control":{"kind":"time-picker","look":"flutter","numbers":{"hour":7},"variant":"pm"},"slots":{"hour":["7"],"minute":["05"]}}
     },
     {
-      "widget": {"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"TimeOfDay","arguments":{"hour":19,"minute":5}},"helpText":"Pick","cancelText":"No","confirmText":"Yes","hourLabelText":"H","minuteLabelText":"M","switchToInputEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.keyboard"}},"switchToTimerEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.access_time"}}}},
-      "proves": {"":["material.TimePickerDialog"],"arguments/helpText":["material.TimePickerDialog.helpText"],"arguments/cancelText":["material.TimePickerDialog.cancelText"],"arguments/confirmText":["material.TimePickerDialog.confirmText"],"arguments/hourLabelText":["material.TimePickerDialog.hourLabelText"],"arguments/minuteLabelText":["material.TimePickerDialog.minuteLabelText"],"arguments/switchToInputEntryModeIcon":["material.TimePickerDialog.switchToInputEntryModeIcon"],"arguments/switchToTimerEntryModeIcon":["material.TimePickerDialog.switchToTimerEntryModeIcon"]},
-      "gives": {"tag":"material.TimePickerDialog","control":{"kind":"time-picker","look":"flutter","numbers":{"hour":7},"variant":"pm"},"slots":{"cancel":["No"],"confirm":["Yes"],"help":["Pick"],"hour":["7"],"hour-label":["H"],"minute":["05"],"minute-label":["M"],"mode-icon":[{"tag":"widgets.Icon","symbol":"keyboard of MaterialIcons","style":{"fontSize":24}},{"tag":"widgets.Icon","symbol":"access_time of MaterialIcons","style":{"fontSize":24}}]}}
-    },
-    {
       "widget": {"type":"material.YearPicker","arguments":{"selectedDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"firstDate":{"type":"DateTime","arguments":{"year":2013,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2030,"month":1,"day":1}},"currentDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":15}}}},
       "proves": {"":["material.YearPicker"],"arguments/selectedDate":["material.YearPicker.selectedDate"],"arguments/firstDate":["material.YearPicker.firstDate"],"arguments/lastDate":["material.YearPicker.lastDate"],"arguments/currentDate":["material.YearPicker.currentDate"]},
-      "gives": {"tag":"material.YearPicker","control":{"kind":"calendar","look":"flutter","variant":"years","numbers":{"days":31,"firstWeekday":2,"index":16,"today":14}},"slots":{"month":["August 2023"]}}
+      "gives": {"tag":"material.YearPicker","control":{"kind":"calendar","look":"flutter","variant":"years","numbers":{"index":7,"today":7}},"slots":{"years":["2016","2017","2018","2019","2020","2021","2022","2023","2024","2025","2026","2027","2028","2029","2030"]}}
+    },
+    {
+      "widget": {"type":"material.DatePickerDialog","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"firstDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":3}},"lastDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":30}},"currentDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":15}},"helpText":"Pick","cancelText":"No","confirmText":"Yes","switchToInputEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.edit"}}}},
+      "proves": {"":["material.DatePickerDialog"],"arguments/firstDate":["material.DatePickerDialog.firstDate"],"arguments/lastDate":["material.DatePickerDialog.lastDate"],"arguments/currentDate":["material.DatePickerDialog.currentDate"],"arguments/helpText":["material.DatePickerDialog.helpText"],"arguments/cancelText":["material.DatePickerDialog.cancelText"],"arguments/confirmText":["material.DatePickerDialog.confirmText"],"arguments/switchToInputEntryModeIcon":["material.DatePickerDialog.switchToInputEntryModeIcon"]},
+      "gives": {"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","numbers":{"days":31,"firstWeekday":2,"index":16,"today":14,"first-enabled":2,"last-enabled":29}},"slots":{"cancel":["No"],"confirm":["Yes"],"headline":["Thu, Aug 17"],"mode-icon":[{"tag":"widgets.Icon","symbol":"edit of MaterialIcons","style":{"fontSize":24}}],"month":["August 2023"],"title":["Pick"]}}
+    },
+    {
+      "widget": {"type":"material.DatePickerDialog","arguments":{"initialDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"initialEntryMode":"DatePickerEntryMode.input","fieldLabelText":"Birthday","switchToCalendarEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.event"}}}},
+      "proves": {"":["material.DatePickerDialog"],"arguments/initialEntryMode":["material.DatePickerDialog.initialEntryMode"],"arguments/fieldLabelText":["material.DatePickerDialog.fieldLabelText"],"arguments/switchToCalendarEntryModeIcon":["material.DatePickerDialog.switchToCalendarEntryModeIcon"]},
+      "gives": {"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"input"},"slots":{"headline":["Thu, Aug 17"],"label":["Birthday"],"mode-icon":[{"tag":"widgets.Icon","symbol":"event of MaterialIcons","style":{"fontSize":24}}],"text":["08/17/2023"]}}
+    },
+    {
+      "widget": {"type":"material.DatePickerDialog","arguments":{"initialEntryMode":"DatePickerEntryMode.input","fieldHintText":"day of birth"}},
+      "proves": {"":["material.DatePickerDialog"],"arguments/fieldHintText":["material.DatePickerDialog.fieldHintText"]},
+      "gives": {"tag":"material.DatePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"input"},"slots":{"placeholder":["day of birth"]}}
+    },
+    {
+      "widget": {"type":"material.DateRangePickerDialog","arguments":{"initialDateRange":{"type":"DateTimeRange","arguments":{"start":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"end":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":23}}}},"firstDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":3}},"lastDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":30}},"currentDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":15}},"helpText":"Pick","saveText":"Keep","switchToInputEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.edit"}}}},
+      "proves": {"":["material.DateRangePickerDialog"],"arguments/firstDate":["material.DateRangePickerDialog.firstDate"],"arguments/lastDate":["material.DateRangePickerDialog.lastDate"],"arguments/currentDate":["material.DateRangePickerDialog.currentDate"],"arguments/helpText":["material.DateRangePickerDialog.helpText"],"arguments/saveText":["material.DateRangePickerDialog.saveText"],"arguments/switchToInputEntryModeIcon":["material.DateRangePickerDialog.switchToInputEntryModeIcon"]},
+      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22,"today":14,"first-enabled":2,"last-enabled":29}},"slots":{"confirm":["Keep"],"headline":["Aug 17 – Aug 23, 2023"],"mode-icon":[{"tag":"widgets.Icon","symbol":"edit of MaterialIcons","style":{"fontSize":24}}],"month":["August 2023"],"title":["Pick"]}}
+    },
+    {
+      "widget": {"type":"material.DateRangePickerDialog","arguments":{"initialDateRange":{"type":"DateTimeRange","arguments":{"start":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"end":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":23}}}},"initialEntryMode":"DatePickerEntryMode.input","cancelText":"No","confirmText":"Yes","fieldStartLabelText":"From","fieldEndLabelText":"To","switchToCalendarEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.event"}}}},
+      "proves": {"":["material.DateRangePickerDialog"],"arguments/initialEntryMode":["material.DateRangePickerDialog.initialEntryMode"],"arguments/cancelText":["material.DateRangePickerDialog.cancelText"],"arguments/confirmText":["material.DateRangePickerDialog.confirmText"],"arguments/fieldStartLabelText":["material.DateRangePickerDialog.fieldStartLabelText"],"arguments/fieldEndLabelText":["material.DateRangePickerDialog.fieldEndLabelText"],"arguments/switchToCalendarEntryModeIcon":["material.DateRangePickerDialog.switchToCalendarEntryModeIcon"]},
+      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range-input"},"slots":{"cancel":["No"],"confirm":["Yes"],"headline":["Aug 17 – Aug 23, 2023"],"label":["From"],"label-end":["To"],"mode-icon":[{"tag":"widgets.Icon","symbol":"event of MaterialIcons","style":{"fontSize":24}}],"text":["08/17/2023"],"text-end":["08/23/2023"]}}
+    },
+    {
+      "widget": {"type":"material.DateRangePickerDialog","arguments":{"initialEntryMode":"DatePickerEntryMode.input","fieldStartHintText":"first day","fieldEndHintText":"last day"}},
+      "proves": {"":["material.DateRangePickerDialog"],"arguments/fieldStartHintText":["material.DateRangePickerDialog.fieldStartHintText"],"arguments/fieldEndHintText":["material.DateRangePickerDialog.fieldEndHintText"]},
+      "gives": {"tag":"material.DateRangePickerDialog","control":{"kind":"date-picker","look":"flutter","variant":"range-input"},"slots":{"placeholder":["first day"],"placeholder-end":["last day"]}}
+    },
+    {
+      "widget": {"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"TimeOfDay","arguments":{"hour":19,"minute":5}},"helpText":"Pick","cancelText":"No","confirmText":"Yes","switchToInputEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.keyboard"}}}},
+      "proves": {"":["material.TimePickerDialog"],"arguments/helpText":["material.TimePickerDialog.helpText"],"arguments/cancelText":["material.TimePickerDialog.cancelText"],"arguments/confirmText":["material.TimePickerDialog.confirmText"],"arguments/switchToInputEntryModeIcon":["material.TimePickerDialog.switchToInputEntryModeIcon"]},
+      "gives": {"tag":"material.TimePickerDialog","control":{"kind":"time-picker","look":"flutter","numbers":{"hour":7},"variant":"pm"},"slots":{"cancel":["No"],"confirm":["Yes"],"hour":["7"],"minute":["05"],"mode-icon":[{"tag":"widgets.Icon","symbol":"keyboard of MaterialIcons","style":{"fontSize":24}}],"title":["Pick"]}}
+    },
+    {
+      "widget": {"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"TimeOfDay","arguments":{"hour":19,"minute":5}},"initialEntryMode":"TimePickerEntryMode.input","hourLabelText":"H","minuteLabelText":"M","switchToTimerEntryModeIcon":{"type":"widgets.Icon","arguments":{"icon":"Icons.access_time"}}}},
+      "proves": {"":["material.TimePickerDialog"],"arguments/initialEntryMode":["material.TimePickerDialog.initialEntryMode"],"arguments/hourLabelText":["material.TimePickerDialog.hourLabelText"],"arguments/minuteLabelText":["material.TimePickerDialog.minuteLabelText"],"arguments/switchToTimerEntryModeIcon":["material.TimePickerDialog.switchToTimerEntryModeIcon"]},
+      "gives": {"tag":"material.TimePickerDialog","control":{"kind":"time-input","look":"flutter","variant":"pm"},"slots":{"hour":["7"],"hour-label":["H"],"minute":["05"],"minute-label":["M"],"mode-icon":[{"tag":"widgets.Icon","symbol":"access_time of MaterialIcons","style":{"fontSize":24}}]}}
+    },
+    {
+      "widget": {"type":"material.YearPicker","arguments":{"selectedDate":{"type":"DateTime","arguments":{"year":2023,"month":8,"day":17}},"firstDate":{"type":"DateTime","arguments":{"year":1990,"month":1,"day":1}},"lastDate":{"type":"DateTime","arguments":{"year":2060,"month":1,"day":1}}}},
+      "proves": {"":["material.YearPicker"]},
+      "gives": {"tag":"material.YearPicker","control":{"kind":"calendar","look":"flutter","variant":"years","numbers":{"index":6}},"slots":{"years":["2017","2018","2019","2020","2021","2022","2023","2024","2025","2026","2027","2028","2029","2030","2031","2032","2033","2034","2035","2036","2037","2038","2039","2040","2041","2042","2043","2044","2045","2046","2047","2048","2049","2050","2051","2052","2053","2054","2055","2056","2057","2058","2059","2060"]}}
     },
     {
       "widget": {"type":"material.DataTable","arguments":{"columns":[{"type":"material.DataColumn","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"Name"}}}}],"sortColumnIndex":0,"sortAscending":false}},
       "proves": {"":["material.DataTable"],"arguments/sortColumnIndex":["material.DataTable.sortColumnIndex"],"arguments/sortAscending":["material.DataTable.sortAscending"]},
-      "gives": {"tag":"material.DataTable","control":{"kind":"table","look":"flutter","numbers":{"sort-column":0,"sort-ascending":0}},"content":[{"tag":"table-row","control":{"look":"flutter","kind":"table-row","variant":"header"},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Name"]}]}]}
+      "gives": {"tag":"material.DataTable","control":{"kind":"table","look":"flutter"},"content":[{"tag":"table-row","control":{"look":"flutter","kind":"table-row","variant":"header","numbers":{"descending":0}},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Name"]}]}]}
     },
     {
       "widget": {"type":"material.PaginatedDataTable","arguments":{"columns":[{"type":"material.DataColumn","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"Name"}}}}],"sortColumnIndex":0,"sortAscending":false}},
       "proves": {"":["material.PaginatedDataTable"],"arguments/sortColumnIndex":["material.PaginatedDataTable.sortColumnIndex"],"arguments/sortAscending":["material.PaginatedDataTable.sortAscending"]},
-      "gives": {"tag":"material.PaginatedDataTable","control":{"kind":"table","look":"flutter","numbers":{"sort-column":0,"sort-ascending":0}},"content":[{"tag":"table-row","control":{"look":"flutter","kind":"table-row","variant":"header"},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Name"]}]}]}
+      "gives": {"tag":"material.PaginatedDataTable","control":{"kind":"table","look":"flutter"},"content":[{"tag":"table-row","control":{"look":"flutter","kind":"table-row","variant":"header","numbers":{"descending":0}},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Name"]}]}]}
+    },
+    {
+      "widget": {"type":"material.DataTable","arguments":{"columns":[{"type":"material.DataColumn","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"Name"}}}}],"rows":[{"type":"material.DataRow","arguments":{"cells":[{"type":"material.DataCell","arguments":{"child":{"type":"widgets.Text","arguments":{"data":"soon"}},"placeholder":true}}]}}]}},
+      "proves": {"":["material.DataTable"],"arguments/rows/0/arguments/cells/0/arguments/placeholder":["material.DataCell.placeholder"]},
+      "gives": {"tag":"material.DataTable","control":{"kind":"table","look":"flutter"},"content":[{"tag":"table-row","control":{"look":"flutter","kind":"table-row","variant":"header"},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Name"]}]},{"tag":"table-row","control":{"look":"flutter","kind":"table-row"},"content":[{"tag":"material.DataCell","style":{"opacity":0.6},"content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["soon"]}]}]}]}
+    },
+    {
+      "widget": {"type":"material.NavigationIndicator","arguments":{}},
+      "proves": {"":["material.NavigationIndicator"]},
+      "gives": {"tag":"material.NavigationIndicator","control":{"kind":"navigation-indicator","look":"flutter"}}
+    },
+    {
+      "widget": {"type":"material.AdaptiveTextSelectionToolbar","arguments":{"buttonItems":[{"type":"widgets.ContextMenuButtonItem","arguments":{"label":"Copy"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"label":"Drop","type":"ContextMenuButtonType.delete"}}]}},
+      "proves": {"":["material.AdaptiveTextSelectionToolbar"],"arguments/buttonItems":["material.AdaptiveTextSelectionToolbar.buttonItems"]},
+      "gives": {"tag":"material.AdaptiveTextSelectionToolbar","control":{"kind":"text-selection-toolbar","look":"flutter","numbers":{"delete":1}},"content":["Copy","Drop"]}
+    },
+    {
+      "widget": {"type":"material.SpellCheckSuggestionsToolbar","arguments":{"buttonItems":[{"type":"widgets.ContextMenuButtonItem","arguments":{"label":"Copy"}},{"type":"widgets.ContextMenuButtonItem","arguments":{"label":"Drop","type":"ContextMenuButtonType.delete"}}]}},
+      "proves": {"":["material.SpellCheckSuggestionsToolbar"],"arguments/buttonItems":["material.SpellCheckSuggestionsToolbar.buttonItems"]},
+      "gives": {"tag":"material.SpellCheckSuggestionsToolbar","control":{"kind":"text-selection-toolbar","look":"flutter","variant":"suggestions","numbers":{"delete":1}},"content":["Copy","Drop"]}
+    },
+    {
+      "widget": {"type":"material.TextSelectionToolbar","arguments":{"children":[{"type":"material.TextSelectionToolbarTextButton","arguments":{"child":{"type":"widgets.Text","arguments":{"data":"Copy"}}}}]}},
+      "proves": {"":["material.TextSelectionToolbar"],"arguments/children/0":["material.TextSelectionToolbarTextButton"]},
+      "gives": {"tag":"material.TextSelectionToolbar","control":{"kind":"text-selection-toolbar","look":"flutter"},"content":[{"tag":"material.TextSelectionToolbarTextButton","content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Copy"]}]}]}
+    },
+    {
+      "widget": {"type":"material.DesktopTextSelectionToolbar","arguments":{"children":[{"type":"material.DesktopTextSelectionToolbarButton","arguments":{"child":{"type":"widgets.Text","arguments":{"data":"Copy"}}}}]}},
+      "proves": {"":["material.DesktopTextSelectionToolbar"],"arguments/children/0":["material.DesktopTextSelectionToolbarButton"]},
+      "gives": {"tag":"material.DesktopTextSelectionToolbar","control":{"kind":"text-selection-toolbar","look":"flutter","variant":"desktop"},"content":[{"tag":"material.DesktopTextSelectionToolbarButton","content":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["Copy"]}]}]}
     },
     {
       "widget": {"type":"material.TextField","arguments":{"decoration":{"type":"material.InputDecoration","arguments":{"counter":{"type":"widgets.Text","arguments":{"data":"kg"}}}}}},

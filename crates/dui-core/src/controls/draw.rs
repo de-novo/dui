@@ -2,10 +2,12 @@
 
 use super::{
     Chain, Looks, app_size,
+    copy::copies,
+    hands::is_in,
     repetition::Repetition,
     shapes,
     table::{Amount, Arc, Look, Morph, Part, Repeat, Table, Use},
-    value::{Context, Style, amount, apply, color, property, rounded},
+    value::{Context, Style, amount, apply, color, property},
 };
 use crate::source_model::{
     ColorScheme, Control, ControlState, Element, Expr, LengthUnit, Location, Node, Placeholder,
@@ -47,6 +49,7 @@ pub(super) fn control(
                 open: &mut open,
                 depth: 0,
                 item: None,
+                selected: Vec::new(),
             };
             match scene.root(&element.id, &mut slots) {
                 Ok((style, children)) => {
@@ -109,10 +112,12 @@ fn undrawn(element: &Element, kind: &str, reason: String) -> Node {
 }
 
 /// The app's content, taken out as the parts that hold it are built.
-struct Slots {
+pub(super) struct Slots {
     nodes: BTreeMap<String, Vec<Node>>,
-    /// Slots that had content at the start, for the conditions.
-    present: BTreeSet<String>,
+    /// How many nodes each slot had at the start, for the conditions.
+    pub(super) present: BTreeMap<String, usize>,
+    /// The slots whose nodes several places show.
+    copied: BTreeSet<String>,
 }
 
 impl Slots {
@@ -120,9 +125,13 @@ impl Slots {
         let present = nodes
             .iter()
             .filter(|(_, nodes)| !nodes.is_empty())
-            .map(|(name, _)| name.clone())
+            .map(|(name, nodes)| (name.clone(), nodes.len()))
             .collect();
-        Self { nodes, present }
+        Self {
+            nodes,
+            present,
+            copied: BTreeSet::new(),
+        }
     }
 
     fn fill(control: &Control, children: Vec<Node>) -> Self {
@@ -158,26 +167,34 @@ impl Slots {
         self.nodes.remove(slot).unwrap_or_default()
     }
 
+    /// The nodes of a slot for one more place, under ids of their own. The slot counts as placed.
+    fn copy(&mut self, slot: &str, place: &str) -> Vec<Node> {
+        self.copied.insert(slot.to_owned());
+        copies(self.nodes.get(slot).map_or(&[], Vec::as_slice), place)
+    }
+
     fn rest(self) -> impl Iterator<Item = (String, Vec<Node>)> {
         self.nodes
             .into_iter()
-            .filter(|(_, nodes)| !nodes.is_empty())
+            .filter(move |(slot, nodes)| !nodes.is_empty() && !self.copied.contains(slot))
     }
 }
 
 /// One control while its parts are built.
-struct Scene<'a> {
+pub(super) struct Scene<'a> {
     chain: &'a Chain<'a>,
     table: &'a Table,
     look: &'a Look,
-    control: &'a Control,
-    scheme: ColorScheme,
+    pub(super) control: &'a Control,
+    pub(super) scheme: ColorScheme,
     author: &'a [StyleDeclaration],
     location: &'a Location,
     open: &'a mut Vec<String>,
     depth: usize,
     /// The repetition a part belongs to.
-    item: Option<Repetition>,
+    pub(super) item: Option<Repetition>,
+    /// Whether each node of the repeated slot is a selected control.
+    pub(super) selected: Vec<bool>,
 }
 
 impl Context for Scene<'_> {
@@ -202,16 +219,10 @@ impl Context for Scene<'_> {
     }
 
     fn number(&self, name: &str) -> Result<f64, String> {
-        let raw = |name: &str| {
-            self.control
-                .numbers
-                .get(name)
-                .or_else(|| self.look.defaults.get(name))
-                .copied()
-        };
+        let low = self.raw("minimum").unwrap_or(0.0);
+        let high = self.raw("maximum").unwrap_or(1.0);
         let fraction = |name: &str| {
-            let (low, high) = (raw("minimum").unwrap_or(0.0), raw("maximum").unwrap_or(1.0));
-            raw(name).map(|value| {
+            self.raw(name).map(|value| {
                 if high > low {
                     ((value - low) / (high - low)).clamp(0.0, 1.0)
                 } else {
@@ -220,13 +231,17 @@ impl Context for Scene<'_> {
             })
         };
         let found = match name {
-            "value" | "start" => fraction(name),
+            "value" | "start" | "neutral" => fraction(name),
             "rest" => fraction("value").map(|value| 1.0 - value),
+            "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
             "span" => fraction("value")
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
             "item" => self.item.map(Repetition::place),
-            _ => raw(name),
+            // The range in whole units, and how far into it the value lies.
+            "units" => Some((high - low).max(0.0).round()),
+            "level" => self.raw("value").map(|value| value - low),
+            _ => self.raw(name),
         };
         found.ok_or_else(|| format!("{} has no number {name}", self.control.kind))
     }
@@ -248,96 +263,10 @@ impl Context for Scene<'_> {
 }
 
 impl Scene<'_> {
-    fn holds(&self, conditions: &[String], slots: &Slots) -> Result<bool, String> {
-        for condition in conditions {
-            let (wanted, condition) = match condition.strip_prefix('!') {
-                Some(condition) => (false, condition),
-                None => (true, condition.as_str()),
-            };
-            if self.condition(condition, slots)? != wanted {
-                return Ok(false);
-            }
-        }
-        Ok(true)
-    }
-
-    /// This repetition, or the place of a control that is itself one of several, which has
-    /// an `index` in a `count`.
-    fn place(&self) -> Option<Repetition> {
-        let number = |name| self.control.numbers.get(name).map(|found| *found as usize);
-        self.item.or_else(|| {
-            let (index, count) = number("index").zip(number("count"))?;
-            Some(Repetition { index, count })
-        })
-    }
-
-    /// The repetition and a number of the control, when there are both.
-    fn against(&self, name: &str) -> Option<(Repetition, f64)> {
-        self.item.zip(self.number(name).ok())
-    }
-
-    fn condition(&self, condition: &str, slots: &Slots) -> Result<bool, String> {
-        let one_of = |value: &Option<String>, names: &str| {
-            value
-                .as_deref()
-                .is_some_and(|value| names.split('|').any(|name| name == value))
-        };
-        let against = |name: &str, test: &dyn Fn(Repetition, f64) -> bool| {
-            self.against(name)
-                .is_some_and(|(item, number)| test(item, number))
-        };
-        Ok(match condition.split_once(':') {
-            Some(("variant", names)) => one_of(&self.control.variant, names),
-            Some(("size", names)) => one_of(&self.control.size, names),
-            Some(("slot", names)) => names.split('|').any(|name| slots.present.contains(name)),
-            // The app states the number, so a default of the look does not count.
-            Some(("has", name)) => self.control.numbers.contains_key(name),
-            Some(("scheme", "dark")) => self.scheme == ColorScheme::Dark,
-            // The value lies above a fraction of the range.
-            Some(("above", fraction)) => {
-                let fraction: f64 = fraction
-                    .parse()
-                    .map_err(|_| format!("bad condition {condition}"))?;
-                self.number("value").is_ok_and(|value| value > fraction)
-            }
-            // `is:hour=7`: a number of the control has this value.
-            Some(("is", test)) => {
-                let (name, wanted) = test
-                    .split_once('=')
-                    .and_then(|(name, wanted)| Some((name, wanted.parse::<f64>().ok()?)))
-                    .ok_or_else(|| format!("bad condition {condition}"))?;
-                self.number(name).is_ok_and(|value| value == wanted)
-            }
-            // `below:value`: the step this repetition stands for lies below that number.
-            Some(("below", name)) => against(name, &|item, number| item.step() < number),
-            Some(("at", name)) => against(name, &|item, number| item.step() == rounded(number)),
-            // The repetition a number names, and those on both sides of it.
-            Some(("current", name)) => against(name, &|item, number| item.place() == number),
-            Some(("before", name)) => against(name, &|item, number| item.place() < number),
-            Some(("after", name)) => against(name, &|item, number| item.place() > number),
-            // `weekday:0`: this repetition is a day of the month in the first column.
-            Some(("weekday", column)) => {
-                let column = column
-                    .parse::<f64>()
-                    .map_err(|_| format!("bad condition {condition}"))?;
-                against("firstWeekday", &|item, first| item.weekday(first) == column)
-            }
-            None if condition == "first" => self.place().is_some_and(Repetition::is_first),
-            None if condition == "last" => self.place().is_some_and(Repetition::is_last),
-            // The repetition the control's `index` names, and those below its `value`.
-            None if condition == "current" => {
-                against("index", &|item, number| item.place() == number)
-            }
-            None if condition == "filled" => {
-                let value = self.control.numbers.get("value").copied().unwrap_or(0.0);
-                self.item.is_some_and(|item| item.place() < value)
-            }
-            None => match ControlState::named(condition) {
-                Some(state) => self.control.state.contains(&state),
-                None => return Err(format!("unknown condition {condition}")),
-            },
-            Some(_) => return Err(format!("unknown condition {condition}")),
-        })
+    /// A number as the app states it, or as the platform assumes it.
+    pub(super) fn raw(&self, name: &str) -> Option<f64> {
+        let stated = self.control.numbers.get(name);
+        stated.or_else(|| self.look.defaults.get(name)).copied()
     }
 
     /// The control's own box and what is inside it.
@@ -405,7 +334,11 @@ impl Scene<'_> {
     fn content(&mut self, part: &Part, id: &str, slots: &mut Slots) -> Result<Vec<Node>, String> {
         let mut children = Vec::new();
         if let Some(slot) = &part.slot {
-            children = slots.take(slot);
+            children = if part.copies {
+                slots.copy(slot, id)
+            } else {
+                slots.take(slot)
+            };
             if part.stretch {
                 children.iter_mut().for_each(widen);
             }
@@ -447,6 +380,9 @@ impl Scene<'_> {
             Repeat::Named(name) if name.starts_with("slot:") => {
                 let items = slots.take(name.trim_start_matches("slot:"));
                 let count = items.len();
+                let is_selected = |item| is_in(item, ControlState::Selected);
+                let outer =
+                    std::mem::replace(&mut self.selected, items.iter().map(is_selected).collect());
                 for (index, item) in items.into_iter().enumerate() {
                     self.item = Some(Repetition { index, count });
                     let before = slots.nodes.insert("item".to_owned(), vec![item]);
@@ -456,6 +392,7 @@ impl Scene<'_> {
                         .nodes
                         .extend(before.map(|nodes| ("item".to_owned(), nodes)));
                 }
+                self.selected = outer;
             }
             Repeat::Named(_) | Repeat::Times(_) => {
                 let count = match repeat {
@@ -521,11 +458,15 @@ impl Scene<'_> {
                 );
             }
         }
-        let numbers: Result<BTreeMap<_, _>, String> = inner
+        let shared = inner.shared.iter().filter_map(|name| {
+            let number = self.number(name).ok()?;
+            Some(Ok((name.clone(), number)))
+        });
+        let given = inner
             .numbers
             .iter()
-            .map(|(name, amount)| Ok((name.clone(), self.amount(amount)?)))
-            .collect();
+            .map(|(name, amount)| Ok((name.clone(), self.amount(amount)?)));
+        let numbers: Result<BTreeMap<_, _>, String> = shared.chain(given).collect();
         let mut nodes: BTreeMap<String, Vec<Node>> = inner
             .slots
             .iter()
@@ -557,6 +498,7 @@ impl Scene<'_> {
             open: self.open,
             depth: self.depth + 1,
             item: None,
+            selected: Vec::new(),
         }
         .root(id, &mut Slots::new(nodes))
     }
@@ -564,7 +506,13 @@ impl Scene<'_> {
     fn amount(&self, value: &Amount) -> Result<f64, String> {
         Ok(match value {
             Amount::Fixed(value) => *value,
-            Amount::Linear(linear) => amount(self.number(&linear.times)?, linear),
+            Amount::Linear(linear) => amount(
+                linear
+                    .times
+                    .as_deref()
+                    .map_or(Ok(1.0), |name| self.number(name))?,
+                linear,
+            ),
         })
     }
 

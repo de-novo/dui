@@ -19,6 +19,7 @@ const DOCS = "https://developer.apple.com/documentation/appkit/";
 export const SOURCES = {
   measured: "rules/controls/measured/appkit.v1.json (scripts/platforms/appkit-host)",
   colors: `${DOCS}nscolor/ui_element_colors`,
+  alert: `${DOCS}nsalert`,
   font: `${DOCS}nsfont/systemfontsize(for:)`,
   button: `${DOCS}nsbutton`,
   checkbox: `${DOCS}nsbutton/init(checkboxwithtitle:target:action:)`,
@@ -26,15 +27,23 @@ export const SOURCES = {
   switch: `${DOCS}nsswitch`,
   slider: `${DOCS}nsslider`,
   progress: `${DOCS}nsprogressindicator`,
+  level: `${DOCS}nslevelindicator`,
   field: `${DOCS}nstextfield`,
   popup: `${DOCS}nspopupbutton`,
+  segmented: `${DOCS}nssegmentedcontrol`,
+  "combo-button": `${DOCS}nscombobutton`,
+  path: `${DOCS}nspathcontrol`,
   stepper: `${DOCS}nsstepper`,
+  datePicker: `${DOCS}nsdatepicker`,
   search: `${DOCS}nssearchfield`,
   combo: `${DOCS}nscombobox`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
   box: `${DOCS}nsbox`,
   row: `${DOCS}nstablerowview`,
   window: `${DOCS}nswindow`,
+  bar: `${DOCS}nswindow/toolbarstyle-swift.property`,
+  toolbar: `${DOCS}nstoolbaritem`,
+  group: `${DOCS}nstoolbaritemgroup`,
 };
 
 /// The system colors the table names, by token, with the NSColor each one is.
@@ -48,6 +57,9 @@ const SYSTEM_COLORS = {
   selectedContent: "selectedContentBackgroundColor",
   unemphasizedSelectedContent: "unemphasizedSelectedContentBackgroundColor",
   separator: "separatorColor",
+  secondaryLabel: "secondaryLabelColor",
+  tertiaryLabel: "tertiaryLabelColor",
+  quaternaryLabel: "quaternaryLabelColor",
   text: "textColor",
   placeholderText: "placeholderTextColor",
 };

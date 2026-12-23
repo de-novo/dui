@@ -3286,7 +3286,8 @@
             "name": "rows",
             "type": "bodyMedium",
             "style": {"direction": "column"},
-            "slot": "content"
+            "slot": "content",
+            "stretch": true
           }
         ]
       }
@@ -3782,6 +3783,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 156.0,
                   "top": 13.93
@@ -3797,6 +3799,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 194.07,
                   "top": 52.0
@@ -3812,6 +3815,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 208.0,
                   "top": 104.0
@@ -3827,6 +3831,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 194.07,
                   "top": 156.0
@@ -3842,6 +3847,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 156.0,
                   "top": 194.07
@@ -3857,6 +3863,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 104.0,
                   "top": 208.0
@@ -3872,6 +3879,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 52.0,
                   "top": 194.07
@@ -3887,6 +3895,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 13.93,
                   "top": 156.0
@@ -3902,6 +3911,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 0.0,
                   "top": 104.0
@@ -3917,6 +3927,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 13.93,
                   "top": 52.0
@@ -3932,6 +3943,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 52.0,
                   "top": 13.93
@@ -3947,6 +3959,7 @@
                   "justifyContent": "center",
                   "position": "absolute",
                   "square": 48,
+                  "borderRadius": 9999,
                   "color": "$onSurface",
                   "left": 104.0,
                   "top": 0.0

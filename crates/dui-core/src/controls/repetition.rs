@@ -2,9 +2,6 @@
 
 use super::value::rounded;
 
-/// The days of a week, which a month shows in rows.
-const WEEK: f64 = 7.0;
-
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Repetition {
     pub index: usize,
@@ -30,10 +27,10 @@ impl Repetition {
         rounded((self.index + 1) as f64 / (self.count + 1) as f64)
     }
 
-    /// The day of the week of a day of a month, counted from the day a week starts with. The
-    /// month starts on the weekday `first`.
-    pub fn weekday(self, first: f64) -> f64 {
-        (self.place() + first).rem_euclid(WEEK)
+    /// The column of a repetition in rows of this many columns, such as the weekday of a day
+    /// of a month. The first repetition is in the column `first`.
+    pub fn column(self, first: f64, columns: f64) -> f64 {
+        (self.place() + first).rem_euclid(columns)
     }
 }
 
@@ -51,7 +48,7 @@ mod tests {
 
     #[test]
     fn a_day_falls_on_the_weekday_after_the_start_of_its_month() {
-        let day = |index| Repetition { index, count: 31 }.weekday(3.0);
+        let day = |index| Repetition { index, count: 31 }.column(3.0, 7.0);
         assert_eq!([day(0), day(3), day(4), day(30)], [3.0, 6.0, 0.0, 5.0]);
     }
 }

@@ -674,7 +674,7 @@
     {
       "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1689638400000,"selectedEndDateMillis":1694822400000,"displayedMonthMillis":1690848000000}}}},
       "proves": {},
-      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":-1,"range-end":31}},"slots":{"headline":["Jul 18, 2023"],"headline-end":["Sep 16, 2023"],"month":["August 2023"]}}
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"range-end":31,"index":-1}},"slots":{"headline":["Jul 18, 2023"],"headline-end":["Sep 16, 2023"],"month":["August 2023"]}}
     },
     {
       "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":19,"minute":5,"is24hour":true,"selection":"TimePickerSelectionMode.Minute"}}}},

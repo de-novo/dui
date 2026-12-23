@@ -23,6 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, option, repoRoot, run } from "./chrome-models.mjs";
+import { contentNodes, declare, location, px, textNode } from "./picture-content.mjs";
 import { marks } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
@@ -41,9 +42,11 @@ const HOSTS = {
     pictures: "target/uikit-host/pictures",
     margin: 8,
     windowColor: "systemBackground",
-    // The hosted SwiftUI cases hold plain blocks and symbols, to measure where the parts go;
-    // a model holds no such content.
-    compared: (one) => !one.source.startsWith("SwiftUI."),
+    // A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where
+    // the parts go; a model holds no such content.
+    compared: (one) => Boolean(one.slots) || !one.source.startsWith("SwiftUI."),
+    // A control with more than its own box, such as the list under a search bar, sizes itself.
+    framesRoom: (one) => one.given?.inset !== undefined,
   },
   // One host draws two looks: each case names its own, and stands on that look's window.
   flutter: {
@@ -123,9 +126,6 @@ const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
 const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-const location = { file: "host", line: 1, column: 1, start: 0, end: 1 };
-const declare = (property, value) => ({ property, value, from: { syntax: "inline", text: "host", location } });
-const px = (value) => ({ kind: "length", value, unit: "px" });
 
 /// A model of one case in one scene: the window background with the control at the margin.
 function model(id, one, scene, width, height) {
@@ -147,16 +147,13 @@ function model(id, one, scene, width, height) {
     if (!slot) continue;
     for (const text of [value].flat()) {
       const child = `${slot}.${children.length}`;
-      children.push({ kind: "text", id: child, location, parts: [{ kind: "literal", value: text }] });
+      children.push(textNode(text, child));
       if (slot !== "content") (slots[slot] ??= []).push(child);
     }
   }
-  for (const [at, piece] of (one.content ?? []).entries()) {
-    const node = pieceOf(piece, `piece.${at}`, control);
-    children.push(node);
-    if (piece.slot) (slots[piece.slot] ??= []).push(node.id);
-  }
+  addGiven(one.given?.slots, { control, state }, slots, children);
   if (Object.keys(slots).length) control.slots = slots;
+  children.push(...contentNodes(one, "piece", control, measured.colors?.onSurface));
   // Content the host's own layout placed inside the control, such as the label of a table
   // row, stands where the host put it: the app's layout, not the look.
   const placed = one.parts?.contentFrame;
@@ -180,15 +177,18 @@ function model(id, one, scene, width, height) {
   const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (!host.framesRoom?.(one)) element.style = sized;
   // A size the app gave the control, as a container gives one, stays the app's layout.
-  else if (one.given) element.style = Object.entries(one.given).map(([side, given]) => declare(side, px(given)));
+  else if (one.given) element.style = ["width", "height"].filter((side) => one.given[side]).map((side) => declare(side, px(one.given[side])));
+  // The color the application chose in the control, and the one it put behind it.
+  for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
   if (children.length) element.children = children;
+  const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)
     ? {
         kind: "element",
         id: "room",
         tag: "div",
         location,
-        style: [...sized, declare("direction", { kind: "keyword", value: "column" }), declare("alignItems", { kind: "keyword", value: "start" })],
+        style: [...sized, declare("boxSizing", { kind: "keyword", value: "border-box" }), declare("paddingStart", inset), declare("paddingEnd", inset), declare("direction", { kind: "keyword", value: "column" }), declare("alignItems", { kind: "keyword", value: "start" })],
         children: [element],
       }
     : element;
@@ -219,37 +219,47 @@ function model(id, one, scene, width, height) {
   };
 }
 
-/// A solid square in the content color, as a vector: a background has no such color.
-function blockOf(size, id) {
-  const literal = (value) => ({ kind: "literal", value });
-  const paint = [declare("fillPaint", { kind: "keyword", value: "currentcolor" })];
-  const path = { kind: "element", id: `${id}/shape`, tag: "path", location, style: paint, props: { d: literal("M0 0H1V1H0z") } };
-  const style = [declare("display", { kind: "keyword", value: "block" }), declare("width", px(size)), declare("height", px(size))];
-  const props = { viewBox: literal("0 0 1 1"), width: literal(`${size}`), height: literal(`${size}`) };
-  return { kind: "element", id, tag: "svg", location, style, props, children: [path] };
+/// The content a staged case was given, by slot: a text, a plain block that stands for a view
+/// or an image, or another control with its label.
+function addGiven(given = {}, parent, slots, children, around = "") {
+  for (const [slot, items] of Object.entries(given)) {
+    for (const value of items) {
+      const node = givenNode(value, `${around}${slot}.${children.length}`, parent);
+      children.push(node);
+      if (slot !== "content") (slots[slot] ??= []).push(node.id);
+    }
+  }
 }
 
-/// A box that covers the room it gets, in the content color of the window.
-function coverOf(id, { scheme }) {
-  const fill = { kind: "keyword", value: "fill" };
-  const style = [declare("width", fill), declare("height", fill), declare("background", { kind: "color", value: measured.colors.onSurface[scheme] })];
-  return { kind: "element", id, tag: "div", location, style, children: [] };
-}
-
-/// What the host put into a control: a text, a solid block in the content color, or another
-/// control with content of its own, in the scheme and look of its parent.
-function pieceOf(piece, id, parent) {
-  if (piece.text) return { kind: "text", id, location, parts: [{ kind: "literal", value: piece.text }] };
-  if (piece.block) return blockOf(piece.block, id);
-  if (piece.cover) return coverOf(id, parent);
-  const control = { kind: piece.kind, look: parent.look, scheme: parent.scheme };
-  if (piece.variant) control.variant = piece.variant;
-  if (piece.states) control.state = piece.states;
-  const children = piece.content.map((inner, at) => pieceOf(inner, `${id}.${at}`, parent));
-  const slots = {};
-  piece.content.forEach(({ slot }, at) => slot && (slots[slot] ??= []).push(children[at].id));
+function givenNode(value, id, { control: outer, state }) {
+  if (typeof value === "string") return { kind: "text", id, location, parts: [{ kind: "literal", value }] };
+  if (value.block) {
+    const { width, height, color } = value.block;
+    if (color === "ink") return inkSquare(id, width, height);
+    // A block without a size fills the place it is in, as an image does that the toolkit scales.
+    const side = (length) => (length === undefined ? { kind: "length", value: 100, unit: "percent" } : px(length));
+    const style = [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })];
+    return { kind: "element", id, tag: "div", location, style };
+  }
+  const control = { kind: value.kind, look: outer.look, scheme: outer.scheme };
+  if (value.variant) control.variant = value.variant;
+  if (value.size) control.size = sizeName(value.size);
+  const own = [...(value.state ?? []), ...(state.includes("inactive") ? ["inactive"] : [])];
+  if (own.length) control.state = own;
+  const [slots, children] = [{}, []];
+  addGiven(value.slots ?? { label: [value.label] }, { control, state }, slots, children, `${id}/`);
   if (Object.keys(slots).length) control.slots = slots;
   return { kind: "element", id, tag: "Control", location, control, children };
+}
+
+/// A square in the color of the text around it, as an icon is.
+function inkSquare(id, width, height) {
+  const node = (own, tag, props, style, children) => ({
+    kind: "element", id: own, tag, location, style, ...(children ? { children } : {}),
+    props: Object.fromEntries(Object.entries(props).map(([name, value]) => [name, { kind: "literal", value }])),
+  });
+  const shape = node(`${id}/shape`, "path", { d: "M0 0H1V1H0Z" }, [declare("fillPaint", { kind: "keyword", value: "currentcolor" })]);
+  return node(id, "svg", { viewBox: "0 0 1 1" }, [declare("width", px(width)), declare("height", px(height))], [shape]);
 }
 
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
@@ -263,11 +273,14 @@ function item(kind, text, selected, parent) {
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }
 
-/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side. A
+/// host that names every label answers for the whole control.
 function textRects(one) {
-  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
-  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
-  if (!one.texts && !one.content) return [];
+  const title = one.parts?.labels ? undefined : one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
+  // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
+  const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
+  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame), ...words.map(([, mark]) => mark)].filter(Boolean);
+  if (!one.texts && !one.content && !one.slots && !one.given) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
   return rects.map((rect) => {
     const left = Math.floor(marginOf(one) + rect.x - (inset.left ?? 0)) - 1;
@@ -374,7 +387,9 @@ for (const [id, one] of Object.entries(measured.cases)) {
   }
 }
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
-await run(path.join(repoRoot, "target/debug/examples/expand_controls"), jobs.flatMap((job) => [job.model, job.expanded]));
+// The tables as they are on disk, so that a changed look needs no build.
+const looks = ["--looks", path.join(repoRoot, "rules/controls")];
+await run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(jobs.flatMap((job) => [job.model, job.expanded])));
 if (host.raised) {
   for (const job of jobs) {
     const expanded = JSON.parse(fs.readFileSync(job.expanded, "utf8"));

@@ -64,7 +64,8 @@ export function field(facts, kind = "text-field", token = "fieldBorder") {
       when: [...entries, { if: ["disabled"], style: { color: "$disabledControlText" } }],
       parts: [
         text("text", "text"),
-        { name: "placeholder", style: { whiteSpace: "nowrap", color: "$placeholderText" }, slot: "placeholder" },
+        // A placeholder shows where there is no text.
+        { name: "placeholder", style: { whiteSpace: "nowrap", color: "$placeholderText" }, when: [{ if: ["slot:text"], style: { display: "none" } }], slot: "placeholder" },
         text("content", "content"),
       ],
     },

@@ -32,13 +32,6 @@ export function withInactive(part, twins) {
   return out;
 }
 
-/// What the host does not measure in an inactive window: the title color on a control
-/// that AppKit fills with the accent color while the window is active.
-export const inactiveTitle = (...conditions) => ({
-  if: [...conditions, "inactive"],
-  what: "The title color in an inactive window, which the host does not measure",
-});
-
 export const text = (name, slot) => ({ name, style: { whiteSpace: "nowrap" }, slot });
 
 /// A style without some of its keys.

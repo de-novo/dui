@@ -798,9 +798,9 @@ One table per look, `rules/controls/<look>.v1.json`, holds the data:
 | `sources` | Short name to the official page. Every color, text style, glyph and control names one |
 | `colors` | Token to `light` and `dark`. `author` names the style property, such as `accentColor`, with which an app replaces the color on one control |
 | `text`, `glyphs` | Text styles, and shapes with a view box |
-| `controls` | Kind to `parts` tree, `defaults` for numbers the app leaves out, `open` notes, and `plain`, the variants and sizes that the unconditional parts draw. Any other name that no condition mentions is reported in the control's `open` |
+| `controls` | Kind to `parts` tree, `defaults` for numbers the app leaves out, `open` notes, `hands`, the size, variant and states that the controls inside take from this one, and `plain`, the variants and sizes that the unconditional parts draw. Any other name that no condition mentions is reported in the control's `open` |
 
-A part has `style`, `when` (more style while conditions hold), `only` (the part exists while they hold), and one kind of content: `slot`, `text`, `glyph`, `arc`, `morph`, `use` (another control of the look) or `parts`. An `arc` has a `size`, a `stroke`, `from` and `to` in turns, and `round` ends. Its `wave` makes the radius swing `count` times a turn between the lengths `inner` and `outer`. An arc that ends before it starts draws nothing. A `morph` is a shape on its way from one glyph to another with the same commands: `at` is 0 for the first and 1 for the second. `repeat` makes one part per number or per slotted child. `stretch` makes the controls in a slot as wide as the part.
+A part has `style`, `when` (more style while conditions hold), `only` (the part exists while they hold), and one kind of content: `slot`, `text`, `glyph`, `arc`, `morph`, `use` (another control of the look) or `parts`. A `use` names the states it takes over in `inherit` and the numbers it takes over in `shared`; a shared number the outer control does not know stays unknown to the inner one. An `arc` has a `size`, a `stroke`, `from` and `to` in turns, and `round` ends. Its `wave` makes the radius swing `count` times a turn between the lengths `inner` and `outer`. An arc that ends before it starts draws nothing. A `morph` is a shape on its way from one glyph to another with the same commands: `at` is 0 for the first and 1 for the second. `repeat` makes one part per number or per slotted child. `stretch` makes the controls in a slot as wide as the part. `copies` shows the content of a slot in every repetition, as a rating shows its picture.
 
 Conditions, with `!` for not:
 
@@ -811,15 +811,18 @@ Conditions, with `!` for not:
 | `slot:a\|b` | The app fills one of these slots |
 | `has:number` | The app states the number |
 | `is:number=7` | The number has this value |
-| `above:0.5` | `value` lies above this fraction of the range |
+| `above:0.5`, `above:number` | `value` lies above this fraction of the range, or above where another number of the control lies in it |
+| `less:number=other` | The first number is less than the second |
 | `scheme:dark` | The control is drawn in the dark scheme |
 | `first`, `last` | Inside `repeat`: the first or last part. Elsewhere: the control is the first or last of its row, by its own `index` and `count` |
-| `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |
+| `current`, `filled` | Inside `repeat`: a part that `index` names, or `index-2`, `index-3` and so on when the control names several, or a part below `value` |
 | `current:number`, `before:number`, `after:number` | Inside `repeat`: the part that this number of the control names, or one on either side of it, such as the days between `start` and `end` |
 | `below:number`, `at:number` | Inside `repeat`: the step this part stands for lies below the number, or on it. The ends of the range are not steps |
-| `weekday:0` | Inside `repeat` over the days of a month: the day falls in this column, by `firstWeekday` |
+| `column:number/7=0` | Inside `repeat`: the parts fill rows of 7, the first part in the column that the number names, and this part is in column 0. With `firstWeekday` these are the weeks of a month |
+| `reaches:number=0.5` | Inside `repeat`: the number covers this share of the part, counting whole parts from 0 |
+| `item:selected`, `previous:selected` | Inside `repeat` over a slot: the control in this part, or in the part before it, is selected |
 
-Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
+Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value`, `start` and `neutral` count as a fraction of the range, and `rest` and `neutral-rest` are what is left of it after `value` and `neutral`. `units` is the range in whole units, and `level` how far `value` lies above `minimum`. Without `times` the number is one, so `{"percent": 100, "plus": -16}` is the parent's width less 16. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
 
 A size, color or shape without a published source is not in a table. The control lists it in `open`. A kind without a table entry keeps its content and gets a placeholder with the reason. So does a control that lacks a number its look needs, such as the days of a month. The offline converter reads [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) to turn an SDK class and its arguments into `control`. See [Platform inventory](platform-inventory.md#controls).
 

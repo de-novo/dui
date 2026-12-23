@@ -73,8 +73,8 @@ function bar(color, cell) {
     only: ["has:range-end", "!before:index", "!after:range-end"],
     style: { position: "absolute", top, height: MARK, left: 0, right: 0, background: color },
     when: [
-      { if: ["weekday:0"], style: { left: outside } },
-      { if: [`weekday:${COLUMNS - 1}`], style: { right: outside } },
+      { if: ["column:firstWeekday/7=0"], style: { left: outside } },
+      { if: [`column:firstWeekday/7=${COLUMNS - 1}`], style: { right: outside } },
       { if: ["current:index"], style: { left: "50%" } },
       { if: ["current:range-end"], style: { right: "50%" } },
     ],

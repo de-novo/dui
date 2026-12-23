@@ -72,6 +72,9 @@ pub(super) struct Look {
     pub plain: Vec<String>,
     #[serde(default)]
     pub open: Vec<Open>,
+    /// What the controls inside take from this one unless they state it: `size`, `variant` and states.
+    #[serde(default)]
+    pub hands: Vec<String>,
     pub root: Part,
 }
 
@@ -112,6 +115,9 @@ pub(super) struct Part {
     /// The controls of the slot are as wide as this part.
     #[serde(default)]
     pub stretch: bool,
+    /// Each repetition of the parts around holds the slot's nodes, copied.
+    #[serde(default)]
+    pub copies: bool,
     pub text: Option<String>,
     /// One text per repetition.
     #[serde(default)]
@@ -205,6 +211,9 @@ pub(super) struct Use {
     pub inherit: Vec<String>,
     #[serde(default)]
     pub numbers: BTreeMap<String, Amount>,
+    /// Numbers of the outer control that the inner one shares, as far as they are known.
+    #[serde(default)]
+    pub shared: Vec<String>,
     /// Inner slot name to the outer slot whose nodes fill it.
     #[serde(default)]
     pub slots: BTreeMap<String, String>,
@@ -222,11 +231,11 @@ pub(super) enum Amount {
 }
 
 /// `times × by + plus`, or for a length `times × percent` of the parent plus
-/// `times × dp + plus`.
+/// `times × dp + plus`. Without `times` the number is one.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Linear {
-    pub times: String,
+    pub times: Option<String>,
     pub by: Option<f64>,
     pub percent: Option<f64>,
     pub dp: Option<f64>,

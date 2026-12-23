@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'cases.dart';
+import 'described.dart';
 import 'facts.dart';
 
 /// Points of window around the widget in each picture.
@@ -32,7 +33,7 @@ Future<void> loadFont(String family, List<String> files, String directory) async
 }
 
 String caseId(Spec spec, List<String> states) =>
-    [spec.variant == null ? spec.kind : '${spec.kind}.${spec.variant}', spec.look.name, ...states].join('-');
+    ['${spec.kind}${spec.variant == null ? '' : '.${spec.variant}'}${spec.name == null ? '' : '+${spec.name}'}', spec.look.name, ...states].join('-');
 
 Widget scene(Spec spec, Set<String> states, bool dark, GlobalKey picture, GlobalKey control) {
   final brightness = dark ? Brightness.dark : Brightness.light;
@@ -69,6 +70,13 @@ Widget scene(Spec spec, Set<String> states, bool dark, GlobalKey picture, Global
   };
 }
 
+/// The picture of a widget with the margin of the window around it.
+Future<ui.Image> pictureOf(RenderRepaintBoundary boundary, RenderBox box, double scale) {
+  final frame = box.localToGlobal(Offset.zero, ancestor: boundary) & box.size;
+  // ignore: invalid_use_of_protected_member
+  return (boundary.layer! as OffsetLayer).toImage(frame.inflate(margin), pixelRatio: scale);
+}
+
 void main() {
   final out = Platform.environment['DUI_FLUTTER_OUT']!;
   final fonts = Platform.environment['DUI_FLUTTER_FONTS']!;
@@ -81,7 +89,6 @@ void main() {
 
   testWidgets('draws every case', (tester) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(800, 600);
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
     // flutter_test draws a hairline in place of each shadow unless told otherwise; the
     // pictures show the shadows an app draws.
@@ -91,6 +98,7 @@ void main() {
     for (final spec in specs) {
       for (final states in spec.states) {
         final id = caseId(spec, states);
+        tester.view.physicalSize = spec.window;
         final scenes = <String, Object>{};
         Map<String, Object>? frame;
         List<Object>? labels;
@@ -100,20 +108,22 @@ void main() {
           await tester.pumpWidget(scene(spec, states.toSet(), dark, picture, control));
           await tester.pump(const Duration(seconds: 1));
           await tester.pump(const Duration(seconds: 1));
-          final box = control.currentContext!.findRenderObject()! as RenderBox;
+          final whole = control.currentContext!.findRenderObject()! as RenderBox;
+          final box = spec.raised ? surfaceOf(whole) : whole;
           frame = {'width': number(box.size.width), 'height': number(box.size.height)};
           labels = texts(box).map((rect) => {'frame': rect}).toList();
           final boundary = picture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final name = '$id-${dark ? 'dark' : 'light'}';
           for (final scale in scales) {
             await tester.runAsync(() async {
-              final image = await boundary.toImage(pixelRatio: scale);
+              final image = await pictureOf(boundary, box, scale);
               final png = await image.toByteData(format: ui.ImageByteFormat.png);
               File('$out/pictures/$name@${scale.toInt()}x.png').writeAsBytesSync(png!.buffer.asUint8List());
               image.dispose();
             });
           }
           final facts = measured(tester, control, states.toSet());
+          if (spec.describes) facts['described'] = described(box);
           if (spec.inks.isNotEmpty) {
             final origin = box.localToGlobal(Offset.zero, ancestor: boundary);
             await tester.runAsync(() async {
@@ -134,6 +144,7 @@ void main() {
           'geometry': {'frame': frame!},
           if (labels!.isNotEmpty) 'parts': {'labels': labels},
           if (spec.texts.isNotEmpty) 'texts': spec.texts,
+          if (spec.content.isNotEmpty) 'content': spec.content,
           if (spec.numbers.isNotEmpty) 'numbers': spec.numbers,
           'scenes': scenes,
         };
@@ -149,6 +160,7 @@ void main() {
           },
       },
       'cupertinoColors': cupertinoColors(),
+      'materialColors': materialColors(),
       'cases': cases,
     };
     File('$out/facts.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(facts));

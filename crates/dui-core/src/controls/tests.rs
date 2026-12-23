@@ -358,6 +358,63 @@ fn a_loading_indicator_is_between_its_two_shapes() {
     assert_ne!(shape(0.5), shape(1.0));
 }
 
+/// A look of its own whose control repeats a part five times and names what each one is.
+fn repeated(numbers: Value) -> SourceModel {
+    let mark = |name: &str| json!({ "name": name, "only": [name] });
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "page-indicator": { "source": "own", "root": {
+            "name": "root",
+            "style": { "width": { "percent": 100, "plus": -16 } },
+            "parts": [{ "name": "part", "repeat": 5, "parts": [
+                mark("current"), mark("current:depth"), mark("before:depth"), mark("after:depth"),
+            ] }],
+        } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let control = json!({ "kind": "page-indicator", "look": "test", "numbers": numbers });
+    let mut model = model(control, &[], json!([]));
+    expand_with(&mut model, &looks, ColorScheme::Light).expect("the control is drawn");
+    model
+}
+
+#[test]
+fn a_repeated_part_knows_where_the_numbers_of_its_control_stand() {
+    let named = |numbers: Value, name: &str| -> Vec<usize> {
+        let model = repeated(numbers);
+        let holds = |part: &Node| {
+            let Node::Element(part) = part else {
+                return false;
+            };
+            part.children.iter().any(|child| child.id().ends_with(name))
+        };
+        let parts = root(&model).children.iter().enumerate();
+        parts
+            .filter(|(_, part)| holds(part))
+            .map(|(at, _)| at)
+            .collect()
+    };
+    let numbers = json!({ "depth": 3, "index": 1, "index-2": 4 });
+    assert_eq!(named(numbers.clone(), "current"), [1, 4]);
+    assert_eq!(named(numbers.clone(), "current:depth"), [3]);
+    assert_eq!(named(numbers.clone(), "before:depth"), [0, 1, 2]);
+    assert_eq!(named(numbers, "after:depth"), [4]);
+    // Without the number no part stands anywhere to it.
+    assert_eq!(named(json!({ "index": 0 }), "before:depth"), [0; 0]);
+}
+
+#[test]
+fn a_length_without_a_number_is_a_share_of_the_parent() {
+    let model = repeated(json!({}));
+    let text = serde_json::to_string(root(&model)).expect("json");
+    assert!(
+        text.contains(r#""value":100,"unit":"percent""#)
+            && text.contains(r#""value":-16,"unit":"dp""#),
+        "{text}"
+    );
+}
+
 #[test]
 fn drawing_twice_changes_nothing_and_keeps_the_content() {
     let control = json!({ "kind": "button", "look": "material3", "variant": "filled" });
@@ -395,6 +452,27 @@ fn the_own_declarations_of_the_app_win() {
     );
     expand(&mut switch, ColorScheme::Light).expect("the control is drawn");
     assert_eq!(paint(part(root(&switch), "track")), "#0000ff");
+}
+
+/// `UISlider.TrackConfiguration.neutralValue`: the track fills between this value and the thumb,
+/// on whichever side the thumb is (rules/controls/measured/uikit.v1.json).
+#[test]
+fn a_slider_fills_from_its_neutral_value() {
+    let fills = |value: f64| {
+        let mut slider = model(
+            json!({ "kind": "slider", "look": "uikit",
+                    "numbers": { "minimum": 0, "maximum": 10, "neutral": 6, "value": value } }),
+            &[],
+            json!([]),
+        );
+        expand(&mut slider, ColorScheme::Light).expect("the control is drawn");
+        let space = part(part(root(&slider), "rail"), "space");
+        let ids: Vec<&str> = space.children.iter().map(Node::id).collect();
+        ["fill", "fill-before", "fill-after"]
+            .map(|name| ids.iter().any(|id| id.ends_with(&format!("-{name}"))))
+    };
+    assert_eq!(fills(3.0), [false, true, false]);
+    assert_eq!(fills(8.0), [false, false, true]);
 }
 
 /// Compose draws `TextField(Modifier.width(160.dp))` 160 dp wide although its own minimum,
@@ -559,4 +637,207 @@ fn a_look_extends_one_look_and_names_what_it_takes_from_it() {
         Looks::parse(&[&middle.to_string(), &chained.to_string(), &own.to_string()]).err(),
         Some("own: extends base, which extends another look".to_owned())
     );
+}
+
+#[test]
+fn a_dialog_shares_the_numbers_it_knows_with_the_calendar_in_it() {
+    let days = |numbers: Value| {
+        let model = drawn(
+            json!({ "kind": "date-picker", "look": "flutter", "numbers": numbers }),
+            &["month"],
+        );
+        let root = root(&model);
+        [part(root, "day.0"), part(root, "day.4")].map(|day| {
+            let number = part(day, "number");
+            number
+                .style
+                .iter()
+                .rev()
+                .find(|d| d.property == P::Color)
+                .map(|d| d.value.clone())
+        })
+    };
+    let [first, fifth] = days(json!({ "days": 31, "first-enabled": 4 }));
+    assert!(first.is_some());
+    assert_eq!(fifth, None);
+    assert_eq!(days(json!({ "days": 31 })), [None, None]);
+}
+
+fn keyword(value: &str) -> V {
+    V::Keyword {
+        value: value.to_owned(),
+    }
+}
+
+#[test]
+fn a_condition_counts_what_a_slot_holds() {
+    let direction = |ids: &[&str]| {
+        let mut model = model(
+            json!({ "kind": "alert-dialog", "look": "appkit" }),
+            ids,
+            json!([]),
+        );
+        let Node::Element(element) = &mut model.components[0].root else {
+            panic!("the control is an element");
+        };
+        let control = element.control.as_mut().expect("a control");
+        let actions = ids.iter().map(|id| (*id).to_owned()).collect();
+        control.slots = BTreeMap::from([("actions".to_owned(), actions)]);
+        expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+        value(part(root(&model), "actions"), P::Direction).clone()
+    };
+    assert_eq!(direction(&["a", "b"]), keyword("row-reverse"));
+    assert_eq!(direction(&["a", "b", "c"]), keyword("column"));
+}
+
+#[test]
+fn segments_take_their_size_and_a_chosen_one_hides_the_lines_beside_it() {
+    let names = ["a", "b", "c", "d"];
+    let mut model = model(
+        json!({ "kind": "segmented-control", "look": "appkit", "size": "mini", "state": ["disabled"] }),
+        &names,
+        json!([]),
+    );
+    let Node::Element(element) = &mut model.components[0].root else {
+        panic!("the control is an element");
+    };
+    element.control.as_mut().expect("a control").slots = BTreeMap::new();
+    element.children = names
+        .iter()
+        .map(|name| {
+            let state = if *name == "b" {
+                json!(["selected"])
+            } else {
+                json!([])
+            };
+            serde_json::from_value(
+                json!({ "kind": "element", "id": name, "tag": "Segment", "location": location(),
+                "control": { "kind": "segment", "look": "appkit", "state": state } }),
+            )
+            .expect("a segment")
+        })
+        .collect();
+    expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+    let lines: Vec<_> = root(&model)
+        .children
+        .iter()
+        .filter_map(|place| match place {
+            Node::Element(place) => place.children.first(),
+            _ => None,
+        })
+        .filter_map(|line| match line {
+            Node::Element(line) if line.children.is_empty() => Some(paint(line) != "#00000000"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lines, [false, false, true]);
+    let mut sizes = Vec::new();
+    for place in &root(&model).children {
+        let Node::Element(place) = place else {
+            continue;
+        };
+        let Some(Node::Element(holder)) = place.children.last() else {
+            continue;
+        };
+        let Some(Node::Element(segment)) = holder.children.first() else {
+            continue;
+        };
+        let control = segment.control.as_ref().expect("a segment");
+        assert!(control.state.contains(&ControlState::Disabled));
+        sizes.push(control.size.clone());
+    }
+    assert_eq!(sizes, vec![Some("mini".to_owned()); 4]);
+}
+
+#[test]
+fn a_slider_marks_the_steps_the_app_gives_it_and_no_others() {
+    let marks = |numbers: Value| {
+        let model = drawn(
+            json!({ "kind": "slider", "look": "compose", "numbers": numbers }),
+            &[],
+        );
+        let mut found = Vec::new();
+        named(root(&model), "step", &mut found);
+        found.len()
+    };
+    let range = json!({ "value": 5, "minimum": 0, "maximum": 10 });
+    assert_eq!(marks(range), 0);
+    let stepped = json!({ "value": 5, "minimum": 0, "maximum": 10, "steps": 4 });
+    assert_eq!(marks(stepped), 4);
+}
+
+/// A gauge drawn from a table of its own, with a picture for its places.
+fn drawn_level(root: Value, numbers: Value) -> Element {
+    let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
+        "controls": { "gauge": { "source": "page", "root": root } } });
+    let looks = Looks::parse(&[&table.to_string()]).expect("a table");
+    let mut element: Element = serde_json::from_value(json!({
+        "id": "level", "tag": "Level", "location": location(),
+        "control": { "kind": "gauge", "look": "a", "numbers": numbers, "slots": { "icon": ["heart"] } },
+        "children": [{ "kind": "text", "id": "heart", "location": location(),
+            "parts": [{ "kind": "literal", "value": "♥" }] }]
+    }))
+    .expect("an element");
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    assert_eq!(missing, Ok(None));
+    element
+}
+
+#[test]
+fn a_level_counts_whole_units_from_its_minimum() {
+    let level = drawn_level(
+        json!({ "parts": [{ "name": "place", "repeat": "units", "when": [
+            { "if": ["reaches:level=1"], "style": { "opacity": 0.5 } },
+            { "if": ["reaches:level=0.5", "less:value=maximum"], "style": { "width": 10 } }
+        ], "parts": [{ "name": "icon", "slot": "icon", "copies": true }] }] }),
+        json!({ "value": 3.6, "minimum": 1, "maximum": 5 }),
+    );
+    let (mut ids, mut styled) = (Vec::new(), Vec::new());
+    for child in &level.children {
+        let Node::Element(place) = child else {
+            panic!("only places are drawn: {child:?}");
+        };
+        let has = |property| place.style.iter().any(|one| one.property == property);
+        styled.push((has(P::Opacity), has(P::Width)));
+        let Some(Node::Element(icon)) = place.children.first() else {
+            panic!("the place has a picture");
+        };
+        ids.extend(icon.children.iter().map(|copy| copy.id().to_owned()));
+    }
+    let on = [(true, true), (true, true), (false, true), (false, false)];
+    assert_eq!(styled, on);
+    let unique: BTreeSet<_> = ids.iter().collect();
+    assert_eq!((ids.len(), unique.len()), (4, 4));
+}
+
+#[test]
+fn a_repeated_part_knows_its_row_and_the_days_that_bound_it() {
+    let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
+        "controls": { "calendar": { "source": "page", "root": { "parts": [{
+            "name": "day", "repeat": "days", "text": "{n}", "when": [
+                { "if": ["before:first-enabled"], "style": { "opacity": 0.25 } },
+                { "if": ["after:last-enabled"], "style": { "opacity": 0.5 } },
+                { "if": ["column:firstWeekday/7=0"], "style": { "width": 10 } }
+            ] }] } } } });
+    let looks = Looks::parse(&[&table.to_string()]).expect("a table");
+    let mut element: Element = serde_json::from_value(json!({
+        "id": "month", "tag": "Month", "location": location(),
+        "control": { "kind": "calendar", "look": "a", "numbers":
+            { "days": 9, "firstWeekday": 5, "first-enabled": 1, "last-enabled": 6 } }
+    }))
+    .expect("an element");
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    assert_eq!(missing, Ok(None));
+    let with = |property: P| -> Vec<usize> {
+        let has = |node: &Node| match node {
+            Node::Element(day) => day.style.iter().any(|one| one.property == property),
+            _ => false,
+        };
+        let days = element.children.iter().enumerate();
+        days.filter(|(_, node)| has(node))
+            .map(|(day, _)| day)
+            .collect()
+    };
+    assert_eq!(with(P::Opacity), [0, 7, 8]);
+    assert_eq!(with(P::Width), [2]);
 }

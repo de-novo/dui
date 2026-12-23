@@ -120,9 +120,6 @@ func texts(_ view: NSView) -> Facts {
     let labels = view.subviews.compactMap { ($0 as? NSTextField)?.stringValue }
     if !labels.isEmpty { texts["content"] = labels }
   }
-  if let segments = view as? NSSegmentedControl {
-    texts["segments"] = (0..<segments.segmentCount).map { segments.label(forSegment: $0) ?? "" }
-  }
   return texts
 }
 
@@ -137,10 +134,15 @@ func numbers(_ view: NSView) -> Facts {
     return ["value": progress.doubleValue, "minimum": progress.minValue, "maximum": progress.maxValue]
   }
   if let level = view as? NSLevelIndicator {
-    return ["value": level.doubleValue, "minimum": level.minValue, "maximum": level.maxValue]
+    var facts: Facts = ["value": level.doubleValue, "minimum": level.minValue, "maximum": level.maxValue]
+    if level.warningValue != 0 { facts["warning"] = level.warningValue }
+    if level.criticalValue != 0 { facts["critical"] = level.criticalValue }
+    return facts
   }
   if let stepper = view as? NSStepper {
-    return ["value": stepper.doubleValue, "minimum": stepper.minValue, "maximum": stepper.maxValue]
+    var facts: Facts = ["value": stepper.doubleValue, "minimum": stepper.minValue, "maximum": stepper.maxValue]
+    if !stepper.valueWraps { facts["bounded"] = 1 }
+    return facts
   }
   return [:]
 }
