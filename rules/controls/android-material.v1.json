@@ -820,38 +820,18 @@
             "only": ["hovered", "!disabled", "!pressed"],
             "style": {
               "inset": 0,
-              "borderRadius": 16,
+              "borderRadius": "inherit",
               "background": "$onPrimaryContainer/0.08"
-            },
-            "when": [
-              {
-                "if": ["size:small"],
-                "style": {"borderRadius": 12}
-              },
-              {
-                "if": ["size:large"],
-                "style": {"borderRadius": 28}
-              }
-            ]
+            }
           },
           {
             "name": "press",
             "only": ["pressed", "!disabled"],
             "style": {
               "inset": 0,
-              "borderRadius": 16,
+              "borderRadius": "inherit",
               "background": "$onPrimaryContainer/0.1"
-            },
-            "when": [
-              {
-                "if": ["size:small"],
-                "style": {"borderRadius": 12}
-              },
-              {
-                "if": ["size:large"],
-                "style": {"borderRadius": 28}
-              }
-            ]
+            }
           },
           {
             "name": "focus",
@@ -863,19 +843,9 @@
             ],
             "style": {
               "inset": 0,
-              "borderRadius": 16,
+              "borderRadius": "inherit",
               "background": "$onPrimaryContainer/0.1"
-            },
-            "when": [
-              {
-                "if": ["size:small"],
-                "style": {"borderRadius": 12}
-              },
-              {
-                "if": ["size:large"],
-                "style": {"borderRadius": 28}
-              }
-            ]
+            }
           },
           {
             "name": "icon",
