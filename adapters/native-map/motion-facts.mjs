@@ -14,6 +14,7 @@
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
 // - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
 //   with `asBackground` (motion-pictures.mjs);
+// - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
@@ -34,6 +35,7 @@ import { marqueeMotion } from "./motion-marquee.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
+import { symbolMotion } from "./motion-symbols.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
 import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
 
@@ -287,13 +289,17 @@ function effect(fact, options) {
 
 const bodies = (fact) => bodyMotion(fact).map((animation) => holding(fact.platform, animation));
 
+/** An effect of a symbol, which starts as the symbol comes or goes where the fact has a `phase`.
+ * Only an effect that stays holds its end: a round hands over to the next one. */
+const symbol = (fact, options) => symbolMotion(fact, options).map((animation) => ({ trigger: fact.phase ? presence(fact.phase) : fact.trigger, ...animation }));
+
 /** An effect that follows the scroll position. */
 function scroll(fact, options) {
   const { frames, ...run } = scrolled(fact);
   return [{ ...run, tracks: tracksOf(fact, frames, options) }];
 }
 
-const KINDS = { change, animate, group, transition, widget, shared, effect, bodies, scroll, pictures: pictureMotion };
+const KINDS = { change, animate, group, transition, widget, shared, effect, bodies, scroll, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
@@ -310,9 +316,9 @@ export function nativeMotion(facts, options) {
     try {
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
       for (const animation of kind(fact, settings)) {
-        const { trigger, part, ...rest } = animation;
+        const { trigger, part, node, ...rest } = animation;
         const id = `${options.target}/motion-${animations.length + 1}`;
-        const target = part ? `${options.target}/${part.id}` : options.target;
+        const target = part ? `${options.target}/${part.id}` : (node ?? options.target);
         if (part) parts.set(target, { ...part, id: target });
         animations.push({ id, target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: fact.from.location });
       }

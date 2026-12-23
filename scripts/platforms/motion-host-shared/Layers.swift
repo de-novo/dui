@@ -1,7 +1,7 @@
 // Animations that Core Animation runs on a layer whose clock stands still: its own answer for any
 // moment is exact, whatever the machine does. A case names the animations as motion facts, with
 // the arguments of Core Animation, and the times to look at in milliseconds.
-import UIKit
+import QuartzCore
 
 private let modes: [String: CAAnimationCalculationMode] = [
   "linear": .linear, "discrete": .discrete, "paced": .paced, "cubic": .cubic, "cubicPaced": .cubicPaced,
@@ -24,7 +24,7 @@ private func function(_ value: Any?) throws -> CAMediaTimingFunction? {
   try named(value, curves).map { CAMediaTimingFunction(name: $0) }
 }
 
-private func number(_ value: Any) -> Any { point(value).map { NSValue(cgPoint: $0) } ?? value }
+private func number(_ value: Any) -> Any { point(value).map(boxed) ?? value }
 
 private func path(_ segments: [Facts]) throws -> CGPath {
   let path = CGMutablePath()
