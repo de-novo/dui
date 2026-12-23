@@ -39,9 +39,7 @@ import {
 import { network } from './network/ledger.mjs';
 import { elementRequestFacts, ineligibleRemoteRequestReason } from './network/request-facts.mjs';
 import { answerDeclaredResource } from './network/responses.mjs';
-import {
-  context, define, dom, missingBrowserApis, recordMissingBrowserApi, reportAbsentWindowApi, window,
-} from './host/sandbox.mjs';
+import { context, define, missingBrowserApis, reportAbsentWindowApi, window } from './host/sandbox.mjs';
 import {
   errors, installHostErrorHandlers, installWindowErrorHandlers, moduleError, recordUncaughtError,
   serializeError, setModuleError, uncaughtErrors,
@@ -98,6 +96,12 @@ import { installExternalResources } from './images/svg-image-resources.mjs';
 import {
   deterministicTextWidth, measurementFontSize, parseCanvasFontSize, parseCanvasLetterSpacing,
 } from './text/deterministic-text.mjs';
+import { xpath } from './dom/xpath.mjs';
+import { installEventHandlerAttributes } from './dom/event-handler-attributes.mjs';
+import { installDialogClose, mappedDialogActivation } from './dom/dialog.mjs';
+import {
+  clipboard, installClipboard, installEditingCommandProbe, installSecureContext, secureContext,
+} from './dom/clipboard.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -105,95 +109,7 @@ import {
 // their normal priority. The hook is confined to this worker process.
 const { ceReactionsPreSteps, ceReactionsPostSteps } = customElementReactions;
 
-// Event handler content attributes are input JavaScript, so the confined worker compiles
-// and runs them instead of treating their effects as unknown. jsdom parses the attributes
-// but, under `runScripts: "outside-only"`, never turns them into IDL event handlers. The
-// compilation below follows the HTML handler shape: one `event` argument, the element as
-// `this`, and the document/element scope chain. Compilation and execution stay inside the
-// same vm context as every other document script.
-const eventHandlerAttributes = new WeakMap();
-function eventHandlerRecord(element) {
-  let record = eventHandlerAttributes.get(element);
-  if (!record) {
-    record = new Map();
-    eventHandlerAttributes.set(element, record);
-  }
-  return record;
-}
-function compileEventHandlerAttribute(element, attributeName) {
-  if (!element || element.nodeType !== 1) return;
-  const name = String(attributeName).toLowerCase();
-  if (!name.startsWith('on') || name.length <= 2) return;
-  const source = element.getAttribute(name);
-  if (source === null) return;
-  const record = eventHandlerRecord(element);
-  const prior = record.get(name);
-  if (prior?.source === source) return;
-  const filename = `${path.resolve(htmlPath)}#${name}`;
-  try {
-    // HTML's event-handler scope chain includes the document and the target element.
-    // `with` is required for that platform semantic; this is input execution, not a model.
-    const handler = vm.runInContext(
-      `(function(event){with(document){with(this){\n${source}\n}}})`,
-      context,
-      { filename },
-    );
-    element[name] = handler;
-    record.set(name, { source, status: 'compiled' });
-  } catch (error) {
-    element[name] = null;
-    record.set(name, { source, status: 'compile-error' });
-    errors.push(serializeError(error, { type: 'event-handler-compile-error', attribute: name }));
-  }
-}
-function compileEventHandlerAttributes(element) {
-  if (!element?.attributes) return;
-  for (const attribute of element.attributes) compileEventHandlerAttribute(element, attribute.name);
-}
-function compileEventHandlerTree(rootNode) {
-  if (!rootNode || rootNode.nodeType !== 1) return;
-  compileEventHandlerAttributes(rootNode);
-  if (rootNode.querySelectorAll) {
-    for (const element of rootNode.querySelectorAll('*')) compileEventHandlerAttributes(element);
-  }
-}
-function installEventHandlerAttributes() {
-  for (const element of window.document.querySelectorAll('*')) compileEventHandlerAttributes(element);
-  if (window.Element?.prototype) {
-    const originalSetAttribute = window.Element.prototype.setAttribute;
-    window.Element.prototype.setAttribute = function setAttribute(name, value) {
-      const result = originalSetAttribute.call(this, name, value);
-      compileEventHandlerAttribute(this, name);
-      return result;
-    };
-    const originalRemoveAttribute = window.Element.prototype.removeAttribute;
-    window.Element.prototype.removeAttribute = function removeAttribute(name) {
-      const result = originalRemoveAttribute.call(this, name);
-      const key = String(name).toLowerCase();
-      if (key.startsWith('on')) {
-        eventHandlerRecord(this).delete(key);
-        try { this[key] = null; } catch { /* readonly platform objects keep their own behaviour */ }
-      }
-      return result;
-    };
-  }
-  if (window.EventTarget?.prototype?.dispatchEvent) {
-    const originalDispatchEvent = window.EventTarget.prototype.dispatchEvent;
-    window.EventTarget.prototype.dispatchEvent = function dispatchEvent(event) {
-      if (this?.nodeType === 1 && event?.type) compileEventHandlerAttribute(this, `on${event.type}`);
-      return originalDispatchEvent.call(this, event);
-    };
-  }
-  const eventHandlerObserver = new window.MutationObserver((records) => {
-    for (const record of records) {
-      for (const node of record.addedNodes) compileEventHandlerTree(node);
-    }
-  });
-  eventHandlerObserver.observe(window.document, { childList: true, subtree: true });
-}
 installEventHandlerAttributes();
-
-const clipboard = { writes: [], reads: [] };
 
 // A literal mapped route is evidence only for the exact bytes selected by the CLI.
 const mappedDocument = state._duiMappedDocument;
@@ -554,131 +470,8 @@ async function captureRequestedTimeSnapshot(kind, timeMs) {
 }
 
 installTimers();
-
-// The DOM reflects dialog.open but lacks the non-modal close algorithm.
-// Closing an already closed dialog is common during initial rendering.
-const dialogPrototype = window.HTMLDialogElement?.prototype;
-function installDialogClose() {
-  if (dialogPrototype && typeof dialogPrototype.close !== 'function') {
-    const open = Object.getOwnPropertyDescriptor(dialogPrototype, 'open').get;
-    const values = new WeakMap();
-    const pendingToggle = new WeakMap();
-    const dialogTask = { kind: 'dialog' };
-    function closingToggle(type) {
-      const init = { oldState: 'open', newState: 'closed', source: null };
-      return typeof window.ToggleEvent === 'function'
-        ? new window.ToggleEvent(type, init)
-        : Object.assign(new window.Event(type), init);
-    }
-    if (!('returnValue' in dialogPrototype)) {
-      Object.defineProperty(dialogPrototype, 'returnValue', {
-        configurable: true,
-        enumerable: true,
-        get() {
-          open.call(this);
-          return values.get(this) ?? '';
-        },
-        set(value) {
-          open.call(this);
-          values.set(this, `${value}`);
-        },
-      });
-    }
-    Object.defineProperty(dialogPrototype, 'close', {
-      configurable: true,
-      enumerable: true,
-      writable: true,
-      value: function close(result = undefined) {
-        const value = result === undefined ? undefined : `${result}`;
-        if (!open.call(this)) return;
-        this.dispatchEvent(closingToggle('beforetoggle'));
-        if (!open.call(this)) return;
-        // Coalesce only the pending toggle for this dialog. Each completed
-        // close still dispatches its own event on the virtual task queue.
-        const previous = pendingToggle.get(this);
-        if (previous !== undefined) virtualTimers.delete(previous);
-        pendingToggle.set(this, enqueueVirtualTask(() => {
-          pendingToggle.delete(this);
-          this.dispatchEvent(closingToggle('toggle'));
-        }, dialogTask));
-        this.removeAttribute('open');
-        if (value !== undefined) this.returnValue = value;
-        enqueueVirtualTask(() => this.dispatchEvent(new window.Event('close')), dialogTask);
-      },
-    });
-  }
-}
 installDialogClose();
 
-// Only an explicit, source-bound presentation edge can request activation.
-// Dispatch the real control, never interpret its handler or infer an open state.
-function mappedDialogActivation(binding) {
-  if (!documentScriptsMode || !binding) return null;
-  if (createHash('sha256').update(html).digest('hex') !== binding.sha256) return null;
-  const doc = window.document;
-  const at = (element, offset) => {
-    const location = dom.nodeLocation(element);
-    return location && Buffer.byteLength(html.slice(0, location.startOffset)) === offset;
-  };
-  const target = doc.getElementById(binding.id);
-  const triggers = [...doc.querySelectorAll('button[aria-controls]')].filter(button =>
-    button.getAttribute('aria-controls') === binding.id && at(button, binding.trigger));
-  if (!(target instanceof window.HTMLDialogElement) || target.open || !at(target, binding.target)
-      || triggers.length !== 1 || [...doc.querySelectorAll('[id]')].filter(e => e.id === binding.id).length !== 1) return null;
-  const [button] = triggers;
-  let modal = false;
-  let activated = false;
-  let previous;
-  const focusable = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]';
-  // Model only this document's single modal transition. Compositing, focus
-  // traversal and inertness outside the dialog remain explicitly unverified.
-  const nativeModal = typeof dialogPrototype.showModal === 'function';
-  if (!nativeModal) {
-    Object.defineProperty(dialogPrototype, 'showModal', {
-      configurable: true, writable: true,
-      value: function showModal() {
-        if (this !== target || !this.isConnected || (this.open && !modal))
-          throw new window.DOMException('Unsupported dialog state', 'InvalidStateError');
-        if (this.open) return;
-        const init = { oldState: 'closed', newState: 'open', cancelable: true };
-        const event = typeof window.ToggleEvent === 'function' ? new window.ToggleEvent('beforetoggle', init)
-          : Object.assign(new window.Event('beforetoggle', init), { oldState: 'closed', newState: 'open' });
-        if (!this.dispatchEvent(event) || this.open || !this.isConnected) return;
-        previous = doc.activeElement;
-        this.open = true;
-        modal = true;
-        (this.querySelector('[autofocus]') ?? this.querySelector(focusable) ?? this).focus();
-      },
-    });
-    target.addEventListener('close', () => {
-      modal = false;
-      if (previous?.isConnected) previous.focus();
-    });
-    doc.addEventListener('keydown', event => {
-      if (modal && target.open && event.key === 'Escape' && !event.defaultPrevented &&
-          target.dispatchEvent(new window.Event('cancel', { cancelable: true }))) target.close();
-    });
-    doc.addEventListener('click', event => {
-      if (modal && target.open && !target.contains(event.target)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    }, true);
-  }
-  return {
-    activate() {
-      if (target.open || !button.isConnected || button.disabled || button.closest('[inert],[hidden]') ||
-          button.getAttribute('aria-controls') !== target.id) return;
-      button.focus();
-      button.click();
-      activated = target.open && (nativeModal ? target.matches(':modal') : modal);
-    },
-    evidence() {
-      return activated && target.open && target.isConnected && target.id === binding.id &&
-        doc.getElementById(binding.id) === target ? binding : undefined;
-    },
-  };
-}
 const mappedDialog = mappedDialogActivation(state._duiDialog);
 
 let popoverSupport;
@@ -5440,179 +5233,8 @@ function provenanceFor(element) {
 installFetch();
 installXhr();
 installConnections();
-function isPotentiallyTrustworthyUrl(urlText) {
-  let url;
-  try {
-    url = new URL(urlText);
-  } catch {
-    return false;
-  }
-  if (url.protocol === 'https:' || url.protocol === 'wss:' || url.protocol === 'file:') {
-    return true;
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'ws:') {
-    return false;
-  }
-  const host = url.hostname.toLowerCase();
-  const bare = host.endsWith('.') ? host.slice(0, -1) : host;
-  if (bare === 'localhost' || bare.endsWith('.localhost')) {
-    return true;
-  }
-  if (host === '[::1]') {
-    return true;
-  }
-  const ipv4 = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (ipv4) {
-    return ipv4.slice(1).every((part) => Number(part) <= 255);
-  }
-  return false;
-}
-// Legacy editing commands and the asynchronous Clipboard API are distinct.
-// This DOM has no editing backend. A capability check must not advertise a
-// command that cannot run, or turn the query into a host clipboard operation.
-function installEditingCommandProbe() {
-  const documentPrototype = window.Document.prototype;
-  if (!('queryCommandSupported' in documentPrototype) && !('execCommand' in documentPrototype)) {
-    const documentElement = Object.getOwnPropertyDescriptor(documentPrototype, 'documentElement').get;
-    Object.defineProperty(documentPrototype, 'queryCommandSupported', {
-      configurable: true,
-      enumerable: true,
-      writable: true,
-      value: function queryCommandSupported(command) {
-        documentElement.call(this); // Use the DOM binding's receiver check.
-        if (!arguments.length || typeof command === 'symbol') {
-          throw new window.TypeError('queryCommandSupported requires a command string');
-        }
-        String(command); // DOMString conversion can have observable side effects.
-        recordMissingBrowserApi('Document.execCommand');
-        return false;
-      },
-    });
-  }
-}
 installEditingCommandProbe();
-const secureContext = isPotentiallyTrustworthyUrl(window.location?.href ?? baseUrl);
-function installSecureContext() {
-  try {
-    Object.defineProperty(window, 'isSecureContext', {
-      value: secureContext,
-      enumerable: true,
-      configurable: true,
-    });
-  } catch {
-    define('isSecureContext', secureContext);
-  }
-}
 installSecureContext();
-function installClipboard() {
-  if (secureContext) {
-    const clipboardToken = Symbol('dui.clipboard');
-    const ClipboardBase = window.EventTarget ?? class {};
-    class Clipboard extends ClipboardBase {
-      constructor(token) {
-        if (token !== clipboardToken) {
-          throw new window.TypeError('Illegal constructor');
-        }
-        super();
-      }
-      get [Symbol.toStringTag]() {
-        return 'Clipboard';
-      }
-      writeText(data) {
-        if (arguments.length < 1) {
-          return window.Promise.reject(
-            new window.TypeError("Failed to execute 'writeText' on 'Clipboard': 1 argument required, but only 0 present."),
-          );
-        }
-        try {
-          const text = String(data);
-          clipboard.writes.push({ method: 'writeText', text });
-          return window.Promise.resolve(undefined);
-        } catch (error) {
-          return window.Promise.reject(error);
-        }
-      }
-      write(data) {
-        if (arguments.length < 1) {
-          return window.Promise.reject(
-            new window.TypeError("Failed to execute 'write' on 'Clipboard': 1 argument required, but only 0 present."),
-          );
-        }
-        if (data == null || typeof data[Symbol.iterator] !== 'function') {
-          return window.Promise.reject(
-            new window.TypeError("Failed to execute 'write' on 'Clipboard': The provided value cannot be converted to a sequence."),
-          );
-        }
-        try {
-          const items = [];
-          for (const item of data) {
-            const types = Array.isArray(item?.types) ? item.types.map(String) : [];
-            items.push({ types });
-          }
-          clipboard.writes.push({ method: 'write', items });
-          return window.Promise.resolve(undefined);
-        } catch (error) {
-          return window.Promise.reject(error);
-        }
-      }
-      readText() {
-        clipboard.reads.push({ method: 'readText', status: 'denied', error: 'NotAllowedError' });
-        return window.Promise.reject(
-          new window.DOMException('Read permission denied.', 'NotAllowedError'),
-        );
-      }
-      read() {
-        clipboard.reads.push({ method: 'read', status: 'denied', error: 'NotAllowedError' });
-        return window.Promise.reject(
-          new window.DOMException('Read permission denied.', 'NotAllowedError'),
-        );
-      }
-    }
-    class ClipboardItem {
-      constructor(items, options = {}) {
-        if (!items || typeof items !== 'object') {
-          throw new window.TypeError('ClipboardItem requires an items record');
-        }
-        const entries = Object.entries(items);
-        if (entries.length === 0) {
-          throw new window.TypeError('ClipboardItem requires at least one entry');
-        }
-        this.__duiItems = new Map(entries);
-        this.presentationStyle = options?.presentationStyle ?? 'unspecified';
-      }
-      get [Symbol.toStringTag]() {
-        return 'ClipboardItem';
-      }
-      get types() {
-        return Object.freeze([...this.__duiItems.keys()]);
-      }
-      getType(type) {
-        if (!this.__duiItems.has(type)) {
-          return window.Promise.reject(
-            new window.DOMException(`The type '${type}' was not found`, 'NotFoundError'),
-          );
-        }
-        return window.Promise.resolve(this.__duiItems.get(type));
-      }
-      static supports(type) {
-        return ['text/plain', 'text/html', 'image/png'].includes(String(type));
-      }
-    }
-    define('Clipboard', Clipboard);
-    define('ClipboardItem', ClipboardItem);
-    const clipboardInstance = new Clipboard(clipboardToken);
-    try {
-      const navigatorTarget = window.Navigator?.prototype ?? window.navigator;
-      Object.defineProperty(navigatorTarget, 'clipboard', {
-        configurable: true,
-        enumerable: true,
-        get() {
-          return clipboardInstance;
-        },
-      });
-    } catch { /* navigator remains unknown rather than fabricated */ }
-  }
-}
 installClipboard();
 
 let fontFaceSequence = 0;
@@ -5947,21 +5569,7 @@ function installFontLoading() {
 }
 installFontLoading();
 installIndexedDb();
-function xpath(element) {
-  const parts = [];
-  let current = element;
-  while (current && current.nodeType === 1) {
-    let index = 1;
-    let sibling = current.previousElementSibling;
-    while (sibling) {
-      if (sibling.localName === current.localName) index += 1;
-      sibling = sibling.previousElementSibling;
-    }
-    parts.unshift(`${current.localName}[${index}]`);
-    current = current.parentElement;
-  }
-  return `/${parts.join('/')}`;
-}
+
 function countDocumentElements() {
   let count = 0;
   const visit = (element) => {
