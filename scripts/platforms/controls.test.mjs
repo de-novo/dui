@@ -6,6 +6,7 @@ import { bindingFor, controlTree, readControl } from "../../adapters/native-map/
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
+import { table as composeTable } from "./compose-look.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
@@ -28,7 +29,7 @@ test("a widget with its arguments becomes a control", () => {
     id: "root",
     tag: "Switch",
     location,
-    control: { kind: "switch", look: "material3", state: ["disabled", "checked"] },
+    control: { kind: "switch", look: "compose", state: ["disabled", "checked"] },
   });
 });
 
@@ -38,7 +39,7 @@ test("the label and icon of a widget go to their slots, its content does not", (
   );
   assert.deepEqual(node.control, {
     kind: "tab-bar-item",
-    look: "material3",
+    look: "compose",
     state: ["selected"],
     slots: { icon: ["root.0"], label: ["root.1"] },
   });
@@ -63,6 +64,17 @@ test("one class can be several controls", () => {
   assert.equal(kind("gtk", "GtkCheckButton", { active: true }).kind, "checkbox");
   assert.equal(kind("gtk", "GtkCheckButton", { group: "other" }).kind, "radio-button");
   assert.equal(kind("ios", "Picker", { pickerStyle: "wheel" }).kind, "picker-wheel");
+});
+
+test("the compose look is what its generator writes from the Compose host's measurements", () => {
+  const generated = composeTable(read("rules/controls/measured/compose.v1.json"), read("rules/controls/material3.v1.json"));
+  assert.deepEqual(read("rules/controls/compose.v1.json"), generated);
+  // Compose 1.13 draws an outlined button in outlineVariant and onSurfaceVariant
+  // (ButtonDefaults.outlinedButtonBorder and outlinedButtonColors in the measured file).
+  const outlined = generated.controls.button.root.when.find((rule) => rule.if.join() === "variant:outlined,!disabled");
+  assert.deepEqual(outlined.style, { background: "#00000000", color: "$onSurfaceVariant", borderColor: "$outlineVariant" });
+  // The slider pads to the 48 dp minimum interactive size the host measured.
+  assert.equal(generated.controls.slider.root.style.minInteractiveSize, 48);
 });
 
 test("macOS controls take the look that the AppKit host measured", () => {

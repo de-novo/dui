@@ -5,6 +5,7 @@
 > 2026-12-23：英文版的 `clipShape` 新增了按盒子比例的路径 `boxPath`（CSS `shape()`）。本译文尚未同步。
 > 2026-12-23：英文版新增了 SwiftUI `lineHeight(_:)` 的行高映射（“Platform mapping for line heights”）。本译文尚未同步。
 > 2026-12-23：英文版改为规定：图标字形的 `families` 只有在 `asset` 携带字体文件时才可以为空。本译文尚未同步。
+> 2026-12-23：英文版新增了 `compose` 外观，以及应用声明的宽度或高度取代外观在该方向上的最小尺寸的规则。本译文尚未同步。
 > 2026-12-23：英文版外观表新增 `uikit` 外观、只允许一层的 `extends` 及将借用条目写入 `open` 的规则，以及 `system` 字段。本译文尚未同步。
 > 2026-12-23：英文版 `pathMarkerStart`、`pathMarkerMid`、`pathMarkerEnd` 一行新增了继承、弧上中间标记的差异以及上下文绘制（context paint）的说明。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了用模型的裁剪写出路径外侧裁剪（`ClipOp.Difference`、SwiftUI `inverse`）的规则。本译文尚未同步。
