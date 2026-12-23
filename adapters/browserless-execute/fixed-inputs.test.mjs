@@ -59,6 +59,12 @@ test('a replaced Date keeps the behavior of the native one', () => {
   [true, true, 'Date', 7, 1, true, true, true, '[object Date]', 0, 0]);
 });
 
+test('the machine that runs the document is not visible', () => {
+  assert.deepEqual(evaluateInDocument(`
+    const frame = document.body.appendChild(document.createElement('iframe')).contentWindow;
+    return [navigator.hardwareConcurrency, frame.navigator.hardwareConcurrency, Object.keys(navigator)];`), [8, 8, []]);
+});
+
 test('every random source gives the same values on each run', () => {
   const draw = () => evaluateInDocument(`
     const frame = document.body.appendChild(document.createElement('iframe')).contentWindow;

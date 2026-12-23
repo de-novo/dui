@@ -9,10 +9,12 @@ import {
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mjs';
+import { fixHardware } from './hardware.mjs';
 import { fixRealms } from './realms.mjs';
 
 installSvgFontSizes();
 fixRealms();
+fixHardware();
 
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way

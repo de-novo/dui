@@ -2,6 +2,7 @@ export declare const defaultNow: number;
 export declare const defaultSeed: number;
 export declare const defaultLocale: string;
 export declare const defaultTimezone: string;
+export declare const hardwareConcurrency: number;
 export declare const determinismSchemaVersion: number;
 
 export declare const INTEGER_TYPED_ARRAY_TAGS: Set<string>;

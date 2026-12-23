@@ -1,5 +1,5 @@
-// The script that gives a Chrome reference page the clock, the randomness and the language
-// of the browserless executor. A page runs the functions below from their source text: they
+// The script that gives a Chrome reference page the clock, the randomness and the navigator
+// facts of the browserless executor. A page runs the functions below from their source text: they
 // use nothing but their arguments, the page, and what `buildChromeDeterminismScript` defines.
 import {
   createDeterministicCrypto,
@@ -10,6 +10,7 @@ import {
   fillSeededBytes,
   fixedDate,
   formatUuid,
+  hardwareConcurrency,
   INTEGER_TYPED_ARRAY_TAGS,
 } from "../adapters/browserless-execute/determinism.mjs";
 
@@ -49,12 +50,13 @@ function fixRandomness(seed: number) {
   });
 }
 
-function fixLanguage(locale: string) {
+function fixNavigator(locale: string, processors: number) {
   if (!globalThis.navigator) return;
   const languages = Object.freeze([locale]);
   redefine("Navigator", globalThis.navigator, {
     language: { get: () => locale },
     languages: { get: () => languages },
+    hardwareConcurrency: { get: () => processors },
   });
 }
 
@@ -82,7 +84,7 @@ export function buildChromeDeterminismScript({
     redefine,
     fixClock,
     fixRandomness,
-    fixLanguage,
+    fixNavigator,
   ];
   return `(() => {
 'use strict';
@@ -90,6 +92,6 @@ const INTEGER_TYPED_ARRAY_TAGS = new Set(${JSON.stringify([...INTEGER_TYPED_ARRA
 ${pageFunctions.map(String).join("\n")}
 fixClock(${JSON.stringify(safeNow)}, ${JSON.stringify(safePerformanceNow)});
 fixRandomness(${JSON.stringify(safeSeed)});
-fixLanguage(${JSON.stringify(safeLocale)});
+fixNavigator(${JSON.stringify(safeLocale)}, ${hardwareConcurrency});
 })();`;
 }

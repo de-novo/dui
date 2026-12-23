@@ -7,6 +7,8 @@ export { defaultNow, fixedDate };
 export const defaultSeed = 0x762762;
 export const defaultLocale = 'en-US';
 export const defaultTimezone = 'UTC';
+/** `navigator.hardwareConcurrency`, a value browsers report on many machines. */
+export const hardwareConcurrency = 8;
 export const determinismSchemaVersion = 1;
 
 export const INTEGER_TYPED_ARRAY_TAGS = new Set([

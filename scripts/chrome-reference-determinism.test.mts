@@ -15,6 +15,7 @@ import {
   defaultTimezone,
   determinismSchemaVersion,
   fixedDate,
+  hardwareConcurrency,
 } from "../adapters/browserless-execute/determinism.mjs";
 import { captureChromeReference } from "./capture-chrome-reference.mts";
 import { buildChromeDeterminismScript } from "./chrome-determinism-script.mts";
@@ -110,6 +111,7 @@ test("shared determinism script matches executor Date, performance, Math.random,
       bytes: Array.from(crypto.getRandomValues(new Uint8Array(12))),
       uuid: crypto.randomUUID(),
       language: navigator.language,
+      processors: navigator.hardwareConcurrency,
       languages: Array.from(navigator.languages),
     })`,
     context,
@@ -124,6 +126,7 @@ test("shared determinism script matches executor Date, performance, Math.random,
     bytes: number[];
     uuid: string;
     language: string;
+    processors: number;
     languages: string[];
   };
 
@@ -145,6 +148,7 @@ test("shared determinism script matches executor Date, performance, Math.random,
   );
   assert.equal(observed.uuid, expectedCrypto.randomUUID());
   assert.equal(observed.language, customLocale);
+  assert.equal(observed.processors, hardwareConcurrency);
   assert.deepEqual(Array.from(observed.languages), [customLocale]);
 });
 
