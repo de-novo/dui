@@ -116,7 +116,7 @@ fn box_node(
         scroll_shift: None,
         placement_hidden: false,
         popover_arrow: None,
-        pixel_snapped: false,
+        pixel_snapping: dui_layout::PixelSnapping::Auto,
         scroll_indicators: None,
         placed_transform: None,
         copy_tint: None,
