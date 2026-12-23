@@ -89,7 +89,7 @@ function projected({ picture, div }: PainterKit): void {
 
 /** A list of filters over what is behind a box, in their order. */
 function filteredBehind({ picture, div }: PainterKit): void {
-  const px = (value: number): Json => ({ kind: "length", value, unit: "px" });
+  const px = (value: number): Json => ({ value, unit: "px" });
   const lists: Record<string, Json[]> = {
     "saturate-blur": [
       { kind: "saturate", amount: 1.8 },

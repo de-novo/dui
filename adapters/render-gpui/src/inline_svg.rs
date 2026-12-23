@@ -766,6 +766,7 @@ pub(crate) fn transform_property(property: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::shown_parts;
     use serde_json::{Value, json};
 
     fn el(tag: &str, attrs: Value, style: Value, children: Vec<Value>) -> Value {
