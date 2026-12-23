@@ -294,7 +294,7 @@ pub(crate) fn execute_with(
 mod tests {
     use super::{CaptureRequest, execute, execute_with};
     use crate::{analysis::json_store::store, ports::Renderer};
-    use dui_core::discovery::key;
+    use dui_core::{discovery::key, model::RunAggregate, storage::RunRepository};
     use serde_json::{Value, json};
     use std::{
         collections::{BTreeMap, BTreeSet},
@@ -836,12 +836,19 @@ mod tests {
         let graph: Value =
             serde_json::from_slice(&fs::read(dir.path().join("graph.json")).unwrap()).unwrap();
         let snap = json!({"id":"run-partial","projectRoot":"/tmp/demo","projectName":"demo","timestampMs":1});
-        let imported = crate::archive::import_run(&snap, &saved, &graph).unwrap();
-        let summary = imported.aggregate.coverage();
+        let imported = imported_run(&snap, &saved, &graph);
+        let summary = imported.coverage();
         assert_eq!(summary.verified, 10);
         assert_eq!(summary.unverified, 5);
         assert_eq!(summary.renderable, 15);
         assert_eq!(summary.unrenderable, 0);
+    }
+
+    fn imported_run(snapshot: &Value, report: &Value, graph: &Value) -> RunAggregate {
+        let home = tempfile::tempdir().unwrap();
+        let (mut store, _) = dui_storage::SqliteStore::open(home.path()).unwrap();
+        let run = crate::archive::import_run(&mut store, snapshot, report, graph);
+        store.load_run(&run).unwrap().expect("imported run")
     }
 
     #[test]
@@ -862,12 +869,12 @@ mod tests {
         let graph: Value =
             serde_json::from_slice(&fs::read(dir.path().join("graph.json")).unwrap()).unwrap();
         let snap = json!({"id":"run-unrenderable","projectRoot":"/tmp/demo","projectName":"demo","timestampMs":1});
-        let imported = crate::archive::import_run(&snap, &report, &graph).unwrap();
-        let summary = imported.aggregate.coverage();
+        let imported = imported_run(&snap, &report, &graph);
+        let summary = imported.coverage();
         assert_eq!(summary.renderable, 0);
         assert_eq!(summary.unrenderable, 1);
         assert_eq!(
-            imported.aggregate.cells()[0].status(),
+            imported.cells()[0].status(),
             &dui_core::model::CellStatus::unrenderable("no-render-env").unwrap()
         );
     }
