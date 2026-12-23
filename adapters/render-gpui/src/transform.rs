@@ -28,6 +28,7 @@ use gpui::{App, Bounds, Corners, Hsla, Pixels, Point, Window, point, px};
 use std::cell::RefCell;
 
 mod clip_polygons;
+mod cut_edges;
 mod planes;
 mod warp_maths;
 mod warped_images;
