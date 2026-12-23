@@ -8,7 +8,11 @@ import { plain } from "./shared.mjs";
 /// value, which leaves the knob's width at the end.
 function sliderGeometry(facts, prefix) {
   const parts = (size) => facts.case(`${prefix}-${size}`).parts;
-  const along = (width, plus) => ({ times: "value", percent: 100, dp: -width, plus });
+  const along = (width, plus, times = "value") => ({ times, percent: 100, dp: -width, plus });
+  const between = (from, to) => sized((size) => {
+    const { width } = parts(size).knobRect;
+    return { left: along(width, width / 2, from), right: along(width, width / 2, to) };
+  });
   return {
     root: sized((size) => ({ height: facts.frame(`${prefix}-${size}`).height })),
     bar: sized((size) => {
@@ -16,6 +20,8 @@ function sliderGeometry(facts, prefix) {
       return { top: barRect.y, height: barRect.height, borderRadius: barRect.height / 2 };
     }),
     filled: sized((size) => ({ width: along(parts(size).knobRect.width, parts(size).knobRect.width / 2) })),
+    above: between("neutral", "rest"),
+    below: between("value", "neutral-rest"),
     knob: sized((size) => {
       const { knobRect } = parts(size);
       return {
@@ -81,13 +87,24 @@ export function slider(facts) {
   const id = (size, ...states) => ["slider", size, ...states].join("-");
   const plainSizes = sliderGeometry(facts, "slider");
   const ticks = sliderGeometry(facts, "slider.ticks");
-  const { root, bar, filled, knob } = plainSizes;
+  const { root, bar, knob } = plainSizes;
   const color = (token, name) => facts.color(token, id("regular"), name);
   const whens = (name) => [...plainSizes[name].entries, ...variantEntries("variant:ticks", ticks[name])];
+  const background = color("sliderFilled", "filled");
+  const disabled = { if: ["disabled"], style: { background: facts.color("sliderFilledDisabled", id("regular", "disabled"), "filled") } };
+  /// The part of the bar between the knob and where the value counts from: the start, or the
+  /// neutral value of the app. One at an end of the range lies at that end of the bar.
+  const fill = (name, only, place, ends = []) => ({
+    name,
+    source: "measured",
+    only,
+    style: { position: "absolute", ...place, background, ...bar.regular, ...plainSizes[name].regular },
+    when: [...whens("bar"), ...whens(name), ...ends, disabled],
+  });
   return {
     source: "slider",
     defaults: { minimum: 0, maximum: 1, value: 0 },
-    plain: plain([...bar.entries, ...knob.entries, ...root.entries, ...filled.entries]),
+    plain: plain([...bar.entries, ...knob.entries, ...root.entries, ...plainSizes.filled.entries]),
     open: [
       { if: ["variant:ticks", "!has:tickMarks"], what: "The tick marks, whose number the control does not state" },
     ],
@@ -102,22 +119,9 @@ export function slider(facts) {
           style: { position: "absolute", left: 0, right: 0, background: color("sliderRest", "rest"), ...bar.regular },
           when: whens("bar"),
         },
-        {
-          name: "filled",
-          source: "measured",
-          style: {
-            position: "absolute",
-            left: 0,
-            background: color("sliderFilled", "filled"),
-            ...bar.regular,
-            ...filled.regular,
-          },
-          when: [
-            ...whens("bar"),
-            ...whens("filled"),
-            { if: ["disabled"], style: { background: facts.color("sliderFilledDisabled", id("regular", "disabled"), "filled") } },
-          ],
-        },
+        fill("filled", ["!has:neutral"], { left: 0 }),
+        fill("above", ["has:neutral", "above:neutral"], {}, [{ if: ["!less:minimum=neutral"], style: { left: 0 } }]),
+        fill("below", ["has:neutral", "!above:neutral"], {}, [{ if: ["!less:neutral=maximum"], style: { right: 0 } }]),
         tickMarks(facts, "slider.ticks"),
         {
           name: "knob",
