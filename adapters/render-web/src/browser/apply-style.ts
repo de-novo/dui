@@ -29,6 +29,7 @@ import {
   applyImageSlice,
   applyMaskBorder,
   applyMaskLayers,
+  reportLayerPictures,
   applyOffsetPath,
   applyReflection,
   filterCss,
@@ -455,7 +456,10 @@ export function applyResolvedStyle(
   setKeyword("outline-color", "outlineColor");
   setLength("outline-offset", "outlineOffset");
 
-  if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
+  if (values.fillLayers) {
+    applyFillLayers(style, values.fillLayers, input);
+    reportLayerPictures(values.fillLayers, "fillLayers", unresolved);
+  }
   setKeyword("background-clip", "backgroundClip");
 
   const dotRadius = values.dotRadius ?? {

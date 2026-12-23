@@ -633,7 +633,7 @@ pub(crate) fn sampler<'a>(
         "solid" => Some(Sampler::Solid(color_pixel(parse_color(
             paint.get("color")?.as_str()?,
         )?))),
-        "linearGradient" | "radialGradient" | "conicGradient" => Some(Sampler::Gradient(Box::new(
+        kind if gradient::is_gradient(Some(kind)) => Some(Sampler::Gradient(Box::new(
             gradient::sampler(paint, width, height, env)?,
         ))),
         "image" => {
@@ -675,7 +675,7 @@ pub(crate) fn layer(
 ) -> Option<()> {
     let paint_value = layer.get("paint")?;
     let intrinsic = (paint_value.get("kind").and_then(Value::as_str) == Some("image"))
-        .then(|| intrinsic(paint_value, env))
+        .then(|| crate::layer_picture::natural(layer, env))
         .flatten();
     if paint_value.get("kind").and_then(Value::as_str) == Some("image") && intrinsic.is_none() {
         return None;
@@ -689,7 +689,7 @@ pub(crate) fn layer(
         return None;
     }
     let tile = (tiles.width, tiles.height);
-    let sampler = if fill_layers::is_gradient(paint_value)
+    let mut sampler = if fill_layers::is_gradient(paint_value)
         && tiles.xs.len() * tiles.ys.len() > 1
         && fractional(tile, raster.scale)
     {
@@ -697,6 +697,13 @@ pub(crate) fn layer(
     } else {
         sampler(paint_value, tile.0, tile.1, raster.scale, env)?
     };
+    if let Sampler::Image { bytes, .. } = &mut sampler
+        && layer.get("filter").is_some()
+    {
+        let mut filtered = bytes.to_vec();
+        crate::layer_picture::filter_layer(layer, &mut filtered);
+        *bytes = filtered.into();
+    }
     // An unclipped mask layer is still bounded by the raster, never by the border box.
     let clip_radii = if layer.get("clip").and_then(Value::as_str) == Some("noClip") {
         shared::EllipticalRadii::default()

@@ -31,6 +31,7 @@ mod group_opacity;
 mod hyphenation;
 mod inline_svg;
 mod installed_fonts;
+mod layer_picture;
 mod minify;
 mod nearest;
 mod page_fonts;

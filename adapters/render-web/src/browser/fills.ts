@@ -88,6 +88,23 @@ export type LayerListCss = Record<
   string[]
 >;
 
+/** The parts of a fill layer that CSS has no value for in any browser. */
+export function reportLayerPictures(value: Json, property: string, unresolved: UnresolvedIssue[]) {
+  const layers: Json[] = value?.layers ?? [];
+  const parts: [string, boolean][] = [
+    ["resolution", layers.some((layer) => (layer.resolution ?? 1) !== 1)],
+    ["filter", layers.some((layer) => layer.filter?.length)],
+    ["mesh gradient", layers.some((layer) => layer.paint?.kind === "meshGradient")],
+    ["scaleDown", layers.some((layer) => layer.size?.kind === "scaleDown")],
+  ];
+  for (const [part] of parts.filter(([, given]) => given))
+    unresolved.push({
+      property,
+      text: `the ${part} of a layer`,
+      reason: "a CSS background layer has no such value",
+    });
+}
+
 /** One CSS list per part of the layers, all of the same length. */
 export function layerListCss(value: Json, input: Required<RenderInput>): LayerListCss {
   const list: LayerListCss = {
@@ -197,6 +214,7 @@ export function foregroundOverlay(
   overlay.style.borderRadius = "inherit";
   overlay.style.pointerEvents = "none";
   applyFillLayers(overlay.style, layers, input);
+  reportLayerPictures(layers, "foregroundLayers", unresolved);
   return overlay;
 }
 

@@ -125,9 +125,9 @@ pub use execution::{
 };
 pub use fill::{
     FillAxisPosition, FillBlendMode, FillBox, FillColorSpace, FillColorStop, FillCorner,
-    FillHueDirection, FillImageReference, FillInterpolation, FillLayer, FillPaint, FillPosition,
-    FillRadialExtent, FillRadialShape, FillRadius, FillRepeat, FillRepeatMode, FillSize,
-    FilterOperation, MaskComposite, MaskMode,
+    FillHueDirection, FillImageReference, FillInterpolation, FillLayer, FillMeshCurve,
+    FillMeshHandle, FillMeshPoint, FillPaint, FillPosition, FillRadialExtent, FillRadialShape,
+    FillRadius, FillRepeat, FillRepeatMode, FillSize, FilterOperation, MaskComposite, MaskMode,
 };
 pub use font::{FontFeatureSetting, FontVariationAxis, FontVariationAxisOrigin};
 pub use font_containers::{

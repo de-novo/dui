@@ -25,6 +25,7 @@
 use super::style_values::{Rect, Values};
 
 pub(super) mod cpu;
+use crate::fill_layers::is_gradient;
 use crate::{RValue, RenderEnv, fill_paint_image, gradient, pixels_f32};
 use gpui::{Bounds, Corners, RenderImage, Window, point, px, size};
 use serde_json::Value;
@@ -64,13 +65,6 @@ fn value(values: &Values) -> Option<&Value> {
         )
         | None => None,
     }
-}
-
-fn is_gradient(paint: &Value) -> bool {
-    matches!(
-        paint.get("kind").and_then(Value::as_str),
-        Some("linearGradient" | "radialGradient" | "conicGradient")
-    )
 }
 
 /// Whether the border image is one this painter draws, without loading its image.

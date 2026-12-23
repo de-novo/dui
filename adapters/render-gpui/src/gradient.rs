@@ -5,7 +5,17 @@ use crate::{RenderEnv, fill_length_px, parse_fill_color};
 use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
+mod mesh;
+
 type Channels = [f32; 4];
+
+/// Whether a paint is drawn from here.
+pub(crate) fn is_gradient(kind: Option<&str>) -> bool {
+    matches!(
+        kind,
+        Some("linearGradient" | "radialGradient" | "conicGradient" | "meshGradient")
+    )
+}
 
 #[derive(Clone, Copy)]
 struct Stop {
@@ -712,7 +722,41 @@ impl Ramp {
     }
 }
 
+/// The colours of a gradient over one tile.
+enum Colors {
+    Ramp(Geometry, Ramp),
+    Mesh(mesh::Mesh),
+}
+
+fn is_mesh(paint: &Value) -> bool {
+    paint.get("kind").and_then(Value::as_str) == Some("meshGradient")
+}
+
+impl Colors {
+    fn new(paint: &Value, width: f32, height: f32, env: &RenderEnv) -> Option<Self> {
+        if is_mesh(paint) {
+            return mesh::Mesh::new(paint, width, height).map(Self::Mesh);
+        }
+        let geometry = geometry(paint, width, height, env)?;
+        let ramp = Ramp::new(paint, geometry.length(), env)?;
+        Some(Self::Ramp(geometry, ramp))
+    }
+
+    fn at(&self, x: f32, y: f32) -> Channels {
+        let color = match self {
+            Self::Ramp(geometry, ramp) => ramp.color(geometry.position(x, y)),
+            Self::Mesh(mesh) => mesh.color(x, y),
+        };
+        color.map(|channel| channel.clamp(0.0, 1.0))
+    }
+}
+
 pub(crate) fn unsupported_reason(paint: &Value, env: &RenderEnv) -> Option<&'static str> {
+    if is_mesh(paint) {
+        return mesh::Mesh::new(paint, 1.0, 1.0)
+            .is_none()
+            .then_some("mesh gradient has no usable grid of colors");
+    }
     if Space::read(paint).is_none() {
         return Some("gradient fill has an unknown interpolation space");
     }
@@ -730,12 +774,8 @@ pub(crate) fn sampler(
     height: f32,
     env: &RenderEnv,
 ) -> Option<impl Fn(f32, f32) -> [f32; 4]> {
-    let geometry = geometry(paint, width, height, env)?;
-    let ramp = Ramp::new(paint, geometry.length(), env)?;
-    Some(move |x: f32, y: f32| {
-        ramp.color(geometry.position(x, y))
-            .map(|channel| channel.clamp(0.0, 1.0))
-    })
+    let colors = Colors::new(paint, width, height, env)?;
+    Some(move |x: f32, y: f32| colors.at(x, y))
 }
 
 /// Straight-alpha BGRA samples of the whole tile at `columns` × `rows`.
@@ -745,16 +785,15 @@ pub(crate) fn sample(
     (columns, rows): (u32, u32),
     env: &RenderEnv,
 ) -> Option<Vec<u8>> {
-    let geometry = geometry(paint, width, height, env)?;
-    let ramp = Ramp::new(paint, geometry.length(), env)?;
+    let colors = Colors::new(paint, width, height, env)?;
     let mut data = Vec::with_capacity(columns as usize * rows as usize * 4);
     for row in 0..rows {
         let y = (row as f32 + 0.5) * height / rows as f32;
         for column in 0..columns {
             let x = (column as f32 + 0.5) * width / columns as f32;
-            let [red, green, blue, alpha] = ramp
-                .color(geometry.position(x, y))
-                .map(|channel| (channel.clamp(0.0, 1.0) * 255.0).round() as u8);
+            let [red, green, blue, alpha] = colors
+                .at(x, y)
+                .map(|channel| (channel * 255.0).round() as u8);
             data.extend_from_slice(&[blue, green, red, alpha]);
         }
     }

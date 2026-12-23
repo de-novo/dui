@@ -1,7 +1,7 @@
 //! Fill layers: paint, size, position and blending.
 
 use super::length_sum::LengthSum;
-use super::number::{number, numbers};
+use super::number::{number, numbers, optional_number};
 use serde::{Deserialize, Serialize};
 
 /// One background fill layer. Geometry fields are optional because they are meaningful
@@ -31,6 +31,18 @@ pub struct FillLayer {
     /// the element's own background. Absent means `normal`.
     #[serde(default, rename = "blendMode", skip_serializing_if = "Option::is_none")]
     pub blend_mode: Option<FillBlendMode>,
+    /// Image layers only: how many pixels of the picture stand on one length unit. Its
+    /// natural size is its pixel size divided by this. Absent means 1.
+    #[serde(
+        default,
+        serialize_with = "optional_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub resolution: Option<f64>,
+    /// Image layers only: color filters the picture goes through, in order, before it mixes
+    /// with what is below.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub filter: Vec<FilterOperation>,
 }
 
 /// CSS Masking 1 mask-mode: the channel of a mask image that becomes its coverage.
@@ -210,9 +222,73 @@ pub enum FillPaint {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         interpolation: Option<FillInterpolation>,
     },
+    /// Colours at the points of a grid that may be bent. The surface between four
+    /// neighbouring points is a cubic Bézier patch, painted row by row and over the patches
+    /// before it; outside of the patches there is no paint.
+    MeshGradient {
+        /// The patches side by side; one less than the points in a row.
+        columns: u32,
+        /// The patches one below the other.
+        rows: u32,
+        /// `(rows + 1) * (columns + 1)` points, row by row from the top left one.
+        points: Vec<FillMeshPoint>,
+        #[serde(default, skip_serializing_if = "FillMeshCurve::is_linear")]
+        curve: FillMeshCurve,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interpolation: Option<FillInterpolation>,
+    },
     /// An image resource. Project assets remain source references; materialized archive
     /// bytes use the content-addressed `asset` form.
     Image { reference: FillImageReference },
+}
+
+/// One point of a mesh gradient. Places are shares of the tile's width and height.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillMeshPoint {
+    #[serde(serialize_with = "number")]
+    pub x: f64,
+    #[serde(serialize_with = "number")]
+    pub y: f64,
+    pub color: String,
+    /// The Bézier handles of the edges to the neighbours, from the point itself. An absent
+    /// handle lies a third of the way to the neighbour, so two of them make a straight edge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left: Option<FillMeshHandle>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top: Option<FillMeshHandle>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right: Option<FillMeshHandle>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bottom: Option<FillMeshHandle>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FillMeshHandle {
+    #[serde(serialize_with = "number")]
+    pub x: f64,
+    #[serde(serialize_with = "number")]
+    pub y: f64,
+}
+
+/// How a colour runs through the points of a mesh, first along a row and then across the
+/// rows. The slope of a smooth run at a point is half the step between its neighbours.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillMeshCurve {
+    #[default]
+    Linear,
+    /// The points at the ends stand in for the neighbours they lack.
+    Smooth,
+    /// Level at the ends and where the colour turns, so it never runs past its points.
+    SmoothLevel,
+}
+
+impl FillMeshCurve {
+    fn is_linear(&self) -> bool {
+        *self == Self::Linear
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -327,6 +403,8 @@ pub enum FillSize {
     Cover,
     /// Scale proportionally until the whole paint fits inside the positioning area.
     Contain,
+    /// As `Contain`, but never larger than the paint's intrinsic size.
+    ScaleDown,
     /// Explicit axis sizes; an absent axis keeps intrinsic or proportional sizing.
     Explicit {
         #[serde(default, skip_serializing_if = "Option::is_none")]

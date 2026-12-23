@@ -363,6 +363,8 @@ impl<'a> Check<'a> {
                 mode: None,
                 composite: None,
                 blend_mode: None,
+                resolution: None,
+                filter: Vec::new(),
             },
         );
     }

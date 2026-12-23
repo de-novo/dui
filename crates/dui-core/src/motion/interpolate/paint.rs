@@ -5,7 +5,8 @@ use super::length::{mix, optional, sum};
 use super::{Blend, Rules};
 use crate::source_model::animation::{ColorBlend, ImageBlend};
 use crate::source_model::{
-    FillAxisPosition, FillColorStop, FillLayer, FillPaint, FillPosition, FillSize, LengthSum,
+    FillAxisPosition, FillColorStop, FillLayer, FillMeshHandle, FillMeshPoint, FillPaint,
+    FillPosition, FillSize, LengthSum,
 };
 
 const IMAGES: &str = "two different images cross-fade, which a fill layer cannot hold";
@@ -230,8 +231,66 @@ fn gradient(a: &FillPaint, b: &FillPaint, p: f64, how: Option<ColorBlend>) -> Op
                 interpolation: *interpolation,
             })
         }
+        (
+            FillPaint::MeshGradient {
+                columns,
+                rows,
+                points,
+                curve,
+                interpolation,
+            },
+            FillPaint::MeshGradient {
+                columns: to_columns,
+                rows: to_rows,
+                points: to_points,
+                curve: to_curve,
+                interpolation: to_interpolation,
+            },
+        ) if (columns, rows, curve, interpolation)
+            == (to_columns, to_rows, to_curve, to_interpolation) =>
+        {
+            Some(FillPaint::MeshGradient {
+                columns: *columns,
+                rows: *rows,
+                points: blend_points(points, to_points, p, how)?,
+                curve: *curve,
+                interpolation: *interpolation,
+            })
+        }
         _ => None,
     }
+}
+
+/// `None` when a handle is given on one side only.
+fn blend_points(
+    a: &[FillMeshPoint],
+    b: &[FillMeshPoint],
+    p: f64,
+    how: Option<ColorBlend>,
+) -> Option<Vec<FillMeshPoint>> {
+    let mix = |a: f64, b: f64| a + (b - a) * p;
+    let handle = |a: Option<FillMeshHandle>, b: Option<FillMeshHandle>| match (a, b) {
+        (None, None) => Some(None),
+        (Some(a), Some(b)) => Some(Some(FillMeshHandle {
+            x: mix(a.x, b.x),
+            y: mix(a.y, b.y),
+        })),
+        (Some(_), None) | (None, Some(_)) => None,
+    };
+    a.iter()
+        .zip(b)
+        .map(|(a, b)| {
+            Some(FillMeshPoint {
+                x: mix(a.x, b.x),
+                y: mix(a.y, b.y),
+                color: blend_color(&a.color, &b.color, p, how)?,
+                left: handle(a.left, b.left)?,
+                top: handle(a.top, b.top)?,
+                right: handle(a.right, b.right)?,
+                bottom: handle(a.bottom, b.bottom)?,
+            })
+        })
+        .collect()
 }
 
 /// `None` when the stops do not lie at the same places.
@@ -263,7 +322,7 @@ fn stops_of(paint: &FillPaint) -> Option<&Vec<FillColorStop>> {
         FillPaint::LinearGradient { stops, .. }
         | FillPaint::RadialGradient { stops, .. }
         | FillPaint::ConicGradient { stops, .. } => Some(stops),
-        FillPaint::Solid { .. } | FillPaint::Image { .. } => None,
+        FillPaint::Solid { .. } | FillPaint::MeshGradient { .. } | FillPaint::Image { .. } => None,
     }
 }
 
@@ -271,7 +330,8 @@ fn opaque(paint: &FillPaint) -> bool {
     let full = |color: &str| color::parse(color).is_some_and(|color| color[3] == 1.0);
     match paint {
         FillPaint::Solid { color } => full(color),
-        FillPaint::Image { .. } => false,
+        // A bent mesh may leave a part of its tile without paint.
+        FillPaint::MeshGradient { .. } | FillPaint::Image { .. } => false,
         FillPaint::LinearGradient { .. }
         | FillPaint::RadialGradient { .. }
         | FillPaint::ConicGradient { .. } => {
@@ -290,6 +350,11 @@ fn faded(paint: &FillPaint, opacity: f64) -> Option<FillPaint> {
     match &mut paint {
         FillPaint::Solid { color } => *color = fade(color)?,
         FillPaint::Image { .. } => return None,
+        FillPaint::MeshGradient { points, .. } => {
+            for point in points {
+                point.color = fade(&point.color)?;
+            }
+        }
         FillPaint::LinearGradient { stops, .. }
         | FillPaint::RadialGradient { stops, .. }
         | FillPaint::ConicGradient { stops, .. } => {
