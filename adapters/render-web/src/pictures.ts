@@ -17,6 +17,7 @@ import { verticalPictures } from "./vertical-pictures.js";
 import { lineStrutPictures } from "./line-strut-pictures.js";
 import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
 import { lengthSumPictures, trackSumPictures } from "./length-sum-pictures.js";
+import { ratioLimitPictures } from "./ratio-limit-pictures.js";
 
 type Style = Record<string, Json | string | number>;
 type Content = string | SceneNode[] | undefined;
@@ -4447,6 +4448,13 @@ painterPictures(
 );
 lineStrutPictures({ pictures, div });
 for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
+for (const [name, holder, items] of ratioLimitPictures) {
+  const colors = ["#dd4444", "#44aa44", "#4466dd"];
+  const boxes = items.map((item, at) => div({ background: colors[at], ...item }));
+  picture("aspectRatio", name, [
+    div({ width: "240px", height: "160px", background: "#dddddd", ...holder }, boxes),
+  ]);
+}
 for (const [property, name, style] of trackSumPictures) {
   const items = ["#dd4444", "#44aa44", "#4466dd", "#ddaa22"].map((background, at) =>
     div({ background }, [div({ width: `${26 + 9 * at}px`, height: `${14 + 8 * at}px` })]),
