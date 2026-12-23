@@ -251,7 +251,7 @@
           "property": "justifyContent",
           "value": {
            "kind": "keyword",
-           "value": "space-between"
+           "value": "spaceBetween"
           },
           "from": {
            "syntax": "inline",
