@@ -610,6 +610,35 @@ pictures(
         "国a国bc 12あ",
       ),
     ]);
+  // A vertical line of several font sizes and families aligns them on the central
+  // baseline (CSS Writing Modes 4 §4.2), not on the alphabetic one.
+  for (const mode of ["vertical-rl", "vertical-lr"])
+    picture("writingMode", `${mode}-font-sizes`, [
+      div({ height: "160px", background: "#ddddff", writingMode: mode }, [
+        run("Ab"),
+        span({ fontSize: "32px", background: "#ffdddd" }, "Cd"),
+        run("ef"),
+        span({ fontFamily: "Hiragino Sans", fontSize: "24px" }, "国"),
+      ]),
+    ]);
+  // Atomic boxes in a vertical line: their middle is their central baseline (CSS Inline 3
+  // §4.2), on the line's central baseline.
+  for (const mode of ["vertical-rl", "vertical-lr"])
+    picture("writingMode", `${mode}-atomic`, [
+      div({ height: "160px", background: "#ddddff", writingMode: mode }, [
+        run("Ab"),
+        el("img", { width: "20px", height: "12px" }, [], {
+          src: CHECKER,
+          assetSrc: CHECKER,
+          alt: "",
+          intrinsicWidth: 5,
+          intrinsicHeight: 4,
+        }),
+        run("cd"),
+        span({ display: "inline-block", width: "30px", height: "14px", background: "#88cc88" }),
+        run("ef"),
+      ]),
+    ]);
   // How the glyphs of a vertical line stand (CSS Writing Modes 4 §5.1): an upright cell
   // advances by the font's vertical advance, a sideways run by its horizontal advances.
   pictures("verticalGlyphOrientation", ["mixed", "upright", "sideways"], (style) => [

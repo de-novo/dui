@@ -56,26 +56,33 @@ fn layout_unit(value: f64) -> f64 {
 }
 
 impl Align {
-    /// The alignment of a box with `style` inside a box with `parent`. An unproven length
-    /// returns its reason.
+    /// The alignment of a box with `style` inside a box with `parent`; `lineless` for an
+    /// atomic box without lines of its own, whose central baseline is its middle. An
+    /// unproven length returns its reason.
     pub fn of(
-        style: &ComputedStyle,
-        env: LayoutEnvironment,
-        parent: &ComputedStyle,
-        parent_env: LayoutEnvironment,
+        (style, env): (&ComputedStyle, LayoutEnvironment),
+        (parent, parent_env): (&ComputedStyle, LayoutEnvironment),
+        lineless: bool,
         measurer: &mut dyn TextMeasurer,
     ) -> (Self, Option<String>) {
         let property = sm::StyleProperty::VerticalAlign;
-        let Some(value) = keyword(&style.values, property) else {
-            let font_size = specified_font_size_of(style, env, env.root_font_size);
-            return match vertical_align_length_offset(style, env, font_size) {
-                Ok(offset) => (Self::Raised(offset), None),
-                Err(reason) => (Self::default(), Some(format!("verticalAlign: {reason}"))),
-            };
-        };
         let font = TextStyle {
             line_height: None,
             ..text_style(parent, parent_env)
+        };
+        let own = (!lineless).then(|| TextStyle {
+            line_height: None,
+            ..text_style(style, env)
+        });
+        let Some(value) = keyword(&style.values, property) else {
+            let font_size = specified_font_size_of(style, env, env.root_font_size);
+            return match vertical_align_length_offset(style, env, font_size) {
+                Ok(offset) => (
+                    Self::Raised(offset).on_central(&font, own.as_ref(), measurer),
+                    None,
+                ),
+                Err(reason) => (Self::default(), Some(format!("verticalAlign: {reason}"))),
+            };
         };
         let size = font.font.size.max(0.0);
         let align = match value {
@@ -93,9 +100,41 @@ impl Align {
             "text-bottom" => Self::TextBottom(content_area(&font, measurer).1),
             "top" => Self::Line(LineEdge::Top),
             "bottom" => Self::Line(LineEdge::Bottom),
-            _ => Self::default(),
+            _ => Self::default().on_central(&font, own.as_ref(), measurer),
         };
         (align, None)
+    }
+
+    /// The alignment in a line that aligns on the central baseline (CSS Inline 3 §4.2): a
+    /// box raised from the parent's baseline is raised from the parent's central baseline,
+    /// the middle of the rounded ascent and descent of its font, and its own central
+    /// baseline meets it there: the middle of its own font's, or of an atomic box without
+    /// lines (`own` is `None`) the middle of the box.
+    fn on_central(
+        self,
+        parent: &TextStyle,
+        own: Option<&TextStyle>,
+        measurer: &mut dyn TextMeasurer,
+    ) -> Self {
+        match self {
+            Self::Raised(by) if measurer.central_baseline() => {
+                let middle = |font: &TextStyle, measurer: &mut dyn TextMeasurer| {
+                    let (ascent, descent) = content_area(font, measurer);
+                    (ascent - descent) / 2.0
+                };
+                let central = middle(parent, measurer) + by;
+                match own {
+                    Some(own) => Self::Raised(central - middle(own, measurer)),
+                    None => Self::Middle(central),
+                }
+            }
+            Self::Raised(_)
+            | Self::Script(_)
+            | Self::Middle(_)
+            | Self::TextTop(_)
+            | Self::TextBottom(_)
+            | Self::Line(_) => self,
+        }
     }
 
     /// How far above the parent's baseline the baseline of a box with this ascent and
