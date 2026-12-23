@@ -28,6 +28,7 @@ mod first_letter_layout;
 mod fitting_alternative_layout;
 mod flex_layout;
 mod flexible_rows_layout;
+mod float_image_shape_layout;
 mod float_layout;
 mod float_shape_layout;
 mod font_leading_layout;

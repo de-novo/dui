@@ -202,7 +202,14 @@ impl<'a> Check<'a> {
                 asset,
                 sha256,
                 bytes,
+                alpha,
             } => {
+                if alpha.as_ref().is_some_and(|alpha| !alpha.is_well_formed()) {
+                    self.error(
+                        format!("{pointer}/alpha/values"),
+                        "must be padded base64 of one byte per pixel",
+                    );
+                }
                 if !is_sha256(sha256) {
                     self.error(format!("{pointer}/sha256"), "must be lowercase hex SHA-256");
                 }

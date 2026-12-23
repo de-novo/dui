@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版的 `wrapShape` 新增由图片或渐变的 alpha 构成的 `image` 值，以及生产者写在 `asset` 引用上的 `alpha`。此译文尚未同步。
 > 2026-12-24：英文版的 `topLayerScope` 新增说明：Web 渲染器隔离该方框，并把其中的 `painted` 方框提升到其层叠上下文的最上方绘制。此译文尚未同步。
 > 2026-12-23：英文版新增了去掉行首行尾字距的 `letterSpacingEdges`，以及 `pathTrimOffset` 越过轮廓终点后从起点继续的规则。本译文尚未同步。
 > 2026-12-23：英文版的 `backdropBlur` 除长度外还可以是 `filters` 列表（`backdrop-filter: saturate(180%) blur(20px)`）。本译文尚未同步。

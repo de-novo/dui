@@ -1,5 +1,6 @@
 //! Fill layers: paint, size, position and blending.
 
+use super::image_alpha::ImageAlpha;
 use super::length_sum::LengthSum;
 use super::number::{number, numbers};
 use serde::{Deserialize, Serialize};
@@ -294,6 +295,10 @@ pub enum FillImageReference {
         asset: String,
         sha256: String,
         bytes: u64,
+        /// The alpha of the decoded picture at its natural size, given by the producer
+        /// that wrote the asset. A float area from the image (`wrapShape`) reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        alpha: Option<Box<ImageAlpha>>,
     },
     /// A remote URL declared by source. Archive rendering must not fetch it.
     External { url: String },
