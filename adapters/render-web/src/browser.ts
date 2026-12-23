@@ -2046,16 +2046,49 @@ function applyOffsetPath(
     const mode = keywordCss(values.offsetRotateMode) ?? "auto";
     style.offsetRotate = `${mode === "fixed" ? "" : mode} ${values.offsetRotateAngle?.value ?? 0}deg`;
   }
-  for (const [css, x, y] of [
-    ["offset-anchor", values.offsetAnchorX, values.offsetAnchorY],
-    ["offset-position", values.offsetPositionX, values.offsetPositionY],
-  ] as const) {
-    if (!x && !y) continue;
-    const axes = [x, y].map((axis) => (axis ? scalarCss(axis, input) : "50%"));
-    style.setProperty(
-      css,
-      axes[0] === axes[1] && x?.kind === "keyword" ? axes[0]! : axes.join(" "),
-    );
+  applyOffsetPoints(style, values, input, unresolved);
+}
+
+/**
+ * `offset-anchor` and `offset-position` from their axes. CSS has their keywords only for both
+ * axes at once: an axis left unset takes its initial keyword, an `auto` anchor axis is the
+ * transform origin's axis, a `normal` position axis is the centre (Motion Path 1 §2.1, §2.4),
+ * and a position with one `auto` axis has no CSS value.
+ */
+function applyOffsetPoints(
+  style: CSSStyleDeclaration,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  const origin = (axis: Json | undefined) => (axis ? scalarCss(axis, input) : "50%");
+  const points = [
+    ["offset-anchor", "offsetAnchor", "auto", [values.transformOriginX, values.transformOriginY]],
+    ["offset-position", "offsetPosition", "normal", [undefined, undefined]],
+  ] as const;
+  for (const [css, property, initial, origins] of points) {
+    const set = [values[`${property}X`], values[`${property}Y`]];
+    if (!set[0] && !set[1]) continue;
+    const axes = set.map((axis) => keywordCss(axis) ?? (axis ? undefined : initial));
+    if (axes[0] !== undefined && axes[0] === axes[1]) {
+      style.setProperty(css, axes[0]);
+      continue;
+    }
+    if (axes.includes("auto") && property === "offsetPosition") {
+      unresolved.push({
+        property: set[0] && axes[0] === "auto" ? "offsetPositionX" : "offsetPositionY",
+        text: "offset position",
+        reason: "CSS offset-position has auto only for both axes",
+      });
+      continue;
+    }
+    const parts = set.map((axis, index) => {
+      const keyword = axes[index];
+      if (keyword === "auto") return origin(origins[index]);
+      if (keyword === "normal") return "50%";
+      return scalarCss(axis, input);
+    });
+    if (parts.every(Boolean)) style.setProperty(css, parts.join(" "));
   }
 }
 

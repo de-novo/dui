@@ -25,6 +25,10 @@ export const FINDINGS: Finding[] = [
     why: "Chrome does not parse break-inside: avoid-region (CSS Fragmentation 3), so the adapter reports it and breaks the column as auto does",
     cells: /^style\.breakInside=avoid-region$/,
   },
+  {
+    why: "CSS offset-position has auto only for both axes, and the other axis keeps its initial normal, so the adapter reports the axis",
+    cells: /^style\.offsetPosition[XY]=auto$/,
+  },
 ];
 
 /** Why a cell is a finding, or `undefined` when it is not one. */
