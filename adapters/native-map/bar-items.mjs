@@ -3,6 +3,8 @@
 // a group. A `$bar` rule of rules/input/content.v1.json says what a class holds; the AppKit
 // reference host measured the arrangements (the cases navigation-bar-*).
 
+import { UIKIT_BARS } from "./uikit-bars.mjs";
+
 const ITEM = "AppKit.NSToolbarItem";
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
@@ -81,7 +83,8 @@ function group({ content = [], ...slots }, { titles, images, selectedIndex, cont
   return { variant: "collapsed", slots: { ...slots, content: [{ type: ITEM, arguments: without(given(segments[selectedIndex ?? 0]), "isSelected") }] } };
 }
 
-const BARS = { toolbar, page, window, group };
+const BARS = { toolbar, page, window, group, ...UIKIT_BARS };
 
-/** The slots of a bar as the platform fills them, and the variant it makes of the control. */
+/** The slots of a bar as the platform fills them, and the variant and the numbers it makes of
+ * the control. The bars of iOS are in uikit-bars.mjs. */
 export const barSlots = (filled, kind, values) => BARS[kind](filled, values);

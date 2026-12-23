@@ -20,7 +20,7 @@ export const overlay = (place, items) => ({ type: "overlay", declares: PLACES[pl
 
 // The edges a bar can stand at: the direction of the box, and whether the bar comes first.
 const EDGES = { top: ["column", true], bottom: ["column", false], leading: ["row", true], trailing: ["row", false] };
-const ALIGNED = { top: "start", leading: "start", center: "center", bottom: "end", trailing: "end" };
+const ALIGNED = { top: "start", leading: "start", center: "center", bottom: "end", trailing: "end", fill: "stretch" };
 
 /** A view and the bar that takes room from it at one of its edges, `gap` points away.
  * `undefined` for an edge or an alignment that is not one of the names. */

@@ -219,13 +219,14 @@ export const ACTIONS = {
       found.numbers[name] = Number(number);
     }
   },
-  // A named entry of the platform, with the text, the icon, the numbers or the part of a date
-  // control it always has. Several arguments can take their names from one list of the platform.
+  // A named entry of the platform, with the text, the icon, the numbers, the variant or the part
+  // of a date control it always has. Several arguments can take their names from one list of the platform.
   stands(found, value, { platform, rule }) {
     const entries = isText(rule.stands) ? namedEntries(platform, rule.stands) : rule.stands;
     const entry = own(entries, lastName(value));
     if (!entry) return false;
-    const { numbers, calendar, ...slots } = entry;
+    const { numbers, calendar, variant, ...slots } = entry;
+    if (variant) found.variant = variant;
     Object.assign(found.numbers, numbers);
     Object.assign(found.calendar, calendar);
     for (const [slot, item] of Object.entries(slots)) put(found, slot, [item]);

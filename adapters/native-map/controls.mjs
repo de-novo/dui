@@ -155,6 +155,7 @@ function filledControl(node, read, own, rest) {
     const arranged = barSlots(filled, bar, node.arguments ?? {});
     filled = arranged.slots;
     own.variant = arranged.variant ?? own.variant;
+    Object.assign(own.numbers, arranged.numbers);
   }
   const facts = withFacts(read.control, own, rest);
   const control = withCalendar(facts, node, filled, own, rest);
