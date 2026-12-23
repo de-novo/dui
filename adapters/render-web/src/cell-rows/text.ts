@@ -119,7 +119,10 @@ function breakingRows(): Record<string, CellRow> {
         ),
       ]);
   return {
-    hyphenation: simple("hyphens", { value: "manual", contrast: "none", scene: hyphenated() }),
+    // `none` first, so that `auto` is set against it: the soft hyphens break the words under
+    // `auto` as well, also where Chrome has no hyphenation dictionary (Linux without the
+    // downloaded component), so the cell checks the same on every machine.
+    hyphenation: simple("hyphens", { value: "none", contrast: "manual", scene: hyphenated() }),
     hyphenationCharacter: simple("hyphenate-character", {
       value: '"="',
       contrast: '"~~"',

@@ -34,7 +34,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 3899/7034 |
+| `web` | 3903/7034 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
@@ -66,9 +66,9 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `columnGap` | `-webkit-column-gap`, `all`, `column-gap`, `gap`, `grid-column-gap`, `grid-gap` | conservative | yes | no | 14/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
 | `columnCount` | `-webkit-column-count`, `-webkit-columns`, `all`, `column-count`, `columns` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `columnWidth` | `-webkit-column-width`, `-webkit-columns`, `all`, `column-width`, `columns` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
-| `columnFill` | `all`, `column-fill` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 3/6 | layout 0/6 |
-| `columnSpan` | `-webkit-column-span`, `all`, `column-span` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | layout 0/5 |
-| `breakInside` | `-webkit-column-break-inside`, `all`, `break-inside`, `page-break-inside` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 4/8 | layout 0/8 |
+| `columnFill` | `all`, `column-fill` | conservative | yes | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 0/6 |
+| `columnSpan` | `-webkit-column-span`, `all`, `column-span` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `breakInside` | `-webkit-column-break-inside`, `all`, `break-inside`, `page-break-inside` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 6/8 | layout 0/8 |
 | `gap` | `all`, `gap`, `grid-gap` | conservative | yes | no | 8/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
 | `paddingTop` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right`, `padding-top` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |
 | `paddingBottom` | `-webkit-padding-after`, `-webkit-padding-before`, `-webkit-padding-end`, `-webkit-padding-start`, `all`, `padding`, `padding-block`, `padding-block-end`, `padding-block-start`, `padding-bottom`, `padding-inline`, `padding-inline-end`, `padding-inline-start`, `padding-left`, `padding-right` | conservative | yes | no | 9/21 | 18/33 | 18/21 | 0/21 | 18/21 | 18/21 | 36/37 | layout 18/33 |

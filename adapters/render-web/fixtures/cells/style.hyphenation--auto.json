@@ -206,7 +206,7 @@
                 "property": "hyphenation",
                 "value": {
                   "kind": "keyword",
-                  "value": "manual"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

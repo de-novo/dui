@@ -828,6 +828,13 @@ function differentValue(
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");
+  // Without pages or regions, `avoid-page` and `avoid-region` break a column as `auto` does.
+  if (
+    property === "breakInside" &&
+    test.kind === "keyword" &&
+    (test.value === "avoid-page" || test.value === "avoid-region")
+  )
+    return keyword("avoid");
   // `keep-all` breaks Latin words as `normal` does; `break-all` splits the unbroken label.
   if (property === "wordBreak" && test.kind === "keyword" && test.value === "keep-all")
     return keyword("break-all");
@@ -1553,13 +1560,6 @@ function main(): void {
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&
     unimplementedProperties.has(cell.property ?? "");
-  const multicolAssertionFailures = new Set([
-    "style.columnFill=auto",
-    "style.columnSpan=all",
-    "style.breakInside=auto",
-    "style.breakInside=avoid-page",
-    "style.breakInside=avoid-region",
-  ]);
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   // Properties without a CSS counterpart or a visible drawing (src/cell-rows/without-proof.ts).
   const isWithoutProof = (cell: Cell): boolean =>
@@ -1575,7 +1575,6 @@ function main(): void {
     if (isWithoutProof(cell)) return "no-official-renderer-proof";
     if (isPending(cell)) return "not-implemented";
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
-    if (multicolAssertionFailures.has(cell.id)) return "assertion-failed";
     if (findingReason(cell.id)) return "assertion-failed";
     if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";

@@ -1554,7 +1554,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 4,
           "total": 6
         }
       },
@@ -1630,7 +1630,7 @@
           "total": 0
         },
         "web": {
-          "supported": 3,
+          "supported": 4,
           "total": 5
         }
       },
@@ -1717,7 +1717,7 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
+          "supported": 6,
           "total": 8
         }
       },
@@ -39235,7 +39235,7 @@
         "total": 1552
       },
       "web": {
-        "supported": 3899,
+        "supported": 3903,
         "total": 7034
       }
     },

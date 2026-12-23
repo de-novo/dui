@@ -1071,7 +1071,13 @@ export function referenceCssFor(
       // The legacy clamp spans several longhands, so a later `none` cannot undo an earlier
       // number declaration by itself; draw from the element's winning value only.
       const winner = allValues.maxLines ?? value;
-      if (winner.kind === "number") {
+      const ellipsis = allValues.blockEllipsis;
+      if (winner.kind === "number" && ellipsis && keywordOf(ellipsis) !== "ellipsis") {
+        // CSS Overflow 4 `line-clamp` without an ellipsis: the box ends after that many
+        // lines and the rest is not drawn.
+        push(css, "overflow-y", "clip");
+        push(css, "max-height", `calc(${winner.value} * 1lh)`);
+      } else if (winner.kind === "number") {
         const inline = keywordOf(allValues.display) === "inline-block";
         push(css, "display", inline ? "-webkit-inline-box" : "-webkit-box");
         push(css, "-webkit-box-orient", "vertical");
