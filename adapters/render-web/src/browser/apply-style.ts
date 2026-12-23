@@ -33,7 +33,7 @@ import {
   applyReflection,
   filterCss,
 } from "./fills.js";
-import { transformCss } from "./transforms-clips.js";
+import { seenFromLongerSide, transformCss } from "./transforms-clips.js";
 import { applyPathTrim, applyVectorPaint, markStrokeApart } from "./vector-paint.js";
 import { applyBoxShape, applyClipShape, applyImageCrop, applyWrapShape } from "./shapes.js";
 import { ownLengthPx } from "./element-lengths.js";
@@ -629,7 +629,15 @@ export function applyResolvedStyle(
     }
   }
 
-  const transform = transformCss(values.transform, input);
+  const sized = seenFromLongerSide(values.transform);
+  if (sized) {
+    unresolved.push({
+      property: "transform",
+      text: JSON.stringify(values.transform),
+      reason: "render-web cannot write a perspective whose distance follows the box",
+    });
+  }
+  const transform = sized ? undefined : transformCss(values.transform, input);
   const unknownOrigin = unresolved.some(
     (issue) => issue.property === "transformOriginX" || issue.property === "transformOriginY",
   );

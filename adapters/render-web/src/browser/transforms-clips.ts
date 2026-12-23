@@ -1,6 +1,11 @@
 import { boxPathCss, Json, lengthCss, RenderInput } from "./values.js";
 import { fillAxisCss, pathDataCss } from "./fills.js";
 
+/** Whether the viewer's distance follows the longer side of the box, which CSS cannot say. */
+export function seenFromLongerSide(value: Json | undefined): boolean {
+  return (value?.operations ?? []).some((one: Json) => one.perspective?.longerSides !== undefined);
+}
+
 export function transformCss(
   value: Json | undefined,
   input: Required<RenderInput>,

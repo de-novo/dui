@@ -286,7 +286,10 @@ fn function(
             };
             Some(m::TransformOperation::Perspective(
                 m::PerspectiveOperation {
-                    perspective: m::PerspectiveDepth { distance },
+                    perspective: m::PerspectiveDepth {
+                        distance,
+                        longer_sides: None,
+                    },
                 },
             ))
         }

@@ -30,7 +30,7 @@ func record() throws {
   guard paths.count == 2 else { throw HostError("usage: uikit-host CASES OUTPUT") }
   let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: paths[0])) as! Facts
   let recorders: [String: (Facts) throws -> Facts] = [
-    "bodies": bodies, "layers": layers, "tracks": tracks, "transitions": transitions, "screens": screens, "contents": contents, "customs": customs,
+    "bodies": bodies, "layers": layers, "tracks": tracks, "transitions": transitions, "screens": screens, "contents": contents, "customs": customs, "glass": glass, "texts": texts,
     "scrolls": scrolls, "widgets": widgets, "zooms": zooms, "symbols": symbols,
   ]
   let found: Facts = try Dictionary(uniqueKeysWithValues: cases.map { name, cases in

@@ -9,6 +9,7 @@ import { beside, isAnchored, overlay } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
+import { meshDrawing } from "./mesh-view.mjs";
 import { particles } from "./particle-facts.mjs";
 import { panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
@@ -406,6 +407,10 @@ export const ACTIONS = {
     put(found, rule.into, shown);
   },
   rows,
+  mesh(found, value, { given }) {
+    found.drawing = meshDrawing(given);
+    return Boolean(found.drawing);
+  },
   particles(found, value, { given }) {
     const read = particles(given);
     if (!read) return false;

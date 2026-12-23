@@ -43,6 +43,21 @@ func layOut(_ window: Window) {
   window.layoutIfNeeded()
 }
 
+private final class Ticks: NSObject {
+  var count = 0
+  @objc func tick() { count += 1 }
+}
+
+/// Shows the moment that the host holds: SwiftUI goes on with the next frames of the display.
+func showFrame(_ window: Window) {
+  let ticks = Ticks()
+  let link = CADisplayLink(target: ticks, selector: #selector(Ticks.tick))
+  link.add(to: .main, forMode: .common)
+  while ticks.count < 2 { wait(0.004) }
+  link.invalidate()
+  layOut(window)
+}
+
 func plainView(_ frame: CGRect, yAxis: String?) -> UIView { UIView(frame: frame) }
 
 func layer(of view: UIView) -> CALayer { view.layer }

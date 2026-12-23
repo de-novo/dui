@@ -430,6 +430,7 @@
         "UIKit.UIWindow": {"rootViewController":{"children":true}},
         "QuartzCore.CALayer": {"contents":{"image":true},"sublayers":{"children":true}},
         "QuartzCore.CATextLayer": {"string":{"children":true}},
+        "SwiftUICore.MeshGradient": {"$style":{"width":"100%","height":"100%"},"colors":{"mesh":true},"resolvedColors":{"mesh":true},"width":null,"height":null,"points":null,"bezierPoints":null,"locations":null,"background":null,"smoothsColors":null,"colorSpace":null},
         "QuartzCore.CAEmitterLayer": {"emitterCells":{"particles":true},"emitterPosition":null,"emitterSize":null,"emitterShape":null,"emitterMode":null,"renderMode":null,"seed":null,"birthRate":null,"lifetime":null,"scale":null,"velocity":null,"spin":null},
         "UIKit.UIButton": {"configuration":{"spread":true},"title":{"slot":"label"},"showsTouchWhenHighlighted":{"marks":{"true":"number glow","false":null}}},
         "UIKit.UIColorWell": {"selectedColor":{"color":"accentColor"},"title":null,"supportsAlpha":null},
@@ -627,7 +628,7 @@
         "inspector": {"around":"SwiftUI.NavigationSplitView","as":"detail","gives":{"content":"inspector"},"shown":["isPresented"]},
         "sectionIndexLabel": {"gives":{"_":"sectionIndexLabel"}},
         "safeAreaBar": {"beside":"edge","gap":0},
-        "safeAreaInset": {"beside":"edge","gap":8}
+        "safeAreaInset": {"beside":"edge","gap":8,"texts":0}
       },
       "entries": {
         "barButtonItem": {"add":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"plus"}}},"done":{"variant":"prominent","icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"checkmark"}}},"cancel":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"xmark"}}},"edit":{"label":"Edit"},"save":{"label":"Save"},"undo":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"arrow.uturn.backward"}}},"redo":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"arrow.uturn.forward"}}},"compose":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"square.and.pencil"}}},"reply":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"arrowshape.turn.up.backward"}}},"action":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"square.and.arrow.up"}}},"organize":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"folder"}}},"trash":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"trash"}}},"search":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"magnifyingglass"}}},"camera":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"camera"}}},"refresh":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"arrow.clockwise"}}},"stop":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"xmark"}}},"play":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"play.fill"}}},"pause":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"pause.fill"}}},"rewind":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"backward.fill"}}},"fastForward":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"forward.fill"}}},"bookmarks":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"book"}}},"close":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"xmark"}}},"writingTools":{"icon":{"type":"SwiftUICore.Image","arguments":{"systemName":"apple.writing.tools"}}}},
@@ -1121,6 +1122,8 @@
       {"verdict":"needs-control","where":"control icon-label","inputs":["*Label*"]},
       {"verdict":"needs-context","where":"image source of the picture while it loads","inputs":["*AsyncImagePhase*"]},
       {"verdict":"needs-context","where":"child element","note":"the page of a web view is another document","inputs":["*UIWebView*"]},
+      {"verdict":"converted","where":"`drawing`","note":"a mesh of triangles with a color at each corner","inputs":["*MeshGradient*"]},
+      {"verdict":"converted","where":"`children`","note":"a bar that takes room from the view at one of its edges","inputs":["*.safeAreaInset(*"]},
       {"verdict":"converted","where":"`particles`","note":"a cell that is off is left out; its picture is not modelled","inputs":["*CAEmitterCell*"]},
       {"verdict":"converted","where":"child elements","inputs":["*CALayer.sublayers","*VisualEffectView.contentView","*GlassEffect*contentView","*BackgroundExtensionView.contentView"]},
       {"verdict":"not-visual","note":"whether the window is active changes the material (milestone 3, effects)","inputs":["*NSVisualEffectView.state"]},
@@ -1258,6 +1261,8 @@
       {"verdict":"needs-control","where":"control icon-label","inputs":["*Label*"]},
       {"verdict":"needs-context","where":"image source of the picture while it loads","inputs":["*AsyncImagePhase*"]},
       {"verdict":"needs-context","where":"child element","note":"the page of a web view is another document","inputs":["*UIWebView*"]},
+      {"verdict":"converted","where":"`drawing`","note":"a mesh of triangles with a color at each corner","inputs":["*MeshGradient*"]},
+      {"verdict":"converted","where":"`children`","note":"a bar that takes room from the view at one of its edges","inputs":["*.safeAreaInset(*"]},
       {"verdict":"converted","where":"`particles`","note":"a cell that is off is left out; its picture is not modelled","inputs":["*CAEmitterCell*"]},
       {"verdict":"converted","where":"child elements","inputs":["*CALayer.sublayers","*VisualEffectView.contentView","*GlassEffect*contentView","*BackgroundExtensionView.contentView"]},
       {"verdict":"not-visual","note":"whether the window is active changes the material (milestone 3, effects)","inputs":["*NSVisualEffectView.state"]},

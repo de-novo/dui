@@ -2,7 +2,9 @@
 //! pictures as paint, two paints mixed into one, and the backdrop.
 
 use super::{
-    light, operators,
+    light,
+    mesh::Mesh,
+    operators,
     paths::{invert, transformed},
     picture::{Picture, Reader},
 };
@@ -30,6 +32,11 @@ pub(super) enum Shade {
         destination: Box<Shade>,
         source: Box<Shade>,
         blend: sm::DrawBlend,
+    },
+    Mesh {
+        /// From the drawing's space to the mesh's.
+        inverse: [f64; 6],
+        mesh: Mesh,
     },
     /// The pixels the drawing holds.
     Held(Raster),
@@ -173,6 +180,7 @@ impl Shade {
                 destination.at(point, (column, row)),
                 source.at(point, (column, row)),
             ),
+            Self::Mesh { inverse, mesh } => mesh.at(transformed(*inverse, point)),
             Self::Held(raster) => {
                 let (x, y) = (column - raster.left, row - raster.top);
                 if x < 0 || y < 0 || x >= raster.width || y >= raster.height {
@@ -239,7 +247,9 @@ pub(super) fn gradient(
             },
             Ramp::new(stops, sm::DrawSpread::Pad, *color_space, space),
         ),
-        P::Color { .. } | P::Image(_) | P::Composite { .. } | P::Backdrop => return None,
+        P::Color { .. } | P::Mesh(_) | P::Image(_) | P::Composite { .. } | P::Backdrop => {
+            return None;
+        }
     };
     Some(Shade::Gradient {
         inverse,

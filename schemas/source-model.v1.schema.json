@@ -5982,6 +5982,11 @@
               "properties": {
                 "distance": {
                   "$ref": "#/$defs/length"
+                },
+                "longerSides": {
+                  "description": "The distance as a multiple of the longer side of the box, in place of distance.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
                 }
               }
             }
@@ -12278,6 +12283,52 @@
                 },
                 "interpolation": {
                   "$ref": "#/$defs/drawInterpolation"
+                }
+              }
+            },
+            {
+              "description": "Colors at the corners of triangles, weighted inside by the barycentric coordinates of the point. The later of two triangles that overlap shows, and nothing is painted outside of them.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "points",
+                "colors",
+                "triangles"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "mesh"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "colors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{8}$"
+                  }
+                },
+                "triangles": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
                 }
               }
             },
