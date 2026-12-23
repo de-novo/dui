@@ -13752,7 +13752,7 @@
       "effectClasses": [],
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
-      "inherited": false,
+      "inherited": true,
       "property": "fontOpticalSize",
       "renderers": {
         "android": {
@@ -14841,8 +14841,8 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
-          "total": 4
+          "supported": 7,
+          "total": 8
         }
       },
       "viewerCssProperty": null
@@ -25456,7 +25456,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 7,
           "total": 8
         }
       },
@@ -25675,7 +25675,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 3,
           "total": 4
         }
       },
@@ -25751,8 +25751,8 @@
           "total": 0
         },
         "web": {
-          "supported": 11,
-          "total": 12
+          "supported": 15,
+          "total": 16
         }
       },
       "viewerCssProperty": null
@@ -35912,7 +35912,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         }
       },
@@ -42628,7 +42628,7 @@
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
     "modelProperties": 538,
-    "modelPropertiesWithoutRendererSupport": 176,
+    "modelPropertiesWithoutRendererSupport": 172,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42655,8 +42655,8 @@
         "total": 1552
       },
       "web": {
-        "supported": 5645,
-        "total": 8681
+        "supported": 5701,
+        "total": 8689
       }
     },
     "unmappedChromeProperties": 134
