@@ -2,7 +2,7 @@
 import { bubbleArrow, check, chevron, minus } from "../shapes.mjs";
 import { round } from "./facts.mjs";
 import { DRAWN, placed } from "./marks.mjs";
-import { castShadow, rings } from "./paint.mjs";
+import { castShadow, glassEdge } from "./paint.mjs";
 import { text } from "./shared.mjs";
 
 const CORNERS = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
@@ -21,6 +21,7 @@ const rowHeight = (facts) => label(facts, "menu", 1).frame.y - label(facts, "men
 
 export function menu(facts) {
   const color = (name, probe) => facts.color(name, "menu", probe);
+  const shape = continuous(facts.case("menu").parts.corners[0].radius);
   return {
     source: "menu",
     hands: ["number:state-column"],
@@ -29,14 +30,19 @@ export function menu(facts) {
       name: "menu",
       source: "measured",
       style: {
+        position: "relative",
         direction: "column",
         paddingY: inset(facts),
         background: color("menuFill", "fill"),
         color: "$label",
-        boxShadow: `${rings(color("menuRim", "rim"), color("menuRimInner", "rimInner"))}, ${castShadow(facts, "menu")}`,
-        ...continuous(facts.case("menu").parts.corners[0].radius),
+        boxShadow: castShadow(facts, "menu"),
+        ...shape,
       },
-      parts: [{ name: "items", style: { direction: "column" }, slot: "content" }],
+      parts: [
+        // Behind the rows: a view of the app that reaches the edge covers the light.
+        { name: "edge", source: "measured", style: { position: "absolute", inset: 0, ...shape, ...glassEdge(facts, "menu", "menu", "fill", "rim") } },
+        { name: "items", style: { position: "relative", direction: "column" }, slot: "content" },
+      ],
     },
   };
 }

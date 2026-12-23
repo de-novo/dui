@@ -91,25 +91,33 @@ function withHour(format, locale) {
   return isPadded ? { ...format, hour: "2-digit" } : format;
 }
 
-const PADDED = ["month", "day", "hour"];
+/** The fields of a date alone, with `join` between them. */
+const joinedFields = (parts, join) => parts.filter(({ type }) => type !== "literal").map(({ value }) => value).join(join);
 
-/** A date with what the rule changes in the text of the language: only the fields, with `join`
- * between them, or each number in the room of two digits, with `pad` before a single one. */
-function byFields(parts, { join, pad: space }) {
-  if (join !== undefined) return parts.filter(({ type }) => type !== "literal").map(({ value }) => value).join(join);
-  return parts.map(({ type, value }) => (PADDED.includes(type) && /^\d$/.test(value) ? space + value : value)).join("");
+/** A date as controls of the kind `fields`, one for each part of it and each mark between two, for
+ * a platform that gives every part a room of its own. */
+function fieldsOf({ of, format, fields }, values, locale) {
+  const date = own(values, of);
+  if (!date) return;
+  const writer = new Intl.DateTimeFormat(locale, { ...withHour(format, locale), timeZone: "UTC" });
+  const long = !writer.resolvedOptions().hour12;
+  const part = (type, next) => {
+    if (type === "literal") return ["minute", "second"].includes(next) ? "time-mark" : "mark";
+    return { dayPeriod: "period", hour: long ? "hour-24" : "hour" }[type] ?? type;
+  };
+  return writer.formatToParts(date).map(({ type, value }, index, all) => ({ control: { kind: fields, variant: part(type, all[index + 1]?.type) }, slots: { content: [value] } }));
 }
 
 function textOf(rule, values, locale) {
   if (rule.dated) return joined(rule, values, locale);
-  const { of, format: usual, join, pad: space, capital } = rule;
+  const { of, format: usual, join, capital } = rule;
   const date = own(values, of === "start" ? "selected" : of);
   const format = own(values, `${ENDS.includes(of) ? "selected" : of}Format`) ?? usual;
   if (!date) return;
   const writer = new Intl.DateTimeFormat(locale, { ...withHour(format, locale), timeZone: "UTC" });
   // A range is written once, with what both ends share left out.
   const written = () => (of === "selected" && values.end ? writer.formatRange(date, values.end) : writer.format(date));
-  const text = join === undefined && space === undefined ? written() : byFields(writer.formatToParts(date), rule);
+  const text = join === undefined ? written() : joinedFields(writer.formatToParts(date), join);
   const spaced = rule.narrow ? text : text.replaceAll("\u202f", " ");
   return capital ? spaced.charAt(0).toLocaleUpperCase(locale) + spaced.slice(1) : spaced;
 }
@@ -186,8 +194,8 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   const found = { slots: {}, numbers: {}, ...(rule.kind && { kind: rule.kind }) };
   if (rule.variant) found.variant = [variant, rule.variant].filter(Boolean).join("-");
   for (const [slot, text] of Object.entries(rule.texts ?? {})) {
-    const written = textOf(text, { ...values, shown }, locale);
-    if (written !== undefined) found.slots[slot] = [written];
+    const written = text.fields ? fieldsOf(text, values, locale) : textOf(text, { ...values, shown }, locale);
+    if (written !== undefined) found.slots[slot] = [written].flat();
   }
   if (rule.grid && shown) Object.assign(found.numbers, daysOf({ ...values, shown, hasRows: rule.rows, isFilled: rule.weeks }));
   // A calendar that goes on with the next month under this one.

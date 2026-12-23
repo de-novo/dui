@@ -43,6 +43,23 @@ export function boxParts(facts, { name, id, probe, style, atEnd = false, when = 
   });
 }
 
+/// A run from `start` in the whole points around it, and what stays free before and after it.
+function whole(start, size) {
+  const [from, to] = [Math.floor(round(start)), Math.ceil(round(start + size))];
+  return { from, size: to - from, before: start - from, after: to - start - size };
+}
+
+/// A mark in the whole points around it, from `from`: a drawing of that box is never scaled to
+/// whole pixels. `drawn` is the glyph of the mark in its own box; `end` is the width of the
+/// control for a mark that stays at its end.
+export function placed(facts, name, mark, drawn, from = { x: 0, y: 0 }, end) {
+  const x = end === undefined ? whole(mark.x - from.x, mark.width) : whole(end - mark.x - mark.width, mark.width);
+  const y = whole(mark.y - from.y, mark.height);
+  const left = end === undefined ? x.before : x.after;
+  facts.glyph(name, { ...drawn, viewBox: [-left, -y.before, x.size, y.size].map((value) => round(value) + 0).join(" ") });
+  return { position: "absolute", [end === undefined ? "left" : "right"]: x.from, top: y.from, width: x.size, height: y.size };
+}
+
 /// One part for each measured size: the glyph `draw(mark, size)` makes of the probe `probe`
 /// of case `id(size)`, placed where it was measured, less `origin(size)` (the place of the part that
 /// holds it). `style` adds the color and anything else; `conditions` limit when it shows.
@@ -50,31 +67,7 @@ export function markParts(facts, { name, id, probe, draw, origin = () => ({ x: 0
   return SIZES.filter((size) => facts.cases[id(size)]?.scenes.light.measured?.[probe]).map((size) => {
     const mark = facts.probe(id(size), probe);
     const glyph = `${name}-${sizeName(size)}`;
-    facts.glyph(glyph, draw(mark, size));
-    const from = origin(size);
-    return {
-      name,
-      source: "measured",
-      only: [...conditions, only(size)],
-      glyph,
-      style: {
-        position: "absolute",
-        ...across(facts, id(size), mark, round(mark.x - from.x), atEnd),
-        top: round(mark.y - from.y),
-        width: mark.width,
-        height: mark.height,
-        ...style,
-      },
-      when,
-    };
+    const box = placed(facts, glyph, mark, draw(mark, size), origin(size), atEnd ? facts.frame(id(size)).width : undefined);
+    return { name, source: "measured", only: [...conditions, only(size)], glyph, style: { ...box, ...style }, when };
   });
-}
-
-/// A small mark in the whole points around it, from `from`: a drawing of that box is never scaled
-/// to whole pixels. `drawn` is the glyph of the mark in its own box.
-export function placed(facts, name, mark, drawn, from = { x: 0, y: 0 }) {
-  const [left, top] = [Math.floor(mark.x), Math.floor(mark.y)];
-  const [width, height] = [Math.ceil(mark.x + mark.width) - left, Math.ceil(mark.y + mark.height) - top];
-  facts.glyph(name, { ...drawn, viewBox: [left - mark.x, top - mark.y, width, height].map(round).join(" ") });
-  return { position: "absolute", left: round(left - from.x), top: round(top - from.y), width, height };
 }

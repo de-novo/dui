@@ -155,6 +155,10 @@ private let barCases: [BarCase] = [
   bar("titles", [group("select-one", parts([["label": ["One"]], ["label": ["Two"]], ["label": ["Three"]]], chosen: true))], probes: ["chosen": .extent(355, 26)]) {
     [grouped(["One", "Two", "Three"], .selectOne)]
   },
+  bar("titles-middle", [group("select-one", parts([["label": ["One"]], ["label": ["Three"]], ["label": ["Two"]]], chosen: true))]) {
+    [grouped(["One", "Three", "Two"], .selectOne)]
+  },
+  bar("titles-start", [group("select-one", parts([["label": ["A long title"]], ["label": ["A"]]], chosen: true))]) { [grouped(["A long title", "A"], .selectOne)] },
   bar("title-actions", [group("momentary", parts([["label": ["One"]], ["label": ["Two"]]], chosen: false))]) { [grouped(["One", "Two"], .momentary)] },
   bar("group-items", [group("items", (0..<2).map { _ in button(iconSlots, variant: "joined") })]) { [held([icon("a"), icon("b")])] },
   bar("group-texts", [group("apart", [button(["label": ["Day"]]), button(["label": ["Week"]])])]) { [held([words("Day"), words("Week")])] },

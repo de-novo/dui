@@ -350,7 +350,7 @@ The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a
 
 Two probes in [`scripts/platforms/host-shared`](../../scripts/platforms/host-shared) read the geometry that no API answers. `Edge.swift` walks inward from one side of the frame along one row or column. It gives the inset of the first pixel unlike the window, the width and color of that run, and the color inside it. The toolbar and small-square bezels draw a box inside their frame, and their four edges give its insets, outline and fill. An unpressed toolbar bezel shows the window inside its outline, so the look draws no fill there. `Runs.swift` reads the runs of ink down one column; down the middle of the help button these are the hook, stem and dot of its question mark. The host also reads the tick marks at both ends of a slider's bar and records how many marks the slider states. A row's label is the app's layout, not the row view's, so the comparison places a row's content at the label's alignment rect. Where a field or a group box draws its text inside the title rect comes from the picture too: the same string is drawn alone, and the shift between the two inks is the text's origin.
 
-Some controls have no `draw(_:)` picture of their own. `Layers.swift` draws a view's layer tree into a texture with `CARenderer`, public API of QuartzCore. `Staged.swift` holds the controls that AppKit lays out in a window: alerts, the dialogs that SwiftUI presents as a sheet, the bar of a window with its title, toolbar and accessories, the tabs of a window, the color panel, the font panel and a drawer. That window is never ordered in, so nothing reaches the screen. The host records where AppKit put each text, button and picture. The materials behind them stay open, because only the window server can draw what shines through. Menus and popovers exist only while AppKit shows them. `Unseen.swift` makes their window transparent, and deaf to the mouse, while AppKit still prepares it, reads the layers and the labels at once and closes it, so nothing is seen. If a window could be seen or a menu stayed open for two seconds, the host would stop. Suggestions under a field open only in the active application, which the host never is. AppKit gives no offscreen picture of the actions behind a swiped row or of an open or save panel either, so these are not measured. The script runs the host in four processes, each with a quarter of the cases, and joins their facts.
+Some controls have no `draw(_:)` picture of their own. `Layers.swift` draws a view's layer tree into a texture with `CARenderer`, public API of QuartzCore. `Staged.swift` holds the controls that AppKit lays out in a window: alerts, the dialogs that SwiftUI presents as a sheet, the bar of a window with its title, toolbar and accessories, the tabs of a window, the color panel, the font panel and a drawer. The buttons of the pickers in the color panel carry pictures of the system, so the host puts a plain block of the same size on each: what they stand on and where is measured, and a picker of the app gives its own picture. That window is never ordered in, so nothing reaches the screen. The host records where AppKit put each text, button and picture. The materials behind them stay open, because only the window server can draw what shines through. Menus and popovers exist only while AppKit shows them. `Unseen.swift` makes their window transparent, and deaf to the mouse, while AppKit still prepares it, reads the layers and the labels at once and closes it, so nothing is seen. If a window could be seen or a menu stayed open for two seconds, the host would stop. Suggestions under a field open only in the active application, which the host never is. AppKit gives no offscreen picture of the actions behind a swiped row or of an open or save panel either, so these are not measured. The script runs the host in four processes, each with a quarter of the cases, and joins their facts.
 
 AppKit gives the motion of an indeterminate progress indicator to Core Animation, whose public classes answer the durations, keyframes and curves. `Motion.swift` starts the indicator in a transparent window, writes that motion down and draws the exact pictures of some moments with `CARenderer`. The look says the same motion in `moves`, and the comparison samples the model at the same moments. In a bar, a pill runs through the track and fades behind its head, then runs back as in a mirror: two runs of 0.95 s. A spinner shows 24 frames in 0.8 s, in which eight spokes only change their opacity; an inactive window halves it. The filled part of a known progress begins a tenth of its height before the track, which cuts it. When the share is shorter than its round ends, AppKit draws the ends pressed to six tenths of their width; between that and twice as much the look is up to three points too long.
 
@@ -360,64 +360,66 @@ Tables, lists with sections, column browsers, rule editors, rulers, scrubbers, s
 
 A form cell (`NSFormCell`) is the variant `form` of a text field: it writes its title before a field with the old square bezel, and in Helvetica 12 as long as the application names no font. A disclosure button is an `expander` without a title, and SwiftUI's `DisclosureGroup` is its variant `group`. In dark mode AppKit draws the triangle of the group brighter than that of the button, and it does not dim it when the group is disabled.
 
-Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows, the help button's question mark) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
+Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows, the help button's question mark) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture, or with `--scale 2` its 2x one. A mark whose box starts or ends between two points is placed in the whole points around it, so that the renderer never scales it to whole pixels. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
 
-On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame. Limited means the host cannot capture the case.
+On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame.
 
-AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows. The table counts those at 1x.
+AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,861 of 3,880 are equal, 17 near and 2 different. At 1x 3,847 are equal, 31 near and 2 different.
 
-| Kind | Equal | Near | Different | Limited | What differs |
-|---|---|---|---|---|---|
-| `alert-dialog` | 38 | 4 | 2 | 0 | the caution sign of a critical alert, a picture of the system; in dark mode the light that fades along the rim of a SwiftUI alert |
-| `autocomplete-field` | 48 | 0 | 0 | 0 | |
-| `bottom-sheet` | 4 | 0 | 0 | 0 | |
-| `button` | 873 | 3 | 0 | 0 | the light along the rim of a pressed glass button in dark mode |
-| `calendar` | 24 | 0 | 0 | 0 | |
-| `carousel` | 28 | 0 | 0 | 0 | |
-| `checkbox` | 120 | 0 | 0 | 0 | |
-| `color-button` | 152 | 0 | 0 | 0 | |
-| `color-picker` | 24 | 0 | 0 | 4 | the row of pickers at the top of the panel holds pictures of the system |
-| `column-browser` | 20 | 4 | 0 | 0 | the tips of the arrows, in columns whose width is no whole number of points |
-| `date-picker` | 100 | 8 | 0 | 0 | the numbers of a time: AppKit spreads them over the room of the widest ones |
-| `divider` | 4 | 0 | 0 | 0 | |
-| `drawer` | 16 | 0 | 0 | 0 | |
-| `drop-down-list` | 68 | 0 | 0 | 0 | |
-| `expander` | 76 | 0 | 0 | 0 | |
-| `find-bar` | 12 | 0 | 0 | 0 | |
-| `font-picker` | 6 | 2 | 0 | 0 | in dark mode the light along the rim of the panel |
-| `gauge` | 72 | 0 | 0 | 0 | |
-| `group-box` | 4 | 0 | 0 | 0 | |
-| `list` | 128 | 0 | 0 | 0 | |
-| `list-row` | 8 | 0 | 0 | 0 | |
-| `menu` (with `menu-item`, `menu-separator`) | 30 | 30 | 0 | 0 | in dark mode the light along the rim of the glass, which is brighter at some places of the edge than at others |
-| `menu-button` | 68 | 0 | 0 | 0 | |
-| `navigation-bar` | 118 | 14 | 0 | 0 | the text of a search field, which AppKit draws paler in the bar |
-| `page` | 59 | 1 | 0 | 0 | in dark mode the light along the rim of a tab sidebar |
-| `password-field` | 20 | 0 | 0 | 0 | |
-| `path-control` | 80 | 0 | 0 | 0 | |
-| `popover` | 16 | 0 | 0 | 0 | |
-| `progress-bar` | 80 | 0 | 0 | 0 | |
-| `progress-ring` | 48 | 0 | 0 | 0 | |
-| `radio-button` | 100 | 0 | 0 | 0 | |
-| `radio-group` | 44 | 0 | 0 | 0 | |
-| `rating-bar` | 24 | 0 | 0 | 0 | |
-| `rule-editor` | 12 | 0 | 0 | 0 | |
-| `ruler` | 24 | 0 | 0 | 0 | |
-| `scrollbar` | 52 | 0 | 0 | 0 | |
-| `search-field` | 40 | 0 | 0 | 0 | |
-| `segmented-control` | 132 | 0 | 0 | 0 | |
-| `slider` | 152 | 0 | 0 | 0 | |
-| `split-button` | 104 | 0 | 0 | 0 | |
-| `split-view` | 36 | 4 | 0 | 0 | in dark mode the light along the rim of the glass sidebar |
-| `status-item` | 16 | 0 | 0 | 0 | |
-| `stepper` | 88 | 0 | 0 | 0 | |
-| `switch` | 80 | 0 | 0 | 0 | |
-| `tab-bar` | 10 | 10 | 0 | 0 | in dark mode the light along the rim of the chosen window tab |
-| `table` | 172 | 0 | 0 | 0 | |
-| `text-field` | 128 | 0 | 0 | 0 | |
-| `text-label` | 40 | 0 | 0 | 0 | |
-| `toggle-button` | 80 | 0 | 0 | 0 | |
-| `touch-bar-item` | 52 | 0 | 0 | 0 | |
+A date field gives each part of a date a room as wide as the widest text the part may have (a day that of 1 to 31, a year that of four equal digits) and sets the part at its end; a mark between two is as wide as it is. So [`calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json) turns the date into one `date-field` for each part and mark. SwiftUI asks for digits of one width, which the number `equal-digits` says.
+
+| Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
+|---|---|---|---|---|---|---|---|
+| `alert-dialog` | 38 | 4 | 2 | 38 | 4 | 2 | the caution sign of a critical alert, a picture of the system; in dark mode the SwiftUI alert, whose fill and light are not those of an `NSAlert` |
+| `autocomplete-field` | 48 | 0 | 0 | 48 | 0 | 0 | |
+| `bottom-sheet` | 4 | 0 | 0 | 4 | 0 | 0 | |
+| `button` | 876 | 0 | 0 | 876 | 0 | 0 | |
+| `calendar` | 24 | 0 | 0 | 24 | 0 | 0 | |
+| `carousel` | 28 | 0 | 0 | 28 | 0 | 0 | |
+| `checkbox` | 120 | 0 | 0 | 120 | 0 | 0 | |
+| `color-button` | 152 | 0 | 0 | 152 | 0 | 0 | |
+| `color-picker` | 36 | 0 | 0 | 36 | 0 | 0 | |
+| `column-browser` | 24 | 0 | 0 | 20 | 4 | 0 | at 1x the tips of the arrows, in columns whose width is no whole number of points |
+| `date-picker` | 156 | 0 | 0 | 155 | 1 | 0 | at 1x the words of another script |
+| `divider` | 4 | 0 | 0 | 4 | 0 | 0 | |
+| `drawer` | 16 | 0 | 0 | 16 | 0 | 0 | |
+| `drop-down-list` | 68 | 0 | 0 | 68 | 0 | 0 | |
+| `expander` | 76 | 0 | 0 | 76 | 0 | 0 | |
+| `find-bar` | 12 | 0 | 0 | 12 | 0 | 0 | |
+| `font-picker` | 7 | 1 | 0 | 6 | 2 | 0 | in dark mode the light at the corners of the list |
+| `gauge` | 72 | 0 | 0 | 72 | 0 | 0 | |
+| `group-box` | 4 | 0 | 0 | 4 | 0 | 0 | |
+| `list` | 128 | 0 | 0 | 128 | 0 | 0 | |
+| `list-row` | 8 | 0 | 0 | 8 | 0 | 0 | |
+| `menu` (with `menu-item`, `menu-separator`) | 60 | 0 | 0 | 60 | 0 | 0 | |
+| `menu-button` | 68 | 0 | 0 | 68 | 0 | 0 | |
+| `navigation-bar` | 136 | 4 | 0 | 124 | 16 | 0 | the text of a search field, which AppKit draws paler in the bar; at 1x also the light along the edge of the glass and titles between whole pixels |
+| `page` | 58 | 2 | 0 | 60 | 0 | 0 | in dark inactive windows the line of the box, which AppKit covers with some of the tabs at its side |
+| `password-field` | 20 | 0 | 0 | 20 | 0 | 0 | |
+| `path-control` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `popover` | 16 | 0 | 0 | 16 | 0 | 0 | |
+| `progress-bar` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `progress-ring` | 48 | 0 | 0 | 48 | 0 | 0 | |
+| `radio-button` | 100 | 0 | 0 | 100 | 0 | 0 | |
+| `radio-group` | 44 | 0 | 0 | 44 | 0 | 0 | |
+| `rating-bar` | 24 | 0 | 0 | 24 | 0 | 0 | |
+| `rule-editor` | 12 | 0 | 0 | 12 | 0 | 0 | |
+| `ruler` | 24 | 0 | 0 | 24 | 0 | 0 | |
+| `scrollbar` | 52 | 0 | 0 | 52 | 0 | 0 | |
+| `search-field` | 40 | 0 | 0 | 40 | 0 | 0 | |
+| `segmented-control` | 132 | 0 | 0 | 132 | 0 | 0 | |
+| `slider` | 152 | 0 | 0 | 152 | 0 | 0 | |
+| `split-button` | 104 | 0 | 0 | 104 | 0 | 0 | |
+| `split-view` | 34 | 6 | 0 | 36 | 4 | 0 | the light along the edge of a pane where content reaches it: AppKit brightens and saturates the colors under it, and the model has only white light |
+| `status-item` | 16 | 0 | 0 | 16 | 0 | 0 | |
+| `stepper` | 88 | 0 | 0 | 88 | 0 | 0 | |
+| `switch` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `tab-bar` | 20 | 0 | 0 | 20 | 0 | 0 | |
+| `table` | 172 | 0 | 0 | 172 | 0 | 0 | |
+| `text-field` | 128 | 0 | 0 | 128 | 0 | 0 | |
+| `text-label` | 40 | 0 | 0 | 40 | 0 | 0 | |
+| `toggle-button` | 80 | 0 | 0 | 80 | 0 | 0 | |
+| `touch-bar-item` | 52 | 0 | 0 | 52 | 0 | 0 | |
 
 `scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. Besides UIKit's own answers, the host reads each kind's insides from the 2x picture: the track, knob and thumb of the switch and slider, a button's fill, title and glass edge, a field's fill and border, the search magnifier, the stepper's symbols and divider, and the segmented control's selected capsule and title weight. `node scripts/platforms/uikit-look.mjs --write` turns them into the `uikit` look, [`rules/controls/uikit.v1.json`](../../rules/controls/uikit.v1.json), which the `ios` bindings give UIKit and SwiftUI. Its `system` is iOS 26; an older iOS would be another table. A color read from a picture becomes a system color token when that token, painted over the window, gives the measured color in both schemes. Otherwise it is a token of its own, marked `measured`.
 
@@ -465,7 +467,7 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `picker-wheel` | 4 | 0 | 0 | the rows fade without steps; each has the ink of its middle |
 | `find-bar` | 8 | 0 | 0 | glass blur and shadow; the number of found words; the field for replacing |
 
-The edge of glass shines where it faces the top left or the bottom right corner, by the cosine of its angle to that diagonal, and the light fades out within a point. UIKit and AppKit draw the same light: on the same fill it has the same strength. The model has it as `surfaceLighting`, two opposite `distant` lights, over a `convex` `surfaceRelief`; `surfaceReflection` holds the brightest color, which follows from the edge color the host reads on a side ([`glass-edge.mjs`](../../scripts/platforms/glass-edge.mjs)). With `--scale 2` all 400 button pictures, 24 of a search field and 12 of a toolbar are equal.
+The edge of glass shines where it faces the top left or the bottom right corner, by the cosine of its angle to that diagonal, and the light fades out within a point. UIKit and AppKit draw the same light: on the same fill it has the same strength. The model has it as `surfaceLighting`, two opposite `distant` lights, over a `convex` `surfaceRelief`; `surfaceReflection` holds the brightest color, which follows from the edge color the host reads on a side ([`glass-edge.mjs`](../../scripts/platforms/glass-edge.mjs)). With `--scale 2` all 400 button pictures, 24 of a search field and 12 of a toolbar are equal. In AppKit the glass buttons, bars, sidebars, menus and window tabs have the same light. In a menu it lies behind the rows, because a chosen row covers it.
 
 UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window. A table view cell draws its states only inside its table, so the host puts it in a table of one row. UIKit covers a pixel by the share of it that lies inside a shape, so the look sets [`pixelSnapping`](source-model.md#6-style) to `none`; tables, bars, search fields and SwiftUI's sliders stand on whole pixels and keep `auto`. A pressed row, in a table or a collection view, is the same picture as one that is not. The first dark inactive pictures of a process keep the active tint, so the host draws a switch in every scene before it records anything.
 
