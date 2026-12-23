@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "typecheck": "tsc --project .",
+    "typecheck": "astro sync && tsc --project .",
     "build": "npm run typecheck && astro build"
   },
   "devDependencies": {

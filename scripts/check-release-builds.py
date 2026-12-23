@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import select
+import shutil
 import subprocess
 import tempfile
 import tomllib
@@ -42,7 +43,7 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
     run("git", "config", "user.email", "version@example.invalid")
     (repo / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
     # The version checks only stage the pages, so reuse the site built by `npm run build:site`.
-    (repo / "site/dist").symlink_to(root / "site/dist", target_is_directory=True)
+    shutil.copytree(root / "site/dist", repo / "site/dist")
 
     def check_viewer(cli):
         index = (web / "index.html").read_bytes()
