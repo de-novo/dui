@@ -1,5 +1,8 @@
+use super::super::{BlobId, ContentHash, DomainError, RunId, Width};
 use super::*;
 use crate::model::{Commit, Project, Worktree};
+use serde_json::json;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
 fn cell_status_and_unrenderable_image_invariants_are_enforced() {

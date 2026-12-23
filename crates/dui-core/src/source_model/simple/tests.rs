@@ -1,3 +1,4 @@
+use super::super::tree::StyleDeclaration;
 use super::*;
 
 #[test]

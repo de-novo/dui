@@ -1,6 +1,5 @@
-use super::{
-    archive_prerender, extract, package_declares_framework, probe_budget, run_inventory_step,
-};
+use super::prerender::archive_prerender;
+use super::{extract, package_declares_framework, probe_budget, run_inventory_step};
 use dui_render_browserless::budget::ProcessBudget;
 use serde_json::json;
 use std::{fs, path::Path, time::Duration};
