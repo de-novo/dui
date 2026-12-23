@@ -209,11 +209,12 @@ pub(crate) fn paint_card(
 ) {
     let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
-    pixel_snapping::apply(
-        &mut root,
-        f64::from(window.scale_factor()),
-        (scale - 1.0).abs() > f32::EPSILON,
-    );
+    let device = f64::from(window.scale_factor());
+    let zoomed = (scale - 1.0).abs() > f32::EPSILON;
+    if !zoomed {
+        pixel_snapping::settle_edges(&mut root, &context.styles, device);
+    }
+    pixel_snapping::apply(&mut root, device, zoomed);
     SharedPainter::new(context, env, &layout.coverage, scale)
         .with_canvas(&root.id, background)
         .paint_tree(&root, window, cx);

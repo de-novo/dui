@@ -29,6 +29,7 @@ mod group_opacity;
 mod hyphenation;
 mod inline_svg;
 mod installed_fonts;
+mod minify;
 mod nearest;
 mod page_fonts;
 mod paint_order;

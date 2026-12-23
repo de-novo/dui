@@ -291,7 +291,7 @@ pub(super) fn mitred(points: &[Point], distance: f64) -> Vec<Point> {
 }
 
 /// The closed contours of an area.
-fn contours(area: &Area) -> Vec<Vec<Point>> {
+pub(super) fn contours(area: &Area) -> Vec<Vec<Point>> {
     match area {
         Area::Rounded(rect, radii) => {
             vec![crate::transform::points(&contour_points(*rect, *radii))]
