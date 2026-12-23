@@ -61,6 +61,7 @@ mod image_paint;
 mod image_slice;
 mod image_view_box;
 mod images;
+mod inline_drawing;
 mod invisible_marks;
 mod layout;
 mod layout_placed;

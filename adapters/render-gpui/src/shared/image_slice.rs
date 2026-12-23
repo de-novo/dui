@@ -104,8 +104,7 @@ pub(super) fn paint_node(
             let natural = adjust.upright(vector.1.natural().default_size(adjust.upright(unscaled)));
             let device =
                 window.scale_factor() * crate::transform::raster_stretch(area) * painter.scale;
-            let side = |length: f32| crate::raster::svg_side(length, device);
-            let pixels = (side(natural.0), side(natural.1));
+            let pixels = crate::raster::svg_size(natural, device);
             let Some(image) = painter
                 .context
                 .vector_pixels(vector, pixels, opacity, adjust)

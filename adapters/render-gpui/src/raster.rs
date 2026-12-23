@@ -21,7 +21,7 @@ pub(crate) use area::{Place, mix};
 
 /// The most device pixels one raster may hold.
 pub(crate) const MAX_PIXELS: usize = 4 * 1024 * 1024;
-const MAX_SIDE: i32 = 4096;
+pub(crate) const MAX_SIDE: i32 = 4096;
 /// The most tiles one layer may draw into a raster.
 const MAX_TILES: usize = 65_536;
 
@@ -517,9 +517,12 @@ thread_local! {
         const { RefCell::new(BTreeMap::new()) };
 }
 
-/// The device pixels an SVG image is drawn with along one side.
-pub(crate) fn svg_side(length: f32, scale: f32) -> u32 {
-    (length * scale).round().clamp(1.0, MAX_SIDE as f32) as u32
+/// The device pixels an SVG image of `width` by `height` is drawn with. One longer than a
+/// texture is drawn smaller, by the same share on both sides.
+pub(crate) fn svg_size((width, height): (f32, f32), scale: f32) -> (u32, u32) {
+    let shrink = (MAX_SIDE as f32 / (width.max(height) * scale)).min(1.0);
+    let side = |length: f32| (length * scale * shrink).round().max(1.0) as u32;
+    (side(width), side(height))
 }
 
 /// An SVG image rasterized at the device size of its tile, so it stays as sharp as a
@@ -595,8 +598,7 @@ pub(crate) fn tile_image(
         return Some(image);
     }
     intrinsic(paint, env)?;
-    let side = |length: f32| svg_side(length, scale);
-    let (columns, rows) = (side(width), side(height));
+    let (columns, rows) = svg_size((width, height), scale);
     let reference = paint.get("reference")?;
     let key = format!("{columns}x{rows}:{reference}");
     if let Some(made) = SVG_SPRITES.with(|cache| cache.borrow().get(&key).cloned()) {
@@ -648,12 +650,8 @@ pub(crate) fn sampler<'a>(
             }
             let reference = paint.get("reference")?;
             let bytes = crate::fill_image_bytes(reference, env)?;
-            svg_tile(
-                reference,
-                &bytes,
-                svg_side(width, scale),
-                svg_side(height, scale),
-            )
+            let (columns, rows) = svg_size((width, height), scale);
+            svg_tile(reference, &bytes, columns, rows)
         }
         _ => None,
     }
