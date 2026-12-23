@@ -1,5 +1,5 @@
 """Bars, pages, panes, labels and dialogs."""
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, Gio, Gtk
 
 from cases_buttons import dress
 from cases_choices import switcher
@@ -84,6 +84,8 @@ def message(kind):
 
 
 def color_chooser(text, editor=False):
+    # A chooser keeps the colors of its own that it once held in the settings of the process.
+    Gio.Settings.new("org.gtk.gtk4.Settings.ColorChooser").reset("custom-colors")
     color = Gdk.RGBA()
     color.parse(text)
     return Gtk.ColorChooserWidget(rgba=color, show_editor=editor, use_alpha=False)
