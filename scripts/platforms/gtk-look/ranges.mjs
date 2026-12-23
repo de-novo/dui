@@ -11,9 +11,8 @@ const share = { times: "value", percent: 100 };
 const inset = (facts) => facts.node("slider-marks", "indicator").x - facts.node("slider-marks", "trough").x;
 /// A place along the trough: `name` is the share of the range.
 const along = (facts, name, less = 0) => ({ times: name, percent: 100, by: -2 * inset(facts), plus: inset(facts) - less });
-/// The middle of the knob. GTK puts it on a whole point, rounded down. The trough has its length
-/// only in the layout, which rounds nothing, so the knob stands where rounding puts it on average.
-const middle = (facts, less = 0) => along(facts, "value", 0.5 + less);
+/// The middle of the knob. GTK puts it on a whole point, rounded down.
+const middle = (facts, less = 0) => ({ ...along(facts, "value", less), floor: true });
 
 /// A slider that is held looks like one that is pointed at.
 const moved = (style) => ["hovered", "pressed"].map((state) => ({ if: [state], style: style(state) }));
@@ -36,18 +35,21 @@ function track(facts, conditions, top) {
         style: { position: "absolute", top: top + (height - knob.height) / 2, left: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, background: facts.paint("slider", "knob", "$knob"), boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` },
         when: [
           ...moved((state) => ({ background: facts.paint(`slider-${state}`, "knob", "#ffffff") })),
-          { if: ["has:mark-after-1", "!has:mark-before-1"], style: pointed(knob, "borderBottomRightRadius") },
-          { if: ["has:mark-before-1", "!has:mark-after-1"], style: pointed(knob, "borderTopLeftRadius") },
-          { if: ["disabled"], style: { boxShadow: "none" } },
+          ...CORNERS.map(([sides, corner]) => ({ if: sides, style: pointed(corner) })),
+          { if: ["disabled"], style: { boxShadow: KNOB_EDGE } },
         ],
       },
     ],
   };
 }
 
+const CORNERS = [
+  [["has:mark-after-1", "!has:mark-before-1"], "borderBottomRightRadius"],
+  [["has:mark-before-1", "!has:mark-after-1"], "borderTopLeftRadius"],
+];
 /// Marks on one side give the knob a corner that points at them: a square with one sharp corner,
 /// turned by an eighth. Its shadow still falls down, so it is turned back.
-const pointed = (knob, corner) => ({ [corner]: 0, transform: { rotate: 45 }, boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW.replace("0px 2px", `${round(2 * Math.SQRT1_2)}px ${round(2 * Math.SQRT1_2)}px`)}` });
+const pointed = (corner) => ({ [corner]: 0, transform: { rotate: 45 }, boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW.replace("0px 2px", `${round(2 * Math.SQRT1_2)}px ${round(2 * Math.SQRT1_2)}px`)}` });
 
 /// The marks on one side of the trough: a line at each number `mark-after-N` or `mark-before-N`
 /// and its text beyond it.
@@ -138,7 +140,7 @@ export function slider(facts) {
   };
   const knob = facts.node("slider", "slider").width / 2;
   for (const part of [...root.parts.filter(({ name }) => name === "area"), root.parts.at(-1)]) {
-    part.parts.find(({ name }) => name === "knob").parts = [{ ...ringOutside("$accentText/0.5", knob), style: { inset: -2, border: 2, borderColor: "$accentText/0.5", borderRadius: knob + 2 } }];
+    part.parts.find(({ name }) => name === "knob").parts = [{ ...ringOutside("$accentText/0.5", knob), style: { inset: -2, border: 2, borderColor: "$accentText/0.5", borderRadius: knob + 2 }, when: CORNERS.map(([sides, corner]) => ({ if: sides, style: { [corner]: 0 } })) }];
   }
   return { ...look(root), defaults: { value: 0 } };
 }
@@ -202,17 +204,19 @@ export function progress(facts) {
   };
 }
 
-/// A gauge of whole steps is a row of blocks.
+/// A gauge of whole steps is a row of blocks with a gap after each but the last. Every block has
+/// whole points with its gap, and the first ones get one more of what is left.
 function blocks(facts, full) {
   const id = "gauge-discrete";
   const [first, second] = [facts.node(id, "block"), facts.node(id, "block", 1)];
+  const gap = second.x - first.x - first.width;
   const block = {
     name: "block",
-    style: { grow: 1, flexBasis: 0, background: facts.share(id, "track") },
-    when: [{ if: ["filled"], style: { background: facts.paint(id, "fill", "$accent") } }, { ...full, if: ["filled", ...full.if] }],
+    style: { width: { times: "unit", percent: 100, plus: { times: "later", plus: -gap }, floor: true }, background: facts.share(id, "track") },
+    when: [{ if: ["last"], style: { width: "auto", grow: 1 } }, { if: ["filled"], style: { background: facts.paint(id, "fill", "$accent") } }, { ...full, if: ["filled", ...full.if] }],
     repeat: "maximum",
   };
-  return { name: "blocks", only: ["variant:discrete"], style: { height: first.height, gap: second.x - first.x - first.width, borderRadius: facts.radius(id), overflow: "hidden" }, parts: [block] };
+  return { name: "blocks", only: ["variant:discrete"], style: { height: first.height, gap, borderRadius: facts.radius(id), overflow: "hidden" }, parts: [block] };
 }
 
 export function gauge(facts) {

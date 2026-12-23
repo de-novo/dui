@@ -42,5 +42,5 @@ INNER
 status=0
 sudo chroot "$root" sh /host/draw.sh "$shares" "$theme" "$@" 2>&1 | grep -v 'Gtk-Message\|G[dt]k-WARNING\|MESA-EGL\|fallback .C. locale\|^$' || true
 sudo chown -R "$(id -u):$(id -g)" "$root/out"
-rm -rf "$out"
+rm -rf "$out"; mkdir -p "$(dirname "$out")"
 cp -r "$root/out" "$out"
