@@ -4,6 +4,7 @@
 //! - `spacePriority` (SwiftUI `layoutPriority`): a stack gives its space to the children of
 //!   the highest priority first. The others give way until they are at their least size.
 //!
+//! `shrinkOrder` needs a first layout and is in [`super::shrink_order`].
 //! `subtreeFit` is fitted after layout ([`crate::subtree_fit`]).
 
 use super::{
@@ -11,6 +12,7 @@ use super::{
     layout_pass::{Layout, layout_impl},
     output::{LayoutError, LayoutInput},
     root_sizing::RootSizing,
+    shrink_order,
 };
 use crate::measure::TextMeasurer;
 use dui_core::source_model as sm;
@@ -22,7 +24,7 @@ use std::collections::BTreeSet;
 /// a large ratio serves one priority after the other.
 const STEP: f64 = 10_000.0;
 
-fn own(element: &sm::Element, property: P) -> Option<&sm::StyleValue> {
+pub(super) fn own(element: &sm::Element, property: P) -> Option<&sm::StyleValue> {
     let declared = |item: &&sm::StyleDeclaration| item.property == property && item.when.is_none();
     element
         .style
@@ -63,7 +65,7 @@ fn declare(element: &sm::Element, property: P, value: sm::StyleValue) -> sm::Sty
     }
 }
 
-fn append(node: &mut sm::Node, values: Vec<(P, sm::StyleValue)>) {
+pub(super) fn append(node: &mut sm::Node, values: Vec<(P, sm::StyleValue)>) {
     if let sm::Node::Element(element) = node {
         for (property, value) in values {
             let declaration = declare(element, property, value);
@@ -137,13 +139,36 @@ pub(super) fn layout(
         .iter()
         .position(|c| c.id == input.component);
     let root = component.map(|index| &model.components[index].root);
-    let (Some(index), true) = (
-        component,
-        root.is_some_and(|root| any(root, &|node| priority(node).is_some())),
-    ) else {
-        return layout_impl(model, input, measurer, ids, true, sizing);
+    let mut lay_out =
+        |model: &sm::SourceModel| layout_impl(model, input, measurer, ids, true, sizing);
+    let (Some(index), Some(root)) = (component, root) else {
+        return lay_out(model);
     };
+    let ranked = any(root, &|node| priority(node).is_some());
+    let ordered = any(root, &shrink_order::applies);
+    if !ranked && !ordered {
+        return lay_out(model);
+    }
     let mut prepared = model.clone();
-    prepare(&mut prepared.components[index].root);
-    layout_impl(&prepared, input, measurer, ids, true, sizing)
+    if ranked {
+        prepare(&mut prepared.components[index].root);
+    }
+    if !ordered {
+        return lay_out(&prepared);
+    }
+    shrink_order::keep_sizes(&mut prepared.components[index].root);
+    let mut layout = lay_out(&prepared)?;
+    // A box that gives way changes the room of the ones inside it, so each round goes deeper.
+    let mut served = BTreeSet::new();
+    let mut give_way = |model: &mut sm::SourceModel, laid: &Layout| {
+        shrink_order::give_way(
+            &mut model.components[index].root,
+            &laid.tree.root,
+            &mut served,
+        )
+    };
+    while give_way(&mut prepared, &layout) {
+        layout = lay_out(&prepared)?;
+    }
+    Ok(layout)
 }

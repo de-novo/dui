@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 mod app_values;
+mod moves;
 
 const LOOKS: [&str; 13] = [
     "material3",
@@ -629,6 +630,15 @@ fn a_broken_table_is_refused() {
 }
 
 #[test]
+fn a_quoted_text_holds_the_colors_of_its_tokens() {
+    let glass = json!({ "kind": "button", "look": "uikit", "variant": "glass" });
+    let mut model = model(glass, &["content"], json!([]));
+    expand(&mut model, ColorScheme::Dark).expect("the control is drawn");
+    let reflected = value(root(&model), P::SurfaceReflection);
+    assert_eq!(*reflected, keyword("\"diffuse #464646\""));
+}
+
+#[test]
 fn a_look_extends_one_look_and_names_what_it_takes_from_it() {
     let base = json!({ "schemaVersion": 1, "look": "base", "sources": { "page": "https://base" },
         "colors": { "ink": { "light": "#112233", "source": "page" } },
@@ -805,7 +815,7 @@ fn drawn_level(root: Value, numbers: Value) -> Element {
             "parts": [{ "kind": "literal", "value": "♥" }] }]
     }))
     .expect("an element");
-    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
     assert_eq!(missing, Ok(None));
     element
 }
@@ -854,7 +864,7 @@ fn a_repeated_part_knows_its_row_and_how_far_it_is_from_a_number() {
             { "days": 9, "firstWeekday": 5, "index": 3, "first-enabled": 1, "last-enabled": 6 } }
     }))
     .expect("an element");
-    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
     assert_eq!(missing, Ok(None));
     let with = |property: P| -> Vec<usize> {
         let has = |node: &Node| match node {

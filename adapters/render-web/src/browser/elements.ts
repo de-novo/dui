@@ -183,7 +183,18 @@ export function elementUnresolvedIssues(
   node: Json,
   styleIssues: UnresolvedIssue[],
 ): UnresolvedIssue[] {
-  return [...styleIssues, ...propExpressionProblems(node)];
+  return [...styleIssues, ...propExpressionProblems(node), ...drawingProblems(node.drawing)];
+}
+
+/** The paints of a drawing that no canvas style holds. */
+function drawingProblems(drawing: Json | undefined): UnresolvedIssue[] {
+  const bent = (paint: Json | undefined): boolean =>
+    paint?.kind === "meshGradient" ||
+    (paint?.kind === "composite" && (bent(paint.destination) || bent(paint.source)));
+  if (!(drawing?.commands ?? []).some((command: Json) => bent(command.paint?.source))) return [];
+  return [
+    { property: "drawing", text: "meshGradient", reason: "a canvas has no colors on a bent grid" },
+  ];
 }
 
 export const REACT_UNITLESS_STYLE_PROPERTIES = new Set([

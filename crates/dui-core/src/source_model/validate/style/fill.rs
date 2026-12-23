@@ -1,8 +1,9 @@
 //! Fill layers, their paint and filters.
 
+use crate::source_model::Ripple;
 use crate::source_model::fill::{
-    FillColorSpace, FillColorStop, FillImageReference, FillLayer, FillMeshPoint, FillPaint,
-    FillPosition, FillSize, FilterOperation,
+    FillColorStop, FillImageReference, FillLayer, FillPaint, FillPosition, FillSize,
+    FilterOperation,
 };
 use crate::source_model::validate::check::Check;
 use crate::source_model::validate::text::{is_hex_color, is_relative_path, is_sha256};
@@ -219,59 +220,47 @@ impl<'a> Check<'a> {
                 self.fill_position(&format!("{paint_pointer}/center"), center);
                 self.color_stops(paint_pointer, stops);
             }
-            FillPaint::MeshGradient {
-                columns,
-                rows,
-                points,
-                interpolation,
-                ..
-            } => {
-                self.mesh_grid(paint_pointer, (*columns, *rows), points);
-                if interpolation.is_some_and(|how| {
-                    use FillColorSpace as S;
-                    matches!(how.space, S::Lch | S::Oklch | S::Hsl | S::Hwb)
-                }) {
-                    self.error(
-                        format!("{paint_pointer}/interpolation/space"),
-                        "a mesh mixes in a space without a hue",
-                    );
+            FillPaint::MeshGradient(mesh) => {
+                for (place, reason) in mesh.invalid() {
+                    self.error(format!("{paint_pointer}/{place}"), reason);
                 }
             }
+            FillPaint::Ripple(ripple) => self.ripple(paint_pointer, ripple),
             FillPaint::Image { reference } => {
                 self.image_reference(&format!("{paint_pointer}/reference"), reference)
             }
         }
     }
 
-    fn mesh_grid(&mut self, pointer: &str, size: (u32, u32), points: &[FillMeshPoint]) {
-        const MOST: u32 = 64;
-        let (columns, rows) = size;
-        for (name, count) in [("columns", columns), ("rows", rows)] {
-            if !(1..=MOST).contains(&count) {
-                self.error(format!("{pointer}/{name}"), "must be from 1 to 64");
+    fn ripple(&mut self, pointer: &str, ripple: &Ripple) {
+        self.fill_position(&format!("{pointer}/center"), &ripple.center);
+        self.length_sum(&format!("{pointer}/radius"), &ripple.radius, true);
+        if !(0.0..=2.0).contains(&ripple.softness) {
+            self.error(format!("{pointer}/softness"), "must be from 0 to 2");
+        }
+        let glitter = ripple.glitter.as_ref();
+        let colors = [
+            ("color", ripple.color.as_ref()),
+            ("glitter/color", glitter.map(|glitter| &glitter.color)),
+        ];
+        for (name, color) in colors {
+            if color.is_some_and(|color| !is_hex_color(color)) {
+                self.error(format!("{pointer}/{name}"), "must be #rrggbb or #rrggbbaa");
             }
         }
-        let count = (u64::from(columns) + 1) * (u64::from(rows) + 1);
-        if points.len() as u64 != count {
-            self.error(
-                format!("{pointer}/points"),
-                "must have a point for each corner of the patches",
-            );
+        let Some(glitter) = glitter else {
+            return;
+        };
+        let pointer = format!("{pointer}/glitter");
+        self.length_sum(&format!("{pointer}/thickness"), &glitter.thickness, true);
+        self.length_sum(&format!("{pointer}/grain"), &glitter.grain, true);
+        for (name, value) in [("strength", glitter.strength), ("density", glitter.density)] {
+            if !(0.0..=1.0).contains(&value) {
+                self.error(format!("{pointer}/{name}"), "must be from 0 to 1");
+            }
         }
-        for (index, point) in points.iter().enumerate() {
-            let pointer = format!("{pointer}/points/{index}");
-            if !is_hex_color(&point.color) {
-                self.error(format!("{pointer}/color"), "must be #rrggbb or #rrggbbaa");
-            }
-            let handles = [point.left, point.top, point.right, point.bottom];
-            let mut places = handles
-                .into_iter()
-                .flatten()
-                .flat_map(|handle| [handle.x, handle.y])
-                .chain([point.x, point.y]);
-            if !places.all(f64::is_finite) {
-                self.error(pointer, "must lie at finite places");
-            }
+        if !glitter.phase.is_finite() {
+            self.error(format!("{pointer}/phase"), "must be a finite number");
         }
     }
 

@@ -5,7 +5,10 @@ use dui_core::source_model::{Expr, Node, SourceModel};
 use dui_ports::{Reply, failure};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{ops::Range, path::Path};
+use std::{
+    ops::Range,
+    path::{Path, PathBuf},
+};
 
 fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -69,16 +72,23 @@ fn mapped_range(target: &Value, hash: &str) -> Result<Range<usize>, &'static str
     Ok(offset("start")?..offset("end")?)
 }
 
-pub fn run(
-    args: &Value,
-    locate: impl Fn(&str, &str, Option<Range<usize>>) -> Result<Range<usize>, String>,
-    remap: impl Fn(&Path, &Path) -> Result<SourceModel, String>,
-) -> Reply {
-    let invalid = |reason: &str| {
-        let (code, mut error) = failure(2, reason);
-        error["written"] = json!(false);
-        (code, error)
-    };
+fn invalid(reason: &str) -> (u8, Value) {
+    let (code, mut error) = failure(2, reason);
+    error["written"] = json!(false);
+    (code, error)
+}
+
+struct Request<'a> {
+    /// The token of the preview to apply; without one the request is a preview.
+    token: Option<&'a str>,
+    project: PathBuf,
+    entry: &'a str,
+    before: &'a str,
+    after: &'a str,
+    target: Option<&'a Value>,
+}
+
+fn request(args: &Value) -> Result<Request<'_>, (u8, Value)> {
     let field = |key: &str| {
         args[key]
             .as_str()
@@ -96,16 +106,38 @@ pub fn run(
     let entry = field("entry")?;
     let before = field("before")?;
     let after = field("after")?;
-    let target_arg = args.get("target");
+    let target = args.get("target");
     if args.as_object().map(|o| o.len())
-        != Some(5 + usize::from(token.is_some()) + usize::from(target_arg.is_some()))
+        != Some(5 + usize::from(token.is_some()) + usize::from(target.is_some()))
         || before == after
         || !plain(before)
         || !plain(after)
     {
         return Err(invalid("expected only one plain text change"));
     }
+    Ok(Request {
+        token,
+        project,
+        entry,
+        before,
+        after,
+        target,
+    })
+}
 
+pub fn run(
+    args: &Value,
+    locate: impl Fn(&str, &str, Option<Range<usize>>) -> Result<Range<usize>, String>,
+    remap: impl Fn(&Path, &Path) -> Result<SourceModel, String>,
+) -> Reply {
+    let Request {
+        token,
+        project,
+        entry,
+        before,
+        after,
+        target: target_arg,
+    } = request(args)?;
     let target = file::Target::open(&project, entry).map_err(|e| invalid(&e.to_string()))?;
     let source = target.read().map_err(|e| invalid(&e.to_string()))?;
     let hash = digest(source.as_bytes());

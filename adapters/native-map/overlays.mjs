@@ -12,6 +12,8 @@ const PLACES = {
   // Next to the widget that it belongs to, which is the box around it, or under its content.
   above: [["position", "absolute"], ["bottom", "100%"], ["left", 0]],
   below: [["position", "absolute"], ["top", "100%"], ["left", 0]],
+  before: [["position", "absolute"], ["right", "100%"], ["top", 0]],
+  after: [["position", "absolute"], ["left", "100%"], ["top", 0]],
   behind: [["position", "absolute"], ...SIDES.map((side) => [side, 0]), ["display", "flex"], ["alignItems", "stretch"]],
 };
 export const OVERLAY_PLACES = Object.keys(PLACES);

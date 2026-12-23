@@ -5,7 +5,7 @@
 //   node scripts/platforms/uikit-motion.mjs            all fixtures
 //   node scripts/platforms/uikit-motion.mjs layers     one of them
 import { convertMotion } from "./convert-motion.mjs";
-import { path, read, shownBy, sourcesOf, writeRows } from "./motion-host.mjs";
+import { clock, path, read, shownBy, sourcesOf, writeRows } from "./motion-host.mjs";
 import { build, toolchain } from "./uikit-controls.mjs";
 
 const FROM = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
@@ -25,6 +25,13 @@ function animationsOf({ name, platform, facts }) {
   return animations;
 }
 
+/** The row with what an animation of the application gave in the fact for it. */
+function withSamples(row, { at, samples }) {
+  const given = ({ type, arguments: values }) => ({ type, arguments: type === "CustomAnimation" ? { samples } : { ...values, animation: given(values.animation) } });
+  const sampled = { ...row, facts: row.facts.map((fact) => ({ ...fact, spec: given(fact.spec) })), at };
+  return { ...sampled, animations: animationsOf(sampled) };
+}
+
 const FIXTURES = {
   bodies: { file: "fixtures/native-motion/uikit-bodies.json", cases: ({ facts }) => facts, row: ({ facts }, found) => ({ facts, rows: rowsOf(found) }) },
   layers: { file: "fixtures/native-motion/uikit-layers.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at, animations: animationsOf(row) }) },
@@ -32,6 +39,9 @@ const FIXTURES = {
   transitions: { file: "fixtures/native-motion/uikit-transitions.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   screens: { file: "fixtures/native-motion/uikit-screens.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   contents: { file: "fixtures/native-motion/swiftui-contents.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  customs: { file: "fixtures/native-motion/swiftui-customs.json", cases: (row) => row, row: withSamples },
+  glass: { file: "fixtures/native-motion/swiftui-glass.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  texts: { held: true, file: "fixtures/native-motion/swiftui-texts.json", cases: (row) => row, row: (row, { glyphs, at }) => ({ ...row, glyphs, at }) },
   scrolls: { file: "fixtures/native-motion/swiftui-scrolls.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   symbols: { file: "fixtures/native-motion/uikit-symbols.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
@@ -39,12 +49,13 @@ const FIXTURES = {
   zooms: { alone: true, file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };
 
+const folder = path("target/uikit-host/");
 const host = build("uikit-motion-host", sourcesOf("uikit-motion-host"));
 const source = `Measured by scripts/platforms/uikit-motion-host under Mac Catalyst with the iPad idiom, ${toolchain()}`;
 const names = process.argv.slice(2);
 for (const name of names.length ? names : Object.keys(FIXTURES)) {
-  const { file, cases, row, alone } = FIXTURES[name];
+  const { file, cases, row, alone, held } = FIXTURES[name];
   const { rows } = read(path(file));
-  const found = await shownBy(host, name, rows.map(cases), { folder: path("target/uikit-host/"), alone });
+  const found = await shownBy(host, name, rows.map(cases), { folder, alone, held: held && clock("arm64-apple-ios26.0-macabi", folder) });
   writeRows(path(file), source, { rows: rows.map((given, index) => row(given, found[index])) });
 }

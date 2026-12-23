@@ -150,12 +150,16 @@ pub struct PerspectiveOperation {
     pub perspective: PerspectiveDepth,
 }
 
-/// The viewer distance of a `perspective()` function. Absent is `none`, the identity.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// The viewer's distance from the plane. Without either it is infinite, the identity.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PerspectiveDepth {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distance: Option<Length>,
+    /// The distance as a multiple of the longer side of the box, in place of `distance`
+    /// (SwiftUI `rotation3DEffect`, whose `perspective` is its inverse).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub longer_sides: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

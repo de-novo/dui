@@ -7,7 +7,7 @@
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
 //   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
-//     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
+//     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 // --look draws the cases in another look than the host's, to see where two looks agree.
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -25,6 +25,7 @@
 // own picture does not show the measured color is not checked.
 // The pictures have one pixel for a point, except those of Android: it rounds the sizes of its
 // views to whole pixels, and no device of today has one pixel for a dp, so it is compared at 2x.
+// --scale compares at another scale the host drew: Catalyst shrinks its glass from two pixels.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -42,6 +43,8 @@ const HOSTS = {
     pictures: "target/appkit-host/pictures",
     margin: 8,
     windowColor: "windowBackgroundColor",
+    // AppKit lays its views out for the screen of the Mac, also for the pictures at 1x.
+    screenScale: 2,
     compared: () => true,
   },
   uikit: {
@@ -188,7 +191,7 @@ const contentOf = (dark) => {
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
 /// How many pixels of the compared pictures one point has.
-const scale = host.scale ?? 1;
+const scale = Number(option("--scale", host.scale ?? 1));
 const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
@@ -419,6 +422,8 @@ for (const [id, one] of Object.entries(measured.cases)) {
       expanded: path.join(out, "expanded", `${name}.json`), dui: path.join(out, "dui", `${name}.png`) });
   }
 }
+// `--at` holds for the files after it.
+jobs.sort((a, b) => (a.case.moment ?? -1) - (b.case.moment ?? -1));
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
 // The tables as they are on disk, so that a changed look needs no build.
 const looks = ["--looks", path.join(repoRoot, "rules/controls")];
@@ -426,7 +431,7 @@ const looks = ["--looks", path.join(repoRoot, "rules/controls")];
 const FILES_OF_ONE_RUN = 500;
 await Promise.all(Array.from({ length: Math.ceil(jobs.length / FILES_OF_ONE_RUN) }, (_, at) => {
   const share = jobs.slice(at * FILES_OF_ONE_RUN, (at + 1) * FILES_OF_ONE_RUN);
-  return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((job) => [job.model, job.expanded])));
+  return run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(share.flatMap((job) => [...(job.case.moment === undefined ? [] : ["--at", String(job.case.moment)]), job.model, job.expanded])));
 }));
 if (host.raised) {
   for (const job of jobs) {
@@ -437,7 +442,7 @@ if (host.raised) {
 }
 const list = path.join(out, "dui.tsv");
 const screenOf = (job) => host.screen?.(job.case) ?? { width: Math.ceil(job.width / scale), height: Math.ceil(job.height / scale) };
-fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale].join("\t")).join("\n"));
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;

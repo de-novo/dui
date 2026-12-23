@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { evaluateInDocument, runWorker } from './test-support/run-worker.mjs';
+
+const frames = `
+  document.body.insertAdjacentHTML('beforeend', '<iframe></iframe>');
+  const parsed = document.querySelector('iframe').contentWindow;
+  const created = document.body.appendChild(document.createElement('iframe')).contentWindow;
+  const nested = created.document.body.appendChild(created.document.createElement('iframe')).contentWindow;
+  const all = [parsed, created, nested];`;
+
+test('frames have the interfaces and functions this runtime adds', () => {
+  assert.deepEqual(evaluateInDocument(`${frames}
+    const application = window.applicationGlobal = class {};
+    const names = ['IntersectionObserver', 'ResizeObserver', 'MessageChannel', 'ReadableStream', 'CompressionStream',
+      'Request', 'Response', 'fetch', 'structuredClone', 'requestIdleCallback', 'scheduler', 'DOMMatrix', 'Path2D',
+      'FontFace', 'indexedDB', 'EventSource', 'Worker'];
+    return {
+      missing: all.map((frame) => names.filter((name) => !(name in frame))),
+      leaked: all.some((frame) => 'applicationGlobal' in frame),
+      own: all.every((frame) => frame.HTMLElement !== HTMLElement && frame.document !== document),
+      requests: all.every((frame) => frame.XMLHttpRequest.prototype instanceof XMLHttpRequest && frame.WebSocket === WebSocket),
+      streams: await Promise.all(all.map((frame) => new Response(new frame.Blob(['a']).stream()).text())),
+      enumerable: Object.keys(created).filter((name) => names.includes(name)),
+      message: await new Promise((resolve) => {
+        const { port1, port2 } = new created.MessageChannel();
+        port1.onmessage = ({ data }) => resolve(data);
+        port2.postMessage('received');
+      }),
+    };`), {
+    missing: [[], [], []], leaked: false, own: true, requests: true, streams: ['a', 'a', 'a'], enumerable: [], message: 'received',
+  });
+});
+
+test('the requests of a frame are resolved in the frame and recorded', () => {
+  const files = { 'folder/page.html': '<!doctype html><body></body>', 'folder/data.json': '{"from":"folder"}' };
+  const report = runWorker(`<!doctype html><body><iframe src="/folder/page.html"></iframe><script>
+    addEventListener('load', async () => {
+      const frame = document.querySelector('iframe').contentWindow;
+      const answer = await frame.fetch('data.json');
+      const request = new frame.XMLHttpRequest();
+      request.open('GET', 'data.json');
+      request.send();
+      await new Promise((resolve) => { request.onload = resolve; });
+      document.body.dataset.result = [frame.location.pathname, await answer.text(), request.responseText].join(' ');
+    });
+  </script></body>`, { files });
+  assert.match(report.html, /data-result="\/folder\/page\.html (\{&quot;from&quot;:&quot;folder&quot;\} ?){2}"/);
+  assert.deepEqual(report.network.answered.filter(({ url }) => url.endsWith('.json')).map(({ type, url }) => [type, new URL(url).pathname]), [
+    ['fetch', '/folder/data.json'], ['XMLHttpRequest', '/folder/data.json'],
+  ]);
+});

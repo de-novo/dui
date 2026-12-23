@@ -12,20 +12,6 @@ const draw = (value) =>
 const positions = [10, 10, 90, 10, 50, 90];
 const colors = ["#ff0000", "#00ff00", "#0000ff"];
 
-/** The premultiplied color a linear gradient fill gives at `p` (pad spread). */
-function gradientAt(paint, p) {
-  const { x0, y0, x1, y1, stops } = paint.source;
-  const [dx, dy] = [x1 - x0, y1 - y0];
-  const t = Math.min(
-    1,
-    Math.max(0, ((p.x - x0) * dx + (p.y - y0) * dy) / (dx * dx + dy * dy)),
-  );
-  const channel = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  const [a, b] = stops.map((s) => s.color);
-  const alpha = (channel(a, 3) * (1 - t) + channel(b, 3) * t) / 255;
-  return [0, 1, 2].map((k) => channel(b, k) * alpha);
-}
-
 test("the modes make triangles of consecutive vertices", () => {
   assert.deepEqual(triangles("triangles", 7), [
     [0, 1, 2],
@@ -41,34 +27,29 @@ test("the modes make triangles of consecutive vertices", () => {
   ]);
 });
 
-test("the added gradients give each point its barycentric color", () => {
-  const commands = draw({
-    mode: "triangles",
-    positions,
-    colors,
-    colorBlend: "dst",
+test("the triangles are one fill with a color at each corner", () => {
+  const [fill, ...rest] = draw({ mode: "triangles", positions, colors });
+  assert.deepEqual(rest, []);
+  assert.deepEqual(fill.paint.source, {
+    kind: "mesh",
+    points: [
+      [10, 10],
+      [90, 10],
+      [50, 90],
+    ],
+    colors: ["#ff0000ff", "#00ff00ff", "#0000ffff"],
+    triangles: [[0, 1, 2]],
   });
-  assert.deepEqual(commands[0], {
-    op: "beginLayer",
-    opacity: 1,
-    blend: "source-over",
+  // Two triangles that go around in opposite ways do not cut a hole where they overlap.
+  const [both] = draw({
+    positions: [...positions, 20, 10, 60, 80, 80, 10],
+    colors: [...colors, ...colors],
   });
-  const fills = commands.filter((c) => c.op === "fill");
-  assert.equal(fills.length, 3);
-  assert(fills.every((f) => f.paint.blend === "lighter"));
-  // The centroid weighs each vertex by a third; a vertex keeps its own color.
-  for (const [p, want] of [
-    [{ x: 50, y: 110 / 3 }, [85, 85, 85]],
-    [{ x: 10, y: 10 }, [255, 0, 0]],
-    [{ x: 70, y: 50 }, [0, 127.5, 127.5]],
-  ]) {
-    const sum = fills
-      .map((f) => gradientAt(f.paint, p))
-      .reduce((a, b) => a.map((v, k) => v + b[k]));
-    sum.forEach((v, k) =>
-      assert(Math.abs(v - want[k]) < 1e-6, `${v} at ${p.x},${p.y}`),
-    );
-  }
+  const turns = [0, 4].map((start) => {
+    const [a, b, c] = both.path.segments.slice(start, start + 3);
+    return Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  });
+  assert.deepEqual(turns, [1, 1]);
 });
 
 test("the paint meets the colors by the documented blend", () => {
@@ -107,18 +88,15 @@ test("texture coordinates place the paint's shader on each triangle", () => {
 
 test("what a sum cannot draw is reported by name", () => {
   const reason = (value) => draw({ positions, colors, ...value })[0].reason;
-  assert.match(
-    reason({ colors: ["#ff000080", "#00ff00", "#0000ff"] }),
-    /alpha/,
-  );
-  assert.match(
-    reason({ textureCoordinates: [0, 0, 1, 0] }),
-    /texture coordinate/,
-  );
+  assert.match(reason({ colors: ["#ff000080", "#00ff00", "#0000ff"] }), /alpha/);
+  assert.match(reason({ textureCoordinates: [0, 0, 1, 0] }), /texture coordinate/);
+  const piled = [10, 10, 90, 10, 50, 90, 20, 20, 80, 20, 50, 80];
   assert.match(
     reason({
-      positions: [10, 10, 90, 10, 50, 90, 20, 20, 80, 20, 50, 80],
+      positions: piled,
       colors: [...colors, ...colors],
+      textureCoordinates: piled,
+      colorBlend: "src",
     }),
     /overlap/,
   );
@@ -128,5 +106,8 @@ test("what a sum cannot draw is reported by name", () => {
     positions: [0, 0, 0, 50, 50, 0, 50, 50],
     colors: [...colors, "#ffffff"],
   });
-  assert.equal(strip.filter((c) => c.op === "fill").length, 6);
+  assert.deepEqual(strip[0].paint.source.triangles, [
+    [0, 1, 2],
+    [3, 4, 5],
+  ]);
 });

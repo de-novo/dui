@@ -1,0 +1,196 @@
+//! The `html`, `head` and `body` elements a document may leave out.
+
+use super::elements::{is_head_content_element, is_html_whitespace_char, is_optional_end_tag};
+use super::foreign::Namespace;
+use super::tree::{Parser, StackEntry};
+use super::{HtmlNode, HtmlNodeKind};
+
+impl Parser {
+    pub(super) fn insert_synthetic_html_element(
+        &mut self,
+        tag: &str,
+        parent: usize,
+        at: usize,
+        push: bool,
+    ) -> usize {
+        let index = self.nodes.len();
+        self.nodes.push(HtmlNode {
+            kind: HtmlNodeKind::Element {
+                tag: tag.into(),
+                attrs: Vec::new(),
+                start_tag_start: at,
+                start_tag_end: at,
+                raw_text_range: None,
+                self_closing: false,
+            },
+            start: at,
+            end: at,
+            children: Vec::new(),
+        });
+        self.nodes[parent].children.push(index);
+        if push {
+            self.stack.push(StackEntry {
+                index,
+                tag: tag.into(),
+                namespace: Namespace::Html,
+                html_integration_point: false,
+            });
+        }
+        index
+    }
+
+    pub(super) fn ensure_html_element(&mut self, at: usize) -> usize {
+        if let Some(index) = self.html_index {
+            return index;
+        }
+        let index = self.insert_synthetic_html_element("html", 0, at, true);
+        self.html_index = Some(index);
+        index
+    }
+
+    pub(super) fn ensure_open_head_element(&mut self, at: usize) {
+        let html = self.ensure_html_element(at);
+        if let Some(head) = self.head_index {
+            if !self.stack_contains(head) {
+                // Late metadata is reinserted through the standard's head-element pointer.
+                // That relocation outside source order is outside the supported subset.
+                self.note_error(at);
+            }
+            return;
+        }
+        let head = self.insert_synthetic_html_element("head", html, at, true);
+        self.head_index = Some(head);
+    }
+
+    pub(super) fn close_head_for_body(&mut self, at: usize) {
+        let html = self.ensure_html_element(at);
+        let Some(head) = self.head_index else {
+            let head = self.insert_synthetic_html_element("head", html, at, false);
+            self.head_index = Some(head);
+            return;
+        };
+        while self.stack_contains(head) {
+            let Some((top_index, top_optional)) = self
+                .stack
+                .last()
+                .map(|entry| (entry.index, is_optional_end_tag(&entry.tag)))
+            else {
+                break;
+            };
+            if top_index != head && !top_optional {
+                self.note_error(at);
+            }
+            self.close_top(at);
+            if top_index == head {
+                break;
+            }
+        }
+    }
+
+    pub(super) fn ensure_open_body_element(&mut self, at: usize) {
+        let html = self.ensure_html_element(at);
+        self.close_head_for_body(at);
+        if let Some(body) = self.body_index {
+            if !self.stack_contains(body) {
+                // The standard's after-body modes reprocess content in the body rather
+                // than creating a second body. Re-entering the same source node preserves
+                // that browser-visible tree without treating the common trailing-script
+                // shape as unsupported reconstruction.
+                if let Some(html) = self.html_index
+                    && !self.stack_contains(html)
+                {
+                    self.stack.push(StackEntry {
+                        index: html,
+                        tag: "html".into(),
+                        namespace: Namespace::Html,
+                        html_integration_point: false,
+                    });
+                }
+                let tag = self.nodes[body].tag().unwrap_or("body").to_owned();
+                self.stack.push(StackEntry {
+                    index: body,
+                    tag,
+                    namespace: Namespace::Html,
+                    html_integration_point: false,
+                });
+            }
+            return;
+        }
+        let body = self.insert_synthetic_html_element("body", html, at, true);
+        self.body_index = Some(body);
+    }
+
+    pub(super) fn prepare_document_insertion_for_start(&mut self, tag: &str, at: usize) {
+        if tag == "html" {
+            if self.html_index.is_some() {
+                self.note_error(at);
+            }
+            return;
+        }
+        if tag == "head" {
+            self.ensure_html_element(at);
+            if self.head_index.is_some() || self.body_index.is_some() {
+                self.note_error(at);
+            }
+            return;
+        }
+
+        self.ensure_html_element(at);
+        if matches!(tag, "body" | "frameset") {
+            if self.body_index.is_some() {
+                self.note_error(at);
+            }
+            self.close_head_for_body(at);
+            return;
+        }
+
+        if self.body_index.is_none() && is_head_content_element(tag) {
+            let head_open = self
+                .head_index
+                .is_some_and(|head| self.stack_contains(head));
+            if self.head_index.is_none() || head_open {
+                self.ensure_open_head_element(at);
+                return;
+            }
+            // Metadata after a closed explicit head is inserted through the head-element
+            // pointer in the standard. That is relocation outside the implemented subset.
+            self.note_error(at);
+        }
+        self.ensure_open_body_element(at);
+    }
+
+    pub(super) fn finish_document_structure(&mut self) {
+        let at = self.input_len;
+        let html = self.ensure_html_element(at);
+        if self.head_index.is_none() {
+            let head = self.insert_synthetic_html_element("head", html, at, false);
+            self.head_index = Some(head);
+        }
+        if self.body_index.is_none() {
+            self.close_head_for_body(at);
+            let body = self.insert_synthetic_html_element("body", html, at, false);
+            self.body_index = Some(body);
+        }
+    }
+
+    pub(super) fn prepare_document_insertion_for_text(&mut self, text: &str, at: usize) -> bool {
+        let whitespace = text.chars().all(is_html_whitespace_char);
+        let head_open = self
+            .head_index
+            .is_some_and(|head| self.stack_contains(head));
+        let body_open = self
+            .body_index
+            .is_some_and(|body| self.stack_contains(body));
+        if whitespace {
+            // Whitespace before html/head/body and after body is ignored by the standard.
+            return head_open || body_open;
+        }
+        if self.raw_capture.is_some() {
+            return true;
+        }
+        // Character content outside raw-text/RCDATA head elements belongs in body. This
+        // synthesizes the measured optional document structure instead of marking it unknown.
+        self.ensure_open_body_element(at);
+        true
+    }
+}

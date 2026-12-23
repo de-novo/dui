@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import measured from "../../rules/controls/measured/compose-drawing.v1.json" with { type: "json" };
-import { composeMesh, swiftMesh } from "../../adapters/native-map/mesh-fill.mjs";
+import { composeMesh } from "../../adapters/native-map/mesh-fill.mjs";
 import { convertElement } from "./convert.mjs";
 
 const RED = [255, 0, 0, 255];
@@ -76,23 +76,4 @@ test("a mesh painter fills its box at any scale", () => {
   assert.deepEqual(unresolvedStyle, []);
   assert.equal(style[0].value.layers[0].paint.kind, "meshGradient");
   assert.equal(style[0].value.layers[0].size, undefined);
-});
-
-test("a SwiftUI mesh converts when its rows and columns are straight", () => {
-  const mesh = {
-    width: 2,
-    height: 2,
-    points: [place(0, 0), place(1, 0), place(0, 1), place(1, 1)],
-    colors: [RED, BLUE, BLUE, RED],
-    background: [0, 0, 0, 255],
-    smoothsColors: true,
-  };
-  const { layers } = swiftMesh(mesh);
-  assert.deepEqual(
-    layers.map(({ paint }) => paint.kind),
-    ["solid", "meshGradient"],
-  );
-  assert.equal(layers[1].paint.curve, "smoothLevel");
-  assert.equal(swiftMesh({ ...mesh, background: [0, 0, 0, 0] }).layers.length, 1);
-  assert.equal(swiftMesh({ ...mesh, points: [...mesh.points.slice(0, 3), place(1, 0.9)] }), undefined);
 });

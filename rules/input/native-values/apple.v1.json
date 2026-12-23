@@ -1182,6 +1182,9 @@
     {
      "make": "meshGradient",
      "inputs": [
+      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:resolvedColors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSpace:)",
       "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
       "SwiftUICore.MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:)"
      ]

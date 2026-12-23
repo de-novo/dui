@@ -18,13 +18,14 @@ function converted({ name, phase, facts }, platform = "macOS", target = "card") 
   return phase && target === "card" ? animations.filter(({ trigger }) => trigger?.phase === phase) : animations;
 }
 
-const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", scrolls: "swiftui-scrolls" };
+const ALIKE = { layers: "uikit-layers", tracks: "swiftui-tracks", contents: "swiftui-contents", customs: "swiftui-customs", glass: "swiftui-glass", texts: "swiftui-texts", scrolls: "swiftui-scrolls" };
 
 test("what the Mac shows as UIKit does converts alike", () => {
   for (const [group, file] of Object.entries(ALIKE)) {
     const { rows } = read(`fixtures/native-motion/${file}.json`);
     assert.equal(recorded.same[group], rows.length, group);
-    for (const row of rows) assert.deepEqual(converted(row), converted(row, "iOS"), row.name);
+    // convert-glass.test.mjs and convert-glyphs.test.mjs make the facts of the rows that have none.
+    for (const row of rows.filter(({ facts }) => facts)) assert.deepEqual(converted(row), converted(row, "iOS"), row.name);
   }
 });
 
@@ -114,6 +115,56 @@ test("an animated image shows each picture for its time", () => {
       assert.ok(late > -3 && late < 15, `${row.name}, picture ${index}: ${shown} ms`);
     }
   }
+});
+
+/** A picture of the window server, in ms. */
+const PICTURE = 1000 / 120;
+/** The server widens the frame of a window to whole points on each side. */
+const NEAR_FRAME = 2;
+
+/** When a value that goes from 0 towards 1 first gets to `goal`. */
+function reached(value, goal) {
+  let late = 0;
+  while (value(late) < goal) late += 1;
+  let early = Math.max(late - 1, 0);
+  for (let turn = 0; turn < 30; turn += 1) {
+    const middle = (early + late) / 2;
+    [early, late] = value(middle) < goal ? [middle, late] : [early, middle];
+  }
+  return late;
+}
+
+test("a popover grows from its arrow and goes back as the window server draws it", () => {
+  for (const row of recorded.popovers) {
+    const [width, height] = row.frame;
+    const cornersAt = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([left, top]) => [left - width / 2, top - height / 2]);
+    for (const [phase, all] of Object.entries(row.at)) {
+      const animations = converted({ ...row, phase });
+      const look = (time) => shownAt(animations, time, { width, height });
+      const share = (opacity) => (phase === "enter" ? opacity : 1 - opacity);
+      // Near its end a value stays for many pictures, or comes by twice.
+      const seen = all.filter(([, opacity]) => share(opacity) > 0 && share(opacity) < 0.985);
+      const times = seen.map(([, opacity]) => reached((time) => share(look(time).opacity), share(opacity)));
+      seen.forEach(([, , ...frame], index) => {
+        const { corners } = look(times[index]);
+        const far = Math.max(...cornersAt(...frame).flat().map((value, axis) => Math.abs(value - corners.flat()[axis])));
+        assert.ok(far <= NEAR_FRAME, `${row.name}, ${phase} at ${times[index]}: ${far}`);
+      });
+      // The clock of the host says when it asked, not when the server drew. The values tell that:
+      // they lie whole pictures apart. At most one was drawn between two pictures.
+      const apart = times.map((time) => (time - times[0]) / PICTURE).filter((count) => Math.abs(count - Math.round(count)) > 0.02);
+      assert.ok(seen.length > 15 && apart.length <= 1, `${row.name}, ${phase}: ${apart} of ${seen.length}`);
+      if (phase === "exit") continue;
+      const wide = Array.from({ length: 60 }, (_, count) => look(count * PICTURE).corners).map(([left, right]) => right[0] - left[0]);
+      const past = Math.max(...wide) - Math.max(...all.map(([, , , , seenWidth]) => seenWidth));
+      assert.ok(Math.abs(past) <= NEAR_FRAME, `${row.name}: ${past}`);
+    }
+  }
+});
+
+test("a popover without the side of its arrow is asked for it", () => {
+  const { unresolved } = convertMotion([{ from, platform: "macOS", motion: "widget", type: "NSPopover.animates", arguments: {} }], { target: "card" });
+  assert.match(unresolved[0].reason, /anchor/);
 });
 
 test("AppKit's own facts are asked for", () => {

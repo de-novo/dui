@@ -101,7 +101,7 @@ impl<'a> Frame<'a> {
     ) -> Result<Shaped, &'static str> {
         let change = self.change(node, transition)?;
         let laid = match self.stage {
-            Stage::Draft(_) => None,
+            Stage::Draft => None,
             Stage::Drawn(places) => places.get(node),
         };
         let progress = running.progress.value;
@@ -183,7 +183,7 @@ impl<'a> Frame<'a> {
         }
         match (transition.changes, self.stage) {
             (GeometryChange::Position, _) => Ok(Vec::new()),
-            (_, Stage::Draft(taken)) => Ok(held::draft_size(change, taken.get(node), own)),
+            (_, Stage::Draft) => Ok(held::draft_size(change, own)),
             (_, Stage::Drawn(places)) => held::size(change, places.get(node), own),
         }
     }

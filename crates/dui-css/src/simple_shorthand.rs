@@ -436,33 +436,9 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             Some(all(&values))
         }
         "rule-inset-cap" | "rule-inset-junction" => Some(all(&pair(value)?.repeat(2))),
-        // CSS UI 4 §5.5: the parts in any order. The blinking is not in a picture at rest.
-        "caret" => {
-            let (mut color, mut shape, mut animation) = (None, None, None);
-            for word in words {
-                let part = match word.to_ascii_lowercase().as_str() {
-                    // Each part has its own `auto`, and it is the initial value of each.
-                    "auto" => continue,
-                    "bar" | "block" | "underscore" => &mut shape,
-                    "manual" => &mut animation,
-                    _ => &mut color,
-                };
-                if part.replace(word.to_owned()).is_some() {
-                    return None;
-                }
-            }
-            Some(targets.iter().copied().zip([color, shape]).collect())
-        }
+        "caret" => caret(targets, &words),
         "contain-intrinsic-size" => {
-            let mut sizes: Vec<String> = Vec::new();
-            let mut words = words.into_iter();
-            while let Some(word) = words.next() {
-                sizes.push(if word.eq_ignore_ascii_case("auto") {
-                    format!("auto {}", words.next()?)
-                } else {
-                    word.to_owned()
-                });
-            }
+            let sizes = contained_sizes(&words)?;
             let (width, height) = match sizes.as_slice() {
                 [both] => (both, both),
                 [width, height] => (width, height),
@@ -493,69 +469,110 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             };
             Some(all(&[a, b, c, d]))
         }
-        // CSS Anchor Positioning 1 §5.4: `<'position-try-order'>? <'position-try-fallbacks'>`.
-        "position-try" => {
-            let value = value.trim();
-            let (order, fallbacks) = match value.split_once(char::is_whitespace) {
-                Some((first, rest))
-                    if matches!(
-                        first.to_ascii_lowercase().as_str(),
-                        "normal"
-                            | "most-width"
-                            | "most-height"
-                            | "most-block-size"
-                            | "most-inline-size"
-                    ) =>
-                {
-                    (Some(first.to_owned()), rest.trim())
-                }
-                Some(_) | None => (None, value),
-            };
-            Some(
-                targets
-                    .iter()
-                    .copied()
-                    .zip([order, Some(fallbacks.to_owned())])
-                    .collect(),
-            )
-        }
+        "position-try" => Some(position_try(targets, value)),
         "font-synthesis" => font_synthesis(targets, &words),
         "offset" => offset(targets, value),
-        // CSS Inline 3 §5.3: a value without a trim trims both edges.
         "text-box" => {
-            if value.trim().eq_ignore_ascii_case("normal") {
-                return Some(all(&["none", "auto"]));
-            }
-            let (trim, edge): (Vec<&str>, Vec<&str>) = words.into_iter().partition(|word| {
-                let lower = word.to_ascii_lowercase();
-                lower == "none" || lower.starts_with("trim-")
-            });
-            let trim = match trim.as_slice() {
-                [] if !edge.is_empty() => "trim-both",
-                [one] => one,
-                _ => return None,
-            };
-            let edge = edge.join(" ");
-            Some(all(&[trim, if edge.is_empty() { "auto" } else { &edge }]))
+            let (trim, edge) = text_box(value, &words)?;
+            Some(all(&[&trim, &edge]))
         }
-        "text-emphasis" | "-webkit-text-stroke" => {
-            let (color, rest): (Vec<&str>, Vec<&str>) = words
-                .into_iter()
-                .partition(|word| crate::value::color_like(word));
-            if color.len() > 1 || (color.is_empty() && rest.is_empty()) {
-                return None;
-            }
-            let rest = (!rest.is_empty()).then(|| rest.join(" "));
-            Some(
-                targets
-                    .iter()
-                    .copied()
-                    .zip([rest, color.first().map(|color| (*color).to_owned())])
-                    .collect(),
-            )
-        }
+        "text-emphasis" | "-webkit-text-stroke" => text_and_color(targets, &words),
         _ => Some(all(&pair(value)?)),
     }
+}
+
+/// CSS UI 4 §5.5: the parts in any order. The blinking is not in a picture at rest.
+fn caret(targets: &[&'static str], words: &[&str]) -> Option<Vec<Part>> {
+    let (mut color, mut shape, mut animation) = (None, None, None);
+    for word in words {
+        let part = match word.to_ascii_lowercase().as_str() {
+            // Each part has its own `auto`, and it is the initial value of each.
+            "auto" => continue,
+            "bar" | "block" | "underscore" => &mut shape,
+            "manual" => &mut animation,
+            _ => &mut color,
+        };
+        if part.replace((*word).to_owned()).is_some() {
+            return None;
+        }
+    }
+    Some(targets.iter().copied().zip([color, shape]).collect())
+}
+
+/// The sizes of `contain-intrinsic-size`, each with the `auto` before it.
+fn contained_sizes(words: &[&str]) -> Option<Vec<String>> {
+    let mut sizes = Vec::new();
+    let mut words = words.iter();
+    while let Some(word) = words.next() {
+        sizes.push(if word.eq_ignore_ascii_case("auto") {
+            format!("auto {}", words.next()?)
+        } else {
+            (*word).to_owned()
+        });
+    }
+    Some(sizes)
+}
+
+/// CSS Anchor Positioning 1 §5.4: `<'position-try-order'>? <'position-try-fallbacks'>`.
+fn position_try(targets: &[&'static str], value: &str) -> Vec<Part> {
+    let value = value.trim();
+    let (order, fallbacks) = match value.split_once(char::is_whitespace) {
+        Some((first, rest))
+            if matches!(
+                first.to_ascii_lowercase().as_str(),
+                "normal" | "most-width" | "most-height" | "most-block-size" | "most-inline-size"
+            ) =>
+        {
+            (Some(first.to_owned()), rest.trim())
+        }
+        Some(_) | None => (None, value),
+    };
+    targets
+        .iter()
+        .copied()
+        .zip([order, Some(fallbacks.to_owned())])
+        .collect()
+}
+
+/// The trim and the edge of `text-box`. CSS Inline 3 §5.3: a value without a trim trims both
+/// edges.
+fn text_box(value: &str, words: &[&str]) -> Option<(String, String)> {
+    if value.trim().eq_ignore_ascii_case("normal") {
+        return Some(("none".to_owned(), "auto".to_owned()));
+    }
+    let (trim, edge): (Vec<&str>, Vec<&str>) = words.iter().partition(|word| {
+        let lower = word.to_ascii_lowercase();
+        lower == "none" || lower.starts_with("trim-")
+    });
+    let trim = match trim.as_slice() {
+        [] if !edge.is_empty() => "trim-both",
+        [one] => one,
+        _ => return None,
+    };
+    let edge = if edge.is_empty() {
+        "auto".to_owned()
+    } else {
+        edge.join(" ")
+    };
+    Some((trim.to_owned(), edge))
+}
+
+/// The color in any place, and the other words together.
+fn text_and_color(targets: &[&'static str], words: &[&str]) -> Option<Vec<Part>> {
+    let (color, rest): (Vec<&str>, Vec<&str>) = words
+        .iter()
+        .partition(|word| crate::value::color_like(word));
+    if color.len() > 1 || (color.is_empty() && rest.is_empty()) {
+        return None;
+    }
+    let rest = (!rest.is_empty()).then(|| rest.join(" "));
+    Some(
+        targets
+            .iter()
+            .copied()
+            .zip([rest, color.first().map(|color| (*color).to_owned())])
+            .collect(),
+    )
 }
 
 /// Splits `<radius>{1,n} [ / <radius>{1,n} ]? || <corner-shape>{1,n}` for `n` corners. Chrome

@@ -25,6 +25,15 @@ impl Window<'_> {
         V::ClipShape { clips }
     }
 
+    /// What it leaves of the border box, as a rectangle.
+    pub fn area(&self) -> V {
+        let clips = vec![ClipShapeClip {
+            reference_box: None,
+            ..self.shape()
+        }];
+        V::ClipShape { clips }
+    }
+
     /// The declaration of the clip for a node, which has none of its own.
     pub fn of_node(&self, own: &impl Fn(P) -> Option<V>) -> Result<(P, V), &'static str> {
         let none = |value: &V| matches!(value, V::Keyword { value } if value == "none");
@@ -34,20 +43,30 @@ impl Window<'_> {
         Ok((P::ClipShape, self.clip()))
     }
 
+    /// The radii in pixels on the screen.
+    fn corners(&self) -> Option<[f64; 4]> {
+        let smaller = self.size.0.min(self.size.1);
+        let pixels = |radius: &Length| match radius.unit {
+            LengthUnit::Percent => radius.value / 100.0 * smaller,
+            _ => radius.value,
+        };
+        self.radii.map(|radii| radii.each_ref().map(pixels))
+    }
+
+    /// The radius of all its corners, unless they differ.
+    pub fn radius(&self) -> Option<f64> {
+        let [first, rest @ ..] = self.corners().unwrap_or_default();
+        rest.iter().all(|radius| *radius == first).then_some(first)
+    }
+
     fn shape(&self) -> ClipShapeClip {
         let [top, right, bottom, left] = self.cuts.map(px);
-        let smaller = self.size.0.min(self.size.1);
-        let round = self.radii.map(|radii| {
-            let [top_left, top_right, bottom_right, bottom_left] = radii.each_ref().map(|radius| {
-                let radius = match radius.unit {
-                    LengthUnit::Percent => radius.value / 100.0 * smaller,
-                    _ => radius.value,
-                };
-                ClipShapeCornerRadius {
-                    x: px(radius / self.scale.0).into(),
-                    y: px(radius / self.scale.1).into(),
-                }
-            });
+        let round = self.corners().map(|radii| {
+            let corner = |radius: f64| ClipShapeCornerRadius {
+                x: px(radius / self.scale.0).into(),
+                y: px(radius / self.scale.1).into(),
+            };
+            let [top_left, top_right, bottom_right, bottom_left] = radii.map(corner);
             ClipShapeCorners {
                 top_left,
                 top_right,

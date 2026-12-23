@@ -127,11 +127,7 @@ pub(super) fn validate_static_document_execution(
             {
                 return Err(invalid());
             }
-            if ["pending", "failed"].iter().any(|key| {
-                !execution["network"][key]
-                    .as_array()
-                    .is_some_and(Vec::is_empty)
-            }) {
+            if !every_resource_is_resolved(&execution["network"]) {
                 return Err(UNRESOLVED_DOCUMENT_RESOURCES.into());
             }
         }
@@ -324,6 +320,16 @@ pub(super) fn static_document_root_proof(node: &Value, tag: Option<&str>) -> boo
                 provenance.get("label").and_then(Value::as_str) == Some("static-html-document")
                     && provenance.get("confidence").and_then(Value::as_str) == Some("high")
             })
+}
+
+/// Whether every request of the document has the answer a browser has. That is so for a font
+/// whose bytes are known and are no usable font: a browser refuses them too.
+fn every_resource_is_resolved(network: &Value) -> bool {
+    let refused_font = |request: &Value| request["type"] == "font" && request["sha256"].is_string();
+    network["pending"].as_array().is_some_and(Vec::is_empty)
+        && network["failed"]
+            .as_array()
+            .is_some_and(|failed| failed.iter().all(refused_font))
 }
 
 pub(super) fn has_runtime_additions(scripts: &Map<String, Value>) -> bool {

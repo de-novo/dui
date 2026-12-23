@@ -111,6 +111,8 @@ function sampleOf(input, more = {}) {
   }));
 }
 const pairs = (list) => list.map(({ property, value }) => ({ property, value }));
+// Without an order the converter takes each fact alone, and not what a whole layer adds.
+const alone = (facts) => convert(facts, { unordered: true });
 // The `selection` part is the element's highlight style ([`foldSelection`]).
 const partOf = (result, on, state) =>
   on === "selectedText"
@@ -128,13 +130,13 @@ test("every alias converts like the input that defines it", () => {
       // One field of a layer or a shadow only converts together with the others.
       if (rule.part) continue;
       const target = part ?? [rule.on, on].filter(Boolean).join("/");
-      const reference = convert(sampleOf(rule.input));
+      const reference = alone(sampleOf(rule.input));
       const wanted = pairs(partOf(reference, rule.on)?.style ?? []);
       assert(wanted.length || (rule.noEffect && !problems(reference).length), rule.input);
       for (const path of paths) {
         count += 1;
         const [own, ...others] = sampleOf(rule.input);
-        const result = convert([
+        const result = alone([
           { ...own, path },
           ...others.map((item) => ({ ...item, on, state })),
         ]);

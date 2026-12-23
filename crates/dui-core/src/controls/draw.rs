@@ -9,6 +9,7 @@ use super::{
     table::{Arc, Look, Morph, Part, Repeat, Table, Use},
     value::{Context, Style, amount, apply, color, property},
 };
+use crate::source_model::animation::Animation;
 use crate::source_model::{
     ColorScheme, Control, ControlState, Element, Expr, LengthUnit, Location, Node, Placeholder,
     StyleDeclaration, StyleProperty as P, StyleSource, StyleSyntax, StyleValue as V, Text,
@@ -26,6 +27,7 @@ pub(super) fn control(
     element: &mut Element,
     looks: &Looks,
     scheme: ColorScheme,
+    animations: &mut Vec<Animation>,
 ) -> Result<Option<String>, String> {
     let Some(control) = element.control.as_deref().cloned() else {
         return Ok(None);
@@ -36,6 +38,7 @@ pub(super) fn control(
     let content = std::mem::take(&mut element.children);
     let mut slots = Slots::fill(&control, content.clone());
     let mut open = Vec::new();
+    let moving = animations.len();
     match chain.control(&control.kind) {
         Some((table, look)) => {
             let mut scene = Scene {
@@ -47,6 +50,7 @@ pub(super) fn control(
                 author: &element.style,
                 location: &element.location,
                 open: &mut open,
+                animations,
                 depth: 0,
                 item: None,
                 items: Vec::new(),
@@ -65,6 +69,7 @@ pub(super) fn control(
                 // A number the look needs and the app does not state, such as the days
                 // of a month.
                 Err(reason) => {
+                    animations.truncate(moving);
                     open = vec![reason.clone()];
                     missing = Some(reason.clone());
                     slots = Slots::new(BTreeMap::new());
@@ -191,6 +196,7 @@ pub(super) struct Scene<'a> {
     author: &'a [StyleDeclaration],
     location: &'a Location,
     open: &'a mut Vec<String>,
+    animations: &'a mut Vec<Animation>,
     depth: usize,
     /// The repetition a part belongs to.
     pub(super) item: Option<Repetition>,
@@ -437,6 +443,13 @@ impl Scene<'_> {
         }
         self.style(part, &mut style, slots)?;
         let style = self.declarations(style, part);
+        for (at, moves) in part.moves.iter().enumerate() {
+            if self.holds(&moves.only, slots)? {
+                let id = (format!("{id}/moves-{at}"), id);
+                let animation = moves.animation(id, self.location, self)?;
+                self.animations.push(animation);
+            }
+        }
         Ok(Some(self.element(id, "div", style, children)))
     }
 
@@ -503,6 +516,7 @@ impl Scene<'_> {
             author: &[],
             location: self.location,
             open: self.open,
+            animations: self.animations,
             depth: self.depth + 1,
             item: None,
             items: Vec::new(),

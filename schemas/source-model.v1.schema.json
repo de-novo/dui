@@ -401,6 +401,14 @@
         "randomReads": {
           "type": "integer",
           "minimum": 0
+        },
+        "unseeded": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
         }
       }
     },
@@ -3009,6 +3017,7 @@
         "emptyCells",
         "overflowClipBox",
         "overflowClipMargin",
+        "overflowClipRadius",
         "resizeHandle",
         "perspectiveDistance",
         "perspectiveOriginX",
@@ -3315,6 +3324,8 @@
         "elevationUnderBox",
         "glyphAdvanceRounding",
         "textWidthRounding",
+        "decorationArea",
+        "shrinkOrder",
         "letterSpacingEdges"
       ]
     },
@@ -5971,6 +5982,11 @@
               "properties": {
                 "distance": {
                   "$ref": "#/$defs/length"
+                },
+                "longerSides": {
+                  "description": "The distance as a multiple of the longer side of the box, in place of distance.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
                 }
               }
             }
@@ -6344,7 +6360,8 @@
       "enum": [
         "replace",
         "add",
-        "accumulate"
+        "accumulate",
+        "intersect"
       ]
     },
     "animationTrack": {
@@ -8025,19 +8042,15 @@
         "inherited"
       ]
     },
-    "meshGradient": {
+    "meshGrid": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "kind",
         "columns",
         "rows",
         "points"
       ],
       "properties": {
-        "kind": {
-          "const": "meshGradient"
-        },
         "columns": {
           "type": "integer",
           "minimum": 1,
@@ -8145,6 +8158,13 @@
             "smoothLevel"
           ]
         },
+        "patch": {
+          "description": "What a patch makes of its four sides: a surface of the handles, or a mix of the sides, whose colors are premultiplied.",
+          "enum": [
+            "handles",
+            "sides"
+          ]
+        },
         "interpolation": {
           "type": "object",
           "additionalProperties": false,
@@ -8165,6 +8185,39 @@
               ]
             }
           }
+        }
+      }
+    },
+    "meshGradient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "columns",
+        "rows",
+        "points"
+      ],
+      "properties": {
+        "kind": {
+          "const": "meshGradient"
+        },
+        "columns": {
+          "$ref": "#/$defs/meshGrid/properties/columns"
+        },
+        "rows": {
+          "$ref": "#/$defs/meshGrid/properties/rows"
+        },
+        "points": {
+          "$ref": "#/$defs/meshGrid/properties/points"
+        },
+        "curve": {
+          "$ref": "#/$defs/meshGrid/properties/curve"
+        },
+        "patch": {
+          "$ref": "#/$defs/meshGrid/properties/patch"
+        },
+        "interpolation": {
+          "$ref": "#/$defs/meshGrid/properties/interpolation"
         }
       }
     },
@@ -8893,6 +8946,113 @@
                               "increasing",
                               "decreasing"
                             ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "center",
+                      "radius",
+                      "softness"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "ripple"
+                      },
+                      "center": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/lengthSum"
+                              }
+                            }
+                          },
+                          "y": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/lengthSum"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "radius": {
+                        "$ref": "#/$defs/lengthSum"
+                      },
+                      "softness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                      },
+                      "glitter": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "color",
+                          "strength",
+                          "thickness",
+                          "grain",
+                          "density",
+                          "phase"
+                        ],
+                        "properties": {
+                          "color": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                          },
+                          "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "thickness": {
+                            "$ref": "#/$defs/lengthSum"
+                          },
+                          "grain": {
+                            "$ref": "#/$defs/lengthSum"
+                          },
+                          "scattered": {
+                            "type": "boolean"
+                          },
+                          "density": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "phase": {
+                            "type": "number"
                           }
                         }
                       }
@@ -12379,6 +12539,87 @@
                 },
                 "interpolation": {
                   "$ref": "#/$defs/drawInterpolation"
+                }
+              }
+            },
+            {
+              "description": "Colors at the corners of triangles, weighted inside by the barycentric coordinates of the point. The later of two triangles that overlap shows, and nothing is painted outside of them.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "points",
+                "colors",
+                "triangles"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "mesh"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "colors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{8}$"
+                  }
+                },
+                "triangles": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              }
+            },
+            {
+              "description": "The mesh gradient of a fill layer, whose shares count from a rectangle. It may paint outside of that.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x",
+                "y",
+                "width",
+                "height",
+                "gradient"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "meshGradient"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "gradient": {
+                  "$ref": "#/$defs/meshGrid"
                 }
               }
             },

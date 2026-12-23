@@ -17,6 +17,9 @@ import * as flutter from "./flutter-controls.mjs";
 const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));
 const OUTPUT = path("fixtures/native-motion/samples.json");
 
+/** The pixels of the sparkling ink, which the painter of ripples is checked against. */
+const SPARKLE = path("fixtures/native-motion/flutter-sparkle.json");
+
 const HOSTS = {
   compose() {
     const out = path("target/compose-host/motion.json");
@@ -25,7 +28,8 @@ const HOSTS = {
   },
   flutter() {
     const [command, out] = [flutter.flutter(), path("target/flutter-host/motion.json")];
-    execFileSync(command, ["test", "--no-pub", "test/motion_test.dart"], { cwd: flutter.packaged(command), stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, DUI_MOTION_OUT: out } });
+    const env = { ...process.env, DUI_MOTION_OUT: out, DUI_SPARKLE_OUT: SPARKLE };
+    execFileSync(command, ["test", "--no-pub", "test/motion_test.dart", "test/sparkle_test.dart"], { cwd: flutter.packaged(command), stdio: ["ignore", "ignore", "inherit"], env });
     return { source: flutter.source(command), ...read(out) };
   },
 };

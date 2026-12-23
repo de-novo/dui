@@ -1,11 +1,11 @@
 //! Gradient fills: geometry, stop placement and colour interpolation, sampled per device
 //! pixel. GPUI's own gradient has two stops and one geometry, so every gradient is drawn
 //! from here.
-use crate::{RenderEnv, fill_length_px, parse_fill_color};
+use crate::{RenderEnv, fill_length_px, parse_fill_color, ripple};
 use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
-mod mesh;
+pub(crate) mod mesh;
 
 type Channels = [f32; 4];
 
@@ -74,7 +74,7 @@ impl Geometry {
     }
 }
 
-fn center(paint: &Value, width: f32, height: f32, env: &RenderEnv) -> (f32, f32) {
+pub(crate) fn center(paint: &Value, width: f32, height: f32, env: &RenderEnv) -> (f32, f32) {
     let axis = |name: &str, size: f32| {
         let axis = paint.get("center").and_then(|center| center.get(name));
         let alignment = axis
@@ -370,8 +370,9 @@ fn linear_from_lab([lightness, a, b]: [f32; 3]) -> [f32; 3] {
     )
 }
 
-fn oklab_from_linear(linear: [f32; 3]) -> [f32; 3] {
-    let lms = multiply(
+/// The cube roots of the cone responses, which the axes of Oklab mix.
+fn cones_from_linear(linear: [f32; 3]) -> [f32; 3] {
+    multiply(
         &[
             [0.412_221_46, 0.536_332_55, 0.051_445_995],
             [0.211_903_5, 0.680_699_5, 0.107_396_96],
@@ -379,34 +380,39 @@ fn oklab_from_linear(linear: [f32; 3]) -> [f32; 3] {
         ],
         linear,
     )
-    .map(f32::cbrt);
+    .map(f32::cbrt)
+}
+
+fn oklab_from_linear(linear: [f32; 3]) -> [f32; 3] {
     multiply(
         &[
             [0.210_454_26, 0.793_617_8, -0.004_072_047],
             [1.977_998_5, -2.428_592_2, 0.450_593_7],
             [0.025_904_037, 0.782_771_77, -0.808_675_77],
         ],
-        lms,
+        cones_from_linear(linear),
     )
 }
 
 fn linear_from_oklab(lab: [f32; 3]) -> [f32; 3] {
-    let lms = multiply(
+    linear_from_cones(multiply(
         &[
             [1.0, 0.396_337_78, 0.215_803_76],
             [1.0, -0.105_561_346, -0.063_854_17],
             [1.0, -0.089_484_18, -1.291_485_5],
         ],
         lab,
-    )
-    .map(|value| value.powi(3));
+    ))
+}
+
+fn linear_from_cones(roots: [f32; 3]) -> [f32; 3] {
     multiply(
         &[
             [4.076_741_7, -3.307_711_6, 0.230_969_94],
             [-1.268_438, 2.609_757_4, -0.341_319_4],
             [-0.004_196_086_3, -0.703_418_6, 1.707_614_7],
         ],
-        lms,
+        roots.map(|root| root.powi(3)),
     )
 }
 
@@ -726,6 +732,7 @@ impl Ramp {
 enum Colors {
     Ramp(Geometry, Ramp),
     Mesh(mesh::Mesh),
+    Ripple(PointColor),
 }
 
 fn is_mesh(paint: &Value) -> bool {
@@ -737,6 +744,10 @@ impl Colors {
         if is_mesh(paint) {
             return mesh::Mesh::new(paint, width, height).map(Self::Mesh);
         }
+        if ripple::is_ripple(paint) {
+            let color = ripple::sampler(paint, width, height, env)?;
+            return Some(Self::Ripple(Box::new(color)));
+        }
         let geometry = geometry(paint, width, height, env)?;
         let ramp = Ramp::new(paint, geometry.length(), env)?;
         Some(Self::Ramp(geometry, ramp))
@@ -746,6 +757,7 @@ impl Colors {
         let color = match self {
             Self::Ramp(geometry, ramp) => ramp.color(geometry.position(x, y)),
             Self::Mesh(mesh) => mesh.color(x, y),
+            Self::Ripple(color) => color(x, y),
         };
         color.map(|channel| channel.clamp(0.0, 1.0))
     }
@@ -766,16 +778,19 @@ pub(crate) fn unsupported_reason(paint: &Value, env: &RenderEnv) -> Option<&'sta
     None
 }
 
-/// The straight-alpha colour of the gradient at a point of a `width` × `height` tile, for
-/// painters that composite on the CPU.
+/// The straight-alpha colour at a point of a tile.
+pub(crate) type PointColor = Box<dyn Fn(f32, f32) -> [f32; 4]>;
+
+/// The straight-alpha colour of the gradient or the ripple at a point of a `width` × `height`
+/// tile, for painters that composite on the CPU.
 pub(crate) fn sampler(
     paint: &Value,
     width: f32,
     height: f32,
     env: &RenderEnv,
-) -> Option<impl Fn(f32, f32) -> [f32; 4]> {
+) -> Option<PointColor> {
     let colors = Colors::new(paint, width, height, env)?;
-    Some(move |x: f32, y: f32| colors.at(x, y))
+    Some(Box::new(move |x: f32, y: f32| colors.at(x, y)))
 }
 
 /// Straight-alpha BGRA samples of the whole tile at `columns` × `rows`.
@@ -785,15 +800,14 @@ pub(crate) fn sample(
     (columns, rows): (u32, u32),
     env: &RenderEnv,
 ) -> Option<Vec<u8>> {
-    let colors = Colors::new(paint, width, height, env)?;
+    let color = sampler(paint, width, height, env)?;
     let mut data = Vec::with_capacity(columns as usize * rows as usize * 4);
     for row in 0..rows {
         let y = (row as f32 + 0.5) * height / rows as f32;
         for column in 0..columns {
             let x = (column as f32 + 0.5) * width / columns as f32;
-            let [red, green, blue, alpha] = colors
-                .at(x, y)
-                .map(|channel| (channel * 255.0).round() as u8);
+            let [red, green, blue, alpha] =
+                color(x, y).map(|channel| (channel * 255.0).round() as u8);
             data.extend_from_slice(&[blue, green, red, alpha]);
         }
     }

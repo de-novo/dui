@@ -1,6 +1,7 @@
 // The navigation bar and the toolbar of iOS 26: a title and buttons on capsules of glass. The
 // places are UIKit's answers for the capsules, pictures and labels; the colors come from the
 // host's pictures.
+import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron, sideChevron } from "../shapes.mjs";
 import { font, pair, placed, type, unmeasured } from "./shared.mjs";
@@ -17,12 +18,17 @@ function words(facts, example, content, size) {
   return found;
 }
 
-/// A capsule of glass: one measured fill, and an edge drawn inside it.
-function glass(facts, token, id, at) {
-  return { background: facts.color(`${token}Fill`, id, `fill.${at}`), boxShadow: `inset 0px 0px 0px 1px ${facts.color(`${token}Edge`, id, `edge.${at}`)}` };
-}
+/// The light along the edge of a capsule of glass.
+const light = (facts, token, id, at) => edgeLight(facts, `${token}Light`, pair(facts, id, `edge.${at}`), pair(facts, id, `fill.${at}`));
 
-const GLASS = { what: "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn" };
+/// The measured fill of a capsule of glass.
+const fill = (facts, token, id, at) => ({ background: facts.color(`${token}Fill`, id, `fill.${at}`) });
+
+const glass = (facts) => ({ ...fill(facts, "bar", NAV, 0), ...light(facts, "bar", NAV, 0) });
+
+/// The bar with a prominent button, and which of its capsules that is.
+const DONE = [`${NAV}.prominent`, 2];
+const GLASS = { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" };
 
 /// The room between two capsules, and before the first one.
 function room(facts) {
@@ -66,7 +72,7 @@ export function backButton(facts) {
     root: {
       name: "capsule",
       source: "measured",
-      style: { position: "relative", height, minWidth: height, borderRadius: height / 2, alignItems: "start", shrink: 0, paddingStart: left, ...glass(facts, "bar", NAV, 0), ...font(text), color: facts.color("barButton", NAV, "words.1", "color", pair(facts, NAV, "fill.1")) },
+      style: { position: "relative", height, minWidth: height, borderRadius: height / 2, alignItems: "start", shrink: 0, paddingStart: left, ...glass(facts), ...font(text), color: facts.color("barButton", NAV, "words.1", "color", pair(facts, NAV, "fill.1")) },
       when: [{ if: ["slot:label"], style: { paddingStart: before, paddingEnd: after } }],
       parts: [
         { ...mark, only: ["!slot:icon"], style: { width: style.width, height: style.height, marginTop: style.top } },
@@ -126,7 +132,7 @@ function overflow(facts, name, only) {
   const size = dots.height;
   const step = (dots.width - size) / 2;
   const dot = (at) => ({ name: `dot-${at}`, style: { width: size, height: size, borderRadius: size / 2, marginStart: at ? round(step - size) : 0, background: "$barButton" } });
-  return { name, only, style: { width: frame.width, height: frame.height, borderRadius: frame.height / 2, alignItems: "center", justifyContent: "center", ...glass(facts, "bar", NAV, 0) }, parts: [0, 1, 2].map(dot) };
+  return { name, only, style: { width: frame.width, height: frame.height, borderRadius: frame.height / 2, alignItems: "center", justifyContent: "center", ...glass(facts) }, parts: [0, 1, 2].map(dot) };
 }
 
 export function navigationBar(facts) {
@@ -232,13 +238,13 @@ export function toolbarButton(facts) {
     root: {
       name: "capsule",
       source: "measured",
-      style: { position: "relative", height, minWidth: height, paddingX: round(picture.x - wide.x), borderRadius: height / 2, alignItems: "center", justifyContent: "center", shrink: 0, ...glass(facts, "bar", NAV, 0), fontSize: weight.fontSize, fontWeight: weight.fontWeight },
+      style: { position: "relative", height, minWidth: height, paddingX: round(picture.x - wide.x), borderRadius: height / 2, alignItems: "center", justifyContent: "center", shrink: 0, ...fill(facts, "bar", NAV, 0), fontSize: weight.fontSize, fontWeight: weight.fontWeight },
       when: [
         { if: ["slot:label"], style: { paddingX: round(text.frame.x - frame.x) } },
         { if: ["slot:label", `has:${IN_BAR}`], style: { color: wordColor(facts) } },
         { if: ["disabled"], style: { color: color("barDisabled", ".disabled", "words.0", 0) } },
-        { if: ["variant:prominent"], style: { ...glass(facts, "barProminent", `${NAV}.prominent`, 2), color: facts.color("barProminentText", "toolbar.mixed", "icon.2"), fontWeight: font(words(facts, "prominent", "Done")).fontWeight } },
-        { if: ["variant:shared|bare"], style: { background: "#00000000", boxShadow: "none" } },
+        { if: ["variant:prominent"], style: { ...fill(facts, "barProminent", ...DONE), color: facts.color("barProminentText", "toolbar.mixed", "icon.2"), fontWeight: font(words(facts, "prominent", "Done")).fontWeight } },
+        { if: ["variant:shared|bare"], style: { background: "#00000000" } },
         { if: ["variant:bare"], style: { color: facts.color("barBare", `${NAV}.bare`, "icon.0") } },
         { if: ["variant:shared", "slot:label"], style: { paddingX: round(words(facts, "center", "Center").frame.x - group.x) } },
       ],
@@ -246,6 +252,13 @@ export function toolbarButton(facts) {
         { name: "icon", slot: "icon" },
         { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height }, slot: "label" },
         { name: "content", slot: "content" },
+        // Apart from the capsule, so that it does not shine on the badge.
+        {
+          name: "light",
+          only: ["!variant:shared|bare"],
+          style: { inset: 0, borderRadius: height / 2, ...light(facts, "bar", NAV, 0) },
+          when: [{ if: ["variant:prominent"], style: light(facts, "barProminent", ...DONE) }],
+        },
         badge(facts),
       ],
     },
@@ -257,5 +270,5 @@ export function sharedGlass(facts) {
   const { height } = room(facts);
   const { glass: [group], pictures: [first, second] } = parts(facts, "group");
   const space = round(second.x - end(first) - 2 * (first.x - group.x));
-  return { space, surface: { height, borderRadius: height / 2, ...glass(facts, "bar", NAV, 0) } };
+  return { space, surface: { height, borderRadius: height / 2, ...glass(facts) } };
 }

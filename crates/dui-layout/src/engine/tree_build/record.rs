@@ -5,7 +5,7 @@ use crate::{
     engine::{
         anchor,
         container_units::length_evidence::value_has_container_query,
-        float_shape, glyph_space,
+        decoration_area, float_shape, glyph_space,
         inline::{
             items::{InlineItem, InlineToken},
             line_align::LineAlign,
@@ -126,6 +126,8 @@ pub(in crate::engine) struct Record {
     pub(in crate::engine) inline_container_style: TextStyle,
     pub(in crate::engine) inline_truncations: BTreeMap<usize, InlineTruncationLine>,
     pub(in crate::engine) truncation_position: truncation::Position,
+    /// The declared `decorationArea`, resolved once the box is sized.
+    pub(in crate::engine) decoration_area: Option<decoration_area::Spec>,
     /// The notch cut into one of the box's edges (`edgeCutout`), resolved once it is sized.
     pub(in crate::engine) edge_cutout: Option<crate::edge_cutout::Spec>,
 }
@@ -211,6 +213,7 @@ impl Record {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            decoration_area: None,
             edge_cutout: None,
         }
     }

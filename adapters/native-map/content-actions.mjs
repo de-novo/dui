@@ -1,6 +1,6 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
 import { isDeepStrictEqual } from "node:util";
-import { acceleratorKeys, acceleratorOf } from "./accelerators.mjs";
+import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
 import { browse } from "./browser-columns.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
 import { namedEntries } from "./content-rules.mjs";
@@ -9,6 +9,7 @@ import { beside, isAnchored, overlay } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
 import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
+import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
@@ -207,6 +208,12 @@ export const ACTIONS = {
     if (!keys) return false;
     found.children.push(keys.join("+"));
   },
+  // The same for a menu of macOS, which writes the modifiers as signs.
+  signs(found, value, { rule, given }) {
+    const keys = keySigns(value, given[rule.signs]);
+    if (keys === undefined) return false;
+    if (keys) put(found, "shortcut", [keys]);
+  },
   // A text in the markup of Pango, or a plain one while the argument `by` is not true.
   markup(found, value, { rule, given }) {
     if (!isText(value)) return false;
@@ -360,14 +367,16 @@ export const ACTIONS = {
       found.select = { rule, is: (_, index) => value[index] };
       return;
     }
-    if (value !== null && !Number.isInteger(value) && !isNode(value)) return false;
-    found.select = { rule, is: (item, index) => (isNode(value) ? isDeepStrictEqual(item, value) : index === value) };
+    const values = [value].flat();
+    if (value !== null && !Number.isInteger(value) && !values.every(isNode)) return false;
+    if (values.some(isNode)) Object.assign(found.numbers, rule.numbers);
+    found.select = { rule, is: (item, index) => index === value || values.some((one) => isNode(one) && isDeepStrictEqual(item, one)) };
   },
   selectBy(found, value, { rule, given }) {
     const values = [value].flat();
     // What the group says about its selected items, such as the icon they show.
     const more = Object.fromEntries((rule.with ?? []).filter((name) => own(given, name) != null).map((name) => [name, given[name]]));
-    found.select = { rule: { select: rule.is, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
+    found.select = { rule: { select: rule.is, on: rule.on, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
   },
   // How many parts a place of the control has: those the application left out are empty.
   length(found, value, { rule }) {
@@ -398,6 +407,11 @@ export const ACTIONS = {
     put(found, rule.into, shown);
   },
   rows,
+  mesh(found, value, { given }) {
+    const layers = meshView(given);
+    if (layers) found.style.push(["fillLayers", layers]);
+    return Boolean(layers);
+  },
   particles(found, value, { given }) {
     const read = particles(given);
     if (!read) return false;

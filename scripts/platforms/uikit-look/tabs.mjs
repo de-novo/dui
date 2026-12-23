@@ -1,6 +1,7 @@
 // The tab bar of iOS 26: a glass capsule in the middle of the bar, with a capsule behind the
 // chosen item. The places of the platter, the pictures and the texts are UIKit's answers; the
 // colors and the chosen item's capsule come from the host's pictures.
+import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { font, ink, label, pair, unmeasured } from "./shared.mjs";
 
@@ -27,14 +28,14 @@ function accessory(facts) {
   return {
     name: "accessory",
     only: ["slot:accessory"],
-    style: { height: frame.height, marginBottom: round(bar - frame.y - frame.height), marginStart: frame.x, marginEnd: frame.x, alignItems: "center", borderRadius: frame.height / 2, boxShadow: `inset 0px 0px 0px 1px ${facts.color("tabAccessoryEdge", ABOVE, "accessoryEdge")}`, background: facts.color("tabAccessoryFill", ABOVE, "accessory"), color: facts.color("tabAccessoryText", ABOVE, "ink.Playing", "color") },
+    style: { height: frame.height, marginBottom: round(bar - frame.y - frame.height), marginStart: frame.x, marginEnd: frame.x, alignItems: "center", borderRadius: frame.height / 2, ...edgeLight(facts, "tabAccessoryLight", pair(facts, ABOVE, "accessoryEdge"), pair(facts, ABOVE, "accessory")), background: facts.color("tabAccessoryFill", ABOVE, "accessory"), color: facts.color("tabAccessoryText", ABOVE, "ink.Playing", "color") },
     slot: "accessory",
   };
 }
 
 export function tabBar(facts) {
   const { height } = facts.frame(THREE);
-  const glass = { borderWidth: 1, borderStyle: "solid", borderColor: facts.color("tabEdge", THREE, "edge"), background: facts.color("tabFill", THREE, "fill") };
+  const glass = { ...edgeLight(facts, "tabLight", pair(facts, THREE, "edge"), pair(facts, THREE, "fill")), background: facts.color("tabFill", THREE, "fill") };
   const { platter, inset, width, step } = sizes(facts);
   // The search tab stands in the middle of a circle as high as the capsule of the others.
   const search = facts.case(APART).parts.pictures.at(-1);
@@ -42,7 +43,7 @@ export function tabBar(facts) {
   return {
     source: "tabs",
     open: [
-      { what: "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn" },
+      { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
       unmeasured("The width of an item when all do not fit at their own"),
     ],
     root: {
@@ -58,7 +59,7 @@ export function tabBar(facts) {
           parts: [
         {
           name: "platter",
-          style: { height: platter.height, padding: inset - 1, borderRadius: platter.height / 2, ...glass },
+          style: { height: platter.height, padding: inset, borderRadius: platter.height / 2, ...glass },
           parts: [
             {
               name: "item",
@@ -70,7 +71,7 @@ export function tabBar(facts) {
           ],
         },
         { name: "between", only: ["slot:search"], style: { grow: 1 } },
-        { name: "search", only: ["slot:search"], style: { width: platter.height, height: platter.height, padding: inset - 1, borderRadius: platter.height / 2, ...glass }, slot: "search" },
+        { name: "search", only: ["slot:search"], style: { width: platter.height, height: platter.height, padding: inset, borderRadius: platter.height / 2, ...glass }, slot: "search" },
           ],
         },
       ],

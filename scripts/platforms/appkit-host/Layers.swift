@@ -77,7 +77,7 @@ private func layerPicture(_ staged: Staged, scene: Scene, scale: CGFloat, space:
   renderer.bounds = root.bounds
   CATransaction.commit()
   CATransaction.flush()
-  renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
+  renderer.beginFrame(atTime: staged.time ?? CACurrentMediaTime(), timeStamp: nil)
   renderer.addUpdate(renderer.bounds)
   renderer.render()
   renderer.endFrame()

@@ -52,11 +52,13 @@ export function withBetween({ platform, type }, children) {
 export function withSelected(items, select) {
   if (!select) return items;
   const { rule, is } = select;
+  // The state of the chosen one.
+  const { on = "selected" } = rule;
   return items.map((item, index) => {
-    if (rule.item && !item.control) return partOf(item, rule.item, is(item, index) ? ["selected"] : []);
+    if (rule.item && !item.control) return partOf(item, rule.item, is(item, index) ? [on] : []);
     if (!is(item, index)) return item;
-    if (item.control) return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), "selected"] } };
-    return isNode(item) ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: true } } : item;
+    if (item.control) return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), on] } };
+    return isNode(item) ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: rule.to ?? true } } : item;
   });
 }
 

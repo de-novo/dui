@@ -1,10 +1,48 @@
 //! Owns importing archived run directories into the database.
 
-use super::{SqliteStore, archived_run::ArchivedRunDir, query::db_err};
-use dui_core::storage::{
-    ArtifactStore, RunRepository, StoreError, StoreResult, WorkspaceRepository,
+use super::{
+    SqliteStore,
+    archived_run::{ArchivedRun, ArchivedRunDir},
+    query::db_err,
+};
+use dui_core::{
+    model::RunId,
+    storage::{ArtifactStore, RunRepository, StoreError, StoreResult, WorkspaceRepository},
 };
 use std::{fs, io::ErrorKind, path::Path};
+
+/// An archived run whose files or records cannot be read.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UnreadableRun {
+    /// The names of the directories that hold the run.
+    pub project_id: String,
+    pub id: String,
+    pub reason: String,
+}
+
+impl UnreadableRun {
+    fn at(run_dir: &Path, error: &StoreError) -> Self {
+        let name = |path: Option<&Path>| {
+            path.and_then(Path::file_name)
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        };
+        Self {
+            project_id: name(run_dir.parent().and_then(Path::parent)),
+            id: name(Some(run_dir)),
+            reason: error.to_string(),
+        }
+    }
+}
+
+/// What an import of the whole archive found.
+#[derive(Debug, Default)]
+pub struct ArchiveImport {
+    /// How many runs are new in the store.
+    pub imported: usize,
+    /// Runs the store does not have, because their files cannot be read.
+    pub unreadable: Vec<UnreadableRun>,
+}
 
 impl SqliteStore {
     /// Imports one archived run directory (`snapshot.json`, `report.json`, optional `graph.json`)
@@ -15,6 +53,10 @@ impl SqliteStore {
             return Ok(false);
         }
         let run = archive.read()?;
+        self.save_archived_run(&run)
+    }
+
+    fn save_archived_run(&mut self, run: &ArchivedRun) -> StoreResult<bool> {
         self.upsert_project(&run.project)?;
         self.upsert_worktree(&run.worktree)?;
         self.put_commit(&run.commit)?;
@@ -32,13 +74,13 @@ impl SqliteStore {
     }
 
     /// Scans `~/.dui/projects/<project_id>/runs/<run_id>` and imports any runs not yet in SQLite.
-    pub fn import_disk_archive(&mut self, projects_dir: &Path) -> StoreResult<usize> {
+    /// A run that cannot be read does not keep the others out.
+    pub fn import_disk_archive(&mut self, projects_dir: &Path) -> StoreResult<ArchiveImport> {
         let entries = match fs::read_dir(projects_dir) {
             Ok(entries) => entries,
-            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(0),
+            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(ArchiveImport::default()),
             Err(err) => return Err(db_err(err)),
         };
-        let mut imported = 0;
         let mut run_dirs = Vec::new();
         for project in entries {
             let project_dir = project.map_err(db_err)?.path();
@@ -55,18 +97,33 @@ impl SqliteStore {
                     continue;
                 }
                 let path = entry.path();
-                if path.join("snapshot.json").is_file() && path.join("report.json").is_file() {
+                if path.join("snapshot.json").is_file() || path.join("report.json").is_file() {
                     run_dirs.push(path);
                 }
             }
         }
         run_dirs.sort();
+        let mut import = ArchiveImport::default();
         for dir in run_dirs {
-            if self.import_run_dir(&dir)? {
-                imported += 1;
+            let run = match ArchivedRunDir::open(&dir) {
+                Ok(archive) if self.has_run(archive.run_id())? => continue,
+                Ok(archive) => archive.read(),
+                Err(_) if self.has_run_named_like(&dir)? => continue,
+                Err(error) => Err(error),
+            };
+            match run {
+                Ok(run) => import.imported += usize::from(self.save_archived_run(&run)?),
+                Err(error) => import.unreadable.push(UnreadableRun::at(&dir, &error)),
             }
         }
-        Ok(imported)
+        Ok(import)
+    }
+
+    fn has_run_named_like(&self, run_dir: &Path) -> StoreResult<bool> {
+        match run_dir.file_name().and_then(|name| name.to_str()) {
+            Some(name) => RunId::parse(name).map_or(Ok(false), |id| self.has_run(&id)),
+            None => Ok(false),
+        }
     }
 }
 
@@ -102,8 +159,8 @@ mod tests {
         );
 
         let (mut store, _) = SqliteStore::open(tmp.path()).unwrap();
-        assert_eq!(store.import_disk_archive(&projects).unwrap(), 2);
-        assert_eq!(store.import_disk_archive(&projects).unwrap(), 0);
+        assert_eq!(store.import_disk_archive(&projects).unwrap().imported, 2);
+        assert_eq!(store.import_disk_archive(&projects).unwrap().imported, 0);
         let before = store.list_runs(&RunFilter::default()).unwrap();
         assert_eq!(before.len(), 2);
         assert_eq!(before[0].project_name, "alpha");
@@ -116,9 +173,52 @@ mod tests {
         }
         let (mut restored, applied) = SqliteStore::open(tmp.path()).unwrap();
         assert_eq!(applied, vec!["0001_initial", "0002_run_branch"]);
-        assert_eq!(restored.import_disk_archive(&projects).unwrap(), 2);
+        assert_eq!(restored.import_disk_archive(&projects).unwrap().imported, 2);
         let after = restored.list_runs(&RunFilter::default()).unwrap();
         assert_eq!(after, before);
+    }
+
+    #[test]
+    fn a_run_that_cannot_be_read_does_not_keep_the_others_out() {
+        let tmp = tempfile::tempdir().unwrap();
+        let projects = tmp.path().join("projects");
+        let add =
+            |id: &str, at| write_sample_disk_run(&projects, "/repo/a", "a", Some("main"), id, at);
+        let known = add("0001-known", 1000);
+        let (mut store, _) = SqliteStore::open(tmp.path()).unwrap();
+        assert_eq!(store.import_disk_archive(&projects).unwrap().imported, 1);
+
+        fs::write(known.join("snapshot.json"), "").unwrap();
+        fs::write(add("0002-cut", 2000).join("report.json"), "{").unwrap();
+        fs::remove_file(add("0003-half", 3000).join("report.json")).unwrap();
+        fs::write(add("0004-blank", 4000).join("snapshot.json"), "").unwrap();
+        add("0005-good", 5000);
+
+        let import = store.import_disk_archive(&projects).unwrap();
+        assert_eq!(import.imported, 1);
+        let ids: Vec<_> = import
+            .unreadable
+            .iter()
+            .map(|run| run.id.as_str())
+            .collect();
+        assert_eq!(ids, ["0002-cut", "0003-half", "0004-blank"]);
+        assert!(import.unreadable.iter().all(|run| !run.reason.is_empty()));
+
+        // The store's own record of one run is damaged.
+        store
+            .conn
+            .execute(
+                "UPDATE cells SET status_json = '{}' WHERE run_id = '0001-known'",
+                [],
+            )
+            .unwrap();
+        let (listed, unreadable) = store.list_readable_runs(&RunFilter::default()).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].run.id().as_str(), "0005-good");
+        assert_eq!(unreadable.len(), 1);
+        assert_eq!(unreadable[0].id, "0001-known");
+        assert_eq!(unreadable[0].project_id, import.unreadable[0].project_id);
+        assert!(store.list_runs(&RunFilter::default()).is_err());
     }
 
     #[test]

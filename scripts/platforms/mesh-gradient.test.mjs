@@ -1,74 +1,108 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { meshSource } from "../../adapters/native-map/mesh-gradient.mjs";
 import { convertDrawing } from "./drawing.mjs";
 
-const grays = [0, 26, 102, 255];
-const columns = [0, 10, 20, 40];
-const mesh = (more = {}) => ({
-  kind: "mesh",
-  width: 4,
+const fixture = new URL("../../fixtures/mesh-gradients/swiftui.json", import.meta.url);
+const { cases } = JSON.parse(readFileSync(fixture, "utf8"));
+
+const point = ([x, y]) => ({ x, y });
+const four = [
+  [255, 0, 0, 255],
+  [0, 255, 0, 255],
+  [0, 0, 255, 255],
+  [255, 255, 255, 255],
+];
+const patch = (points, more = {}) => ({
+  width: 2,
   height: 2,
-  points: [0, 40].flatMap((y) => columns.map((x) => ({ x, y }))),
-  colors: [...grays, ...grays].map((value) => [value, value, value, 255]),
+  points: points.map(point),
+  colors: four,
   ...more,
 });
-const draw = (shader) =>
-  convertDrawing(
+const SQUARE = [
+  [0, 0],
+  [40, 0],
+  [0, 40],
+  [40, 40],
+];
+
+// The painter's test compares the same paints with the pixels SwiftUI drew
+// (adapters/render-gpui/src/gradient/mesh/tests.rs).
+test("the meshes SwiftUI drew convert to the paints of the fixture", () => {
+  assert.equal(Object.keys(cases).length, 7);
+  for (const [name, { given, source }] of Object.entries(cases))
+    assert.deepEqual(meshSource(given), source, name);
+});
+
+test("a side without handles leaves its point along the bisector", () => {
+  const points = [
+    [0, 0],
+    [3, 0],
+    [3, 4],
+    [0, 9],
+    [6, 9],
+    [9, 9],
+  ];
+  const { gradient } = meshSource({ ...patch(points), width: 3, colors: [...four, ...four].slice(0, 6) });
+  const [first, middle] = gradient.points;
+  assert.deepEqual(Object.keys(first), ["x", "y", "color"]);
+  // From (3, 0) the way back is level and the way on goes down: the bisector is a diagonal.
+  const reach = Math.SQRT1_2 / 3;
+  assert.ok(Math.abs(middle.right.x * 9 - 4 * reach) < 1e-4);
+  assert.ok(Math.abs(middle.right.y * 9 - 4 * reach) < 1e-4);
+  assert.ok(Math.abs(middle.left.x * 9 + 3 * reach) < 1e-4);
+  assert.equal(middle.bottom, undefined);
+});
+
+test("a background lies under the mesh and a paint keeps its opacity", () => {
+  const { kind, destination, source } = meshSource(patch(SQUARE, { background: [0, 0, 0, 255] }));
+  assert.deepEqual([kind, destination.color, source.kind], ["composite", "#000000ff", "meshGradient"]);
+  const [fill] = convertDrawing(
     [
       {
         platform: "Compose",
         path: "androidx.compose.ui.graphics.Canvas.drawRect",
         value: {
           rect: { left: 0, top: 0, right: 40, bottom: 40 },
-          paint: { shader, alpha: 0.5 },
+          paint: { shader: { kind: "mesh", ...patch(SQUARE) }, alpha: 0.5 },
         },
       },
     ],
     { width: 40, height: 40 },
   ).commands;
-const at = (stops, offset) => {
-  const next = stops.findIndex((stop) => stop.offset >= offset);
-  const [a, b] = [stops[Math.max(0, next - 1)], stops[Math.max(1, next)]];
-  const red = ({ color }) => parseInt(color.slice(1, 3), 16);
-  return (
-    red(a) + ((offset - a.offset) / (b.offset - a.offset)) * (red(b) - red(a))
-  );
-};
-const stops = (commands) =>
-  commands.find(({ op }) => op === "fill").paint.source.stops;
-
-test("the colors of a mesh run linearly, or along cubics when they are smoothed", () => {
-  const straight = draw(mesh({ smoothsColors: false }));
-  assert.deepEqual(
-    [straight[0].opacity, straight.at(-1).op],
-    [0.5, "endLayer"],
-  );
-  assert.equal(stops(straight).length, 4);
-  assert.equal(at(stops(straight), 15 / 40), 64);
-  // What SwiftUI drew at 5, 12, 25 and 34 of 40 (the pixels' centers) for these grays.
-  const smooth = stops(draw(mesh()));
-  const slopes = [0, 51, 114.5, 0];
-  const cubic = (cell, t) => {
-    const [a, b] = [grays[cell], grays[cell + 1]];
-    const rise = t * t * (3 - 2 * t);
-    return (
-      a +
-      rise * (b - a) +
-      t * (1 - t) ** 2 * slopes[cell] -
-      t * t * (1 - t) * slopes[cell + 1]
-    );
-  };
-  for (const [x, cell, t] of [
-    [5, 0, 0.5],
-    [12.5, 1, 0.25],
-    [25, 2, 0.25],
-    [35, 2, 0.75],
-  ])
-    assert.ok(Math.abs(at(smooth, x / 40) - cubic(cell, t)) <= 1, `${x}`);
+  assert.deepEqual([fill.paint.source.kind, fill.paint.opacity], ["meshGradient", 0.5]);
+  assert.match(meshSource(patch([])), /a point for each/);
 });
 
-test("a mesh with bent rows is reported", () => {
-  const points = mesh().points.map((point) => ({ ...point }));
-  points[1].y = 5;
-  assert.match(draw(mesh({ points }))[0].reason, /bent/);
+test("a mesh gradient view fills its whole box", () => {
+  const view = (given) =>
+    controlTree(
+      {
+        platform: "macos",
+        type: "SwiftUICore.MeshGradient",
+        arguments: { width: 2, height: 2, ...given },
+        location: { file: "test", line: 1, column: 1 },
+      },
+      () => ({ style: [] }),
+    );
+  const places = SQUARE.map(([x, y]) => [x / 40, y / 40]);
+  const { style } = view({ points: places, colors: four });
+  assert.deepEqual(
+    style.map(({ property, value }) => [property, value.value, value.unit]),
+    [
+      ["width", 100, "percent"],
+      ["height", 100, "percent"],
+      ["fillLayers", undefined, undefined],
+    ],
+  );
+  const same = { locations: { points: places }, resolvedColors: four };
+  assert.deepEqual(view(same).style, style);
+  // Handles at the points themselves bend nothing, but the colors run slowly there.
+  const bezierPoints = places.map((position) => ({ arguments: { position } }));
+  const held = view({ bezierPoints, colors: four }).style[2].value.layers[0].paint;
+  assert.deepEqual(held.points[0].right, { x: 0, y: 0 });
+  assert.match(view({ colors: four }).unresolvedStyle[0].reason, /colors/);
 });

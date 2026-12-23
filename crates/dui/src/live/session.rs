@@ -1,5 +1,6 @@
 mod layout;
 mod sampling;
+mod saving;
 use super::{field, invalid};
 use crate::{
     Reply, analysis,
@@ -13,7 +14,6 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use dui_core::edit::{Decision, decide};
 use dui_core::inspect::{Selection, inspect};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -154,6 +154,89 @@ pub struct Session {
     receipts: HashMap<String, (Value, Reply)>,
 }
 
+/// The one archived cell of a state at a width.
+fn cell_row<'a>(report: &'a Value, state: &str, width: u32) -> Result<&'a Value, (u8, Value)> {
+    let mut rows = report["cells"]
+        .as_array()
+        .ok_or_else(|| invalid("invalid-report"))?
+        .iter()
+        .filter(|c| c["state"] == state && c["width"] == width);
+    let row = rows.next().ok_or_else(|| invalid("cell-not-found"))?;
+    if rows.next().is_some() {
+        return Err(invalid("ambiguous-cell"));
+    }
+    Ok(row)
+}
+
+/// The manifest that mounts the scenario of an archived web cell.
+fn cell_spec(bench: &Workbench, row: &Value) -> Result<Value, (u8, Value)> {
+    if row["scenario"] == "live" {
+        return Err(invalid("open-source-cell-for-live-editing"));
+    }
+    let mut spec = bench.spec.clone();
+    if let Some(index) = field(row, "scenario")?.strip_prefix("link-") {
+        let index = index
+            .parse::<usize>()
+            .map_err(|_| invalid("unknown-scenario"))?;
+        let path = bench.report["discoveredRoutes"][index]
+            .as_str()
+            .ok_or_else(|| invalid("unknown-route"))?;
+        spec = analysis::linked_spec(&spec, path);
+    } else if row["scenario"] != "default" {
+        let index = field(row, "scenario")?
+            .strip_prefix("case-")
+            .and_then(|s| s.parse::<usize>().ok())
+            .and_then(|n| n.checked_sub(1))
+            .ok_or_else(|| invalid("unknown-scenario"))?;
+        let overrides = spec["scenarios"][index]
+            .as_object()
+            .cloned()
+            .ok_or_else(|| invalid("unknown-scenario"))?;
+        for (k, v) in overrides {
+            spec[k] = v;
+        }
+    }
+    if spec["path"] != row["path"] || !row["input"].is_object() {
+        return Err(invalid("cell-manifest-mismatch"));
+    }
+    analysis::apply_generated(&mut spec, &bench.analysis["autoMocks"]);
+    // A live page is not evidence: no HTML snapshot or fidelity check on mount.
+    spec["htmlSnapshots"] = json!(false);
+    Ok(spec)
+}
+
+/// Builds the native fixture, starts it at the input of the cell, and states its environment.
+fn start_gpui(
+    project: &Path,
+    spec: &Value,
+    input: &Value,
+    width: u32,
+) -> Result<(Backend, Value), (u8, Value)> {
+    let toolchain = gpui::select_toolchain();
+    let binary = gpui::build_fixture(project, toolchain.as_deref())?;
+    let height = spec["height"].as_u64().unwrap_or(320) as u32;
+    let (process, init_reply) = GpuiProcess::spawn(
+        &binary,
+        &json!({
+            "width": width,
+            "height": height,
+            "input": input,
+        }),
+    )?;
+    let render_path = init_reply["renderPath"].as_str().unwrap_or("unknown");
+    let environment = json!({
+        "os": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+        "compiler": gpui::rustc_version(toolchain.as_deref()),
+        "versions": gpui::lockfile_versions(project),
+        "renderer": format!("gpui-kit/{render_path}"),
+        "resizeTargets":[],
+        "renderPath": render_path,
+        "elementTreeAvailable": init_reply["elementTreeAvailable"],
+    });
+    Ok((Backend::Gpui { process }, environment))
+}
+
 impl Session {
     /// Open a session. A web session reuses `bench` when given one and otherwise creates it;
     /// the caller keeps it for the next session of the same project, run and source state.
@@ -181,15 +264,7 @@ impl Session {
         }
         let provenance = json!({"archive":{"commit":archived["commit"],"dirty":archived["dirty"],"worktree":archived["worktree"]},"live":current});
         let report = read(&directory.join("report.json"))?;
-        let mut rows = report["cells"]
-            .as_array()
-            .ok_or_else(|| invalid("invalid-report"))?
-            .iter()
-            .filter(|c| c["state"] == state && c["width"] == width);
-        let row = rows.next().ok_or_else(|| invalid("cell-not-found"))?;
-        if rows.next().is_some() {
-            return Err(invalid("ambiguous-cell"));
-        }
+        let row = cell_row(&report, state, width)?;
         let profile = tempfile::tempdir().map_err(io)?;
         let generated = profile.path().join("map.json");
         let archived_manifest = directory.join("manifest.json");
@@ -217,30 +292,9 @@ impl Session {
             return Err(invalid("resize-unavailable"));
         }
         if gpui::is_gpui_manifest(&spec) {
-            let toolchain = gpui::select_toolchain();
-            let binary = gpui::build_fixture(project, toolchain.as_deref())?;
-            let height = spec["height"].as_u64().unwrap_or(320) as u32;
-            let (process, init_reply) = GpuiProcess::spawn(
-                &binary,
-                &json!({
-                    "width": width,
-                    "height": height,
-                    "input": row["input"],
-                }),
-            )?;
-            let render_path = init_reply["renderPath"].as_str().unwrap_or("unknown");
-            let environment = json!({
-                "os": std::env::consts::OS,
-                "arch": std::env::consts::ARCH,
-                "compiler": gpui::rustc_version(toolchain.as_deref()),
-                "versions": gpui::lockfile_versions(project),
-                "renderer": format!("gpui-kit/{render_path}"),
-                "resizeTargets":[],
-                "renderPath": render_path,
-                "elementTreeAvailable": init_reply["elementTreeAvailable"],
-            });
+            let (backend, environment) = start_gpui(project, &spec, &row["input"], width)?;
             return Ok(Self {
-                backend: Backend::Gpui { process },
+                backend,
                 profile,
                 environment,
                 source_run: archived["id"].clone(),
@@ -280,50 +334,8 @@ impl Session {
         width: u32,
         bench: Rc<Workbench>,
     ) -> Result<Self, (u8, Value)> {
-        let mut rows = bench.report["cells"]
-            .as_array()
-            .ok_or_else(|| invalid("invalid-report"))?
-            .iter()
-            .filter(|c| c["state"] == state && c["width"] == width);
-        let row = rows
-            .next()
-            .ok_or_else(|| invalid("cell-not-found"))?
-            .clone();
-        if rows.next().is_some() {
-            return Err(invalid("ambiguous-cell"));
-        }
-        if row["scenario"] == "live" {
-            return Err(invalid("open-source-cell-for-live-editing"));
-        }
-        let mut spec = bench.spec.clone();
-        if let Some(index) = field(&row, "scenario")?.strip_prefix("link-") {
-            let index = index
-                .parse::<usize>()
-                .map_err(|_| invalid("unknown-scenario"))?;
-            let path = bench.report["discoveredRoutes"][index]
-                .as_str()
-                .ok_or_else(|| invalid("unknown-route"))?;
-            spec = analysis::linked_spec(&spec, path);
-        } else if row["scenario"] != "default" {
-            let index = field(&row, "scenario")?
-                .strip_prefix("case-")
-                .and_then(|s| s.parse::<usize>().ok())
-                .and_then(|n| n.checked_sub(1))
-                .ok_or_else(|| invalid("unknown-scenario"))?;
-            let overrides = spec["scenarios"][index]
-                .as_object()
-                .cloned()
-                .ok_or_else(|| invalid("unknown-scenario"))?;
-            for (k, v) in overrides {
-                spec[k] = v;
-            }
-        }
-        if spec["path"] != row["path"] || !row["input"].is_object() {
-            return Err(invalid("cell-manifest-mismatch"));
-        }
-        analysis::apply_generated(&mut spec, &bench.analysis["autoMocks"]);
-        // A live page is not evidence: no HTML snapshot or fidelity check on mount.
-        spec["htmlSnapshots"] = json!(false);
+        let row = cell_row(&bench.report, state, width)?.clone();
+        let spec = cell_spec(&bench, &row)?;
 
         let profile = tempfile::tempdir().map_err(io)?;
         let (context, page, baseline) = bench
@@ -652,211 +664,6 @@ impl Session {
                 }
                 result["revision"] = self.revision.into();
                 Ok(result)
-            }
-        }
-    }
-
-    fn save(&mut self) -> Reply {
-        let result = self
-            .edits
-            .last()
-            .cloned()
-            .ok_or_else(|| invalid("no-edited-revision"))?;
-
-        if result["revision"] != self.revision {
-            return Err(invalid("no-state-assertion-for-revision"));
-        }
-        match &mut self.backend {
-            Backend::Gpui { process } => {
-                let target = self
-                    .profile
-                    .path()
-                    .join(format!("save-{}.png", self.revision));
-                let frame = process.call(&json!({
-                    "op": "frame",
-                    "imagePath": target.display().to_string(),
-                }))?;
-                let bytes = fs::read(&target).map_err(io)?;
-                let digest = format!("{:x}", Sha256::digest(&bytes));
-                let filename = format!("{digest}.png");
-                let reason = if result["status"] != "verified" {
-                    result["reason"].as_str().or(Some("unverified-edit"))
-                } else {
-                    None
-                };
-                let observation = json!({
-                    "model": frame["model"],
-                    "controls": frame["controls"],
-                    "elements": frame["elements"],
-                    "pixelWidth": frame["pixelWidth"],
-                    "pixelHeight": frame["pixelHeight"],
-                });
-                let state = format!(
-                    "live-{:x}",
-                    Sha256::digest(
-                        json!([self.source_run, self.cell, self.revision, observation]).to_string()
-                    )
-                );
-                let cell = json!({
-                    "path": self.path,
-                    "scenario": "live",
-                    "state": state,
-                    "width": self.cell["width"],
-                    "planIndex": 0,
-                    "status": if reason.is_some() { "unverified" } else { "verified" },
-                    "reason": reason,
-                    "image": filename,
-                    "imageSha256": digest,
-                    "observation": observation,
-                    "assertion": {
-                        "expectedValue": result["expectedValue"],
-                        "observedValue": result["observedValue"],
-                        "slot": result["slot"],
-                        "instance": result["instance"],
-                        "evidence": result["evidence"],
-                    },
-                });
-                let report = json!({
-                    "runtime": "gpui-kit",
-                    "path": self.path,
-                    "live": {
-                        "sourceRun": self.source_run,
-                        "sourceCell": self.cell,
-                        "revision": self.revision,
-                        "edits": self.edits,
-                        "environment": self.environment,
-                    },
-                    "coverage": crate::coverage::base(std::slice::from_ref(&cell)),
-                    "cells": [cell],
-                });
-                let published = crate::archive::publish(self.provenance["live"].clone(), |dir| {
-                    fs::create_dir(dir).map_err(io)?;
-                    fs::write(dir.join(&filename), &bytes).map_err(io)?;
-                    analysis::store(&dir.join("report.json"), &report)?;
-                    let graph =
-                        crate::graph_view::with_cells(json!({"nodes":[],"edges":[]}), &report)?;
-                    analysis::store(&dir.join("graph.json"), &graph)?;
-                    Ok(report)
-                })?;
-                Ok(json!({
-                    "project": published["snapshot"]["projectId"],
-                    "run": published["snapshot"]["id"],
-                    "output": published["output"],
-                    "cell": { "state": state, "width": self.cell["width"] },
-                    "revision": self.revision,
-                    "status": cell["status"],
-                    "reason": reason,
-                    "image": cell["image"],
-                    "imageSha256": digest,
-                }))
-            }
-            Backend::Web(web) => {
-                let facts = web.facts.clone();
-                let viewport_width = web.viewport_width;
-                let selector = result["evidence"].get("selector").filter(|v| v.is_string());
-                let sample = match selector {
-                    Some(selector) => format!(
-                        "globalThis.__duiLivePage==={} ? ({{instances:globalThis.__duiProbe.instances,visibleText:globalThis.__duiRuntime.visibleText({selector}),path:location.pathname+location.search+location.hash,width:innerWidth,height:innerHeight}}) : null",
-                        json!(self.id)
-                    ),
-                    None => format!(
-                        "globalThis.__duiLivePage==={} ? ({{instances:globalThis.__duiProbe.instances,path:location.pathname+location.search+location.hash,width:innerWidth,height:innerHeight}}) : null",
-                        json!(self.id)
-                    ),
-                };
-                let before = self.eval_web(&sample)?;
-                let Backend::Web(web) = &mut self.backend else {
-                    return Err(io("not-a-web-session"));
-                };
-                let image = web
-                    .bench
-                    .browser
-                    .borrow_mut()
-                    .call(
-                        Some(&web.page),
-                        "Page.captureScreenshot",
-                        json!({"format":"png"}),
-                    )
-                    .map_err(io)?;
-                let bytes = STANDARD.decode(field(&image, "data")?).map_err(io)?;
-                let observation = self.eval_web(&sample)?;
-                if !observation.is_object() {
-                    return Err(io("live-page-expired"));
-                }
-                let slot = field(&result, "slot")?;
-                let instance = field(&result, "instance")?;
-                let value = observation["instances"][slot][instance].get("value");
-                let reason = if before != observation {
-                    Some("changed-during-capture")
-                } else if observation["path"] != self.path || observation["width"] != viewport_width
-                {
-                    Some("cell-mismatch")
-                } else if result["status"] != "verified" {
-                    result["reason"].as_str().or(Some("unverified-edit"))
-                } else if value != result.get("expectedValue") {
-                    Some("value-mismatch")
-                } else if selector.is_some()
-                    && observation["visibleText"] != result["evidence"]["expectedText"]
-                {
-                    Some("semantic-mismatch")
-                } else {
-                    None
-                };
-                let digest = format!("{:x}", Sha256::digest(&bytes));
-                let filename = format!("{digest}.png");
-                let state = format!(
-                    "live-{:x}",
-                    Sha256::digest(
-                        json!([self.source_run, self.cell, self.revision, observation]).to_string()
-                    )
-                );
-                let assertion = match selector {
-                    Some(selector) => json!({
-                        "selector": selector,
-                        "expectedText": result["evidence"]["expectedText"],
-                        "visibleText": observation["visibleText"],
-                        "expectedValue": result["expectedValue"],
-                        "observedValue": value,
-                        "slot": slot,
-                        "instance": instance,
-                    }),
-                    None => json!({
-                        "expectedValue": result["expectedValue"],
-                        "observedValue": value,
-                        "slot": slot,
-                        "instance": instance,
-                        "evidence": result["evidence"],
-                    }),
-                };
-                let cell = json!({"path":self.path,"scenario":"live","state":state,"width":observation["width"],"height":observation["height"],"planIndex":0,
-                    "status":if reason.is_some(){"unverified"}else{"verified"},"reason":reason,"image":filename,"imageSha256":digest,"observation":observation,
-                    "assertion":assertion});
-                let report = json!({"path":self.path,"live":{"sourceRun":self.source_run,"sourceCell":self.cell,"revision":self.revision,"edits":self.edits,"environment":self.environment},
-                    "coverage":crate::coverage::base(std::slice::from_ref(&cell)),"cells":[cell]});
-                let published = crate::archive::publish(self.provenance["live"].clone(), |dir| {
-                    fs::create_dir(dir).map_err(io)?;
-                    fs::write(dir.join(&filename), &bytes).map_err(io)?;
-                    analysis::store(
-                        &dir.join("facts.json"),
-                        &json!({"facts":facts,"compiler":self.environment["compiler"],"versions":self.environment["versions"]}),
-                    )?;
-                    analysis::store(&dir.join("report.json"), &report)?;
-                    let graph =
-                        crate::graph_view::with_cells(json!({"nodes":[],"edges":[]}), &report)?;
-                    analysis::store(&dir.join("graph.json"), &graph)?;
-                    Ok(report)
-                })?;
-                Ok(json!({
-                    "project": published["snapshot"]["projectId"],
-                    "run": published["snapshot"]["id"],
-                    "output": published["output"],
-                    "cell": { "state": state, "width": observation["width"] },
-                    "revision": self.revision,
-                    "status": cell["status"],
-                    "reason": reason,
-                    "image": cell["image"],
-                    "imageSha256": digest,
-                }))
             }
         }
     }

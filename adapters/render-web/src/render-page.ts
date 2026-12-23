@@ -1,6 +1,7 @@
 import { replayCanvasFrame } from "./canvas-frame.js";
 import { paintDrawing } from "./canvas-drawing.js";
 import { drawingGradient } from "./drawing-gradient.js";
+import { drawingMesh } from "./drawing-mesh.js";
 import { drawingFont, drawingLine, drawingLines, drawingTextBox } from "./drawing-text.js";
 import { beginDrawingLayer, drawingFiltered, endDrawingLayer } from "./drawing-layers.js";
 import { drawingContinued, drawingFilterPrimitives, drawingFilter } from "./drawing-filter.js";
@@ -40,7 +41,7 @@ import {
 import { boxPathCss } from "./box-path-css.js";
 import { elevationCss } from "./elevation-css.js";
 import { gradientCss } from "./gradient-css.js";
-import { edgeCutout } from "./edge-cutout.js";
+import { edgeCutout, edgeCutoutBox, edgeCutoutShape } from "./edge-cutout.js";
 import { nativeBox } from "./native-box.js";
 import { nativeText } from "./native-text.js";
 import { lineStrut, strutLineHeight } from "./line-strut-css.js";
@@ -53,6 +54,18 @@ import { pseudoRule } from "./pseudo-rules.js";
 import { drawStrokesApart } from "./apart-strokes.js";
 import { stackLaneGrids } from "./lane-grids.js";
 import { growTableColumns } from "./table-grow.js";
+import { trimLetterSpacingEdges } from "./letter-spacing-edges.js";
+import { roundTextWidths } from "./text-width-rounding.js";
+import { serveItemsInOrder } from "./shrink-order.js";
+import { raisePaintedTopLayers } from "./top-layer-paint.js";
+import { magnifyLensRows } from "./lens-magnification.js";
+import { clearGlyphRounding, roundGlyphAdvances } from "./glyph-advance-rounding.js";
+import {
+  clearDecorationLayers,
+  decorationBlocked,
+  decorationRectangle,
+  paintOnDecorationAreas,
+} from "./decoration-area.js";
 
 export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
 const simpleCss = ${simpleCss.toString()};
@@ -65,9 +78,12 @@ const lineStrut = ${lineStrut.toString()};
 const strutLineHeight = ${strutLineHeight.toString()};
 const nativeBox = ${nativeBox.toString()};
 const edgeCutout = ${edgeCutout.toString()};
+const edgeCutoutBox = ${edgeCutoutBox.toString()};
+const edgeCutoutShape = ${edgeCutoutShape.toString()};
 const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const paintDrawing = ${paintDrawing.toString()};
 const drawingGradient = ${drawingGradient.toString()};
+const drawingMesh = ${drawingMesh.toString()};
 const drawingFont = ${drawingFont.toString()};
 const drawingLine = ${drawingLine.toString()};
 const drawingLines = ${drawingLines.toString()};
@@ -109,6 +125,17 @@ const pseudoRule = ${pseudoRule.toString()};
 const drawStrokesApart = ${drawStrokesApart.toString()};
 const stackLaneGrids = ${stackLaneGrids.toString()};
 const growTableColumns = ${growTableColumns.toString()};
+const trimLetterSpacingEdges = ${trimLetterSpacingEdges.toString()};
+const roundTextWidths = ${roundTextWidths.toString()};
+const serveItemsInOrder = ${serveItemsInOrder.toString()};
+const raisePaintedTopLayers = ${raisePaintedTopLayers.toString()};
+const magnifyLensRows = ${magnifyLensRows.toString()};
+const clearGlyphRounding = ${clearGlyphRounding.toString()};
+const roundGlyphAdvances = ${roundGlyphAdvances.toString()};
+const clearDecorationLayers = ${clearDecorationLayers.toString()};
+const decorationRectangle = ${decorationRectangle.toString()};
+const decorationBlocked = ${decorationBlocked.toString()};
+const paintOnDecorationAreas = ${paintOnDecorationAreas.toString()};
 window.__duiSettleStyleAnimations = () => (${settleStyleAnimations.toString()})(true);`;
 
 export type RenderColorScheme = "light" | "dark";

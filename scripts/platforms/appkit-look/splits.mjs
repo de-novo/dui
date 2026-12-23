@@ -1,7 +1,7 @@
 // Split views: the dividers between panes, and the panes of a split view controller, whose
 // sidebar floats on glass and whose inspector ends the row behind a line.
 import { round } from "./facts.mjs";
-import { castShadow, rings } from "./paint.mjs";
+import { castShadow, glassEdge, rings } from "./paint.mjs";
 
 const id = (name) => `split-view-${name}`;
 const divider = (style) => `split-view.${style}`;
@@ -24,10 +24,9 @@ export function corner(facts, from, probe, count, scheme = "dark-inactive") {
 export function sidebarGlass(facts, shadow = glassShadow(facts)) {
   const glass = facts.probe(id("sidebar"), "glass");
   const inset = glass.x - 1;
-  const [fill, outer, inner] = [["Fill", "glass", "color"], ["Rim", "rim"], ["RimInner", "rimInner"]].map(([name, probe, field]) => facts.color(`sidebarGlass${name}`, id("sidebar"), probe, field));
   return {
     inset,
-    style: { background: fill, borderRadius: corner(facts, id("sidebar"), "box", 2), boxShadow: `${rings(outer, inner)}, ${shadow}` },
+    style: { background: facts.color("sidebarGlassFill", id("sidebar"), "glass", "color"), borderRadius: corner(facts, id("sidebar"), "box", 2), boxShadow: shadow, ...glassEdge(facts, "sidebarGlass", id("sidebar"), "glass", "rim") },
     when: [{ if: ["inactive"], style: { boxShadow: "none" } }],
   };
 }

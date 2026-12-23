@@ -89,7 +89,7 @@ export type LayerListCss = Record<
 >;
 
 /** The parts of a fill layer that CSS has no value for in any browser. */
-export function reportLayerPictures(value: Json, property: string, unresolved: UnresolvedIssue[]) {
+function reportLayerPictures(property: string, value: Json, unresolved: UnresolvedIssue[]) {
   const layers: Json[] = value?.layers ?? [];
   const parts: [string, boolean][] = [
     ["resolution", layers.some((layer) => (layer.resolution ?? 1) !== 1)],
@@ -103,6 +103,9 @@ export function reportLayerPictures(value: Json, property: string, unresolved: U
       text: `the ${part} of a layer`,
       reason: "a CSS background layer has no such value",
     });
+  // It computes the color of each pixel.
+  if (layers.some((layer) => layer.paint?.kind === "ripple"))
+    unresolved.push({ property, text: "ripple", reason: "CSS has no image like a ripple" });
 }
 
 /** One CSS list per part of the layers, all of the same length. */
@@ -139,10 +142,13 @@ export function layerListCss(value: Json, input: Required<RenderInput>): LayerLi
 
 export function applyFillLayers(
   style: CSSStyleDeclaration,
+  property: "fillLayers" | "foregroundLayers",
   value: Json,
   input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
 ) {
   if (value?.kind !== "fillLayers") return;
+  reportLayerPictures(property, value, unresolved);
   const list = layerListCss(value, input);
   style.backgroundImage = list.images.length ? list.images.join(", ") : "none";
   style.backgroundSize = list.sizes.join(", ") || "auto";
@@ -213,8 +219,7 @@ export function foregroundOverlay(
   overlay.style.borderColor = "transparent";
   overlay.style.borderRadius = "inherit";
   overlay.style.pointerEvents = "none";
-  applyFillLayers(overlay.style, layers, input);
-  reportLayerPictures(layers, "foregroundLayers", unresolved);
+  applyFillLayers(overlay.style, "foregroundLayers", layers, input, unresolved);
   return overlay;
 }
 

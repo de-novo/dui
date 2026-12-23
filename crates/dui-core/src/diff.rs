@@ -316,22 +316,8 @@ fn cells_unchanged(before: &DiffCellSnapshot, after: &DiffCellSnapshot) -> bool 
 /// Compare two captures and list only added, removed, or changed cells grouped by screen,
 /// then sorted deterministically by state, width, and locale.
 pub fn diff_captures(before: &[DiffCellSnapshot], after: &[DiffCellSnapshot]) -> CaptureDiff {
-    let mut before_map: BTreeMap<CellKey, &DiffCellSnapshot> = BTreeMap::new();
-    for cell in before {
-        before_map.insert(cell_key(cell), cell);
-    }
-    let mut after_map: BTreeMap<CellKey, &DiffCellSnapshot> = BTreeMap::new();
-    for cell in after {
-        after_map.insert(cell_key(cell), cell);
-    }
-
-    let mut all_keys = BTreeSet::new();
-    for k in before_map.keys() {
-        all_keys.insert(k.clone());
-    }
-    for k in after_map.keys() {
-        all_keys.insert(k.clone());
-    }
+    let (before_map, after_map) = (cells_by_key(before), cells_by_key(after));
+    let all_keys: BTreeSet<&CellKey> = before_map.keys().chain(after_map.keys()).collect();
 
     let mut by_screen: BTreeMap<String, Vec<CellDiffEntry>> = BTreeMap::new();
     let mut added = 0usize;
@@ -340,95 +326,34 @@ pub fn diff_captures(before: &[DiffCellSnapshot], after: &[DiffCellSnapshot]) ->
     let mut unchanged = 0usize;
 
     for key in all_keys {
-        match (before_map.get(&key), after_map.get(&key)) {
+        let entry = match (before_map.get(key), after_map.get(key)) {
             (None, Some(a)) => {
                 added += 1;
-                let changed_files = a.source_files.keys().cloned().collect();
-                by_screen
-                    .entry(a.path.clone())
-                    .or_default()
-                    .push(CellDiffEntry {
-                        kind: CellDiffKind::Added,
-                        path: a.path.clone(),
-                        scenario: a.scenario.clone(),
-                        state: a.state.clone(),
-                        width: a.width,
-                        locale: a.locale.clone(),
-                        before: None,
-                        after: Some(CellSideSummary::from(*a)),
-                        changed_files,
-                        status_change: None,
-                        render_diff: None,
-                        pixel_diff: None,
-                    });
+                CellDiffEntry {
+                    after: Some(CellSideSummary::from(*a)),
+                    changed_files: a.source_files.keys().cloned().collect(),
+                    ..cell_entry(CellDiffKind::Added, a)
+                }
             }
             (Some(b), None) => {
                 removed += 1;
-                let changed_files = b.source_files.keys().cloned().collect();
-                by_screen
-                    .entry(b.path.clone())
-                    .or_default()
-                    .push(CellDiffEntry {
-                        kind: CellDiffKind::Removed,
-                        path: b.path.clone(),
-                        scenario: b.scenario.clone(),
-                        state: b.state.clone(),
-                        width: b.width,
-                        locale: b.locale.clone(),
-                        before: Some(CellSideSummary::from(*b)),
-                        after: None,
-                        changed_files,
-                        status_change: None,
-                        render_diff: None,
-                        pixel_diff: None,
-                    });
+                CellDiffEntry {
+                    before: Some(CellSideSummary::from(*b)),
+                    changed_files: b.source_files.keys().cloned().collect(),
+                    ..cell_entry(CellDiffKind::Removed, b)
+                }
+            }
+            (Some(b), Some(a)) if cells_unchanged(b, a) => {
+                unchanged += 1;
+                continue;
             }
             (Some(b), Some(a)) => {
-                if cells_unchanged(b, a) {
-                    unchanged += 1;
-                    continue;
-                }
                 changed += 1;
-                let changed_files = diff_source_files(&b.source_files, &a.source_files);
-                let status_change = if b.status != a.status || b.reason != a.reason {
-                    Some(StatusChange {
-                        from: b.status.clone(),
-                        to: a.status.clone(),
-                        from_reason: b.reason.clone(),
-                        to_reason: a.reason.clone(),
-                    })
-                } else {
-                    None
-                };
-                let render_diff = if !b.render_tree.is_empty() || !a.render_tree.is_empty() {
-                    Some(diff_render_trees(
-                        &b.render_tree,
-                        &a.render_tree,
-                        b.image != a.image,
-                    ))
-                } else {
-                    None
-                };
-                by_screen
-                    .entry(a.path.clone())
-                    .or_default()
-                    .push(CellDiffEntry {
-                        kind: CellDiffKind::Changed,
-                        path: a.path.clone(),
-                        scenario: a.scenario.clone(),
-                        state: a.state.clone(),
-                        width: a.width,
-                        locale: a.locale.clone(),
-                        before: Some(CellSideSummary::from(*b)),
-                        after: Some(CellSideSummary::from(*a)),
-                        changed_files,
-                        status_change,
-                        render_diff,
-                        pixel_diff: None,
-                    });
+                changed_cell_entry(b, a)
             }
-            (None, None) => {}
-        }
+            (None, None) => continue,
+        };
+        by_screen.entry(entry.path.clone()).or_default().push(entry);
     }
 
     let screens: Vec<ScreenDiffGroup> = by_screen
@@ -456,6 +381,47 @@ pub fn diff_captures(before: &[DiffCellSnapshot], after: &[DiffCellSnapshot]) ->
             screens_affected,
         },
         screens,
+    }
+}
+
+fn cells_by_key(cells: &[DiffCellSnapshot]) -> BTreeMap<CellKey, &DiffCellSnapshot> {
+    cells.iter().map(|cell| (cell_key(cell), cell)).collect()
+}
+
+/// An entry for `cell` without what either side says.
+fn cell_entry(kind: CellDiffKind, cell: &DiffCellSnapshot) -> CellDiffEntry {
+    CellDiffEntry {
+        kind,
+        path: cell.path.clone(),
+        scenario: cell.scenario.clone(),
+        state: cell.state.clone(),
+        width: cell.width,
+        locale: cell.locale.clone(),
+        before: None,
+        after: None,
+        changed_files: Vec::new(),
+        status_change: None,
+        render_diff: None,
+        pixel_diff: None,
+    }
+}
+
+fn changed_cell_entry(b: &DiffCellSnapshot, a: &DiffCellSnapshot) -> CellDiffEntry {
+    let status_change = (b.status != a.status || b.reason != a.reason).then(|| StatusChange {
+        from: b.status.clone(),
+        to: a.status.clone(),
+        from_reason: b.reason.clone(),
+        to_reason: a.reason.clone(),
+    });
+    let render_diff = (!b.render_tree.is_empty() || !a.render_tree.is_empty())
+        .then(|| diff_render_trees(&b.render_tree, &a.render_tree, b.image != a.image));
+    CellDiffEntry {
+        before: Some(CellSideSummary::from(b)),
+        after: Some(CellSideSummary::from(a)),
+        changed_files: diff_source_files(&b.source_files, &a.source_files),
+        status_change,
+        render_diff,
+        ..cell_entry(CellDiffKind::Changed, a)
     }
 }
 
@@ -628,156 +594,148 @@ pub fn accesskit_elements_to_render_tree(
     nodes
 }
 
+/// The most pixels an edge moves without counting as a change, so that subpixel and
+/// antialiasing jitter never triggers noise.
+const LAYOUT_TOLERANCE_PX: i32 = 2;
+
 /// Pure structural render-tree diff comparing rendered DOM/layout/style elements between two
-/// captures. Uses a 2px layout tolerance so subpixel/antialiasing jitter never triggers noise.
+/// captures.
 pub fn diff_render_trees(
     before: &[RenderNodeSnapshot],
     after: &[RenderNodeSnapshot],
     images_differ: bool,
 ) -> RenderDiffSummary {
-    const LAYOUT_TOLERANCE_PX: i32 = 2;
-
     let before_map: BTreeMap<&str, &RenderNodeSnapshot> =
         before.iter().map(|n| (n.id.as_str(), n)).collect();
     let after_map: BTreeMap<&str, &RenderNodeSnapshot> =
         after.iter().map(|n| (n.id.as_str(), n)).collect();
-    let mut keys: BTreeSet<&str> = BTreeSet::new();
-    keys.extend(before_map.keys().copied());
-    keys.extend(after_map.keys().copied());
-
-    let mut added = 0usize;
-    let mut removed = 0usize;
-    let mut text_changed = 0usize;
-    let mut layout_moved = 0usize;
-    let mut style_changed = 0usize;
-    let mut changes = Vec::new();
-
-    for id in keys {
-        match (before_map.get(id), after_map.get(id)) {
-            (None, Some(a)) => {
-                added += 1;
-                let label = if a.text.is_empty() {
-                    a.tag.clone()
-                } else {
-                    format!("{} \"{}\"", a.tag, a.text)
-                };
-                changes.push(RenderElementChange {
-                    kind: RenderChangeKind::Added,
-                    id: a.id.clone(),
-                    tag: a.tag.clone(),
-                    role: a.role.clone(),
-                    before_text: None,
-                    after_text: (!a.text.is_empty()).then(|| a.text.clone()),
-                    before_rect: None,
-                    after_rect: Some(a.rect),
-                    style_changes: BTreeMap::new(),
-                    summary: format!("+ {label}"),
-                });
-            }
-            (Some(b), None) => {
-                removed += 1;
-                let label = if b.text.is_empty() {
-                    b.tag.clone()
-                } else {
-                    format!("{} \"{}\"", b.tag, b.text)
-                };
-                changes.push(RenderElementChange {
-                    kind: RenderChangeKind::Removed,
-                    id: b.id.clone(),
-                    tag: b.tag.clone(),
-                    role: b.role.clone(),
-                    before_text: (!b.text.is_empty()).then(|| b.text.clone()),
-                    after_text: None,
-                    before_rect: Some(b.rect),
-                    after_rect: None,
-                    style_changes: BTreeMap::new(),
-                    summary: format!("- {label}"),
-                });
-            }
-            (Some(b), Some(a)) => {
-                let text_diff = b.text != a.text;
-                let dx = a.rect.x - b.rect.x;
-                let dy = a.rect.y - b.rect.y;
-                let dw = a.rect.width - b.rect.width;
-                let dh = a.rect.height - b.rect.height;
-                let layout_diff = dx.abs() > LAYOUT_TOLERANCE_PX
-                    || dy.abs() > LAYOUT_TOLERANCE_PX
-                    || dw.abs() > LAYOUT_TOLERANCE_PX
-                    || dh.abs() > LAYOUT_TOLERANCE_PX;
-                let mut style_changes = BTreeMap::new();
-                let mut style_keys: BTreeSet<&str> = BTreeSet::new();
-                style_keys.extend(b.style.keys().map(String::as_str));
-                style_keys.extend(a.style.keys().map(String::as_str));
-                for prop in style_keys {
-                    let bv = b.style.get(prop).map(String::as_str).unwrap_or("");
-                    let av = a.style.get(prop).map(String::as_str).unwrap_or("");
-                    if bv != av {
-                        style_changes.insert(prop.to_owned(), (bv.to_owned(), av.to_owned()));
-                    }
-                }
-                if !text_diff && !layout_diff && style_changes.is_empty() {
-                    continue;
-                }
-                let (kind, summary) = if text_diff {
-                    text_changed += 1;
-                    (
-                        RenderChangeKind::TextChanged,
-                        format!("{} \"{}\" → \"{}\"", a.tag, b.text, a.text),
-                    )
-                } else if !style_changes.is_empty() {
-                    style_changed += 1;
-                    let props = style_changes.keys().cloned().collect::<Vec<_>>().join(", ");
-                    (
-                        RenderChangeKind::StyleChanged,
-                        format!("{} style ({props})", a.tag),
-                    )
-                } else {
-                    layout_moved += 1;
-                    let mut deltas = Vec::new();
-                    if dx.abs() > LAYOUT_TOLERANCE_PX {
-                        deltas.push(format!("x{dx:+}"));
-                    }
-                    if dy.abs() > LAYOUT_TOLERANCE_PX {
-                        deltas.push(format!("y{dy:+}"));
-                    }
-                    if dw.abs() > LAYOUT_TOLERANCE_PX {
-                        deltas.push(format!("w{dw:+}"));
-                    }
-                    if dh.abs() > LAYOUT_TOLERANCE_PX {
-                        deltas.push(format!("h{dh:+}"));
-                    }
-                    (
-                        RenderChangeKind::LayoutMoved,
-                        format!("{} {}", a.tag, deltas.join(" ")),
-                    )
-                };
-                changes.push(RenderElementChange {
-                    kind,
-                    id: a.id.clone(),
-                    tag: a.tag.clone(),
-                    role: a.role.clone(),
-                    before_text: text_diff.then(|| b.text.clone()),
-                    after_text: text_diff.then(|| a.text.clone()),
-                    before_rect: Some(b.rect),
-                    after_rect: Some(a.rect),
-                    style_changes,
-                    summary,
-                });
-            }
-            (None, None) => {}
-        }
-    }
-
-    let visual_only = changes.is_empty() && images_differ;
+    let keys: BTreeSet<&str> = before_map.keys().chain(after_map.keys()).copied().collect();
+    let changes: Vec<RenderElementChange> = keys
+        .into_iter()
+        .filter_map(|id| match (before_map.get(id), after_map.get(id)) {
+            (None, Some(a)) => Some(RenderElementChange {
+                after_text: (!a.text.is_empty()).then(|| a.text.clone()),
+                after_rect: Some(a.rect),
+                ..element_change(
+                    RenderChangeKind::Added,
+                    a,
+                    format!("+ {}", element_label(a)),
+                )
+            }),
+            (Some(b), None) => Some(RenderElementChange {
+                before_text: (!b.text.is_empty()).then(|| b.text.clone()),
+                before_rect: Some(b.rect),
+                ..element_change(
+                    RenderChangeKind::Removed,
+                    b,
+                    format!("- {}", element_label(b)),
+                )
+            }),
+            (Some(b), Some(a)) => diff_element(b, a),
+            (None, None) => None,
+        })
+        .collect();
+    let count = |kind| changes.iter().filter(|change| change.kind == kind).count();
     RenderDiffSummary {
-        added,
-        removed,
-        text_changed,
-        layout_moved,
-        style_changed,
-        visual_only,
+        added: count(RenderChangeKind::Added),
+        removed: count(RenderChangeKind::Removed),
+        text_changed: count(RenderChangeKind::TextChanged),
+        layout_moved: count(RenderChangeKind::LayoutMoved),
+        style_changed: count(RenderChangeKind::StyleChanged),
+        visual_only: changes.is_empty() && images_differ,
         changes,
     }
+}
+
+fn element_label(node: &RenderNodeSnapshot) -> String {
+    if node.text.is_empty() {
+        node.tag.clone()
+    } else {
+        format!("{} \"{}\"", node.tag, node.text)
+    }
+}
+
+/// A change of `node` without the texts, rectangles and styles of either side.
+fn element_change(
+    kind: RenderChangeKind,
+    node: &RenderNodeSnapshot,
+    summary: String,
+) -> RenderElementChange {
+    RenderElementChange {
+        kind,
+        id: node.id.clone(),
+        tag: node.tag.clone(),
+        role: node.role.clone(),
+        before_text: None,
+        after_text: None,
+        before_rect: None,
+        after_rect: None,
+        style_changes: BTreeMap::new(),
+        summary,
+    }
+}
+
+/// What changed on an element of both captures: its text, else its style, else its place.
+fn diff_element(b: &RenderNodeSnapshot, a: &RenderNodeSnapshot) -> Option<RenderElementChange> {
+    let text_diff = b.text != a.text;
+    let moved = moved_edges(&b.rect, &a.rect);
+    let style_changes = diff_styles(&b.style, &a.style);
+    let (kind, summary) = if text_diff {
+        (
+            RenderChangeKind::TextChanged,
+            format!("{} \"{}\" → \"{}\"", a.tag, b.text, a.text),
+        )
+    } else if !style_changes.is_empty() {
+        let props = style_changes.keys().cloned().collect::<Vec<_>>().join(", ");
+        (
+            RenderChangeKind::StyleChanged,
+            format!("{} style ({props})", a.tag),
+        )
+    } else if !moved.is_empty() {
+        (
+            RenderChangeKind::LayoutMoved,
+            format!("{} {}", a.tag, moved.join(" ")),
+        )
+    } else {
+        return None;
+    };
+    Some(RenderElementChange {
+        before_text: text_diff.then(|| b.text.clone()),
+        after_text: text_diff.then(|| a.text.clone()),
+        before_rect: Some(b.rect),
+        after_rect: Some(a.rect),
+        style_changes,
+        ..element_change(kind, a, summary)
+    })
+}
+
+/// The parts of a rectangle that differ by more than the tolerance, like `x+12`.
+fn moved_edges(before: &RenderRect, after: &RenderRect) -> Vec<String> {
+    [
+        ("x", after.x - before.x),
+        ("y", after.y - before.y),
+        ("w", after.width - before.width),
+        ("h", after.height - before.height),
+    ]
+    .into_iter()
+    .filter(|(_, delta)| delta.abs() > LAYOUT_TOLERANCE_PX)
+    .map(|(edge, delta)| format!("{edge}{delta:+}"))
+    .collect()
+}
+
+/// The differing properties, with the value before and after. A missing one is empty.
+fn diff_styles(
+    before: &BTreeMap<String, String>,
+    after: &BTreeMap<String, String>,
+) -> BTreeMap<String, (String, String)> {
+    let value =
+        |style: &BTreeMap<String, String>, prop: &str| style.get(prop).cloned().unwrap_or_default();
+    before
+        .keys()
+        .chain(after.keys())
+        .map(|prop| (prop.clone(), (value(before, prop), value(after, prop))))
+        .filter(|(_, (before, after))| before != after)
+        .collect()
 }
 
 /// Compute per-pixel RGBA difference metrics and a readable highlight overlay buffer.

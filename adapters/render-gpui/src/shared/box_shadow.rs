@@ -66,7 +66,7 @@ pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::Box
 /// values make one outer shadow: a length left out is zero and a color left out is the
 /// text color (CSS Backgrounds 3 §7.1). `values` have the painted `scale` already; the
 /// list does not.
-fn own_layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
+pub(super) fn own_layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow> {
     if let Some(list) = keyword(values, "boxShadow") {
         return crate::parse_box_shadow(list, scale, opacity).0;
     }

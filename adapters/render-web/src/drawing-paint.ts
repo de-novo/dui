@@ -1,5 +1,6 @@
 // Also embedded as standalone functions in render-page's classic script.
 import { drawingGradient } from "./drawing-gradient.js";
+import { drawingMesh } from "./drawing-mesh.js";
 import {
   drawingPattern,
   drawingPictureRect,
@@ -70,6 +71,13 @@ export function drawingStyle(
     return pattern;
   };
   if (data.kind === "backdrop") return inPlace(tools.held());
+  if (data.kind === "mesh") {
+    const mesh = tools.blank();
+    drawingMesh(mesh, data, ctx.getTransform());
+    return inPlace(mesh.canvas);
+  }
+  // Reported with the element: no canvas style holds colors on a bent grid.
+  if (data.kind === "meshGradient") return "transparent";
   if (data.kind === "composite") {
     const mixed = tools.blank();
     for (const [source, blend] of [

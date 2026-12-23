@@ -1314,7 +1314,12 @@
     {
       "widget": {"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"safeAreaInset","arguments":{"edge":"top","content":{"type":"SwiftUICore.Text","arguments":{"_":"Bar"}}}}]},
       "proves": {},
-      "gives": {"tag":"modified","content":[{"tag":"beside","style":{"display":"flex","direction":"column","gap":8},"content":[{"tag":"bar","style":{"alignSelf":"center"},"content":[{"tag":"SwiftUICore.Text","content":["Bar"]}]},{"tag":"room","style":{"grow":1,"shrink":1,"minHeight":0},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}]}
+      "gives": {"tag":"modified","content":[{"tag":"beside","style":{"display":"flex","direction":"column","gap":0},"content":[{"tag":"bar","style":{"alignSelf":"center"},"content":[{"tag":"SwiftUICore.Text","content":["Bar"]}]},{"tag":"room","style":{"grow":1,"shrink":1,"minHeight":0},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUICore.Image","arguments":{"systemName":"star"},"modifiers":[{"name":"safeAreaInset","arguments":{"edge":"top","content":{"type":"SwiftUICore.Image","arguments":{"systemName":"heart"}}}}]},
+      "proves": {},
+      "gives": {"tag":"modified","content":[{"tag":"beside","style":{"display":"flex","direction":"column","gap":8},"content":[{"tag":"bar","style":{"alignSelf":"center"},"content":[{"tag":"SwiftUICore.Image","symbol":"heart","style":{"fontSize":17}}]},{"tag":"room","style":{"grow":1,"shrink":1,"minHeight":0},"content":[{"tag":"SwiftUICore.Image","symbol":"star","style":{"fontSize":17}}]}]}]}
     },
     {
       "widget": {"type":"UIKit.UICollectionViewCell","arguments":{"isHighlighted":true,"selectedBackgroundView":{"type":"UIKit.UILabel","arguments":{"text":"_"}},"contentView":{"type":"UIKit.UILabel","arguments":{"text":"Ada"}}}},

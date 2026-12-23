@@ -414,9 +414,9 @@ pub(crate) fn paint_at(
 }
 
 /// The colour of one paint across a tile.
-pub(crate) enum Sampler<'a> {
+pub(crate) enum Sampler {
     Solid(Pixel),
-    Gradient(Box<dyn Fn(f32, f32) -> [f32; 4] + 'a>),
+    Computed(gradient::PointColor),
     /// Straight BGRA bytes of an image stretched over the tile.
     Image {
         width: u32,
@@ -442,7 +442,7 @@ fn gradient_tile(
     (width, height): (f32, f32),
     scale: f32,
     env: &RenderEnv,
-) -> Option<Sampler<'static>> {
+) -> Option<Sampler> {
     let side = |length: f32| ((length * scale - 1e-3).ceil() as u32).max(1);
     let (columns, rows) = (side(width), side(height));
     if columns as usize * rows as usize > MAX_PIXELS {
@@ -456,12 +456,12 @@ fn gradient_tile(
     })
 }
 
-impl Sampler<'_> {
+impl Sampler {
     /// The premultiplied colour at a point of a `width` × `height` tile.
     pub(crate) fn sample(&self, x: f32, y: f32, width: f32, height: f32) -> Pixel {
         match self {
             Sampler::Solid(pixel) => *pixel,
-            Sampler::Gradient(colour) => premultiply(colour(x, y)),
+            Sampler::Computed(colour) => premultiply(colour(x, y)),
             Sampler::Image {
                 width: columns,
                 height: rows,
@@ -527,7 +527,7 @@ pub(crate) fn svg_size((width, height): (f32, f32), scale: f32) -> (u32, u32) {
 
 /// An SVG image rasterized at the device size of its tile, so it stays as sharp as a
 /// browser draws it.
-fn svg_tile(reference: &Value, bytes: &[u8], columns: u32, rows: u32) -> Option<Sampler<'static>> {
+fn svg_tile(reference: &Value, bytes: &[u8], columns: u32, rows: u32) -> Option<Sampler> {
     let key = format!("{columns}x{rows}:{reference}");
     let cached = SVG_TILES.with(|cache| cache.borrow().get(&key).cloned());
     let entry = match cached {
@@ -624,20 +624,20 @@ pub(crate) fn tile_image(
 }
 
 /// How to colour one tile of a layer's paint, or `None` when the paint cannot be read.
-pub(crate) fn sampler<'a>(
-    paint: &'a Value,
+pub(crate) fn sampler(
+    paint: &Value,
     width: f32,
     height: f32,
     scale: f32,
-    env: &'a RenderEnv,
-) -> Option<Sampler<'a>> {
+    env: &RenderEnv,
+) -> Option<Sampler> {
     match paint.get("kind").and_then(Value::as_str)? {
         "solid" => Some(Sampler::Solid(color_pixel(parse_color(
             paint.get("color")?.as_str()?,
         )?))),
-        kind if gradient::is_gradient(Some(kind)) => Some(Sampler::Gradient(Box::new(
+        kind if gradient::is_gradient(Some(kind)) || kind == "ripple" => Some(Sampler::Computed(
             gradient::sampler(paint, width, height, env)?,
-        ))),
+        )),
         "image" => {
             if let Some(image) = crate::fill_paint_image(paint, env) {
                 let size = image.size(0);
@@ -687,7 +687,7 @@ pub(crate) fn layer(
         return None;
     }
     let tile = (tiles.width, tiles.height);
-    let mut sampler = if fill_layers::is_gradient(paint_value)
+    let mut sampler = if fill_layers::is_computed(paint_value)
         && tiles.xs.len() * tiles.ys.len() > 1
         && fractional(tile, raster.scale)
     {

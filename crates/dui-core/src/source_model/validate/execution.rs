@@ -68,5 +68,8 @@ impl Check<'_> {
         }
         self.non_empty(format!("{pointer}/locale"), &determinism.locale);
         self.non_empty(format!("{pointer}/timezone"), &determinism.timezone);
+        for (index, operation) in determinism.unseeded.iter().enumerate() {
+            self.non_empty(format!("{pointer}/unseeded/{index}"), operation);
+        }
     }
 }

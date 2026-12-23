@@ -6,7 +6,9 @@
 //   `spec` when the application changes them; the box may take a `path`;
 // - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`;
 // - `group`: several `animations`, each an `animate` fact, run by the clock of `spec`;
-// - `transition`: `transition` says how the element appears and goes away;
+// - `transition`: `transition` says how the element appears and goes away; a piece of `glass` has
+//   the other pieces around it (motion-glass.mjs), and a text whose `glyphs` change has those of
+//   both texts (motion-glyphs.mjs);
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
 //   nearest shared element around it with a cut of its own;
@@ -18,6 +20,7 @@
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
+import { withFadeCuts } from "./layer-cuts.mjs";
 import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
@@ -33,6 +36,7 @@ import { scrolled } from "./motion-scrolls.mjs";
 import { framesAlong } from "./motion-along.mjs";
 import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
+import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
@@ -133,7 +137,7 @@ function group({ animations, spec, ...fact }, options) {
   });
 }
 
-const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, yAxis, colorScheme, arguments: given }, options) => ({
+const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, yAxis, colorScheme, glass, glyphs, arguments: given }, options) => ({
   platform,
   yAxis,
   colorScheme,
@@ -142,6 +146,8 @@ const contextOf = ({ platform, spec, unit, size, source, cornerRadius, backgroun
   source,
   cornerRadius,
   background,
+  glass,
+  glyphs,
   timing: spec,
   sizes,
   // Where the container of a widget places its content.
@@ -225,6 +231,7 @@ function widget(fact, options) {
   if (rule.flies) return flyingBarMotion(platform, rule, given, fact, isRtl(options));
   if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
+  if (rule.sparkle) return sparkleMotion(platform, rule, given, fact).map((animation) => holding(platform, animation));
   if (rule.progress) return [progressMotion(platform, rule, argumentsOf(rule, given))];
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;
@@ -307,8 +314,8 @@ const KINDS = { change, animate, group, transition, widget, shared, effect, bodi
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
- * `under` its other content, or `before` or `after` it in its parent, whose box it then covers. `options.convert` converts
- * the style facts of one element, `target` is its node, `direction` its writing direction,
+ * `under` its other content, or `before` or `after` it in its parent, whose box it then covers.
+ * One that stands for a glyph has its `text`. `options.convert` converts the style facts of one element, `target` is its node, `direction` its writing direction,
  * `transformOrigin` its own origin as shares of its size, and `ownTransform` says that its
  * style has a transform. */
 export function nativeMotion(facts, options) {
@@ -319,7 +326,7 @@ export function nativeMotion(facts, options) {
   for (const fact of facts) {
     try {
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
-      for (const animation of kind(fact, settings)) {
+      for (const animation of withFadeCuts(fact.platform, kind(fact, settings))) {
         const { trigger, part, node, ...rest } = animation;
         const id = `${options.target}/motion-${animations.length + 1}`;
         const target = part ? `${options.target}/${part.id}` : (node ?? options.target);

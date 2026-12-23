@@ -7,7 +7,7 @@ use super::{
         blur_style::BlurStyle,
         box_shadow,
         box_shape::{self, Shapes},
-        clip_coverage, light_shadow,
+        clip_coverage,
     },
     Drawer,
     blending::{over_into, sub_raster, work},
@@ -38,14 +38,8 @@ impl Drawer<'_, '_> {
         (values, raw): (&Values, &Values),
         alpha: f32,
     ) -> Option<()> {
-        if let Some(outline) = shapes.outline()
-            && !super::own_shadow::behind(self.painter, node)
-        {
-            let scene = self.painter.scene(&node.id, 1.0);
-            light_shadow::draw_into(out, values, (&outline, self.shift), (scene, alpha))?;
-        }
         let blur = BlurStyle::of(values);
-        let shadows = box_shadow::layers(values, self.painter.css_pixel(&node.id), 1.0);
+        let shadows = box_shadow::own_layers(values, self.painter.css_pixel(&node.id), 1.0);
         for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
             if blur == BlurStyle::Normal {
                 self.shaped_shadow(out, shapes, shadow, alpha);
@@ -87,7 +81,7 @@ impl Drawer<'_, '_> {
 
     /// An outer shadow of the box: its outline moved and grown, blurred, and painted only
     /// outside it.
-    fn shaped_shadow(
+    pub(super) fn shaped_shadow(
         &self,
         out: &mut Raster,
         shapes: &Shapes,

@@ -12,6 +12,9 @@ pub(super) const SHADOW_ROOT_UNRESOLVED: &str = "shadow-root-unresolved";
 const LAYOUT_READ_TAINT_ATTRIBUTE: &str = "data-dui-layout-read";
 /// Diagnostic code and `unverified` reason of a layout-read-tainted settled screen.
 pub(super) const LAYOUT_READ_UNKNOWN: &str = "layout-read-unknown";
+/// Diagnostic code and `unverified` reason of an execution that used random values no seed
+/// reaches. Such a value can decide any branch, so another run may draw another screen.
+pub(super) const RANDOM_VALUES_UNSEEDED: &str = "random-values-unseeded";
 pub(super) const SCRIPT_ANIMATION_UNVERIFIED: &str = "script-animation-unverified";
 /// Diagnostic code and `unverified` reason of the combined output of an execution that never
 /// reached the quiet-settle condition. The per-element `time-dependent` markers still explain
@@ -129,7 +132,7 @@ pub(super) fn layout_read_taint_message(taint: &LayoutReadTaint) -> String {
 
 /// Screen verification of an executed expansion: `unverified` when execution evidence cannot
 /// bound the values it drew (#922 layout reads, #1001 never-settled combined output, #1479
-/// unfinished deadlines), else
+/// unfinished deadlines, random values without a seed), else
 /// `None`. The status is design-v0 `VerificationStatus`; the cell itself is never marked verified
 /// here.
 pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
@@ -147,6 +150,7 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
                         | NEVER_SETTLED_TIME_DEPENDENT
                         | TIMER_DRAIN_INCOMPLETE
                         | SCRIPT_ANIMATION_UNVERIFIED
+                        | RANDOM_VALUES_UNSEEDED
                         | SHADOW_ROOT_UNRESOLVED
                 )
             )
@@ -177,6 +181,85 @@ pub fn label_fallback(expanded_model: &mut Value, reason: &str) {
     }
 }
 
+/// Adds the values of the mocked session the model does not have yet.
+fn add_mock_values(expanded_model: &mut Value, mock_values: &[Value]) {
+    if !expanded_model
+        .get("mockValues")
+        .is_some_and(Value::is_array)
+    {
+        expanded_model["mockValues"] = json!([]);
+    }
+    if let Some(target) = expanded_model
+        .get_mut("mockValues")
+        .and_then(Value::as_array_mut)
+    {
+        for value in mock_values {
+            if !target.iter().any(|existing| existing == value) {
+                target.push(value.clone());
+            }
+        }
+    }
+}
+
+fn route_diagnostic(evidence: &Value) -> Option<Value> {
+    let route = evidence.get("routeProvenance")?;
+    let expected = route.get("expectedRoute")?.as_str()?;
+    let settled = route.get("settledRoute")?.as_str()?;
+    let mode = route
+        .get("routingMode")
+        .and_then(Value::as_str)
+        .unwrap_or("path");
+    let input_prov = route
+        .get("inputProvenance")
+        .and_then(Value::as_str)
+        .unwrap_or("default");
+    Some(json!({
+        "code":"browserless-route-provenance",
+        "message":format!(
+            "executed route {expected} settled at {settled} ({mode} routing, input provenance: {input_prov})"
+        ),
+    }))
+}
+
+fn redirect_diagnostic(evidence: &Value) -> Option<Value> {
+    let redirect = evidence.get("routeRedirect")?;
+    let chain = redirect.get("chain")?.as_array()?;
+    let chain: Vec<&str> = chain.iter().filter_map(Value::as_str).collect();
+    let kind = redirect
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("declared-redirect");
+    let label = if kind == "observed-redirect" {
+        "observed redirect"
+    } else {
+        "declared redirect"
+    };
+    Some(json!({
+        "code":"browserless-route-redirect",
+        "message":format!(
+            "{label} {} proven: the request settled at the target screen route",
+            chain.join(" → ")
+        ),
+    }))
+}
+
+/// Tells which HTML shell was chosen when the app declares more than one.
+fn shell_diagnostic(evidence: &Value) -> Option<Value> {
+    let shell = evidence.get("shellDiscovery")?;
+    let count = shell
+        .get("declaredCount")
+        .and_then(Value::as_u64)
+        .filter(|count| *count > 1)?;
+    let selected_html = shell.pointer("/selected/html")?.as_str()?;
+    let reason = shell.get("reason")?.as_str()?;
+    Some(json!({
+        "code":"browserless-shell-selection",
+        "message":format!(
+            "selected declared client HTML shell {selected_html} from {count} declared shells ({reason})"
+        ),
+    }))
+}
+
 pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
     if !expanded_model
         .get("diagnostics")
@@ -195,22 +278,7 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
         .and_then(Value::as_array)
         && !mock_values.is_empty()
     {
-        if !expanded_model
-            .get("mockValues")
-            .is_some_and(Value::is_array)
-        {
-            expanded_model["mockValues"] = json!([]);
-        }
-        if let Some(target) = expanded_model
-            .get_mut("mockValues")
-            .and_then(Value::as_array_mut)
-        {
-            for value in mock_values {
-                if !target.iter().any(|existing| existing == value) {
-                    target.push(value.clone());
-                }
-            }
-        }
+        add_mock_values(expanded_model, mock_values);
     }
     if let Some(diagnostics) = expanded_model
         .get_mut("diagnostics")
@@ -220,65 +288,16 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
             "code":"browserless-execution-evidence",
             "message":detail,
         }));
-        if let Some(route) = evidence.and_then(|value| value.get("routeProvenance"))
-            && let Some(expected) = route.get("expectedRoute").and_then(Value::as_str)
-            && let Some(settled) = route.get("settledRoute").and_then(Value::as_str)
-        {
-            let mode = route
-                .get("routingMode")
-                .and_then(Value::as_str)
-                .unwrap_or("path");
-            let input_prov = route
-                .get("inputProvenance")
-                .and_then(Value::as_str)
-                .unwrap_or("default");
-            diagnostics.push(json!({
-                "code":"browserless-route-provenance",
-                "message":format!(
-                    "executed route {expected} settled at {settled} ({mode} routing, input provenance: {input_prov})"
-                ),
-            }));
-        }
-        if let Some(redirect) = evidence.and_then(|value| value.get("routeRedirect"))
-            && let Some(chain) = redirect.get("chain").and_then(Value::as_array)
-        {
-            let chain: Vec<&str> = chain.iter().filter_map(Value::as_str).collect();
-            let kind = redirect
-                .get("kind")
-                .and_then(Value::as_str)
-                .unwrap_or("declared-redirect");
-            let label = if kind == "observed-redirect" {
-                "observed redirect"
-            } else {
-                "declared redirect"
-            };
-            diagnostics.push(json!({
-                "code":"browserless-route-redirect",
-                "message":format!(
-                    "{label} {} proven: the request settled at the target screen route",
-                    chain.join(" → ")
-                ),
-            }));
-        }
-        if let Some(shell) = evidence.and_then(|value| value.get("shellDiscovery"))
-            && shell
-                .get("declaredCount")
-                .and_then(Value::as_u64)
-                .unwrap_or(0)
-                > 1
-            && let Some(selected_html) = shell.pointer("/selected/html").and_then(Value::as_str)
-            && let Some(reason) = shell.get("reason").and_then(Value::as_str)
-        {
-            let count = shell
-                .get("declaredCount")
-                .and_then(Value::as_u64)
-                .unwrap_or(0);
-            diagnostics.push(json!({
-                "code":"browserless-shell-selection",
-                "message":format!(
-                    "selected declared client HTML shell {selected_html} from {count} declared shells ({reason})"
-                ),
-            }));
+        if let Some(evidence) = evidence {
+            diagnostics.extend(
+                [
+                    route_diagnostic(evidence),
+                    redirect_diagnostic(evidence),
+                    shell_diagnostic(evidence),
+                ]
+                .into_iter()
+                .flatten(),
+            );
         }
     }
 }

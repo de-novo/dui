@@ -2,95 +2,129 @@ use dui_ports::{Reply, failure};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub fn with_cells(mut graph: Value, report: &Value) -> Reply {
-    let cells = report["cells"]
-        .as_array()
-        .ok_or_else(|| failure(3, "missing cells"))?;
-    let mut extra = Vec::new();
-    let mut links = Vec::new();
-    let mut known: BTreeSet<String> = graph["nodes"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|n| n["id"].as_str().map(str::to_owned))
-        .collect();
-    let screen_paths: BTreeSet<_> = cells.iter().filter_map(|c| c["path"].as_str()).collect();
-    let entry_aliases: BTreeSet<_> = cells
-        .iter()
-        .filter(|c| c["path"] == "/" && c["status"] == "verified")
-        .filter_map(|c| {
-            Some((
-                c["observation"]["redirectedTo"].as_str()?,
-                c["width"].as_u64()?,
-            ))
-        })
-        .collect();
-    let resolve_route = |target: &str, width| {
-        if let Some(path) = screen_paths.get(target) {
-            Some(*path)
-        } else if entry_aliases.contains(&(target, width)) {
+/// The routes a run captured, and where the entry route led at each width.
+struct Routes<'a> {
+    paths: BTreeSet<&'a str>,
+    entry_aliases: BTreeSet<(&'a str, u64)>,
+}
+
+impl<'a> Routes<'a> {
+    fn of(cells: &'a [Value]) -> Self {
+        Self {
+            paths: cells.iter().filter_map(|c| c["path"].as_str()).collect(),
+            entry_aliases: cells
+                .iter()
+                .filter(|c| c["path"] == "/" && c["status"] == "verified")
+                .filter_map(|c| {
+                    Some((
+                        c["observation"]["redirectedTo"].as_str()?,
+                        c["width"].as_u64()?,
+                    ))
+                })
+                .collect(),
+        }
+    }
+
+    fn resolve(&self, target: &str, width: u64) -> Option<&'a str> {
+        if let Some(path) = self.paths.get(target) {
+            Some(path)
+        } else if self.entry_aliases.contains(&(target, width)) {
             Some("/")
         } else {
             target
                 .split('?')
                 .next()
-                .and_then(|base| screen_paths.get(base).copied())
+                .and_then(|base| self.paths.get(base).copied())
         }
-    };
-    let mut navigation = BTreeMap::<(&str, &str), BTreeSet<u64>>::new();
-    let mut overlay_edges = BTreeMap::<(&str, &str), (BTreeSet<u64>, Option<String>)>::new();
-    // Large sweeps share many identical branch traces. Keep the full membership once.
-    let mut traces = std::collections::BTreeMap::<Vec<&str>, String>::new();
-    for cell in cells {
-        let state = format!(
-            "state/{}/{}",
-            cell["scenario"].as_str().unwrap_or(""),
-            cell["state"].as_str().unwrap_or("")
-        );
+    }
+}
+
+/// A screen that opens over another one.
+#[derive(Default)]
+struct Overlay {
+    widths: BTreeSet<u64>,
+    trigger: Option<String>,
+}
+
+/// The nodes and links that the cells of a run add to a graph.
+struct CellGraph<'a> {
+    report: &'a Value,
+    routes: Routes<'a>,
+    nodes: Vec<Value>,
+    links: Vec<Value>,
+    known: BTreeSet<String>,
+    navigation: BTreeMap<(&'a str, &'a str), BTreeSet<u64>>,
+    overlays: BTreeMap<(&'a str, &'a str), Overlay>,
+    /// Large sweeps share many identical branch traces. Keep the full membership once.
+    traces: Option<BTreeMap<Vec<&'a str>, String>>,
+}
+
+impl<'a> CellGraph<'a> {
+    fn discovered_source(&self, path: &str) -> Option<&'a Value> {
+        self.report["screenDiscovery"]["sources"].get(path)
+    }
+
+    fn cell(&mut self, cell: &'a Value) {
+        let scenario = cell["scenario"].as_str().unwrap_or("");
+        let state = format!("state/{scenario}/{}", cell["state"].as_str().unwrap_or(""));
         let path = cell["path"].as_str().unwrap_or("/");
         let route = format!("route:{path}");
-        if known.insert(route.clone()) {
+        if self.known.insert(route.clone()) {
             let mut screen = json!({"id":route,"kind":"screen","label":path});
-            if let Some(source) = report["screenDiscovery"]["sources"].get(path) {
+            if let Some(source) = self.discovered_source(path) {
                 screen["discoveredFrom"] = source.clone();
             }
-            extra.push(screen);
+            self.nodes.push(screen);
         }
-        if let Some(parent_path) = cell["overlay"]["parentPath"].as_str()
-            && screen_paths.contains(parent_path)
-            && parent_path != path
+        self.overlay(cell, path);
+        self.navigation(cell);
+        if self.known.insert(state.clone()) {
+            self.nodes.push(json!({"id":state,"kind":"state","label":format!("{scenario} · {}",cell["planIndex"]),"input":cell["input"]}));
+            self.links
+                .push(json!({"source":route,"target":state,"kind":"plans"}));
+        }
+        let id = format!("{state}/{}", cell["width"]);
+        self.nodes.push(json!({"id":id,"kind":"cell","label":format!("{} px · {}",cell["width"],cell["status"].as_str().unwrap_or("")),"status":cell["status"],"reason":cell["reason"],"image":cell["image"]}));
+        self.links
+            .push(json!({"source":state,"target":id,"kind":"rendersAt"}));
+        self.hits(cell, &id);
+    }
+
+    fn overlay(&mut self, cell: &'a Value, path: &'a str) {
+        if let Some(parent) = cell["overlay"]["parentPath"].as_str()
+            && self.routes.paths.contains(parent)
+            && parent != path
             && let Some(width) = cell["width"].as_u64()
         {
-            let trigger_label = cell["overlay"]["triggerLabel"].as_str().map(str::to_owned);
-            let entry = overlay_edges
-                .entry((parent_path, path))
-                .or_insert_with(|| (BTreeSet::new(), trigger_label.clone()));
-            entry.0.insert(width);
-            if entry.1.is_none() {
-                entry.1 = trigger_label;
+            let overlay = self.overlays.entry((parent, path)).or_default();
+            overlay.widths.insert(width);
+            if overlay.trigger.is_none() {
+                overlay.trigger = cell["overlay"]["triggerLabel"].as_str().map(str::to_owned);
             }
         }
-        if let Some(obs_path) = cell["observation"]["path"].as_str()
+    }
+
+    fn navigation(&mut self, cell: &Value) {
+        if let Some(path) = cell["observation"]["path"].as_str()
             && let Some(width) = cell["width"].as_u64()
             && let Some(anchors) = cell["observation"]["links"].as_array()
-            && let Some(from) = resolve_route(obs_path, width)
+            && let Some(from) = self.routes.resolve(path, width)
         {
-            for raw_target in anchors.iter().filter_map(Value::as_str) {
-                let target = resolve_route(raw_target, width);
-                if let Some(target) = target
+            for target in anchors.iter().filter_map(Value::as_str) {
+                if let Some(target) = self.routes.resolve(target, width)
                     && from != target
                 {
-                    navigation.entry((from, target)).or_default().insert(width);
+                    self.navigation
+                        .entry((from, target))
+                        .or_default()
+                        .insert(width);
                 }
             }
         }
-        if known.insert(state.clone()) {
-            extra.push(json!({"id":state,"kind":"state","label":format!("{} · {}",cell["scenario"].as_str().unwrap_or(""),cell["planIndex"]),"input":cell["input"]}));
-            links.push(json!({"source":route,"target":state,"kind":"plans"}));
-        }
-        let id = format!("{state}/{}", cell["width"]);
-        extra.push(json!({"id":id,"kind":"cell","label":format!("{} px · {}",cell["width"],cell["status"].as_str().unwrap_or("")),"status":cell["status"],"reason":cell["reason"],"image":cell["image"]}));
-        links.push(json!({"source":state,"target":id,"kind":"rendersAt"}));
+    }
+
+    /// The branches the cell ran, directly or through a trace that other cells share.
+    fn hits(&mut self, cell: &'a Value, id: &str) {
         let mut hits: Vec<_> = cell["observation"]["hits"]
             .as_array()
             .into_iter()
@@ -98,8 +132,8 @@ pub fn with_cells(mut graph: Value, report: &Value) -> Reply {
             .filter_map(Value::as_str)
             .collect();
         for hit in &hits {
-            if known.insert((*hit).to_owned()) {
-                extra.push(json!({
+            if self.known.insert((*hit).to_owned()) {
+                self.nodes.push(json!({
                     "id": hit,
                     "kind": "runtimeOutcome",
                     "label": hit,
@@ -108,68 +142,96 @@ pub fn with_cells(mut graph: Value, report: &Value) -> Reply {
                 }));
             }
         }
-        if !hits.is_empty() && cells.len() > 256 {
-            hits.sort_unstable();
-            hits.dedup();
-            let idx = traces.len();
-            let trace = traces.entry(hits.clone()).or_insert_with(|| {
-                let trace = format!("trace/{idx}");
-                extra.push(
-                    json!({"id":trace,"kind":"trace","label":format!("실행 분기 {}개",hits.len())}),
-                );
-                links.extend(
-                    hits.iter()
-                        .map(|hit| json!({"source":trace,"target":hit,"kind":"executed"})),
-                );
-                trace
-            });
-            links.push(json!({"source":id,"target":trace,"kind":"observed"}));
-        } else {
-            links.extend(
+        let Some(traces) = self.traces.as_mut().filter(|_| !hits.is_empty()) else {
+            self.links.extend(
                 hits.iter()
                     .map(|hit| json!({"source":id,"target":hit,"kind":"executed"})),
             );
-        }
-    }
-    for ((from, to), widths) in navigation {
-        let mut edge = json!({
-            "source": format!("route:{from}"),
-            "target": format!("route:{to}"),
-            "kind": "linksTo",
-            "observedWidths": widths,
+            return;
+        };
+        hits.sort_unstable();
+        hits.dedup();
+        let next = format!("trace/{}", traces.len());
+        let trace = traces.entry(hits).or_insert_with_key(|hits| {
+            self.nodes.push(
+                json!({"id":next,"kind":"trace","label":format!("실행 분기 {}개",hits.len())}),
+            );
+            self.links.extend(
+                hits.iter()
+                    .map(|hit| json!({"source":next,"target":hit,"kind":"executed"})),
+            );
+            next
         });
-        if let Some(source) = report["screenDiscovery"]["sources"].get(to)
-            && source["from"].as_str() == Some(from)
-        {
-            if let Some(origin) = source.get("kind").filter(|v| v.is_string()) {
-                edge["origin"] = origin.clone();
-            }
-            if let Some(selector) = source.get("selector").filter(|v| v.is_string()) {
-                edge["selector"] = selector.clone();
-            }
-        }
-        links.push(edge);
+        self.links
+            .push(json!({"source":id,"target":trace,"kind":"observed"}));
     }
-    for ((from, to), (widths, trigger_label)) in overlay_edges {
-        let mut edge = json!({
-            "source": format!("route:{from}"),
-            "target": format!("route:{to}"),
-            "kind": "linksTo",
-            "origin": "overlay",
-            "provenance": "verified",
-            "replayVerified": true,
-            "observedWidths": widths,
-            "confirmedWidths": widths,
-        });
-        if let Some(label) = trigger_label {
-            edge["action"] = json!({ "kind": "overlay", "selector": "", "label": label });
+
+    fn link_routes(&mut self) {
+        for ((from, to), widths) in std::mem::take(&mut self.navigation) {
+            let mut edge = json!({
+                "source": format!("route:{from}"),
+                "target": format!("route:{to}"),
+                "kind": "linksTo",
+                "observedWidths": widths,
+            });
+            if let Some(source) = self.discovered_source(to)
+                && source["from"].as_str() == Some(from)
+            {
+                if let Some(origin) = source.get("kind").filter(|v| v.is_string()) {
+                    edge["origin"] = origin.clone();
+                }
+                if let Some(selector) = source.get("selector").filter(|v| v.is_string()) {
+                    edge["selector"] = selector.clone();
+                }
+            }
+            self.links.push(edge);
         }
-        links.push(edge);
+        for ((from, to), overlay) in std::mem::take(&mut self.overlays) {
+            let mut edge = json!({
+                "source": format!("route:{from}"),
+                "target": format!("route:{to}"),
+                "kind": "linksTo",
+                "origin": "overlay",
+                "provenance": "verified",
+                "replayVerified": true,
+                "observedWidths": overlay.widths,
+                "confirmedWidths": overlay.widths,
+            });
+            if let Some(label) = overlay.trigger {
+                edge["action"] = json!({ "kind": "overlay", "selector": "", "label": label });
+            }
+            self.links.push(edge);
+        }
     }
+}
+
+pub fn with_cells(mut graph: Value, report: &Value) -> Reply {
+    let cells = report["cells"]
+        .as_array()
+        .ok_or_else(|| failure(3, "missing cells"))?;
+    let mut added = CellGraph {
+        report,
+        routes: Routes::of(cells),
+        nodes: Vec::new(),
+        links: Vec::new(),
+        known: graph["nodes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|n| n["id"].as_str().map(str::to_owned))
+            .collect(),
+        navigation: BTreeMap::new(),
+        overlays: BTreeMap::new(),
+        traces: (cells.len() > 256).then(BTreeMap::new),
+    };
+    for cell in cells {
+        added.cell(cell);
+    }
+    added.link_routes();
     let nodes = graph["nodes"]
         .as_array_mut()
         .ok_or_else(|| failure(3, "missing nodes"))?;
-    nodes.extend(extra);
+    nodes.extend(added.nodes);
     let ids: BTreeSet<_> = nodes.iter().map(|n| n["id"].to_string()).collect();
     if ids.len() != nodes.len() {
         return Err(failure(3, "duplicate graph node"));
@@ -177,7 +239,7 @@ pub fn with_cells(mut graph: Value, report: &Value) -> Reply {
     let edges = graph["edges"]
         .as_array_mut()
         .ok_or_else(|| failure(3, "missing edges"))?;
-    edges.extend(links);
+    edges.extend(added.links);
     if edges
         .iter()
         .any(|e| !ids.contains(&e["source"].to_string()) || !ids.contains(&e["target"].to_string()))

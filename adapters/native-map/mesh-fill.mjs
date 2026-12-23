@@ -1,4 +1,4 @@
-// Mesh gradients as fill layers: colors at the points of a grid.
+// Compose's mesh gradient as a fill layer: colors at the points of a grid.
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
 
 const short = (n) => Number(n.toFixed(6));
@@ -71,29 +71,4 @@ export function composeMesh(value) {
       interpolation: { space: "oklab" },
     },
   };
-}
-
-/**
- * SwiftUI `MeshGradient`: `{ width, height, points, colors, background, smoothsColors }`
- * with points in shares of the box. Measured on macOS 26
- * (rules/controls/measured/swiftui-drawing.v1.json): between straight rows and columns the
- * colors run linearly, or along level cubics when they are smoothed. How it bends a patch
- * is not settled by the measurements, so a bent grid is not converted.
- */
-export function swiftMesh({ width, height, points, colors, background, smoothsColors }) {
-  const straight = points.every(
-    ({ x, y }, index) =>
-      Math.abs(x - points[index % width].x) < 1e-6 &&
-      Math.abs(y - points[index - (index % width)].y) < 1e-6,
-  );
-  const mesh = {
-    kind: "meshGradient",
-    columns: width - 1,
-    rows: height - 1,
-    points: points.map((point, index) => ({ ...at(point), color: hex(colors[index]) })),
-    ...(smoothsColors && { curve: "smoothLevel" }),
-  };
-  if (!straight) return;
-  const behind = background[3] ? [{ paint: { kind: "solid", color: hex(background) } }] : [];
-  return { kind: "fillLayers", layers: [...behind, { paint: mesh }] };
 }

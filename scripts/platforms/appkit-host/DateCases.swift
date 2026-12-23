@@ -20,15 +20,37 @@ func datePicker(
   return picker
 }
 
-/// The numbers of the fields stand in the room of two digits.
-private let pad = "\u{2007}"
+/// What a date field writes, one after another: a number or a word with the part of the date it is,
+/// or a mark between two of them.
+private typealias Piece = (part: String, text: String)
+
+/// The texts AppKit makes room for: it sets each part at the end of a room for the widest of them.
+private let widest: [String: [String]] = [
+  "month": (1...12).map(String.init), "day": (1...31).map(String.init), "year": (0...9).map { String(repeating: "\($0)", count: 4) },
+  "hour": (1...12).map(String.init), "hour-24": (0...23).map { String(format: "%02d", $0) }, "minute": (0...59).map { String(format: "%02d", $0) },
+  "second": (0...59).map { String(format: "%02d", $0) }, "period": ["AM", "PM"],
+]
+
+private func room(_ piece: Piece, _ font: NSFont) -> CGFloat {
+  let width = { (text: String) in (text as NSString).size(withAttributes: [.font: font]).width }
+  return ((widest[piece.part] ?? []) + [piece.text]).map(width).max() ?? 0
+}
+
+private let american: [Piece] = [("month", "1"), ("mark", "/"), ("day", "2"), ("mark", "/"), ("year", "2026")]
+/// English has a narrow space before the half of the day.
+private let narrow: Piece = ("mark", "\u{202F}")
+private let morning: [Piece] = [("hour", "9"), ("time-mark", ":"), ("minute", "41"), narrow, ("period", "AM")]
+
+private func given(_ pieces: [Piece]) -> [Any] {
+  pieces.map { ["kind": "date-field", "variant": $0.part, "slots": ["content": [$0.text]]] as Facts }
+}
 
 private func field(
-  _ part: String?, _ text: String, variant: String? = nil, sizes: [NSControl.ControlSize] = [.regular],
+  _ part: String?, _ pieces: [Piece], variant: String? = nil, sizes: [NSControl.ControlSize] = [.regular],
   states: [[String]] = [[]], make: @escaping () -> NSDatePicker
 ) -> Spec {
   Spec(kind: "date-picker", variant: variant, source: "NSDatePicker.Style." + (variant == nil ? "textFieldAndStepper" : "textField"),
-       sizes: sizes, states: states, part: part, given: ["text": [text]], words: fieldWords, make: make)
+       sizes: sizes, states: states, part: part, given: ["text": given(pieces)], words: { fieldWords($0, pieces) }, make: make)
 }
 
 /// January 2026, with the days of the months around it that fill six weeks.
@@ -49,25 +71,28 @@ private func calendar(_ change: (NSDatePicker) -> Void = { _ in }) -> NSDatePick
   return picker
 }
 
-/// The line of the date in the field: it ends at the outline, before the stepper.
-private func fieldWords(_ view: NSView) -> [NSRect] {
+/// The rooms of the date in the field, on one line.
+private func fieldWords(_ view: NSView, _ pieces: [Piece]) -> [NSRect] {
   guard let picker = view as? NSDatePicker, let font = picker.font else { return [] }
   let hasStepper = picker.datePickerStyle == .textFieldAndStepper
-  let (width, height) = (view.frame.width, view.frame.height)
+  let height = view.frame.height
   let line = font.ascender - font.descender
   let below: CGFloat = hasStepper ? 3 : (height - line) / 2 - 2
-  let room = width - (hasStepper ? NSStepper.width(of: picker.controlSize) + 4 : 4)
-  return [NSRect(x: 4, y: height - line - below, width: room - 4, height: line)]
+  var x: CGFloat = 2.5
+  return pieces.map { piece in
+    defer { x += room(piece, font) }
+    return NSRect(x: x, y: height - line - below, width: room(piece, font), height: line)
+  }
 }
 
-private func labelledWords(_ view: NSView) -> [NSRect] {
+private func labelledWords(_ view: NSView, _ pieces: [Piece]) -> [NSRect] {
   func picker(in view: NSView) -> NSDatePicker? {
     view as? NSDatePicker ?? view.subviews.lazy.compactMap(picker).first
   }
   guard let picker = picker(in: view) else { return [] }
   let origin = place(picker, in: view).origin
   return [NSRect(x: 0, y: 2, width: origin.x - 8, height: view.frame.height - 4)]
-    + fieldWords(picker).map { $0.offsetBy(dx: origin.x, dy: origin.y) }
+    + fieldWords(picker, pieces).map { $0.offsetBy(dx: origin.x, dy: origin.y) }
 }
 
 /// The name of the month, those of the weekdays, and the numbers in the six rows of days.
@@ -80,25 +105,42 @@ private func monthWords(_ view: NSView) -> [NSRect] {
 
 private enum DatePickerStyleName { case automatic, field }
 
-/// The picker of SwiftUI, which sets its label before the field.
-private func swiftUI(_ part: String, _ style: DatePickerStyleName) -> Spec {
-  let picker = SwiftUI.DatePicker("Due", selection: .constant(fixedDate), displayedComponents: [.date])
+/// The picker of SwiftUI, which sets its label before the field and the numbers in digits of one
+/// width.
+private func swiftUI(_ part: String, _ style: DatePickerStyleName, _ pieces: [Piece] = american, _ shown: DatePickerComponents = [.date]) -> Spec {
+  let picker = SwiftUI.DatePicker("Due", selection: .constant(fixedDate), displayedComponents: shown)
     .environment(\.locale, Locale(identifier: "en_US")).environment(\.timeZone, TimeZone(identifier: "UTC")!).fixedSize()
   return Spec(
     kind: "date-picker", variant: style == .field ? "field" : nil, source: "SwiftUI.DatePicker", part: part,
-    given: ["label": ["Due"], "text": ["\(pad)1/\(pad)2/2026"]], words: labelledWords,
+    given: ["label": ["Due"], "text": given(pieces)], counts: ["equal-digits": 1], words: { labelledWords($0, pieces) },
     make: { style == .field ? NSHostingView(rootView: AnyView(picker.datePickerStyle(.field))) : NSHostingView(rootView: AnyView(picker)) })
 }
 
+private let german: [Piece] = [("day", "2"), ("mark", "."), ("month", "1"), ("mark", "."), ("year", "2026")]
+private let bothParts: NSDatePicker.ElementFlags = [.yearMonthDay, .hourMinute]
+
+private func evening(_ picker: NSDatePicker) -> NSDatePicker {
+  picker.dateValue = fixedDate.addingTimeInterval(day / 2)
+  return picker
+}
+
 let dateSpecs: [Spec] = [
-  field(nil, "\(pad)1/\(pad)2/2026", sizes: allSizes, states: [[], ["disabled"]]) { datePicker(.textFieldAndStepper) },
-  field("time", "\(pad)9:41 AM") { datePicker(.textFieldAndStepper, [.hourMinute]) },
-  field("seconds", "\(pad)9:41:00 AM") { datePicker(.textFieldAndStepper, [.hourMinuteSecond]) },
-  field("both", "\(pad)1/\(pad)2/2026, \(pad)9:41 AM") { datePicker(.textFieldAndStepper, [.yearMonthDay, .hourMinute]) },
-  field("month", "\(pad)1/2026") { datePicker(.textFieldAndStepper, [.yearMonth]) },
-  field("german", "\(pad)2.\(pad)1.2026") { datePicker(.textFieldAndStepper, locale: "de_DE") },
-  field(nil, "\(pad)1/\(pad)2/2026", variant: "field", sizes: allSizes, states: [[], ["disabled"]]) { datePicker(.textField) },
+  field(nil, american, sizes: allSizes, states: [[], ["disabled"]]) { datePicker(.textFieldAndStepper) },
+  field("time", morning) { datePicker(.textFieldAndStepper, [.hourMinute]) },
+  field("evening", [("hour", "9"), ("time-mark", ":"), ("minute", "41"), narrow, ("period", "PM")]) { evening(datePicker(.textFieldAndStepper, [.hourMinute])) },
+  field("seconds", morning.dropLast(2) + [("time-mark", ":"), ("second", "00"), narrow, ("period", "AM")], sizes: allSizes) { datePicker(.textFieldAndStepper, [.hourMinuteSecond]) },
+  field("both", american + [("mark", ", ")] + morning) { datePicker(.textFieldAndStepper, bothParts) },
+  field("month", [("month", "1"), ("mark", "/"), ("year", "2026")]) { datePicker(.textFieldAndStepper, [.yearMonth]) },
+  field("german", german) { datePicker(.textFieldAndStepper, locale: "de_DE") },
+  field("german-both", german + [("mark", ", "), ("hour-24", "09"), ("time-mark", ":"), ("minute", "41")], sizes: allSizes) {
+    datePicker(.textFieldAndStepper, bothParts, locale: "de_DE")
+  },
+  field("korean", [("year", "2026"), ("mark", ". "), ("month", "1"), ("mark", ". "), ("day", "2"), ("mark", ". "), ("period", "오전"), ("mark", " "), ("hour", "9"), ("time-mark", ":"), ("minute", "41")]) {
+    datePicker(.textFieldAndStepper, bothParts, locale: "ko_KR")
+  },
+  field(nil, american, variant: "field", sizes: allSizes, states: [[], ["disabled"]]) { datePicker(.textField) },
   swiftUI("swiftui", DatePickerStyleName.automatic),
+  swiftUI("swiftui-both", DatePickerStyleName.automatic, american + [("mark", ", ")] + morning, [.date, .hourAndMinute]),
   swiftUI("swiftui-field", DatePickerStyleName.field),
   month(nil, states: [[], ["disabled"]]) { calendar() },
   month("range", counts: ["range-end": 4]) { calendar { $0.datePickerMode = .range; $0.timeInterval = 3 * day } },

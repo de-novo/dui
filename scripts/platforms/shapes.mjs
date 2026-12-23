@@ -88,22 +88,28 @@ export function check(mark, source) {
 }
 
 /// A magnifier: a ring whose middle is at the measured top middle and left middle, and a
-/// handle from the ring towards the bottom right corner of the box.
-export function magnifier(mark, source) {
+/// handle from the ring towards the bottom right corner of the box. A handle `thicker` than the
+/// ring, by its share of the ring's line, is two lines side by side.
+export function magnifier(mark, source, thicker = 0) {
   const [cx, cy] = [mark.topX - mark.x, mark.leftY - mark.y];
   const shape = (stroke) => {
     const radius = cx - stroke / 2;
-    const end = [mark.width - stroke / 2, mark.height - stroke / 2];
+    const inset = ((1 + thicker) * stroke) / 2;
+    const end = [mark.width - inset, mark.height - inset];
     const angle = Math.atan2(end[1] - cy, end[0] - cx);
     const start = [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
-    return { radius, start, end, length: 2 * Math.PI * radius + distance(start, end) };
+    return { radius, start, end, length: 2 * Math.PI * radius + (1 + thicker) * distance(start, end) };
   };
   const stroke = strokeFor(mark.area, shape);
   const { radius, start, end } = shape(stroke);
   const r = round(radius);
   const top = `${round(cx)} ${round(cy - radius)}`;
   const bottom = `${round(cx)} ${round(cy + radius)}`;
-  const d = `M${top}A${r} ${r} 0 1 1 ${bottom}A${r} ${r} 0 1 1 ${top}ZM${round(start[0])} ${round(start[1])}L${round(end[0])} ${round(end[1])}`;
+  const along = distance(start, end);
+  const beside = (side) => [start, end].map(([x, y]) => `${round(x - (side * (end[1] - start[1])) / along)} ${round(y + (side * (end[0] - start[0])) / along)}`).join("L");
+  const apart = (thicker * stroke) / 2;
+  const handle = (apart ? [-apart, apart] : [0]).map((side) => `M${beside(side)}`).join("");
+  const d = `M${top}A${r} ${r} 0 1 1 ${bottom}A${r} ${r} 0 1 1 ${top}Z${handle}`;
   return glyph(mark, d, stroke, source);
 }
 
@@ -145,33 +151,37 @@ export function cross(mark, source) {
   return glyph(mark, `M${near} ${near}L${right} ${bottom}M${right} ${near}L${near} ${bottom}`, stroke, source);
 }
 
-/// A question mark: a half ellipse over the top from the left end to the right, a straight
-/// line in to the stem, the stem down, and a dot. The ellipse meets the measured top middle
-/// (`topX`) and left middle (`leftY`); the stem and the dot stand at the bottom middle
-/// (`bottomX`) and span the runs of ink measured down the middle (`runs`: the hook's top,
-/// the stem, the dot, from the frame's top). The dot is a second stroke as long as its run,
-/// so its round caps are counted twice, as `plus` counts them.
+/// A question mark: a half ellipse over the top from the left end to the right, a curve that
+/// leaves it downward and enters the stem downward, the stem, and a round dot. The ellipse meets
+/// the measured top middle (`topX`) and left middle (`leftY`); the stem and the dot stand at the
+/// bottom middle (`bottomX`) and span the runs of ink measured down the middle (`runs`: the
+/// hook's top, the stem, the dot, from the frame's top).
 export function question(mark, runs, source) {
   const [, stemRun, dotRun] = runs.map((run) => ({ start: run.start - mark.y, end: run.end - mark.y }));
   const [cx, cy, stemX] = [mark.topX - mark.x, mark.leftY - mark.y, mark.bottomX - mark.x];
+  const wide = dotRun.end - dotRun.start;
+  const dotY = (dotRun.start + dotRun.end) / 2;
   const shape = (stroke) => {
     const rx = cx - stroke / 2;
     const ry = Math.max(0, cy - stroke / 2);
     const right = [cx + rx, cy];
-    const stemTop = [stemX, stemRun.start + stroke / 2];
-    const stemEnd = [stemX, stemRun.end - stroke / 2];
-    const dot = [dotRun.start + stroke / 2, Math.max(dotRun.start + stroke / 2 + 0.01, dotRun.end - stroke / 2)];
+    const bend = [stemX, Math.max(cy, (stemRun.start + stemRun.end) / 2)];
+    const end = [stemX, stemRun.end - stroke / 2];
+    // Both ends of the curve run downward: it is a little longer than the straight line.
+    const curve = distance(right, bend) * 1.1;
     const arc = Math.PI * Math.sqrt((rx * rx + ry * ry) / 2);
-    const length =
-      arc + distance(right, stemTop) + distance(stemTop, stemEnd) + (dot[1] - dot[0]) + (Math.PI * stroke) / 4;
-    return { rx, ry, right, stemTop, stemEnd, dot, length };
+    const length = arc + curve + distance(bend, end) + (Math.PI * wide * wide) / 4 / stroke;
+    return { rx, ry, right, bend, end, length };
   };
   const stroke = strokeFor(mark.area, shape);
-  const { rx, ry, right, stemTop, stemEnd, dot } = shape(stroke);
+  const { rx, ry, right, bend, end } = shape(stroke);
   const point = ([x, y]) => `${round(x)} ${round(y)}`;
+  const middle = (right[1] + bend[1]) / 2;
+  const [ring, r] = [round(stemX - (wide - stroke) / 2), round((wide - stroke) / 2)];
   const d =
     `M${point([cx - rx, cy])}A${round(rx)} ${round(ry)} 0 0 1 ${point(right)}` +
-    `L${point(stemTop)}L${point(stemEnd)}M${point([stemX, dot[0]])}L${point([stemX, dot[1]])}`;
+    `C${point([right[0], middle])} ${point([stemX, middle])} ${point(bend)}L${point(end)}` +
+    `M${ring} ${round(dotY)}A${r} ${r} 0 1 1 ${round(ring + 2 * r)} ${round(dotY)}A${r} ${r} 0 1 1 ${ring} ${round(dotY)}`;
   return glyph(mark, d, stroke, source);
 }
 
@@ -180,6 +190,32 @@ export function triangle(mark, direction, source) {
   const [width, height] = [round(mark.width), round(mark.height)];
   const [tip, base] = direction === "left" ? [0, width] : [width, 0];
   return { viewBox: `0 0 ${width} ${height}`, d: `M${tip} ${round(height / 2)}L${base} 0L${base} ${height}Z`, source };
+}
+
+/// The arrow of a speech bubble on one side of it, with its base on the bubble: two slopes of 45
+/// degrees that leave the bubble in a curve and meet in a round tip. Where width and height leave a
+/// sum of both radii, the measured area tells them apart.
+export function bubbleArrow(mark, side, source) {
+  const upright = side === "top" || side === "bottom";
+  const [half, height] = upright ? [mark.width / 2, mark.height] : [mark.height / 2, mark.width];
+  const [run, rise] = [Math.SQRT1_2, 1 - Math.SQRT1_2];
+  const both = (half - height) / (run - rise);
+  const slope = half - run * both;
+  const covered = (tip) => (height + (Math.SQRT2 - 1) * tip) ** 2 - tip ** 2 * (1 - Math.PI / 4) + 2 * (both - tip) ** 2 * (Math.SQRT2 - 1 - Math.PI / 8);
+  let [low, high] = [0, both];
+  for (let step = 0; step < 40; step += 1) {
+    const middle = (low + high) / 2;
+    if (covered(middle) < mark.area) low = middle;
+    else high = middle;
+  }
+  const [tip, foot] = [low, both - low];
+  // Along the side and away from the bubble, from one end of the base to the other.
+  const points = [[0, 0], [run * foot, rise * foot], [run * foot + slope, rise * foot + slope], [half + run * tip, height - rise * tip], [2 * half - run * foot, rise * foot], [2 * half, 0]];
+  const place = ([along, away]) => ({ bottom: [along, away], top: [along, height - away], right: [away, along], left: [height - away, along] })[side].map(round).join(" ");
+  const turn = side === "bottom" || side === "left" ? [1, 0] : [0, 1];
+  const [a, b, c, d, e, f] = points.map(place);
+  const arc = (radius, way) => `A${round(radius)} ${round(radius)} 0 0 ${way}`;
+  return { viewBox: `0 0 ${round(mark.width)} ${round(mark.height)}`, d: `M${a}${arc(foot, turn[0])} ${b}L${c}${arc(tip, turn[1])} ${d}L${e}${arc(foot, turn[0])} ${f}Z`, source };
 }
 
 /// A filled circle over the whole of its box.

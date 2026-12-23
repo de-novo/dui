@@ -9,15 +9,11 @@
 // the source, the vertex colors the destination, combined by `colorBlend`; `dst` keeps
 // only the vertex colors and `src` only the paint.
 //
-// A barycentric coordinate is an affine function that is 1 at its vertex and 0 on the
-// opposite side, which is exactly a linear gradient from that side to the vertex. So a
-// triangle is three fills of itself, each with the gradient from its vertex color at
-// alpha 0 to the color, added with `lighter` inside a layer: the premultiplied sum is
-// the weighted color. Neighbouring triangles add their antialiased coverage along a shared
-// edge to one. Texture coordinates say which point of the paint's shader each vertex shows,
-// so every triangle is filled in the shader's space under its own affine transform. Vertex
-// colors with alpha and triangles that overlap one another (they would add where the
-// platform paints one over the other) are reported.
+// The model has the triangles as a paint, `mesh`, in which the later of two that overlap
+// shows. Texture coordinates say which point of the paint's shader each vertex shows, so every
+// triangle is filled in the shader's space under its own affine transform and the fills add
+// up along shared edges. Vertex colors with alpha, and textured triangles that overlap one
+// another (they would add where the platform paints one over the other), are reported.
 
 const MAX_TRIANGLES = 4096;
 
@@ -25,8 +21,7 @@ function pointsOf(list) {
   if (!Array.isArray(list)) return [];
   if (list.every((p) => typeof p === "number")) {
     const out = [];
-    for (let k = 0; k + 1 < list.length; k += 2)
-      out.push({ x: list[k], y: list[k + 1] });
+    for (let k = 0; k + 1 < list.length; k += 2) out.push({ x: list[k], y: list[k + 1] });
     return out;
   }
   return list.map((p) => ({ x: p?.x, y: p?.y }));
@@ -35,18 +30,15 @@ function pointsOf(list) {
 /** The vertex index triples of a mode, or the reason there are none. */
 export function triangles(mode, count) {
   const out = [];
-  if (mode === "triangles")
-    for (let k = 0; k + 2 < count; k += 3) out.push([k, k + 1, k + 2]);
+  if (mode === "triangles") for (let k = 0; k + 2 < count; k += 3) out.push([k, k + 1, k + 2]);
   else if (mode === "triangleStrip")
     for (let k = 0; k + 2 < count; k++) out.push([k, k + 1, k + 2]);
-  else if (mode === "triangleFan")
-    for (let k = 1; k + 1 < count; k++) out.push([0, k, k + 1]);
+  else if (mode === "triangleFan") for (let k = 1; k + 1 < count; k++) out.push([0, k, k + 1]);
   else return `the vertex mode ${mode} is not modeled`;
   return out;
 }
 
-const cross = (o, a, b) =>
-  (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 
 /** Whether the insides of two triangles overlap: no side of either separates them. */
 function overlap(a, b) {
@@ -65,41 +57,28 @@ function overlap(a, b) {
 }
 
 const opaque = (c) =>
-  Array.isArray(c)
-    ? c[3] === 255
-    : typeof c === "string" && (c.length === 7 || /ff$/i.test(c));
-const clear = (c) =>
-  Array.isArray(c) ? [c[0], c[1], c[2], 0] : c.slice(0, 7) + "00";
+  Array.isArray(c) ? c[3] === 255 : typeof c === "string" && (c.length === 7 || /ff$/i.test(c));
+/** A triangle's sides, always the same way around so that neighbors never cancel. */
+const outline = ([a, b, c]) => {
+  const [second, third] = cross(a, b, c) > 0 ? [b, c] : [c, b];
+  return [
+    { kind: "move", ...a },
+    { kind: "line", ...second },
+    { kind: "line", ...third },
+    { kind: "close" },
+  ];
+};
+const together = (mesh) => ({
+  segments: mesh.flatMap(({ points }) => outline(points)),
+});
 
-/** The point of the line through `a` and `b` nearest to `p`. */
-function foot(p, a, b) {
-  const [dx, dy] = [b.x - a.x, b.y - a.y];
-  const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy);
-  return { x: a.x + t * dx, y: a.y + t * dy };
-}
-
-const outline = ([a, b, c]) => [
-  { kind: "move", ...a },
-  { kind: "line", ...b },
-  { kind: "line", ...c },
-  { kind: "close" },
-];
-
-/** The weighted colors of one triangle as three gradient fills added together. */
-function triangleFills(points, colors, painted) {
-  const path = { segments: outline(points) };
-  return [0, 1, 2].flatMap((k) => {
-    const [v, a, b] = [points[k], points[(k + 1) % 3], points[(k + 2) % 3]];
-    const shader = {
-      kind: "linear",
-      from: foot(v, a, b),
-      to: v,
-      colors: [clear(colors[k]), colors[k]],
-      stops: [0, 1],
-    };
-    return painted(path, { shader, blend: "lighter", style: "fill" });
-  });
-}
+/** The triangles as a shader that `paint-source.mjs` reads. */
+const colored = (mesh) => ({
+  kind: "triangles",
+  points: mesh.flatMap(({ points }) => points.map(({ x, y }) => [x, y])),
+  colors: mesh.flatMap(({ colors }) => colors),
+  triangles: mesh.map((_, at) => [3 * at, 3 * at + 1, 3 * at + 2]),
+});
 
 /** The affine matrix that takes the points `from` to the points `to`, or undefined. */
 function mapping(from, to) {
@@ -124,8 +103,7 @@ function mapping(from, to) {
  */
 function texturedFills(mesh, paint, blend, painted) {
   if (!mesh[0].textures) {
-    const union = { segments: mesh.flatMap(({ points }) => outline(points)) };
-    return painted(union, { ...paint, blend, style: "fill" });
+    return painted(together(mesh), { ...paint, blend, style: "fill" });
   }
   const parts = mesh.flatMap(({ points, textures }) => {
     const matrix = mapping(textures, points);
@@ -140,11 +118,7 @@ function texturedFills(mesh, paint, blend, painted) {
       { op: "restore" },
     ];
   });
-  return [
-    { op: "beginLayer", opacity: paint.alpha ?? 1, blend },
-    ...parts,
-    { op: "endLayer" },
-  ];
+  return [{ op: "beginLayer", opacity: paint.alpha ?? 1, blend }, ...parts, { op: "endLayer" }];
 }
 
 /** The mesh's triangles as point and color triples, or the reason they are not drawn. */
@@ -161,8 +135,7 @@ function meshOf(v) {
     return "an index points past the vertices";
   const triples = triangles(v.mode ?? "triangles", order.length);
   if (typeof triples === "string") return triples;
-  if (triples.length > MAX_TRIANGLES)
-    return `more than ${MAX_TRIANGLES} triangles are not drawn`;
+  if (triples.length > MAX_TRIANGLES) return `more than ${MAX_TRIANGLES} triangles are not drawn`;
   const mesh = triples
     .map((t) => t.map((k) => order[k]))
     .map((t) => ({
@@ -171,10 +144,12 @@ function meshOf(v) {
       ...(textures.length ? { textures: t.map((k) => textures[k]) } : {}),
     }))
     .filter(({ points }) => Math.abs(cross(...points)) > 1e-9);
-  for (let i = 0; i < mesh.length; i++)
-    for (let j = i + 1; j < mesh.length; j++)
-      if (overlap(mesh[i].points, mesh[j].points))
-        return "triangles that overlap are painted one over another, which a sum does not draw";
+  const piled = () =>
+    mesh.some(({ points }, at) =>
+      mesh.slice(at + 1).some((later) => overlap(points, later.points)),
+    );
+  if (textures.length && piled())
+    return "textured triangles that overlap are painted one over another, which a sum does not draw";
   return mesh;
 }
 
@@ -188,11 +163,9 @@ export function vertexCommands(v, { painted, unsupported, blends }) {
   if (!mesh.length) return [];
   const paint = v.paint ?? {};
   const blend = paint.blend ?? "source-over";
-  if (!blends.has(blend))
-    return [unsupported("blend", `the blend ${blend} is not modeled`)];
+  if (!blends.has(blend)) return [unsupported("blend", `the blend ${blend} is not modeled`)];
   const colorBlend = v.colorBlend ?? "dst";
-  if (colorBlend === "src")
-    return texturedFills(mesh, paint, blend, painted);
+  if (colorBlend === "src") return texturedFills(mesh, paint, blend, painted);
   if (mesh.some(({ colors }) => colors.length !== 3 || !colors.every(opaque)))
     return [
       unsupported(
@@ -200,18 +173,13 @@ export function vertexCommands(v, { painted, unsupported, blends }) {
         "vertex colors with alpha are interpolated in a form the platforms do not document",
       ),
     ];
-  const body = mesh.flatMap(({ points, colors }) =>
-    triangleFills(points, colors, painted),
-  );
+  const body = painted(together(mesh), {
+    shader: colored(mesh),
+    style: "fill",
+    ...(colorBlend === "dst" ? { blend } : {}),
+  });
+  if (colorBlend === "dst") return body;
   // The paint over the colors with `colorBlend`, inside the triangles only.
-  const over =
-    colorBlend === "dst"
-      ? []
-      : texturedFills(mesh, paint, colorBlend, painted);
-  return [
-    { op: "beginLayer", opacity: 1, blend },
-    ...body,
-    ...over,
-    { op: "endLayer" },
-  ];
+  const over = texturedFills(mesh, paint, colorBlend, painted);
+  return [{ op: "beginLayer", opacity: 1, blend }, ...body, ...over, { op: "endLayer" }];
 }

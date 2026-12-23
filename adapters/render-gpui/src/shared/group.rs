@@ -41,8 +41,8 @@ mod description;
 mod filter_passes;
 mod isolation;
 mod masks;
-mod own_shadow;
 mod plan;
+mod raised_shadow;
 mod ramp;
 mod refusals;
 mod shaped_box;
@@ -333,13 +333,12 @@ impl Drawer<'_, '_> {
         if !layered(self.painter, of.node) && self.page != Some(of.node.id.as_str()) {
             return self.steps(out, steps, base, glyphs);
         }
-        self.shadow_behind(out, of, base)?;
         self.group(out, of, steps, false, glyphs)
     }
 
     /// Draws the steps of `of` as a group: its content, then its filter, reflection, mask
-    /// and own opacity and blend mode, composited over `out`. The root's opacity is applied
-    /// by the caller.
+    /// and own opacity and blend mode, composited over `out`. The root fades by all the
+    /// opacity around it as well.
     fn group(
         &self,
         out: &mut Raster,
@@ -400,10 +399,11 @@ impl Drawer<'_, '_> {
         }
         self.masked(&mut filtered, raw, border_box, widths, before)?;
         let own_opacity = if root {
-            1.0
+            of.opacity
         } else {
             number(raw, "opacity").map_or(1.0, |value| value.clamp(0.0, 1.0) as f32)
         };
+        self.shadow_apart(out, node, own_opacity)?;
         blend_into(out, &filtered, own_opacity, mode);
         Some(())
     }
@@ -587,7 +587,6 @@ impl SharedPainter<'_> {
             raster::report(property, UNDRAWN);
             return false;
         };
-        self.shadow_behind(of, window);
         let sampling = match upright {
             Some(_) => crate::warp_raster::Sampling::Supersampled,
             None => sampling,
@@ -617,9 +616,6 @@ impl SharedPainter<'_> {
         let web = self.context.web;
         let glyphs = &mut WindowGlyphs { window, cx, web };
         drawer.group(&mut out, of, steps, true, glyphs)?;
-        for pixel in &mut out.pixels {
-            *pixel = pixel.map(|value| value * of.opacity);
-        }
         if let Some(clips) = self.context.clips.get(&of.node.id) {
             let areas = clip_areas(self, of.node, clips);
             clip_coverage::apply(&mut out, &areas, sheet.offset);
