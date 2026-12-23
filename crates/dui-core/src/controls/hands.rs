@@ -26,8 +26,17 @@ pub(super) fn hand_down(element: &mut Element, looks: &Looks) -> Result<(), Stri
         })
         .collect();
     let last = controls.len().saturating_sub(1);
+    let chosen: Vec<_> = controls
+        .iter()
+        .map(|inner| inner.state.contains(&ControlState::Selected))
+        .collect();
     for (index, inner) in controls.into_iter().enumerate() {
-        handed.give(inner, index == 0, index == last);
+        let place = Place {
+            first: index == 0,
+            last: index == last,
+            before_chosen: chosen.get(index + 1).is_some_and(|one| *one),
+        };
+        handed.give(inner, &place);
     }
     Ok(())
 }
@@ -39,14 +48,20 @@ struct Handed {
     numbers: Vec<(String, f64)>,
     size: Option<String>,
     variant: Option<String>,
+    places: Vec<&'static str>,
+}
+
+/// Where a control stands among those beside it.
+struct Place {
     first: bool,
     last: bool,
+    before_chosen: bool,
 }
 
 impl Handed {
     /// Adds one entry of `hands`: `size`, `variant` with the one a control without any has
     /// (`variant:inset`), a number (`number:lines`) or one it always gives (`number:barred=1`),
-    /// the places `first` and `last`, or a state.
+    /// the places `first`, `last` and `before-chosen`, or a state.
     fn add(&mut self, name: &str, control: &Control) -> Result<(), String> {
         match name.split_once(':') {
             None if name == "size" => self.size = control.size.clone(),
@@ -66,8 +81,9 @@ impl Handed {
                 self.numbers
                     .extend(found.map(|(name, value)| (name.clone(), *value)));
             }
-            None if name == "first" => self.first = true,
-            None if name == "last" => self.last = true,
+            None if name == "first" => self.places.push("first"),
+            None if name == "last" => self.places.push("last"),
+            None if name == "before-chosen" => self.places.push("before-chosen"),
             _ => {
                 let state = ControlState::named(name)
                     .ok_or_else(|| format!("no control hands down {name}"))?;
@@ -77,11 +93,15 @@ impl Handed {
         Ok(())
     }
 
-    fn give(&self, inner: &mut Control, first: bool, last: bool) {
+    fn give(&self, inner: &mut Control, place: &Place) {
         inner.state.extend(&self.states);
-        let places = [("first", self.first && first), ("last", self.last && last)];
-        let places = places.into_iter().filter(|(_, stands)| *stands);
-        let places = places.map(|(name, _)| (name.to_owned(), 1.0));
+        let stands = |name: &&str| match *name {
+            "first" => place.first,
+            "last" => place.last,
+            _ => place.before_chosen,
+        };
+        let places = self.places.iter().filter(|name| stands(name));
+        let places = places.map(|name| ((*name).to_owned(), 1.0));
         for (name, value) in self.numbers.iter().cloned().chain(places) {
             inner.numbers.entry(name).or_insert(value);
         }

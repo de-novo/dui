@@ -5,8 +5,8 @@ const isNode = (value) => !!value && typeof value === "object" && typeof value.t
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 
 /** The name of a style and what it is made with: `.page`, or `.page(indexDisplayMode: .never)`. */
-function styleOf(value) {
-  if (isNode(value)) return { name: lastName(value.type), given: value.arguments ?? {} };
+export function styleOf(value) {
+  if (isNode(value)) return { name: value.name ?? lastName(value.type), given: value.arguments ?? {} };
   return { name: lastName(value), given: {} };
 }
 

@@ -29,6 +29,8 @@ struct Spec {
   var counts: Facts = [:]
   /// The color the application chose in it, `#rrggbb` or `#rrggbbaa`.
   var accent: String? = nil
+  /// The font size the application chose for it, and that its font is the system's.
+  var fontSize: CGFloat? = nil
   /// Where the texts stand in a control whose cell answers one title rect for all of itself.
   var words: ((NSView) -> [NSRect])? = nil
   /// How many of the texts it is given the control does not show, such as the steps of a path

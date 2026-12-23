@@ -42,6 +42,7 @@ export const SOURCES = {
   path: `${DOCS}nspathcontrol`,
   stepper: `${DOCS}nsstepper`,
   datePicker: `${DOCS}nsdatepicker`,
+  textView: `${DOCS}nstextview`,
   search: `${DOCS}nssearchfield`,
   combo: `${DOCS}nscombobox`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",

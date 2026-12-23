@@ -48,7 +48,23 @@ private var plain: some TableColumnContent<Entry, Never> {
   TableColumn("Color", value: \.color)
 }
 
+/// A table that says of its second column how wide it is or where it has its texts.
+private func placed(_ example: String, _ numbers: Facts, @TableColumnBuilder<Entry, Never> _ columns: () -> some TableColumnContent<Entry, Never>) -> Spec {
+  let table = Table(entries, columns: columns)
+  // What stands in a column with a width of its own is as wide.
+  let second = { (text: String) -> Any in numbers["kept"] == nil ? text : ["text": text, "width": 100] as Facts }
+  let line = { (one: String, two: String, variant: String?) in
+    inner("table-row", variant: variant, ["content": [one, second(two)]]).merging(["numbers": numbers]) { $1 }
+  }
+  return Spec(
+    kind: "table", variant: nil, example: example, source: "SwiftUI.TableColumn",
+    slots: ["content": [line("Name", "Color", "header")] + entries.map { line($0.name, $0.color, nil) }], make: { wide(table) })
+}
+
 let tableSpecs: [Spec] = [
+  placed("fixed", ["kept": 1]) { TableColumn("Name", value: \.name); TableColumn("Color", value: \.color).width(100) },
+  placed("end", ["at-end": 1]) { TableColumn("Name", value: \.name); TableColumn("Color", value: \.color).alignment(.trailing) },
+  placed("middle", ["at-middle": 1]) { TableColumn("Name", value: \.name); TableColumn("Color", value: \.color).alignment(.center) },
   Spec(kind: "table", variant: nil, source: "SwiftUI.Table(_:columns:)",
        slots: ["content": [columns()] + three], make: { wide(Table(entries) { plain }) }),
   Spec(kind: "table", variant: nil, example: "selected", source: "SwiftUI.Table(_:selection:columns:)",

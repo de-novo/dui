@@ -84,8 +84,8 @@ fn a_look_cannot_hand_down_what_is_no_number() {
 
 #[test]
 fn a_list_hands_its_places_and_the_variant_it_assumes_to_the_rows() {
-    let rows = [row("one", json!([])), row("two", json!([]))];
-    let hands = json!(["variant:inset", "first", "last"]);
+    let rows = [row("one", json!([])), row("two", json!(["selected"]))];
+    let hands = json!(["variant:inset", "first", "last", "before-chosen"]);
     let (mut element, looks) = table(&rows, json!({}), hands);
     super::hands::hand_down(&mut element, &looks).expect("places to hand down");
     let found: Vec<_> = element
@@ -97,11 +97,13 @@ fn a_list_hands_its_places_and_the_variant_it_assumes_to_the_rows() {
             };
             let control = row.control.as_ref().expect("a row");
             let has = |name| control.numbers.contains_key(name);
-            (control.variant.as_deref(), has("first"), has("last"))
+            let places = ["first", "last", "before-chosen"].map(has);
+            (control.variant.as_deref(), places)
         })
         .collect();
     let inset = Some("inset");
-    assert_eq!(found, [(inset, true, false), (inset, false, true)]);
+    let places = [[true, false, true], [false, true, false]];
+    assert_eq!(found, places.map(|place| (inset, place)));
 }
 
 #[test]
@@ -141,4 +143,24 @@ fn a_place_knows_the_numbers_of_the_control_in_it() {
         .map(|place| has(place, P::Width))
         .collect();
     assert_eq!(found, [true, false]);
+}
+
+#[test]
+fn a_look_can_ask_for_a_style_that_the_app_gives_itself() {
+    let root = json!({ "when": [
+        { "if": ["!styled:fontSize|fontFamily"], "style": { "lineHeight": 12 } }
+    ] });
+    let line = |own: Value| {
+        let (mut element, looks) = table(&[], root.clone(), json!([]));
+        element.style = serde_json::from_value(own).expect("a style");
+        let missing =
+            super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
+        assert_eq!(missing, Ok(None));
+        has(&Node::Element(element), P::LineHeight)
+    };
+    let own = json!([{ "property": "fontSize",
+        "value": { "kind": "length", "value": 20, "unit": "px" },
+        "from": { "syntax": "inline", "text": "font", "location": location() } }]);
+    assert!(line(json!([])));
+    assert!(!line(own));
 }

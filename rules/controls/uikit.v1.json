@@ -12083,6 +12083,9 @@
     },
     "table": {
       "source": "table",
+      "hands": [
+        "before-chosen"
+      ],
       "open": [
         {
           "what": "A table in a compact width, which shows its first column alone"
@@ -12115,9 +12118,6 @@
       "open": [
         {
           "what": "The arrows are our own drawing from plain geometry at the measured box and stroke"
-        },
-        {
-          "what": "The widths an app gives its columns, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -12148,6 +12148,7 @@
                 "value": 1.266667
               },
               "height": 41,
+              "gap": 2,
               "fontSize": 15,
               "fontWeight": 600,
               "color": "$tableHeading"
@@ -12175,7 +12176,7 @@
             "only": [
               "!variant:header",
               "!selected",
-              "!next:selected"
+              "!has:before-chosen"
             ],
             "style": {
               "position": "absolute",
@@ -12228,6 +12229,31 @@
                 "style": {
                   "color": "$label"
                 }
+              },
+              {
+                "if": [
+                  "current:kept"
+                ],
+                "style": {
+                  "grow": 0,
+                  "flexBasis": "auto"
+                }
+              },
+              {
+                "if": [
+                  "current:at-end"
+                ],
+                "style": {
+                  "justifyContent": "end"
+                }
+              },
+              {
+                "if": [
+                  "current:at-middle"
+                ],
+                "style": {
+                  "justifyContent": "center"
+                }
               }
             ],
             "parts": [
@@ -12249,11 +12275,20 @@
                   },
                   {
                     "if": [
-                      "variant:header",
-                      "first"
+                      "variant:header"
                     ],
                     "style": {
-                      "marginStart": 3
+                      "marginStart": 3,
+                      "marginEnd": 3.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "variant:header",
+                      "current:kept"
+                    ],
+                    "style": {
+                      "marginEnd": 3
                     }
                   }
                 ]
@@ -12268,7 +12303,7 @@
                 "style": {
                   "width": 10.5,
                   "height": 6,
-                  "marginStart": 10.5,
+                  "marginStart": 7,
                   "color": "$tableHeading"
                 }
               },
@@ -12282,7 +12317,7 @@
                 "style": {
                   "width": 10.5,
                   "height": 6,
-                  "marginStart": 10.5,
+                  "marginStart": 7,
                   "color": "$tableHeading"
                 }
               }

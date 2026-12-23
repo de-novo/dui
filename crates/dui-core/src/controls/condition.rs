@@ -2,7 +2,7 @@
 //! the control, the others where the repetition being drawn stands.
 use super::draw::{Scene, Slots};
 use super::repetition::Repetition;
-use super::value::{Context, color, rounded};
+use super::value::{Context, color, property, rounded};
 use crate::source_model::{ColorScheme, ControlState, StyleProperty as P, StyleValue as V};
 use std::str::FromStr;
 
@@ -100,6 +100,14 @@ impl Scene<'_> {
                 }
                 Some(_) | None => false,
             },
+            // `styled:fontSize`: the app gives the control this style itself.
+            "styled" => {
+                let mut given = false;
+                for name in test.split('|') {
+                    given |= self.author(property(name)?).is_some();
+                }
+                given
+            }
             // The value lies above a fraction of the range, or above another number of it.
             "above" => {
                 let limit = test.parse().or_else(|_| self.number(test));
