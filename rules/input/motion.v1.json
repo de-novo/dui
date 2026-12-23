@@ -18,6 +18,7 @@
     "noDuration": "No duration is given and the platform's automatic one is not documented",
     "addedTexts": "The old and the new text add up where they overlap and what they share moves; the model has no group around the two contents",
     "movingGlyphs": "Every glyph that changes moves, blurs and scales on a spring of its own, and the glyphs of a text are no nodes of the model",
+    "ownPicture": "The sequence takes the place of a picture that the element has of its own, which the model cannot leave out for a time",
     "keyframeSpeed": "SwiftUI gives no usable speed for the end of the curve that meets this keyframe",
     "trackValues": "A cubic or spring keyframe needs numbers in its whole track, with the value at its start",
     "pastSpeed": "UIKit's spring for a positive start speed did not follow one rule in the measurements",
@@ -1129,6 +1130,15 @@
             "SpringKeyframe": {"kind": "spring", "spring": "Spring"}
           }
         },
+        "UIImageView.startAnimating": {
+          "kind": "tween",
+          "unit": "s",
+          "duration": "animationDuration",
+          "easing": "$curve",
+          "count": "$count",
+          "defaults": {"$curve": "linear", "$count": "infinite"},
+          "rename": {"animationRepeatCount": "$count"}
+        },
         "UIScrollView.DecelerationRate": {
           "kind": "decay",
           "drag": "rawValue",
@@ -1369,6 +1379,11 @@
         "symbolEffect": {
           "open": "noNumber"
         }
+      },
+      "widgets": {
+        "UITextCursorView": {"mark": "cursor", "color": "tintColor", "mode": "isBlinking", "periodMs": 1000, "blink": {"true": [[0, 1], [0.5375, 0.75], [0.575, 0.5], [0.6125, 0.25], [0.65, 0], [0.8875, 0.25], [0.925, 0.5], [0.9625, 0.75]], "false": [[0, 1]]}, "defaults": {"isBlinking": true}},
+        "UIPageControlTimerProgress": {"progress": {"property": "width", "from": 8, "to": 26, "duration": "preferredDuration", "at": "currentProgress"}, "reads": ["isRunning"]},
+        "UIPageControlProgress": {"progress": {"property": "width", "from": 8, "to": 26, "at": "currentProgress"}}
       },
       "scrolls": {
         "interactive": {"easing": "timingCurve", "threshold": "threshold", "defaults": {"timingCurve": "UnitCurve.easeInOut", "threshold": {"type": "visible", "arguments": {"amount": 1}}}}

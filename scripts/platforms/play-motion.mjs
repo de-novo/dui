@@ -103,6 +103,15 @@ function placed(tracks, timing, time, corner, box) {
   return [x / w, y / w];
 }
 
+/** The value of the only track of a repeated animation: its `alpha` or `length`, or the value
+ * at the `start` of the step that is under way. */
+export function valueAt({ timing, tracks: [track] }, time) {
+  const repeats = timing.iterations !== undefined;
+  const [from, to, share] = around(track, timing, repeats ? time % timing.durationMs : time);
+  if (from.value.kind === "length") return { length: mix(from.value.value, to.value.value, share) };
+  return from.value.kind === "color" ? { alpha: mix(alphaOf(from), alphaOf(to), share) } : { start: from.value };
+}
+
 /** What the box looks like `time` milliseconds after the change. */
 export function shownAt(animations, time, box) {
   const tracks = animations.flatMap(({ target, timing, tracks: all }) => all.map((track) => ({ target, timing, track })));

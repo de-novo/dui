@@ -11,6 +11,7 @@
 // - `shared`: the element comes from the box of `matched` on another screen;
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
+// - `pictures`: a sequence of `pictures` takes the place of the element's own (motion-pictures.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { alongPath } from "./motion-along.mjs";
@@ -19,6 +20,7 @@ import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
 import { scrolled } from "./motion-scrolls.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
@@ -181,6 +183,7 @@ function widget(fact, options) {
   }
   if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
+  if (rule.progress) return [progressMotion(platform, rule, argumentsOf(rule, given))];
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;
   const found = phases(fact, way, values, options);
@@ -251,7 +254,7 @@ function scroll(fact, options) {
   return [{ ...run, tracks: tracksOf(fact, frames, options) }];
 }
 
-const KINDS = { change, animate, group, transition, widget, shared, effect, bodies, scroll };
+const KINDS = { change, animate, group, transition, widget, shared, effect, bodies, scroll, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

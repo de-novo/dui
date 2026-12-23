@@ -30,7 +30,7 @@ func record() throws {
   let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: paths[0])) as! Facts
   let recorders: [String: (Facts) throws -> Facts] = [
     "bodies": bodies, "layers": layers, "tracks": tracks, "transitions": transitions, "screens": screens, "contents": contents,
-    "scrolls": scrolls,
+    "scrolls": scrolls, "widgets": widgets,
   ]
   let found: Facts = try Dictionary(uniqueKeysWithValues: cases.map { name, cases in
     guard let recorder = recorders[name] else { throw HostError("no such cases: \(name)") }
