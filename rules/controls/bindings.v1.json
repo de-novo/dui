@@ -1850,8 +1850,9 @@
               "kindWhen": {
                 "automatic": null,
                 "segmented": "segmented-control",
+                "palette": "segmented-control",
                 "wheel": "picker-wheel",
-                "menu": "menu-button",
+                "menu": null,
                 "inline": "list"
               }
             }
