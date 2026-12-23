@@ -25,6 +25,7 @@ export declare const stackLaneGrids: typeof import("../lane-grids.js").stackLane
 export declare const growTableColumns: typeof import("../table-grow.js").growTableColumns;
 export declare const trimLetterSpacingEdges: typeof import("../letter-spacing-edges.js").trimLetterSpacingEdges;
 export declare const roundTextWidths: typeof import("../text-width-rounding.js").roundTextWidths;
+export declare const serveItemsInOrder: typeof import("../shrink-order.js").serveItemsInOrder;
 
 export type RenderInput = {
   component?: string;

@@ -55,6 +55,7 @@ import { stackLaneGrids } from "./lane-grids.js";
 import { growTableColumns } from "./table-grow.js";
 import { trimLetterSpacingEdges } from "./letter-spacing-edges.js";
 import { roundTextWidths } from "./text-width-rounding.js";
+import { serveItemsInOrder } from "./shrink-order.js";
 
 export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
 const simpleCss = ${simpleCss.toString()};
@@ -115,6 +116,7 @@ const stackLaneGrids = ${stackLaneGrids.toString()};
 const growTableColumns = ${growTableColumns.toString()};
 const trimLetterSpacingEdges = ${trimLetterSpacingEdges.toString()};
 const roundTextWidths = ${roundTextWidths.toString()};
+const serveItemsInOrder = ${serveItemsInOrder.toString()};
 window.__duiSettleStyleAnimations = () => (${settleStyleAnimations.toString()})(true);`;
 
 export type RenderColorScheme = "light" | "dark";

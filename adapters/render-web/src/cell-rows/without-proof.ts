@@ -137,7 +137,6 @@ export const WITHOUT_PROOF: Group[] = [
       "depthAlignment",
       "fittingAlternative",
       "maxItemsPerLine",
-      "shrinkOrder",
       "spacePriority",
       "scrollbarPlacement",
       "scrollbarInsetTop",

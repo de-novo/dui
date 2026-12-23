@@ -299,6 +299,10 @@ export function applyResolvedStyle(
     style.setProperty("--dui-text-width-rounding", rounding);
     element.dataset.duiTextWidthRounding = rounding;
   }
+  // Read by the pass of src/shrink-order.ts, which serves the items one after the other.
+  const order = keywordCss(values.shrinkOrder);
+  if (order === "last-first") element.dataset.duiShrinkOrder = order;
+  else delete element.dataset.duiShrinkOrder;
   setLength("word-spacing", "wordSpacing");
   setKeyword("text-align", "textAlign");
   setKeyword("text-decoration-line", "textDecorationLine");

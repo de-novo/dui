@@ -56475,23 +56475,31 @@
     },
     {
       "cell": "style.shrinkOrder=together",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the items at the sizes they get one after the other, as their largest",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=together",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=together"
     },
     {
       "cell": "style.shrinkOrder=last-first",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the items at the sizes they get one after the other, as their largest",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=last-first",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=last-first"
     },
     {
       "cell": "style.shrinkOrder=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the items at the sizes they get one after the other, as their largest",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=inherit"
     },
     {
       "cell": "style.shrinkOrder=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "construction of the items at the sizes they get one after the other, as their largest",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=token"
     },
     {
       "cell": "style.shrinkOrder=unresolved",

@@ -8,6 +8,7 @@ import {
   growTableColumns,
   trimLetterSpacingEdges,
   roundTextWidths,
+  serveItemsInOrder,
   hostDrawing,
   installSymbolFonts,
   Json,
@@ -224,6 +225,7 @@ export function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderIn
     growTableColumns(mount);
     trimLetterSpacingEdges(mount);
     roundTextWidths(mount);
+    serveItemsInOrder(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);
