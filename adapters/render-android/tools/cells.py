@@ -1,20 +1,21 @@
 """Derive the dui 0.4 render-cell list from the merged schema and validator.
 
-The validator is the only place that records which scalar kinds and keywords each
-style property accepts, so this module parses that table instead of repeating it.
-The parser is deliberately strict: when the table shape changes, derivation fails
-rather than silently producing an incomplete column.
+The model is the only place that records which value kinds and keywords each style
+property accepts, so this module asks the model validator instead of repeating it.
 """
 
 from __future__ import annotations
 
 import json
-import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-ROOT_MARKERS = ("schemas/source-model.v1.schema.json", "crates/dui-core/src/source_model/validate.rs")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "render-web/model-validator"))
+from acceptance import value_kinds
+
+ROOT_MARKERS = ("schemas/source-model.v1.schema.json", "adapters/render-web/model-validator/acceptance.py")
 TRACK_KINDS = ("length", "fr", "auto", "min-content", "max-content", "minmax")
 TRANSFORM_OPS = ("translate", "scale", "rotate")
 WHEN_CONDITIONS = ("minWidth", "maxWidth", "interaction", "colorScheme", "expr")
@@ -43,79 +44,21 @@ def repo_root(start: Path | None = None) -> Path:
     raise RuntimeError("could not find the dui repository root")
 
 
-def _lower_first(variant: str) -> str:
-    return variant[0].lower() + variant[1:]
-
-
-def _parse_scalar_accept_table(validate_text: str) -> dict[str, PropertyRule]:
-    start = validate_text.index("let (length, number, color, keywords)")
-    end = validate_text.index("    };\n    match value", start)
-    body = validate_text[start:end]
-    body = body[body.index("match property {") + len("match property {") :]
-    normalized = re.sub(r"\s+", " ", body)
-    arm_pattern = re.compile(r"(P::[A-Za-z0-9]+(?:\s*\|\s*P::[A-Za-z0-9]+)*)\s*=>")
-    arms = list(arm_pattern.finditer(normalized))
-    if not arms:
-        raise RuntimeError("no property arms found in accepts()")
-
-    rules: dict[str, PropertyRule] = {}
-    for index, match in enumerate(arms):
-        variants = re.findall(r"P::([A-Za-z0-9]+)", match.group(1))
-        expr_end = arms[index + 1].start() if index + 1 < len(arms) else len(normalized)
-        expr = normalized[match.end() : expr_end]
-        if "unreachable!" in expr:
-            continue
-        tuple_match = re.search(
-            r"\(\s*(true|false),\s*(true|false),\s*(true|false),\s*(None|Some)", expr
-        )
-        if tuple_match is None:
-            raise RuntimeError(f"could not parse accepts() tuple for {match.group(1)}")
-        length, number, color = (part == "true" for part in tuple_match.groups()[:3])
-        text = bool(re.search(r",\s*None\s*\)", expr))
-        keywords: list[str] = []
-        if not text:
-            if re.search(r"Some\(SIZE\)", expr):
-                keywords = ["auto", "fill", "fit"]
-            else:
-                keyword_match = re.search(r"Some\s*\(\s*&\[(.*?)\]\s*\)", expr)
-                if keyword_match is None:
-                    raise RuntimeError(f"could not parse accepts() keywords for {match.group(1)}")
-                keywords = re.findall(r'"([^"]+)"', keyword_match.group(1))
-        for variant in variants:
-            rules[_lower_first(variant)] = PropertyRule(
-                length=length,
-                number=number,
-                color=color,
-                text=text,
-                keywords=tuple(keywords),
-            )
-    return rules
-
-
 def property_rules(root: Path | None = None) -> dict[str, PropertyRule]:
-    root = root or repo_root()
-    schema = json.loads((root / "schemas/source-model.v1.schema.json").read_text())
-    validate_text = (root / "crates/dui-core/src/source_model/validate.rs").read_text()
-    properties: list[str] = schema["$defs"]["styleProperty"]["enum"]
-    rules = _parse_scalar_accept_table(validate_text)
-
-    # Grid and transform values return before the scalar table in accepts().
-    for property_name in ("gridTemplateColumns", "gridTemplateRows"):
-        rules[property_name] = PropertyRule(tracks=True)
-    rules["transform"] = PropertyRule(transforms=True)
-    rules["gridColumnStart"] = PropertyRule(number=True, keywords=("auto",))
-    rules["gridRowStart"] = PropertyRule(number=True, keywords=("auto",))
-    rules["gridColumnSpan"] = PropertyRule(number=True)
-    rules["gridRowSpan"] = PropertyRule(number=True)
-    rules["gridColumnEnd"] = PropertyRule(number=True, keywords=("auto",))
-    rules["gridRowEnd"] = PropertyRule(number=True, keywords=("auto",))
-    rules["fillLayers"] = PropertyRule(fill_layers=True)
-
-    missing = [name for name in properties if name not in rules]
-    extra = [name for name in rules if name not in properties]
-    if missing or extra:
-        raise RuntimeError(f"accepts() derivation mismatch: missing={missing}, extra={extra}")
-    return {name: rules[name] for name in properties}
+    properties: list[str] = schema_data(root)["$defs"]["styleProperty"]["enum"]
+    return {
+        name: PropertyRule(
+            length=kinds["length"],
+            number=kinds["number"],
+            color=kinds["color"],
+            text=kinds["text"],
+            tracks=kinds["tracks"],
+            transforms=kinds["transforms"],
+            fill_layers=kinds["fillLayers"],
+            keywords=tuple(kinds["keywords"]),
+        )
+        for name, kinds in value_kinds(properties).items()
+    }
 
 
 def schema_data(root: Path | None = None) -> dict[str, Any]:
