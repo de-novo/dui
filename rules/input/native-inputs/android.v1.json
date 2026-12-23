@@ -3608,6 +3608,13 @@
       "androidx.compose.foundation.pager.PageSize.Fill.calculateMainAxisPageSize",
       "androidx.compose.foundation.pager.PageSize.Fixed.calculateMainAxisPageSize",
       "androidx.compose.foundation.pager.PageSize.calculateMainAxisPageSize",
+      "androidx.compose.foundation.particles.Particle.alpha",
+      "androidx.compose.foundation.particles.Particle.color",
+      "androidx.compose.foundation.particles.Particle.height",
+      "androidx.compose.foundation.particles.Particle.width",
+      "androidx.compose.foundation.particles.ParticleEmitter.particlesPerSecond",
+      "androidx.compose.foundation.particles.ParticlesKt.particles",
+      "androidx.compose.foundation.particles.ParticlesState.maxParticles",
       "androidx.compose.foundation.shape.GenericShape.createOutline",
       "androidx.compose.foundation.shape.PolygonShape.createOutline",
       "androidx.compose.foundation.style.CommonStyleKt.CommonStyle",
@@ -3685,13 +3692,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "maxItemsPerLine",
-     "inputs": [
-      "androidx.compose.foundation.layout.FlexBoxConfigScope.maxItemsInEachLine"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "gridTemplateColumns with a share of the space without gaps",
      "inputs": [
       "androidx.compose.foundation.layout.GridTrackSize.Companion.Percentage"
@@ -3713,23 +3713,8 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "particleEmitter",
-     "inputs": [
-      "androidx.compose.foundation.particles.Particle.alpha",
-      "androidx.compose.foundation.particles.Particle.color",
-      "androidx.compose.foundation.particles.Particle.height",
-      "androidx.compose.foundation.particles.Particle.width",
-      "androidx.compose.foundation.particles.ParticleEmitter.particlesPerSecond",
-      "androidx.compose.foundation.particles.ParticlesKt.particles",
-      "androidx.compose.foundation.particles.ParticlesState.maxParticles"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "anchorPlacement",
      "inputs": [
-      "androidx.compose.material3.DefaultTooltipCaretShape.caretSize",
-      "androidx.compose.material3.DefaultTooltipCaretShape.createOutline",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Above",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Below",
       "androidx.compose.material3.MenuAnchorPosition.Companion.End",
@@ -3741,30 +3726,7 @@
       "androidx.compose.material3.TooltipAnchorPosition.Companion.End",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Left",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Right",
-      "androidx.compose.material3.TooltipAnchorPosition.Companion.Start",
-      "androidx.compose.material3.TooltipDefaults.caretShape",
-      "androidx.compose.material3.TooltipDefaults.caretSize"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "a corner radius as a share of the smaller side",
-     "inputs": [
-      "androidx.compose.material3.SegmentedButtonDefaults.itemShape"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "strokeWave",
-     "inputs": [
-      "androidx.compose.material3.WavyProgressIndicatorDefaults.CircularWavelength",
-      "androidx.compose.material3.WavyProgressIndicatorDefaults.LinearDeterminateWavelength",
-      "androidx.compose.material3.WavyProgressIndicatorDefaults.LinearIndeterminateWavelength",
-      "androidx.compose.material3.WavyProgressIndicatorDefaults.circularIndicatorStroke",
-      "androidx.compose.material3.WavyProgressIndicatorDefaults.circularTrackStroke",
-      "androidx.compose.material3.WavyProgressIndicatorDefaults.indicatorAmplitude",
-      "androidx.compose.material3.WavyProgressIndicatorDefaults.linearIndicatorStroke",
-      "androidx.compose.material3.WavyProgressIndicatorDefaults.linearTrackStroke"
+      "androidx.compose.material3.TooltipAnchorPosition.Companion.Start"
      ]
     },
     {
@@ -3777,13 +3739,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "filter with a color matrix",
-     "inputs": [
-      "androidx.compose.ui.graphics.ColorFilter.Companion.colorMatrix"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "a mesh gradient",
      "inputs": [
       "androidx.compose.ui.graphics.MeshGradientScope.columns",
@@ -3792,150 +3747,9 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "filter with an offset",
-     "inputs": [
-      "androidx.compose.ui.graphics.RenderEffectKt.OffsetEffect"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "triangles with a color per vertex",
      "inputs": [
       "androidx.compose.ui.graphics.Vertices.colors"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "a blur radius that changes across the box",
-     "inputs": [
-      "androidx.compose.ui.draw.BlurScope.blurRadiusSpec",
-      "androidx.compose.ui.graphics.blur.BlurRadiusSpec.Companion.horizontalGradient",
-      "androidx.compose.ui.graphics.blur.BlurRadiusSpec.Companion.linearGradient",
-      "androidx.compose.ui.graphics.blur.BlurRadiusSpec.Companion.radialGradient",
-      "androidx.compose.ui.graphics.blur.BlurRadiusSpec.Companion.verticalGradient",
-      "androidx.compose.ui.graphics.blur.BlurStop.fraction",
-      "androidx.compose.ui.graphics.blur.BlurStop.radius"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "replacedContentFit by one side",
-     "inputs": [
-      "androidx.compose.ui.layout.ContentScale.Companion.FillHeight",
-      "androidx.compose.ui.layout.ContentScale.Companion.FillWidth"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "surfaceLighting",
-     "inputs": [
-      "androidx.compose.ui.lighting.DirectionalLight.Companion.fromAngles",
-      "androidx.compose.ui.lighting.DirectionalLight.color",
-      "androidx.compose.ui.lighting.DirectionalLight.directionX",
-      "androidx.compose.ui.lighting.DirectionalLight.directionY",
-      "androidx.compose.ui.lighting.DirectionalLight.directionZ",
-      "androidx.compose.ui.lighting.DirectionalLight.intensity",
-      "androidx.compose.ui.lighting.IlluminationModifierKt.illuminate",
-      "androidx.compose.ui.lighting.IlluminationScope.lights",
-      "androidx.compose.ui.lighting.IlluminationScope.surfaceGeometrySpec",
-      "androidx.compose.ui.lighting.IlluminationScope.surfaceMaterial",
-      "androidx.compose.ui.lighting.Light.color",
-      "androidx.compose.ui.lighting.Light.intensity",
-      "androidx.compose.ui.lighting.Light.position",
-      "androidx.compose.ui.lighting.LightAnchorModifierKt.lightAnchor",
-      "androidx.compose.ui.lighting.LightPosition.Anchored.offset",
-      "androidx.compose.ui.lighting.LightPosition.Global.offset",
-      "androidx.compose.ui.lighting.LightPosition.Local.offset",
-      "androidx.compose.ui.lighting.LightPosition.offset",
-      "androidx.compose.ui.lighting.PointLight.color",
-      "androidx.compose.ui.lighting.PointLight.elevation",
-      "androidx.compose.ui.lighting.PointLight.falloffRadius",
-      "androidx.compose.ui.lighting.PointLight.intensity",
-      "androidx.compose.ui.lighting.PointLight.position",
-      "androidx.compose.ui.lighting.SpotLight.Companion.fromAngles",
-      "androidx.compose.ui.lighting.SpotLight.color",
-      "androidx.compose.ui.lighting.SpotLight.coneAngleDegrees",
-      "androidx.compose.ui.lighting.SpotLight.elevation",
-      "androidx.compose.ui.lighting.SpotLight.falloffRadius",
-      "androidx.compose.ui.lighting.SpotLight.intensity",
-      "androidx.compose.ui.lighting.SpotLight.penumbra",
-      "androidx.compose.ui.lighting.SpotLight.position",
-      "androidx.compose.ui.lighting.SpotLight.targetOffset",
-      "androidx.compose.ui.lighting.SurfaceGeometrySpec.Companion.concave",
-      "androidx.compose.ui.lighting.SurfaceGeometrySpec.Companion.convex",
-      "androidx.compose.ui.lighting.SurfaceGeometrySpec.Companion.flat",
-      "androidx.compose.ui.lighting.SurfaceMaterial.Companion.diffuse",
-      "androidx.compose.ui.lighting.SurfaceMaterial.Companion.fresnel",
-      "androidx.compose.ui.lighting.SurfaceMaterial.Companion.specular",
-      "androidx.compose.ui.lighting.SurfaceMaterial.diffuse",
-      "androidx.compose.ui.lighting.SurfaceMaterial.fresnel",
-      "androidx.compose.ui.lighting.SurfaceMaterial.specular"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "the outline of a text background across lines",
-     "inputs": [
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
-      "androidx.compose.ui.text.BackgroundAnnotation.mergeLines",
-      "androidx.compose.ui.text.BackgroundAnnotation.spread"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "listMarkerSize and listMarkerGap",
-     "inputs": [
-      "androidx.compose.ui.text.AnnotatedString.Builder.addBullet",
-      "androidx.compose.ui.text.AnnotatedString.Builder.pushBullet",
-      "androidx.compose.ui.text.AnnotatedString.Builder.withBulletList",
-      "androidx.compose.ui.text.AnnotatedString.Builder.withBulletListItem",
-      "androidx.compose.ui.text.Bullet.Companion.DefaultIndentation",
-      "androidx.compose.ui.text.Bullet.Companion.DefaultPadding",
-      "androidx.compose.ui.text.Bullet.Companion.DefaultSize",
-      "androidx.compose.ui.text.Bullet.alpha",
-      "androidx.compose.ui.text.Bullet.brush",
-      "androidx.compose.ui.text.Bullet.drawStyle",
-      "androidx.compose.ui.text.Bullet.height",
-      "androidx.compose.ui.text.Bullet.padding",
-      "androidx.compose.ui.text.Bullet.shape",
-      "androidx.compose.ui.text.Bullet.width"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "verticalAlign at the middle of the line box or of the text box",
-     "inputs": [
-      "androidx.compose.ui.text.PlaceholderVerticalAlign.Companion.Center",
-      "androidx.compose.ui.text.PlaceholderVerticalAlign.Companion.TextCenter"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "glyph hinting and subpixel placement of text",
-     "inputs": [
-      "androidx.compose.ui.text.ParagraphStyle.textMotion",
-      "androidx.compose.ui.text.TextStyle.textMotion",
-      "androidx.compose.ui.text.style.TextMotion.Companion.Animated",
-      "androidx.compose.ui.text.style.TextMotion.Companion.Static"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "wordBreak: auto-phrase",
-     "inputs": [
-      "androidx.compose.ui.text.style.LineBreak.Companion.Heading",
-      "androidx.compose.ui.text.style.LineBreak.WordBreak.Companion.Phrase"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "a line height mode that measures each line or cuts the first and last line",
-     "inputs": [
-      "androidx.compose.ui.text.style.LineHeightStyle.Mode.Companion.PerLine",
-      "androidx.compose.ui.text.style.LineHeightStyle.Mode.Companion.Tight"
      ]
     },
     {
@@ -4214,6 +4028,81 @@
      "needs": "the clip of one group in a vector image, which the drawing converter reads",
      "inputs": [
       "androidx.compose.ui.graphics.vector.VectorGroup.clipPathData"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the progress that the indicator shows, which decides its amplitude",
+     "inputs": [
+      "androidx.compose.material3.WavyProgressIndicatorDefaults.indicatorAmplitude"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "DefaultTooltipCaretShape.caretSize",
+     "inputs": [
+      "androidx.compose.material3.DefaultTooltipCaretShape.createOutline"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "BlurScope.blurRadiusSpec",
+     "inputs": [
+      "androidx.compose.ui.graphics.blur.BlurStop.fraction",
+      "androidx.compose.ui.graphics.blur.BlurStop.radius"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "BackgroundAnnotation.spread",
+     "inputs": [
+      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
+      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
+      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "Builder.withBulletList",
+     "inputs": [
+      "androidx.compose.ui.text.Bullet.drawStyle",
+      "androidx.compose.ui.text.Bullet.height",
+      "androidx.compose.ui.text.Bullet.padding",
+      "androidx.compose.ui.text.Bullet.shape",
+      "androidx.compose.ui.text.Bullet.width"
+     ]
+    },
+    {
+     "reason": "component",
+     "needs": "IlluminationModifierKt.illuminate",
+     "inputs": [
+      "androidx.compose.ui.lighting.DirectionalLight.color",
+      "androidx.compose.ui.lighting.DirectionalLight.directionX",
+      "androidx.compose.ui.lighting.DirectionalLight.directionY",
+      "androidx.compose.ui.lighting.DirectionalLight.directionZ",
+      "androidx.compose.ui.lighting.DirectionalLight.intensity",
+      "androidx.compose.ui.lighting.Light.color",
+      "androidx.compose.ui.lighting.Light.intensity",
+      "androidx.compose.ui.lighting.Light.position",
+      "androidx.compose.ui.lighting.LightAnchorModifierKt.lightAnchor",
+      "androidx.compose.ui.lighting.LightPosition.Anchored.offset",
+      "androidx.compose.ui.lighting.LightPosition.Global.offset",
+      "androidx.compose.ui.lighting.LightPosition.Local.offset",
+      "androidx.compose.ui.lighting.LightPosition.offset",
+      "androidx.compose.ui.lighting.PointLight.color",
+      "androidx.compose.ui.lighting.PointLight.elevation",
+      "androidx.compose.ui.lighting.PointLight.falloffRadius",
+      "androidx.compose.ui.lighting.PointLight.intensity",
+      "androidx.compose.ui.lighting.PointLight.position",
+      "androidx.compose.ui.lighting.SpotLight.color",
+      "androidx.compose.ui.lighting.SpotLight.coneAngleDegrees",
+      "androidx.compose.ui.lighting.SpotLight.elevation",
+      "androidx.compose.ui.lighting.SpotLight.falloffRadius",
+      "androidx.compose.ui.lighting.SpotLight.intensity",
+      "androidx.compose.ui.lighting.SpotLight.penumbra",
+      "androidx.compose.ui.lighting.SpotLight.position",
+      "androidx.compose.ui.lighting.SpotLight.targetOffset"
      ]
     }
    ]
@@ -6318,46 +6207,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "surfaceLighting",
-     "inputs": [
-      "R.attr.ambientShadowAlpha",
-      "R.attr.spotShadowAlpha"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "the steps of textFit",
-     "inputs": [
-      "R.attr.autoSizePresetSizes",
-      "R.attr.autoSizeStepGranularity"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "the baseline that a box gives its parent",
-     "inputs": [
-      "R.attr.baseline",
-      "R.attr.baselineAlignBottom",
-      "R.attr.baselineAlignedChildIndex"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "the dash lengths of a box outline",
-     "inputs": [
-      "R.attr.dashGap",
-      "R.attr.dashWidth"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "whether the glyphs of a fallback font grow the line",
-     "inputs": [
-      "R.attr.fallbackLineSpacing"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "clipShape with a hole, for a ring in the bounds of the drawable",
      "inputs": [
       "R.attr.innerRadius",
@@ -6375,17 +6224,6 @@
       "R.attr.insetLeft",
       "R.attr.insetRight",
       "R.attr.insetTop"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "opticalInsets",
-     "inputs": [
-      "R.attr.layoutMode",
-      "R.attr.opticalInsetBottom",
-      "R.attr.opticalInsetLeft",
-      "R.attr.opticalInsetRight",
-      "R.attr.opticalInsetTop"
      ]
     },
     {
@@ -6411,37 +6249,7 @@
      "reason": "no-model-property",
      "needs": "maxItemsPerLine",
      "inputs": [
-      "R.attr.maxItemsPerRow",
       "R.attr.maxRows"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "a line at the edge of a scrolled area",
-     "inputs": [
-      "R.attr.scrollIndicators"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "scrollbarWidth as a length",
-     "inputs": [
-      "R.attr.scrollbarSize"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "a text width that holds the ink of the glyphs",
-     "inputs": [
-      "R.attr.shiftDrawingOffsetForStartOverhang",
-      "R.attr.useBoundsForWidth"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "a gap in the track around the thumb",
-     "inputs": [
-      "R.attr.splitTrack"
      ]
     },
     {
@@ -6538,6 +6346,13 @@
      "needs": "where the row under the fast-scroll thumb lies",
      "inputs": [
       "R.attr.fastScrollOverlayPosition"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "whether the parent lays its children out by their optical insets",
+     "inputs": [
+      "R.attr.layoutMode"
      ]
     }
    ]

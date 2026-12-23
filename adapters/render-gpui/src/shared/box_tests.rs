@@ -132,6 +132,18 @@ fn corners_larger_than_half_the_box_are_paths() {
 }
 
 #[test]
+fn a_share_of_the_shorter_side_is_round_on_both_axes() {
+    let area = rect(0., 0., 100., 40.);
+    let mut values = Values::from([("borderRadius".into(), Length(Fraction(0.25)))]);
+    assert_eq!(circular_radii(area, elliptical_radii(&values, area)), None);
+    values.insert("cornerRadiusBasis".into(), Keyword("short-side".into()));
+    assert_eq!(
+        circular_radii(area, elliptical_radii(&values, area)).map(|corners| corners.top_left),
+        Some(px(10.))
+    );
+}
+
+#[test]
 fn used_edge_widths_replace_the_declared_ones() {
     let node: BoxNode = serde_json::from_value(json!({
         "id": "a", "kind": "element", "x": 0, "y": 0, "width": 100, "height": 50,

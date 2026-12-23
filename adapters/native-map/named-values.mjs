@@ -251,6 +251,8 @@ function choice(path, call, args, context, depth) {
     return next(cases[key]);
   }
   if (call.pick) {
+    const extra = Object.keys(args).find((name) => !["index", "count"].includes(name));
+    if (extra) fail(path + " returns another value for this " + extra);
     const [index, count] = ["index", "count"].map((name) => args[name] && next(args[name]).value);
     if (!Number.isInteger(index) || !Number.isInteger(count) || index < 0 || index >= count)
       fail(path + " needs the index and the count of its items");

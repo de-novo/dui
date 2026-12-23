@@ -1,4 +1,6 @@
 // Sample values for the kinds of `adapters/native-map/open-property-kinds.mjs`.
+import { OPEN_ANDROID_INPUTS, OPEN_ANDROID_SAMPLES } from "./open-android-samples.mjs";
+
 const dp = (value) => ({ value, unit: "dp" });
 const plain = (value) => ({ value });
 const ink = [0, 1, 254, 255];
@@ -13,6 +15,7 @@ const effect = (type, part, color) => ({
 
 /** Sample facts by value kind, given the entry or the write that names the kind. */
 export const OPEN_SAMPLES = {
+  ...OPEN_ANDROID_SAMPLES,
   markPositions: ({ fields }) =>
     fields ? { ticks: plain([20, 50]), "in.lowerBound": plain(0), "in.upperBound": plain(100) } : plain([0.25, 0.5]),
   multiplyFilter: () => plain(ink),
@@ -26,13 +29,10 @@ export const OPEN_SAMPLES = {
   gridColor: () => plain([ink]),
   backdropBlur: () => plain([{ name: "CIGaussianBlur", inputRadius: 8 }]),
   mergedOutline: () => plain([outline]),
-  blurRamp: () =>
-    plain({ type: "linear", start: { x: dp(0), y: dp(0) }, end: { x: dp(0), y: dp(80) }, stops: [{ fraction: 0, radius: dp(0) }, { fraction: 1, radius: dp(12) }] }),
   listMarker: () => plain([{ markerFormat: "{decimal}.", listOptions: [] }]),
   surfaceLights: () =>
     plain([{ type: "distant", color: ink, intensity: 0.5, directionX: 0, directionY: -1, directionZ: 1 }]),
   surfaceReflection: () => plain({ diffuse: { color: ink }, specular: { color: ink, shininess: 20 } }),
-  surfaceRelief: () => plain({ shape: "convex", thickness: dp(4), bevelWidth: dp(6) }),
   lightBlend: () => plain("Plus"),
   monochrome: ({ part }) => effect("_ColorMonochromeEffect", part, ink),
   threshold: ({ part }) => effect("_AlphaThresholdEffect", part, ink),
@@ -42,6 +42,7 @@ export const OPEN_SAMPLES = {
 
 /** The sample facts of an entry whose first value has one of these kinds. */
 export function openFacts(entry) {
+  if (Object.hasOwn(OPEN_ANDROID_INPUTS, entry.input)) return structuredClone(OPEN_ANDROID_INPUTS[entry.input]);
   const write = entry.kind ? entry : entry.writes?.[0];
   if (!Object.hasOwn(OPEN_SAMPLES, write?.kind ?? "")) return;
   const sample = OPEN_SAMPLES[write.kind](write);

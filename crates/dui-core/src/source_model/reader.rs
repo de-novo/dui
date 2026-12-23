@@ -45,6 +45,10 @@ pub enum ReaderFeature {
     RoundFunction,
     /// The keyword `grow` of `tableLayout`.
     TableLayoutGrow,
+    /// The keywords that native text and images added: `fit-width` and `fit-height` of
+    /// `replacedContentFit`, `text-middle` and `line-middle` of `verticalAlign`, and
+    /// `auto-phrase` of `wordBreak`.
+    NativeStyleKeyword,
     /// A [`LengthSum`] of several units.
     LengthSum,
     PlatformControl,
@@ -193,6 +197,7 @@ impl ReaderCapabilities {
             ReaderFeature::AnchorFunction,
             ReaderFeature::RoundFunction,
             ReaderFeature::TableLayoutGrow,
+            ReaderFeature::NativeStyleKeyword,
             ReaderFeature::LengthSum,
             ReaderFeature::PlatformControl,
             ReaderFeature::Symbol,

@@ -33,10 +33,8 @@ fn transform_origin_rule(id: &str, order: u32, value: &str) -> sm::BuiltCssRule 
 }
 
 #[test]
-fn built_word_break_inherits_and_unsupported_values_stay_unresolved() {
-    // `keep-all` is applied by the shared layout; `auto-phrase` needs a phrase
-    // segmenter and stays unresolved.
-    for value in ["break-all", "normal", "keep-all", "auto-phrase"] {
+fn built_word_break_inherits_and_unknown_values_stay_unresolved() {
+    for value in ["break-all", "normal", "keep-all", "auto-phrase", "manual"] {
         let mut source = model(vec![component(
             "root",
             element("root@0", "div", vec![element("root@1", "span", vec![])]),
@@ -56,7 +54,7 @@ fn built_word_break_inherits_and_unsupported_values_stay_unresolved() {
         let root = &root_component(&expanded.model).root;
         let child = find_element(root, "span").expect("child");
         let inherited = style_value(child, sm::StyleProperty::WordBreak);
-        if value == "auto-phrase" {
+        if value == "manual" {
             assert!(matches!(inherited, sm::StyleValue::Unresolved { .. }));
         } else {
             assert!(

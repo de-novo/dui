@@ -110,7 +110,7 @@ fn specific_value(css_property: &str, raw: &str) -> Option<m::StyleValue> {
         "word-break" => {
             let valid = matches!(
                 lower.as_str(),
-                "normal" | "break-all" | "keep-all" | "break-word"
+                "normal" | "break-all" | "keep-all" | "break-word" | "auto-phrase"
             );
             Some(checked_keyword(css_property, raw, valid))
         }

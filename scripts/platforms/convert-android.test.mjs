@@ -52,8 +52,8 @@ function factOf(platform, { path, value }, node) {
   return plain ? fact(platform, path, whole.value, whole.unit) : fact(platform, path, whole);
 }
 
-// A percent corner next to a corner in dp, and a caret color, have no model property yet.
-const gap = /no model property holds|share of the smaller side/;
+// A clip has no corner of its own as a share of the smaller side yet.
+const gap = /no model property holds|share of its smaller side/;
 // These named values say that nothing is drawn differently.
 const inert = new Set([
   "androidx.compose.ui.graphics.vector.VectorKt.DefaultTintColor",
@@ -515,14 +515,20 @@ test("Compose values follow the SDK: colors, shapes, tonal surfaces and text sty
       borderTopLeftRadius: len(8),
     },
   );
-  // A quarter of the smaller side needs a property that the model lacks.
+  // A quarter of the smaller side, which a clip cannot hold.
+  const quarter = v(rounded({ value: 25, unit: "percent" }));
   const share = chain([
     [
       "foundation.BackgroundKt.background",
-      { color: v([1, 2, 3, 255]), shape: v(rounded({ value: 25, unit: "percent" })) },
+      { color: v([1, 2, 3, 255]), shape: quarter },
     ],
   ]);
-  assert(problems(share).some((reason) => gap.test(reason)));
+  assert.deepEqual(problems(share), []);
+  const held = Object.fromEntries(styles(share).map(({ property, value }) => [property, value]));
+  assert.deepEqual(held.borderTopLeftRadius, { kind: "length", value: 25, unit: "percent" });
+  assert.equal(held.cornerRadiusBasis.value, "short-side");
+  const clipped = chain([["ui.draw.ClipKt.clip", { shape: quarter }]]);
+  assert(problems(clipped).some((reason) => gap.test(reason)));
 });
 
 test("every field of a graphics layer converts together", () => {

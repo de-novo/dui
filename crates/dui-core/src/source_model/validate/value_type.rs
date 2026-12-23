@@ -196,6 +196,8 @@ const VERTICAL_ALIGN: &[&str] = &[
     "sub",
     "super",
     "baseline-middle",
+    "text-middle",
+    "line-middle",
 ];
 const WHITE_SPACE: &[&str] = &[
     "normal",
@@ -280,7 +282,15 @@ impl ValueType {
             P::ScrollbarGutter => keywords(&["auto", "stable", "stable both-edges"]),
             P::FieldSizing => keywords(&["fixed", "content"]),
             P::Zoom => number(&[]),
-            P::ReplacedContentFit => keywords(&["fill", "contain", "cover", "none", "scale-down"]),
+            P::ReplacedContentFit => keywords(&[
+                "fill",
+                "contain",
+                "cover",
+                "none",
+                "scale-down",
+                "fit-width",
+                "fit-height",
+            ]),
             // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
             // set cannot be closed; `none` is the layout-relevant absence of a marker.
             P::ListStyleType => Self::Scalar(Scalar::ANY_KEYWORD),
@@ -348,7 +358,13 @@ impl ValueType {
             P::BorderCollapse => keywords(&["collapse", "separate"]),
             P::CaptionSide => keywords(&["top", "bottom"]),
             P::TableLayout => keywords(&["auto", "fixed", "grow"]),
-            P::WordBreak => keywords(&["normal", "break-all", "keep-all", "break-word"]),
+            P::WordBreak => keywords(&[
+                "normal",
+                "break-all",
+                "keep-all",
+                "break-word",
+                "auto-phrase",
+            ]),
             P::OverflowWrap => keywords(&["normal", "break-word", "anywhere"]),
             P::VerticalAlign => length(VERTICAL_ALIGN),
             P::TextTransform => keywords(&["none", "uppercase", "lowercase", "capitalize"]),

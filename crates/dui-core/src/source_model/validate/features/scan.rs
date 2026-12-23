@@ -40,6 +40,31 @@ pub(super) fn added_keyword(
             ReaderFeature::TableLayoutGrow,
         ),
         (
+            StyleProperty::ReplacedContentFit,
+            "fit-width",
+            ReaderFeature::NativeStyleKeyword,
+        ),
+        (
+            StyleProperty::ReplacedContentFit,
+            "fit-height",
+            ReaderFeature::NativeStyleKeyword,
+        ),
+        (
+            StyleProperty::VerticalAlign,
+            "text-middle",
+            ReaderFeature::NativeStyleKeyword,
+        ),
+        (
+            StyleProperty::VerticalAlign,
+            "line-middle",
+            ReaderFeature::NativeStyleKeyword,
+        ),
+        (
+            StyleProperty::WordBreak,
+            "auto-phrase",
+            ReaderFeature::NativeStyleKeyword,
+        ),
+        (
             StyleProperty::Wrap,
             "wrap-reverse",
             ReaderFeature::FlexWrapReverse,

@@ -7,6 +7,13 @@
       "kind": "opacity"
     },
     {
+      "input": "Android/R.attr.ambientShadowAlpha",
+      "property": "elevationAmbientColor",
+      "kind": "shadowAlpha",
+      "base": 0.039,
+      "color": "Android/R.attr.outlineAmbientShadowColor"
+    },
+    {
       "input": "Android/R.attr.antialias",
       "property": "edgeRendering",
       "kind": "keyword",
@@ -32,6 +39,16 @@
     {
       "input": "Android/R.attr.autoSizeMinTextSize",
       "property": "textFitMinimumSize",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.autoSizePresetSizes",
+      "property": "textFitSizes",
+      "kind": "textSizes"
+    },
+    {
+      "input": "Android/R.attr.autoSizeStepGranularity",
+      "property": "textFitStep",
       "kind": "dimension"
     },
     {
@@ -139,6 +156,31 @@
       ]
     },
     {
+      "input": "Android/R.attr.baseline",
+      "property": "firstBaselineOffset",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.baselineAlignBottom",
+      "writes": [
+        {
+          "property": "lastBaselineOffset",
+          "kind": "keyword",
+          "values": {
+            "true": {
+              "kind": "length",
+              "value": 0,
+              "unit": "dp"
+            }
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "Android/R.attr.baselineAligned",
       "writes": [
         {
@@ -147,6 +189,11 @@
           "precedence": 1
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.baselineAlignedChildIndex",
+      "property": "baselineChild",
+      "kind": "nonnegativeInteger"
     },
     {
       "input": "Android/R.attr.bottomOffset",
@@ -376,6 +423,16 @@
       "noEffect": [
         true
       ]
+    },
+    {
+      "input": "Android/R.attr.dashGap",
+      "property": "borderDashGap",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.dashWidth",
+      "property": "borderDashLength",
+      "kind": "dimension"
     },
     {
       "input": "Android/R.attr.divider",
@@ -617,6 +674,15 @@
       "input": "Android/R.attr.fadingEdgeLength",
       "property": "scrollEdgeEffectLength",
       "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.fallbackLineSpacing",
+      "property": "fallbackFontSpacing",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "none"
+      }
     },
     {
       "input": "Android/R.attr.fastScrollAlwaysVisible",
@@ -1348,6 +1414,11 @@
       "kind": "dimension"
     },
     {
+      "input": "Android/R.attr.lineSpacingMultiplier",
+      "property": "lineHeightMultiple",
+      "kind": "lineHeightFactor"
+    },
+    {
       "input": "Android/R.attr.lines",
       "writes": [
         {
@@ -1389,6 +1460,11 @@
           "default": true
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.maxItemsPerRow",
+      "property": "maxItemsPerLine",
+      "kind": "positiveInteger"
     },
     {
       "input": "Android/R.attr.maxLines",
@@ -1499,6 +1575,38 @@
           "kind": "gridViewTracks"
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.opticalInsetBottom",
+      "property": "opticalInsetBottom",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.opticalInsetLeft",
+      "writes": [
+        {
+          "property": "opticalInsetStart",
+          "kind": "dimension",
+          "mirrored": true,
+          "equalInput": "Android/R.attr.opticalInsetRight"
+        }
+      ]
+    },
+    {
+      "input": "Android/R.attr.opticalInsetRight",
+      "writes": [
+        {
+          "property": "opticalInsetEnd",
+          "kind": "dimension",
+          "mirrored": true,
+          "equalInput": "Android/R.attr.opticalInsetLeft"
+        }
+      ]
+    },
+    {
+      "input": "Android/R.attr.opticalInsetTop",
+      "property": "opticalInsetTop",
+      "kind": "dimension"
     },
     {
       "input": "Android/R.attr.orientation",
@@ -1849,6 +1957,20 @@
       ]
     },
     {
+      "input": "Android/R.attr.scrollIndicators",
+      "writes": [
+        {
+          "property": "scrollEdgeLine",
+          "kind": "edgeLines"
+        }
+      ]
+    },
+    {
+      "input": "Android/R.attr.scrollbarSize",
+      "property": "scrollbarThickness",
+      "kind": "dimension"
+    },
+    {
       "input": "Android/R.attr.scrollbarStyle",
       "property": "scrollbarGutter",
       "kind": "keyword",
@@ -1894,6 +2016,16 @@
       "property": "textShadow",
       "kind": "androidShadow",
       "part": "blur"
+    },
+    {
+      "input": "Android/R.attr.shiftDrawingOffsetForStartOverhang",
+      "writes": [
+        {
+          "property": "textWidthMeasure",
+          "kind": "shiftedInk",
+          "precedence": 1
+        }
+      ]
     },
     {
       "input": "Android/R.attr.showAsAction",
@@ -2020,6 +2152,22 @@
         true
       ],
       "on": "spinners"
+    },
+    {
+      "input": "Android/R.attr.splitTrack",
+      "property": "trackGap",
+      "kind": "keyword",
+      "values": {
+        "true": "thumb",
+        "false": "none"
+      }
+    },
+    {
+      "input": "Android/R.attr.spotShadowAlpha",
+      "property": "elevationSpotColor",
+      "kind": "shadowAlpha",
+      "base": 0.19,
+      "color": "Android/R.attr.outlineSpotShadowColor"
     },
     {
       "input": "Android/R.attr.stackFromBottom",
@@ -2358,6 +2506,15 @@
       }
     },
     {
+      "input": "Android/R.attr.useBoundsForWidth",
+      "property": "textWidthMeasure",
+      "kind": "keyword",
+      "values": {
+        "true": "ink",
+        "false": "advance"
+      }
+    },
+    {
       "input": "Android/R.attr.verticalDivider",
       "writes": [
         {
@@ -2638,6 +2795,11 @@
           "kind": "composeCornerStyle",
           "field": "shape",
           "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "field": "shape"
         }
       ],
       "modifier": "outer-first"
@@ -2751,6 +2913,11 @@
           "kind": "composeCornerStyle",
           "field": "shape",
           "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "field": "shape"
         }
       ],
       "accepts": {
@@ -2827,7 +2994,9 @@
             "Fit": "contain",
             "FillBounds": "fill",
             "Inside": "scale-down",
-            "None": "none"
+            "None": "none",
+            "FillWidth": "fit-width",
+            "FillHeight": "fit-height"
           }
         },
         {
@@ -3315,6 +3484,18 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.foundation.layout.FlexBoxConfigScope.maxItemsInEachLine",
+      "writes": [
+        {
+          "property": "maxItemsPerLine",
+          "kind": "positiveInteger",
+          "skip": [
+            2147483647
+          ]
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.foundation.layout.FlexBoxConfigScope.rowGap",
       "property": "rowGap",
       "kind": "dp"
@@ -3475,6 +3656,14 @@
             "Clip": "clip",
             "Visible": "visible"
           }
+        },
+        {
+          "property": "maxItemsPerLine",
+          "kind": "positiveInteger",
+          "field": "maxItemsInEachColumn",
+          "skip": [
+            2147483647
+          ]
         }
       ],
       "ignore": [
@@ -3482,9 +3671,6 @@
         "content"
       ],
       "accepts": {
-        "maxItemsInEachColumn": [
-          2147483647
-        ],
         "maxLines": [
           2147483647
         ]
@@ -3568,6 +3754,14 @@
             "Clip": "clip",
             "Visible": "visible"
           }
+        },
+        {
+          "property": "maxItemsPerLine",
+          "kind": "positiveInteger",
+          "field": "maxItemsInEachRow",
+          "skip": [
+            2147483647
+          ]
         }
       ],
       "ignore": [
@@ -3575,9 +3769,6 @@
         "content"
       ],
       "accepts": {
-        "maxItemsInEachRow": [
-          2147483647
-        ],
         "maxLines": [
           2147483647
         ]
@@ -5174,6 +5365,10 @@
           "property": "borderBottomRightRadius",
           "kind": "composeCornerSize",
           "mirrored": true
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeShareBasis"
         }
       ]
     },
@@ -5184,6 +5379,10 @@
           "property": "borderBottomLeftRadius",
           "kind": "composeCornerSize",
           "mirrored": true
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeShareBasis"
         }
       ]
     },
@@ -5194,6 +5393,10 @@
           "property": "borderTopRightRadius",
           "kind": "composeCornerSize",
           "mirrored": true
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeShareBasis"
         }
       ]
     },
@@ -5204,6 +5407,10 @@
           "property": "borderTopLeftRadius",
           "kind": "composeCornerSize",
           "mirrored": true
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeShareBasis"
         }
       ]
     },
@@ -5293,6 +5500,10 @@
           "property": "cornerBottomLeftShape",
           "kind": "composeCornerStyle",
           "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis"
         }
       ]
     },
@@ -5450,7 +5661,7 @@
           },
           "defaults": {
             "mask": {
-              "value": "\u2022"
+              "value": "•"
             }
           }
         }
@@ -5460,6 +5671,27 @@
       "input": "Compose/androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine.minHeightInLines",
       "property": "minLines",
       "kind": "nonnegativeInteger"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.DefaultTooltipCaretShape.caretSize",
+      "writes": [
+        {
+          "property": "popoverArrowEdge",
+          "kind": "constant",
+          "constant": "auto",
+          "field": "width"
+        },
+        {
+          "property": "popoverArrowWidth",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "popoverArrowHeight",
+          "kind": "dp",
+          "field": "height"
+        }
+      ]
     },
     {
       "input": "Compose/androidx.compose.material3.DividerColor",
@@ -6687,6 +6919,47 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.material3.WavyIndicatorStroke",
+      "on": "indicator",
+      "generic": true,
+      "writes": [
+        {
+          "property": "strokeWidth",
+          "kind": "strokePart",
+          "aspect": "width"
+        },
+        {
+          "property": "strokeLineCap",
+          "kind": "strokePart",
+          "aspect": "cap"
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.material3.WavyIndicatorWavelength",
+      "on": "indicator",
+      "generic": true,
+      "property": "strokeWaveLength",
+      "kind": "dp"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.WavyTrackStroke",
+      "on": "track",
+      "generic": true,
+      "writes": [
+        {
+          "property": "strokeWidth",
+          "kind": "strokePart",
+          "aspect": "width"
+        },
+        {
+          "property": "strokeLineCap",
+          "kind": "strokePart",
+          "aspect": "cap"
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.ui.ZIndexModifierKt.zIndex",
       "writes": [
         {
@@ -6722,6 +6995,12 @@
         {
           "property": "backdropBlur",
           "kind": "composeSigma",
+          "field": "blurRadiusSpec"
+        },
+        {
+          "property": "blurRamp",
+          "kind": "blurRamp",
+          "backdrop": true,
           "field": "blurRadiusSpec"
         },
         {
@@ -6783,6 +7062,11 @@
           "kind": "composeCornerStyle",
           "field": "edgeTreatment",
           "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "field": "edgeTreatment"
         }
       ],
       "accepts": {
@@ -6818,6 +7102,19 @@
         "edgeTreatment"
       ],
       "modifier": "outer-first"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.draw.BlurScope.blurRadiusSpec",
+      "writes": [
+        {
+          "property": "filter",
+          "kind": "composeBlur"
+        },
+        {
+          "property": "blurRamp",
+          "kind": "blurRamp"
+        }
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.draw.BlurScope.grainIntensity",
@@ -7035,6 +7332,11 @@
           "kind": "composeCornerStyle",
           "field": "shape",
           "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "field": "shape"
         }
       ],
       "modifier": "outer-first"
@@ -7135,6 +7437,11 @@
           "kind": "composeCornerStyle",
           "field": "shape",
           "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "field": "shape"
         }
       ],
       "modifier": "outer-first"
@@ -7223,6 +7530,11 @@
           "kind": "composeCornerStyle",
           "field": "shape",
           "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "field": "shape"
         },
         {
           "property": "overflowX",
@@ -7469,6 +7781,20 @@
           }
         },
         {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "fields": {
+            "shape": "shape",
+            "elevation": "shadowElevation"
+          },
+          "defaults": {
+            "elevation": {
+              "value": 0,
+              "unit": "px"
+            }
+          }
+        },
+        {
           "property": "filter",
           "kind": "composeBlur",
           "field": "renderEffect"
@@ -7678,6 +8004,14 @@
         {
           "property": "filter",
           "kind": "composeBlur"
+        },
+        {
+          "property": "transform",
+          "kind": "layerOffset"
+        },
+        {
+          "property": "blurRamp",
+          "kind": "blurRamp"
         }
       ]
     },
@@ -8121,6 +8455,205 @@
       "kind": "opacity"
     },
     {
+      "input": "Compose/androidx.compose.ui.lighting.IlluminationModifierKt.illuminate",
+      "writes": [
+        {
+          "property": "surfaceLighting",
+          "kind": "surfaceLights",
+          "field": "lights"
+        },
+        {
+          "property": "surfaceReflection",
+          "kind": "surfaceReflection",
+          "field": "surfaceMaterial"
+        },
+        {
+          "property": "surfaceLightingBlend",
+          "kind": "lightBlend",
+          "field": "blendMode"
+        },
+        {
+          "property": "surfaceRelief",
+          "kind": "surfaceRelief",
+          "fields": {
+            "relief": "surfaceGeometrySpec.relief",
+            "thickness": "surfaceGeometrySpec.thickness",
+            "bevelWidth": "surfaceGeometrySpec.bevelWidth"
+          },
+          "defaults": {
+            "bevelWidth": {
+              "value": 0,
+              "unit": "dp"
+            }
+          }
+        },
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "composeCorner",
+          "field": "surfaceGeometrySpec.shape",
+          "corner": "topLeft",
+          "skip": [
+            "RectangleShape"
+          ]
+        },
+        {
+          "property": "cornerTopLeftShape",
+          "kind": "composeCornerStyle",
+          "field": "surfaceGeometrySpec.shape",
+          "corner": "topLeft"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "composeCorner",
+          "field": "surfaceGeometrySpec.shape",
+          "corner": "topRight",
+          "skip": [
+            "RectangleShape"
+          ]
+        },
+        {
+          "property": "cornerTopRightShape",
+          "kind": "composeCornerStyle",
+          "field": "surfaceGeometrySpec.shape",
+          "corner": "topRight"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "composeCorner",
+          "field": "surfaceGeometrySpec.shape",
+          "corner": "bottomRight",
+          "skip": [
+            "RectangleShape"
+          ]
+        },
+        {
+          "property": "cornerBottomRightShape",
+          "kind": "composeCornerStyle",
+          "field": "surfaceGeometrySpec.shape",
+          "corner": "bottomRight"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "composeCorner",
+          "field": "surfaceGeometrySpec.shape",
+          "corner": "bottomLeft",
+          "skip": [
+            "RectangleShape"
+          ]
+        },
+        {
+          "property": "cornerBottomLeftShape",
+          "kind": "composeCornerStyle",
+          "field": "surfaceGeometrySpec.shape",
+          "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "field": "surfaceGeometrySpec.shape"
+        }
+      ],
+      "ignore": [
+        "block"
+      ],
+      "modifier": "outer-first"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.lighting.IlluminationScope.lights",
+      "property": "surfaceLighting",
+      "kind": "surfaceLights"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.lighting.IlluminationScope.surfaceGeometrySpec",
+      "writes": [
+        {
+          "property": "surfaceRelief",
+          "kind": "surfaceRelief",
+          "fields": {
+            "relief": "relief",
+            "thickness": "thickness",
+            "bevelWidth": "bevelWidth"
+          },
+          "defaults": {
+            "bevelWidth": {
+              "value": 0,
+              "unit": "dp"
+            }
+          }
+        },
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "composeCorner",
+          "field": "shape",
+          "corner": "topLeft",
+          "skip": [
+            "RectangleShape"
+          ]
+        },
+        {
+          "property": "cornerTopLeftShape",
+          "kind": "composeCornerStyle",
+          "field": "shape",
+          "corner": "topLeft"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "composeCorner",
+          "field": "shape",
+          "corner": "topRight",
+          "skip": [
+            "RectangleShape"
+          ]
+        },
+        {
+          "property": "cornerTopRightShape",
+          "kind": "composeCornerStyle",
+          "field": "shape",
+          "corner": "topRight"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "composeCorner",
+          "field": "shape",
+          "corner": "bottomRight",
+          "skip": [
+            "RectangleShape"
+          ]
+        },
+        {
+          "property": "cornerBottomRightShape",
+          "kind": "composeCornerStyle",
+          "field": "shape",
+          "corner": "bottomRight"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "composeCorner",
+          "field": "shape",
+          "corner": "bottomLeft",
+          "skip": [
+            "RectangleShape"
+          ]
+        },
+        {
+          "property": "cornerBottomLeftShape",
+          "kind": "composeCornerStyle",
+          "field": "shape",
+          "corner": "bottomLeft"
+        },
+        {
+          "property": "cornerRadiusBasis",
+          "kind": "composeCornerBasis",
+          "field": "shape"
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.lighting.IlluminationScope.surfaceMaterial",
+      "property": "surfaceReflection",
+      "kind": "surfaceReflection"
+    },
+    {
       "input": "Compose/androidx.compose.ui.platform.CompositionLocalsKt.LocalLayoutDirection",
       "property": "writingDirection",
       "kind": "keyword",
@@ -8128,6 +8661,270 @@
         "Ltr": "ltr",
         "Rtl": "rtl"
       }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.AnnotatedString.Builder.addBullet",
+      "writes": [
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "list-item",
+          "field": "bullet.shape"
+        },
+        {
+          "property": "listStyleType",
+          "kind": "bulletShape",
+          "fields": {
+            "shape": "bullet.shape",
+            "drawStyle": "bullet.drawStyle"
+          },
+          "defaults": {
+            "drawStyle": {
+              "value": "Fill"
+            }
+          }
+        },
+        {
+          "property": "listMarkerSize",
+          "kind": "bulletSize",
+          "fields": {
+            "width": "bullet.width",
+            "height": "bullet.height"
+          }
+        },
+        {
+          "property": "listMarkerGap",
+          "kind": "textUnit",
+          "field": "bullet.padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "textUnit",
+          "field": "indentation"
+        }
+      ],
+      "accepts": {
+        "bullet.brush": [
+          null
+        ],
+        "bullet.alpha": [
+          null
+        ]
+      },
+      "ignore": [
+        "block",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.AnnotatedString.Builder.pushBullet",
+      "writes": [
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "list-item",
+          "field": "bullet.shape"
+        },
+        {
+          "property": "listStyleType",
+          "kind": "bulletShape",
+          "fields": {
+            "shape": "bullet.shape",
+            "drawStyle": "bullet.drawStyle"
+          },
+          "defaults": {
+            "drawStyle": {
+              "value": "Fill"
+            }
+          }
+        },
+        {
+          "property": "listMarkerSize",
+          "kind": "bulletSize",
+          "fields": {
+            "width": "bullet.width",
+            "height": "bullet.height"
+          }
+        },
+        {
+          "property": "listMarkerGap",
+          "kind": "textUnit",
+          "field": "bullet.padding"
+        }
+      ],
+      "accepts": {
+        "bullet.brush": [
+          null
+        ],
+        "bullet.alpha": [
+          null
+        ]
+      },
+      "ignore": [
+        "block",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.AnnotatedString.Builder.withBulletList",
+      "writes": [
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "list-item",
+          "field": "bullet.shape"
+        },
+        {
+          "property": "listStyleType",
+          "kind": "bulletShape",
+          "fields": {
+            "shape": "bullet.shape",
+            "drawStyle": "bullet.drawStyle"
+          },
+          "defaults": {
+            "drawStyle": {
+              "value": "Fill"
+            }
+          }
+        },
+        {
+          "property": "listMarkerSize",
+          "kind": "bulletSize",
+          "fields": {
+            "width": "bullet.width",
+            "height": "bullet.height"
+          }
+        },
+        {
+          "property": "listMarkerGap",
+          "kind": "textUnit",
+          "field": "bullet.padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "textUnit",
+          "field": "indentation"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "constant",
+          "constant": {
+            "kind": "length",
+            "value": 1,
+            "unit": "em"
+          },
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "list-item",
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "listStyleType",
+          "kind": "constant",
+          "constant": "disc",
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "listMarkerSize",
+          "kind": "constant",
+          "constant": {
+            "kind": "length",
+            "value": 0.25,
+            "unit": "em"
+          },
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "listMarkerGap",
+          "kind": "constant",
+          "constant": {
+            "kind": "length",
+            "value": 0.25,
+            "unit": "em"
+          },
+          "always": true,
+          "default": true
+        }
+      ],
+      "accepts": {
+        "bullet.brush": [
+          null
+        ],
+        "bullet.alpha": [
+          null
+        ]
+      },
+      "ignore": [
+        "block",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.AnnotatedString.Builder.withBulletListItem",
+      "writes": [
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "list-item",
+          "field": "bullet.shape"
+        },
+        {
+          "property": "listStyleType",
+          "kind": "bulletShape",
+          "fields": {
+            "shape": "bullet.shape",
+            "drawStyle": "bullet.drawStyle"
+          },
+          "defaults": {
+            "drawStyle": {
+              "value": "Fill"
+            }
+          }
+        },
+        {
+          "property": "listMarkerSize",
+          "kind": "bulletSize",
+          "fields": {
+            "width": "bullet.width",
+            "height": "bullet.height"
+          }
+        },
+        {
+          "property": "listMarkerGap",
+          "kind": "textUnit",
+          "field": "bullet.padding"
+        },
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "list-item",
+          "always": true,
+          "default": true
+        }
+      ],
+      "accepts": {
+        "bullet.brush": [
+          null
+        ],
+        "bullet.alpha": [
+          null
+        ]
+      },
+      "ignore": [
+        "block",
+        "start",
+        "end"
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.Border.width",
@@ -8163,6 +8960,90 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.mergeLines",
+      "property": "textBackgroundJoin",
+      "kind": "keyword",
+      "values": {
+        "true": "merged",
+        "false": "separate"
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.spread",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadTop",
+          "kind": "signedDp",
+          "field": "top"
+        },
+        {
+          "property": "textBackgroundSpreadBottom",
+          "kind": "signedDp",
+          "field": "bottom"
+        },
+        {
+          "property": "textBackgroundSpreadStart",
+          "kind": "signedDp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "textBackgroundSpreadEnd",
+          "kind": "signedDp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.Bullet.alpha",
+      "on": "marker",
+      "writes": [
+        {
+          "property": "opacity",
+          "kind": "bulletAlpha"
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.Bullet.brush",
+      "on": "marker",
+      "writes": [
+        {
+          "property": "color",
+          "kind": "composeBrushColor"
+        }
+      ],
+      "noEffect": [
+        null
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.ParagraphStyle.textMotion",
+      "writes": [
+        {
+          "property": "glyphHinting",
+          "kind": "keyword",
+          "values": {
+            "Static": "full",
+            "Animated": "none"
+          },
+          "unset": true
+        },
+        {
+          "property": "glyphPlacement",
+          "kind": "keyword",
+          "values": {
+            "Static": "pixel",
+            "Animated": "subpixel"
+          },
+          "unset": true
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.Placeholder.height",
       "writes": [
         {
@@ -8180,7 +9061,9 @@
         "Top": "top",
         "Bottom": "bottom",
         "TextTop": "text-top",
-        "TextBottom": "text-bottom"
+        "TextBottom": "text-bottom",
+        "Center": "line-middle",
+        "TextCenter": "text-middle"
       }
     },
     {
@@ -8448,7 +9331,8 @@
           "kind": "keyword",
           "field": "wordBreak",
           "values": {
-            "Default": "normal"
+            "Default": "normal",
+            "Phrase": "auto-phrase"
           }
         }
       ],
@@ -8504,14 +9388,18 @@
           "kind": "constant",
           "constant": "text text",
           "field": "trim"
+        },
+        {
+          "property": "lineHeightMode",
+          "kind": "keyword",
+          "field": "mode",
+          "values": {
+            "PerLine": "per-line",
+            "Tight": "tight"
+          },
+          "partial": true
         }
       ],
-      "accepts": {
-        "mode": [
-          "Fixed",
-          "Minimum"
-        ]
-      },
       "required": [
         "alignment",
         "trim"
@@ -8671,6 +9559,29 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.ui.text.TextStyle.textMotion",
+      "writes": [
+        {
+          "property": "glyphHinting",
+          "kind": "keyword",
+          "values": {
+            "Static": "full",
+            "Animated": "none"
+          },
+          "unset": true
+        },
+        {
+          "property": "glyphPlacement",
+          "kind": "keyword",
+          "values": {
+            "Static": "pixel",
+            "Animated": "subpixel"
+          },
+          "unset": true
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.font.FontVariation.Settings.settings",
       "property": "fontVariationAxes",
       "kind": "composeAxes"
@@ -8706,7 +9617,8 @@
       "property": "wordBreak",
       "kind": "keyword",
       "values": {
-        "Default": "normal"
+        "Default": "normal",
+        "Phrase": "auto-phrase"
       }
     },
     {
@@ -10664,7 +11576,7 @@
           "property": "textMask",
           "kind": "keyword",
           "values": {
-            "true": "\"\u2022\""
+            "true": "\"•\""
           },
           "partial": true
         }
@@ -11155,7 +12067,7 @@
       "property": "inlineTruncation",
       "kind": "keyword",
       "values": {
-        "\u2026": "ellipsis",
+        "…": "ellipsis",
         "null": "clip"
       }
     },
@@ -12573,7 +13485,9 @@
         "contain": "contain",
         "cover": "cover",
         "none": "none",
-        "scaleDown": "scale-down"
+        "scaleDown": "scale-down",
+        "fitWidth": "fit-width",
+        "fitHeight": "fit-height"
       }
     },
     {
@@ -14913,7 +15827,7 @@
       "property": "inlineTruncation",
       "kind": "keyword",
       "values": {
-        "\u2026": "ellipsis",
+        "…": "ellipsis",
         "null": "clip"
       }
     },
@@ -15194,7 +16108,7 @@
       "kind": "keyword",
       "values": {
         "true": "none",
-        "false": "\"\u25cf\""
+        "false": "\"●\""
       }
     },
     {
@@ -31287,13 +32201,6 @@
     {
       "input": "Android/R.attr.importantForAccessibility",
       "reason": "not-visual"
-    },
-    {
-      "input": "Android/R.attr.lineSpacingMultiplier",
-      "reason": "no-model-property",
-      "affects": [
-        "lineSpacing"
-      ]
     },
     {
       "input": "Android/R.attr.longClickable",

@@ -1,6 +1,7 @@
 // Values of the properties that hold a structure as text or as one shape: marks, blurs that
 // change across the box, list markers, lights, and the color matrices of filters.
 import { hex, isColor } from "./native-shapes.mjs";
+import { chainedMaterial, lightFromAngles } from "./open-android-kinds.mjs";
 import { pathOutline } from "./vector-outline.mjs";
 
 const word = (value) => ({ kind: "keyword", value });
@@ -185,18 +186,6 @@ export function mergedOutline(value, unit, options) {
   return { kind: "clipShape", clips: [{ shape: { path: { segments } } }] };
 }
 
-/** Compose `BlurRadiusSpec`: a radius for each place along a line or out from a point. */
-export function blurRamp(value, unit) {
-  if (unit !== undefined || !value || !Array.isArray(plain(value.stops))) return;
-  const point = (field) => [number(plain(field)?.x), number(plain(field)?.y)];
-  const line = { linear: () => [...point(value.start), ...point(value.end)], radial: () => [...point(value.center), number(value.radius)] };
-  if (!Object.hasOwn(line, value.type)) return;
-  const stops = plain(value.stops).map((stop) => whole([number(stop.fraction), number(stop.radius)]));
-  const head = whole([value.type, ...line[value.type]()]);
-  if (!head || stops.length < 2 || stops.includes(undefined)) return;
-  return quoted([head, ...stops].join(", "));
-}
-
 // --- Lists ---
 
 /** The background colors of an AppKit collection view. One color fills it. More make a
@@ -255,8 +244,9 @@ const LIGHTS = {
 export function surfaceLights(value, unit) {
   if (unit !== undefined || !Array.isArray(value)) return;
   if (!value.length) return word("none");
-  const lights = value.map((light) => {
-    if (!Object.hasOwn(LIGHTS, light?.type)) return;
+  const lights = value.map((given) => {
+    const light = given && lightFromAngles(given);
+    if (!Object.hasOwn(LIGHTS, light?.type ?? "")) return;
     const [kind, ...rest] = LIGHTS[light.type](light);
     return whole([kind, whole(["color", color(light.color)]), whole(["intensity", number(light.intensity)]), ...rest]);
   });
@@ -266,7 +256,7 @@ export function surfaceLights(value, unit) {
 /** Compose `SurfaceMaterial`: its reflections that are on. */
 export function surfaceReflection(value, unit) {
   if (unit !== undefined || !value || typeof value !== "object") return;
-  const { diffuse, specular, fresnel } = value;
+  const { diffuse, specular, fresnel } = chainedMaterial(value);
   const parts = [
     diffuse && whole(["diffuse", color(diffuse.color ?? diffuse)]),
     specular && whole(["specular", color(specular.color), number(specular.shininess)]),
@@ -277,10 +267,11 @@ export function surfaceReflection(value, unit) {
   return set.length ? quoted(set.join(", ")) : word("none");
 }
 
-/** Compose `SurfaceGeometrySpec`: `{ shape, thickness, bevel }` in dp. */
-export function surfaceRelief(value, unit) {
-  if (unit !== undefined || !["flat", "convex", "concave"].includes(value?.shape)) return;
-  const text = whole([value.shape, number(value.thickness ?? 0), number(value.bevelWidth ?? 0)]);
+/** Compose `SurfaceGeometrySpec`: `{ relief, thickness, bevelWidth }` in dp. */
+export function surfaceRelief(value) {
+  const relief = plain(value.relief);
+  if (!["flat", "convex", "concave"].includes(relief)) return;
+  const text = whole([relief, number(value.thickness ?? 0), number(value.bevelWidth ?? 0)]);
   return text && quoted(text);
 }
 
@@ -308,7 +299,6 @@ export const OPEN_PROPERTY_KINDS = {
   byteMatrix,
   backdropBlur,
   mergedOutline,
-  blurRamp,
   listMarker,
   surfaceLights,
   surfaceReflection,
