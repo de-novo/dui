@@ -66,11 +66,13 @@ function resolvePerformanceMarkTime(markOrTime, fallback) {
   }
   return fallback;
 }
-export function installPerformance() {
+function installPerformanceClock() {
   Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
   if (window.performance?.timeOrigin !== undefined) {
     Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: state.virtualClock === true ? fixedNow : window.performance.timeOrigin, configurable: true });
   }
+}
+function installPerformanceEntries() {
   Object.defineProperty(deterministicPerformance, 'getEntries', {
     configurable: true,
     value: () => [...performanceEntries],
@@ -85,6 +87,8 @@ export function installPerformance() {
       (entry) => entry.name === String(name) && (type === undefined || entry.entryType === String(type)),
     ),
   });
+}
+function installUserTiming() {
   Object.defineProperty(deterministicPerformance, 'mark', {
     configurable: true,
     value: (name, options = {}) => {
@@ -134,6 +138,8 @@ export function installPerformance() {
       return entry;
     },
   });
+}
+function installPerformanceClearing() {
   Object.defineProperty(deterministicPerformance, 'clearMarks', {
     configurable: true,
     value: (name) => {
@@ -168,5 +174,11 @@ export function installPerformance() {
     configurable: true,
     value: () => {},
   });
+}
+export function installPerformance() {
+  installPerformanceClock();
+  installPerformanceEntries();
+  installUserTiming();
+  installPerformanceClearing();
   define('performance', deterministicPerformance);
 }
