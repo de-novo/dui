@@ -16,22 +16,7 @@ const PENDING: { group: string; properties: string[] }[] = [
   },
   {
     group: "Text: native line boxes, glyph transforms, fitting, initial letters, math, ruby",
-    properties: [
-      "leadingDistribution",
-      "minLineBoxHeight",
-      "maxLineBoxHeight",
-      "textWidthBasis",
-      "paragraphSpacing",
-      "glyphScaleX",
-      "glyphSkewX",
-      "firstBaselineOffset",
-      "lastBaselineOffset",
-      "lineThroughColor",
-      "lineThroughStyle",
-      "minLines",
-      "initialLetterSize",
-      "initialLetterSink",
-    ],
+    properties: ["initialLetterSize", "initialLetterSink"],
   },
   {
     group: "Line strut (the adapter writes it as the block's font and line height)",
