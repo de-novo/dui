@@ -55,6 +55,93 @@ function fontSourceResolution(resolution, internal) {
   internal.loadEvidence.attempts.push(resolution);
   return resolution;
 }
+function dataFontSource(internal, source, absolute, common) {
+  const data = parseDataUrl(absolute);
+  if (!data) return fontSourceResolution({ ...common, outcome: 'failure', reason: 'the font data URL is invalid' }, internal);
+  const bytes = Buffer.from(data.body);
+  const parsed = parseFontData(bytes);
+  if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
+    return fontSourceResolution({
+      ...common, outcome: 'failure', bytes: bytes.length, sha256: fontHash(bytes),
+      reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
+    }, internal);
+  }
+  noteFontNetwork('answered', absolute, { source: 'data-url', sha256: fontHash(bytes), bytes: bytes.length });
+  return {
+    ...common, outcome: 'loaded', sourceKind: 'data-url', bytes,
+    contentType: data.mimeType.toString(), format: parsed.format,
+  };
+}
+function artifactFontSource(internal, source, absolute, common) {
+  const file = resolveLocal(absolute);
+  if (!file) {
+    return fontSourceResolution({ ...common, outcome: 'failure', reason: 'the same-origin font file is unavailable in the confined artifact' }, internal);
+  }
+  let bytes;
+  try {
+    bytes = readArtifact(file);
+  } catch (error) {
+    return fontSourceResolution({
+      ...common, outcome: 'failure', file,
+      reason: `the same-origin font file could not be read: ${error instanceof Error ? error.message : String(error)}`,
+    }, internal);
+  }
+  const parsed = parseFontData(bytes);
+  const sha256 = fontHash(bytes);
+  if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
+    noteFontNetwork('answered', absolute, { source: 'local-file', file, sha256, bytes: bytes.length });
+    return fontSourceResolution({
+      ...common, outcome: 'failure', file, bytes: bytes.length, sha256,
+      reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
+    }, internal);
+  }
+  noteFontNetwork('answered', absolute, { source: 'local-file', file, sha256, bytes: bytes.length });
+  return { ...common, outcome: 'loaded', sourceKind: 'local-file', file, bytes, format: parsed.format };
+}
+function recordedFontSource(internal, source, absolute, common) {
+  const refuse = (reason) => {
+    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason });
+    return fontSourceResolution({ ...common, outcome: 'failure', reason }, internal);
+  };
+  const entry = fontRemoteResourceEntry(absolute);
+  if (!entry) {
+    pendingRemoteRequest('font', absolute, fontRequestFact(), 'no recorded remote response');
+    return fontSourceResolution({ ...common, outcome: 'pending', reason: 'no recorded remote response' }, internal);
+  }
+  if (entry.status !== 'fetched') {
+    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason: entry.reason ?? 'remote font is unavailable' });
+    return fontSourceResolution({ ...common, outcome: 'failure', reason: `remote font is unavailable: ${entry.reason ?? 'no reason recorded'}` }, internal);
+  }
+  if (entry.requestOrigin !== 'https://dui.local') {
+    return refuse('the recorded response was not fetched in CORS font mode');
+  }
+  if (entry.accessControlAllowOrigin !== '*') {
+    return refuse('the remote font response lacks origin-independent Access-Control-Allow-Origin: *');
+  }
+  const bytes = remoteBodyBytes(entry) ? Buffer.from(remoteBodyBytes(entry)) : null;
+  const sha256 = bytes ? fontHash(bytes) : null;
+  if (!bytes || sha256 !== entry.sha256) {
+    return refuse('the recorded remote font bytes are missing or contradict their content hash');
+  }
+  noteFontNetwork('answered', absolute, {
+    source: 'remote-resource', sha256, bytes: bytes.length,
+    ...(typeof entry.finalUrl === 'string' ? { finalUrl: entry.finalUrl } : {}),
+  });
+  const parsed = parseFontData(bytes);
+  if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
+    return fontSourceResolution({
+      ...common, outcome: 'failure', bytes: bytes.length, sha256,
+      ...(typeof entry.finalUrl === 'string' ? { finalUrl: entry.finalUrl } : {}),
+      reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
+    }, internal);
+  }
+  return {
+    ...common, outcome: 'loaded', sourceKind: 'remote-resource', bytes, sha256,
+    contentType: typeof entry.contentType === 'string' ? entry.contentType : undefined,
+    finalUrl: typeof entry.finalUrl === 'string' ? entry.finalUrl : absolute,
+    format: parsed.format,
+  };
+}
 function attemptFontSource(internal, source) {
   if (source.kind === 'local') {
     return fontSourceResolution({
@@ -80,93 +167,11 @@ function attemptFontSource(internal, source) {
     kind: 'url', url: source.url, resolvedUrl: absolute,
     ...(source.format ? { formatHint: source.format } : {}),
   };
-  if (absolute.startsWith('data:')) {
-    const data = parseDataUrl(absolute);
-    if (!data) return fontSourceResolution({ ...common, outcome: 'failure', reason: 'the font data URL is invalid' }, internal);
-    const bytes = Buffer.from(data.body);
-    const parsed = parseFontData(bytes);
-    if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
-      return fontSourceResolution({
-        ...common, outcome: 'failure', bytes: bytes.length, sha256: fontHash(bytes),
-        reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
-      }, internal);
-    }
-    noteFontNetwork('answered', absolute, { source: 'data-url', sha256: fontHash(bytes), bytes: bytes.length });
-    return {
-      ...common, outcome: 'loaded', sourceKind: 'data-url', bytes,
-      contentType: data.mimeType.toString(), format: parsed.format,
-    };
-  }
+  if (absolute.startsWith('data:')) return dataFontSource(internal, source, absolute, common);
   if (new URL(absolute).origin === executedOrigin() || absolute.startsWith('file:')) {
-    const file = resolveLocal(absolute);
-    if (!file) {
-      return fontSourceResolution({ ...common, outcome: 'failure', reason: 'the same-origin font file is unavailable in the confined artifact' }, internal);
-    }
-    let bytes;
-    try {
-      bytes = readArtifact(file);
-    } catch (error) {
-      return fontSourceResolution({
-        ...common, outcome: 'failure', file,
-        reason: `the same-origin font file could not be read: ${error instanceof Error ? error.message : String(error)}`,
-      }, internal);
-    }
-    const parsed = parseFontData(bytes);
-    const sha256 = fontHash(bytes);
-    if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
-      noteFontNetwork('answered', absolute, { source: 'local-file', file, sha256, bytes: bytes.length });
-      return fontSourceResolution({
-        ...common, outcome: 'failure', file, bytes: bytes.length, sha256,
-        reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
-      }, internal);
-    }
-    noteFontNetwork('answered', absolute, { source: 'local-file', file, sha256, bytes: bytes.length });
-    return { ...common, outcome: 'loaded', sourceKind: 'local-file', file, bytes, format: parsed.format };
+    return artifactFontSource(internal, source, absolute, common);
   }
-  const entry = fontRemoteResourceEntry(absolute);
-  if (!entry) {
-    pendingRemoteRequest('font', absolute, fontRequestFact(), 'no recorded remote response');
-    return fontSourceResolution({ ...common, outcome: 'pending', reason: 'no recorded remote response' }, internal);
-  }
-  if (entry.status !== 'fetched') {
-    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason: entry.reason ?? 'remote font is unavailable' });
-    return fontSourceResolution({ ...common, outcome: 'failure', reason: `remote font is unavailable: ${entry.reason ?? 'no reason recorded'}` }, internal);
-  }
-  if (entry.requestOrigin !== 'https://dui.local') {
-    const reason = 'the recorded response was not fetched in CORS font mode';
-    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason });
-    return fontSourceResolution({ ...common, outcome: 'failure', reason }, internal);
-  }
-  if (entry.accessControlAllowOrigin !== '*') {
-    const reason = 'the remote font response lacks origin-independent Access-Control-Allow-Origin: *';
-    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason });
-    return fontSourceResolution({ ...common, outcome: 'failure', reason }, internal);
-  }
-  const bytes = remoteBodyBytes(entry) ? Buffer.from(remoteBodyBytes(entry)) : null;
-  const sha256 = bytes ? fontHash(bytes) : null;
-  if (!bytes || sha256 !== entry.sha256) {
-    const reason = 'the recorded remote font bytes are missing or contradict their content hash';
-    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason });
-    return fontSourceResolution({ ...common, outcome: 'failure', reason }, internal);
-  }
-  noteFontNetwork('answered', absolute, {
-    source: 'remote-resource', sha256, bytes: bytes.length,
-    ...(typeof entry.finalUrl === 'string' ? { finalUrl: entry.finalUrl } : {}),
-  });
-  const parsed = parseFontData(bytes);
-  if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
-    return fontSourceResolution({
-      ...common, outcome: 'failure', bytes: bytes.length, sha256,
-      ...(typeof entry.finalUrl === 'string' ? { finalUrl: entry.finalUrl } : {}),
-      reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
-    }, internal);
-  }
-  return {
-    ...common, outcome: 'loaded', sourceKind: 'remote-resource', bytes, sha256,
-    contentType: typeof entry.contentType === 'string' ? entry.contentType : undefined,
-    finalUrl: typeof entry.finalUrl === 'string' ? entry.finalUrl : absolute,
-    format: parsed.format,
-  };
+  return recordedFontSource(internal, source, absolute, common);
 }
 export function chooseFontSource(internal) {
   internal.loadEvidence.attempts = [];
