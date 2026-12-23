@@ -40,6 +40,7 @@ const FIXTURES = {
   contents: { file: "fixtures/native-motion/swiftui-contents.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   scrolls: { file: "fixtures/native-motion/swiftui-scrolls.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  zooms: { file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };
 
 const host = build("uikit-motion-host", readdirSync(HOST).filter((name) => name.endsWith(".swift")).map((name) => HOST + name));

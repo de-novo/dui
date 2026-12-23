@@ -108,10 +108,13 @@ function group({ animations, spec, ...fact }, options) {
   });
 }
 
-const contextOf = ({ platform, spec, unit, size }, options) => ({
+const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background }, options) => ({
   platform,
   unit,
   size,
+  source,
+  cornerRadius,
+  background,
   timing: spec,
   rtl: isRtl(options),
   origin: options.transformOrigin,

@@ -21,12 +21,12 @@ function through(points, share) {
   return from.output + ((share - from.input) / (to.input - from.input)) * (to.output - from.output);
 }
 
-/** A spring from rest that is damped to its critical amount or less, after `seconds`. */
-function sprung({ mass, stiffness, damping }, seconds) {
+/** A spring that is damped to its critical amount or less, after `seconds`. */
+function sprung({ mass, stiffness, damping, velocity = 0 }, seconds) {
   const frequency = Math.sqrt(stiffness / mass);
   const slowed = damping / (2 * mass);
   const turn = Math.sqrt(Math.max(frequency ** 2 - slowed ** 2, 0));
-  const swing = turn > 1e-6 ? Math.cos(turn * seconds) + (slowed / turn) * Math.sin(turn * seconds) : 1 + slowed * seconds;
+  const swing = turn > 1e-6 ? Math.cos(turn * seconds) + ((slowed - velocity) / turn) * Math.sin(turn * seconds) : 1 + (slowed - velocity) * seconds;
   return 1 - Math.exp(-slowed * seconds) * swing;
 }
 
@@ -102,6 +102,9 @@ function placed(tracks, timing, time, corner, box) {
   const [x, y, , w] = point;
   return [x / w, y / w];
 }
+
+/** The keyframes around a time and how far it is from one to the other. */
+export const between = (track, timing, time) => around(track, timing, time);
 
 /** The value of the only track of a repeated animation: its `alpha` or `length`, or the value
  * at the `start` of the step that is under way. */

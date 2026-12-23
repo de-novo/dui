@@ -5,6 +5,7 @@ import { flipEffects } from "./motion-flips.mjs";
 import { partTrack, transform } from "./motion-tracks.mjs";
 import { partway } from "./motion-partway.mjs";
 import { veilEffect } from "./motion-veils.mjs";
+import { zoomEffects } from "./motion-zooms.mjs";
 import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const CENTER = [0.5, 0.5];
@@ -95,7 +96,7 @@ function effectOf(rule, values, phase, context) {
   if (rule.veil) return veilEffect(rule, values, phase);
   if (rule.still === phase) return { tracks: [{ property: "opacity", keyframes: fading(phase, rule.fades) }] };
   const end = endOf(rule, values, phase);
-  if (rule.holds) return { tracks: [constant("opacity", 1)] };
+  if (rule.holds !== undefined) return { tracks: [constant("opacity", rule.holds)] };
   if (rule.size) return sizeEffect(rule, values, phase, end, context);
   if (rule.property) return { tracks: [{ property: rule.property, keyframes: both(phase, { kind: "number", value: numberOf(platform, end, "end") }) }] };
   if (rule.blur) return { tracks: [{ property: "filter", keyframes: blurring(phase, rule.blur, motionTable(platform).unit) }] };
@@ -166,7 +167,7 @@ export function transitionEffects(platform, value, context) {
   if (typeof name !== "string") gap("The transition is not known");
   const rule = ruleOf(platform, "transitions", name.replace(/^\./, ""));
   if (!rule) gap("The transition is not known", name);
-  if (rule.open) gap(rule.open, name);
+  if (typeof rule.open === "string") gap(rule.open, name);
   const values = argumentsOf(rule, value.arguments);
   const inner = (transition, changes) => transitionEffects(platform, transition, { ...context, ...changes });
   if (rule.all) return (Array.isArray(rule.all) ? rule.all : values[rule.all]).flatMap((transition) => inner(transition));
@@ -176,6 +177,7 @@ export function transitionEffects(platform, value, context) {
   if (!rule.phase) return ["enter", "exit"].flatMap((phase) => inner(values[rule[phase]]).filter((effect) => effect.phase === phase));
   const timing = (rule.timing && values[rule.timing]) ?? context.timing;
   if (rule.flip) return PHASES[rule.phase].flatMap((phase) => flipEffects(rule, phase, context.size).map((effect) => ({ phase, timing, ...effect })));
+  if (rule.zooms) return PHASES[rule.phase].flatMap((phase) => zoomEffects(rule, values, phase, context));
   const effects = PHASES[rule.phase].map((phase) => ({ phase, timing, ...effectOf(rule, values, phase, { ...context, platform }) }));
   const [start, end] = (rule.progress ?? []).map((name) => values[name]);
   return start || (end ?? 1) !== 1 ? effects.map((effect) => partway(effect, start, end)) : effects;
