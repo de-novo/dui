@@ -32,7 +32,10 @@ impl Curve {
             (Self::SmoothLevel, Some(before), Some(after))
                 if (at - before) * (after - at) > 0.0 =>
             {
-                (after - before) / 2.0
+                // SwiftUI holds a slope to three times the smaller of the two steps, so a
+                // curve never runs past its points.
+                let most = 3.0 * (at - before).abs().min((after - at).abs());
+                ((after - before) / 2.0).clamp(-most, most)
             }
             (Self::SmoothLevel, ..) => 0.0,
         }

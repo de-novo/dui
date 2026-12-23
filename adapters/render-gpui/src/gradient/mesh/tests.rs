@@ -92,6 +92,41 @@ fn level_runs_are_those_that_swiftui_drew() {
 }
 
 #[test]
+fn a_steep_step_after_a_short_one_starts_as_slowly_as_in_swiftui() {
+    // A SwiftUI `MeshGradient` on macOS 26, 400 pixels wide, with grays of 0.2, 0.25, 0.9,
+    // 0.95 and 1 at even places. The slope at the second point is three times the step of
+    // 0.05, not half of 0.7.
+    const DRAWN: [(f32, f32); 12] = [
+        (30., 52.),
+        (70., 55.),
+        (110., 72.),
+        (130., 103.),
+        (150., 148.),
+        (170., 191.),
+        (190., 223.),
+        (210., 233.),
+        (250., 239.),
+        (290., 240.),
+        (330., 247.),
+        (370., 253.),
+    ];
+    let grays = ["#333333", "#404040", "#e6e6e6", "#f2f2f2", "#ffffff"];
+    let row = |y: f64| {
+        let places = [0.0, 0.25, 0.5, 0.75, 1.0];
+        places
+            .into_iter()
+            .zip(grays)
+            .map(move |(x, gray)| (x, y, gray))
+    };
+    let points: Vec<_> = row(0.0).chain(row(1.0)).collect();
+    let mesh = mesh(&points, 4, json!({"curve": "smoothLevel"}));
+    for (pixel, drawn) in DRAWN {
+        let own = mesh.color((pixel + 0.5) / 4.0, 50.0)[0] * 255.0;
+        assert!((own - drawn).abs() <= 2.0, "{pixel}: {own} {drawn}");
+    }
+}
+
+#[test]
 fn the_meshes_of_compose_have_the_pixels_that_it_drew() {
     // The desktop host mixes a color at the corners of triangles about 8 pixels apart and
     // fills them in sRGB, which is up to 12 levels off the exact color where a mix leaves
