@@ -673,7 +673,10 @@ mod tests {
     #[test]
     fn a_child_spinning_past_its_cpu_budget_is_ended_with_a_cpu_time_hit() {
         let mut child = shell("while :; do :; done");
-        let budget = ProcessBudget::cpu(Duration::from_millis(300));
+        // On a loaded machine the child may wait minutes for 300 ms of CPU. The order of the
+        // two limits is the subject of `cpu_budget_is_checked_before_the_wall_backstop`.
+        let budget = ProcessBudget::cpu(Duration::from_millis(300))
+            .with_wall_backstop(Some(Duration::from_secs(600)));
         let hit = wait_within(&mut child, budget, None)
             .expect("wait")
             .expect_err("budget hit");
