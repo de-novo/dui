@@ -2,7 +2,7 @@
 // AppKit answers where the texts and buttons stand; the pictures give every fill and ink.
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
-import { castShadow, lightDisc, windowLights } from "./paint.mjs";
+import { castShadow, glassEdge, lightDisc, windowLights } from "./paint.mjs";
 import { CELL, LABEL } from "./rounding.mjs";
 import { chevron, cross, magnifier } from "../shapes.mjs";
 
@@ -14,26 +14,20 @@ const TOOLS = ["slot:leading|trailing|toolbar"];
 export const radius = ({ width, height, area }) => round(Math.sqrt((width * height - area) / (4 - Math.PI)));
 const labelled = (facts, name, text) => facts.case(name).parts.labels.find((label) => label.text === text);
 
-const GLASS = { what: "The glass of the items: the content behind the bar that shows through it, the light along its edge, of which one measured color is drawn, and a shadow that keeps its strength around a small item" };
+const GLASS = { what: "The glass of the items: the content behind the bar that shows through it, and a shadow that keeps its strength around a small item" };
 
 /// The shadow of the glass as the picture has it over and under a wide item, 8 to 44 points
 /// from the top. An inactive window has none.
 const shadow = (facts) => castShadow(facts, id("swiftui-wide"), { top: 8, bottom: 44 });
 
-/// The glass under an item: its fill, and the light at its edge as a line half a point wide.
+/// The glass under an item: its fill and the light along its edge.
 export const glass = (facts, name = "texts", token = "glass") => ({
   shadow: shadow(facts),
   fill: facts.color(`${token}Fill`, id(name), "iconFill"),
-  rim: facts.color(`${token}Rim`, id(name), "iconRim"),
+  light: glassEdge(facts, token, id(name), "iconFill", "iconRim"),
 });
-export const rim = (color, corner, only, when = []) => ({
-  name: "rim",
-  source: "measured",
-  ...(only ? { only } : {}),
-  style: { inset: 0, border: 0.5, borderColor: color, borderRadius: corner },
-  when,
-});
-
+/// The light as a part behind what stands on the glass, where a badge can reach the edge.
+const edge = (light, only, when = []) => ({ name: "edge", source: "measured", only, style: { position: "absolute", inset: 0, borderRadius: "inherit", ...light }, when });
 /// The close, minimize and zoom buttons, each a disc on a rim half a point wide.
 function lights(facts) {
   const at = (name) => facts.case(name).parts.buttons.filter((button) => button.frame.width === 14).map((button) => button.frame).sort((a, b) => a.x - b.x);
@@ -217,8 +211,8 @@ export function toolbarButton(facts) {
             { if: ["variant:scope", "selected"], style: { background: facts.color("scopeChosen", id("swiftui-scopes"), "chosenFill"), color: "$label" } },
           ],
           parts: [
-            rim(own.rim, 18, onGlass, [{ if: ["variant:prominent"], style: { borderColor: prominent.rim } }]),
-            rim(own.rim, radius(plate), ["variant:selectable", "selected"]),
+            edge(own.light, onGlass, [{ if: ["variant:prominent"], style: prominent.light }]),
+            edge(own.light, ["variant:selectable", "selected"]),
             { name: "icon", source: "measured", when: [{ if: ["disabled"], style: { color: facts.color("barIconDisabled", id("disabled"), "iconInk") } }], slot: "icon" },
             { name: "label", style: { whiteSpace: "nowrap" }, when: [{ if: ["slot:icon"], style: { marginStart: 4 } }], slot: "label" },
             { name: "content", slot: "content" },
@@ -258,19 +252,18 @@ export function buttonGroup(facts) {
       source: "measured",
       style: {
         position: "relative", display: "grid", gridAutoFlow: "column", gridAutoColumns: { kind: "tracks", tracks: [{ fr: 1 }] },
-        alignItems: "center", height: 36, padding: 4, gap: 4, borderRadius: 18, background: own.fill, boxShadow: own.shadow,
+        alignItems: "center", height: 36, padding: 4, gap: 4, borderRadius: 18, background: own.fill, ...own.light, boxShadow: own.shadow,
       },
       when: [
         { if: ["inactive"], style: { boxShadow: "none" } },
         { if: [joined], style: { display: "flex", padding: 0, gap: 0, marginX: 2 } },
         { if: ["variant:items"], style: { display: "flex", padding: 0, gap: 8 } },
-        { if: ["variant:apart"], style: { display: "flex", padding: 0, gap: 4.5, marginEnd: -1.5, background: "#00000000", boxShadow: "none" } },
+        { if: ["variant:apart"], style: { display: "flex", padding: 0, gap: 4.5, marginEnd: -1.5, background: "#00000000", boxShadow: "none", surfaceLighting: "none" } },
         // AppKit's own bar places the group in from the end in dark, and past it in light.
         { if: ["variant:apart", "scheme:dark"], style: { gap: 5, marginEnd: 1.5 } },
         { if: ["variant:collapsed"], style: { paddingStart: 0.5, paddingEnd: 12.5 } },
       ],
       parts: [
-        rim(own.rim, 18, ["!variant:apart"]),
         {
           name: "part",
           style: { position: "relative", direction: "column", minWidth: 0 },
@@ -312,12 +305,11 @@ export function withToolbarSearch(look, facts) {
   look.open = [...look.open, { if: [inBar], ...GLASS }, { if: [inBar], ...DRAWN("The clear button") }, { if: [inBar], what: "AppKit writes the text of its own toolbar item paler than SwiftUI, whose color is drawn" }];
   look.root.when = [
     ...look.root.when,
-    { if: [inBar], style: { width: 325, shrink: 1, minWidth: 0, height: 36, paddingStart: 32.5, paddingEnd: 30, borderRadius: 18, boxShadow: own.shadow, background: own.fill, color: "$label" } },
+    { if: [inBar], style: { width: 325, shrink: 1, minWidth: 0, height: 36, paddingStart: 32.5, paddingEnd: 30, borderRadius: 18, boxShadow: own.shadow, background: own.fill, ...own.light, color: "$label" } },
     { if: [inBar, "inactive"], style: { boxShadow: "none" } },
   ];
   look.root.parts = [
     ...marks.map(only),
-    { ...rim(own.rim, 18, [inBar]) },
     { name: "magnifier", source: "measured", only: [inBar], glyph: "magnifier-toolbar", style: { ...at(glassMark, glassMark.x - field, glassMark.y - 8), color: mark } },
     {
       name: "token",

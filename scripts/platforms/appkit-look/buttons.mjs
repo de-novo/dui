@@ -1,6 +1,6 @@
 // Buttons: a flat bezel around a title.
 import { round, SIZES, sized } from "./facts.mjs";
-import { castShadow, rings, wordColor } from "./paint.mjs";
+import { castShadow, glassEdge, wordColor } from "./paint.mjs";
 import { plain, text, without } from "./shared.mjs";
 import { DRAWN, markParts, only } from "./marks.mjs";
 import { chevron, question } from "../shapes.mjs";
@@ -186,7 +186,7 @@ function glassVariant(facts) {
   });
   const paint = (suffix, ...states) => {
     const color = (name, probe) => facts.color(`glassButton${name}${suffix}`, id("regular", ...states), probe);
-    return { background: color("Fill", "fill"), color: color("Text", "wordColor"), boxShadow: `${rings(color("Rim", "rim"), color("RimInner", "rimInner"))}, ${castShadow(facts, id("wide-regular"))}` };
+    return { background: color("Fill", "fill"), color: color("Text", "wordColor"), boxShadow: castShadow(facts, id("wide-regular")), ...glassEdge(facts, `glassButton${suffix}`, id("regular", ...states), "fill", "rim") };
   };
   return [
     { if: [variant], style: { ...regular, ...paint("") } },
@@ -276,7 +276,6 @@ export function button(facts) {
       ...["pressed", "disabled"].map((state) => ({ if: ["variant:destructive", state], what: `The ${state} look of a destructive button of an alert` })),
       DRAWN("The help button's question mark"),
       DRAWN("The push-disclosure chevron"),
-      { if: ["variant:glass", "pressed", "scheme:dark"], what: "The light along the edge fades at two corners; an outline whose color changes along its length is not modeled" },
     ],
     root: {
       name: "bezel",

@@ -1,6 +1,6 @@
 // The color panel with its wheel. AppKit paints the wheel from the hue, the saturation and the
 // brightness of the color, in the color space of the display; here that is sRGB.
-import { glass, radius, rim } from "./bars.mjs";
+import { glass, radius } from "./bars.mjs";
 import { MIDDLE, percent, seeThrough } from "./colors.mjs";
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
@@ -137,19 +137,19 @@ export const panelLine = (facts) => ({ name: "line", source: "measured", style: 
 function pickers(facts) {
   const own = glass(facts);
   const plate = facts.probe("color-picker-bare-pickers", "shape", "dark");
-  const [side, corner] = [24, radius(plate)];
+  const side = 24;
   return {
     name: "pickers",
     source: "measured",
     only: [`!${ONE}`],
-    style: { position: "absolute", left: 0, right: 0, top: 31, justifyContent: "center", gap: 20 },
+    style: { position: "absolute", left: 0, right: 0, top: 26, justifyContent: "center", gap: 20 },
     parts: [
       {
         name: "picker",
         style: { position: "relative", width: side, height: side, alignItems: "center", justifyContent: "center" },
         repeat: "slot:pickers",
         parts: [
-          { name: "plate", source: "measured", only: ["first"], style: { position: "absolute", left: (side - plate.width) / 2, top: plate.y - 31, width: plate.width, height: plate.height, borderRadius: corner, background: own.fill, boxShadow: own.shadow }, when: [{ if: ["inactive"], style: { boxShadow: "none" } }], parts: [rim(own.rim, corner)] },
+          { name: "plate", source: "measured", only: ["first"], style: { position: "absolute", left: (side - plate.width) / 2, top: plate.y - 26, width: plate.width, height: plate.height, borderRadius: radius(plate), background: own.fill, ...own.light, boxShadow: own.shadow }, when: [{ if: ["inactive"], style: { boxShadow: "none" } }] },
           { name: "picture", style: { position: "relative" }, slot: "item" },
         ],
       },

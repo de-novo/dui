@@ -1,5 +1,6 @@
 // What a control paints around and on its shape: the shadows its layers cast, and the color of
 // its words.
+import { edgeLight } from "../glass-edge.mjs";
 import { over } from "../look-facts.mjs";
 import { shadowOf } from "../soft-shadow.mjs";
 
@@ -39,7 +40,21 @@ export const windowLights = (facts, { glyph, side, token, from }) =>
     glyph,
   }));
 
-/// The light along an edge of glass: two rings, each half a point wide.
+/// The light along the edge of a piece of glass, from the probes of its fill and its edge. In an
+/// inactive window most glass loses it; a menu keeps it, and the tab of a window has less.
+export function glassEdge(facts, token, id, fill, edge) {
+  const read = (name, suffix) =>
+    Object.fromEntries(SCHEMES.map((scheme) => [scheme, facts.probe(id, name, scheme + suffix)]).map(([scheme, value]) => [scheme, value.color ?? value]));
+  const name = `${token}Light`;
+  const [seen, under] = [edge, fill].map((probe) => read(probe, "-inactive"));
+  if (SCHEMES.some((scheme) => !near(seen[scheme], under[scheme]))) {
+    edgeLight(facts, `${name}Inactive`, seen, under);
+    facts.inactive[name] = `${name}Inactive`;
+  }
+  return edgeLight(facts, name, read(edge, ""), read(fill, ""));
+}
+
+/// The light along an edge that is as bright all round: two rings, each half a point wide.
 export const rings = (outer, inner) => `inset 0px 0px 0px 0.5px ${outer}, inset 0px 0px 0px 1px ${inner}`;
 
 /// The shadow of a wide sheet of glass, from how dark the `shadow…` probes above and below

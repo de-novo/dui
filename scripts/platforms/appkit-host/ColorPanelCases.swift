@@ -33,14 +33,15 @@ private func staged(_ one: PanelCase, _ scene: Scene) -> Staged {
   // The backdrop of the whole window lets nothing of it through offscreen, so what stands on it
   // is drawn alone.
   let bar = stagedBar(panel)
-  let items = pickerButtons(frame)
+  // From the view around the buttons: an item alone is upside down, and so is the light on it.
+  let items = pickerItems(frame).first?.superview.map { [$0] } ?? []
   return Staged(window: panel, frame: frame, layers: [panel.contentView!] + bar.layers + items, ofDisplay: colorViews(panel.contentView!))
 }
 
-/// The buttons that open the pickers.
-private func pickerButtons(_ view: NSView) -> [NSView] {
+/// The items of the bar that open the pickers.
+private func pickerItems(_ view: NSView) -> [NSView] {
   if let button = view as? NSButton, button.bezelStyle == .toolbar { return [button.superview ?? button] }
-  return view.subviews.flatMap(pickerButtons)
+  return view.subviews.flatMap(pickerItems)
 }
 
 /// The wheel, the slider of the brightness below it, and the well.
@@ -70,8 +71,8 @@ private func probes(_ view: NSView, isBare: Bool) -> [String: Probe] {
     [(name, Probe.color(13 + 17 * CGFloat(at), 13)), (name + "Rim", Probe.color(8.25 + 17 * CGFloat(at), 13))]
   }
   // The plate under the first of the pickers, which is the chosen one.
-  let first = !isBare ? nil : pickerButtons(view.window?.contentView?.superview ?? view).map { $0.convert($0.bounds, to: nil).minX }.min()
-  let plate = first.map { ["shape": Probe.fill(NSRect(x: $0 - 4, y: 26, width: 52, height: 34), background: ($0 - 3, 27))] } ?? [:]
+  let first = !isBare ? nil : pickerItems(view.window?.contentView?.superview ?? view).map { $0.convert($0.bounds, to: nil).minX }.min()
+  let plate = first.map { ["shape": Probe.fill(NSRect(x: $0 - 4, y: 22, width: 52, height: 34), background: ($0 - 3, 23))] } ?? [:]
   return Dictionary(uniqueKeysWithValues: buttons).merging(plate) { $1 }.merging([
     "title": .mark(NSRect(x: 100, y: 4, width: 50, height: 17), background: nil),
     "knob": .color(25, view.frame.height - 142), "line": .color(16, view.frame.height - 77.75),
