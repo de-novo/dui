@@ -61,8 +61,7 @@ pub(super) fn fill(bytes: &mut [u8], columns: usize, color: impl Fn([u8; 4], f32
         return;
     };
     let bottom = rows
-        .filter(|(_, row)| inked(row))
-        .last()
+        .rfind(|(_, row)| inked(row))
         .map_or(top, |(index, _)| index);
     let height = (bottom - top).max(1) as f32;
     for (index, row) in pixels.chunks_mut(columns).enumerate() {

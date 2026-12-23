@@ -106,7 +106,6 @@ impl SharedPainter<'_> {
             return Effect {
                 group: placed || repeated_copy::tint(node).is_some(),
                 holds_fixed: placed,
-                ..Effect::default()
             };
         };
         let mut effect = crate::effects::effect(values, self.env);
