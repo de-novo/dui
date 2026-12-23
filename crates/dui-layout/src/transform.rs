@@ -295,6 +295,8 @@ pub fn operation_matrix(
         }
         // Only a place: the offset transform needs the box and its containing block.
         T::Offset(_) => {}
+        // Needs the containing block too, which `TransformStyle::own_matrix` has.
+        T::TranslateInContainer(_) => return None,
     }
     m.iter()
         .flatten()
@@ -584,6 +586,13 @@ impl TransformStyle {
         crate::motion::has_path(&self.values)
     }
 
+    /// Whether a transform of the element depends on its containing block.
+    pub(crate) fn needs_container(&self) -> bool {
+        let depends =
+            |operation: &_| matches!(operation, sm::TransformOperation::TranslateInContainer(_));
+        self.has_motion() || self.operations().iter().any(depends)
+    }
+
     /// The corner radii a box-shaped offset path of a contained box follows, or an
     /// error when a corner is not round.
     fn radii(&self) -> Result<CornerRadii, String> {
@@ -755,6 +764,13 @@ impl TransformStyle {
         for operation in operations {
             let step = match operation {
                 sm::TransformOperation::Offset(_) => offset.unwrap_or(IDENTITY),
+                sm::TransformOperation::TranslateInContainer(op) => {
+                    let (width, height) = container
+                        .ok_or("transform: the containing block of the move is not laid out")?
+                        .content_size();
+                    let by = &op.translate_in_container;
+                    translation(by.x / 100.0 * width, by.y / 100.0 * height, 0.0)
+                }
                 operation => operation_matrix(operation, width, height, &resolver)
                     .ok_or("transform: a length is unresolved")?,
             };
@@ -910,7 +926,7 @@ fn plane_extent(node: &BoxNode) -> (f64, f64, f64, f64) {
     extent
 }
 
-/// Find the laid-out containing block of a box with an offset path among its ancestors.
+/// Find the laid-out containing block of a box whose transform depends on it among its ancestors.
 fn container_of(
     style: &TransformStyle,
     ancestors: &[(String, crate::motion::Container)],

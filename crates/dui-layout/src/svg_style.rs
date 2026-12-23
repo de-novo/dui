@@ -503,6 +503,14 @@ pub fn svg_transform(
     use crate::transform::{affine, operations_matrix, plane};
     if operations
         .iter()
+        .any(|operation| matches!(operation, sm::TransformOperation::TranslateInContainer(_)))
+    {
+        return Some(Unsupported(
+            "a move by the size of a container is not drawn on a vector element, which has none",
+        ));
+    }
+    if operations
+        .iter()
         .any(|operation| matches!(operation, sm::TransformOperation::Offset(_)))
     {
         return Some(Unsupported(
@@ -535,7 +543,8 @@ pub fn svg_transform(
             | sm::TransformOperation::Rotate3d(_)
             | sm::TransformOperation::Perspective(_)
             | sm::TransformOperation::Matrix3d(_)
-            | sm::TransformOperation::Offset(_) => false,
+            | sm::TransformOperation::Offset(_)
+            | sm::TransformOperation::TranslateInContainer(_) => false,
         });
         return Some(Unsupported(if percentage && reference.is_none() {
             "a percentage translation needs the element's reference box"
