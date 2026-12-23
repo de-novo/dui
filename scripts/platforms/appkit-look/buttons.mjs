@@ -1,21 +1,26 @@
 // Buttons: a flat bezel around a title.
-import { round, sized } from "./facts.mjs";
+import { round, SIZES, sized } from "./facts.mjs";
+import { castShadow, rings, wordColor } from "./paint.mjs";
 import { plain, text, without } from "./shared.mjs";
-import { DRAWN, markParts } from "./marks.mjs";
+import { DRAWN, markParts, only } from "./marks.mjs";
 import { chevron, question } from "../shapes.mjs";
+
+/// The room of a bezel around its title: AppKit places a title on whole points, or above the
+/// middle, and the rest of the room is on its other side.
+function titleRoom(facts, id) {
+  const [{ cellSize, titleRect: title }, { height }] = [facts.cell(id), facts.frame(id)];
+  const below = height - 2 * title.y - title.height;
+  return { height, paddingX: round((cellSize.width - title.width) / 2), paddingTop: Math.max(0, -below), paddingBottom: Math.max(0, below) };
+}
 
 /// A push button and the bezels that draw like it: a flat fill around a centered title.
 export function bezel(facts, kind, prefix = kind) {
   const id = (size, ...states) => [prefix, size, ...states].join("-");
-  const { regular, entries } = sized((size) => {
-    const cell = facts.cell(id(size));
-    return {
-      height: facts.frame(id(size)).height,
-      paddingX: round((cell.cellSize.width - cell.titleRect.width) / 2),
-      borderRadius: facts.probe(id(size), "corner"),
-      fontSize: cell.font.pointSize,
-    };
-  });
+  const { regular, entries } = sized((size) => ({
+    ...titleRoom(facts, id(size)),
+    borderRadius: facts.probe(id(size), "corner"),
+    fontSize: facts.cell(id(size)).font.pointSize,
+  }));
   return { regular, entries, id };
 }
 
@@ -49,15 +54,21 @@ function filledVariant(facts, name) {
       : { width: frame.width, paddingX: 0 };
     return { height: frame.height, ...room, borderRadius: shapeRadius(facts, id(size)) };
   });
-  const fill = (suffix, ...states) => facts.color(`${camel(name)}${suffix}`, id("regular", ...states), "fill");
+  const fill = (suffix, ...states) => ({
+    background: facts.color(`${camel(name)}${suffix}`, id("regular", ...states), "fill"),
+    ...(titled ? { color: wordColor(facts, `${camel(name)}Text${suffix}`, id("regular", ...states)) } : {}),
+  });
+  // The words of a badge pale in an inactive window, where a system color gives them too.
+  const idle = titled ? wordColor(facts, `${camel(name)}TextIdle`, id("regular"), "-inactive") : undefined;
   const states = [
     ["Pressed", "pressed"],
     ["Disabled", "disabled"],
   ].filter(([, state]) => facts.cases[id("regular", state)]);
   return [
-    { if: [variant], style: { ...regular, background: fill("Fill") } },
+    { if: [variant], style: { ...regular, ...fill("Fill") } },
     ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
-    ...states.map(([suffix, state]) => ({ if: [variant, state], style: { background: fill(suffix, state) } })),
+    ...states.map(([suffix, state]) => ({ if: [variant, state], style: fill(suffix, state) })),
+    ...(idle ? [{ if: [variant, "inactive"], style: { color: idle } }] : []),
   ];
 }
 
@@ -120,8 +131,13 @@ function outlinedVariant(facts, name) {
     ["Pressed", "pressed"],
     ["Disabled", "disabled"],
   ].filter(([, state]) => facts.cases[id("regular", state)]);
+  const room = sized((size) => titleRoom(facts, id(size)));
   return {
-    root: { if: [variant], style: { background: "#00000000" } },
+    root: [
+      { if: [variant], style: { ...room.regular, background: "#00000000", color: wordColor(facts, `${token}Text`, id("regular")) } },
+      ...room.entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
+      ...states.map(([suffix, state]) => ({ if: [variant, state], style: { color: wordColor(facts, `${token}Text${suffix}`, id("regular", state)) } })),
+    ],
     part: {
       name: "outline",
       source: "measured",
@@ -135,6 +151,50 @@ function outlinedVariant(facts, name) {
       ],
     },
   };
+}
+
+/// The bezels that AppKit draws like a push button.
+const PUSHED = "variant:flexible-push|accessory-bar|accessory-bar-action";
+
+/// A button without a bezel: its title alone, in a color that the press deepens.
+function bareVariant(facts) {
+  const id = (size, ...states) => ["button.borderless", size, ...states].join("-");
+  const variant = "variant:borderless";
+  const { regular, entries } = sized((size) => titleRoom(facts, id(size)));
+  const color = (suffix, ...states) => ({ color: wordColor(facts, `borderless${suffix}`, id("regular", ...states)) });
+  return [
+    { if: [variant], style: { ...regular, borderRadius: 0, background: "#00000000", ...color("Text") } },
+    ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
+    { if: [variant, "pressed"], style: color("TextPressed", "pressed") },
+    { if: [variant, "disabled"], style: color("TextDisabled", "disabled") },
+  ];
+}
+
+/// A glass button in a window without content behind it: a fill, the light along its edge and a
+/// soft shadow, both of which an inactive window leaves out.
+function glassVariant(facts) {
+  const id = (size, ...states) => ["button.glass", size, ...states].join("-");
+  const variant = "variant:glass";
+  const { regular, entries } = sized((size) => {
+    const cell = facts.cell(id(size));
+    return {
+      height: facts.frame(id(size)).height,
+      paddingX: round((cell.cellSize.width - cell.titleRect.width) / 2),
+      // Pressed in an inactive window, the shape has no light or shadow around it.
+      borderRadius: facts.probe(id(size, "pressed"), "corner", "dark-inactive"),
+    };
+  });
+  const paint = (suffix, ...states) => {
+    const color = (name, probe) => facts.color(`glassButton${name}${suffix}`, id("regular", ...states), probe);
+    return { background: color("Fill", "fill"), color: color("Text", "wordColor"), boxShadow: `${rings(color("Rim", "rim"), color("RimInner", "rimInner"))}, ${castShadow(facts, id("wide-regular"))}` };
+  };
+  return [
+    { if: [variant], style: { ...regular, ...paint("") } },
+    ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
+    { if: [variant, "pressed"], style: paint("Pressed", "pressed") },
+    { if: [variant, "disabled"], style: paint("Disabled", "disabled") },
+    { if: [variant, "inactive"], style: { boxShadow: "none" } },
+  ];
 }
 
 /// The question mark of a help button, from its box and the runs of ink down its middle.
@@ -186,9 +246,17 @@ function disclosure(facts) {
 function pictured(facts) {
   const { imageRect, titleRect } = facts.cell("button-picture-regular");
   const gap = round(titleRect.x - imageRect.x - imageRect.width);
+  // Beside a title AppKit places the picture by itself, at the smallest size half a point below
+  // the middle, and draws it across the pixels there.
+  const beside = "slot:label|content";
+  const below = (size) => {
+    const [{ imageRect: image }, { height }] = [facts.cell(`button-picture-${size}`), facts.frame(`button-picture-${size}`)];
+    return round(image.y - (height - image.height) / 2);
+  };
+  const shifted = SIZES.filter((size) => below(size) !== 0).map((size) => ({ if: [beside, only(size)], style: { top: below(size), pixelSnapping: "none" } }));
   const title = (slot) => ({ ...text(slot, slot), when: [{ if: ["slot:icon"], style: { grow: 1, justifyContent: "center" } }] });
   return [
-    { name: "icon", source: "measured", when: [{ if: ["slot:label|content"], style: { marginEnd: gap } }], slot: "icon" },
+    { name: "icon", source: "measured", when: [{ if: [beside], style: { marginEnd: gap } }, ...shifted], slot: "icon" },
     title("content"),
     title("label"),
   ];
@@ -208,6 +276,7 @@ export function button(facts) {
       ...["pressed", "disabled"].map((state) => ({ if: ["variant:destructive", state], what: `The ${state} look of a destructive button of an alert` })),
       DRAWN("The help button's question mark"),
       DRAWN("The push-disclosure chevron"),
+      { if: ["variant:glass", "pressed", "scheme:dark"], what: "The light along the edge fades at two corners; an outline whose color changes along its length is not modeled" },
     ],
     root: {
       name: "bezel",
@@ -221,6 +290,7 @@ export function button(facts) {
         ...regular,
       },
       when: [
+        { if: [PUSHED], style: { background: "$buttonFill" } },
         ...entries,
         { if: ["pressed"], style: { background: fill("buttonPressed", id("regular", "pressed")) } },
         {
@@ -262,7 +332,9 @@ export function button(facts) {
           style: { background: "$buttonDisabled", color: "$disabledControlText" },
         },
         ...FILLED.flatMap((name) => filledVariant(facts, name)),
-        ...outlined.map((one) => one.root),
+        ...outlined.flatMap((one) => one.root),
+        ...bareVariant(facts),
+        ...glassVariant(facts),
       ],
       parts: [
         ...outlined.map((one) => one.part),
@@ -288,6 +360,7 @@ export function arrows(facts, kind, marks, token = "arrow", dims = {}) {
       name: `${kind}-${probe}`,
       id,
       probe,
+      atEnd: true,
       draw: (mark) => chevron(mark, direction, "drawn"),
       style: { color },
       when: [["disabled"], ...(dims[probe] ? [dims[probe]] : [])].map((conditions) => ({ if: conditions, style: { color: disabled } })),
@@ -337,7 +410,6 @@ export function toggleButton(facts) {
   return {
     source: "button",
     plain: plain(entries),
-    open: [{ if: ["checked", "disabled"], what: "The color of the title, which AppKit dims on the accent" }],
     root: {
       name: "bezel",
       source: "measured",
@@ -353,7 +425,10 @@ export function toggleButton(facts) {
         // A checked button stays on the accent when disabled, paler.
         {
           if: ["checked", "disabled"],
-          style: { background: facts.color("toggleOnDisabled", id("regular", "checked", "disabled"), "fill") },
+          style: {
+            background: facts.color("toggleOnDisabled", id("regular", "checked", "disabled"), "fill"),
+            color: facts.color("toggleOnTextDisabled", id("regular", "checked", "disabled"), "wordColor"),
+          },
         },
       ],
       parts: [text("content", "content"), text("label", "label")],

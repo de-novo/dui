@@ -1861,18 +1861,26 @@ function applyMaskLayers(
   style.maskComposite = list.composites.join(", ") || "add";
 }
 
-/** Filter functions in the order they apply (Filter Effects 1 §6). CSS has none for a stretch. */
+/** Filter functions of the model that CSS has none for. */
+const FILTERS_BEYOND_CSS: Record<string, string> = {
+  colorMatrix: "a color matrix",
+  alphaThreshold: "an alpha threshold",
+  edgeStretch: "a stretch of a box from its edge",
+};
+
+/** Filter functions in the order they apply (Filter Effects 1 §6); reports those CSS lacks. */
 function filterCss(
   value: Json | undefined,
   input: Required<RenderInput>,
   unresolved: UnresolvedIssue[],
 ): string | undefined {
   if (value?.kind !== "filters") return undefined;
-  if (value.operations?.some(({ kind }: Json) => kind === "edgeStretch")) {
+  const beyond = value.operations?.find(({ kind }: Json) => FILTERS_BEYOND_CSS[kind as string]);
+  if (beyond) {
     unresolved.push({
       property: "filter",
-      text: "filter: edgeStretch",
-      reason: "CSS has no filter function that stretches a box from its edge",
+      text: `filter: ${beyond.kind}`,
+      reason: `CSS has no filter function for ${FILTERS_BEYOND_CSS[beyond.kind as string]}`,
     });
     return undefined;
   }
@@ -3602,6 +3610,7 @@ function applyResolvedStyle(
   setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
   setKeyword("table-layout", "tableLayout");
+  reportKeywordsBeyondCss(values, unresolved);
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   setKeyword("vertical-align", "verticalAlign");
@@ -3943,6 +3952,37 @@ function applyResolvedStyle(
   applyPathTrim(element, values, unresolved);
   applyLineClamp(element, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
+}
+
+/** Keywords of the model that CSS has no word for and that this renderer does not draw yet. */
+const KEYWORDS_BEYOND_CSS: Record<string, Record<string, string>> = {
+  tableLayout: { grow: "columns that share the room left over" },
+  verticalAlign: {
+    "text-middle": "a box in the middle of the text's own height",
+    "line-middle": "a box in the middle of its line",
+  },
+  replacedContentFit: {
+    "fit-width": "an image as wide as its box whatever its height",
+    "fit-height": "an image as high as its box whatever its width",
+  },
+  gridAutoFlow: {
+    "row-lanes": "a grid whose items stack in columns without rows",
+    "column-lanes": "a grid whose items line up in rows without columns",
+  },
+};
+
+/** Reports each value that the browser would drop without a word. */
+function reportKeywordsBeyondCss(values: StyleValues, unresolved: UnresolvedIssue[]): void {
+  for (const [property, words] of Object.entries(KEYWORDS_BEYOND_CSS)) {
+    const word = keywordCss(values[property]);
+    const what = word === undefined ? undefined : words[word];
+    if (what === undefined) continue;
+    unresolved.push({
+      property,
+      text: `${property}: ${word}`,
+      reason: `render-web cannot draw ${what} yet`,
+    });
+  }
 }
 
 /**

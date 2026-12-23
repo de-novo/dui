@@ -2,13 +2,52 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readControl } from "../../adapters/native-map/controls.mjs";
+import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
 import { convertElement } from "./convert.mjs";
 
 const LITERALS = { true: true, false: false };
 
+// The name of a widget style of the framework, its compatible copy or Material Components:
+// `borderlessButtonStyle` for `?android:attr/borderlessButtonStyle`, `Button.Colored` for
+// `@android:style/Widget.Material.Light.Button.Colored`.
+const STYLE = /^(?:\?(?:[\w.]+:)?(?:attr\/)?|@(?:[\w.]+:)?style\/Widget\.(?:(?:Material|DeviceDefault|Holo|AppCompat)\.(?:Light\.)?|Material3\.)?)([\w.]+)$/;
+const styleName = (raw) => raw?.match(STYLE)?.[1];
+
+const LIBRARY = "com.google.android.material.";
+const FIELD = LIBRARY + "textfield.TextInputLayout";
+const FIELD_TEXT = LIBRARY + "textfield.TextInputEditText";
+const SEGMENTS = LIBRARY + "button.MaterialButtonToggleGroup";
+// Under a Material 3 theme the library makes its own view for a plain tag of a layout.
+// https://developer.android.com/reference/com/google/android/material/theme/MaterialComponentsViewInflater
+const REPLACED = {
+  Button: LIBRARY + "button.MaterialButton",
+  CheckBox: LIBRARY + "checkbox.MaterialCheckBox",
+  RadioButton: LIBRARY + "radiobutton.MaterialRadioButton",
+};
+const isMaterial = (theme, style) => !!theme?.startsWith("Theme.Material3.") || !!style?.startsWith("@style/Widget.Material3.");
+
+/// The elements as the library reads them: a plain tag is its own view, and the text typed
+/// into a field belongs to the field, whose box and label are drawn around it.
+function withLibrary(elements, theme) {
+  const found = elements.map((one) => {
+    const type = isMaterial(theme, one.attributes.style) && Object.hasOwn(REPLACED, one.tag) ? REPLACED[one.tag] : one.tag;
+    return { ...one, type, literals: { ...one.literals } };
+  });
+  found.forEach((one) => {
+    const parent = found[one.parent];
+    if (one.type === FIELD_TEXT && parent?.type === FIELD) {
+      for (const name of ["text", "enabled"]) if (Object.hasOwn(one.literals, name)) parent.literals[name] ??= one.literals[name];
+      one.type = undefined;
+    }
+    if (one.type === LIBRARY + "button.MaterialButton" && parent?.type === SEGMENTS) one.kind = "segment";
+  });
+  return found;
+}
+
 // A `<Switch android:checked="true"/>` draws a complete control. Attributes the control does
 // not know, and references to resources, stay in `attributes`.
-function controlOf({ tag, attributes }, literals) {
+function controlOf({ type, kind, attributes, literals }) {
+  if (!type) return {};
   const args = {};
   for (const [name, raw] of Object.entries(literals)) {
     if (/^[@?]/.test(raw)) continue;
@@ -16,15 +55,12 @@ function controlOf({ tag, attributes }, literals) {
     args[name] = Object.hasOwn(LITERALS, raw) ? LITERALS[raw] : raw;
     if (Number.isFinite(number) && !/text|hint|title/i.test(name)) args[name] = number;
   }
-  const style = attributes.style?.match(/progressBarStyleHorizontal|ProgressBar\.Horizontal/)
-    ? "progressBarStyleHorizontal"
-    : undefined;
-  const read = readControl({ platform: "android", type: tag, arguments: args, style });
+  const read = readControl({ platform: "android", type, arguments: args, style: styleName(attributes.style) });
   if (!read) return {};
   const texts = Object.fromEntries(
     Object.entries(read.slots).map(([slot, content]) => [slot, content.join("")]),
   );
-  return { control: read.control, ...(Object.keys(texts).length ? { controlTexts: texts } : {}) };
+  return { control: { ...read.control, ...(kind ? { kind } : {}) }, ...(Object.keys(texts).length ? { controlTexts: texts } : {}) };
 }
 
 // The text direction of an element: its own `layoutDirection`, else the one it inherits.
@@ -39,11 +75,12 @@ function directions(elements, direction) {
   return list;
 }
 // The parent places these with its own direction. A view reads all others with its own.
-const PLACED = /^R\.attr\.layout_(gravity|align)/;
+const PLACED = /^R\.attr\.layout_(gravity|align|to(Left|Right|Start|End)Of|above|below)/;
 
+// `options.theme` is the name of the app's theme, such as `Theme.Material3.DayNight`.
 // `options.direction` is the text direction of the locale and `options.values` holds the
 // values of the app's theme under names such as `R.attr.colorPrimary`.
-export function androidLayout(file, input, { direction, values } = {}) {
+export function androidLayout(file, input, { direction, values, theme } = {}) {
   const script = fileURLToPath(
     new URL("../../adapters/native-map/android_xml.py", import.meta.url),
   );
@@ -67,19 +104,26 @@ export function androidLayout(file, input, { direction, values } = {}) {
     };
   };
   const sides = directions(elements, direction);
-  return elements.map(({ facts, literals, ...element }, index) => {
+  const siblings = siblingFacts(elements, sides);
+  const library = withLibrary(elements, theme);
+  return elements.map((source, index) => {
+    const { facts: _facts, literals: _literals, ...element } = source;
     const parent = elements[element.parent];
     const container = parent && { tag: parent.tag, orientation: parent.literals.orientation };
-    const known = facts.map((fact) => ({
+    const known = siblings.facts[index].map((fact) => ({
       ...fact,
       container,
       direction: PLACED.test(fact.path) && parent ? sides[element.parent] : sides[index],
     }));
-    return {
-      ...element,
-      ...controlOf(element, literals),
-      ...convertElement(known, span, { unordered: true, values }),
-    };
+    const converted = convertElement(known, span, { unordered: true, values });
+    const constraint = siblings.constraints.get(index);
+    if (constraint)
+      converted.style.push({
+        property: "edgeConstraint",
+        from: constraint.from,
+        value: { kind: "keyword", value: `"${constraint.text}"` },
+      });
+    return { ...element, ...controlOf(library[index]), ...converted };
   });
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

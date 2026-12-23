@@ -38,11 +38,11 @@ const COLUMNS = {
     const row = { text: text(from), from, to: from + DAY };
     return isOpen(row) ? row : undefined;
   },
-  hour: ({ fields: [year, month, day, hour], is24Hour, ends }, step) => {
+  hour: ({ fields: [year, month, day, hour], is24Hour, digits, ends }, step) => {
     if (ends && (hour + step < 0 || hour + step > 23)) return;
     const at = around(hour + step, 24);
     const from = Date.UTC(year, month, day, at);
-    return { text: written(is24Hour ? at : at % 12 || 12), from, to: from + 3600000 };
+    return { text: is24Hour ? written(at, digits) : written(at % 12 || 12), from, to: from + 3600000 };
   },
   minute: ({ fields: [year, month, day, hour, minute], minuteStep = 1, digits }, step) => {
     const at = around(minute + step * minuteStep, 60);
@@ -80,7 +80,7 @@ function longest(text) {
   return names.reduce((most, name) => (name.length > most.length ? name : most));
 }
 
-/** The rows of each of the `columns` around the date `selected`, within `first` and `last`,
+/** The rows of each of the `columns`, each of its own kind or of the kind `of`, around the date `selected`, within `first` and `last`,
  * the years `firstYear` to `lastYear` and in steps of `minuteStep` and `secondStep`. The
  * numbers name the chosen row (`<column>-row`) and the runs of rows that cannot be chosen
  * (`<column>-closed` to `<column>-closed-end`, then `<column>-closed-2`). */
@@ -88,11 +88,11 @@ export function wheelsOf(columns, { selected, first, last, ...values }, locale) 
   const found = { slots: {}, numbers: {} };
   if (!selected) return found;
   const isOpen = ({ from, to, isMissing }) => !isMissing && !(first >= to) && !(last < from);
-  for (const [name, { rows: reach, format, join, digits, ends }] of Object.entries(columns)) {
+  for (const [name, { of = name, rows: reach, format, join, digits, ends }] of Object.entries(columns)) {
     const text = format && textIn({ format, join }, locale);
     const chosen = { ...values, fields: fieldsOf(selected), text, isOpen, digits, ends };
     const steps = Array.from({ length: 2 * reach + 1 }, (_, at) => at - reach);
-    const rows = steps.map((step) => ({ step, ...COLUMNS[name](chosen, step) })).filter((row) => row.text !== undefined);
+    const rows = steps.map((step) => ({ step, ...COLUMNS[of](chosen, step) })).filter((row) => row.text !== undefined);
     if (!rows.length) continue;
     found.slots[name] = rows.map((row) => row.text);
     if (text) found.slots[`${name}-widest`] = [longest(text)];

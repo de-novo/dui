@@ -1,0 +1,122 @@
+// Classic scripts of the document, inline and external.
+import { lstatSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { checkIntegrity, classicScriptUrl, executableClassicScript } from '../document-scripts.mjs';
+import { readArtifact, rootReal } from '../host/artifacts.mjs';
+import { errors, serializeError } from '../host/errors.mjs';
+import { baseUrl, documentScriptsMode, htmlPath, shellClassicScriptsMode } from '../host/options.mjs';
+import { context, window } from '../host/sandbox.mjs';
+import { network } from '../network/ledger.mjs';
+import { resolveLocal } from '../network/served-resources.mjs';
+import { loadDynamicHtmlModule } from './module-graph.mjs';
+
+const executedScripts = new WeakSet();
+export const documentScriptFailures = [];
+export const documentScriptCounts = { inline: 0, external: 0, deferred: 0 };
+function runWithCurrentScript(script, source, filename, recorded = false) {
+  const ownCurrentScript = Object.getOwnPropertyDescriptor(window.document, 'currentScript');
+  Object.defineProperty(window.document, 'currentScript', {
+    configurable: true,
+    get: () => script,
+  });
+  try {
+    return vm.runInContext(source, context, {
+      filename,
+      importModuleDynamically: async (spec) => {
+        if (recorded) {
+          documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-import-unproven' });
+          throw new TypeError('Recorded classic scripts cannot import modules');
+        }
+        return loadDynamicHtmlModule(spec, filename);
+      },
+    });
+  } finally {
+    if (ownCurrentScript) Object.defineProperty(window.document, 'currentScript', ownCurrentScript);
+    else delete window.document.currentScript;
+  }
+}
+export function executeInlineScript(script, source = null) {
+  if (executedScripts.has(script)) return;
+  if (!executableClassicScript(script)) return;
+  executedScripts.add(script);
+  try {
+    runWithCurrentScript(script, source ?? script.textContent ?? '', path.resolve(htmlPath));
+    if (documentScriptsMode) documentScriptCounts.inline += 1;
+  } catch (error) {
+    const serialized = serializeError(error, { type: 'script-error' });
+    errors.push(serialized);
+    if (documentScriptsMode) documentScriptFailures.push({ ...serialized, type: 'inline-script-error' });
+  }
+}
+export function executeExternalClassicScript(script, initialUrl, recorded, deferred = false) {
+  if (executedScripts.has(script) || !executableClassicScript(script)) return;
+  executedScripts.add(script);
+  const src = script.getAttribute('src') ?? '';
+  const base = initialUrl === undefined ? null : window.document.querySelector('base[href]');
+  const url = classicScriptUrl(script, base, window, baseUrl);
+  if (documentScriptsMode && initialUrl !== undefined && url?.href !== initialUrl) {
+    documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-url-changed' });
+    return;
+  }
+  if (!url || url.username || url.password ||
+      (recorded ? url.href !== recorded.href : url.origin !== new URL(baseUrl).origin)) {
+    network.pending.push({ url: src, type: 'script', source: 'unavailable' });
+    documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
+    return;
+  }
+  const file = recorded ? url.href : resolveLocal(url.href, documentScriptsMode);
+  if (!file) {
+    network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
+    documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
+    return;
+  }
+  try {
+    let source = recorded?.source;
+    if (deferred) {
+      const bytes = readArtifact(file);
+      checkIntegrity(bytes, script.getAttribute('integrity'));
+      source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    }
+    network.answered.push(recorded
+      ? { url: url.href, type: 'script', source: 'recorded-script', sha256: recorded.sha256 }
+      : { url: url.href, type: 'script', source: 'local-file', file });
+    runWithCurrentScript(script, source ?? readArtifact(file, 'utf8'), file, !!recorded);
+    if (deferred) documentScriptCounts.deferred += 1;
+    documentScriptCounts.external += 1;
+  } catch (error) {
+    const serialized = serializeError(error, { type: 'script-error', src });
+    errors.push(serialized);
+    documentScriptFailures.push({ ...serialized, type: 'external-script-error' });
+  }
+}
+export function readScriptRecord(name, limit) {
+  const dir = path.join(rootReal, 'dui-scripts');
+  const file = path.join(dir, name);
+  if (!lstatSync(dir).isDirectory() || realpathSync(file) !== file) throw new Error('script-path');
+  const info = lstatSync(file);
+  if (!info.isFile() || info.size > limit) throw new Error('script-size');
+  const bytes = readArtifact(file);
+  if (bytes.length !== info.size) throw new Error('script-size');
+  return bytes;
+}
+
+export function installScriptObserver() {
+  const scriptObserver = new window.MutationObserver((records) => {
+    const added = [];
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node?.nodeType !== 1) continue;
+        if (node.localName === 'script') added.push(node);
+        if (node.querySelectorAll) added.push(...node.querySelectorAll('script'));
+      }
+    }
+    for (const script of added) {
+      if (script.src) {
+        if (shellClassicScriptsMode) executeExternalClassicScript(script);
+        else network.pending.push({ url: script.src, type: 'script' });
+      } else executeInlineScript(script);
+    }
+  });
+  scriptObserver.observe(window.document, { childList: true, subtree: true });
+}

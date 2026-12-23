@@ -377,6 +377,24 @@ async function checkCell(
   return { cell, captures, staleFrames };
 }
 
+/**
+ * Deletes a cell's page and captures once its outcome is the expected one, so a run keeps
+ * only the pictures of the cells that fail it.
+ */
+function dropCellOutput(outRoot: string, cell: string, spec: Json): void {
+  const file = cellFileName(cell);
+  for (const view of (spec.views ?? []) as Json[]) {
+    const name = `${file}.${view.width}x${view.height}`;
+    rmSync(join(outRoot, "html", `${name}.html`), { force: true });
+    rmSync(join(outRoot, "captures", `${name}.png`), { force: true });
+  }
+  if (spec.capture?.stagesInTurn !== true) return;
+  // The stages captured in turn sit beside the capture as `<name>.<stage>.png`.
+  const captures = join(outRoot, "captures");
+  for (const entry of readdirSync(captures))
+    if (entry.startsWith(`${file}.`)) rmSync(join(captures, entry), { force: true });
+}
+
 function validateColumn(cells: string[]): void {
   const schema = readJson(resolve(repoRoot, "rules/render/schema.json"));
   const columnPath = resolve(repoRoot, "rules/render/web.json");
@@ -427,6 +445,9 @@ function checkStoredForms(rows: Json[], sets: ReturnType<typeof cellSetEntries>)
     throw new Error(`stored fixtures disagree with the column:\n${errors.join("\n")}`);
 }
 
+/** Fixture paths the validator takes in one command. */
+const VALIDATE_BATCH = 500;
+
 /**
  * Reads the fixtures of the cells to check, in either stored form, after the stored forms are
  * found to agree with the column, and validates their models.
@@ -450,9 +471,11 @@ function loadValidFixtures(
     writeFileSync(path, JSON.stringify(entry.model));
     return path;
   });
-  if (fixturePaths.length) {
+  // In batches: thousands of paths at once pass the system's limit on a command's arguments.
+  for (let start = 0; start < fixturePaths.length; start += VALIDATE_BATCH) {
+    const batch = fixturePaths.slice(start, start + VALIDATE_BATCH);
     const validation = JSON.parse(
-      execFileSync(validatorBinary, ["validate", ...fixturePaths], {
+      execFileSync(validatorBinary, ["validate", ...batch], {
         encoding: "utf8",
         maxBuffer: 32 * 1024 * 1024,
       }),
@@ -501,7 +524,9 @@ async function main(): Promise<void> {
   const outRoot = resolve(adapterRoot, "out");
   const stored = loadValidFixtures(executableCells, rows, outRoot);
   const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
+  // Each run keeps only its own pictures, of the cells that fail it.
   rmSync(join(outRoot, "html"), { recursive: true, force: true });
+  rmSync(join(outRoot, "captures"), { recursive: true, force: true });
   mkdirSync(outRoot, { recursive: true });
   // A cell's fixture spec can require a capture browser whose scrollbars differ from the
   // hidden default: scroll-indicator effects are invisible when scrollbars are hidden.
@@ -568,8 +593,10 @@ async function main(): Promise<void> {
           staleFrames.push(...result.staleFrames);
           if (expectedSupported) {
             supportedPassed.push(result.cell);
+            if (!result.staleFrames.length) dropCellOutput(outRoot, cell, fixture.spec);
           } else if (row.reason === "placeholder-only") {
             placeholderOnlyPassed.push(result.cell);
+            if (!result.staleFrames.length) dropCellOutput(outRoot, cell, fixture.spec);
           } else {
             failures.push(`${cell}: marked unsupported but its assertions passed`);
             console.error(failures.at(-1));
@@ -583,6 +610,7 @@ async function main(): Promise<void> {
             !isTransportFailure(message)
           ) {
             unsupportedConfirmed.push(cell);
+            dropCellOutput(outRoot, cell, fixture.spec);
           } else {
             failures.push(message);
             console.error(failures.at(-1));

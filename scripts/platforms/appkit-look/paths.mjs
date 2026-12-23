@@ -1,7 +1,7 @@
 // A path control: the way to a file as pictures and titles, or its last step with arrows.
 import { chevron } from "../shapes.mjs";
 import { round, sized, sizeName } from "./facts.mjs";
-import { DRAWN, only } from "./marks.mjs";
+import { DRAWN, only, placed } from "./marks.mjs";
 import { plain, text } from "./shared.mjs";
 
 const POP_UP = "variant:pop-up";
@@ -15,15 +15,15 @@ const heights = (facts, name) => sized((size) => ({ height: facts.frame(id(measu
 function arrows(facts, color) {
   return MEASURED.flatMap((size) =>
     ["up", "down"].map((direction) => {
-      const mark = facts.probe(id(size, "pop-up"), `${direction}Arrow`);
+      const arrow = facts.probe(id(size, "pop-up"), `${direction}Arrow`);
       const glyph = `path-${direction}-${sizeName(size)}`;
-      facts.glyph(glyph, chevron(mark, direction, "drawn"));
+      const { left, ...place } = placed(facts, glyph, arrow.reach, chevron({ ...arrow, ...arrow.reach }, direction, "drawn"));
       return {
         name: `${direction}-arrow`,
         source: "measured",
         only: [POP_UP, only(size)],
         glyph,
-        style: { position: "absolute", right: round(facts.frame(id(size, "pop-up")).width - mark.x - mark.width), top: mark.y, width: mark.width, height: mark.height, color },
+        style: { ...place, right: facts.frame(id(size, "pop-up")).width - left - place.width, color },
       };
     }),
   );

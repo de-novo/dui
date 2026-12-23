@@ -48,6 +48,14 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
     match property {
         // Paint transforms: see `crate::transform`.
         "transform"
+        | "shadowOutline"
+        | "borderDashLength"
+        | "borderDashGap"
+        | "rowStripeColor"
+        | "cornerFillColor"
+        | "edgeAntialiasing"
+        | "imageMinification"
+        | "imageMinificationBias"
         | "transformOriginX"
         | "transformOriginY"
         | "transformOriginZ"
@@ -70,6 +78,8 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         "transformDepthMode" => true,
         // Layout composes the fit of the one child into its box matrix, or reports the box.
         "subtreeFit" => true,
+        // Both radii of a corner count from the side the keyword names.
+        "cornerRadiusBasis" => true,
         // Percentages count from the border box (CSS Backgrounds 3 §4.1).
         "borderRadius"
         | "borderTopLeftRadius"

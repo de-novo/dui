@@ -5,15 +5,34 @@
 #[cfg(not(target_family = "wasm"))]
 use usvg::fontdb::Database;
 
+#[cfg(not(target_family = "wasm"))]
+static FONTS: std::sync::OnceLock<Database> = std::sync::OnceLock::new();
+
 /// The installed fonts, read once.
 #[cfg(not(target_family = "wasm"))]
 pub(crate) fn database() -> &'static Database {
-    static FONTS: std::sync::OnceLock<Database> = std::sync::OnceLock::new();
-    FONTS.get_or_init(|| {
-        let mut fonts = Database::new();
-        fonts.load_system_fonts();
-        fonts
-    })
+    FONTS.get_or_init(|| with_files(Vec::new()))
+}
+
+/// The installed fonts, and font files that a program gives the text system itself. A given
+/// face comes before an installed one of the same name.
+#[cfg(not(target_family = "wasm"))]
+fn with_files(files: Vec<Vec<u8>>) -> Database {
+    let mut fonts = Database::new();
+    for file in files {
+        fonts.load_font_data(file);
+    }
+    fonts.load_system_fonts();
+    fonts
+}
+
+/// Tells the painter which font files the program added to the text system, for the tables GPUI
+/// does not give. Fonts are read once, so this comes before the first drawing.
+#[cfg(not(target_family = "wasm"))]
+pub fn know_font_files(files: Vec<Vec<u8>>) -> Result<(), String> {
+    FONTS
+        .set(with_files(files))
+        .map_err(|_| "the fonts have been read already".to_owned())
 }
 
 /// The installed face whose full name (`name` ID 4) or PostScript name (ID 6) is `name`, as a
@@ -65,6 +84,27 @@ fn text_of(name: &ttf_parser::name::Name<'_>) -> Option<String> {
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn given_faces_are_known_by_their_family_and_weight() {
+        let file = include_bytes!("../fixtures/page-fonts/fonts/DuiTestVar.ttf");
+        let faces = crate::weight_faces(file).expect("faces").expect("weights");
+        let count = faces.len();
+        let (given, installed) = (with_files(faces), with_files(Vec::new()));
+        assert_eq!(given.len(), installed.len() + count);
+        let family = |fonts: &Database| fonts.faces().next().map(|face| face.families[0].0.clone());
+        let query = |fonts: &Database, name: &str, weight: u16| {
+            let id = fonts.query(&usvg::fontdb::Query {
+                families: &[usvg::fontdb::Family::Name(name)],
+                weight: usvg::fontdb::Weight(weight),
+                ..Default::default()
+            })?;
+            Some(fonts.face(id)?.weight.0)
+        };
+        let name = family(&given).expect("a given face comes first");
+        assert_eq!(query(&given, &name, 700), Some(700));
+        assert_eq!(query(&installed, &name, 700), None);
+    }
 
     #[test]
     fn local_names_find_installed_faces_by_full_and_postscript_name() {

@@ -8,9 +8,13 @@ use resvg::tiny_skia::{Pixmap, Transform};
 use std::sync::Arc;
 use usvg::roxmltree;
 
+use crate::svg_baselines::Baselines;
+
 /// An SVG image and what the file says about its size.
 pub(crate) struct Vector {
     tree: usvg::Tree,
+    /// The text of the drawing, which stands on whole pixels of the size it is drawn at.
+    baselines: Option<Baselines>,
     view: Option<View>,
     natural: Natural,
 }
@@ -103,6 +107,14 @@ impl View {
 }
 
 impl Vector {
+    /// Reads a drawing whose text already stands where it is drawn.
+    pub(crate) fn placed(bytes: &[u8]) -> Option<Self> {
+        Some(Self {
+            baselines: None,
+            ..Self::read(bytes)?
+        })
+    }
+
     /// Reads an SVG file, or `None` when the bytes are something else.
     pub(crate) fn read(bytes: &[u8]) -> Option<Self> {
         let text = std::str::from_utf8(bytes).ok()?;
@@ -140,6 +152,7 @@ impl Vector {
         };
         Some(Self {
             tree,
+            baselines: Baselines::read(text, &document),
             view,
             natural: Natural {
                 size: natural.0,
@@ -189,9 +202,17 @@ impl Vector {
     }
 
     fn draw(&self, columns: u32, rows: u32, transform: Transform) -> Option<Vec<u8>> {
-        let mut pixmap = Pixmap::new(columns, rows)?;
-        resvg::render(&self.tree, transform, &mut pixmap.as_mut());
-        let mut data = pixmap.take();
+        let mut pixmap = Pixmap::new(columns.max(LEAST_SIDE), rows.max(LEAST_SIDE))?;
+        let moved = self
+            .baselines
+            .as_ref()
+            .and_then(|text| text.tree(transform));
+        resvg::render(
+            moved.as_ref().unwrap_or(&self.tree),
+            transform,
+            &mut pixmap.as_mut(),
+        );
+        let mut data = cut(pixmap, columns, rows);
         for pixel in data.as_chunks_mut::<4>().0 {
             let alpha = u32::from(pixel[3]);
             if alpha > 0 && alpha < 255 {
@@ -203,6 +224,26 @@ impl Vector {
         }
         Some(data)
     }
+}
+
+/// The least side of the canvas a drawing is rasterized on: tiny-skia 0.12 leaves out every
+/// stroke thinner than a pixel on a canvas of one or two pixels.
+const LEAST_SIDE: u32 = 3;
+
+/// The first `columns` by `rows` pixels of `pixmap`.
+fn cut(pixmap: Pixmap, columns: u32, rows: u32) -> Vec<u8> {
+    let stride = pixmap.width() as usize * 4;
+    let shown = columns as usize * 4;
+    let mut data = pixmap.take();
+    if shown < stride {
+        data = data
+            .chunks_exact(stride)
+            .flat_map(|row| &row[..shown])
+            .copied()
+            .collect();
+    }
+    data.truncate(shown * rows as usize);
+    data
 }
 
 fn sprite(columns: u32, rows: u32, pixels: Vec<u8>) -> Option<Arc<gpui::RenderImage>> {
@@ -264,5 +305,36 @@ mod tests {
         );
         assert_eq!(size(""), (60.0, 10.0));
         assert!(Vector::read(b"\x89PNG").is_none());
+    }
+
+    #[test]
+    fn a_thin_stroke_shows_in_a_drawing_of_two_pixels() {
+        let alpha = |columns: u32, rows: u32| -> Vec<u8> {
+            let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6'>\
+                       <path fill='none' stroke='#000' stroke-width='0.9' \
+                       d='M0.5 1.5L1.5 0.5'/></svg>";
+            Vector::read(svg.as_bytes())
+                .expect("svg")
+                .draw(columns, rows, Transform::identity())
+                .expect("pixels")
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|pixel| pixel[3])
+                .collect()
+        };
+        let whole = alpha(6, 6);
+        assert!(whole[1] > 0 && whole[6] > 0, "{whole:?}");
+        for (columns, rows) in [(6, 2), (2, 6), (2, 2), (6, 1)] {
+            let expected: Vec<u8> = whole
+                .as_chunks::<6>()
+                .0
+                .iter()
+                .take(rows as usize)
+                .flat_map(|row| &row[..columns as usize])
+                .copied()
+                .collect();
+            assert_eq!(alpha(columns, rows), expected, "{columns}x{rows}");
+        }
     }
 }

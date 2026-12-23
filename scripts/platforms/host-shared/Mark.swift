@@ -19,10 +19,12 @@ protocol Raster {
 /// stroked shape reaches. When `filled`, the ink is instead the most frequent color that is
 /// not the background, and it may lie closer to the background, as a light bezel on a white
 /// field does. When `onFill`, the background is the rect's most frequent color instead of
-/// the one at `point`.
+/// the one at `point`. `least` replaces how far the ink must differ to count as one. When
+/// `fine`, `reach` is the box with its outermost rows and columns counted by their coverage,
+/// for a mark of a few pixels.
 func mark(
   _ rep: some Raster, in rect: CGRect, on point: (CGFloat, CGFloat),
-  filled: Bool = false, onFill: Bool = false
+  filled: Bool = false, onFill: Bool = false, fine: Bool = false, least: Int? = nil
 ) -> Facts? {
   let scale = rep.scale
   let device = { (value: CGFloat) in Int(((value + margin) * scale).rounded(.down)) }
@@ -46,7 +48,7 @@ func mark(
   }
   let differences = (0..<3).map { abs(ink[$0] - background[$0]) }
   guard let channel = (0..<3).max(by: { differences[$0] < differences[$1] }),
-    differences[channel] > (filled ? 6 : 24)
+    differences[channel] > (least ?? (filled ? 6 : 24))
   else { return nil }
   let coverage = { (x: Int, y: Int) -> Double in
     let value = Double(rep.pixel(x, y)[channel] - background[channel])
@@ -72,13 +74,29 @@ func mark(
   let column = { (x: Int) in middle(along: (top...bottom).map { ($0, coverage(x, $0)) }) + 0.5 }
   let point = { (value: Double) in number(CGFloat(value) / scale - margin) }
   let length = { (value: Int) in number(CGFloat(value) / scale) }
-  return [
+  var facts: Facts = [
     "x": point(Double(left)), "y": point(Double(top)),
     "width": length(right - left + 1), "height": length(bottom - top + 1),
     "area": number(CGFloat(area) / (scale * scale)), "color": hex(ink),
     "topX": point(row(top)), "bottomX": point(row(bottom)),
     "leftY": point(column(left)), "rightY": point(column(right)),
   ]
+  guard fine else { return facts }
+  /// How much of the row or column just outside the box, or else of the outermost one in it,
+  /// is covered where it is covered most.
+  let beyond = { (outside: [Double], inside: [Double]) -> Double in
+    let covered = outside.max()!
+    return covered > 0.02 ? covered : inside.max()! - 1
+  }
+  let across = { (y: Int) in (left...right).map { coverage($0, y) } }
+  let down = { (x: Int) in (top...bottom).map { coverage(x, $0) } }
+  let start = (Double(left) - beyond(down(left - 1), down(left)), Double(top) - beyond(across(top - 1), across(top)))
+  let end = (Double(right + 1) + beyond(down(right + 1), down(right)), Double(bottom + 1) + beyond(across(bottom + 1), across(bottom)))
+  facts["reach"] = [
+    "x": point(start.0), "y": point(start.1),
+    "width": number(CGFloat(end.0 - start.0) / scale), "height": number(CGFloat(end.1 - start.1) / scale),
+  ]
+  return facts
 }
 
 /// The color that most pixels of the area have, of those more than 3 from `background` when

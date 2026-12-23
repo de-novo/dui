@@ -32,6 +32,7 @@ export const SOURCES = {
   ring: `${DOCS}uikit/uiactivityindicatorview`,
   field: `${DOCS}uikit/uitextfield`,
   search: `${DOCS}uikit/uisearchtextfield`,
+  find: `${DOCS}uikit/uifindinteraction`,
   segmented: `${DOCS}uikit/uisegmentedcontrol`,
   stepper: `${DOCS}uikit/uistepper`,
   labeled: `${DOCS}swiftui/labeledcontent`,
@@ -45,8 +46,11 @@ export const SOURCES = {
   groupBox: `${DOCS}swiftui/groupbox`,
   pageControl: `${DOCS}uikit/uipagecontrol`,
   calendar: `${DOCS}uikit/uicalendarview`,
+  datePicker: `${DOCS}uikit/uidatepicker`,
   empty: `${DOCS}uikit/uicontentunavailableview`,
   listCell: `${DOCS}uikit/uilistcontentconfiguration`,
+  tableView: `${DOCS}uikit/uitableview`,
+  tableHeader: `${DOCS}uikit/uitableviewheaderfooterview`,
   navigation: `${DOCS}uikit/uinavigationbar`,
   tabs: `${DOCS}uikit/uitabbar`,
   table: `${DOCS}swiftui/table`,
@@ -104,6 +108,10 @@ function spaced(part, spacing) {
   return out;
 }
 
+/// UIKit covers a pixel by the share of it that lies inside a shape. These kinds stand on whole
+/// pixels: a table view, a bar, a search field and SwiftUI place their parts there.
+const WHOLE_PIXELS = ["chip", "list", "list-row", "navigation-bar", "search-field", "slider", "toolbar-button"];
+
 export function table(measured) {
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
@@ -111,6 +119,7 @@ export function table(measured) {
   for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = build(facts);
   const { spacing } = measured.system;
   for (const look of Object.values(controls)) look.root = spaced(withInactive(look.root, facts.inactive), spacing);
+  for (const kind of WHOLE_PIXELS) controls[kind].root.style = { ...controls[kind].root.style, pixelSnapping: "auto" };
   // Only a Mac window is ever inactive.
   for (const [token, entry] of Object.entries(facts.tokens)) {
     colors[token] = { ...entry, source: token.endsWith("Inactive") ? "catalyst" : entry.source };
@@ -120,7 +129,7 @@ export function table(measured) {
     look: "uikit",
     system: "iOS 26",
     extends: "cupertino",
-    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400, letterSpacing: spacing[17] },
+    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400, pixelSnapping: "none", letterSpacing: spacing[17] },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,

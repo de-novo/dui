@@ -62,7 +62,7 @@ fn gaps_of(grid: &DetailedGridInfo, origin: (f64, f64)) -> Vec<GapSegment> {
 /// The start and end of every track that is not collapsed, relative to the border box and in
 /// ascending order. The solver lists tracks in their logical order, which goes from right to
 /// left in a right-to-left grid; `collapsed_tracks` counts in that order.
-fn tracks(info: &DetailedGridTracksInfo) -> Vec<Track> {
+pub(crate) fn tracks(info: &DetailedGridTracksInfo) -> Vec<Track> {
     let mut tracks: Vec<_> = info
         .positions
         .iter()

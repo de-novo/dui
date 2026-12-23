@@ -60,14 +60,26 @@ fn a_row_knows_the_chosen_ones_beside_it_and_whether_it_is_odd() {
 #[test]
 fn a_table_hands_its_numbers_to_the_rows() {
     let rows = [row("one", json!([]))];
-    let (mut element, looks) = table(&rows, json!({}), json!(["number:lines", "number:absent"]));
+    let (mut element, looks) = table(
+        &rows,
+        json!({}),
+        json!(["number:lines", "number:absent", "number:barred=1"]),
+    );
     super::hands::hand_down(&mut element, &looks).expect("a number to hand down");
     let Some(Node::Element(row)) = element.children.first() else {
         panic!("the row is an element");
     };
     let numbers = &row.control.as_ref().expect("a row").numbers;
     assert_eq!(numbers.get("lines"), Some(&1.0));
-    assert_eq!(numbers.len(), 1);
+    assert_eq!(numbers.get("barred"), Some(&1.0));
+    assert_eq!(numbers.len(), 2);
+}
+
+#[test]
+fn a_look_cannot_hand_down_what_is_no_number() {
+    let (mut element, looks) = table(&[], json!({}), json!(["number:barred=yes"]));
+    let handed = super::hands::hand_down(&mut element, &looks);
+    assert_eq!(handed, Err("no number in barred=yes".to_owned()));
 }
 
 #[test]
@@ -90,4 +102,25 @@ fn a_list_hands_its_places_and_the_variant_it_assumes_to_the_rows() {
         .collect();
     let inset = Some("inset");
     assert_eq!(found, [(inset, true, false), (inset, false, true)]);
+}
+
+#[test]
+fn each_repetition_takes_the_slot_of_its_own_number() {
+    let look = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
+        "controls": { "month": { "source": "page", "root": { "parts": [
+            { "name": "day", "repeat": "days", "parts": [{ "name": "mark", "slot": "mark-{n}" }] }
+        ] } } } });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let mut element: Element = serde_json::from_value(json!({
+        "id": "month", "tag": "Month", "location": location(), "children": [row("dot", json!([]))],
+        "control": { "kind": "month", "look": "a", "numbers": { "days": 3 },
+                     "slots": { "mark-2": ["dot"] } }
+    }))
+    .expect("an element");
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    assert_eq!(missing, Ok(None));
+    let holds =
+        |node: &Node| serde_json::to_string(node).is_ok_and(|text| text.contains("\"dot\""));
+    let found: Vec<_> = element.children.iter().map(holds).collect();
+    assert_eq!(found, [false, true, false]);
 }

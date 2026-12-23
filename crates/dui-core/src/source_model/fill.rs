@@ -1,7 +1,7 @@
 //! Fill layers: paint, size, position and blending.
 
 use super::length_sum::LengthSum;
-use super::number::number;
+use super::number::{number, numbers};
 use serde::{Deserialize, Serialize};
 
 /// One background fill layer. Geometry fields are optional because they are meaningful
@@ -113,6 +113,22 @@ pub enum FilterOperation {
     Sepia {
         #[serde(serialize_with = "number")]
         amount: f64,
+    },
+    /// The 20 numbers of a matrix by which red, green, blue and alpha between 0 and 1, and a
+    /// constant 1, give each new channel (`feColorMatrix`, SwiftUI `ColorMatrix`, Compose
+    /// `ColorFilter.colorMatrix`). Colors are straight sRGB and results are clamped.
+    ColorMatrix {
+        #[serde(serialize_with = "numbers")]
+        values: Vec<f64>,
+    },
+    /// One color where alpha lies from `min` to `max`, and nothing elsewhere (SwiftUI
+    /// `alphaThreshold`).
+    AlphaThreshold {
+        #[serde(serialize_with = "number")]
+        min: f64,
+        #[serde(serialize_with = "number")]
+        max: f64,
+        color: String,
     },
     /// A Gaussian blur whose standard deviation is `radius`.
     Blur { radius: LengthSum },

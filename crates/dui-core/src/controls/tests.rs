@@ -8,9 +8,10 @@ use std::collections::BTreeSet;
 
 mod app_values;
 
-const LOOKS: [&str; 11] = [
+const LOOKS: [&str; 12] = [
     "material3",
     "android-views",
+    "android-material",
     "winui",
     "adwaita",
     "gtk",
@@ -836,19 +837,20 @@ fn a_level_counts_whole_units_from_its_minimum() {
 }
 
 #[test]
-fn a_repeated_part_knows_its_row_and_the_days_that_bound_it() {
+fn a_repeated_part_knows_its_row_and_how_far_it_is_from_a_number() {
     let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
         "controls": { "calendar": { "source": "page", "root": { "parts": [{
             "name": "day", "repeat": "days", "text": "{n}", "when": [
                 { "if": ["before:first-enabled"], "style": { "opacity": 0.25 } },
                 { "if": ["after:last-enabled"], "style": { "opacity": 0.5 } },
-                { "if": ["column:firstWeekday/7=0"], "style": { "width": 10 } }
+                { "if": ["column:firstWeekday/7=0"], "style": { "width": 10 } },
+                { "if": ["from:index=-2"], "style": { "height": 4 } }
             ] }] } } } });
     let looks = Looks::parse(&[&table.to_string()]).expect("a table");
     let mut element: Element = serde_json::from_value(json!({
         "id": "month", "tag": "Month", "location": location(),
         "control": { "kind": "calendar", "look": "a", "numbers":
-            { "days": 9, "firstWeekday": 5, "first-enabled": 1, "last-enabled": 6 } }
+            { "days": 9, "firstWeekday": 5, "index": 3, "first-enabled": 1, "last-enabled": 6 } }
     }))
     .expect("an element");
     let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
@@ -865,4 +867,5 @@ fn a_repeated_part_knows_its_row_and_the_days_that_bound_it() {
     };
     assert_eq!(with(P::Opacity), [0, 7, 8]);
     assert_eq!(with(P::Width), [2]);
+    assert_eq!(with(P::Height), [1]);
 }

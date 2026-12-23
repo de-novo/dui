@@ -176,11 +176,7 @@ fn place(builder: &mut Builder<'_>, bar: &Bar) -> Result<(), LayoutError> {
     let [width, height] = placed_children::content_box(builder, bar.parent)?;
     let style = builder.tree.style(builder.records[bar.parent].taffy)?;
     let rtl = style.direction == Direction::Rtl;
-    let gap = match style.gap.width.expand() {
-        taffy::style::ExpandedLengthPercentage::Length(value) => f64::from(value),
-        taffy::style::ExpandedLengthPercentage::Percent(fraction) => f64::from(fraction) * width,
-        taffy::style::ExpandedLengthPercentage::Calc(_) => 0.0,
-    };
+    let gap = placed_children::gap_length(style, true, [width, height]);
     let mut sizes = BTreeMap::new();
     for &(index, _) in placed(bar) {
         sizes.insert(index, placed_children::measured(builder, index)?);

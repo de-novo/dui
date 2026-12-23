@@ -1,7 +1,7 @@
 // Split views: the dividers between panes, and the panes of a split view controller, whose
 // sidebar floats on glass and whose inspector ends the row behind a line.
 import { round } from "./facts.mjs";
-import { shadowOf } from "../soft-shadow.mjs";
+import { castShadow, rings } from "./paint.mjs";
 
 const id = (name) => `split-view-${name}`;
 const divider = (style) => `split-view.${style}`;
@@ -10,11 +10,7 @@ const STACKED = "has:stacked";
 /// The shadow under a sheet of glass, from the darkness above and below that of a sidebar.
 export function glassShadow(facts) {
   const glass = facts.probe(id("sidebar"), "glass");
-  const { points, scenes } = facts.case(id("sidebar"));
-  const dark = (name) => 1 - parseInt(scenes.light.measured[name].slice(1, 3), 16) / 255;
-  const profile = Object.entries(points).filter(([name]) => name.startsWith("shadow")).map(([name, { y }]) => ({ y, dark: dark(name) }));
-  const { down, blur, alpha } = shadowOf(profile, { top: glass.y - 1, bottom: glass.y + glass.height + 1 });
-  return `0px ${down}px ${blur}px 0px #000000${Math.round(alpha * 255).toString(16).padStart(2, "0")}`;
+  return castShadow(facts, id("sidebar"), { top: glass.y - 1, bottom: glass.y + glass.height + 1 });
 }
 
 /// The radius of the round corners among the four of a measured box. The flat picture of a
@@ -23,9 +19,6 @@ export function corner(facts, from, probe, count, scheme = "dark-inactive") {
   const { width, height, area } = facts.probe(from, probe, scheme);
   return round(Math.sqrt((width * height - area) / (count * (1 - Math.PI / 4))));
 }
-
-/// The light along an edge of glass: two rings, each half a point wide.
-export const rings = (outer, inner) => `inset 0px 0px 0px 0.5px ${outer}, inset 0px 0px 0px 1px ${inner}`;
 
 /// The glass a sidebar stands on, inset from the edges of its window.
 export function sidebarGlass(facts) {

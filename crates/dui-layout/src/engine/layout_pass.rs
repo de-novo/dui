@@ -5,6 +5,7 @@ use super::{
     atomic_inline::replay::{
         replay_inline_atomic_contexts, resolve_inline_atomic_percentage_heights,
     },
+    baseline_group,
     box_tree::absolute_root_box,
     column_constraints::{
         apply_multicol_postprocess, constrain_multicol_heights, constrain_multicol_widths,
@@ -18,16 +19,16 @@ use super::{
     float_lines::{float_line_constraints, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
-    intrinsic_limits, line_clamp, margin_trim, max_items_per_line, multicol, optical_insets,
-    orthogonal,
+    intrinsic_limits, lane_grid, line_clamp, margin_trim, max_items_per_line, multicol,
+    optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
     percentage_tracks,
     percentages::resolution::{resolve_flow_heights, resolve_percentage_length_expressions},
-    placement, ratio_items,
+    placement, quarter_turns, ratio_items,
     reflow::{fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps},
     root_sizing::{RootSizing, RootWidthSpace, root_stretch_fit_width},
-    ruby, scroll, slot_placement, split_inline,
+    ruby, scroll, size_steps, slot_placement, split_inline,
     style_values::keyword,
     svg_geometry::apply_svg_geometry,
     table,
@@ -159,11 +160,15 @@ fn with_generated_boxes<'m>(
     measurer: &mut dyn TextMeasurer,
 ) -> Cow<'m, sm::Node> {
     let symbols = crate::symbols::present(root);
-    if !symbols && !root.has_generated_boxes() {
+    let markers = root.has_list_markers();
+    if !symbols && !markers && !root.has_generated_boxes() {
         return Cow::Borrowed(root);
     }
     let mut root = root.clone();
     root.attach_generated_boxes();
+    if markers {
+        root.attach_list_markers();
+    }
     if symbols {
         crate::symbols::prepare(&mut root, measurer);
     }
@@ -416,8 +421,12 @@ fn settle_placement(
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
     optical_insets::report(builder);
+    size_steps::apply(builder, root, available)?;
+    quarter_turns::apply(builder, root, available)?;
+    baseline_group::apply(builder, root, available)?;
     fitting_alternative::apply(builder, root, available)?;
     max_items_per_line::apply(builder, root, available)?;
+    lane_grid::apply(builder, root, available)?;
     slot_placement::apply(builder, root, available)?;
     constraint_layout::apply(builder, root, available)?;
     fit_static_position_boxes(builder, root, available)?;

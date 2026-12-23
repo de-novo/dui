@@ -2,7 +2,7 @@
 
 use super::{
     context::{SharedPaintContext, first_line_color},
-    glyph_ink, marker_image,
+    glyph_baseline, glyph_ink, marker_image,
     marker_symbol::paint_marker_symbol,
     native_paint,
     painter::SharedPainter,
@@ -250,7 +250,8 @@ impl SharedPainter<'_> {
         let mut baseline = (node.y + fragment.baseline) as f32;
         if !crate::transform::active() {
             // Under a transform the row is that of the baseline on the screen.
-            baseline = super::on_device_row(baseline, window.scale_factor());
+            baseline =
+                glyph_baseline::snapped(baseline, window.scale_factor(), node.pixel_snapping);
         }
         let origin: Point<Pixels> = point(
             px((node.x + fragment.x) as f32),

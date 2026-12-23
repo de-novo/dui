@@ -6,17 +6,22 @@ import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox } from "./containers.mjs";
 import { calendar, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
-import { combo, label, search, textField } from "./fields.mjs";
+import { combo, label, passwordField, search, textField } from "./fields.mjs";
+import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
+import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
+import { ruler, rulerMarker } from "./rulers.mjs";
+import { scrubber, scrubberItem } from "./scrubbers.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
 import { stepper } from "./steppers.mjs";
 import { table, tableColumn, tableRow } from "./tables.mjs";
 import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
+import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {
@@ -26,10 +31,15 @@ export const CONTROLS = {
   button,
   "button-group": buttonGroup,
   calendar,
+  carousel: scrubber,
+  "carousel-item": scrubberItem,
   checkbox,
   "date-picker": datePicker,
   divider,
-  "drop-down-list": (facts) => popup(facts),
+  "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
+  "column-browser": columnBrowser,
+  "browser-column": browserColumn,
+  "browser-row": browserRow,
   "find-bar": findBar,
   gauge,
   "group-box": groupBox,
@@ -39,13 +49,17 @@ export const CONTROLS = {
   "menu-button": pullDown,
   "navigation-bar": navigationBar,
   page,
-  "password-field": (facts) => textField(facts, "password-field"),
+  "password-field": passwordField,
   "path-control": pathControl,
   "path-item": pathItem,
   "progress-bar": progress,
   "progress-ring": ring,
   "radio-button": radio,
   "rating-bar": rating,
+  "rule-editor": ruleEditor,
+  "rule-editor-row": ruleRow,
+  ruler,
+  "ruler-marker": rulerMarker,
   "search-field": (facts) => withToolbarSearch(search(facts), facts),
   segment,
   "segmented-control": segmentedControl,
@@ -61,10 +75,12 @@ export const CONTROLS = {
   table,
   "table-column": tableColumn,
   "table-row": tableRow,
-  "text-field": (facts) => textField(facts),
-  "text-label": label,
+  "text-field": (facts) => conditionField(textField(facts)),
+  "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,
+  "touch-bar": touchBar,
+  "touch-bar-item": touchBarItem,
   "toolbar-button": toolbarButton,
   window,
 };

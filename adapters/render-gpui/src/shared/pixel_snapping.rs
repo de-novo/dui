@@ -9,10 +9,15 @@
 //!   ([`paint_split`]). In a zoomed card nearly every edge lies between two pixels, whatever
 //!   the platform does, so the value counts only at the natural size.
 
-use super::{group::fill_ring, radii::EllipticalRadii, style_values::Rect};
+use super::{
+    group::fill_ring,
+    radii::EllipticalRadii,
+    style_values::{Rect, Values, keyword},
+};
 use crate::raster::{self, Place, Raster};
 use dui_layout::{BoxNode, PixelSnapping};
 use gpui::{Hsla, Rgba, Window};
+use std::collections::BTreeMap;
 
 /// Rounded areas are drawn on this part of a device pixel, far finer than a color can show.
 const FINEST: f64 = 1.0 / 4096.0;
@@ -67,6 +72,52 @@ pub(super) fn paint_split(
     .is_some()
 }
 
+/// `edgeAntialiasing`: the top, right, bottom and left edges that are smoothed, or `None` when
+/// the box leaves it to its platform.
+fn smoothed(values: &Values) -> Option<[bool; 4]> {
+    match keyword(values, "edgeAntialiasing")? {
+        "auto" => None,
+        listed => Some(
+            ["top", "right", "bottom", "left"].map(|edge| listed.split(' ').any(|own| own == edge)),
+        ),
+    }
+}
+
+/// Puts the edges that `edgeAntialiasing` leaves rough on whole device pixels, and lets the
+/// other ones cover theirs in part. Core Animation draws the pixels whose middle is between
+/// two rough edges, so an edge on a middle goes up or left (measured with `CARenderer`).
+pub(super) fn settle_edges(node: &mut BoxNode, styles: &BTreeMap<String, Values>, device: f64) {
+    if device > 0.0
+        && let Some([top, right, bottom, left]) = styles.get(&node.id).and_then(smoothed)
+    {
+        let edge = |at: f64, smooth: bool| {
+            if smooth {
+                at
+            } else {
+                (at * device - 0.5).ceil() / device
+            }
+        };
+        let (from_x, from_y) = (edge(node.x, left), edge(node.y, top));
+        let to_x = edge(node.x + node.width, right);
+        let to_y = edge(node.y + node.height, bottom);
+        for line in &mut node.text_lines {
+            line.x += node.x - from_x;
+            line.y += node.y - from_y;
+            line.baseline += node.y - from_y;
+        }
+        (node.x, node.y) = (from_x, from_y);
+        (node.width, node.height) = (to_x - from_x, to_y - from_y);
+        node.pixel_snapping = if top || right || bottom || left {
+            PixelSnapping::None
+        } else {
+            PixelSnapping::Auto
+        };
+    }
+    for child in &mut node.children {
+        settle_edges(child, styles, device);
+    }
+}
+
 /// Snap the marked boxes of a projected tree, `device` pixels to a point. `zoomed` when the
 /// card is not drawn at its natural size.
 pub(super) fn apply(node: &mut BoxNode, device: f64, zoomed: bool) {
@@ -107,6 +158,29 @@ mod tests {
         .expect("box");
         value.pixel_snapping = snapping;
         value
+    }
+
+    #[test]
+    fn only_the_listed_edges_cover_a_part_of_their_pixels() {
+        // Core Animation covers the columns 10 to 20 of a box from 10.3 to 20.6 when no edge
+        // is smoothed, and a share of 0.7 of column 10 when the left one is.
+        let settled = |edges: &str| {
+            let mut settled = node(PixelSnapping::Auto);
+            (settled.x, settled.y) = (10.3, 10.3);
+            (settled.width, settled.height) = (10.3, 10.3);
+            let value = crate::RValue::Keyword(edges.into());
+            let values = Values::from([("edgeAntialiasing".into(), value)]);
+            settle_edges(&mut settled, &[("b".to_owned(), values)].into(), 1.0);
+            settled
+        };
+        let rough = settled("none");
+        assert_eq!((rough.x, rough.width), (10.0, 11.0));
+        assert_eq!((rough.y, rough.height), (10.0, 11.0));
+        assert_eq!(rough.pixel_snapping, PixelSnapping::Auto);
+        let left = settled("left");
+        assert_eq!((left.x, left.y, left.height), (10.3, 10.0, 11.0));
+        assert!((left.x + left.width - 21.0).abs() < 1e-9);
+        assert_eq!(left.pixel_snapping, PixelSnapping::None);
     }
 
     #[test]

@@ -28,6 +28,9 @@ struct Spec {
   var counts: Facts = [:]
   /// Where the texts stand in a control whose cell answers one title rect for all of itself.
   var words: ((NSView) -> [NSRect])? = nil
+  /// How many of the texts it is given the control does not show, such as the steps of a path
+  /// before the last one in a pop-up.
+  var unshown = 0
   /// Makes the control in a window that AppKit lays out itself, in place of `make`.
   var stage: ((Scene) -> Staged)? = nil
   let make: () -> NSView
@@ -56,6 +59,8 @@ enum Probe {
   /// A mark drawn in one ink inside a rect, such as a check or a chevron, on the color at
   /// `background`, or at the rect's top left without one.
   case mark(NSRect, background: (CGFloat, CGFloat)?)
+  /// A mark of a few pixels, with the box it reaches by coverage.
+  case fineMark(NSRect)
   /// A filled shape inside a rect, on the color at `background`: its fill is the most
   /// frequent color there that is not the background. Measured like a mark: its box and
   /// covered area, from which a rounded rect's corner follows. A mark on it counts as
@@ -69,6 +74,8 @@ enum Probe {
   case edge(Side, along: CGFloat)
   /// The runs of ink down the column at `x`, from `top` to `bottom`.
   case runs(x: CGFloat, top: CGFloat, bottom: CGFloat)
+  /// The ticks that hang from a horizontal line whose lower edge is at `top`.
+  case ticks(top: CGFloat, bottom: CGFloat)
 }
 
 let allSizes: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]

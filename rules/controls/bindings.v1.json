@@ -31,18 +31,37 @@
         "android.inputmethodservice.KeyboardView": {"kind": "keyboard"},
         "android.widget.AnalogClock": {"kind": "clock"},
         "android.widget.AutoCompleteTextView": {"kind": "autocomplete-field"},
-        "android.widget.Button": {"kind": "button", "arguments": {"text": {"slot": "content"}}},
+        "android.widget.Button": {
+          "kind": "button",
+          "arguments": {"text": {"slot": "content"}},
+          "styles": {
+            "Button.Colored": {"variant": "colored"},
+            "borderlessButtonStyle": {"variant": "borderless"},
+            "Button.Borderless": {"variant": "borderless"},
+            "Button.Borderless.Colored": {"variant": "borderless-colored"},
+            "buttonBarButtonStyle": {"variant": "button-bar"},
+            "buttonBarNegativeButtonStyle": {"variant": "button-bar"},
+            "buttonBarNeutralButtonStyle": {"variant": "button-bar"},
+            "buttonBarPositiveButtonStyle": {"variant": "button-bar"},
+            "Button.ButtonBar.AlertDialog": {"variant": "button-bar"},
+            "buttonStyleSmall": {"size": "small"},
+            "Button.Small": {"size": "small"}
+          }
+        },
         "android.widget.CalendarView": {"kind": "calendar"},
         "android.widget.CheckBox": {"kind": "checkbox", "arguments": {"text": {"slot": "content"}}},
         "android.widget.CheckedTextView": {"kind": "list-row", "arguments": {"text": {"slot": "content"}}},
-        "android.widget.Chronometer": {"kind": "text-label"},
+        "android.widget.Chronometer": {"kind": "text-label", "variant": "primary"},
         "android.widget.DatePicker": {"kind": "date-picker"},
         "android.widget.DigitalClock": {"kind": "text-label"},
         "android.widget.EditText": {"kind": "text-field"},
         "android.widget.ExpandableListView": {"kind": "list"},
         "android.widget.Gallery": {"kind": "carousel"},
-        "android.widget.HorizontalScrollView": {"kind": "scrollbar"},
-        "android.widget.ImageButton": {"kind": "icon-button"},
+        "android.widget.HorizontalScrollView": {"kind": "scrollbar", "variant": "horizontal"},
+        "android.widget.ImageButton": {
+          "kind": "icon-button",
+          "styles": {"borderlessButtonStyle": {"variant": "borderless"}, "Button.Borderless": {"variant": "borderless"}}
+        },
         "android.widget.ListPopupWindow": {"kind": "menu"},
         "android.widget.ListView": {"kind": "list"},
         "android.widget.Magnifier": {"kind": "text-magnifier"},
@@ -53,11 +72,27 @@
         "android.widget.PopupWindow": {"kind": "popover"},
         "android.widget.ProgressBar": {
           "kind": "progress-ring",
-          "styles": {"progressBarStyleHorizontal": {"kind": "progress-bar"}}
+          "styles": {
+            "progressBarStyleHorizontal": {"kind": "progress-bar"},
+            "ProgressBar.Horizontal": {"kind": "progress-bar"},
+            "progressBarStyleSmall": {"size": "small"},
+            "progressBarStyleSmallTitle": {"size": "small"},
+            "ProgressBar.Small": {"size": "small"},
+            "progressBarStyleLarge": {"size": "large"},
+            "ProgressBar.Large": {"size": "large"}
+          }
         },
         "android.widget.QuickContactBadge": {"kind": "avatar"},
         "android.widget.RadioButton": {"kind": "radio-button", "arguments": {"text": {"slot": "content"}}},
-        "android.widget.RatingBar": {"kind": "rating-bar"},
+        "android.widget.RatingBar": {
+          "kind": "rating-bar",
+          "styles": {
+            "ratingBarStyleIndicator": {"size": "indicator"},
+            "RatingBar.Indicator": {"size": "indicator"},
+            "ratingBarStyleSmall": {"size": "small"},
+            "RatingBar.Small": {"size": "small"}
+          }
+        },
         "android.widget.ScrollView": {"kind": "scrollbar"},
         "android.widget.SearchView": {"kind": "search-field"},
         "android.widget.SeekBar": {"kind": "slider"},
@@ -73,7 +108,144 @@
         "android.widget.TwoLineListItem": {"kind": "list-row"},
         "android.widget.ZoomButton": {"kind": "zoom-button"},
         "android.widget.ZoomButtonsController": {"kind": "zoom-controls"},
-        "android.widget.ZoomControls": {"kind": "zoom-controls"}
+        "android.widget.ZoomControls": {"kind": "zoom-controls"},
+        "com.google.android.material.appbar.MaterialToolbar": {"kind": "navigation-bar", "look": "android-material"},
+        "com.google.android.material.badge.BadgeDrawable": {"kind": "badge", "look": "android-material"},
+        "com.google.android.material.bottomnavigation.BottomNavigationView": {"kind": "tab-bar", "look": "android-material"},
+        "com.google.android.material.button.MaterialButton": {
+          "kind": "button",
+          "look": "android-material",
+          "arguments": {"text": {"slot": "content"}, "checked": {"state": "selected"}},
+          "styles": {
+            "materialButtonTonalStyle": {"variant": "tonal"},
+            "Button.TonalButton": {"variant": "tonal"},
+            "Button.TonalButton.Icon": {"variant": "tonal"},
+            "materialButtonElevatedStyle": {"variant": "elevated"},
+            "Button.ElevatedButton": {"variant": "elevated"},
+            "Button.ElevatedButton.Icon": {"variant": "elevated"},
+            "materialButtonOutlinedStyle": {"variant": "outlined"},
+            "Button.OutlinedButton": {"variant": "outlined"},
+            "Button.OutlinedButton.Icon": {"variant": "outlined"},
+            "borderlessButtonStyle": {"variant": "text"},
+            "Button.TextButton": {"variant": "text"},
+            "Button.TextButton.Icon": {"variant": "text"},
+            "buttonBarButtonStyle": {"variant": "button-bar"},
+            "buttonBarNegativeButtonStyle": {"variant": "button-bar"},
+            "buttonBarNeutralButtonStyle": {"variant": "button-bar"},
+            "buttonBarPositiveButtonStyle": {"variant": "button-bar"},
+            "Button.TextButton.Dialog": {"variant": "button-bar"},
+            "materialIconButtonStyle": {"kind": "icon-button"},
+            "Button.IconButton": {"kind": "icon-button"},
+            "materialIconButtonFilledStyle": {"kind": "icon-button", "variant": "filled"},
+            "Button.IconButton.Filled": {"kind": "icon-button", "variant": "filled"},
+            "materialIconButtonFilledTonalStyle": {"kind": "icon-button", "variant": "tonal"},
+            "Button.IconButton.Filled.Tonal": {"kind": "icon-button", "variant": "tonal"},
+            "materialIconButtonOutlinedStyle": {"kind": "icon-button", "variant": "outlined"},
+            "Button.IconButton.Outlined": {"kind": "icon-button", "variant": "outlined"}
+          }
+        },
+        "com.google.android.material.button.MaterialButtonToggleGroup": {"kind": "segmented-control", "look": "android-material"},
+        "com.google.android.material.card.MaterialCardView": {
+          "kind": "card",
+          "look": "android-material",
+          "variant": "outlined",
+          "styles": {
+            "materialCardViewElevatedStyle": {"variant": "elevated"},
+            "CardView.Elevated": {"variant": "elevated"},
+            "materialCardViewFilledStyle": {"variant": "filled"},
+            "CardView.Filled": {"variant": "filled"}
+          }
+        },
+        "com.google.android.material.checkbox.MaterialCheckBox": {
+          "kind": "checkbox",
+          "look": "android-material",
+          "arguments": {
+            "text": {"slot": "label"},
+            "checkedState": {"states": {"checked": "checked", "indeterminate": "mixed"}}
+          }
+        },
+        "com.google.android.material.chip.Chip": {
+          "kind": "chip",
+          "look": "android-material",
+          "variant": "assist",
+          "arguments": {"text": {"slot": "label"}, "checked": {"state": "selected"}},
+          "styles": {
+            "Chip.Filter": {"variant": "filter"},
+            "chipStandaloneStyle": {"variant": "input"},
+            "Chip.Input": {"variant": "input"},
+            "Chip.Suggestion": {"variant": "suggestion"}
+          }
+        },
+        "com.google.android.material.dialog.MaterialAlertDialogBuilder": {"kind": "alert-dialog", "look": "android-material"},
+        "com.google.android.material.divider.MaterialDivider": {"kind": "divider", "look": "android-material"},
+        "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton": {
+          "kind": "floating-action-button",
+          "look": "android-material",
+          "variant": "extended",
+          "arguments": {"text": {"slot": "label"}}
+        },
+        "com.google.android.material.floatingactionbutton.FloatingActionButton": {
+          "kind": "floating-action-button",
+          "look": "android-material",
+          "arguments": {"fabSize": {"size": {"mini": "small"}}},
+          "styles": {
+            "floatingActionButtonSmallStyle": {"size": "small"},
+            "floatingActionButtonSmallPrimaryStyle": {"size": "small"},
+            "FloatingActionButton.Small.Primary": {"size": "small"},
+            "floatingActionButtonLargeStyle": {"size": "large"},
+            "floatingActionButtonLargePrimaryStyle": {"size": "large"},
+            "FloatingActionButton.Large.Primary": {"size": "large"}
+          }
+        },
+        "com.google.android.material.materialswitch.MaterialSwitch": {"kind": "switch", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
+        "com.google.android.material.navigationrail.NavigationRailView": {"kind": "navigation-rail", "look": "android-material"},
+        "com.google.android.material.progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "look": "android-material", "numbers": {"maximum": 100}},
+        "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}},
+        "com.google.android.material.radiobutton.MaterialRadioButton": {"kind": "radio-button", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
+        "com.google.android.material.search.SearchBar": {"kind": "search-field", "look": "android-material"},
+        "com.google.android.material.slider.RangeSlider": {
+          "kind": "range-slider",
+          "look": "android-material",
+          "arguments": {
+            "valueFrom": {"number": "minimum"},
+            "valueTo": {"number": "maximum"},
+            "values": {"range": ["start", "value"]}
+          }
+        },
+        "com.google.android.material.slider.Slider": {
+          "kind": "slider",
+          "look": "android-material",
+          "arguments": {
+            "value": {"number": "value"},
+            "valueFrom": {"number": "minimum"},
+            "valueTo": {"number": "maximum"}
+          }
+        },
+        "com.google.android.material.snackbar.Snackbar": {"kind": "snack-bar", "look": "android-material"},
+        "com.google.android.material.tabs.TabItem": {"kind": "tab", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
+        "com.google.android.material.tabs.TabLayout": {
+          "kind": "tab-strip",
+          "look": "android-material",
+          "styles": {
+            "tabSecondaryStyle": {"variant": "secondary"},
+            "TabLayout.Secondary": {"variant": "secondary"}
+          }
+        },
+        "com.google.android.material.textfield.TextInputEditText": {"kind": "text-field", "look": "android-material"},
+        "com.google.android.material.textfield.TextInputLayout": {
+          "kind": "text-field",
+          "look": "android-material",
+          "variant": "outlined",
+          "arguments": {
+            "hint": {"slot": "label"},
+            "placeholderText": {"slot": "placeholder"},
+            "helperText": {"slot": "supporting-text"}
+          },
+          "styles": {
+            "textInputFilledStyle": {"variant": "filled"},
+            "TextInputLayout.FilledBox": {"variant": "filled"}
+          }
+        }
       },
       "arguments": {
         "enabled": {"state": "disabled", "when": false},
@@ -1352,7 +1524,7 @@
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
           "absent": {"datePickerStyle": {"variant": "compact"}},
-          "arguments": {"datePickerStyle": {"variant": {"compact": "compact", "graphical": "graphical"}}}
+          "arguments": {"datePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "graphical": "inline", "wheel": "wheels"}}}
         },
         "SwiftUI.DefaultToolbarItem": {"kind": "toolbar-button"},
         "SwiftUI.DisclosureGroup": {"kind": "expander", "arguments": {"label": {"slot": "title"}}},
@@ -1437,7 +1609,7 @@
           "kind": "date-picker",
           "absent": {"preferredDatePickerStyle": {"variant": "compact"}},
           "arguments": {
-            "preferredDatePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "inline": "inline"}}
+            "preferredDatePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "inline": "inline", "wheels": "wheels"}}
           }
         },
         "UIKit.UIDocumentBrowserViewController": {"kind": "file-picker"},
@@ -1543,7 +1715,12 @@
             "boxType": {"kindWhen": {"separator": "divider", "custom": "custom-box", "oldStyle": "old-style-box"}}
           }
         },
-        "AppKit.NSBrowser": {"kind": "column-browser"},
+        "AppKit.NSBrowser": {
+          "kind": "column-browser",
+          "absent": {"isTitled": {"number": "titled"}},
+          "arguments": {"isTitled": {"numberWhen": ["titled", true]}}
+        },
+        "AppKit.NSBrowserCell": {"kind": "browser-row", "arguments": {"isLeaf": {"numberWhen": ["children", false]}}},
         "AppKit.NSButton": {
           "kind": "button",
           "arguments": {
@@ -1751,6 +1928,20 @@
         "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar"},
         "AppKit.NSToolbarItem": {"kind": "toolbar-button"},
         "AppKit.NSToolbarItemGroup": {"kind": "button-group"},
+        "AppKit.NSButtonTouchBarItem": {"kind": "button"},
+        "AppKit.NSCandidateListTouchBarItem": {"kind": "touch-bar-item", "variant": "suggestions"},
+        "AppKit.NSColorPickerTouchBarItem": {"kind": "touch-bar-item", "variant": "color"},
+        "AppKit.NSColorPickerTouchBarItem.colorPicker": {"kind": "touch-bar-item", "variant": "color"},
+        "AppKit.NSColorPickerTouchBarItem.strokeColorPicker": {"kind": "touch-bar-item", "variant": "color-stroke"},
+        "AppKit.NSColorPickerTouchBarItem.textColorPicker": {"kind": "touch-bar-item", "variant": "color-text"},
+        "AppKit.NSPickerTouchBarItem": {
+          "kind": "segmented-control",
+          "arguments": {"controlRepresentation": {"kindWhen": {"collapsed": "button"}}}
+        },
+        "AppKit.NSPopoverTouchBarItem": {"kind": "button"},
+        "AppKit.NSSharingServicePickerTouchBarItem": {"kind": "button"},
+        "AppKit.NSSliderTouchBarItem": {"kind": "touch-bar-item", "variant": "slider"},
+        "AppKit.NSStepperTouchBarItem": {"kind": "touch-bar-item", "variant": "stepper"},
         "AppKit.NSTouchBar": {"kind": "touch-bar"},
         "AppKit.NSWindow": {"kind": "window"},
         "SwiftUI.ActionSheet": {"kind": "alert-dialog", "arguments": {"message": {"slot": "text"}}},

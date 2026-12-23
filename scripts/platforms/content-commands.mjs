@@ -13,7 +13,7 @@
 //     snapshot painter) as { facts }
 // The order of the commands is the order of painting, so `content` divides what lies under
 // the content from what lies above it.
-import { rectSegments } from "./drawn-shapes.mjs";
+import { rectSegments } from "../../adapters/native-map/drawn-shapes.mjs";
 
 const scope = (commands) => [{ op: "save" }, ...commands, { op: "restore" }];
 const moved = ({ left, top }) => ({

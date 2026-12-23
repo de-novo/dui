@@ -1,10 +1,13 @@
 //! Draws many models with the real GPU renderer, without a window on the screen, and
 //! writes a picture and a render report of each. `draw-models LIST`, where each line of
-//! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`. The report goes to `OUT.png.json`.
-//! One pixel of the picture is one logical pixel.
+//! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`, and may end with `<TAB>SCALE`, the
+//! whole number of picture pixels of one logical pixel (1). The report goes to
+//! `OUT.png.json`.
 
 use dui_core::source_model::SourceModel;
-use dui_render_gpui::{Card, begin_frame, card_env, register_text_system, weight_faces};
+use dui_render_gpui::{
+    Card, begin_frame, card_env, know_font_files, register_text_system, weight_faces,
+};
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
 use serde_json::{Value, json};
@@ -74,6 +77,7 @@ fn draw(
 /// draws with, so that the pictures compare the same faces. A variable font comes in as one
 /// face for each weight.
 fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
+    let mut known = Vec::new();
     let mut files: Vec<_> = fs::read_dir(dir)
         .map(|entries| {
             entries
@@ -93,12 +97,16 @@ fn add_fonts(fonts: &dyn gpui::PlatformTextSystem, dir: &Path) {
         };
         let taken = weight_faces(&bytes).and_then(|faces| {
             let faces = faces.unwrap_or_else(|| vec![bytes]);
+            known.extend(faces.iter().cloned());
             let faces = faces.into_iter().map(std::borrow::Cow::Owned).collect();
             fonts.add_fonts(faces).map_err(|error| error.to_string())
         });
         if let Err(error) = taken {
             eprintln!("draw-models: {} was not taken: {error}", file.display());
         }
+    }
+    if let Err(error) = know_font_files(known) {
+        eprintln!("draw-models: {error}");
     }
 }
 
@@ -121,17 +129,26 @@ fn main() {
         gpui_platform::current_headless_renderer,
     );
     cx.update(|cx| register_text_system(cx, fonts));
-    let mut windows: BTreeMap<(u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
+    let mut windows: BTreeMap<(u32, u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
     for line in list.lines() {
         let fields: Vec<_> = line.split('\t').collect();
-        let [model, out, width, height] = fields[..] else {
-            eprintln!("draw-models: bad line {line}");
-            continue;
+        let (fields, scale) = match fields[..] {
+            [model, out, width, height] => ([model, out, width, height], "1"),
+            [model, out, width, height, scale] => ([model, out, width, height], scale),
+            _ => {
+                eprintln!("draw-models: bad line {line}");
+                continue;
+            }
         };
-        let result = match (width.parse::<u32>(), height.parse::<u32>()) {
-            (Ok(width), Ok(height)) => {
+        let [model, out, width, height] = fields;
+        let result = match (
+            width.parse::<u32>(),
+            height.parse::<u32>(),
+            scale.parse::<u32>(),
+        ) {
+            (Ok(width), Ok(height), Ok(scale)) => {
                 let extent = (width as f32, height as f32);
-                let window = match windows.get(&(width, height)) {
+                let window = match windows.get(&(width, height, scale)) {
                     Some(window) => Ok(*window),
                     None => cx
                         .open_window(size(px(extent.0), px(extent.1)), |_, cx| {
@@ -139,8 +156,8 @@ fn main() {
                         })
                         .map_err(|error| error.to_string())
                         .inspect(|window| {
-                            cx.simulate_window_scale_factor_change((*window).into(), 1.0);
-                            windows.insert((width, height), *window);
+                            cx.simulate_window_scale_factor_change((*window).into(), scale as f32);
+                            windows.insert((width, height, scale), *window);
                         }),
                 };
                 window.and_then(|window| draw(&mut cx, window, model, out, extent))

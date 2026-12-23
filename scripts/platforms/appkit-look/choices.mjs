@@ -1,6 +1,7 @@
 // Checkboxes, radio buttons and switches.
 import { round, sized } from "./facts.mjs";
 import { DRAWN, markParts } from "./marks.mjs";
+import { layerShadows } from "./paint.mjs";
 import { check } from "../shapes.mjs";
 import { plain, text, without } from "./shared.mjs";
 
@@ -148,7 +149,6 @@ export function toggle(facts) {
   return {
     source: "switch",
     plain: plain([...track.entries, ...knob.entries]),
-    open: [{ what: "The shadow and rim of the knob" }],
     root: {
       name: "track",
       source: "measured",
@@ -166,7 +166,7 @@ export function toggle(facts) {
         {
           name: "knob",
           source: "measured",
-          style: { position: "absolute", background: facts.color("switchKnob", id("regular"), "knob", "color"), ...knobStyle(knob.regular) },
+          style: { position: "absolute", background: facts.color("switchKnob", id("regular"), "knob", "color"), boxShadow: layerShadows(facts, "knobShadow", id("regular")), ...knobStyle(knob.regular) },
           when: [
             ...knob.entries.map((entry) => ({ if: entry.if, style: knobStyle(entry.style) })),
             {

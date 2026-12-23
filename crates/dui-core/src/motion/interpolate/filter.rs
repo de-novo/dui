@@ -21,6 +21,11 @@ fn identity_of(op: &F) -> F {
         F::Invert { .. } => F::Invert { amount: 0.0 },
         F::Sepia { .. } => F::Sepia { amount: 0.0 },
         F::HueRotate { .. } => F::HueRotate { degrees: 0.0 },
+        F::ColorMatrix { .. } => F::ColorMatrix {
+            values: (0..20).map(|at| f64::from(u8::from(at % 6 == 0))).collect(),
+        },
+        // No threshold leaves its input alone; `pair` never blends one.
+        F::AlphaThreshold { .. } => op.clone(),
         F::Blur { .. } => F::Blur { radius: zero() },
         F::DropShadow { color, .. } => F::DropShadow {
             x: zero(),
@@ -60,6 +65,9 @@ fn pair(a: &F, b: &F, p: f64, how: Option<ColorBlend>) -> Blend<F> {
         },
         (F::HueRotate { degrees: a }, F::HueRotate { degrees: b }) => F::HueRotate {
             degrees: mix(*a, *b, p),
+        },
+        (F::ColorMatrix { values: a }, F::ColorMatrix { values: b }) => F::ColorMatrix {
+            values: a.iter().zip(b).map(|(a, b)| mix(*a, *b, p)).collect(),
         },
         (F::Blur { radius: a }, F::Blur { radius: b }) => F::Blur {
             radius: sum_from_zero(a, b, p),

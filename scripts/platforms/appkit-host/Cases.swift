@@ -7,13 +7,8 @@ func button(_ title: String, _ style: NSButton.BezelStyle) -> NSButton {
   return button
 }
 
-/// A disabled slider's knob lands at the start of the track in the offscreen picture, while
-/// `knobRect` and the gap AppKit leaves in the track sit at the value.
-let knob = "The knob of a disabled slider is drawn at the start of the track offscreen"
-
-/// A scroller outside a scroll view draws nothing offscreen; AppKit shows it while content
-/// scrolls.
-let scrolling = "A scroller outside a scrolling scroll view draws nothing offscreen"
+/// Offscreen nothing scrolls, so an overlay scroller shows its track alone.
+let scrolling = "AppKit shows the knob of an overlay scroller only while its content scrolls"
 
 /// A stepper from 0 to 5 that stops at its limits.
 private func bounded(at value: Double) -> NSStepper {
@@ -47,7 +42,9 @@ let buttonSpecs: [Spec] = [
   Spec(kind: "button", variant: "small-square", source: "NSButton.BezelStyle.smallSquare",
        sizes: allSizes, states: pressable, make: { button("Button", .smallSquare) }),
   Spec(kind: "button", variant: "glass", source: "NSButton.BezelStyle.glass", sizes: allSizes,
-       states: pressable, limits: ["*": "Core Animation draws it, and the offscreen capture draws only what draw(_:) draws"], make: { button("Button", .glass) }),
+       states: pressable, make: { button("Button", .glass) }),
+  Spec(kind: "button", variant: "glass", source: "NSButton.BezelStyle.glass", sizes: [.regular], part: "wide",
+       width: 200, make: { button("Button", .glass) }),
   Spec(kind: "button", variant: "circular", source: "NSButton.BezelStyle.circular",
        sizes: allSizes, states: pressable, make: { button("", .circular) }),
   Spec(kind: "button", variant: "help", source: "NSButton.BezelStyle.helpButton",
@@ -79,10 +76,10 @@ let choiceSpecs: [Spec] = [
 
 let valueSpecs: [Spec] = [
   Spec(kind: "slider", variant: nil, source: "NSSlider(value:minValue:maxValue:target:action:)",
-       sizes: allSizes, states: [[], ["disabled"]], width: 160, limits: ["disabled": knob],
+       sizes: allSizes, states: [[], ["disabled"]], width: 160,
        make: { NSSlider(value: 30, minValue: 0, maxValue: 100, target: nil, action: nil) }),
   Spec(kind: "slider", variant: "ticks", source: "NSSlider.numberOfTickMarks 5", sizes: allSizes,
-       states: [[], ["disabled"]], width: 160, limits: ["disabled": knob],
+       states: [[], ["disabled"]], width: 160,
        make: {
          let slider = NSSlider(value: 25, minValue: 0, maxValue: 100, target: nil, action: nil)
          slider.numberOfTickMarks = 5
@@ -106,7 +103,7 @@ let valueSpecs: [Spec] = [
          return bar
        }),
   Spec(kind: "progress-ring", variant: nil, source: "NSProgressIndicator.Style.spinning",
-       sizes: allSizes, states: [["indeterminate"]], limits: ["*": "Core Animation draws it, and the offscreen capture draws only what draw(_:) draws"],
+       sizes: allSizes, states: [["indeterminate"]], limits: ["*": "It turns, and a picture shows one moment"],
        make: { let ring = NSProgressIndicator(); ring.style = .spinning; return ring }),
   Spec(kind: "progress-ring", variant: "determinate",
        source: "NSProgressIndicator.Style.spinning, isIndeterminate false", sizes: allSizes,
@@ -200,7 +197,7 @@ let containerSpecs: [Spec] = [
          return tabs
        }),
   Spec(kind: "scrollbar", variant: "legacy", source: "NSScroller.Style.legacy", states: [[]],
-       limits: ["*": scrolling], make: { scroller(.legacy) }),
+       make: { scroller(.legacy) }),
   Spec(kind: "scrollbar", variant: "overlay", source: "NSScroller.Style.overlay", states: [[]],
        limits: ["*": scrolling], make: { scroller(.overlay) }),
   Spec(kind: "list-row", variant: nil, source: "NSTableRowView", states: [[], ["selected"]],
@@ -227,7 +224,14 @@ func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   return row
 }
 
-let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + alertSpecs + barSpecs).map { spec in
+/// Controls with a mark at their end, wider than their content: the mark stays at the end.
+private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-field", "drop-down-list", "menu-button"].contains($0.kind) }.map { spec in
+  var wide = spec
+  (wide.part, wide.width, wide.sizes, wide.states) = ("wide", 220, [.small, .regular], [[]])
+  return wide
+}
+
+let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec

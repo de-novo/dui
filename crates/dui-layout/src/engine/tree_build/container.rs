@@ -53,13 +53,7 @@ fn line_edge_reasons(boxed: &ElementBox<'_>) -> Vec<String> {
     {
         reasons.push(TEXT_BOX_TRIM_BLOCK_CHILDREN.to_owned());
     }
-    if [
-        sm::StyleProperty::FirstBaselineOffset,
-        sm::StyleProperty::LastBaselineOffset,
-    ]
-    .into_iter()
-    .any(|property| matches!(values.get(&property), Some(sm::StyleValue::Length { .. })))
-    {
+    if text_rules::has_baseline_offset(&boxed.style) {
         reasons.push(text_rules::BASELINE_OFFSET_BLOCK_CHILDREN.to_owned());
     }
     reasons

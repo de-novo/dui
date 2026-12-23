@@ -69,6 +69,25 @@ fn amount(operation: &Value, limit: Option<f32>) -> Option<f32> {
     (value.is_finite() && value >= 0.0).then(|| limit.map_or(value, |limit| value.min(limit)))
 }
 
+/// A matrix of 20 numbers that leaves alpha alone and never reads it, or `None` for one that
+/// needs the pixels of the group.
+fn color_only(values: &Value) -> Option<Matrix> {
+    let values: Vec<f32> = values
+        .as_array()?
+        .iter()
+        .map(|value| value.as_f64().map(|value| value as f32))
+        .collect::<Option<_>>()?;
+    let [red, green, blue, alpha] = [0, 5, 10, 15].map(|at| values.get(at..at + 5));
+    if alpha? != [0.0, 0.0, 0.0, 1.0, 0.0] {
+        return None;
+    }
+    let row = |row: Option<&[f32]>| match row {
+        Some(&[r, g, b, 0.0, offset]) => Some([r, g, b, offset]),
+        Some(_) | None => None,
+    };
+    Some(Matrix([row(red)?, row(green)?, row(blue)?]))
+}
+
 /// One step of a filter list: an affine colour map, an alpha scale, or a step that needs
 /// the pixels around it.
 #[derive(Clone, Debug, PartialEq)]
@@ -123,6 +142,7 @@ pub(crate) fn steps(value: &Value, length: impl Fn(&Value) -> Option<f32>) -> Op
                     }
                     Step::Color(rotation(degrees))
                 }
+                "colorMatrix" => Step::Color(color_only(operation.get("values")?)?),
                 "opacity" => Step::Opacity(amount(operation, Some(1.0))?),
                 "blur" => Step::Blur(length(operation.get("radius")?).filter(|r| *r >= 0.0)?),
                 "dropShadow" => Step::DropShadow {
@@ -393,6 +413,19 @@ mod tests {
             one(json!({"kind":"grayscale","amount":3})),
             one(json!({"kind":"grayscale","amount":1}))
         );
+    }
+
+    #[test]
+    fn a_matrix_that_leaves_alpha_alone_is_a_colour_map() {
+        let mut values = vec![0.0; 20];
+        (values[0], values[6], values[12], values[18]) = (0.5, 1.0, 0.25, 1.0);
+        let list = list(json!([{"kind":"colorMatrix","values":values}]));
+        let map = exact(&list).expect("a colour map");
+        assert!(near(map.map([1.0, 0.5, 1.0]), [0.5, 0.5, 0.25]));
+        // Alpha from the red channel needs the pixels of the group.
+        values[15] = 0.2;
+        let list = json!({"operations":[{"kind":"colorMatrix","values":values}]});
+        assert_eq!(steps(&list, |_| None), None);
     }
 
     #[test]

@@ -94,6 +94,15 @@ pub(crate) fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
         .chain(generated("firstLine"))
 }
 
+/// Whether a node or one under it declares a value for a property.
+pub(crate) fn declares(node: &Value, property: &str) -> bool {
+    let own = node.get("style").and_then(Value::as_array);
+    own.into_iter()
+        .flatten()
+        .any(|declared| declared["property"] == property)
+        || drawn_children(node).any(|child| declares(child, property))
+}
+
 pub(crate) fn literal_prop(node: &Value, name: &str) -> Option<Value> {
     eval_expr(node.get("props")?.get(name)?)
 }

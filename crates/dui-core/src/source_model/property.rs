@@ -1112,4 +1112,209 @@ pub enum StyleProperty {
     /// Backgrounds 3 [`border-bottom-left-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-bottom-left-radius),
     /// Flutter `Radius.elliptical`).
     BorderBottomLeftRadiusY,
+    /// How a surface reflects the lights of `surfaceLighting`, as quoted parts: `diffuse
+    /// <color>`, `specular <color> <shininess>`, `fresnel <reflectivity> <intensity>` (Compose
+    /// `SurfaceMaterial`).
+    SurfaceReflection,
+    /// The relief of a lit surface, quoted: `flat`, `convex` or `concave`, its thickness and
+    /// the width of its bevel in pixels (Compose `SurfaceGeometrySpec`).
+    SurfaceRelief,
+    /// How the reflected light is mixed with the content under it (Compose
+    /// `Modifier.illuminate`).
+    SurfaceLightingBlend,
+    /// The width of the base of a popover's arrow (UIKit `UIPopoverBackgroundView.arrowBase()`,
+    /// Compose tooltip `caretSize`).
+    PopoverArrowWidth,
+    /// How far the arrow of a popover stands out from its edge (UIKit `arrowHeight()`, Compose
+    /// tooltip `caretSize`).
+    PopoverArrowHeight,
+    /// How far the arrow of a popover lies from the middle of its edge, toward the right or the
+    /// bottom (UIKit `UIPopoverBackgroundView.arrowOffset`).
+    PopoverArrowOffset,
+    /// The room a popup keeps to the top edge of its containing block (UIKit
+    /// `popoverLayoutMargins`).
+    PlacementMarginTop,
+    /// The room a popup keeps to the bottom edge of its containing block (UIKit
+    /// `popoverLayoutMargins`).
+    PlacementMarginBottom,
+    /// The room a popup keeps to the left edge of its containing block (UIKit
+    /// `popoverLayoutMargins`).
+    PlacementMarginLeft,
+    /// The room a popup keeps to the right edge of its containing block (UIKit
+    /// `popoverLayoutMargins`).
+    PlacementMarginRight,
+    /// Where the marks of a slider stand, as quoted shares of its track from 0 to 1 (SwiftUI
+    /// `SliderTick`, UIKit `UISlider.TrackConfiguration.Tick.position`). `auto` spreads
+    /// `tickMarks` evenly.
+    TickMarkPositions,
+    /// How many of the marks are drawn larger, spread evenly
+    /// (`NSLevelIndicator.numberOfMajorTickMarks`).
+    MajorTickMarks,
+    /// The distance at which neighbouring glass surfaces in a container start to join (SwiftUI
+    /// `GlassEffectContainer(spacing:)`, UIKit `UIGlassContainerEffect.spacing`).
+    MaterialUnionDistance,
+    /// How many times brighter than standard white the content was made to go (Core Animation
+    /// `contentsHeadroom`). `dynamicRangeLimit` says how much of it is shown.
+    DynamicRangeHeadroom,
+    /// Whether content brighter than the display is mapped into its range (Core Animation
+    /// `CALayer.toneMapMode`).
+    ToneMapping,
+    /// The text of a list marker, quoted, with `{decimal}`, `{lower-alpha}` and the other
+    /// counter styles in place of the number and `{enclosing}` in place of the marker of the
+    /// outer item (`NSTextList.markerFormat`, `.prependEnclosingMarker`).
+    ListMarkerFormat,
+    /// How much of the line gap of its font a line keeps: `none` leaves it out
+    /// (`usesFontLeading`), and the others are the variants of a system font (SwiftUI
+    /// `Font.leading(_:)`, `UIFontDescriptor.SymbolicTraits.traitTightLeading`).
+    FontLeading,
+    /// The size of a symbol relative to the text beside it (SwiftUI `imageScale(_:)`,
+    /// `UIImage.SymbolScale`).
+    SymbolScale,
+    /// Whether each layer of a symbol is filled with a flat color or with a gradient made from
+    /// it (SwiftUI `symbolColorRenderingMode(_:)`).
+    SymbolColorRenderingMode,
+    /// How a variable symbol shows its value: by coloring its layers or by drawing part of its
+    /// outline (SwiftUI `symbolVariableValueMode(_:)`).
+    SymbolVariableValueMode,
+    /// Whether a system material looks as in an active or an inactive window (SwiftUI
+    /// `materialActiveAppearance(_:)`).
+    MaterialActivity,
+    /// Whether a system material is the emphasized one of its kind
+    /// (`NSVisualEffectView.isEmphasized`).
+    MaterialEmphasis,
+    /// How an image drawn smaller than its pixels is resampled (Core Animation
+    /// `minificationFilter`).
+    ImageMinification,
+    /// The bias of the level of detail that `mipmap` picks (Core Animation
+    /// `minificationFilterBias`).
+    ImageMinificationBias,
+    /// The edges of a box that are smoothed when they do not fall on device pixels (Core
+    /// Animation `edgeAntialiasingMask`).
+    EdgeAntialiasing,
+    /// How far glyph outlines are fitted to device pixels (GTK `gtk-xft-hintstyle`).
+    GlyphHinting,
+    /// Whether glyphs may stand between device pixels (Compose `TextMotion`, Core Animation
+    /// `allowsFontSubpixelQuantization`).
+    GlyphPlacement,
+    /// How far right of the lens the center of the content it shows lies (Flutter
+    /// `RawMagnifier.focalPointOffset`).
+    LensFocusOffsetX,
+    /// How far below the lens the center of the content it shows lies (Flutter
+    /// `RawMagnifier.focalPointOffset`).
+    LensFocusOffsetY,
+    /// Clockwise quarter turns of a box that its parent sees: an odd number swaps the width and
+    /// height it takes (Flutter `RotatedBox.quarterTurns`).
+    LayoutQuarterTurns,
+    /// The largest part of the font size by which letters may move together before a line is
+    /// cut (`NSParagraphStyle.tighteningFactorForTruncation`).
+    TruncationTighteningLimit,
+    /// Where children aligned by baseline stand in a row that is higher than they need (GTK
+    /// `Box.baseline-position`).
+    BaselineGroupPosition,
+    /// The child, counted from 0, whose baseline is the baseline of the box (GTK
+    /// `Box.baseline-child`, Android `baselineAlignedChildIndex`).
+    BaselineChild,
+    /// The outline that casts the box shadow in place of the border box, as one path in pixels
+    /// (Core Animation `shadowPath`).
+    ShadowOutline,
+    /// What a percentage of a corner radius is of: each axis of the box, as in CSS, or its
+    /// shorter side (Compose `CornerSize(percent)`).
+    CornerRadiusBasis,
+    /// The step whose multiple the width of a content-sized box is rounded up to (Flutter
+    /// `IntrinsicWidth.stepWidth`). `0` does not round.
+    WidthStep,
+    /// The step whose multiple the height of a content-sized box is rounded up to (Flutter
+    /// `IntrinsicWidth.stepHeight`). `0` does not round.
+    HeightStep,
+    /// Whether the width of a text holds the advances of its glyphs or also their ink;
+    /// `ink-shifted` also moves the text so that its start ink fits (Android
+    /// `useBoundsForWidth`, `shiftDrawingOffsetForStartOverhang`).
+    TextWidthMeasure,
+    /// How far the background of a run of text reaches above it without moving the text
+    /// (Compose `BackgroundAnnotation.spread`).
+    TextBackgroundSpreadTop,
+    /// How far the background of a run of text reaches below it (Compose
+    /// `BackgroundAnnotation.spread`).
+    TextBackgroundSpreadBottom,
+    /// How far the background of a run of text reaches before its start (Compose
+    /// `BackgroundAnnotation.spread`).
+    TextBackgroundSpreadStart,
+    /// How far the background of a run of text reaches past its end (Compose
+    /// `BackgroundAnnotation.spread`).
+    TextBackgroundSpreadEnd,
+    /// Whether the backgrounds of the lines of one run are drawn apart or as one outline
+    /// (Compose `BackgroundAnnotation.mergeLines`).
+    TextBackgroundJoin,
+    /// Whether the background of a run of text is as high as its font or as the whole line (GTK
+    /// `TextTag.background-full-height`).
+    TextBackgroundHeight,
+    /// The step between the font sizes `textFit` tries (Android `autoSizeStepGranularity`).
+    TextFitStep,
+    /// The font sizes in pixels that `textFit` may choose, as a quoted list (Android
+    /// `autoSizePresetSizes`).
+    TextFitSizes,
+    /// Whether the text cursor is painted over or under the text (Flutter
+    /// `paintCursorAboveText`).
+    CaretLayer,
+    /// How far the text cursor is drawn right of its place (Flutter `cursorOffset`).
+    CaretOffsetX,
+    /// How far the text cursor is drawn below its place (Flutter `cursorOffset`).
+    CaretOffsetY,
+    /// The width of the text cursor as a part of its height (GTK `gtk-cursor-aspect-ratio`).
+    CaretAspectRatio,
+    /// Whether a glyph that the font lacks is taken from another font (GTK `TextTag.fallback`).
+    FontFallback,
+    /// Whether the glyphs of a fallback font may make a line higher (Android
+    /// `fallbackLineSpacing`).
+    FallbackFontSpacing,
+    /// The background of every second row of a list or table; `auto` is the system's
+    /// (`NSTableView.usesAlternatingRowBackgroundColors`).
+    RowStripeColor,
+    /// The scale of a run of text beside the main one; `secondary` is the smaller one that the
+    /// font chooses (SwiftUI `textScale(_:)`).
+    TextScale,
+    /// The color that fills the corners cut off by the corner radii (React Native
+    /// `overlayColor`).
+    CornerFillColor,
+    /// Whether the track of a slider or switch is left out around its thumb (Android
+    /// `splitTrack`).
+    TrackGap,
+    /// The length of each dash of a dashed border (Android shape `dashWidth`).
+    BorderDashLength,
+    /// The gap between the dashes of a dashed border (Android shape `dashGap`).
+    BorderDashGap,
+    /// The room before each paragraph but the first
+    /// (`NSParagraphStyle.paragraphSpacingBefore`).
+    ParagraphSpacingBefore,
+    /// The edges of a scrolled area at which a line shows that content goes on (Android
+    /// `scrollIndicators`).
+    ScrollEdgeLine,
+    /// The thickness of a scroll bar (Android `scrollbarSize`, GPUI `scrollbar_width`).
+    ScrollbarThickness,
+    /// A blur whose radius changes across the box, quoted: `linear <x0> <y0> <x1> <y1>` or
+    /// `radial <x> <y> <radius>` in shares of the box, then `<place> <radius in pixels>` for
+    /// each stop (Compose `BlurRadiusSpec`).
+    BlurRamp,
+    /// The area that the text of a box flows around, as one path in pixels from its content box
+    /// (`NSTextContainer.exclusionPaths`).
+    TextExclusion,
+    /// How the line height acts on lines with taller content: every line keeps it, grows from
+    /// it, or is measured by its own content (Compose `LineHeightStyle.Mode`).
+    LineHeightMode,
+    /// How strongly a box placed by `edgeConstraint` keeps to the width of its content when
+    /// there is room, as a priority of those rules; `auto` is 250 (UIKit and AppKit
+    /// `setContentHuggingPriority`).
+    ContentHuggingX,
+    /// How strongly a box placed by `edgeConstraint` keeps to the height of its content when
+    /// there is room, as a priority of those rules; `auto` is 250 (UIKit and AppKit
+    /// `setContentHuggingPriority`).
+    ContentHuggingY,
+    /// How strongly a box placed by `edgeConstraint` refuses to be narrower than its content,
+    /// as a priority of those rules; `auto` is 750 (UIKit and AppKit
+    /// `setContentCompressionResistancePriority`).
+    ContentResistanceX,
+    /// How strongly a box placed by `edgeConstraint` refuses to be lower than its content, as a
+    /// priority of those rules; `auto` is 750 (UIKit and AppKit
+    /// `setContentCompressionResistancePriority`).
+    ContentResistanceY,
 }

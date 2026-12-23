@@ -13,12 +13,26 @@ pub(super) const PROPERTIES: &[&str] = &[
     "safeAreaInsets",
     // dui-layout solves the edge constraints and gives the boxes their frames.
     "edgeConstraint",
+    "contentHuggingX",
+    "contentHuggingY",
+    "contentResistanceX",
+    "contentResistanceY",
     // dui-layout places a native popup on its side of the anchor.
     "anchorPlacement",
     // dui-layout decides the popover arrow and the painter fills it.
     "popoverArrowEdge",
+    "popoverArrowWidth",
+    "popoverArrowHeight",
+    "popoverArrowOffset",
     // dui-layout ends the lines of a wrapping container after the most items.
     "maxItemsPerLine",
+    // dui-layout rounds the sizes up, gives a turned box the room of its turned sides and puts
+    // the children of a row on the baselines their containers name.
+    "widthStep",
+    "heightStep",
+    "layoutQuarterTurns",
+    "baselineChild",
+    "baselineGroupPosition",
     // dui-layout keeps the first fitting child and hides the others.
     "fittingAlternative",
     // dui-layout aligns the box by its alignment rectangle and the frame reaches past it.
@@ -119,6 +133,11 @@ pub(super) const PROPERTIES: &[&str] = &[
     "leadingDistribution",
     "lineSpacing",
     "paragraphSpacing",
+    "paragraphSpacingBefore",
+    "fontLeading",
+    "fallbackFontSpacing",
+    "textScale",
+    "listMarkerFormat",
     "textBoxTrim",
     "textSpacingTrim",
     // Fragmentation and float shapes: dui-layout splits the boxes and lines over the

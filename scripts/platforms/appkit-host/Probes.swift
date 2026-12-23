@@ -12,7 +12,8 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "slider": return slider
   case "progress-bar": return bar
   case "search-field": return { view in field(view).merging(magnifier(view)) { $1 } }
-  case "text-field", "password-field": return field
+  case "text-field": return field
+  case "password-field": return { view in field(view).merging(bullets(view)) { $1 } }
   case "autocomplete-field": return { view in field(view).merging(comboButton(view)) { $1 } }
   case "segmented-control": return segments
   case "split-button": return comboParts
@@ -58,6 +59,20 @@ func bezel(_ view: NSView) -> [String: Probe] {
   }
   if let button = view as? NSButton, [.toolbar, .smallSquare].contains(button.bezelStyle) {
     probes.merge(edges(view)) { $1 }
+  }
+  if let button = view as? NSButton, button.bezelStyle == .glass { probes.merge(glassEdge(size)) { $1 } }
+  return probes
+}
+
+/// The light along the edge of glass, two lines half a point wide, and how dark its shadow
+/// makes the window above and below its middle.
+func glassEdge(_ size: NSSize) -> [String: Probe] {
+  let middle = size.width / 2
+  var probes: [String: Probe] = ["rim": .color(middle, 0.25), "rimInner": .color(middle, 0.75)]
+  for step in 0..<4 {
+    let away = CGFloat(step) * 2 + 0.75
+    probes["shadowOver\(step)"] = .color(middle, -away)
+    probes["shadowUnder\(step)"] = .color(middle, size.height + away)
   }
   return probes
 }

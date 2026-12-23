@@ -1,5 +1,6 @@
 // Controls that show a value: sliders and progress indicators.
 import { round, SIZES, sized, sizeName } from "./facts.mjs";
+import { layerShadows } from "./paint.mjs";
 import { plain } from "./shared.mjs";
 
 /// The geometry of a slider in each size, read from the cases `prefix-<size>`: the frame's
@@ -66,6 +67,8 @@ function tickMarks(facts, prefix) {
           borderRadius: round(Math.sqrt(Math.max(0, (mark.width * mark.height - mark.area) / (4 - Math.PI)))),
           background: facts.color("sliderTick", id("regular"), "firstTick", "color"),
         },
+        // The host measures the light one; dark, it is too faint to be told from the window.
+        when: [{ if: ["disabled"], style: { background: "$quaternaryLabel" } }],
       },
     ],
   };
@@ -86,7 +89,6 @@ export function slider(facts) {
     defaults: { minimum: 0, maximum: 1, value: 0 },
     plain: plain([...bar.entries, ...knob.entries, ...root.entries, ...filled.entries]),
     open: [
-      { what: "The shadow of the knob" },
       { if: ["variant:ticks", "!has:tickMarks"], what: "The tick marks, whose number the control does not state" },
     ],
     root: {
@@ -110,7 +112,11 @@ export function slider(facts) {
             ...bar.regular,
             ...filled.regular,
           },
-          when: [...whens("bar"), ...whens("filled")],
+          when: [
+            ...whens("bar"),
+            ...whens("filled"),
+            { if: ["disabled"], style: { background: facts.color("sliderFilledDisabled", id("regular", "disabled"), "filled") } },
+          ],
         },
         tickMarks(facts, "slider.ticks"),
         {
@@ -119,6 +125,7 @@ export function slider(facts) {
           style: {
             position: "absolute",
             background: facts.color("sliderKnob", id("regular"), "knob", "color"),
+            boxShadow: layerShadows(facts, "knobShadow", id("regular")),
             ...knob.regular,
           },
           when: whens("knob"),

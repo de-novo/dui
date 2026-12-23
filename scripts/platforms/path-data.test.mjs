@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parsePathData, pathDataSegments } from "./path-data.mjs";
+import { parsePathData, pathDataSegments } from "../../adapters/native-map/path-data.mjs";
 
 const close = (a, b) => assert(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 

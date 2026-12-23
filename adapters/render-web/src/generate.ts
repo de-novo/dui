@@ -1547,16 +1547,30 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   // The web adapter does not emit list-style-image yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
   const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
+  // CSS has no word for these, and the adapter reports them (KEYWORDS_BEYOND_CSS).
+  const unimplementedCells = new Set([
+    "style.tableLayout=grow",
+    "style.replacedContentFit=fit-width",
+    "style.replacedContentFit=fit-height",
+    "style.verticalAlign=text-middle",
+    "style.verticalAlign=line-middle",
+    "style.gridAutoFlow=row-lanes",
+    "style.gridAutoFlow=column-lanes",
+  ]);
+  // Drawn, but the scene of its row looks as with the value it is compared with.
+  const cellsWithoutProof = new Set(["style.wordBreak=auto-phrase"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
-    cell.group === "style" &&
-    cell.value?.kind !== "unresolved" &&
-    unimplementedProperties.has(cell.property ?? "");
+    unimplementedCells.has(cell.id) ||
+    (cell.group === "style" &&
+      cell.value?.kind !== "unresolved" &&
+      unimplementedProperties.has(cell.property ?? ""));
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   // Properties without a CSS counterpart or a visible drawing (src/cell-rows/without-proof.ts).
   const isWithoutProof = (cell: Cell): boolean =>
-    cell.group === "style" &&
-    cell.value?.kind !== "unresolved" &&
-    withoutProofReason(cell.property ?? "") !== undefined;
+    cellsWithoutProof.has(cell.id) ||
+    (cell.group === "style" &&
+      cell.value?.kind !== "unresolved" &&
+      withoutProofReason(cell.property ?? "") !== undefined);
   // Properties whose tables are still to be written (src/cell-rows/pending.ts).
   const isPending = (cell: Cell): boolean =>
     cell.group === "style" &&
