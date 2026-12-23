@@ -5,6 +5,7 @@
 // table is edited (`editing` with `delete` or `insert`).
 import { round } from "../look-facts.mjs";
 import { disc, minus, plus } from "../shapes.mjs";
+import { LABEL_COLUMN } from "./layout.mjs";
 import { cornerAt, label, text, tinted, type, unmeasured, WEIGHTS } from "./shared.mjs";
 
 const GROUPED = "variant:grouped|inset-grouped";
@@ -69,6 +70,7 @@ export function rowLine(facts, side, below) {
       { if: [GROUPED], style: { background: lineColor(facts, TABLE.grouped) } },
       { if: ["variant:inset-grouped"], style: { right: right(TABLE.inset, insetSide(facts)) } },
       { if: ["variant:plain", "has:indexed"], style: { right: right(INDEXED) } },
+      { if: ["has:labelled"], style: { left: LABEL_COLUMN.width + LABEL_COLUMN.gap } },
     ],
   };
 }

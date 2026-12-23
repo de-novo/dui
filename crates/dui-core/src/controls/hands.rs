@@ -95,6 +95,7 @@ impl Handed {
 pub(super) struct Item {
     kind: Option<String>,
     selected: bool,
+    numbers: Vec<String>,
 }
 
 impl Item {
@@ -108,11 +109,15 @@ impl Item {
             .map_or_else(Self::default, |one| Self {
                 kind: Some(one.kind.clone()),
                 selected: one.state.contains(&ControlState::Selected),
+                numbers: one.numbers.keys().cloned().collect(),
             })
     }
 
-    /// `selected`, or the kind of the control.
+    /// `selected`, a number it has (`has:lines`), or the kind of the control.
     pub(super) fn is(&self, name: &str) -> bool {
+        if let Some(number) = name.strip_prefix("has:") {
+            return self.numbers.iter().any(|one| one == number);
+        }
         match name {
             "selected" => self.selected,
             kind => self.kind.as_deref() == Some(kind),

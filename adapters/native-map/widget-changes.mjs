@@ -167,25 +167,43 @@ function givenTo(node, { belongs, arguments: given }) {
   return true;
 }
 
+/** What the content of a widget says about it. What the widget says itself is stronger. Returns
+ * what belongs to a part of it that is not there. */
+function told(node, facts) {
+  for (const { arguments: given } of facts.filter(({ belongs }) => !belongs)) node.arguments = { ...given, ...node.arguments };
+  return facts.filter((one) => one.belongs && !givenTo(node, one));
+}
+
+/** A tree in a column of a widget whose columns have bars of their own, `$columns` in its rules:
+ * with the page around it that its title and its buttons belong to, if it has any. */
+function inColumn(view, { on, type, as }, waiting, from) {
+  const mine = waiting.slice(from).filter((one) => one.on === on);
+  if (!mine.length) return view;
+  const page = { type, arguments: { [as]: view } };
+  const others = waiting.slice(from).filter((one) => one.on !== on);
+  waiting.splice(from, Infinity, ...others, ...told(page, mine));
+  return page;
+}
+
 /** A widget tree without calls and modifiers. `kindOf` names the control of a class, and
- * `rules` are the `calls`, the `modifiers` and the `environment` of the platform. */
-export function settled(root, { calls = {}, modifiers = {}, environment }, kindOf) {
+ * `rules` are the `calls`, the `modifiers` and the `environment` of the platform, and the rules
+ * of its `types`. */
+export function settled(root, { calls = {}, modifiers = {}, environment, types = {} }, kindOf) {
   const visit = (node) => {
     const waiting = [];
+    const columns = own(own(types, node.type), "$columns");
     const inner = (value) => {
       const { node: changed, up } = visit(value);
-      waiting.push(...up);
-      return changed;
+      const from = waiting.push(...up) - up.length;
+      return columns ? inColumn(changed, columns, waiting, from) : changed;
     };
     const inside = { ...node };
     for (const key of ["arguments", "modifiers", "calls"]) if (node[key]) inside[key] = key === "arguments" ? mapArguments(node[key], inner) : node[key].map((one) => ({ ...one, arguments: mapArguments(one.arguments ?? {}, inner) }));
     for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], inner);
     const { node: changed, up } = withModifiers(withCalls(inside, calls), modifiers, environment);
     const kind = kindOf(node);
-    // What the widget says itself is stronger than what its content says.
     const [mine, others] = [waiting.filter(({ on }) => on === kind), waiting.filter(({ on }) => on !== kind)];
-    for (const { arguments: given } of mine.filter(({ belongs }) => !belongs)) changed.arguments = { ...given, ...changed.arguments };
-    others.push(...mine.filter((one) => one.belongs && !givenTo(changed, one)));
+    others.push(...told(changed, mine));
     return { node: tidy(changed), up: [...others, ...up] };
   };
   const { node, up } = visit(root);

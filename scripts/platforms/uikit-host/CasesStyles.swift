@@ -119,4 +119,57 @@ private let groupMenus: [Spec] = [
   Spec(kind: "button", variant: "borderless", example: "group-\(name)", source: "SwiftUI.ControlGroupStyle.\(name)", size: "medium", ownProbes: styleProbes, slots: ["label": ["Button"]], make: { hosted(view) })
 }
 
-let styleSpecs = menus + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges
+// --- Pages ---
+
+/// Pages that are swiped, black so that their white dots show. The dots are the pictures of the tabs, if these have any.
+private func pages(_ pictures: Bool, _ style: (AnyView) -> AnyView = { $0 }) -> UIView {
+  let tabs = TabView {
+    ForEach(0..<3, id: \.self) { at in
+      Color.black.tabItem { if pictures { Label { Text("Page") } icon: { Image(uiImage: blockImage(12, 8)) } } else { Text("Page") } }
+    }
+  }
+  return hosted(style(AnyView(tabs.tabViewStyle(.page))), size: CGSize(width: 320, height: 200))
+}
+
+/// Where the dots stand: along the row through the middle of the control that UIKit makes for them.
+private func pageProbes(_ view: UIView) -> [String: Probe] {
+  guard let dots = firstView(UIPageControl.self, in: view) else { return [:] }
+  let frame = dots.convert(dots.bounds, to: view)
+  return ["dots": .fill(frame, background: CGPoint(x: 160, y: 20)), "row": .segments(frame.midY), "capsule": .extent(CGPoint(x: frame.minX + 14, y: frame.midY))]
+}
+
+private let pageSpecs: [Spec] = [
+  ("dots", "TabViewStyle.page", [:], [:], pages(false)),
+  ("prominent", "IndexViewStyle.page(backgroundDisplayMode:)", ["variant": "prominent"], [:], pages(false) { AnyView($0.indexViewStyle(.page(backgroundDisplayMode: .always))) }),
+  ("pictures", "TabViewStyle.page", [:], ["content": [box(12, 8), box(12, 8), box(12, 8)]], pages(true)),
+].map { (example: String, source: String, facts: Facts, slots: [String: [Any]], view: UIView) in
+  let dots = inner("page-indicator", slots).merging(facts.merging(["numbers": ["count": 3, "index": 0]]) { $1 }) { $1 }
+  return Spec(kind: "page", variant: nil, example: example, source: "SwiftUI.\(source)", ownProbes: pageProbes, slots: ["page-indicator": [dots]], background: "#000000", make: { view })
+}
+
+// --- Titles ---
+
+/// The bar of a page whose large title stands in the row of the buttons. A bar alone does not draw it: it takes a
+/// page, and on a Mac that begins 10 points above its bar and shows no buttons in it.
+private let inlineTitle = Spec(
+  kind: "navigation-bar", variant: "inline-large", source: "SwiftUI.ToolbarTitleDisplayMode.inlineLarge", slots: ["title": ["Title"]],
+  make: {
+    let page = Color.clear.navigationTitle("Title").toolbarTitleDisplayMode(.inlineLarge)
+    let stack = hosted(NavigationStack { page }, size: CGSize(width: 390, height: 64))
+    stack.frame.origin.y = -10
+    let bar = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 54))
+    bar.clipsToBounds = true
+    bar.addSubview(stack)
+    return bar
+  })
+
+// --- Columns ---
+
+/// A split view whose sidebar is not shown: the button that brings it back stands over the page.
+private let hiddenSidebar = Spec(
+  kind: "split-view", variant: nil, example: "hidden-sidebar", source: "SwiftUI.NavigationSplitViewStyle.prominentDetail",
+  ownProbes: { _ in ["button": .fill(CGRect(x: 0, y: 0, width: 80, height: 70), background: CGPoint(x: 300, y: 150)), "mark": .markOnFill(CGRect(x: 16, y: 16, width: 32, height: 32)), "face": .color(CGPoint(x: 14, y: 32))] },
+  slots: ["content": []], numbers: ["hiddenSidebar": 1],
+  make: { hosted(NavigationSplitView { Color.clear } detail: { Color.clear }.navigationSplitViewStyle(.prominentDetail), size: CGSize(width: 1024, height: 300)) })
+
+let styleSpecs = menus + [inlineTitle, hiddenSidebar] + pageSpecs + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges

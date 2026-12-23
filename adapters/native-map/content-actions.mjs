@@ -316,11 +316,16 @@ export const ACTIONS = {
     Object.assign(found.calendar, calendar);
     for (const [slot, item] of Object.entries(slots)) put(found, slot, [item]);
   },
-  // The entries of a list, each in a place of its own.
-  places(found, value, { rule }) {
+  // The entries of a list, each in a place of its own, or in that which a style has for it. An
+  // entry without a place is not on screen, such as the second page of a stack.
+  places(found, value, { rule, given }) {
     const items = list(value);
     if (!items) return false;
-    items.forEach((item, index) => put(found, rule.places[Math.min(index, rule.places.length - 1)], [item]));
+    const places = own(rule.in, lastName(given[rule.in?.by])) ?? rule.places;
+    items.forEach((item, index) => {
+      const place = places[Math.min(index, places.length - 1)];
+      if (place) put(found, place, [item]);
+    });
   },
   // Content in a named place of the control.
   slot(found, value, { rule, given }) {

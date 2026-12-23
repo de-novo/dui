@@ -179,6 +179,12 @@ function withCalendar(control, { platform, type }, filled, ...found) {
 /** The kind of control that a widget is. */
 const kindIn = (platform, { control, type }) => control?.kind ?? contentRules(platform, type).exact?.$control?.kind ?? bindingFor(platform, type)?.kind;
 
+/** The same with the style that the widget is given, which can make another control of it. */
+function styledKind(platform, node) {
+  const rules = Object.entries(bindingFor(platform, node.type)?.arguments ?? {}).filter(([name, rule]) => rule?.kindWhen && !isText(rule.kindWhen) && node.arguments?.[name] !== undefined);
+  return rules.map(([name, { kindWhen }]) => wordOf(kindWhen, node.arguments[name])).find(Boolean) ?? kindIn(platform, node);
+}
+
 /** What goes into each slot, from everything that was read of a widget. */
 function slotsOf(...found) {
   const filled = {};
@@ -197,7 +203,8 @@ function filledControl(node, read, own, rest) {
   for (const slot of read.hidden ?? []) delete filled[slot];
   const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
-  if (bar) {
+  // Pages in columns have no bar over all of them.
+  if (bar && (!["page", "screen"].includes(bar) || read.control.kind === "navigation-bar")) {
     const arranged = barSlots(filled, bar, node.arguments ?? {});
     filled = arranged.slots;
     own.variant = arranged.variant ?? own.variant;
@@ -220,7 +227,7 @@ export function controlTree(root, convert) {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
     const placed = atPlace({ platform: parent.platform, apple: parent.apple, ...item, location }, parent.environment, changeRules(parent.platform).environment);
-    const node = withParts(placed, (one) => kindIn(parent.platform, one));
+    const node = withParts(placed, (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
     const kind = kindIn(node.platform, node);
@@ -237,8 +244,9 @@ export function controlTree(root, convert) {
     const rest = readContent({ ...named, arguments: others, kind: read?.control.kind }, (_, exact) => !exact);
     const from = { syntax: "inline", text: node.type ?? node.control?.kind ?? "", location };
     const { style: declared = [], unresolvedStyle = [] } = node.facts ? convert(node.facts) : {};
-    // The platform's own default comes first, so that a declaration of the widget wins.
-    const style = [...declarations([...(node.declares ?? []), ...own.style, ...rest.style], from), ...declared];
+    // The platform's own default comes first, then what stands around the widget makes of it, so
+    // that a declaration of the widget wins.
+    const style = [...declarations([...own.style, ...(node.declares ?? []), ...rest.style], from), ...declared];
     const element = { kind: "element", id, tag: node.type ?? node.control.kind, location };
     if (own.symbol) element.symbol = own.symbol;
     if (own.particles) element.particles = own.particles;
