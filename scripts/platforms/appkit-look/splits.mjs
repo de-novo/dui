@@ -104,6 +104,7 @@ function inspector(facts) {
         // The pane follows the corner of its window.
         style: { direction: "column", overflow: "hidden", borderTopRightRadius: corner(facts, own, "paneCorner", 1), background: color("Fill", "pane", "color"), boxShadow: rings(color("Rim", "paneRim"), color("RimInner", "paneRimInner")) },
         slot: "inspector",
+        stretch: true,
       },
     ],
   };
@@ -126,7 +127,7 @@ export function splitView(facts) {
           source: "measured",
           only: ["slot:pane"],
           style: { alignSelf: "stretch", shrink: 0, paddingTop: glass.inset, paddingBottom: glass.inset, paddingStart: glass.inset, position: "relative", zIndex: 1 },
-          parts: [{ name: "glass", source: "measured", style: { direction: "column", overflow: "hidden", ...glass.style }, when: glass.when, slot: "pane" }],
+          parts: [{ name: "glass", source: "measured", style: { direction: "column", overflow: "hidden", ...glass.style }, when: glass.when, slot: "pane", stretch: true }],
         },
         {
           name: "panes",
@@ -141,7 +142,7 @@ export function splitView(facts) {
                 { if: [STACKED], style: { direction: "column" } },
                 { if: ["last"], style: { grow: 1 } },
               ],
-              parts: [between(facts), { name: "pane", style: { direction: "column", grow: 1 }, slot: "item" }],
+              parts: [between(facts), { name: "pane", style: { direction: "column", grow: 1, alignSelf: "stretch" }, slot: "item", stretch: true }],
             },
           ],
         },

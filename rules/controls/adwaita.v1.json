@@ -3696,11 +3696,25 @@
               {
                 "name": "block",
                 "style": {
-                  "grow": 1,
-                  "flexBasis": 0,
+                  "width": {
+                    "times": "unit",
+                    "percent": 100,
+                    "plus": {
+                      "times": "later",
+                      "plus": -2
+                    },
+                    "floor": true
+                  },
                   "background": "$text/0.15"
                 },
                 "when": [
+                  {
+                    "if": ["last"],
+                    "style": {
+                      "width": "auto",
+                      "grow": 1
+                    }
+                  },
                   {
                     "if": ["filled"],
                     "style": {"background": "$accent"}
@@ -6394,7 +6408,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": 1.5
+                    "plus": 2,
+                    "floor": true
                   },
                   "background": "$accent"
                 },
@@ -6422,7 +6437,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": -8.5
+                    "plus": -8,
+                    "floor": true
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6430,14 +6446,6 @@
                   "boxShadow": "0px 0px 0px 1px #0000001a, 0px 2px 4px 0px #00000033"
                 },
                 "when": [
-                  {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
                   {
                     "if": [
                       "has:mark-after-1",
@@ -6465,8 +6473,18 @@
                     }
                   },
                   {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
                     "if": ["disabled"],
-                    "style": {"boxShadow": "none"}
+                    "style": {
+                      "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
                   }
                 ],
                 "parts": [
@@ -6478,7 +6496,27 @@
                       "border": 2,
                       "borderColor": "$accentText/0.5",
                       "borderRadius": 12
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:mark-after-1",
+                          "!has:mark-before-1"
+                        ],
+                        "style": {
+                          "borderBottomRightRadius": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:mark-before-1",
+                          "!has:mark-after-1"
+                        ],
+                        "style": {
+                          "borderTopLeftRadius": 0
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -6553,7 +6591,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": 1.5
+                    "plus": 2,
+                    "floor": true
                   },
                   "background": "$accent"
                 },
@@ -6581,7 +6620,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": -8.5
+                    "plus": -8,
+                    "floor": true
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6589,14 +6629,6 @@
                   "boxShadow": "0px 0px 0px 1px #0000001a, 0px 2px 4px 0px #00000033"
                 },
                 "when": [
-                  {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
                   {
                     "if": [
                       "has:mark-after-1",
@@ -6624,8 +6656,18 @@
                     }
                   },
                   {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
                     "if": ["disabled"],
-                    "style": {"boxShadow": "none"}
+                    "style": {
+                      "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
                   }
                 ],
                 "parts": [
@@ -6637,7 +6679,27 @@
                       "border": 2,
                       "borderColor": "$accentText/0.5",
                       "borderRadius": 12
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:mark-after-1",
+                          "!has:mark-before-1"
+                        ],
+                        "style": {
+                          "borderBottomRightRadius": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:mark-before-1",
+                          "!has:mark-after-1"
+                        ],
+                        "style": {
+                          "borderTopLeftRadius": 0
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -6702,7 +6764,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": 1.5
+                    "plus": 2,
+                    "floor": true
                   },
                   "background": "$accent"
                 },
@@ -6730,7 +6793,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": -8.5
+                    "plus": -8,
+                    "floor": true
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6738,14 +6802,6 @@
                   "boxShadow": "0px 0px 0px 1px #0000001a, 0px 2px 4px 0px #00000033"
                 },
                 "when": [
-                  {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
                   {
                     "if": [
                       "has:mark-after-1",
@@ -6773,8 +6829,18 @@
                     }
                   },
                   {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
                     "if": ["disabled"],
-                    "style": {"boxShadow": "none"}
+                    "style": {
+                      "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
                   }
                 ],
                 "parts": [
@@ -6786,7 +6852,27 @@
                       "border": 2,
                       "borderColor": "$accentText/0.5",
                       "borderRadius": 12
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:mark-after-1",
+                          "!has:mark-before-1"
+                        ],
+                        "style": {
+                          "borderBottomRightRadius": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:mark-before-1",
+                          "!has:mark-after-1"
+                        ],
+                        "style": {
+                          "borderTopLeftRadius": 0
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -6851,7 +6937,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": 1.5
+                    "plus": 2,
+                    "floor": true
                   },
                   "background": "$accent"
                 },
@@ -6879,7 +6966,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": -8.5
+                    "plus": -8,
+                    "floor": true
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -6887,14 +6975,6 @@
                   "boxShadow": "0px 0px 0px 1px #0000001a, 0px 2px 4px 0px #00000033"
                 },
                 "when": [
-                  {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
                   {
                     "if": [
                       "has:mark-after-1",
@@ -6922,8 +7002,18 @@
                     }
                   },
                   {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
                     "if": ["disabled"],
-                    "style": {"boxShadow": "none"}
+                    "style": {
+                      "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
                   }
                 ],
                 "parts": [
@@ -6935,7 +7025,27 @@
                       "border": 2,
                       "borderColor": "$accentText/0.5",
                       "borderRadius": 12
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:mark-after-1",
+                          "!has:mark-before-1"
+                        ],
+                        "style": {
+                          "borderBottomRightRadius": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:mark-before-1",
+                          "!has:mark-after-1"
+                        ],
+                        "style": {
+                          "borderTopLeftRadius": 0
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -7000,7 +7110,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": 1.5
+                    "plus": 2,
+                    "floor": true
                   },
                   "background": "$accent"
                 },
@@ -7028,7 +7139,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": -8.5
+                    "plus": -8,
+                    "floor": true
                   },
                   "square": 20,
                   "borderRadius": 10,
@@ -7036,14 +7148,6 @@
                   "boxShadow": "0px 0px 0px 1px #0000001a, 0px 2px 4px 0px #00000033"
                 },
                 "when": [
-                  {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
                   {
                     "if": [
                       "has:mark-after-1",
@@ -7071,8 +7175,18 @@
                     }
                   },
                   {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
                     "if": ["disabled"],
-                    "style": {"boxShadow": "none"}
+                    "style": {
+                      "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
                   }
                 ],
                 "parts": [
@@ -7084,7 +7198,27 @@
                       "border": 2,
                       "borderColor": "$accentText/0.5",
                       "borderRadius": 12
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:mark-after-1",
+                          "!has:mark-before-1"
+                        ],
+                        "style": {
+                          "borderBottomRightRadius": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:mark-before-1",
+                          "!has:mark-after-1"
+                        ],
+                        "style": {
+                          "borderTopLeftRadius": 0
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -7120,7 +7254,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": 1.5
+                    "plus": 2,
+                    "floor": true
                   },
                   "width": 0,
                   "justifyContent": "center"
@@ -7157,7 +7292,8 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": 1.5
+                    "plus": 2,
+                    "floor": true
                   },
                   "width": 0,
                   "justifyContent": "center"
@@ -7315,7 +7451,21 @@
                   "borderRadius": 2,
                   "bottom": 0,
                   "background": "$text/0.15"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["hovered"],
+                    "style": {
+                      "background": "$text/0.2"
+                    }
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {
+                      "background": "$text/0.2"
+                    }
+                  }
+                ]
               },
               {
                 "name": "level",
@@ -7345,10 +7495,25 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": 1.5
+                    "plus": 2,
+                    "floor": true
                   },
                   "background": "$accent"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["hovered"],
+                    "style": {
+                      "background": "#ffffff/0.1 over $accent"
+                    }
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {
+                      "background": "#ffffff/0.1 over $accent"
+                    }
+                  }
+                ]
               },
               {
                 "name": "knob",
@@ -7359,13 +7524,30 @@
                     "times": "value",
                     "percent": 100,
                     "by": -4,
-                    "plus": -8.5
+                    "plus": -8,
+                    "floor": true
                   },
                   "square": 20,
                   "borderRadius": 10,
                   "background": "$knob",
                   "boxShadow": "0px 0px 0px 1px #0000001a, 0px 2px 4px 0px #00000033"
                 },
+                "when": [
+                  {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "ring",
@@ -7375,7 +7557,27 @@
                       "border": 2,
                       "borderColor": "$accentText/0.5",
                       "borderRadius": 12
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:mark-after-1",
+                          "!has:mark-before-1"
+                        ],
+                        "style": {
+                          "borderBottomRightRadius": 0
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:mark-before-1",
+                          "!has:mark-after-1"
+                        ],
+                        "style": {
+                          "borderTopLeftRadius": 0
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -7536,7 +7738,8 @@
       "root": {
         "name": "table",
         "style": {
-          "direction": "column",
+          "display": "table",
+          "tableLayout": "grow",
           "width": "fill",
           "background": "$view",
           "color": "$text"
@@ -7544,7 +7747,7 @@
         "parts": [
           {
             "name": "content",
-            "style": {"direction": "column"},
+            "style": {"display": "table-row-group"},
             "slot": "content"
           }
         ]
@@ -7552,25 +7755,26 @@
     },
     "table-row": {
       "source": "measured",
-      "open": [
-        {
-          "what": "GTK gives each column the width its content asks for; equal columns are drawn"
-        }
-      ],
       "root": {
         "name": "row",
         "type": "body",
-        "style": {"width": "fill", "minHeight": 34, "color": "$text"},
+        "style": {"display": "table-row", "height": 34, "color": "$text"},
         "when": [
           {
             "if": ["variant:header"],
             "type": "head",
-            "style": {"minHeight": 30, "color": "$text/0.4"}
+            "style": {"height": 30, "color": "$text/0.4"}
           },
           {
             "if": ["variant:tree-header"],
             "type": "head",
-            "style": {"minHeight": 31, "color": "$text/0.4"}
+            "style": {
+              "display": "flex",
+              "width": "fill",
+              "height": "auto",
+              "minHeight": 31,
+              "color": "$text/0.4"
+            }
           },
           {"if": ["hovered"], "style": {"background": "$text/0.04"}},
           {"if": ["selected"], "style": {"background": "$accent/0.25"}},
@@ -7583,16 +7787,22 @@
           {
             "name": "cell",
             "style": {
-              "alignItems": "center",
+              "display": "table-cell",
+              "verticalAlign": "middle",
               "paddingX": 6,
-              "grow": 1,
-              "flexBasis": 0
+              "grow": 1
             },
             "when": [
+              {"if": ["current:kept"], "style": {"grow": 0}},
               {"if": ["!first"], "style": {"paddingStart": 7}},
               {
                 "if": ["variant:tree-header"],
-                "style": {"paddingX": 4}
+                "style": {
+                  "display": "flex",
+                  "alignItems": "center",
+                  "flexBasis": 0,
+                  "paddingX": 4
+                }
               },
               {
                 "if": ["variant:tree-header", "!first"],
@@ -7602,7 +7812,7 @@
             "repeat": "slot:content",
             "parts": [
               {
-                "name": "line",
+                "name": "edge",
                 "only": ["variant:tree-header"],
                 "style": {
                   "position": "absolute",
@@ -7620,27 +7830,33 @@
                 ]
               },
               {
-                "name": "item",
-                "style": {"grow": 1},
-                "slot": "item"
-              },
-              {
-                "name": "ascending",
-                "style": {
-                  "square": 16,
-                  "color": "$text/0.15"
-                },
-                "glyph": "down",
-                "only": ["current:ascending"]
-              },
-              {
-                "name": "descending",
-                "style": {
-                  "square": 16,
-                  "color": "$text/0.15"
-                },
-                "glyph": "up",
-                "only": ["current:descending"]
+                "name": "line",
+                "style": {"alignItems": "center", "grow": 1},
+                "parts": [
+                  {
+                    "name": "item",
+                    "style": {"grow": 1},
+                    "slot": "item"
+                  },
+                  {
+                    "name": "ascending",
+                    "style": {
+                      "square": 16,
+                      "color": "$text/0.15"
+                    },
+                    "glyph": "down",
+                    "only": ["current:ascending"]
+                  },
+                  {
+                    "name": "descending",
+                    "style": {
+                      "square": 16,
+                      "color": "$text/0.15"
+                    },
+                    "glyph": "up",
+                    "only": ["current:descending"]
+                  }
+                ]
               }
             ]
           }

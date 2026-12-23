@@ -283,7 +283,7 @@ On macOS 26.5 the comparison gives these counts over all sizes, states and the f
 |---|---|---|---|---|---|
 | `alert-dialog` | 38 | 4 | 2 | 0 | the caution sign of a critical alert, a picture of the system; in dark mode the light that fades along the rim of a SwiftUI alert |
 | `autocomplete-field` | 26 | 6 | 8 | 0 | in dark mode the field's border, and the bright bands AppKit draws above and below a mini or small field, for which the host measures no geometry; a disabled field's text |
-| `button` | 796 | 0 | 0 | 60 | glass bezels are layers that `draw(_:)` leaves out |
+| `button` | 792 | 0 | 0 | 60 | glass bezels are layers that `draw(_:)` leaves out; 4 have a text in another color: AppKit draws the disabled text of the small square and toolbar bezels darker at every size, and at the mini size by more than half |
 | `calendar` | 24 | 0 | 0 | 0 | |
 | `checkbox` | 120 | 0 | 0 | 0 | |
 | `date-picker` | 100 | 8 | 0 | 0 | the numbers of a time: AppKit spreads them over the room of the widest ones |
@@ -307,8 +307,8 @@ On macOS 26.5 the comparison gives these counts over all sizes, states and the f
 | `stepper` | 88 | 0 | 0 | 0 | |
 | `switch` | 80 | 0 | 0 | 0 | |
 | `text-field` | 86 | 28 | 6 | 0 | in dark mode the border brightens at the corners, most at the extra-large size; the model has no outline whose color changes along it |
-| `text-label` | 40 | 0 | 0 | 0 | |
-| `toggle-button` | 80 | 0 | 0 | 0 | |
+| `text-label` | 20 | 0 | 0 | 0 | 20 have a text in another color: a disabled label is black in AppKit and grey here |
+| `toggle-button` | 75 | 0 | 0 | 0 | 5 have a text in another color: checked and disabled in light mode, AppKit draws it light and the look dark |
 
 `scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. Besides UIKit's own answers, the host reads each kind's insides from the 2x picture: the track, knob and thumb of the switch and slider, a button's fill, title and glass edge, a field's fill and border, the search magnifier, the stepper's symbols and divider, and the segmented control's selected capsule and title weight. `node scripts/platforms/uikit-look.mjs --write` turns them into the `uikit` look, [`rules/controls/uikit.v1.json`](../../rules/controls/uikit.v1.json), which the `ios` bindings give UIKit and SwiftUI. Its `system` is iOS 26; an older iOS would be another table. A color read from a picture becomes a system color token when that token, painted over the window, gives the measured color in both schemes. Otherwise it is a token of its own, marked `measured`.
 
@@ -332,7 +332,7 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `switch` | 16 | 0 | 0 | the knob's shadow |
 | `slider` | 21 | 1 | 2 | the thumb's shadow; the fill of a SwiftUI slider, which keeps its color in an inactive window |
 | `search-field` | 24 | 0 | 0 | glass blur and shadow, SwiftUI's own list of suggestions |
-| `button` | 384 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
+| `button` | 376 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn; 8 have a text in another color: in an inactive window in light mode, UIKit turns the text of prominent glass white and the look leaves it cyan |
 | `text-field` | 20 | 0 | 0 | focus ring and cursor |
 | `progress-bar` | 4 | 0 | 0 | a progress view without a value |
 | `segmented-control` | 4 | 4 | 0 | the selected capsule's shadow; the selected title's weight (semibold) is matched by ink against the system font drawn alone, because its label reports regular |
@@ -349,7 +349,7 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `color-button` | 16 | 0 | 0 | |
 | `gauge` | 8 | 0 | 0 | the labels of marked values, which the default style does not draw |
 | `group-box` | 12 | 0 | 0 | |
-| `navigation-bar` | 50 | 10 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font |
+| `navigation-bar` | 50 | 9 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font; 1 has a text in another color: the prominent item in an inactive window |
 | `page-indicator` | 8 | 0 | 0 | |
 | `toolbar` | 8 | 0 | 0 | glass blur and shadow |
 
@@ -499,9 +499,9 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 
 The recorded run used the newest versions that Ubuntu packages, those of Ubuntu 26.10: GTK 4.24.1, libadwaita 1.10.0, Pango 1.58.0 and Cairo 1.18.4, with the font Adwaita Sans 11 and the blue accent color. GTK and libadwaita are under the LGPL, so the [clean-room rule](../../CONTRIBUTING.md#2-clean-room-rule) limits the host to three sources: the public documentation, what the public API answers at runtime, and the pixels a running GTK draws. No theme file, icon or source text of theirs is read or stored. An icon in a case is the host's own solid square, and the marks of the look are plain geometry.
 
-`GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The look describes libadwaita's style sheet in both schemes. GTK's own default theme, which an app without libadwaita uses, looks different and is not covered: the model has no look of that name. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
+`GtkWidget` frames, text layouts, fonts and text colors come from the API. Fills, corners, shadows and marks come from the 2x pictures. Each control is also drawn over black and over white, which gives the opacity of what it paints. A builder in `scripts/platforms/gtk-look` writes a color as the table does, such as `$text/0.1`, and names the place in a picture that shows it. The generator stops when the picture of either scheme differs from it by more than 2 of 255 steps. The `adwaita` look describes libadwaita's style sheet in both schemes. A color chooser keeps the colors that another one of its process was given, so the host draws each of its pictures in a process of its own. Kinds that the host does not draw say so in `open`.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 800 equal, 52 near, 0 different and 4 limited of 856. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 840 equal, 52 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -514,7 +514,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `divider` | 8 | 0 | 0 | 0 |  |
 | `drop-down-list` | 20 | 0 | 0 | 0 |  |
 | `expander` | 12 | 0 | 0 | 0 |  |
-| `gauge` | 12 | 4 | 0 | 0 | a level bar of steps: GTK hands out whole pixels and gives the rest to the last block; a length of the model cannot be rounded, and only the layout knows the width |
+| `gauge` | 24 | 0 | 0 | 0 |  |
 | `group-box` | 4 | 0 | 0 | 0 |  |
 | `icon` | 8 | 0 | 0 | 0 |  |
 | `icon-button` | 20 | 0 | 0 | 0 |  |
@@ -536,17 +536,68 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `scrollbar` | 8 | 0 | 0 | 0 |  |
 | `search-field` | 16 | 0 | 0 | 0 |  |
 | `segmented-control` | 16 | 0 | 0 | 0 |  |
-| `slider` | 100 | 8 | 0 | 0 | the knob that points at marks, when disabled or focused: GTK puts it on a whole point before it turns it, and its ring was not measured apart |
+| `slider` | 116 | 12 | 0 | 0 | the turned knob of a disabled slider with marks: the renderer has no smooth edges for turned content inside a faded group |
 | `status-bar` | 4 | 0 | 0 | 0 |  |
 | `switch` | 40 | 0 | 0 | 0 |  |
-| `table` | 0 | 4 | 0 | 0 | GTK gives each column the width its content asks for and an equal share of what is left. The rows of the look are laid out one by one, so the columns are equal until the layout can share widths between rows |
+| `table` | 12 | 4 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
 | `text-area` | 8 | 0 | 0 | 0 |  |
 | `text-field` | 52 | 0 | 0 | 0 |  |
 | `text-label` | 24 | 0 | 0 | 0 |  |
 | `title-bar` | 4 | 0 | 0 | 0 |  |
 | `toggle-button` | 36 | 0 | 0 | 0 |  |
 | `toolbar` | 4 | 0 | 0 | 0 |  |
-| `tree` | 0 | 36 | 0 | 0 | the glyphs of the cells, which GTK draws without a widget, so no text frame sets them apart from the picture |
+| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
+| `volume-button` | 12 | 0 | 0 | 0 |  |
+| `window-controls` | 4 | 0 | 0 | 0 |  |
+
+An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
+
+Compared with `--host gtk-default`, the counts are 820 equal, 72 near, 0 different and 4 limited of 896:
+
+| Kind | Equal | Near | Different | Limited | What differs |
+|---|---|---|---|---|---|
+| `alert-dialog` | 20 | 0 | 0 | 0 |  |
+| `button` | 80 | 0 | 0 | 0 |  |
+| `calendar` | 4 | 4 | 0 | 0 | GTK shares the width between seven columns in whole points, and a column here is a seventh |
+| `checkbox` | 48 | 0 | 0 | 0 |  |
+| `color-button` | 12 | 0 | 0 | 0 |  |
+| `color-picker` | 22 | 2 | 0 | 0 | the smooth corner of a light swatch under a dark edge |
+| `divider` | 8 | 0 | 0 | 0 |  |
+| `drop-down-list` | 20 | 0 | 0 | 0 |  |
+| `expander` | 12 | 0 | 0 | 0 |  |
+| `gauge` | 24 | 0 | 0 | 0 |  |
+| `group-box` | 4 | 0 | 0 | 0 |  |
+| `icon` | 8 | 0 | 0 | 0 |  |
+| `icon-button` | 20 | 0 | 0 | 0 |  |
+| `link` | 24 | 0 | 0 | 0 |  |
+| `list` | 4 | 0 | 0 | 0 |  |
+| `list-row` | 20 | 0 | 0 | 0 |  |
+| `menu` | 4 | 4 | 0 | 0 | the shadow shows through the translucent edge at a rounded corner; the renderer should clip it there |
+| `menu-bar` | 8 | 0 | 0 | 0 |  |
+| `menu-button` | 24 | 0 | 0 | 0 |  |
+| `message-bar` | 20 | 0 | 0 | 0 |  |
+| `navigation-sidebar` | 4 | 0 | 0 | 0 |  |
+| `number-field` | 12 | 0 | 0 | 0 |  |
+| `page` | 4 | 0 | 0 | 0 |  |
+| `password-field` | 12 | 0 | 0 | 0 |  |
+| `popover` | 2 | 2 | 0 | 0 | as for `menu` |
+| `progress-bar` | 12 | 0 | 0 | 0 |  |
+| `progress-ring` | 0 | 0 | 0 | 4 | the spinner turns, and a picture shows one moment |
+| `radio-button` | 40 | 0 | 0 | 0 |  |
+| `scrollbar` | 8 | 0 | 0 | 0 |  |
+| `search-field` | 16 | 0 | 0 | 0 |  |
+| `segmented-control` | 16 | 0 | 0 | 0 |  |
+| `slider` | 110 | 18 | 0 | 0 | the knob that points at marks: GTK draws it 20 points wide at one pixel a point and 18 at two, and the look has the size of the 2x pictures |
+| `status-bar` | 4 | 0 | 0 | 0 |  |
+| `switch` | 40 | 0 | 0 | 0 |  |
+| `table` | 10 | 6 | 0 | 0 | the bold header (weight axis) is narrower here, so its column is too |
+| `text-area` | 8 | 0 | 0 | 0 |  |
+| `text-field` | 52 | 0 | 0 | 0 |  |
+| `text-label` | 24 | 0 | 0 | 0 |  |
+| `title-bar` | 4 | 0 | 0 | 0 |  |
+| `toggle-button` | 36 | 0 | 0 | 0 |  |
+| `toolbar` | 4 | 0 | 0 | 0 |  |
+| `tree` | 0 | 36 | 0 | 0 | the bold header and the glyphs of the cells: the weight axis of the variable font |
 | `volume-button` | 12 | 0 | 0 | 0 |  |
 | `window-controls` | 4 | 0 | 0 | 0 |  |
 
@@ -555,6 +606,18 @@ Two limits do not show in these counts, because text pixels count apart. The ren
 Text pixels count apart, because the two sides rasterize glyphs differently, so a text drawn in the wrong color could pass as equal. The comparison therefore also reports, per kind, texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out, and the verdicts do not change. It found the Compose placeholder of a disabled field, which `material3` does not dim and Compose draws in `onSurface/0.38`; the `compose` look now takes that color. It also finds differences no look has addressed yet:
 - AppKit: 200 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields, 20 password fields, 10 toggle buttons, and a few texts each of eight more kinds, most of them at the mini size;
 - UIKit: 16 buttons, 13 table texts, 5 tab bar texts and an alert text.
+Text pixels count apart, because the two sides rasterize glyphs differently. So the comparison checks each text itself ([`picture-texts.mjs`](../../adapters/render-gpui/scripts/picture-texts.mjs)): at the place the host recorded for it, both pictures must show ink of the text's color, or neither. Texts that are there cover from 0.46 to 1.6 times the host's ink, and the check asks for a quarter of it. This decides before the other pixels do and has two verdicts of its own:
+
+- **`textMissing`.** One picture shows a text there and the other does not, or the model has no place for a text that the host was given. No case of the four hosts has this verdict now.
+- **`textColor`.** Both show a text, but ours lies on the other side of the ground or less than halfway to the host's color. AppKit has 29 such cases and UIKit 9; the tables name them.
+
+A text whose place the host did not record cannot be checked, and is counted per kind instead of passed over: 240 in AppKit (200 of them in segmented controls, 32 in path controls), 16 in UIKit, 4 in Compose (the items of a closed menu) and 16 in Flutter (the widest month, which a wheel measures and does not show).
+
+A smaller difference does not change the verdict and is reported per kind: texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out. Those are still open:
+
+- AppKit: 160 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields, 20 password fields, 10 toggle buttons, and a few texts each of eight more kinds, most of them at the mini size;
+- UIKit: 33 navigation bar texts, 16 buttons, 13 table texts, 5 tab bar texts, 4 color buttons, 2 toolbar texts, an alert text and an empty state's;
+- Flutter: 9 texts in the wheels of the pickers and 2 in text fields.
 
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 

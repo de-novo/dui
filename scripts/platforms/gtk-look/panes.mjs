@@ -140,13 +140,14 @@ export function groupBox(facts) {
   });
 }
 
-export function expander(facts) {
+/// `when` says how a disabled one looks, and `ink` the opacity of the arrow.
+export function expander(facts, { when = [disabled], ink = 0.7 } = {}) {
   const [head, arrow, label] = [facts.size("expander"), facts.node("expander", "expander"), facts.label("expander").frame];
-  const chevron = (name, glyph, conditions) => ({ ...mark(name, glyph, { opacity: 0.7 }), only: conditions });
+  const chevron = (name, glyph, conditions) => ({ ...mark(name, glyph, { opacity: ink }), only: conditions });
   return look({
     name: "root",
     style: { direction: "column", width: "fill", color: facts.ink("expander", "label", "$text") },
-    when: [disabled],
+    when,
     parts: [
       { name: "header", type: "body", style: { alignItems: "center", gap: label.x - arrow.width, minHeight: head.height }, parts: [chevron("closed", "right", ["!expanded"]), chevron("open", "down", ["expanded"]), { name: "title", slot: "title" }] },
       { name: "body", type: "body", style: { direction: "column" }, when: [{ if: ["!expanded"], style: { display: "none" } }], slot: "content" },
@@ -195,7 +196,7 @@ export const divider = (facts) =>
 /// The text is cut where the app says: `text-overflow` of an inscription is a style of its box.
 const cut = { display: "block", minWidth: 0, shrink: 1, overflowX: { author: "overflowX", else: "visible" }, overflowY: { author: "overflowY", else: "visible" }, inlineTruncation: { author: "inlineTruncation", else: "clip" }, truncationPosition: { author: "truncationPosition", else: "end" } };
 
-export const label = (facts) =>
-  look({ name: "text", type: "body", style: { color: facts.ink("text-label", "label", "$text") }, when: [disabled], parts: [{ name: "content", style: cut, slot: "content" }, { name: "text", style: cut, slot: "text" }] });
+export const label = (facts, off = disabled) =>
+  look({ name: "text", type: "body", style: { color: facts.ink("text-label", "label", "$text") }, when: [off], parts: [{ name: "content", style: cut, slot: "content" }, { name: "text", style: cut, slot: "text" }] });
 
 export const image = (facts) => look({ name: "icon", style: { square: facts.size("icon").width, color: facts.ink("icon", "image", "$text") }, parts: [icon("content")] });

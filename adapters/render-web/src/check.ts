@@ -54,13 +54,29 @@ function stageStyle(stage: Rect): string {
   return `position:absolute;left:${stage.x}px;top:${stage.y}px;width:${stage.width}px;height:${stage.height}px;overflow:hidden;margin:0;padding:0;border:0;`;
 }
 
-// A 1px marker in the bottom-right viewport corner, outside every stage. Before each screenshot it
-// gets a fresh colour; a capture counts only if it shows that colour, which proves the image is a
-// frame Chrome produced after the page rendered and after every action ran. Without this proof a
-// blank or stale frame passes every regionEqual assertion, because empty stages are equal.
+// A 1px marker in the bottom-right viewport corner, outside every stage, and one beside the
+// top and the bottom row of each stage, just past its right edge. Before each screenshot they
+// get a fresh colour; a capture counts only if every marker shows that colour, which proves
+// the image is a frame Chrome produced after the page rendered and after every action ran,
+// with the tiles of every stage painted: a stage is smaller than a tile, so each tile that
+// holds part of a stage holds the end of one of its rows. Without this proof a blank or stale
+// frame passes every regionEqual assertion, because empty stages are equal.
 const CAPTURE_TOKEN_ID = "dui-capture-token";
 const CAPTURE_PROOF_TIMEOUT_MS = 10000;
+const CAPTURE_MARK_CLASS = "dui-capture-mark";
 let captureSequence = 0;
+
+/** The places of the stage markers: beside the top and bottom row of each stage. */
+function captureMarks(view: Json): [x: number, y: number][] {
+  const marks: [number, number][] = [];
+  for (const stage of [view.targetStage, view.referenceStage, view.baselineStage] as Rect[]) {
+    const x = stage.x + stage.width;
+    if (x >= view.width) continue;
+    for (const y of [stage.y, stage.y + stage.height - 1])
+      if (y >= 0 && y < view.height) marks.push([x, y]);
+  }
+  return marks;
+}
 
 function nextCaptureToken(): [number, number, number, number] {
   captureSequence += 1;
@@ -71,26 +87,29 @@ function nextCaptureToken(): [number, number, number, number] {
 async function provenScreenshot(
   cdp: ChromeCdp,
   page: ChromePage,
+  marks: [x: number, y: number][],
 ): Promise<{ png: Buffer; image: PngImage; token: string; staleFrames: string[] }> {
   const token = nextCaptureToken();
   const css = `rgb(${token[0]},${token[1]},${token[2]})`;
   const marked = await cdp.evaluate(
     page,
-    `(() => { const token = document.getElementById(${JSON.stringify(CAPTURE_TOKEN_ID)}); if (!token) return false; token.style.background = ${JSON.stringify(css)}; return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))); })()`,
+    `(() => { const token = document.getElementById(${JSON.stringify(CAPTURE_TOKEN_ID)}); const marks = document.getElementsByClassName(${JSON.stringify(CAPTURE_MARK_CLASS)}); if (!token || marks.length !== ${marks.length}) return false; for (const mark of [token, ...marks]) mark.style.background = ${JSON.stringify(css)}; return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))); })()`,
     true,
   );
   if (!marked) throw new Error("capture token is missing from the page");
   const deadline = Date.now() + CAPTURE_PROOF_TIMEOUT_MS;
-  // Corner colour of each rejected frame: white means nothing of the page was painted, black
-  // (the marker's initial colour) means an older frame of this page.
+  // The first wrong marker colour of each rejected frame: white means the marker's tile was not
+  // painted, black (the markers' initial colour) means an older frame of this page.
   const staleFrames: string[] = [];
   for (;;) {
     const png = await cdp.screenshot(page);
     const image = decodePng(png);
-    const actual = sample(image, image.width - 1, image.height - 1);
-    if (colorDistance(actual, token) === 0)
-      return { png, image, token: token.slice(0, 3).join(","), staleFrames };
-    staleFrames.push(actual.slice(0, 3).join(","));
+    const places: [number, number][] = [[image.width - 1, image.height - 1], ...marks];
+    const stale = places
+      .map(([x, y]) => sample(image, x, y))
+      .find((actual) => colorDistance(actual, token) !== 0);
+    if (!stale) return { png, image, token: token.slice(0, 3).join(","), staleFrames };
+    staleFrames.push(stale.slice(0, 3).join(","));
     if (Date.now() > deadline) {
       throw new Error(
         `capture never showed the rendered frame: corner pixels ${staleFrames.join(" | ")}, expected ${token.slice(0, 3).join(",")}`,
@@ -111,6 +130,12 @@ html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
     `<div id="reference" style="${stageStyle(view.referenceStage)}">${view.referenceHtml}</div>` +
     `<div id="baseline" style="${stageStyle(view.baselineStage)}">${view.baselineHtml}</div>` +
     `<div id="${CAPTURE_TOKEN_ID}" style="position:fixed;right:0;bottom:0;width:1px;height:1px;margin:0;padding:0;border:0;background:#000000;pointer-events:none;z-index:2147483647"></div>` +
+    captureMarks(view)
+      .map(
+        ([x, y]) =>
+          `<div class="${CAPTURE_MARK_CLASS}" style="position:fixed;left:${x}px;top:${y}px;width:1px;height:1px;margin:0;padding:0;border:0;background:#000000;pointer-events:none;z-index:2147483647"></div>`,
+      )
+      .join("") +
     `<script type="application/json" id="dui-model">${jsonScript(model)}</script>` +
     `<script type="application/json" id="dui-input">${jsonScript(input)}</script>` +
     `<script>${elementScrollScript}</script><script>${browserJs}</script>` +
@@ -270,7 +295,7 @@ async function captureStagesInTurn(
       true,
     );
     if (!moved) throw new Error("a stage is missing from the page");
-    const shot = await provenScreenshot(cdp, page);
+    const shot = await provenScreenshot(cdp, page, captureMarks(view));
     staleFrames.push(...shot.staleFrames);
     shots.push([id, shot.png]);
     for (let y = 0; y < stage.height; y += 1) {
@@ -310,13 +335,13 @@ async function checkCell(
       for (const action of (view.actions ?? []) as Action[]) await performAction(cdp, page, action);
       await performAction(cdp, page, { type: "waitFrame" });
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
-      const proven = await provenScreenshot(cdp, page);
+      const proven = await provenScreenshot(cdp, page, captureMarks(view));
       const { png } = proven;
       let { image } = proven;
       if (proven.staleFrames.length) {
         staleFrames.push(`${cell} ${view.width}x${view.height}`);
         console.error(
-          `${cell} ${view.width}x${view.height}: rejected ${proven.staleFrames.length} screenshot(s) that did not show the rendered frame (corner ${proven.staleFrames.join(" | ")}, expected ${proven.token})`,
+          `${cell} ${view.width}x${view.height}: rejected ${proven.staleFrames.length} screenshot(s) that did not show the rendered frame (marker ${proven.staleFrames.join(" | ")}, expected ${proven.token})`,
         );
       }
       const capturePath = join(outRoot, "captures", `${file}.${view.width}x${view.height}.png`);

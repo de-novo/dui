@@ -432,6 +432,15 @@ fn frozen_expression(
             preferred: Box::new(frozen(preferred)?),
             max: Box::new(frozen(max)?),
         },
+        Node::Round {
+            strategy,
+            value,
+            step,
+        } => Node::Round {
+            strategy: *strategy,
+            value: Box::new(frozen(value)?),
+            step: Box::new(frozen(step)?),
+        },
         // The anchor is measured where the value is used; its fallback is a length.
         Node::Anchor {
             size,

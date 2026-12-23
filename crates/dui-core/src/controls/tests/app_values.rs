@@ -58,6 +58,40 @@ fn a_slider_draws_each_of_its_marks_with_the_text_of_that_mark() {
     );
 }
 
+/// A gauge of whole steps: blocks of whole points, and the first ones get what is left.
+#[test]
+fn a_length_that_only_the_layout_knows_is_rounded_there() {
+    let look = json!({
+        "schemaVersion": 1, "look": "test", "system": "none", "base": {},
+        "sources": { "own": "this test" }, "colors": {},
+        "controls": { "gauge": { "source": "own", "root": { "name": "root", "parts": [{
+            "name": "block", "repeat": "maximum",
+            "style": { "width": { "times": "unit", "percent": 100, "plus": { "times": "later", "plus": -2 }, "floor": true } },
+            "when": [{ "if": ["current:wide"], "style": { "height": 9 } }],
+        }] } } },
+    });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let numbers = json!({ "value": 3, "maximum": 4, "wide": 0, "wide-2": 2 });
+    let control = json!({ "kind": "gauge", "look": "test", "numbers": numbers });
+    let mut model = model(control, &[], json!([]));
+    expand_with(&mut model, &looks, ColorScheme::Light).expect("the gauge is drawn");
+    let blocks = all(&model, "block");
+    let wanted = json!({ "kind": "lengthExpression", "expression": {
+        "kind": "round", "strategy": "down",
+        "value": { "kind": "sum", "terms": [
+            { "kind": "dimension", "value": 25, "unit": "percent" },
+            { "kind": "dimension", "value": -1.25, "unit": "dp" }] },
+        "step": { "kind": "dimension", "value": 1, "unit": "dp" } } });
+    assert_eq!(
+        serde_json::to_value(value(blocks[0], P::Width)).expect("json"),
+        wanted
+    );
+    // `wide` and `wide-2` name two of the four blocks.
+    let high = |block: &&Element| block.style.iter().any(|one| one.property == P::Height);
+    let high: Vec<bool> = blocks.iter().map(high).collect();
+    assert_eq!(high, [true, false, true, false]);
+}
+
 #[test]
 fn marks_count_from_one_without_a_hole() {
     let model = marked(json!({ "mark-after-2": 0.5 }), &[]);

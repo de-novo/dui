@@ -35,6 +35,11 @@ pub(super) fn added_keyword(
             ReaderFeature::JustifyContentStretch,
         ),
         (
+            StyleProperty::TableLayout,
+            "grow",
+            ReaderFeature::TableLayoutGrow,
+        ),
+        (
             StyleProperty::Wrap,
             "wrap-reverse",
             ReaderFeature::FlexWrapReverse,

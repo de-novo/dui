@@ -1,6 +1,9 @@
 // The rows of a table and its header, for the rules `rows` and `table` of
 // rules/input/content.v1.json. In one form each row holds its cells. In the other, which
 // SwiftUI has, a table names its data once and its columns apart from it.
+import { isDeepStrictEqual } from "node:util";
+import { contentRules } from "./content-rules.mjs";
+
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
@@ -49,6 +52,31 @@ export function rows(found, value, { platform, rule, given }) {
       ...(Object.keys(numbers).length && { numbers }),
     };
     put(found, "content", [{ control, content, platform }]);
+  }
+}
+
+// AppKit has the columns of a table as objects with a width. The cells of every row have the
+// width of their column, and a table without a header view shows no header.
+
+const wide = (cell, width) => (isNode(cell) ? { ...cell, declares: [...(cell.declares ?? []), ["width", width]] } : { type: "cell", declares: [["width", width]], children: [cell] });
+
+/** The header of a table and its rows, from its columns and the rows that the rule names. */
+export function columns(found, value, { platform, rule: { columns: rule }, given }) {
+  if (!Array.isArray(value) || !value.every(isNode)) return false;
+  const shown = value.flatMap((column, index) => (own(column.arguments, rule.hidden) === true ? [] : [{ column, index, width: own(column.arguments, "width") ?? contentRules(platform, column.type).exact.$given.width }]));
+  const marked = own(given, rule.marked);
+  const headers = shown.map(({ column }) => (marked !== undefined && isDeepStrictEqual(column, marked) ? { ...column, arguments: { ...column.arguments, isSelected: true } } : column));
+  const size = own(given, rule.size);
+  const rows = [own(given, rule.rows) ?? []].flat();
+  if (!rows.every(isNode)) return false;
+  if (own(given, rule.header) !== null) put(found, "header", headers);
+  for (const row of rows) {
+    const cells = [own(row.arguments, rule.cells) ?? []].flat();
+    if (!cells.every(isContent)) return false;
+    // The one cell of a group row has all of its width.
+    const isGroup = own(row.arguments, rule.group) === true;
+    const placed = isGroup ? cells : shown.filter(({ index }) => index < cells.length).map(({ index, width }) => wide(cells[index], width));
+    put(found, "content", [{ ...row, arguments: { ...row.arguments, [rule.cells]: placed, ...(size === undefined ? {} : { [rule.size]: size }) } }]);
   }
 }
 
