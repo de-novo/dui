@@ -1379,8 +1379,7 @@
         {
           "as": "material.TabPageSelector.indicatorSize",
           "inputs": [
-            "material.TabPageSelectorIndicator.size",
-            "widgets.FlutterLogo.size"
+            "material.TabPageSelectorIndicator.size"
           ]
         },
         {
@@ -6075,6 +6074,13 @@
           ]
         },
         {
+          "of": "painting.DecorationImage",
+          "inputs": [
+            "painting.BoxDecoration.image",
+            "painting.ShapeDecoration.image"
+          ]
+        },
+        {
           "of": "rendering.SliverGridDelegateWithFixedCrossAxisCount",
           "inputs": [
             "rendering.RenderSliverGrid.gridDelegate",
@@ -6744,13 +6750,6 @@
         },
         {
           "reason": "context",
-          "needs": "the image of the same background layer; the opacity applies to that layer only",
-          "inputs": [
-            "painting.DecorationImage.opacity"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the indentation the row builder adds for each tree level",
           "inputs": [
             "widgets.TreeSliver.indentation"
@@ -6889,14 +6888,6 @@
           "needs": "the locale date order; it orders the picker columns, which are nodes of their own",
           "inputs": [
             "cupertino.CupertinoDatePicker.dateOrder"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the logo drawing",
-          "inputs": [
-            "painting.FlutterLogoDecoration.style",
-            "widgets.FlutterLogo.style"
           ]
         },
         {
@@ -7454,13 +7445,6 @@
           ]
         },
         {
-          "reason": "no-model-property",
-          "needs": "imageResolution",
-          "inputs": [
-            "painting.DecorationImage.scale"
-          ]
-        },
-        {
           "reason": "component",
           "needs": "a field of StrutStyle, converted with the strutStyle argument that holds it",
           "inputs": [
@@ -7976,25 +7960,11 @@
             "material.Switch.inactiveThumbImage",
             "material.SwitchListTile.activeThumbImage",
             "material.SwitchListTile.inactiveThumbImage",
-            "painting.BoxDecoration.image",
-            "painting.DecorationImage.alignment",
-            "painting.DecorationImage.fit",
-            "painting.DecorationImage.image",
-            "painting.DecorationImage.repeat",
-            "painting.ShapeDecoration.image",
             "rendering.RenderImage.image",
             "widgets.FadeInImage.image",
             "widgets.Image.image",
             "widgets.ImageIcon.image",
             "widgets.RawImage.image"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "a filter of one background layer",
-          "inputs": [
-            "painting.DecorationImage.colorFilter",
-            "painting.DecorationImage.invertColors"
           ]
         },
         {
@@ -8100,6 +8070,15 @@
           "needs": "how far the lens is from the edge of the screen while it is dragged",
           "inputs": [
             "cupertino.CupertinoTextMagnifier.horizontalScreenEdgePadding"
+          ]
+        },
+        {
+          "reason": "component",
+          "needs": "the control `brand-logo` of rules/controls/bindings.v1.json, which reads it",
+          "inputs": [
+            "painting.FlutterLogoDecoration.style",
+            "widgets.FlutterLogo.size",
+            "widgets.FlutterLogo.style"
           ]
         }
       ]

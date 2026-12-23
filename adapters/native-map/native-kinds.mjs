@@ -14,6 +14,7 @@ import { pathOutline, vectorViewport } from "./vector-outline.mjs";
 import { composeForeground } from "./foreground-layers.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
 import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
+import { swiftMesh } from "./mesh-fill.mjs";
 import { glassUnion, presence } from "./one-word-kinds.mjs";
 
 const finite = (arg) =>
@@ -237,6 +238,7 @@ const GRADIENTS = {
       })
     );
   },
+  meshGradient: swiftMesh,
 };
 const gradientFill = (value, unit) => {
   const type = typeOf(value);

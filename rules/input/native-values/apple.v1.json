@@ -1180,6 +1180,13 @@
      ]
     },
     {
+     "make": "meshGradient",
+     "inputs": [
+      "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
+      "SwiftUICore.MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:)"
+     ]
+    },
+    {
      "make": "angularGradient",
      "inputs": [
       "SwiftUICore.AngularGradient.init(gradient:center:angle:)",

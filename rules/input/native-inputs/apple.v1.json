@@ -3977,13 +3977,11 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "meshGradient: colors spread over a grid of points",
+     "needs": "how SwiftUI runs colors through a bent patch: a mesh with straight rows and columns converts, but the pictures fit neither bilinear patches nor cubic ones",
      "inputs": [
       "SwiftUICore.MeshGradient.init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)",
       "SwiftUICore.MeshGradient.init(width:height:bezierPoints:resolvedColors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:)"
+      "SwiftUICore.MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSpace:)"
      ]
     },
     {

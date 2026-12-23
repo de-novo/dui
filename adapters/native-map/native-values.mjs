@@ -434,6 +434,26 @@ const RECIPES = {
     if (!line || !center || start === undefined || end === undefined) return;
     return typed("angularGradient", { ...line, center, startAngle: start, endAngle: end });
   },
+  // `points` are pairs of shares of the box, row by row.
+  meshGradient: ({ width, height, points, colors, resolvedColors, background, smoothsColors, colorSpace }) => {
+    const size = [width, height].map(finite);
+    const list = (colors ?? resolvedColors)?.value;
+    const count = size[0] * size[1];
+    if (!size.every((n) => Number.isInteger(n) && n >= 2 && n <= 65)) return;
+    if (![points?.value, list].every((items) => Array.isArray(items) && items.length === count)) return;
+    if (!points.value.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))) return;
+    const behind = background?.value ?? [0, 0, 0, 0];
+    if (![...list, behind].every(isColor)) return;
+    if ((colorSpace?.value ?? "device") !== "device") return problem("The perceptual space of a mesh gradient is not measured");
+    return typed("meshGradient", {
+      width: size[0],
+      height: size[1],
+      points: points.value.map(([x, y]) => ({ x, y })),
+      colors: list,
+      background: behind,
+      smoothsColors: smoothsColors?.value !== false,
+    });
+  },
   shape: (args, { shape }) => {
     const { cornerSize, cornerRadii, ...rest } = args;
     const members = { ...rest };

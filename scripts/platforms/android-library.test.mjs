@@ -98,3 +98,41 @@ test("a drawer and the page of a search start closed", () => {
   assert.equal(display(layout(drawer)[0]), undefined);
   assert.equal(display(layout(view("search.SearchView"))[0]).value.value, "none");
 });
+
+test("a view with an anchor stands at a point of it, and a floating button in the bar below a page", () => {
+  const PAGE = "androidx.coordinatorlayout.widget.CoordinatorLayout";
+  const page = (inside, options = { direction: "ltr" }) =>
+    androidLayout("a.xml", `<${PAGE} ${NAMES}>${inside}</${PAGE}>`, options);
+  const fab = (attributes) => view("floatingactionbutton.FloatingActionButton", attributes);
+  const wrap = 'android:layout_width="wrap_content" android:layout_height="wrap_content"';
+  const bar = (attributes) => view("bottomappbar.BottomAppBar", `android:id="@+id/bar" ${attributes}`);
+  const [root, below, button] = page(bar('app:fabAlignmentMode="end"') + fab(`${wrap} app:layout_anchor="@id/bar"`));
+  assert.equal(root.parent, null);
+  assert.deepEqual(below.control, { kind: "toolbar", look, variant: "bottom", numbers: { "button-end": 1 } });
+  assert.deepEqual([button.parent, button.slot, button.control.kind], [1, "floating-button", "floating-action-button"]);
+
+  const constraint = ({ style }) => style.find(({ property }) => property === "edgeConstraint")?.value.value;
+  const image = '<ImageView android:id="@+id/top" android:layout_width="match_parent" android:layout_height="200dp"/>';
+  const placed = (attributes, options) =>
+    page(image + fab(`${wrap} android:layout_margin="16dp" app:layout_anchor="@id/top" ${attributes}`), options)
+      .slice(1)
+      .map(constraint);
+  const kept = {
+    x: "left >= parent.left + 16, right <= parent.right - 16",
+    y: "top >= parent.top + 16, bottom <= parent.bottom - 16",
+  };
+  const end = 'app:layout_anchorGravity="bottom|end"';
+  assert.deepEqual(placed(end), [
+    '"left = parent.left, right = parent.right, top = parent.top"',
+    `"center-x = #top.right @500, ${kept.x}, center-y = #top.bottom @500, ${kept.y}"`,
+  ]);
+  assert.match(placed(end, { direction: "rtl" })[1], /^"center-x = #top\.left @500/);
+  // A gravity that names one axis leaves the view before the point along the other.
+  assert.equal(
+    placed(`${end} android:layout_gravity="right"`)[1],
+    `"left = #top.right @500, ${kept.x}, bottom = #top.bottom @500, ${kept.y}"`,
+  );
+  // The end is not a side while the direction is not known.
+  const [, , unknown] = page(image + fab(`${wrap} app:layout_anchor="@id/top" ${end}`), {});
+  assert.deepEqual([constraint(unknown), unknown.unresolvedStyle.length], [undefined, 1]);
+});
