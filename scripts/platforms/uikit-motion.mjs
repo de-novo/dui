@@ -4,12 +4,10 @@
 //
 //   node scripts/platforms/uikit-motion.mjs            all fixtures
 //   node scripts/platforms/uikit-motion.mjs layers     one of them
-import { readdirSync } from "node:fs";
 import { convertMotion } from "./convert-motion.mjs";
-import { path, read, shownBy, writeRows } from "./motion-host.mjs";
+import { path, read, shownBy, sourcesOf, writeRows } from "./motion-host.mjs";
 import { build, toolchain } from "./uikit-controls.mjs";
 
-const SOURCES = ["uikit-motion-host", "motion-host-shared"].map((name) => path(`scripts/platforms/${name}/`));
 const FROM = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 /** One in so many frames of moving items is written down. */
 const KEPT = 5;
@@ -41,7 +39,7 @@ const FIXTURES = {
   zooms: { alone: true, file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };
 
-const host = build("uikit-motion-host", SOURCES.flatMap((dir) => readdirSync(dir).filter((name) => name.endsWith(".swift")).map((name) => dir + name)));
+const host = build("uikit-motion-host", sourcesOf("uikit-motion-host"));
 const source = `Measured by scripts/platforms/uikit-motion-host under Mac Catalyst with the iPad idiom, ${toolchain()}`;
 const names = process.argv.slice(2);
 for (const name of names.length ? names : Object.keys(FIXTURES)) {

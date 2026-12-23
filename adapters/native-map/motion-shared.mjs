@@ -41,9 +41,10 @@ const nameOf = (value) => String(value).replace(/^.*\./, "");
 
 /** How the content of a shared element takes the size of its box, and whether the place it
  * leaves keeps its final size. */
-function fitting(platform, rule, values, rtl) {
+function fitting(platform, rule, values, { changes }, rtl) {
   const keepsPlace = rule.keepsPlace ?? own(rule.keeps ?? {}, nameOf(values[rule.place])) ?? (rule.place && gap("The size of the place of a shared element is not known"));
-  const kept = keepsPlace ? { keepsPlace } : {};
+  // A box that only moves has its final size in any case.
+  const kept = keepsPlace && changes !== "position" ? { keepsPlace } : {};
   if (!rule.resize) return kept;
   const mode = values[rule.resize];
   const resize = ruleOf(platform, "resizes", nameOf(isNode(mode) ? mode.type : mode)) ?? gap("How the content takes the size of its box is not known");
@@ -70,7 +71,7 @@ export function sharedElement({ platform, type, arguments: given, matched, cutBy
   const change = boxChange(platform, rule, values, timing, { ...options, rtl, matched, backwards });
   const above = isAbove(rule, values);
   const cut = above && rule.cut ? overlayCut(values[rule.cut], rtl, cutBy) : {};
-  const geometry = { ...change.geometry, ...fitting(platform, rule, values, rtl), ...cut };
+  const geometry = { ...change.geometry, ...fitting(platform, rule, values, change.geometry, rtl), ...cut };
   return { values, rule, change: { ...change, geometry }, above: above ? [raised(change.timing, values[rule.order])] : [] };
 }
 

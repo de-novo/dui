@@ -36,23 +36,26 @@ const NEAR_VIEWS = { scale: 0.03, opacity: 0.12 };
 const STILL = { scale: 1, opacity: 1, degrees: 0, x: 0, y: 0 };
 const apart = (name, one, other) => (name === "degrees" ? turned(one - other) : Math.abs(one - other));
 
-/** What is off when the effect began `late` frames after the first one. */
-function off({ facts: [{ layers, runs }], at }, animations, late, near = runs ? NEAR_VIEWS : layers ? NEAR_LAYERS : NEAR) {
-  return at.flatMap(([frame, parts]) =>
+const fewest = (lists) => lists.sort((one, other) => one.length - other.length)[0];
+const quarters = (first, last) => Array.from({ length: (last - first) * 4 + 1 }, (_, index) => first + index / 4);
+
+/** What is off when the effect began `late` frames after the first one. A picture may be of a
+ * turn of the display link up to `behind` frames ago. */
+function off({ facts: [{ layers, runs }], at }, animations, late, near = runs ? NEAR_VIEWS : layers ? NEAR_LAYERS : NEAR, behind = 0) {
+  const offAt = (frame, parts) =>
     (layers ?? ["symbol"]).flatMap((node, index) => {
-      const own = animations.filter(({ target }) => target === node).map((animation) => given(animation, ((frame - late) * 1000) / 60));
+      const own = animations.filter(({ target }) => target === node).map((animation) => given(animation, (frame * 1000) / 60));
       const values = Object.assign({}, STILL, ...own);
       const seen = parts[index];
       // The shape of a part that is hardly there cannot be read.
       const names = Object.keys(near).filter((name) => name === "opacity" || seen.opacity > 0.2);
-      return names.filter((name) => apart(name, values[name], seen[name]) > near[name]).map((name) => `${node}, frame ${frame}: ${name} ${values[name]}, not ${seen[name]}`);
-    }),
-  );
+      return names.filter((name) => apart(name, values[name], seen[name]) > near[name]).map((name) => `${node}: ${name} ${values[name]}, not ${seen[name]}`);
+    });
+  return at.flatMap(([frame, parts]) => fewest(quarters(0, behind).map((ago) => offAt(frame - late - ago, parts).map((text) => `${text} (frame ${frame})`))));
 }
 
 /** An effect begins with a turn of the display link: between `first` and `last` of its own frames
  * after the first picture. */
-export function symbolDifferences(row, animations, { first = 0, last = 5 / Math.min(row.facts[0].options?.speed ?? 1, 1), near } = {}) {
-  const starts = Array.from({ length: (last - first) * 4 + 1 }, (_, index) => first + index / 4);
-  return starts.map((late) => off(row, animations, late, near)).sort((one, other) => one.length - other.length)[0];
+export function symbolDifferences(row, animations, { first = 0, last = 5 / Math.min(row.facts[0].options?.speed ?? 1, 1), near, behind } = {}) {
+  return fewest(quarters(first, last).map((late) => off(row, animations, late, near, behind)));
 }
