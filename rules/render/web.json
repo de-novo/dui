@@ -36972,58 +36972,80 @@
     },
     {
       "cell": "style.offsetPath=clipShape",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=clipShape",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=clipShape"
     },
     {
       "cell": "style.offsetPath=clipShape:inset",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=clipShape:inset",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=clipShape:inset"
     },
     {
       "cell": "style.offsetPath=clipShape:xywh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=clipShape:xywh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=clipShape:xywh"
     },
     {
       "cell": "style.offsetPath=clipShape:rect",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=clipShape:rect",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=clipShape:rect"
     },
     {
       "cell": "style.offsetPath=clipShape:circle",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=clipShape:circle",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=clipShape:circle"
     },
     {
       "cell": "style.offsetPath=clipShape:ellipse",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=clipShape:ellipse",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=clipShape:ellipse"
     },
     {
       "cell": "style.offsetPath=clipShape:polygon",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=clipShape:polygon",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=clipShape:polygon"
     },
     {
       "cell": "style.offsetPath=clipShape:box",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=clipShape:box",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=clipShape:box"
     },
     {
       "cell": "style.offsetPath=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=none"
     },
     {
       "cell": "style.offsetPath=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=inherit"
     },
     {
       "cell": "style.offsetPath=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-path of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPath=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPath=token"
     },
     {
       "cell": "style.offsetPath=unresolved",
@@ -37035,183 +37057,255 @@
     },
     {
       "cell": "style.offsetDistance=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:px"
     },
     {
       "cell": "style.offsetDistance=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:rem"
     },
     {
       "cell": "style.offsetDistance=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:em"
     },
     {
       "cell": "style.offsetDistance=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:ch"
     },
     {
       "cell": "style.offsetDistance=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:ex"
     },
     {
       "cell": "style.offsetDistance=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:cap"
     },
     {
       "cell": "style.offsetDistance=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:ic"
     },
     {
       "cell": "style.offsetDistance=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:lh"
     },
     {
       "cell": "style.offsetDistance=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:rlh"
     },
     {
       "cell": "style.offsetDistance=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:rex"
     },
     {
       "cell": "style.offsetDistance=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:rch"
     },
     {
       "cell": "style.offsetDistance=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:rcap"
     },
     {
       "cell": "style.offsetDistance=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:ric"
     },
     {
       "cell": "style.offsetDistance=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:percent"
     },
     {
       "cell": "style.offsetDistance=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:pt"
     },
     {
       "cell": "style.offsetDistance=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:dp"
     },
     {
       "cell": "style.offsetDistance=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:vw"
     },
     {
       "cell": "style.offsetDistance=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:vh"
     },
     {
       "cell": "style.offsetDistance=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:svw"
     },
     {
       "cell": "style.offsetDistance=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:svh"
     },
     {
       "cell": "style.offsetDistance=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:lvw"
     },
     {
       "cell": "style.offsetDistance=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:lvh"
     },
     {
       "cell": "style.offsetDistance=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:dvw"
     },
     {
       "cell": "style.offsetDistance=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:dvh"
     },
     {
       "cell": "style.offsetDistance=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:vmin"
     },
     {
       "cell": "style.offsetDistance=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:vmax"
     },
     {
       "cell": "style.offsetDistance=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:cqw"
     },
     {
       "cell": "style.offsetDistance=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:cqh"
     },
     {
       "cell": "style.offsetDistance=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:cqi"
     },
     {
       "cell": "style.offsetDistance=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:cqb"
     },
     {
       "cell": "style.offsetDistance=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:cqmin"
     },
     {
       "cell": "style.offsetDistance=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:cqmax"
     },
     {
       "cell": "style.offsetDistance=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=length:sp"
     },
     {
       "cell": "style.offsetDistance=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=clamp"
     },
     {
       "cell": "style.offsetDistance=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=inherit"
     },
     {
       "cell": "style.offsetDistance=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-distance of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetDistance=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetDistance=token"
     },
     {
       "cell": "style.offsetDistance=unresolved",
@@ -37223,23 +37317,31 @@
     },
     {
       "cell": "style.offsetRotateMode=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateMode=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateMode=auto"
     },
     {
       "cell": "style.offsetRotateMode=fixed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateMode=fixed",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateMode=fixed"
     },
     {
       "cell": "style.offsetRotateMode=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateMode=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateMode=inherit"
     },
     {
       "cell": "style.offsetRotateMode=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateMode=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateMode=token"
     },
     {
       "cell": "style.offsetRotateMode=unresolved",
@@ -37251,18 +37353,24 @@
     },
     {
       "cell": "style.offsetRotateAngle=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateAngle=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateAngle=number"
     },
     {
       "cell": "style.offsetRotateAngle=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateAngle=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateAngle=inherit"
     },
     {
       "cell": "style.offsetRotateAngle=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-rotate of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetRotateAngle=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetRotateAngle=token"
     },
     {
       "cell": "style.offsetRotateAngle=unresolved",
@@ -37274,188 +37382,262 @@
     },
     {
       "cell": "style.offsetAnchorX=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:px"
     },
     {
       "cell": "style.offsetAnchorX=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:rem"
     },
     {
       "cell": "style.offsetAnchorX=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:em"
     },
     {
       "cell": "style.offsetAnchorX=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:ch"
     },
     {
       "cell": "style.offsetAnchorX=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:ex"
     },
     {
       "cell": "style.offsetAnchorX=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:cap"
     },
     {
       "cell": "style.offsetAnchorX=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:ic"
     },
     {
       "cell": "style.offsetAnchorX=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:lh"
     },
     {
       "cell": "style.offsetAnchorX=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:rlh"
     },
     {
       "cell": "style.offsetAnchorX=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:rex"
     },
     {
       "cell": "style.offsetAnchorX=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:rch"
     },
     {
       "cell": "style.offsetAnchorX=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:rcap"
     },
     {
       "cell": "style.offsetAnchorX=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:ric"
     },
     {
       "cell": "style.offsetAnchorX=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:percent"
     },
     {
       "cell": "style.offsetAnchorX=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:pt"
     },
     {
       "cell": "style.offsetAnchorX=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:dp"
     },
     {
       "cell": "style.offsetAnchorX=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:vw"
     },
     {
       "cell": "style.offsetAnchorX=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:vh"
     },
     {
       "cell": "style.offsetAnchorX=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:svw"
     },
     {
       "cell": "style.offsetAnchorX=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:svh"
     },
     {
       "cell": "style.offsetAnchorX=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:lvw"
     },
     {
       "cell": "style.offsetAnchorX=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:lvh"
     },
     {
       "cell": "style.offsetAnchorX=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:dvw"
     },
     {
       "cell": "style.offsetAnchorX=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:dvh"
     },
     {
       "cell": "style.offsetAnchorX=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:vmin"
     },
     {
       "cell": "style.offsetAnchorX=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:vmax"
     },
     {
       "cell": "style.offsetAnchorX=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:cqw"
     },
     {
       "cell": "style.offsetAnchorX=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:cqh"
     },
     {
       "cell": "style.offsetAnchorX=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:cqi"
     },
     {
       "cell": "style.offsetAnchorX=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:cqb"
     },
     {
       "cell": "style.offsetAnchorX=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:cqmin"
     },
     {
       "cell": "style.offsetAnchorX=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:cqmax"
     },
     {
       "cell": "style.offsetAnchorX=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=length:sp"
     },
     {
       "cell": "style.offsetAnchorX=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=clamp"
     },
     {
       "cell": "style.offsetAnchorX=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=auto"
     },
     {
       "cell": "style.offsetAnchorX=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=inherit"
     },
     {
       "cell": "style.offsetAnchorX=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorX=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorX=token"
     },
     {
       "cell": "style.offsetAnchorX=unresolved",
@@ -37467,188 +37649,262 @@
     },
     {
       "cell": "style.offsetAnchorY=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:px"
     },
     {
       "cell": "style.offsetAnchorY=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:rem"
     },
     {
       "cell": "style.offsetAnchorY=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:em"
     },
     {
       "cell": "style.offsetAnchorY=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:ch"
     },
     {
       "cell": "style.offsetAnchorY=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:ex"
     },
     {
       "cell": "style.offsetAnchorY=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:cap"
     },
     {
       "cell": "style.offsetAnchorY=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:ic"
     },
     {
       "cell": "style.offsetAnchorY=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:lh"
     },
     {
       "cell": "style.offsetAnchorY=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:rlh"
     },
     {
       "cell": "style.offsetAnchorY=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:rex"
     },
     {
       "cell": "style.offsetAnchorY=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:rch"
     },
     {
       "cell": "style.offsetAnchorY=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:rcap"
     },
     {
       "cell": "style.offsetAnchorY=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:ric"
     },
     {
       "cell": "style.offsetAnchorY=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:percent"
     },
     {
       "cell": "style.offsetAnchorY=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:pt"
     },
     {
       "cell": "style.offsetAnchorY=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:dp"
     },
     {
       "cell": "style.offsetAnchorY=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:vw"
     },
     {
       "cell": "style.offsetAnchorY=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:vh"
     },
     {
       "cell": "style.offsetAnchorY=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:svw"
     },
     {
       "cell": "style.offsetAnchorY=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:svh"
     },
     {
       "cell": "style.offsetAnchorY=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:lvw"
     },
     {
       "cell": "style.offsetAnchorY=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:lvh"
     },
     {
       "cell": "style.offsetAnchorY=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:dvw"
     },
     {
       "cell": "style.offsetAnchorY=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:dvh"
     },
     {
       "cell": "style.offsetAnchorY=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:vmin"
     },
     {
       "cell": "style.offsetAnchorY=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:vmax"
     },
     {
       "cell": "style.offsetAnchorY=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:cqw"
     },
     {
       "cell": "style.offsetAnchorY=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:cqh"
     },
     {
       "cell": "style.offsetAnchorY=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:cqi"
     },
     {
       "cell": "style.offsetAnchorY=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:cqb"
     },
     {
       "cell": "style.offsetAnchorY=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:cqmin"
     },
     {
       "cell": "style.offsetAnchorY=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:cqmax"
     },
     {
       "cell": "style.offsetAnchorY=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=length:sp"
     },
     {
       "cell": "style.offsetAnchorY=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=clamp"
     },
     {
       "cell": "style.offsetAnchorY=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=auto"
     },
     {
       "cell": "style.offsetAnchorY=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=inherit"
     },
     {
       "cell": "style.offsetAnchorY=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-anchor of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetAnchorY=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetAnchorY=token"
     },
     {
       "cell": "style.offsetAnchorY=unresolved",
@@ -37660,193 +37916,270 @@
     },
     {
       "cell": "style.offsetPositionX=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:px"
     },
     {
       "cell": "style.offsetPositionX=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:rem"
     },
     {
       "cell": "style.offsetPositionX=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:em"
     },
     {
       "cell": "style.offsetPositionX=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:ch"
     },
     {
       "cell": "style.offsetPositionX=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:ex"
     },
     {
       "cell": "style.offsetPositionX=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:cap"
     },
     {
       "cell": "style.offsetPositionX=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:ic"
     },
     {
       "cell": "style.offsetPositionX=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:lh"
     },
     {
       "cell": "style.offsetPositionX=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:rlh"
     },
     {
       "cell": "style.offsetPositionX=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:rex"
     },
     {
       "cell": "style.offsetPositionX=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:rch"
     },
     {
       "cell": "style.offsetPositionX=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:rcap"
     },
     {
       "cell": "style.offsetPositionX=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:ric"
     },
     {
       "cell": "style.offsetPositionX=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:percent"
     },
     {
       "cell": "style.offsetPositionX=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:pt"
     },
     {
       "cell": "style.offsetPositionX=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:dp"
     },
     {
       "cell": "style.offsetPositionX=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:vw"
     },
     {
       "cell": "style.offsetPositionX=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:vh"
     },
     {
       "cell": "style.offsetPositionX=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:svw"
     },
     {
       "cell": "style.offsetPositionX=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:svh"
     },
     {
       "cell": "style.offsetPositionX=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:lvw"
     },
     {
       "cell": "style.offsetPositionX=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:lvh"
     },
     {
       "cell": "style.offsetPositionX=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:dvw"
     },
     {
       "cell": "style.offsetPositionX=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:dvh"
     },
     {
       "cell": "style.offsetPositionX=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:vmin"
     },
     {
       "cell": "style.offsetPositionX=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:vmax"
     },
     {
       "cell": "style.offsetPositionX=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:cqw"
     },
     {
       "cell": "style.offsetPositionX=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:cqh"
     },
     {
       "cell": "style.offsetPositionX=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:cqi"
     },
     {
       "cell": "style.offsetPositionX=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:cqb"
     },
     {
       "cell": "style.offsetPositionX=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:cqmin"
     },
     {
       "cell": "style.offsetPositionX=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:cqmax"
     },
     {
       "cell": "style.offsetPositionX=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=length:sp"
     },
     {
       "cell": "style.offsetPositionX=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=clamp"
     },
     {
       "cell": "style.offsetPositionX=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=auto"
     },
     {
       "cell": "style.offsetPositionX=normal",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=normal"
     },
     {
       "cell": "style.offsetPositionX=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=inherit"
     },
     {
       "cell": "style.offsetPositionX=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionX=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionX=token"
     },
     {
       "cell": "style.offsetPositionX=unresolved",
@@ -37858,193 +38191,270 @@
     },
     {
       "cell": "style.offsetPositionY=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:px"
     },
     {
       "cell": "style.offsetPositionY=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:rem"
     },
     {
       "cell": "style.offsetPositionY=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:em"
     },
     {
       "cell": "style.offsetPositionY=length:ch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:ch"
     },
     {
       "cell": "style.offsetPositionY=length:ex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:ex"
     },
     {
       "cell": "style.offsetPositionY=length:cap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:cap"
     },
     {
       "cell": "style.offsetPositionY=length:ic",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:ic"
     },
     {
       "cell": "style.offsetPositionY=length:lh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:lh"
     },
     {
       "cell": "style.offsetPositionY=length:rlh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:rlh"
     },
     {
       "cell": "style.offsetPositionY=length:rex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:rex"
     },
     {
       "cell": "style.offsetPositionY=length:rch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:rch"
     },
     {
       "cell": "style.offsetPositionY=length:rcap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:rcap"
     },
     {
       "cell": "style.offsetPositionY=length:ric",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:ric"
     },
     {
       "cell": "style.offsetPositionY=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:percent"
     },
     {
       "cell": "style.offsetPositionY=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:pt"
     },
     {
       "cell": "style.offsetPositionY=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:dp"
     },
     {
       "cell": "style.offsetPositionY=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:vw"
     },
     {
       "cell": "style.offsetPositionY=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:vh"
     },
     {
       "cell": "style.offsetPositionY=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:svw"
     },
     {
       "cell": "style.offsetPositionY=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:svh"
     },
     {
       "cell": "style.offsetPositionY=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:lvw"
     },
     {
       "cell": "style.offsetPositionY=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:lvh"
     },
     {
       "cell": "style.offsetPositionY=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:dvw"
     },
     {
       "cell": "style.offsetPositionY=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:dvh"
     },
     {
       "cell": "style.offsetPositionY=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:vmin"
     },
     {
       "cell": "style.offsetPositionY=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:vmax"
     },
     {
       "cell": "style.offsetPositionY=length:cqw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:cqw"
     },
     {
       "cell": "style.offsetPositionY=length:cqh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:cqh"
     },
     {
       "cell": "style.offsetPositionY=length:cqi",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:cqi"
     },
     {
       "cell": "style.offsetPositionY=length:cqb",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:cqb"
     },
     {
       "cell": "style.offsetPositionY=length:cqmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:cqmin"
     },
     {
       "cell": "style.offsetPositionY=length:cqmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:cqmax"
     },
     {
       "cell": "style.offsetPositionY=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=length:sp"
     },
     {
       "cell": "style.offsetPositionY=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=clamp"
     },
     {
       "cell": "style.offsetPositionY=auto",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=auto"
     },
     {
       "cell": "style.offsetPositionY=normal",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=normal"
     },
     {
       "cell": "style.offsetPositionY=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=inherit"
     },
     {
       "cell": "style.offsetPositionY=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS offset-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.offset.json#style.offsetPositionY=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.offsetPositionY=token"
     },
     {
       "cell": "style.offsetPositionY=unresolved",
