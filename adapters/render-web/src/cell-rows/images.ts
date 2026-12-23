@@ -1,7 +1,6 @@
 // Small pictures for the image cells, written into the fixture as data URLs so that the
-// cells need no asset files. PNG data is stored without compression, which keeps the
-// bytes the same on every machine.
-import { deflateSync } from "node:zlib";
+// cells need no asset files. The PNG data is one stored zlib block written here, not by a
+// zlib library, so the bytes are the same with every Node version.
 
 type Rgb = [number, number, number];
 
@@ -24,6 +23,24 @@ function chunk(type: string, data: Buffer): Buffer {
   const crc = Buffer.alloc(4);
   crc.writeUInt32BE(crc32(body));
   return Buffer.concat([length, body, crc]);
+}
+
+/** RFC 1950/1951: a zlib stream of one uncompressed block. */
+function storedZlib(data: Buffer): Buffer {
+  if (data.length > 0xffff) throw new Error("a stored block holds at most 65535 bytes");
+  let a = 1;
+  let b = 0;
+  for (const byte of data) {
+    a = (a + byte) % 65521;
+    b = (b + a) % 65521;
+  }
+  const block = Buffer.alloc(5);
+  block.writeUInt8(1, 0);
+  block.writeUInt16LE(data.length, 1);
+  block.writeUInt16LE(~data.length & 0xffff, 3);
+  const adler = Buffer.alloc(4);
+  adler.writeUInt32BE(((b << 16) | a) >>> 0);
+  return Buffer.concat([Buffer.from([0x78, 0x01]), block, data, adler]);
 }
 
 /** An opaque RGB PNG; `orientation` is the Exif orientation tag (0x0112) of an eXIf chunk. */
@@ -58,7 +75,7 @@ export function pngDataUrl(
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", header),
     ...exif,
-    chunk("IDAT", deflateSync(Buffer.from(rows), { level: 0 })),
+    chunk("IDAT", storedZlib(Buffer.from(rows))),
     chunk("IEND", Buffer.alloc(0)),
   ]);
   return `data:image/png;base64,${png.toString("base64")}`;
