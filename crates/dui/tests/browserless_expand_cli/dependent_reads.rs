@@ -3,19 +3,40 @@
 use crate::expanded::{expanded_root, expanded_text, find_element_by_tag, read_expanded};
 use crate::fixture::{run_static_expand, write_static_fixture};
 
+/// The most bytes the host sends back for one live snapshot.
+const REPLY_LIMIT: usize = 262_144;
+/// Every sibling costs a cascade and a layout in each round, but the reply only has to be large.
+/// Long element paths make it large with few siblings.
+const SIBLINGS: usize = 300;
+
 #[test]
 fn dependent_rectangle_is_retained_when_optional_siblings_exceed_the_reply_limit() {
-    check_large_rectangle_reply(3600, true);
+    // The paths alone exceed the limit, whatever the reply says about each sibling.
+    let path_bytes = 900;
+    assert!(SIBLINGS * path_bytes > REPLY_LIMIT);
+    check_large_rectangle_reply(path_bytes, true);
 }
 
 #[test]
 fn dependent_rectangle_in_the_same_document_survives_an_oversized_reply() {
-    check_large_rectangle_reply(1800, false);
+    // With all metrics of the siblings the reply exceeds the limit, with their rectangles alone
+    // it does not.
+    let path_bytes = 650;
+    assert!(SIBLINGS * path_bytes < REPLY_LIMIT);
+    check_large_rectangle_reply(path_bytes, false);
 }
 
-fn check_large_rectangle_reply(count: usize, mutate: bool) {
+fn check_large_rectangle_reply(path_bytes: usize, mutate: bool) {
     let dir = tempfile::tempdir().expect("dir");
-    let siblings = "<div></div>".repeat(count);
+    // Element names of a hundred bytes and more, each with its position in the path.
+    const LEVELS: usize = 5;
+    let name = format!("x-{}", "a".repeat(path_bytes / LEVELS - 6));
+    let siblings = format!(
+        "{}{}{}",
+        format!("<{name}>").repeat(LEVELS),
+        "<div></div>".repeat(SIBLINGS),
+        format!("</{name}>").repeat(LEVELS)
+    );
     let update = if mutate {
         "next.style.width = (first.width + 5) + 'px';"
     } else {
@@ -36,7 +57,7 @@ fn check_large_rectangle_reply(count: usize, mutate: bool) {
         "#
         ),
         &format!(
-            r#"<style>#first{{width:123px;height:41px}} #second{{width:92px;height:20px}}</style><div id="first"><canvas id="chart"></canvas></div><div id="second"></div>{siblings}<script src="./site.js"></script>"#
+            r#"<style>#first{{width:123px;height:41px}} #second{{width:92px;height:20px}} {name}{{display:block}}</style><div id="first"><canvas id="chart"></canvas></div><div id="second"></div>{siblings}<script src="./site.js"></script>"#
         ),
     );
     let out = dir.path().join("out.json");
