@@ -6,7 +6,8 @@
   "textUnit": "sp",
   "base": {
     "fontFamily": "Roboto",
-    "elevationLight": "overhead"
+    "elevationLight": "overhead",
+    "pixelSnapping": "none"
   },
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",

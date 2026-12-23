@@ -91,7 +91,7 @@ export function table(measured) {
     schemaVersion: 1,
     look: "appkit",
     textUnit: "dp",
-    base: { fontFamily: "system-ui", fontSize: font.regular, fontWeight: 400 },
+    base: { fontFamily: "system-ui", fontSize: font.regular, fontWeight: 400, pixelSnapping: "half-down" },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,
