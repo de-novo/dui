@@ -34,6 +34,7 @@ use dui_layout::BoxNode;
 use gpui::{App, Pixels, Point, SharedString, Window, point, px};
 use std::hash::{Hash, Hasher};
 
+mod behind;
 mod blending;
 mod box_paint;
 mod description;
@@ -41,9 +42,11 @@ mod filter_passes;
 mod isolation;
 mod masks;
 mod plan;
+mod ramp;
 mod refusals;
 mod shaped_box;
 mod subtree;
+use behind::Behind;
 use blending::{blend_into, clip_into, over_into, sub_raster, work};
 pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
@@ -54,6 +57,8 @@ pub(super) use plan::{Memo, clip_areas, layer, own_effect, pending_effect};
 use plan::{
     border_widths, box_extent, clipped, extent, head, layered, own, reach, same, step_area, times,
 };
+pub(super) use ramp::support as ramp_support;
+use ramp::{Grain, Ramp};
 use refusals::{check, refusal};
 
 const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
@@ -255,7 +260,9 @@ impl Drawer<'_, '_> {
                 }
             }
             // Refused by `check`.
-            Step::TableLines(..) | Step::Foreground(..) => {}
+            Step::TableLines(..) => {}
+            // Of a foreground, `check` lets only light through.
+            Step::Foreground(of, _) => self.painter.draw_light(out, self.shift, of.node, alpha),
             Step::Content(of, own, inside) => {
                 let node = of.node;
                 if matches!(self.painter.tag(node), "svg" | "img")
@@ -355,15 +362,30 @@ impl Drawer<'_, '_> {
         let Some(mut layer) = work(out, area) else {
             return Some(());
         };
-        if self.page == Some(node.id.as_str()) {
-            // The page root's group starts from the canvas.
+        let mode = isolation::blend_mode(raw).filter(|_| !root);
+        if self.page == Some(node.id.as_str()) && mode.is_none() {
+            // The page root's group starts from the canvas, unless it blends with it.
             over_into(&mut layer, out, 1.0);
         }
-        if !root && let Ok(Some(deviation)) = isolation::backdrop_blur(&values) {
-            backdrop(&mut layer, out, border_box, &values, deviation);
+        let place = (border_box, painter.css_pixel(&node.id));
+        match Behind::of(raw, painter.env) {
+            Ok(Some(Behind::Filtered(filter))) if !root => {
+                backdrop(&mut layer, out, place, &values, &filter);
+            }
+            Ok(Some(Behind::Lens(lens))) if !root => {
+                behind::magnify(&mut layer, out, place, &values, lens);
+            }
+            Ok(Some(Behind::Ramp(blur))) if !root => {
+                let on = ramp::Placed {
+                    frame: border_box,
+                    unit: place.1,
+                };
+                ramp::backdrop(&mut layer, out, on, &values, &blur);
+            }
+            Ok(_) | Err(()) => {}
         }
         self.steps(&mut layer, steps, base, glyphs)?;
-        let mut filtered = self.filtered(out, layer, raw, &values, (border_box, needed))?;
+        let mut filtered = self.filtered(out, layer, node, (raw, &values), (border_box, needed))?;
         if let Some(fade) = &node.edge_fade {
             super::edge_fade::apply(&mut filtered, fade, border_box, painter.scale);
         }
@@ -380,7 +402,6 @@ impl Drawer<'_, '_> {
         } else {
             number(raw, "opacity").map_or(1.0, |value| value.clamp(0.0, 1.0) as f32)
         };
-        let mode = isolation::blend_mode(raw).filter(|_| !root);
         blend_into(out, &filtered, own_opacity, mode);
         Some(())
     }
@@ -503,7 +524,14 @@ impl SharedPainter<'_> {
             return false;
         };
         if scale < texels {
-            if matches!(property, "opacity" | "blendMode" | "backdropBlur") {
+            if matches!(
+                property,
+                "opacity"
+                    | "blendMode"
+                    | "surfaceLightingBlend"
+                    | "backdropBlur"
+                    | "lensMagnification"
+            ) {
                 // A coarser group would blur crisp content; the GPU path keeps it sharp.
                 raster::report(property, TOO_LARGE);
                 return false;
@@ -588,9 +616,10 @@ impl SharedPainter<'_> {
         Some(inside)
     }
 
-    /// Blend modes and backdrop filters whose backdrop is the page: the root element's
-    /// steps over the canvas colour. The page is painted as usual, then the page is drawn
-    /// again on the CPU over the area those elements paint, where it differs.
+    /// Blend modes, that of the root element too, and backdrop filters whose backdrop is the
+    /// page: the root element's steps over the canvas colour. The page is painted as usual,
+    /// then the page is drawn again on the CPU over the area those elements paint, where it
+    /// differs.
     pub(super) fn paint_page(
         &self,
         node: &BoxNode,
@@ -605,7 +634,8 @@ impl SharedPainter<'_> {
             return;
         }
         let pending = isolation::Pending::of(self, node);
-        let Some(property) = pending.property() else {
+        let blended = own(self, node).is_some_and(|own| isolation::blend_mode(own).is_some());
+        let Some(property) = pending.property().or(blended.then_some("blendMode")) else {
             return;
         };
         if canvas & 0xff != 0xff {
@@ -613,25 +643,23 @@ impl SharedPainter<'_> {
             return;
         }
         // The area the result differs in, and the area it is drawn from: a backdrop blur
-        // reads the backdrop around the box.
+        // reads the backdrop around the box, a lens the place it looks at.
         let Some(area) = pending
             .blend
             .iter()
-            .chain(&pending.backdrop)
+            .chain(&pending.lit)
+            .copied()
+            .chain(pending.backdrop.iter().map(|(element, _)| *element))
+            // A root that blends with the canvas differs everywhere.
+            .chain(blended.then_some(node))
             .map(|element| box_extent(self, element))
             .reduce(|a, b| a.union(&b))
         else {
             return;
         };
-        let source = area.dilate(px(pending
-            .backdrop
-            .iter()
-            .filter_map(|element| {
-                let values = self.values(element);
-                isolation::backdrop_blur(&values).ok().flatten()
-            })
-            .fold(0.0, f32::max)
-            * 3.0));
+        let source = (pending.backdrop.iter())
+            .map(|(element, behind)| behind.area(frame(element), self.css_pixel(&element.id)))
+            .fold(area, |all, read| all.union(&read));
         if let Some(reason) = check(self, steps, 0, Some(source)) {
             raster::report(property, reason);
             return;

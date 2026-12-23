@@ -3319,7 +3319,13 @@
         "contentHuggingY",
         "contentResistanceX",
         "contentResistanceY",
-        "topLayerScope"
+        "topLayerScope",
+        "elevationUnderBox",
+        "glyphAdvanceRounding",
+        "textWidthRounding",
+        "decorationArea",
+        "shrinkOrder",
+        "letterSpacingEdges"
       ]
     },
     "length": {
@@ -6348,7 +6354,8 @@
       "enum": [
         "replace",
         "add",
-        "accumulate"
+        "accumulate",
+        "intersect"
       ]
     },
     "animationTrack": {

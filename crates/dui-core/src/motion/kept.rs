@@ -58,10 +58,38 @@ impl Kept {
                 scale: (1.0, 1.0),
                 radii: transition.clip_radii.as_ref(),
             };
-            styles.push(window.of_node(own)?);
+            if cuts {
+                styles.push(window.of_node(own)?);
+            } else {
+                // The box is smaller than its content: it paints itself at its own size.
+                styles.push((P::DecorationArea, window.area()));
+                styles.extend(content_cut(&window, own)?);
+            }
         }
         Ok(styles)
     }
+}
+
+/// What cuts the content at the changing box. A clip of all that the node paints would take its
+/// shadow away, so a node that has one clips its overflow, with its own round corners.
+fn content_cut(
+    window: &Window<'_>,
+    own: &impl Fn(P) -> Option<V>,
+) -> Result<Vec<(P, V)>, &'static str> {
+    let is_none = |value: &V| {
+        matches!(value, V::Keyword { value } if value == "none")
+            || matches!(value, V::Length { value, .. } if *value == 0.0)
+    };
+    let casts = [P::BoxShadow, P::Elevation]
+        .iter()
+        .any(|shadow| own(*shadow).is_some_and(|value| !is_none(&value)));
+    if !casts {
+        return Ok(vec![window.of_node(own)?]);
+    }
+    let clip = || V::Keyword {
+        value: "clip".to_owned(),
+    };
+    Ok(vec![(P::OverflowX, clip()), (P::OverflowY, clip())])
 }
 
 fn padding(property: P, own: &impl Fn(P) -> Option<V>) -> Result<f64, &'static str> {

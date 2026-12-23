@@ -124,6 +124,7 @@ impl DuiDesktopView {
             &screen.id,
             &screen.path,
             (width, height),
+            self.card_scale,
             self.card_text.clone(),
         );
         self.model_cards.insert(key, card.clone());

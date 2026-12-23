@@ -11,6 +11,13 @@ struct Staged {
   /// Views that take their colors from the display. In the pictures they show what they show on
   /// a display in sRGB.
   var ofDisplay: [NSView] = []
+  /// What was read while the window was open, for one that AppKit empties when it closes it.
+  var taken: Taken? = nil
+}
+
+struct Taken {
+  let parts: Facts
+  let pictures: [CGFloat: NSBitmapImageRep]
 }
 
 /// A plain square, for content that the app gives, such as an icon: a flat color that both
@@ -45,6 +52,18 @@ func place(_ view: NSView, in frame: NSView, alignment: Bool = false) -> NSRect 
   return NSRect(x: rect.minX - frame.bounds.minX, y: top, width: rect.width, height: rect.height)
 }
 
+/// The parts of a text that has more than one font or color, each with its own.
+private func wordRuns(_ text: NSAttributedString) -> [Facts] {
+  var runs: [Facts] = []
+  text.enumerateAttributes(in: NSRange(location: 0, length: text.length)) { attributes, range, _ in
+    var run: Facts = ["text": text.attributedSubstring(from: range).string]
+    if let font = attributes[.font] as? NSFont { run["font"] = describe(font) }
+    if let color = attributes[.foregroundColor] as? NSColor, color.type == .catalog { run["color"] = color.colorNameComponent }
+    runs.append(run)
+  }
+  return runs
+}
+
 /// The texts, buttons and pictures AppKit put into `frame`, each where it stands.
 func laidOut(_ frame: NSView) -> Facts {
   var (labels, buttons, images): ([Facts], [Facts], [Facts]) = ([], [], [])
@@ -55,6 +74,8 @@ func laidOut(_ frame: NSView) -> Facts {
         var label: Facts = ["text": field.stringValue, "frame": rect(place(field, in: frame, alignment: true))]
         if let font = field.font { label["font"] = describe(font) }
         if let color = field.textColor, color.type == .catalog { label["color"] = color.colorNameComponent }
+        let runs = field.font == nil ? wordRuns(field.attributedStringValue) : []
+        if !runs.isEmpty { label["runs"] = runs }
         labels.append(label)
       case let button as NSButton where !button.title.isEmpty || button.image != nil && button.bezelStyle == .toolbar:
         buttons.append(["text": button.title, "frame": rect(place(button, in: frame)), "size": controlSizeName(button.controlSize), "enabled": button.isEnabled])

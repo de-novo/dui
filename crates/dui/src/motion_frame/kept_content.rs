@@ -55,15 +55,15 @@ impl Change<'_> {
     }
 }
 
-/// How much of the right and the bottom of the view is cut off.
-fn cut(sample: &Sample) -> [f64; 2] {
+/// How much of the right and the bottom of the view a clip shape value leaves out.
+fn left_out(sample: &Sample, property: StyleProperty) -> [f64; 2] {
     let Node::Element(root) = &sample.model.components[0].root else {
         panic!("an element");
     };
     let Some(Node::Element(view)) = root.children.first() else {
         panic!("a view");
     };
-    let clip = (view.style.iter()).find(|entry| entry.property == StyleProperty::ClipShape);
+    let clip = (view.style.iter()).find(|entry| entry.property == property);
     let Some(StyleValue::ClipShape { clips }) = clip.map(|entry| &entry.value) else {
         return [0.0; 2];
     };
@@ -72,6 +72,10 @@ fn cut(sample: &Sample) -> [f64; 2] {
     };
     let inset = serde_json::to_value(&shape.inset).expect("json");
     ["right", "bottom"].map(|side| inset[side]["value"].as_f64().expect("pixels"))
+}
+
+fn cut(sample: &Sample) -> [f64; 2] {
+    left_out(sample, StyleProperty::ClipShape)
 }
 
 /// The frames of a take on their way, as the time after the start and the named columns.
@@ -110,6 +114,9 @@ fn a_growing_view_leaves_the_next_one_at_its_last_place() {
             (shown - bottom).abs() < NEAR,
             "{time}: {shown}, not {bottom}"
         );
+        // The background, the borders and the round corners of a view are at its bounds.
+        let decorated = left_out(&sample, StyleProperty::DecorationArea);
+        assert_eq!(decorated, cut(&sample), "{time}");
         assert_eq!(laid["next"].y, next, "{time}");
         let root = &sample.model.components[0].root;
         assert_eq!(drawn(root, "view", &laid).expect("a box")[1], 0.0);

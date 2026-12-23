@@ -8,10 +8,13 @@ import { convertElement } from "./convert.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { table as adwaitaTable } from "./adwaita-look.mjs";
 import { table as androidTable } from "./android-look.mjs";
-import { build as androidMaterialTable } from "./android-material-look.mjs";
+import { DESIGN as MATERIAL } from "./android-material-look.mjs";
+import { DESIGN as OLDER_MATERIAL } from "./android-material2-look.mjs";
+import { buildLook } from "./android-material-look/table.mjs";
 import { table as gtkTable } from "./gtk-look.mjs";
 import { table as composeTable } from "./compose-look.mjs";
 import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
+import { table as uikitTable } from "./uikit-look.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const schema = read("schemas/source-model.v1.schema.json");
@@ -83,6 +86,16 @@ test("the compose look is what its generator writes from the Compose host's meas
   assert.equal(generated.controls.slider.root.style.minInteractiveSize, 48);
 });
 
+test("the uikit look is what its generator writes from the UIKit host's measurements", () => {
+  const generated = uikitTable(read("rules/controls/measured/uikit.v1.json"));
+  assert.deepEqual(read("rules/controls/uikit.v1.json"), generated);
+  // The host reads the edge of dark glass as #373737 on a side, over #1a1a1a. At eight pixels per
+  // point AppKit's glass, with the same fill and edge, is #464646 where it faces the light.
+  assert.equal(generated.colors.glassLight.dark, "#464646");
+  const inactive = generated.controls.button.root.when.filter((rule) => rule.if.join() === "variant:glass,inactive");
+  assert.equal(inactive.at(-1).style.surfaceLighting, "none");
+});
+
 test("the adwaita look is what its generator writes from the GTK host's measurements", () => {
   const known = read("rules/controls/adwaita.v1.json");
   const generated = adwaitaTable(read("rules/controls/measured/gtk.v1.json"), known);
@@ -107,18 +120,23 @@ test("the android-views look is what its generator writes from the framework's o
     if (!["clock", "keyboard", "navigation-bar", "zoom-controls"].includes(kind)) assert.equal(known.controls[kind].source, "measured", kind);
 });
 
-test("the android-material look is what its generator writes from the library's own views", () => {
-  const known = read("rules/controls/android-material.v1.json");
-  const measured = read("rules/controls/measured/android-material.v1.json");
-  const others = { material3: read("rules/controls/material3.v1.json"), compose: read("rules/controls/compose.v1.json"), views: read("rules/controls/android-views.v1.json") };
-  assert.deepEqual(androidMaterialTable(measured, others), known);
-  assert.equal(known.extends, "material3");
-  // What both libraries draw alike is not repeated: these kinds have pictures and no entry.
-  const kinds = new Set(Object.values(measured.cases).map((one) => one.kind));
-  assert.deepEqual([...kinds].filter((kind) => !known.controls[kind]).sort(), ["card", "divider", "menu"]);
-  const changed = structuredClone(measured);
+test("the looks of Material Components are what their generator writes from the library's own views", () => {
+  const drawnAlike = { "android-material": ["card", "divider", "menu"], "android-material2": [] };
+  for (const design of [MATERIAL, OLDER_MATERIAL]) {
+    const known = read(`rules/controls/${design.look}.v1.json`);
+    const measured = read(`rules/controls/measured/${design.look}.v1.json`);
+    assert.deepEqual(buildLook(design, measured), known);
+    assert.equal(known.extends, "material3");
+    // A kind without an entry is one that `material3` draws alike.
+    const kinds = new Set(Object.values(measured.cases).map((one) => one.kind));
+    assert.deepEqual([...kinds].filter((kind) => !known.controls[kind]).sort(), drawnAlike[design.look]);
+  }
+  const changed = structuredClone(read("rules/controls/measured/android-material.v1.json"));
   changed.cases.button.parts.labels[0].font.size = 15;
-  assert.throws(() => androidMaterialTable(changed, others), /labelLarge is 15sp in button/);
+  assert.throws(() => buildLook(MATERIAL, changed), /labelLarge is 15sp in button/);
+  const older = structuredClone(read("rules/controls/measured/android-material2.v1.json"));
+  older.cases["button-hovered"].scenes.dark.measured.fill = "#112233";
+  assert.throws(() => buildLook(OLDER_MATERIAL, older), /button-hovered shows #112233 at fill in dark/);
 });
 
 test("a color that Android's picture does not show stops the generator of the android-views look", () => {
@@ -200,7 +218,7 @@ test("the style facts of a widget stay its own declarations", () => {
   const path = "androidx.compose.ui.draw.AlphaKt.alpha";
   const node = tree(compose("Switch", {}, { facts: [{ platform: "Compose", path, value: 0.5, from: { syntax: "modifier", text: "alpha(0.5f)", location } }] }));
   assert.equal(node.control.kind, "switch");
-  assert.deepEqual(node.style.map(({ property, value }) => [property, value.value]), [["opacity", 0.5]]);
+  assert.deepEqual(node.style.map(({ property }) => property), ["opacity", "clipShape"]);
 });
 
 test("the button texts of a WinUI dialog become buttons", () => {
@@ -269,6 +287,29 @@ test("the views of Material Components take the look of the library", () => {
   assert.deepEqual(layout(`<${material}slider.Slider android:value="40" android:valueFrom="0" android:valueTo="100"/>`)[0].control.numbers, { maximum: 100, minimum: 0, value: 40 });
 });
 
+test("a theme or a style of the design before Material 3 gives the look of that design", () => {
+  const material = "com.google.android.material.";
+  const names = 'xmlns:android="http://schemas.android.com/apk/res/android"';
+  const layout = (xml, theme) => androidLayout("a.xml", `<FrameLayout ${names}>${xml}</FrameLayout>`, { theme }).slice(1).map(({ control }) => control);
+  const [look, newer, theme] = ["android-material2", "android-material", "Theme.MaterialComponents.DayNight.DarkActionBar"];
+  assert.deepEqual(layout(`<Button/><CheckBox/><Switch/>`, theme).map((one) => one.look), [look, look, "android-views"]);
+  assert.deepEqual(layout(`<Button style="@style/Widget.MaterialComponents.Button.UnelevatedButton"/>`), [{ kind: "button", look, variant: "unelevated" }]);
+  // The style of a view comes before the theme.
+  const button = `<${material}button.MaterialButton style="@style/Widget.Material3.Button.OutlinedButton"/>`;
+  assert.deepEqual(layout(button, theme), [{ kind: "button", look: newer, variant: "outlined" }]);
+  const field = (style) => `<${material}textfield.TextInputLayout style="${style}"/>`;
+  assert.deepEqual(layout(field("@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense")), [{ kind: "text-field", look, variant: "outlined", size: "dense" }]);
+  assert.deepEqual(layout(field(""), theme), [{ kind: "text-field", look, variant: "filled" }]);
+  assert.deepEqual(layout(`<${material}chip.Chip style="@style/Widget.MaterialComponents.Chip.Choice" android:checked="true"/>`), [{ kind: "chip", look, variant: "choice", state: ["selected"] }]);
+  const bar = (type, style) => layout(`<${material}${type} style="@style/Widget.MaterialComponents.${style}"/>`)[0];
+  assert.deepEqual(bar("appbar.MaterialToolbar", "Toolbar.Primary"), { kind: "navigation-bar", look, variant: "primary" });
+  assert.deepEqual(bar("bottomnavigation.BottomNavigationView", "BottomNavigationView.Colored"), { kind: "tab-bar", look, variant: "primary" });
+  // Only one of the designs has these views.
+  assert.deepEqual(layout(`<${material}switchmaterial.SwitchMaterial/>`), [{ kind: "switch", look }]);
+  assert.deepEqual(layout(`<${material}switchmaterial.SwitchMaterial/>`, "Theme.Material3.Light"), [undefined]);
+  assert.deepEqual(layout(`<${material}materialswitch.MaterialSwitch/>`, theme), [{ kind: "switch", look: newer }]);
+});
+
 test("a view of Material Components is read with the place it stands in", () => {
   const material = "com.google.android.material.";
   const names = 'xmlns:android="http://schemas.android.com/apk/res/android"';
@@ -293,6 +334,10 @@ test("a view of Material Components is read with the place it stands in", () => 
   ]);
   assert.deepEqual(layout(`<${material}loadingindicator.LoadingIndicator/>`), [{ kind: "progress-ring", look, variant: "morphing", state: ["indeterminate"] }]);
   assert.deepEqual(layout(`<${material}listitem.ListItemCardView style="?attr/listItemCardViewSegmentedStyle" android:checked="true"/>`), [{ kind: "list-row", look, variant: "segmented", state: ["selected"] }]);
+  const list = (manager) => `<androidx.recyclerview.widget.RecyclerView xmlns:app="http://schemas.android.com/apk/res-auto" app:layoutManager="${manager}"/>`;
+  assert.deepEqual(layout(list(`${material}carousel.CarouselLayoutManager`)), [{ kind: "carousel", look }]);
+  assert.deepEqual(layout(list("LinearLayoutManager")), [undefined]);
+  assert.deepEqual(layout(`<${material}search.SearchView android:hint="Search"/>`), [{ kind: "search-view", look, variant: "full-screen" }]);
   assert.deepEqual(layout(`<${material}floatingactionbutton.FloatingActionButton style="@style/Widget.Material3.FloatingActionButton.Small.Tertiary"/>`), [{ kind: "floating-action-button", look, variant: "tertiary", size: "small" }]);
 });
 

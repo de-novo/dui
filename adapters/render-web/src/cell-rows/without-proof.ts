@@ -137,6 +137,7 @@ export const WITHOUT_PROOF: Group[] = [
       "depthAlignment",
       "fittingAlternative",
       "maxItemsPerLine",
+      "shrinkOrder",
       "spacePriority",
       "scrollbarPlacement",
       "scrollbarInsetTop",
@@ -147,6 +148,7 @@ export const WITHOUT_PROOF: Group[] = [
       "opticalInsetBottom",
       "opticalInsetStart",
       "opticalInsetEnd",
+      "decorationArea",
       "pixelSnapping",
       "initialScrollPosition",
       "contentHuggingX",
@@ -179,6 +181,9 @@ export const WITHOUT_PROOF: Group[] = [
       "glyphPlacement",
       "truncationTighteningLimit",
       "textWidthMeasure",
+      "glyphAdvanceRounding",
+      "textWidthRounding",
+      "letterSpacingEdges",
       "textBackgroundSpreadTop",
       "textBackgroundSpreadBottom",
       "textBackgroundSpreadStart",
@@ -232,6 +237,11 @@ export const WITHOUT_PROOF: Group[] = [
     reason:
       "CSS has no line height relative to the font's normal line height (NSParagraphStyle.lineHeightMultiple)",
     properties: ["lineHeightMultiple"],
+  },
+  {
+    reason:
+      "a CSS box shadow is never drawn under its box, and CSS has no shadow of a light source, which this part of it belongs to",
+    properties: ["elevationUnderBox"],
   },
   {
     reason:

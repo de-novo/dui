@@ -96,6 +96,8 @@ pub struct DuiDesktopView {
     model_cards: BTreeMap<(String, String, u32, u32), CardModel>,
     // The window's text system, which lays out every card and shares its fonts.
     card_text: Rc<WindowTextSystem>,
+    /// The device pixels in a CSS pixel that the cards are laid out for.
+    card_scale: f32,
     // `--capture` PNGs are opt-in verification evidence, never the default card.
     show_capture_evidence: bool,
     canvas_diff_changed_only: bool,
@@ -189,6 +191,11 @@ impl Render for DuiDesktopView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Cards hand their rasterised pictures back to the window once per frame.
         dui_render_gpui::begin_frame(window);
+        // On a screen with other pixels, text in whole device pixels has other widths.
+        if self.card_scale != window.scale_factor() {
+            self.card_scale = window.scale_factor();
+            self.model_cards.clear();
+        }
         let p = self.pal();
         self.fit_window(window);
         self.fit_title(cx);

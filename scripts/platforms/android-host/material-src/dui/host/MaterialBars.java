@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import androidx.drawerlayout.widget.DrawerLayout;
 import com.google.android.material.R;
+import com.google.android.material.bottomappbar.BottomAppBar;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -57,6 +58,33 @@ final class MaterialBars {
     }).variant(variant).slot("content", pieces).given(width, null);
   }
 
+  /** A toolbar of buttons with texts. */
+  private static Spec words(String variant, String type, String name) {
+    String[] texts = {"One", "Two"};
+    Object[] pieces = java.util.Arrays.stream(texts).map(text -> Map.of("kind", "button", "variant", variant.endsWith("vibrant") ? "toolbar-vibrant" : "toolbar", "slots", Map.of("label", List.of(text)))).toArray();
+    Spec plain = Markup.spec("toolbar", PLACE + type, style(name));
+    return new Spec(plain.kind, plain.source, (context, states) -> {
+      FrameLayout bar = (FrameLayout) plain.build.in(context, states);
+      LinearLayout row = new LinearLayout(bar.getContext());
+      for (String text : texts) row.addView(Markup.view(bar.getContext(), PLACE + "button.MaterialButton", "style=\"?attr/borderlessButtonStyle\"" + text(text)));
+      bar.addView(row, new FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+      return bar;
+    }).variant(variant).form("text").slot("content", pieces);
+  }
+
+  /** The bar below a page, with a picture at its start and two actions at its end. */
+  static Spec bottom(String variant, String style, boolean tinted) {
+    Map<String, Object> action = Map.of("kind", "icon-button", "variant", "toolbar", "slots", Map.of("icon", List.of(Piece.icon(ICON))));
+    Object[] actions = {action, action};
+    Spec plain = Markup.spec("toolbar", PLACE + "bottomappbar.BottomAppBar", style);
+    return new Spec(plain.kind, plain.source, (context, states) -> {
+      BottomAppBar bar = (BottomAppBar) plain.build.in(context, states);
+      bar.setNavigationIcon(Piece.icon(context, ICON));
+      for (int at = 0; at < actions.length; at++) bar.getMenu().add("Action").setIcon(Piece.icon(context, ICON)).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+      return bar;
+    }).variant(variant).slot("leading", tinted ? Map.of("block", ICON) : Piece.icon(ICON)).slot("actions", actions).given(WIDTH, null);
+  }
+
   private static void add(NavigationView drawer, List<Object> pieces, int group, String text, boolean chosen) {
     MenuItem item = drawer.getMenu().add(group, pieces.size() + 1, Menu.NONE, text).setIcon(Piece.icon(drawer.getContext(), ICON)).setCheckable(true);
     item.setChecked(chosen);
@@ -71,7 +99,7 @@ final class MaterialBars {
   }
 
   /** @param slides whether it is the drawer of a DrawerLayout, which gives it its corners */
-  private static Spec drawer(boolean slides) {
+  static Spec drawer(boolean slides) {
     return new Spec("navigation-drawer", PLACE + "navigation.NavigationView", (context, states) -> {
       NavigationView drawer = (NavigationView) Markup.view(context, PLACE + "navigation.NavigationView", "");
       drawer.setItemIconTintList(null);
@@ -89,9 +117,9 @@ final class MaterialBars {
   }
 
   /** The window of a BottomSheetDialog with its sheet, which is as high as the page. */
-  private static Spec sheet(boolean handle) {
+  static Spec sheet(boolean handle) {
     return new Spec("bottom-sheet", PLACE + "bottomsheet.BottomSheetDialog", (context, states) -> {
-      Context themed = new ContextThemeWrapper(context, R.style.ThemeOverlay_Material3_BottomSheetDialog);
+      Context themed = new ContextThemeWrapper(context, Design.DRAWN == Design.OLDER ? R.style.ThemeOverlay_MaterialComponents_BottomSheetDialog : R.style.ThemeOverlay_Material3_BottomSheetDialog);
       View window = LayoutInflater.from(themed).inflate(R.layout.design_bottom_sheet_dialog, new FrameLayout(themed), false);
       FrameLayout sheet = window.findViewById(R.id.design_bottom_sheet);
       LinearLayout column = new LinearLayout(themed);
@@ -144,6 +172,7 @@ final class MaterialBars {
             toolbar("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar", false, WIDTH), toolbar("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant", false, WIDTH),
             toolbar("floating", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar", false, null), toolbar("floating-vibrant", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar.Vibrant", false, null),
             toolbar("floating-vertical", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar", true, null),
+            words("docked", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar"), words("docked-vibrant", "dockedtoolbar.DockedToolbarLayout", "DockedToolbar.Vibrant"), words("floating", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar"), words("floating-vibrant", "floatingtoolbar.FloatingToolbarLayout", "FloatingToolbar.Vibrant"), bottom("bottom", "", true),
             drawer(true), drawer(false), sheet(true), sheet(false)),
         rows(false), rows(true)).flatMap(one -> one);
   }

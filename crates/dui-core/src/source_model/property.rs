@@ -1205,8 +1205,8 @@ pub enum StyleProperty {
     /// Clockwise quarter turns of a box that its parent sees: an odd number swaps the width and
     /// height it takes (Flutter `RotatedBox.quarterTurns`).
     LayoutQuarterTurns,
-    /// The largest part of the font size by which letters may move together before a line is
-    /// cut (`NSParagraphStyle.tighteningFactorForTruncation`).
+    /// How much longer than its line a text may be, as a part of the line, for its letters to
+    /// move together instead of being cut (`NSParagraphStyle.tighteningFactorForTruncation`).
     TruncationTighteningLimit,
     /// Where children aligned by baseline stand in a row that is higher than they need (GTK
     /// `Box.baseline-position`).
@@ -1321,4 +1321,27 @@ pub enum StyleProperty {
     /// its clip and opacity and below what follows it, and not above the whole document
     /// (Compose `SharedTransitionLayout`, whose overlay holds its shared elements).
     TopLayerScope,
+    /// What the shadow of a light source draws under its box, which shows when the box is
+    /// see-through: nothing, its band and nothing beyond, or all of it (Android decides it by
+    /// the opacity of the view's `Outline`).
+    ElevationUnderBox,
+    /// Whether the advance of each glyph is a whole number of device pixels, before kerning and
+    /// letter spacing (Android font hinting, Compose `TextMotion.Static`).
+    GlyphAdvanceRounding,
+    /// What the width that a text takes is rounded up to (AppKit `intrinsicContentSize` of a
+    /// label: device pixels; of a button: whole points).
+    TextWidthRounding,
+    /// The rectangle that takes the place of the border box for what a box paints itself: its
+    /// background, borders, outline and shadows. `none`, or a clip shape list of one `inset()`,
+    /// `xywh()` or `rect()` with no reference box, resolved against the border box. The content
+    /// keeps its layout (an Android view on its way to another size, whose children are laid out
+    /// once).
+    DecorationArea,
+    /// Which items of a row or a column give way where they do not fit: all of them by their
+    /// `shrink` factors (`together`), or the last ones first (`last-first`), as in Compose, which
+    /// measures one child after the other in the room that is left.
+    ShrinkOrder,
+    /// Whether the letter spacing beside the first and the last letter of a line counts
+    /// (Android: a line of n letters has n - 1 of them).
+    LetterSpacingEdges,
 }

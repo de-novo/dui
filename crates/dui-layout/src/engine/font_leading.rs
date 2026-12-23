@@ -11,28 +11,22 @@
 //! `none` applies where `lineHeight` is `normal`: an explicit line height has no gap in it.
 
 use super::style_values::keyword;
-use crate::{
-    measure::{TextMeasurer, TextStyle},
-    style::ComputedStyle,
-};
+use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
 
 /// How far `tight` and `loose` move two lines, in CSS pixels.
 const STEP: f64 = 2.0;
 
-/// The line height the first font gives on its own (CSS pixels before zoom), when one of the
-/// two properties asks for it. `probe` is the element's text with a normal line height, which
-/// the measurer makes `normal` high.
-pub(super) fn natural_line_height(
-    style: &ComputedStyle,
-    probe: &TextStyle,
-    normal: Option<f64>,
-    measurer: &mut dyn TextMeasurer,
-) -> Option<f64> {
-    if keyword(&style.values, sm::StyleProperty::FontLeading) == Some("none") {
-        let (ascent, descent) = measurer.first_available_font_metrics(probe)?;
-        return Some(ascent.round() + descent.round());
-    }
+/// Whether the lines leave out the line gap of their fonts. The measurer does it, because it
+/// knows every font of a line: a taller fallback font still makes the line higher, by its own
+/// ascent and descent (measured with TextKit for Thai and Devanagari in three families).
+pub(super) fn without_line_gap(style: &ComputedStyle) -> bool {
+    keyword(&style.values, sm::StyleProperty::FontLeading) == Some("none")
+}
+
+/// The line height the first font gives on its own (CSS pixels before zoom), when
+/// `fallbackFontSpacing` asks for it. A line of that font alone is `normal` high.
+pub(super) fn natural_line_height(style: &ComputedStyle, normal: Option<f64>) -> Option<f64> {
     (keyword(&style.values, sm::StyleProperty::FallbackFontSpacing) == Some("none"))
         .then_some(normal)
         .flatten()

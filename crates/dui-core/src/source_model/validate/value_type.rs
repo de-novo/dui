@@ -16,12 +16,14 @@ pub(super) enum ValueType {
     ForegroundLayers,
     MaskLayers,
     Filters,
+    /// The blur behind a box as its radius, or a list of filters.
+    BackdropFilters,
     ListImage,
     BorderShape,
     ClipShape,
     OffsetPath,
     WrapShape,
-    ImageCrop,
+    Rectangle,
     ImageSlice,
     ScrollbarColor,
     FontFeatures,
@@ -53,6 +55,10 @@ impl Scalar {
         number: false,
         color: false,
         keywords: None,
+    };
+    pub(super) const LENGTH: Self = Self {
+        length: true,
+        ..Self::of(&[])
     };
 
     const fn of(keywords: &'static [&'static str]) -> Self {
@@ -250,12 +256,13 @@ impl ValueType {
             P::ForegroundLayers => Self::ForegroundLayers,
             P::MaskLayers => Self::MaskLayers,
             P::Filter => Self::Filters,
+            P::BackdropBlur => Self::BackdropFilters,
             P::ListStyleImage => Self::ListImage,
             P::BoxShape => Self::BorderShape,
             P::ClipShape => Self::ClipShape,
             P::OffsetPath => Self::OffsetPath,
             P::WrapShape => Self::WrapShape,
-            P::ImageCrop => Self::ImageCrop,
+            P::ImageCrop | P::DecorationArea => Self::Rectangle,
             P::ImageSlice => Self::ImageSlice,
             P::ScrollbarColor => Self::ScrollbarColor,
             P::FontFeatures => Self::FontFeatures,
@@ -374,11 +381,9 @@ impl ValueType {
             | P::BorderRightStyle
             | P::BorderBottomStyle
             | P::BorderLeftStyle => keywords(BORDER_STYLE),
-            P::BorderTopWidth
-            | P::BorderRightWidth
-            | P::BorderBottomWidth
-            | P::BorderLeftWidth
-            | P::BackdropBlur => length(&[]),
+            P::BorderTopWidth | P::BorderRightWidth | P::BorderBottomWidth | P::BorderLeftWidth => {
+                length(&[])
+            }
             P::BorderTopColor | P::BorderRightColor | P::BorderBottomColor | P::BorderLeftColor => {
                 color(&[])
             }

@@ -6,8 +6,8 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material]
-//     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default|android|android-material|android-material2]
+//     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 // --look draws the cases in another look than the host's, to see where two looks agree.
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -25,6 +25,7 @@
 // own picture does not show the measured color is not checked.
 // The pictures have one pixel for a point, except those of Android: it rounds the sizes of its
 // views to whole pixels, and no device of today has one pixel for a dp, so it is compared at 2x.
+// --scale compares at another scale the host drew: Catalyst shrinks its glass from two pixels.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -42,6 +43,8 @@ const HOSTS = {
     pictures: "target/appkit-host/pictures",
     margin: 8,
     windowColor: "windowBackgroundColor",
+    // AppKit lays its views out for the screen of the Mac, also for the pictures at 1x.
+    screenScale: 2,
     compared: () => true,
   },
   uikit: {
@@ -140,6 +143,13 @@ HOSTS["android-material"] = {
   pictures: "target/android-host/material/drawn/pictures",
   look: () => "android-material",
 };
+// The same library in its design before Material 3 (android-controls.mjs --material --older).
+HOSTS["android-material2"] = {
+  ...HOSTS["android-material"],
+  measured: "rules/controls/measured/android-material2.v1.json",
+  pictures: "target/android-host/material/older/pictures",
+  look: () => "android-material2",
+};
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
@@ -181,7 +191,7 @@ const contentOf = (dark) => {
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
 /// How many pixels of the compared pictures one point has.
-const scale = host.scale ?? 1;
+const scale = Number(option("--scale", host.scale ?? 1));
 const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
@@ -430,7 +440,7 @@ if (host.raised) {
 }
 const list = path.join(out, "dui.tsv");
 const screenOf = (job) => host.screen?.(job.case) ?? { width: Math.ceil(job.width / scale), height: Math.ceil(job.height / scale) };
-fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale].join("\t")).join("\n"));
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale, host.screenScale ?? scale].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;

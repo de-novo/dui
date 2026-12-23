@@ -12,8 +12,10 @@ import { browserColumn, browserRow, columnBrowser } from "./browser.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
+import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { ruler, rulerMarker } from "./rulers.mjs";
+import { scrollbar } from "./scrollbars.mjs";
 import { scrubber, scrubberItem } from "./scrubbers.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
@@ -22,7 +24,10 @@ import { table, tableColumn, tableRow } from "./tables.mjs";
 import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
+import { drawer } from "./drawer.mjs";
+import { expander } from "./disclosure.mjs";
 import { fontPanel } from "./font-panel.mjs";
+import { formEntry } from "./forms.mjs";
 import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
@@ -40,6 +45,7 @@ export const CONTROLS = {
   checkbox,
   "date-picker": datePicker,
   divider,
+  expander,
   "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
   "column-browser": columnBrowser,
   "browser-column": browserColumn,
@@ -50,12 +56,16 @@ export const CONTROLS = {
   list,
   "list-row": listRow,
   "list-section": listSection,
+  menu,
   "menu-button": pullDown,
+  "menu-item": menuItem,
+  "menu-separator": menuSeparator,
   "navigation-bar": navigationBar,
   page,
   "password-field": passwordField,
   "path-control": pathControl,
   "path-item": pathItem,
+  popover,
   "progress-bar": progress,
   "progress-ring": ring,
   "radio-button": radio,
@@ -64,6 +74,7 @@ export const CONTROLS = {
   "rule-editor-row": ruleRow,
   ruler,
   "ruler-marker": rulerMarker,
+  scrollbar,
   "search-field": (facts) => withToolbarSearch(search(facts), facts),
   segment,
   "segmented-control": segmentedControl,
@@ -79,7 +90,7 @@ export const CONTROLS = {
   table,
   "table-column": tableColumn,
   "table-row": tableRow,
-  "text-field": (facts) => conditionField(textField(facts)),
+  "text-field": (facts) => formEntry(conditionField(textField(facts)), facts),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,
@@ -87,6 +98,7 @@ export const CONTROLS = {
   "color-button": colorWell,
   "color-picker": colorPanel,
   "font-picker": fontPanel,
+  drawer,
   "touch-bar": touchBar,
   "touch-bar-item": touchBarItem,
   "toolbar-button": toolbarButton,

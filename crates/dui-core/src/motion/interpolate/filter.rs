@@ -4,10 +4,17 @@ use super::Blend;
 use super::color;
 use super::length::{mix, sum, sum_from_zero};
 use crate::source_model::animation::ColorBlend;
-use crate::source_model::{FilterOperation as F, LengthSum};
+use crate::source_model::{FilterOperation as F, Length, LengthSum, LengthUnit};
 
 fn zero() -> LengthSum {
     LengthSum::px(0.0)
+}
+
+/// A blur by one length.
+pub(super) fn blur(value: f64, unit: LengthUnit) -> F {
+    F::Blur {
+        radius: LengthSum::Length(Length { value, unit }),
+    }
 }
 
 /// The function of the same kind that changes nothing.

@@ -113,6 +113,11 @@ pub struct InlineBoxFragment {
     /// The same for the bottom.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cut_bottom: bool,
+    /// How far the line box reaches above and below this part.
+    #[serde(default, skip_serializing_if = "crate::measure::is_zero")]
+    pub line_above: f64,
+    #[serde(default, skip_serializing_if = "crate::measure::is_zero")]
+    pub line_below: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -162,7 +167,7 @@ pub struct BoxNode {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collapsed_borders: Option<Vec<CollapsedBorder>>,
     /// The part of the box that its background, borders and shadow cover, when that is not
-    /// the whole box: a table without its captions.
+    /// the whole box: a table without its captions, or a `decorationArea`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decoration_area: Option<BoxArea>,
     /// The view box of a replaced image (`imageCrop`) as fractions of its natural size:

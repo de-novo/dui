@@ -13,6 +13,7 @@ use crate::{
         box_style::{hold_positioned_descendants, taffy_style},
         constraint_layout,
         container_units::axis::ScrollbarGutterRisk,
+        decoration_area,
         element_style::default_display,
         fitting_alternative, float_shape, lane_grid, max_items_per_line, multicol,
         percentages::length_evidence::height_basis_uses_percentage,
@@ -289,6 +290,7 @@ impl Builder<'_> {
                 .unresolved_values
                 .contains_key(&sm::StyleProperty::ContainerType),
             overrides: style_override_facts(style),
+            decoration_area: decoration_area::spec(style, self.env),
             edge_cutout: crate::edge_cutout::spec(style, self.env, font_size),
             ..Record::unstyled(node, self.env, font_size)
         }

@@ -26,6 +26,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "popoverArrowOffset",
     // dui-layout ends the lines of a wrapping container after the most items.
     "maxItemsPerLine",
+    "shrinkOrder",
     // dui-layout rounds the sizes up, gives a turned box the room of its turned sides and puts
     // the children of a row on the baselines their containers name.
     "widthStep",
@@ -61,7 +62,6 @@ pub(super) const PROPERTIES: &[&str] = &[
     "wheelOffAxis",
     "wheelCompactness",
     "wheelPerspective",
-    "lensMagnification",
     // dui-layout moves the box along its container's depth.
     "depthAlignment",
     // dui-layout adds the copies and their steps; the painter tints each copy.
@@ -132,6 +132,22 @@ pub(super) const PROPERTIES: &[&str] = &[
     "rubyOverhang",
     "fontExtentPadding",
     "textWidthBasis",
+    // dui-layout moves letters together before it cuts a line, tries only the sizes a style
+    // names, divides lines around an area and counts the ink of their ends.
+    "truncationTighteningLimit",
+    "textFitStep",
+    "textFitSizes",
+    "textExclusion",
+    "textWidthMeasure",
+    "placementMarginTop",
+    "placementMarginBottom",
+    "placementMarginLeft",
+    "placementMarginRight",
+    "glyphAdvanceRounding",
+    "textWidthRounding",
+    "letterSpacingEdges",
+    // dui-layout rounds the advances and the painter puts the glyphs on device pixels.
+    "glyphPlacement",
     "truncationTightening",
     "leadingDistribution",
     "lineSpacing",
@@ -159,6 +175,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     // dui-layout crops the natural size of an img and gives the view box to the image
     // painter; on other elements it reports the crop as unresolved.
     "imageCrop",
+    // The box tree gives the painter the area of the decoration.
+    "decorationArea",
     // The text lines hold these too. What layout cannot place it reports on the box.
     "firstBaselineOffset",
     "lastBaselineOffset",

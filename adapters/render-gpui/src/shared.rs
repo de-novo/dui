@@ -86,6 +86,7 @@ mod platform_effects;
 mod popover_arrow;
 mod projected_layer;
 mod repeated_copy;
+mod surface_light;
 pub(crate) use repeated_copy::copy_opacity;
 mod projection;
 mod radii;
@@ -99,6 +100,7 @@ mod support;
 mod symbol_image;
 #[cfg(test)]
 mod tests;
+mod text_background;
 mod text_font;
 mod text_paint;
 mod text_runs;
@@ -108,6 +110,7 @@ pub(crate) mod vector_values;
 mod vertical_forms;
 mod vertical_metrics;
 mod warped_fill;
+mod whole_pixels;
 
 pub(crate) use background::background_area;
 pub(crate) use card::paint_card;

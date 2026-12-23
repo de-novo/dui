@@ -21,7 +21,7 @@
 
 ## 증명 방식
 
-생성한 각 픽스처는 `adapters/render-web/model-validator`의 작은 Rust 검증기를 통해 `dui-core` 검증을 통과해야 한다. 그 다음 `src/browser.ts`의 DOM 렌더러가 모델을 Chrome에 그린다. 하네스는 뷰포트마다 Chrome DevTools Protocol로 PNG를 캡처하고, 어댑터 출력을 독립적인 정적 HTML 참조 영역과 비교한다. 색 비교는 RGB 채널 최대 차이 2까지 허용하고, 기하학은 캡처 배율에서 정확히 비교한다. 조건, role, layer, motion, token, 상속, unresolved placeholder, 길이 단위, 그리드 트랙, transform 픽스처는 셀에 필요한 상호작용 또는 환경 입력을 추가한다.
+생성한 각 픽스처는 `adapters/render-web/model-validator`의 작은 Rust 검증기를 통해 `dui-core` 검증을 통과해야 한다. 그 다음 `src/browser/`(`src/join-browser.ts`가 페이지 스크립트 하나 `dist/browser.js`로 합친다)의 DOM 렌더러가 모델을 Chrome에 그린다. 하네스는 뷰포트마다 Chrome DevTools Protocol로 PNG를 캡처하고, 어댑터 출력을 독립적인 정적 HTML 참조 영역과 비교한다. 색 비교는 RGB 채널 최대 차이 2까지 허용하고, 기하학은 캡처 배율에서 정확히 비교한다. 조건, role, layer, motion, token, 상속, unresolved placeholder, 길이 단위, 그리드 트랙, transform 픽스처는 셀에 필요한 상호작용 또는 환경 입력을 추가한다.
 
 PNG 파일만으로는 증명이 아니다. 확인 명령이 증명 진입점이며 셀마다 `rules/render/web.json`에 기록된다.
 

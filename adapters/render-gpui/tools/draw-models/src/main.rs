@@ -1,12 +1,13 @@
 //! Draws many models with the real GPU renderer, without a window on the screen, and
 //! writes a picture and a render report of each. `draw-models LIST`, where each line of
 //! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`, and may end with `<TAB>SCALE`, the
-//! whole number of picture pixels of one logical pixel (1). The report goes to
-//! `OUT.png.json`.
+//! whole number of picture pixels of one logical pixel (1), and `<TAB>SCREEN`, the device
+//! pixels that one has on the screen the layout is for (`SCALE`): a toolkit can draw a picture
+//! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`.
 
 use dui_core::source_model::SourceModel;
 use dui_render_gpui::{
-    Card, begin_frame, card_env, know_font_files, register_text_system, weight_faces,
+    Card, RenderEnv, begin_frame, card_env, know_font_files, register_text_system, weight_faces,
 };
 use gpui::prelude::*;
 use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
@@ -43,13 +44,16 @@ fn draw(
     window: WindowHandle<Sheet>,
     model: &str,
     out: &str,
-    (width, height): (f32, f32),
+    (width, height, screen): (f32, f32, f32),
 ) -> Result<Value, String> {
     let asset_dir = Path::new(model).parent().map(Path::to_owned);
     let model = fs::read_to_string(model)
         .map_err(|error| error.to_string())
         .and_then(|text| valid_model(&text))?;
-    let env = card_env(&model, width, height, asset_dir);
+    let env = RenderEnv {
+        device_scale: screen,
+        ..card_env(&model, width, height, asset_dir)
+    };
     let report = cx
         .update_window(window.into(), |view, window, cx| {
             let card = Card::lay_out(&model, &env, None, window.text_system().clone())?;
@@ -132,22 +136,20 @@ fn main() {
     let mut windows: BTreeMap<(u32, u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
     for line in list.lines() {
         let fields: Vec<_> = line.split('\t').collect();
-        let (fields, scale) = match fields[..] {
-            [model, out, width, height] => ([model, out, width, height], "1"),
-            [model, out, width, height, scale] => ([model, out, width, height], scale),
-            _ => {
-                eprintln!("draw-models: bad line {line}");
-                continue;
-            }
+        let [model, out, width, height, ref scales @ ..] = fields[..] else {
+            eprintln!("draw-models: bad line {line}");
+            continue;
         };
-        let [model, out, width, height] = fields;
+        let scale = scales.first().copied().unwrap_or("1");
+        let screen = scales.get(1).copied().unwrap_or(scale);
         let result = match (
             width.parse::<u32>(),
             height.parse::<u32>(),
             scale.parse::<u32>(),
+            screen.parse::<f32>(),
         ) {
-            (Ok(width), Ok(height), Ok(scale)) => {
-                let extent = (width as f32, height as f32);
+            (Ok(width), Ok(height), Ok(scale), Ok(screen)) => {
+                let extent = (width as f32, height as f32, screen);
                 let window = match windows.get(&(width, height, scale)) {
                     Some(window) => Ok(*window),
                     None => cx

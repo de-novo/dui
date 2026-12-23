@@ -166,3 +166,28 @@ fn a_sheet_leaves_the_part_under_a_moved_box_empty() {
     assert_eq!(at(90, 80), 0.0);
     assert!(at(90, 122) > 0.15);
 }
+
+/// Android, a clear box of 100 by 80 dp with an opaque or a see-through outline: the band goes
+/// on under the box to its inner edge, and beyond that nothing or the full strength is drawn.
+#[test]
+fn the_shadow_goes_on_under_a_see_through_box() {
+    let under = |part: &str| {
+        let mut values = raised(6.0, "window");
+        values.insert(
+            "elevationUnderBox".to_owned(),
+            RValue::Keyword(part.to_owned()),
+        );
+        let mut all = casts(&values, &button(20.0), SCENE);
+        all.pop().expect("a raised box casts a spot shadow")
+    };
+    let (band, whole) = (under("band"), under("whole"));
+    let rect = band.outline.bounds();
+    let (left, middle) = (f32::from(rect.left()), f32::from(rect.center().y));
+    let at = |cast: &Cast, inside: f32| cast.strength(left + inside, middle);
+    let near_edge = band.inside * 0.5;
+    assert!(at(&band, near_edge) > 0.0);
+    near(at(&band, near_edge), at(&whole, near_edge), 1e-6);
+    let beyond = band.inside + 1.0;
+    assert_eq!(at(&band, beyond), 0.0);
+    near(at(&whole, beyond), falloff(1.0), 1e-6);
+}

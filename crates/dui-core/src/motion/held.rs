@@ -2,8 +2,7 @@
 
 use crate::motion::geometry::{keyword, margins, sized};
 use crate::motion::moment::{BoxChange, LaidOutBox};
-use crate::motion::room::Taken;
-use crate::source_model::{LengthExpressionNode, LengthUnit, StyleProperty as P, StyleValue as V};
+use crate::source_model::{LengthUnit, StyleProperty as P, StyleValue as V};
 
 /// The style of the final size in this moment. The boxes around the node see only as much of
 /// it as they have room for: that is the size of `laid`, and the rest reaches over the right
@@ -20,36 +19,20 @@ pub fn size(
     Ok(styles)
 }
 
-/// The style whose layout tells how much of the final size there is room for. `taken` is what
-/// the boxes before it in its row or column have of the room.
-pub fn draft_size(
-    change: &BoxChange,
-    taken: Option<&Taken>,
-    own: &impl Fn(P) -> Option<V>,
-) -> Vec<(P, V)> {
-    let [across, down] = [true, false].map(|across| {
-        let before = taken.filter(|taken| taken.across == across);
-        room_after(before.map_or(0.0, |taken| taken.before))
-    });
+/// The style whose layout tells how much of the final size there is room for. In a row or a
+/// column that is what the boxes before it leave (`shrinkOrder`).
+pub fn draft_size(change: &BoxChange, own: &impl Fn(P) -> Option<V>) -> Vec<(P, V)> {
+    let all = || V::Length {
+        value: 100.0,
+        unit: LengthUnit::Percent,
+    };
     let mut styles = sized((change.to.width, change.to.height), own);
     styles.retain(|(property, _)| !matches!(property, P::MaxWidth | P::MaxHeight));
     styles.extend([
-        (P::MaxWidth, across),
-        (P::MaxHeight, down),
+        (P::MaxWidth, all()),
+        (P::MaxHeight, all()),
         (P::MinWidth, keyword("auto")),
         (P::MinHeight, keyword("auto")),
     ]);
     styles
-}
-
-/// All of the box around it except the first `before` pixels.
-fn room_after(before: f64) -> V {
-    let dimension = |value, unit| LengthExpressionNode::Dimension { value, unit };
-    let terms = vec![
-        dimension(100.0, LengthUnit::Percent),
-        dimension(-before, LengthUnit::Px),
-    ];
-    V::LengthExpression {
-        expression: LengthExpressionNode::Sum { terms },
-    }
 }

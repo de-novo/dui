@@ -66,6 +66,14 @@ final class Case {
       clock.settle();
       // What the focus started then only began to move.
       if (states.contains("focused")) clock.settle();
+      if (spec.followed) {
+        // A movement counts its time from its first frame.
+        clock.frame();
+        clock.settle();
+        // The second movement need not ask for a new picture.
+        session.execute(view::invalidate);
+        clock.frame();
+      }
     }
   }
 

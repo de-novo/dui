@@ -750,17 +750,8 @@ function groupedTransform(entries, sourceForGroup) {
     const value = convertValue("signedDimension", fact.value, fact.unit);
     return value && strip(value);
   };
+  // A view scales first and moves last.
   const operations = [];
-  if (parts.has("translateX") || parts.has("translateY")) {
-    const [x, y] = [length("translateX"), length("translateY")];
-    if (!x || !y) return;
-    operations.push({ translate: { x, y } });
-  }
-  const rotate = number("rotate");
-  if (parts.has("rotate")) {
-    if (rotate === undefined) return;
-    operations.push({ rotate: { degrees: rotate } });
-  }
   if (["scale", "scaleX", "scaleY"].some((name) => parts.has(name))) {
     if (parts.has("scale") && (parts.has("scaleX") || parts.has("scaleY"))) return;
     const uniform = number("scale", 1);
@@ -768,6 +759,16 @@ function groupedTransform(entries, sourceForGroup) {
     if (x === undefined || y === undefined) return;
     if (parts.has("rotate") && x !== y) return;
     operations.push({ scale: { x, y } });
+  }
+  const rotate = number("rotate");
+  if (parts.has("rotate")) {
+    if (rotate === undefined) return;
+    operations.push({ rotate: { degrees: rotate } });
+  }
+  if (parts.has("translateX") || parts.has("translateY")) {
+    const [x, y] = [length("translateX"), length("translateY")];
+    if (!x || !y) return;
+    operations.push({ translate: { x, y } });
   }
   return {
     style: { property: "transform", from, value: { kind: "transforms", operations } },

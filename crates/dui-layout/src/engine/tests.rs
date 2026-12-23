@@ -19,6 +19,7 @@ mod box_sizes_layout;
 mod clone_edges_layout;
 mod container_unit_layout;
 mod containment_layout;
+mod decoration_area_layout;
 mod depth_alignment_layout;
 mod display_layout;
 mod edge_constraint_layout;
@@ -64,10 +65,12 @@ mod safe_area_layout;
 mod scroll_indicators_layout;
 mod scrollbar_layout;
 mod shadow_root_layout;
+mod shrink_order_layout;
 mod slot_placement_layout;
 mod svg_layout;
 mod tab_stops_layout;
 mod table_layout;
+mod text_area_layout;
 mod text_control_layout;
 mod text_indent_layout;
 mod text_line_layout;
@@ -131,6 +134,8 @@ pub(super) fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken
         pretty: false,
         balance: false,
         fit: None,
+        exclusion: None,
+        overhang: Default::default(),
         unsupported_word_break: false,
         unhyphenated: false,
         keeps: 0.0,

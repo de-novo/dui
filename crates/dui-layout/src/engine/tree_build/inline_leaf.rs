@@ -3,9 +3,10 @@
 use super::{builder::Builder, element_box::ElementBox, leaf::LeafSpec};
 use crate::{
     engine::{
-        balance,
+        balance, ink_width,
         inline::{
             content::inline_content_for,
+            exclusion::Exclusion,
             item_bounds::inline_item_inside_laid_out_subtree,
             items::{InlineItem, InlineToken},
         },
@@ -146,6 +147,10 @@ impl Builder<'_> {
             &items,
             &mut tokens,
         );
+        if let Some(first) = tokens.first_mut() {
+            first.exclusion = Exclusion::of(&boxed.style).map(std::sync::Arc::new);
+        }
+        ink_width::plan(&boxed.style, &mut tokens, self.measurer);
         if !text_fit::limits_height(&boxed.style, self.env) {
             boxed.style.unresolved.push(text_fit::HEIGHT.to_owned());
         }

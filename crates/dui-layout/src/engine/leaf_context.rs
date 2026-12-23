@@ -205,6 +205,9 @@ pub(super) struct LeafContext {
     pub(super) no_wrap: bool,
     /// Wrapped text is as wide as its longest line (Flutter `TextWidthBasis.longestLine`).
     pub(super) longest_line: bool,
+    /// What the width of the text is rounded up to, beyond the unit of the layout
+    /// (`textWidthRounding`).
+    pub(super) width_unit: Option<f64>,
     pub(super) measure_insets: Size<f64>,
     pub(super) inline_tokens: Vec<InlineToken>,
     pub(super) text_indent: Option<TextIndent>,

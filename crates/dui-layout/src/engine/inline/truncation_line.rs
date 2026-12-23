@@ -15,7 +15,8 @@ use crate::{
         output::{BlockEllipsisAnchor, LayoutError, TextLineFragment},
         percentages::bases::record_is_flex_or_grid_item,
         reasons::push_unresolved_once,
-        static_position, text_fit, tightening,
+        static_position, text_fit,
+        tightening::{self, Tightening},
         tree_build::{
             builder::Builder,
             record::{InlineTruncationLine, Record},
@@ -456,7 +457,8 @@ impl Truncation {
         measurer: &mut dyn TextMeasurer,
     ) -> bool {
         let position = record.truncation_position;
-        if !record.clamp.tightens && position == truncation::Position::End {
+        let tightening = record.clamp.tightening;
+        if tightening == Tightening::Never && position == truncation::Position::End {
             return false;
         }
         // The text of the blocks after this one is not in these tokens.
@@ -474,11 +476,7 @@ impl Truncation {
             let parts =
                 truncation::parts(&text.tokens, &text.lines, layout.width, last, self.overflow);
             let tokens = if tightens {
-                record
-                    .clamp
-                    .tightens
-                    .then(|| tightening::tighten(&text.tokens, &parts))
-                    .flatten()
+                tightening::tighten(&text.tokens, &parts, tightening)
             } else {
                 truncation::truncate(position, &text.tokens, &parts, &ellipsis, measurer)
             };

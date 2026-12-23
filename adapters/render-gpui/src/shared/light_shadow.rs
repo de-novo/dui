@@ -47,6 +47,26 @@ impl Light {
     }
 }
 
+/// What the shadows draw under the box itself (`elevationUnderBox`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Under {
+    Nothing,
+    /// The band goes on to its inner edge, and nothing is drawn beyond it.
+    Band,
+    /// The strength of the inner edge fills the box.
+    Whole,
+}
+
+impl Under {
+    fn of(values: &Values) -> Self {
+        match keyword(values, "elevationUnderBox") {
+            Some("band") => Self::Band,
+            Some("whole") => Self::Whole,
+            Some(_) | None => Self::Nothing,
+        }
+    }
+}
+
 /// The radius of the window light in dp (Android `R.attr.lightRadius`).
 const RADIUS: f32 = 800.0;
 
@@ -81,6 +101,7 @@ struct Cast {
     outside: f32,
     inside: f32,
     color: Pixel,
+    under: Under,
 }
 
 /// Whether a light source draws the box's elevation, not the published levels.
@@ -181,6 +202,7 @@ fn casts(values: &Values, outline: &Outline, scene: Scene) -> Vec<Cast> {
         outside: raised / 2.0,
         inside: raised / 2.0 * (raised / scene.unit / 128.0),
         color: color("elevationAmbientColor", AMBIENT),
+        under: Under::of(values),
     };
     let (outline, blur) = match light {
         Light::Window => {
@@ -204,6 +226,7 @@ fn casts(values: &Values, outline: &Outline, scene: Scene) -> Vec<Cast> {
         outside: blur,
         inside: blur,
         color: color("elevationSpotColor", light.spot()),
+        under: Under::of(values),
     };
     vec![ambient, spot]
 }
@@ -270,7 +293,7 @@ impl Cast {
         let bounds = self.outline.bounds();
         let half = f32::from(bounds.size.width.min(bounds.size.height)) / 2.0;
         let inside = self.inside.min(half);
-        falloff(match &self.outline {
+        let share = match &self.outline {
             Outline::Rounded(rect, radii) => {
                 let (left, top) = (x - f32::from(rect.left()), y - f32::from(rect.top()));
                 let (right, bottom) = (f32::from(rect.right()) - x, f32::from(rect.bottom()) - y);
@@ -290,11 +313,15 @@ impl Cast {
                 let distance = polygon_distance(points, (f64::from(x), f64::from(y))) as f32;
                 (self.outside - distance) / (self.outside + inside).max(1e-6)
             }
-        })
+        };
+        if self.under == Under::Band && share >= 1.0 {
+            return 0.0;
+        }
+        falloff(share)
     }
 }
 
-/// Draws the shadows over what `out` holds, except under the box itself: `alpha` is the
+/// Draws the shadows over what `out` holds, also under the box itself: `alpha` is the
 /// opacity of the box in the group `out` belongs to.
 fn draw(out: &mut Raster, casts: &[Cast], alpha: f32) {
     for cast in casts {
@@ -359,7 +386,8 @@ pub(super) fn paint(window: &mut Window, values: &Values, outline: &Outline, sce
     } else {
         device
     };
-    let cut = warped || matches!(outline, Outline::Polygon(_));
+    let hidden = Under::of(values) == Under::Nothing;
+    let cut = hidden && (warped || matches!(outline, Outline::Polygon(_)));
     let mut key = format!("light-shadow {scale} {cut}");
     let _ = write!(key, " {outline:?} {casts:?}");
     let paint = |window: &mut Window| {
@@ -368,7 +396,7 @@ pub(super) fn paint(window: &mut Window, values: &Values, outline: &Outline, sce
         });
     };
     match outline {
-        Outline::Rounded(rect, radii) if !cut => {
+        Outline::Rounded(rect, radii) if hidden && !cut => {
             box_shadow::around(window, *rect, *radii, paint);
         }
         Outline::Rounded(..) | Outline::Polygon(_) => paint(window),
@@ -392,7 +420,9 @@ pub(super) fn draw_into(
     }
     let mut layer = out.empty_like();
     draw(&mut layer, &casts, alpha);
-    if let Outline::Rounded(rect, radii) = outline.projected(1.0, by) {
+    if Under::of(values) == Under::Nothing
+        && let Outline::Rounded(rect, radii) = outline.projected(1.0, by)
+    {
         layer.for_each_in(rect, radii, |pixel, _, share| {
             raster::mix(pixel, [0.0; 4], share)
         });

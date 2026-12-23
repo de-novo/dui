@@ -72,14 +72,38 @@ pub(crate) fn layers<'a>(values: &'a Values, name: &str) -> &'a [Value] {
 pub(crate) fn steps(values: &Values, env: &RenderEnv) -> Option<Vec<Step>> {
     match values.get("filter") {
         None => Some(Vec::new()),
-        Some(RValue::FillLayers(value)) => color_filter::steps(value, |length| {
-            crate::length_sum::measured(length, |term| {
-                (term.get("unit").and_then(Value::as_str) != Some("percent"))
-                    .then(|| crate::fill_length_px(Some(term), 0.0, env))
+        Some(value) => listed(value, env),
+    }
+}
+
+/// The steps of a `filters` value.
+fn listed(value: &RValue, env: &RenderEnv) -> Option<Vec<Step>> {
+    let RValue::FillLayers(value) = value else {
+        return None;
+    };
+    color_filter::steps(value, |length| {
+        crate::length_sum::measured(length, |term| {
+            (term.get("unit").and_then(Value::as_str) != Some("percent"))
+                .then(|| crate::fill_length_px(Some(term), 0.0, env))
+        })
+        .filter(|value| value.is_finite())
+    })
+}
+
+/// The filter steps for what is behind a box, `Some(empty)` without any: a list, or the
+/// standard deviation of a blur alone. `None` when unreadable.
+pub(crate) fn backdrop_steps(values: &Values, env: &RenderEnv) -> Option<Vec<Step>> {
+    match values.get("backdropBlur") {
+        None => Some(Vec::new()),
+        Some(RValue::Keyword(word)) if word == "none" => Some(Vec::new()),
+        Some(RValue::Length(crate::LengthValue::Px(deviation))) if deviation.is_finite() => {
+            Some(if *deviation > 0.0 {
+                vec![Step::Blur(*deviation)]
+            } else {
+                Vec::new()
             })
-            .filter(|value| value.is_finite())
-        }),
-        Some(_) => None,
+        }
+        Some(value) => listed(value, env),
     }
 }
 
@@ -394,17 +418,22 @@ pub(crate) fn support(
             Some(_) if group_refusal(node, values) => Err(BLEND_REASON),
             Some(_) => Ok(()),
         },
-        "backdropBlur" => match values.get(property) {
-            Some(RValue::Length(crate::LengthValue::Px(_))) | Some(RValue::Keyword(_))
-                if !group_refusal(node, values) =>
-            {
+        "backdropBlur" => {
+            if backdrop_steps(values, env).is_none() {
+                Err("the backdrop filter value cannot be read")
+            } else if group_refusal(node, values) {
+                Err(BACKDROP_REASON)
+            } else {
                 Ok(())
             }
-            Some(RValue::Length(crate::LengthValue::Px(_))) | Some(RValue::Keyword(_)) => {
+        }
+        "lensMagnification" | "lensFocusOffsetX" | "lensFocusOffsetY" => {
+            if group_refusal(node, values) {
                 Err(BACKDROP_REASON)
+            } else {
+                Ok(())
             }
-            _ => Err("the backdrop filter value cannot be read"),
-        },
+        }
         "fillLayers" if blend_modes(values).any(|mode| mode != "normal") => {
             // A layer the painter cannot read keeps the reason `fill_layers` reports.
             if let Some(RValue::FillLayers(value)) = values.get("fillLayers")

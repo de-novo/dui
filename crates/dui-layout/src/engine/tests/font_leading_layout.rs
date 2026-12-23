@@ -9,6 +9,10 @@ use sm::StyleProperty as P;
 /// and its line gap 0.448. A glyph outside ASCII comes from a font that is 30px high.
 struct HelveticaNeue(DeterministicTextMeasurer);
 
+fn without_gap(style: &TextStyle) -> bool {
+    (style.font.glyphs).is_some_and(|glyphs| glyphs.without_line_gap)
+}
+
 impl TextMeasurer for HelveticaNeue {
     fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
         self.0.measure(text, style, width)
@@ -18,17 +22,17 @@ impl TextMeasurer for HelveticaNeue {
         Some((style.font.size * 0.952, style.font.size * 0.213))
     }
 
-    fn shaped_font_metrics(&mut self, text: &str, _: &TextStyle) -> Option<(f64, f64)> {
+    fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
         Some(if text.is_ascii() {
-            (15.0, 3.448)
+            (15.0, if without_gap(style) { 3.0 } else { 3.448 })
         } else {
             (24.0, 6.0)
         })
     }
 
-    fn font_metrics(&mut self, _: &TextStyle) -> FontMetrics {
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
         FontMetrics {
-            normal_line_height: Some(18.448),
+            normal_line_height: Some(if without_gap(style) { 18.0 } else { 18.448 }),
             ..FontMetrics::default()
         }
     }
@@ -60,6 +64,8 @@ fn a_line_without_font_leading_is_the_rounded_ascent_and_descent() {
     assert!(close(height("one\ntwo", &[]), 36.9));
     let none = (P::FontLeading, keyword("none"));
     assert!(close(height("one\ntwo", std::slice::from_ref(&none)), 36.0));
+    // A taller font still makes its line higher.
+    assert!(close(height("one\n漢", std::slice::from_ref(&none)), 48.0));
     // An explicit line height has no gap in it.
     assert!(close(
         height("one", &[none, (P::LineHeight, px(30.0))]),

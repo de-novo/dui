@@ -3,7 +3,7 @@
 use super::{
     text_font,
     text_runs::{GlyphCoverage, line_glyphs, styled_runs, tracked_width},
-    vertical_metrics,
+    vertical_metrics, whole_pixels,
 };
 use dui_layout::{TextMeasure, TextMeasurer, TextStyle, UprightForm};
 use gpui::{Pixels, SharedString, WindowTextSystem, px};
@@ -18,6 +18,8 @@ pub(crate) struct GpuiTextMeasurer {
     coverage: GlyphCoverage,
     /// The model comes from web sources: see [`text_font::is_web`].
     web: bool,
+    /// Device pixels in a CSS pixel.
+    device: f32,
 }
 
 impl GpuiTextMeasurer {
@@ -25,11 +27,13 @@ impl GpuiTextMeasurer {
         text_system: Rc<WindowTextSystem>,
         coverage: GlyphCoverage,
         web: bool,
+        device: f32,
     ) -> Self {
         Self {
             text_system,
             coverage,
             web,
+            device,
         }
     }
 
@@ -48,9 +52,17 @@ impl GpuiTextMeasurer {
         let text = glyphs.as_ref();
         let size = text_font::glyph_size(style);
         let runs = styled_runs(&self.text_system, text, style, self.web);
-        let line =
+        let mut line =
             self.text_system
                 .shape_line(SharedString::from(text.to_owned()), px(size), &runs, None);
+        if style
+            .font
+            .glyphs
+            .is_some_and(|glyphs| glyphs.whole_advances)
+        {
+            *line =
+                whole_pixels::advances(&line, text, &self.text_system, self.device.recip()).into();
+        }
         self.coverage.count_line(&line);
         // CSS letter-spacing applies after every typographic character, including the last.
         let width = tracked_width(
@@ -93,6 +105,10 @@ fn normalized_text(text: &str, white_space: &str) -> String {
 }
 
 impl TextMeasurer for GpuiTextMeasurer {
+    fn device_scale(&mut self) -> f64 {
+        self.device.into()
+    }
+
     fn symbol_extent(
         &mut self,
         symbol: &dui_core::source_model::Symbol,

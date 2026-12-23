@@ -771,6 +771,8 @@ mod tests {
                 cut_right: false,
                 cut_top: false,
                 cut_bottom: false,
+                line_above: 0.0,
+                line_below: 0.0,
             }];
         }
         if out.id == "table" {
