@@ -2,6 +2,7 @@
 
 use crate::motion::cut::Window;
 use crate::motion::interpolate::mix;
+use crate::motion::kept::Kept;
 use crate::motion::moment::{BoxChange, LaidOutBox};
 use crate::motion::path;
 use crate::motion::placement::{Placement, fitted};
@@ -20,6 +21,22 @@ pub fn placement(
     p: f64,
 ) -> Placement {
     let base = &base(transition, change, laid, p);
+    let at = corner(transition, change, base, p);
+    let Some(scaled) = &transition.scaled else {
+        return Placement::onto(base, (1.0, 1.0), at);
+    };
+    let into = extent(transition, change, p);
+    let (scale, rest) = fitted(scaled, (change.to.width, change.to.height), into);
+    Placement::onto(base, scale, (at.0 + rest.0, at.1 + rest.1))
+}
+
+/// Where the corner of the changing box is `p` of the way. `base` is where layout puts it.
+fn corner(
+    transition: &GeometryTransition,
+    change: &BoxChange,
+    base: &LaidOutBox,
+    p: f64,
+) -> (f64, f64) {
     let to = match transition.changes {
         // A box that only resizes stays where its parent lays it out.
         GeometryChange::Size => base,
@@ -37,12 +54,40 @@ pub fn placement(
         GeometryChange::Both => change.from,
     };
     let at = frame(transition, &from, to, p);
-    let Some(scaled) = &transition.scaled else {
-        return Placement::onto(base, (1.0, 1.0), (at.x, at.y));
+    (at.x, at.y)
+}
+
+/// The changing box where it cuts its content, on the screen. `None` when it cuts nothing.
+pub fn window(
+    transition: &GeometryTransition,
+    change: &BoxChange,
+    laid: Option<&LaidOutBox>,
+    progress: &Progress,
+) -> Result<Option<LaidOutBox>, &'static str> {
+    if !cuts(transition, progress) {
+        return Ok(None);
+    }
+    if transition.anchor.is_some() {
+        return Err("a box that opens from a point cuts only its own content");
+    }
+    let p = progress.value;
+    let (x, y) = corner(transition, change, &base(transition, change, laid, p), p);
+    let (width, height) = match transition.changes {
+        GeometryChange::Position => (change.to.width, change.to.height),
+        GeometryChange::Size | GeometryChange::Both => extent(transition, change, p),
     };
-    let into = extent(transition, change, p);
-    let (scale, rest) = fitted(scaled, (to.width, to.height), into);
-    Placement::onto(base, scale, (at.x + rest.0, at.y + rest.1))
+    Ok(Some(LaidOutBox {
+        x,
+        y,
+        width,
+        height,
+    }))
+}
+
+/// Whether the changing box cuts its content. One that has arrived cuts nothing off any more,
+/// unless it stays smaller.
+fn cuts(transition: &GeometryTransition, progress: &Progress) -> bool {
+    transition.clip && !(progress.ended && transition.to.is_none())
 }
 
 /// The final box of the node, moved to where layout puts it in this moment.
@@ -109,8 +154,7 @@ pub fn size(
     own: impl Fn(P) -> Option<V>,
 ) -> Result<Vec<(P, V)>, &'static str> {
     let p = progress.value;
-    // A box that has arrived cuts nothing off any more, unless it stays smaller.
-    let clips = transition.clip && !(progress.ended && transition.to.is_none());
+    let clips = cuts(transition, progress);
     let mut styles = Vec::new();
     if transition.changes != GeometryChange::Position {
         let size = extent(transition, change, p);
@@ -120,6 +164,9 @@ pub fn size(
         }
         if let Some(scaled) = &transition.scaled {
             return drawn_at_scale(scaled, transition, clips, size, full, own);
+        }
+        if transition.keeps_content {
+            return kept(transition, change, p).styles(transition, clips, &own);
         }
         if transition.keeps_place {
             styles = margins([0.0, size.0 - full.0, size.1 - full.1, 0.0], &own)?;
@@ -140,6 +187,14 @@ pub fn size(
         ]);
     }
     Ok(styles)
+}
+
+fn kept(transition: &GeometryTransition, change: &BoxChange, p: f64) -> Kept {
+    Kept {
+        now: extent(transition, change, p),
+        before: extent(transition, change, 0.0),
+        full: (change.to.width, change.to.height),
+    }
 }
 
 /// The styles that give a box exactly this size, whatever the boxes around it leave for it.
@@ -210,14 +265,17 @@ fn drawn_at_scale(
     Ok(styles)
 }
 
+pub fn is_right_to_left(own: &impl Fn(P) -> Option<V>) -> bool {
+    own(P::WritingDirection) == Some(keyword("rtl"))
+}
+
 /// The margins of a box that is `cuts` smaller for the boxes around it: at the top, the right,
 /// the bottom and the left.
 pub fn margins(
     [top, right, bottom, left]: [f64; 4],
     own: &impl Fn(P) -> Option<V>,
 ) -> Result<Vec<(P, V)>, &'static str> {
-    let right_to_left = own(P::WritingDirection) == Some(keyword("rtl"));
-    let (start, end) = if right_to_left {
+    let (start, end) = if is_right_to_left(own) {
         (P::MarginEnd, P::MarginStart)
     } else {
         (P::MarginStart, P::MarginEnd)
@@ -249,9 +307,6 @@ fn cut(
     scale: (f64, f64),
     own: impl Fn(P) -> Option<V>,
 ) -> Result<(P, V), &'static str> {
-    if own(P::ClipShape).is_some_and(|value| value != keyword("none")) {
-        return Err("a changing box cuts a node that has a clip of its own");
-    }
     let radii = transition.clip_radii.as_ref();
     let window = Window {
         cuts,
@@ -259,27 +314,42 @@ fn cut(
         scale,
         radii,
     };
-    Ok((P::ClipShape, window.clip()))
+    window.of_node(&own)
 }
 
-/// The point of the laid-out screen that transforms of the node turn around.
-pub fn origin(
+/// The box of the node in the layout of this moment, whatever it is drawn at.
+pub fn local(
     transition: &GeometryTransition,
     change: &BoxChange,
     laid: Option<&LaidOutBox>,
-    p: f64,
-    own: impl Fn(P) -> Option<V>,
-) -> Result<(f64, f64), &'static str> {
+    progress: &Progress,
+) -> LaidOutBox {
+    let p = progress.value;
     let place = base(transition, change, laid, p);
     let full = transition.holds
         || transition.changes == GeometryChange::Position
         || transition.anchor.is_some()
         || transition.scaled.is_some();
-    let size = if full {
-        (place.width, place.height)
+    if full {
+        return place;
+    }
+    let (width, height) = if transition.keeps_content {
+        kept(transition, change, p).laid(cuts(transition, progress))
     } else {
         extent(transition, change, p)
     };
+    LaidOutBox {
+        width,
+        height,
+        ..place
+    }
+}
+
+/// The point of the laid-out screen that transforms of a node with the box `place` turn around.
+pub fn origin(
+    place: &LaidOutBox,
+    own: impl Fn(P) -> Option<V>,
+) -> Result<(f64, f64), &'static str> {
     let along = |property, size: f64| match own(property) {
         None => Ok(size / 2.0),
         Some(V::Length {
@@ -293,8 +363,8 @@ pub fn origin(
         Some(_) => Err("the transform origin of a changing box is not known"),
     };
     Ok((
-        place.x + along(P::TransformOriginX, size.0)?,
-        place.y + along(P::TransformOriginY, size.1)?,
+        place.x + along(P::TransformOriginX, place.width)?,
+        place.y + along(P::TransformOriginY, place.height)?,
     ))
 }
 

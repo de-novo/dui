@@ -137,6 +137,15 @@ impl Metrics {
         }
     }
 
+    /// Without the line gap where the style leaves it out (`fontLeading: none`).
+    fn with_gap_of(self, style: &TextStyle) -> Self {
+        let without = (style.font.glyphs).is_some_and(|glyphs| glyphs.without_line_gap);
+        Self {
+            gap: if without { 0.0 } else { self.gap },
+            ..self
+        }
+    }
+
     /// The part above and below the baseline of a line with `line-height: normal`. Chrome
     /// rounds the three metrics on their own and puts the larger half of the gap below.
     fn line(self) -> (f64, f64) {
@@ -202,12 +211,14 @@ pub(super) fn line_extent(
         let named = runs
             .iter()
             .find(|run| system.resolve_font(&run.font) == shaped.font_id);
-        match named {
+        let font = match named {
             Some(run) => metrics(system, &run.font, size),
             None => raw_metrics(system, shaped.font_id, size),
-        }
+        };
+        font.with_gap_of(style)
     });
-    joined(std::iter::once(first_metrics(system, style, web)).chain(parts))
+    let first = first_metrics(system, style, web).with_gap_of(style);
+    joined(std::iter::once(first).chain(parts))
 }
 
 /// The metrics of the emoji font of macOS. Its glyphs do not grow evenly: up to 16px they are
@@ -228,7 +239,7 @@ pub(super) fn first_line_extent(
     style: &TextStyle,
     web: bool,
 ) -> (f64, f64) {
-    first_metrics(system, style, web).line()
+    first_metrics(system, style, web).with_gap_of(style).line()
 }
 
 /// Families without a usable average character width. Chrome gives a text field in one of

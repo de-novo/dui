@@ -9,8 +9,14 @@ import {
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mjs';
+import { fixEventTimes } from './event-times.mjs';
+import { fixHardware } from './hardware.mjs';
+import { fixRealms } from './realms.mjs';
 
 installSvgFontSizes();
+fixRealms();
+fixEventTimes();
+fixHardware();
 
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way
@@ -67,10 +73,11 @@ export function reportAbsentWindowApi(name) {
   if (!window[name]) recordMissingBrowserApi(name);
 }
 
-export function define(name, value) {
+/** Defines a global of the document's window, or of another one. */
+export function define(name, value, target = window) {
   try {
-    Object.defineProperty(window, name, { value, configurable: true, writable: true });
+    Object.defineProperty(target, name, { value, configurable: true, writable: true });
   } catch {
-    try { window[name] = value; } catch { recordMissingBrowserApi(name); }
+    try { target[name] = value; } catch { recordMissingBrowserApi(name); }
   }
 }

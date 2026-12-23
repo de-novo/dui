@@ -8,6 +8,6 @@ final class MaterialCases {
   private MaterialCases() {}
 
   static List<Spec> all() {
-    return Stream.of(MaterialButtons.all(), MaterialInputs.all(), MaterialPanes.all(), MaterialWindows.all()).flatMap(one -> one).toList();
+    return Stream.of(MaterialButtons.all(), MaterialInputs.all(), MaterialPanes.all(), MaterialBars.all(), MaterialWindows.all()).flatMap(one -> one).toList();
   }
 }

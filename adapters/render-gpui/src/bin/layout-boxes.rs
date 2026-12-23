@@ -36,6 +36,7 @@ fn boxes(
             height,
             font_scale: 1.0,
             root_font_size: 16.0,
+            device_scale: 1.0,
             color_scheme,
             color_scheme_unproven,
             unresolved_labels: true,

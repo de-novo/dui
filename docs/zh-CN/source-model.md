@@ -1,7 +1,8 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了半透明盒子下方的阴影 `elevationUnderBox`、把字形宽度取整到设备像素的 `glyphAdvanceRounding`、把整段文本宽度向上取整的 `textWidthRounding`，以及文本背景、`glyphPlacement` 和 `rowStripeColor` 的详细规则。本译文尚未同步。
+> 2026-12-23：英文版的 `geometry` 新增了以完整尺寸布局内容并按方框尺寸缩放绘制的 `scaled`，让周围方框始终看到最终尺寸的 `keepsPlace`，裁剪方框的圆角 `clipRadii`，在周围方框变化时保持最终位置或尺寸的 `holds`，立即带动方框的节点 `movesWith`，同时裁剪该方框的节点 `clipWithin`，以及内容始终按最终尺寸布局的 `keepsContent`；`topLayer` 新增了保留布局位置、只在屏幕上层绘制的 `painted`；并新增了在自身末尾绘制这类方框的 `topLayerScope`，以及在 `filter` 中把方框边缘像素向外重复的 `edgeExtend`。本译文尚未同步。
 > 2026-12-23：英文版补充了 `listMarkerFormat`、`symbolScale`、`symbolColorRenderingMode`、`shadowOutline`、`imageMinification`、`imageMinificationBias`、`edgeAntialiasing`、`rowStripeColor`、`borderDashLength` 与 `fontLeading` 的绘制说明。本译文尚未同步。
 > 2026-12-23：英文版中控件的 `hands` 现在也可以把固定的数字交给内部控件。本译文尚未同步。
-> 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`）。本译文尚未同步。
 > 2026-12-23：英文版新增了 `gridAutoFlow` 的 `row-lanes` 与 `column-lanes`（交错网格）、`verticalAlign`、`wordBreak` 与 `replacedContentFit` 的新取值、`blurRamp` 的语法、滤镜 `colorMatrix` 与 `alphaThreshold`，以及 `baselineChild` 对网格行的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了移动方框的弯曲路径 `geometry.path`（`quarterEllipse`、`circleArc`、`limitedArc`、`pattern`、`stretch` 以及 `points`），以及按容器尺寸百分比移动的变换 `translateInContainer`。本译文尚未同步。
 > 2026-12-23：英文版的 `geometry` 新增了以完整尺寸布局内容并按方框尺寸缩放绘制的 `scaled`，让周围方框始终看到最终尺寸的 `keepsPlace`，裁剪方框的圆角 `clipRadii`，在周围方框变化时保持最终位置或尺寸的 `holds`，以及立即带动方框的节点 `movesWith`；`topLayer` 新增了保留布局位置、只在屏幕上层绘制的 `painted`。本译文尚未同步。

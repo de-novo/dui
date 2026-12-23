@@ -6,11 +6,12 @@ import static dui.host.Markup.text;
 import android.view.View;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.button.MaterialSplitButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 
 /** Buttons of Material Components. */
@@ -18,6 +19,7 @@ final class MaterialButtons {
   private static final String[] STATES = {"", "disabled", "pressed", "focused", "hovered"};
   private static final String PLACE = "com.google.android.material.";
   private static final int ICON = 24;
+  private static final int SPLIT_ICON = 20;
 
   /** A picture that the view gives its size. */
   private static final Map<String, Object> PICTURE = Map.of("box", Map.of("color", "#3366cc"));
@@ -48,9 +50,37 @@ final class MaterialButtons {
     }).size(size).slot("icon", PICTURE).states("", "pressed", "focused", "hovered");
   }
 
-  private static Spec extended() {
-    return Markup.spec("floating-action-button", PLACE + "floatingactionbutton.ExtendedFloatingActionButton", style("ExtendedFloatingActionButton.Primary") + text("New"))
-        .variant("extended").slot("label", "New").states("", "pressed");
+  private static Spec extended(String variant, String size, String name) {
+    return Markup.spec("floating-action-button", PLACE + "floatingactionbutton.ExtendedFloatingActionButton", style("ExtendedFloatingActionButton." + name) + text("New"))
+        .variant(variant).size(size).slot("label", "New");
+  }
+
+  /** The other colors of a floating button; the size changes none of them. */
+  private static Stream<Spec> colored() {
+    return Stream.of("Secondary", "Tertiary", "Surface").flatMap(name -> {
+      String color = name.toLowerCase(java.util.Locale.ROOT);
+      return Stream.of(floating(null, name).variant(color), extended("extended-" + color, null, name).states("", "pressed"));
+    });
+  }
+
+  /** A button and the one beside it that opens more; what it opens stays chosen. */
+  private static Spec split(String variant, String name, boolean opened, boolean disabled) {
+    Map<String, Object> leading = Piece.control("split-button-leading", "content", "Save");
+    Map<String, Object> trailing = new TreeMap<>(Map.of("kind", "split-button-trailing", "slots", Map.of("content", List.of(Piece.icon(SPLIT_ICON)))));
+    leading.put("variant", variant);
+    trailing.put("variant", variant);
+    if (opened) trailing.put("states", List.of("selected"));
+    if (disabled) for (Map<String, Object> half : List.of(leading, trailing)) half.put("states", List.of("disabled"));
+    return new Spec("split-button", PLACE + "button.MaterialSplitButton", (context, states) -> {
+      MaterialSplitButton group = (MaterialSplitButton) Markup.view(context, PLACE + "button.MaterialSplitButton", "");
+      group.addView(Markup.view(group.getContext(), PLACE + "button.MaterialButton", style("SplitButton.LeadingButton." + name) + text("Save")));
+      MaterialButton more = (MaterialButton) Markup.view(group.getContext(), PLACE + "button.MaterialButton", style("SplitButton.IconButton." + name));
+      more.setIconTint(null);
+      more.setIcon(Piece.icon(context, SPLIT_ICON));
+      group.addView(more);
+      more.setChecked(opened);
+      return group;
+    }).variant(variant).form(opened ? "open" : null).states(disabled ? "disabled" : "").slot("leading", leading).slot("trailing", trailing);
   }
 
   /** A group whose second button is chosen, as an application writes it. */
@@ -75,9 +105,11 @@ final class MaterialButtons {
   }
 
   static Stream<Spec> all() {
-    return Stream.of(
+    return Stream.concat(colored(), Stream.of(
         button(null, "Button"), button("tonal", "Button.TonalButton"), button("elevated", "Button.ElevatedButton"), button("outlined", "Button.OutlinedButton"), button("text", "Button.TextButton"),
         icon(null, ""), icon("filled", ".Filled"), icon("tonal", ".Filled.Tonal"), icon("outlined", ".Outlined"),
-        floating(null, "Primary"), floating("small", "Small.Primary"), floating("large", "Large.Primary"), extended(), group());
+        floating(null, "Primary"), floating("small", "Small.Primary"), floating("medium", "Medium"), floating("large", "Large.Primary"),
+        extended("extended", null, "Primary").states("", "pressed"), extended("extended", "small-extended", "Small"), extended("extended", "medium-extended", "Medium"), extended("extended", "large-extended", "Large"),
+        group(), split("filled", "Filled", false, false), split("filled", "Filled", false, true), split("filled", "Filled", true, false), split("tonal", "Filled.Tonal", false, false), split("tonal", "Filled.Tonal", true, false)));
   }
 }

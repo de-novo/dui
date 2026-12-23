@@ -1,5 +1,6 @@
 // Standard ephemeral in-memory IndexedDB API (IDBFactory / IDBKeyRange),
 // parallel to jsdom's ephemeral localStorage and sessionStorage.
+import { nameInterface } from '../host/platform-names.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { SandboxIDBKeyRange, idbCompareKeys } from './indexed-db-keys.mjs';
 
@@ -353,6 +354,9 @@ const sandboxIndexedDB = {
 };
 
 export function installIndexedDb() {
+  nameInterface(SandboxIDBObjectStore, 'IDBObjectStore');
+  nameInterface(SandboxIDBTransaction, 'IDBTransaction');
+  nameInterface(SandboxIDBDatabase, 'IDBDatabase');
   if (window.indexedDB) return;
   if (!window.IDBKeyRange) define('IDBKeyRange', SandboxIDBKeyRange);
   define('indexedDB', sandboxIndexedDB);

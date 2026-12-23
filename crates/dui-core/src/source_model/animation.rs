@@ -454,6 +454,11 @@ pub struct GeometryTransition {
     /// still change: the place on the screen, or the size that the content is laid out at.
     #[serde(default, skip_serializing_if = "is_false")]
     pub holds: bool,
+    /// The content has the layout of the final size all the way, while the box changes around it
+    /// (the views of Android, which are laid out once). A box with `clip` keeps the larger of
+    /// its two sizes and is cut at the changing one.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub keeps_content: bool,
     /// The node that takes the box along at once when it moves itself, as a scroller moves its
     /// content. Only the way within that node is animated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -465,6 +470,10 @@ pub struct GeometryTransition {
     /// left. A percentage is of the smaller side of the changing box. Absent means square.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip_radii: Option<[Length; 4]>,
+    /// The moving node whose cut applies to this one too, as though this one were painted
+    /// inside it (a shared element of Compose within another one).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip_within: Option<String>,
     /// The way of the box from one place to the other. Absent means straight lines.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<GeometryPath>,

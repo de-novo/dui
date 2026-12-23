@@ -423,6 +423,24 @@ fn an_edge_stretch_draws_the_subtree_out_to_the_whole_box() {
 }
 
 #[test]
+fn an_edge_extension_repeats_the_edge_of_the_subtree() {
+    let side = |value: f64| json!({ "value": value, "unit": "px" });
+    let filter = json!({ "filter": { "kind": "filters", "operations": [{
+        "kind": "edgeExtend", "top": side(0.), "right": side(0.), "bottom": side(0.), "left": side(8.)
+    }] } });
+    let specs = [
+        ("g", None, [20.0, 10.0, 30.0, 40.0, 0.0], filter),
+        ("a", Some("g"), [20.0, 10.0, 5.0, 20.0, 0.0], red()),
+    ];
+    for device in [1.0, 2.0] {
+        let out = draw(&specs, area(60.0, 60.0), device);
+        let shown = |x: f32, y: f32| at(&out, (x * device) as i32, (y * device) as i32)[3];
+        assert_eq!([shown(11.0, 15.0), shown(12.0, 15.0)], [0.0, 1.0]);
+        assert_eq!([shown(12.0, 35.0), shown(26.0, 15.0)], [0.0, 0.0]);
+    }
+}
+
+#[test]
 fn a_group_mask_fades_the_whole_subtree() {
     let specs = [
         (
@@ -603,6 +621,27 @@ fn a_backdrop_blur_reads_only_the_backdrop_inside_the_box() {
     assert!(near[0] < 0.99 && near[0] > 0.5, "{near:?}");
     let middle = at(&out, 20, 5);
     assert!(middle[0] > 0.2, "{middle:?}");
+}
+
+/// Flutter `RawMagnifier(magnificationScale: 2, focalPointOffset: Offset(-20, 0))`.
+#[test]
+fn a_lens_shows_what_is_beside_it_twice_as_large() {
+    let px = |value: f64| json!({"kind":"length","value":value,"unit":"px"});
+    let specs = [
+        ("g", None, [0.0, 0.0, 40.0, 10.0, 0.0], json!({})),
+        ("t", Some("g"), [8.0, 0.0, 4.0, 10.0, 0.0], blue()),
+        (
+            "f",
+            Some("g"),
+            [20.0, 0.0, 20.0, 10.0, 0.0],
+            json!({"lensMagnification":{"kind":"number","value":2}, "lensFocusOffsetX": px(-20.0)}),
+        ),
+    ];
+    let out = draw_on(&specs, area(40.0, 10.0), 1.0, Some(0xffffffff));
+    let blue_at = |x: i32| at(&out, x, 5)[0] < 0.5;
+    // The stripe of 4 pixels stays where it is and is 8 wide around the middle of the lens.
+    let shown: Vec<i32> = (0..40).filter(|x| blue_at(*x)).collect();
+    assert_eq!(shown, (8..12).chain(26..34).collect::<Vec<_>>());
 }
 
 #[test]

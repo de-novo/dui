@@ -2,7 +2,7 @@
 //! `fixtures/native-motion/shared.json` has for each time where the content is drawn, the size
 //! it is laid out at, and where the box below its place begins.
 
-use dui_core::motion::{BoxChange, LaidOutBox, Moment, MotionNote, MotionNoteKind, sample};
+use dui_core::motion::{BoxChange, LaidOutBox, Moment, MotionNote, MotionNoteKind, Places, sample};
 use dui_core::source_model::animation::AnimationTrigger;
 use dui_core::source_model::{
     LengthUnit, Node, SourceModel, StyleDeclaration, StyleProperty as P, StyleValue as V,
@@ -68,7 +68,7 @@ fn style_at(row: &Shared, model: &SourceModel, time_ms: f64) -> Vec<StyleDeclara
         boxes: BTreeMap::from([("card".to_owned(), change)]),
         ..Moment::default()
     };
-    let sample = sample(model, &moment);
+    let sample = sample(model, &moment, |_| Places::new());
     let open = |note: &&MotionNote| !matches!(note.kind, MotionNoteKind::Waiting);
     assert_eq!(sample.notes.iter().find(open), None, "{}", row.name);
     let Node::Element(card) = &sample.model.components[0].root else {

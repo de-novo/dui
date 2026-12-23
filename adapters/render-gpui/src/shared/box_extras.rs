@@ -26,9 +26,11 @@ use gpui::{Bounds, Corners, Hsla, Window, point, px, rgba};
 pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     Some(match property {
         "emptyCells" => Ok(()),
-        "elevation" | "elevationAmbientColor" | "elevationSpotColor" | "elevationLight" => {
-            super::elevation::support(values)
-        }
+        "elevation"
+        | "elevationAmbientColor"
+        | "elevationSpotColor"
+        | "elevationLight"
+        | "elevationUnderBox" => super::elevation::support(values),
         "resizeHandle" => Ok(()),
         "boxDecorationBreak" => Ok(()),
         _ => return None,

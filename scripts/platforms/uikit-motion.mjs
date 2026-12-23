@@ -12,7 +12,7 @@ import { build, toolchain } from "./uikit-controls.mjs";
 
 const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
-const HOST = path("scripts/platforms/uikit-motion-host/");
+const SOURCES = ["uikit-motion-host", "motion-host-shared"].map((name) => path(`scripts/platforms/${name}/`));
 const FOUND = path("target/uikit-host/motion.json");
 const FROM = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 /** One in so many frames of moving items is written down. */
@@ -40,10 +40,11 @@ const FIXTURES = {
   contents: { file: "fixtures/native-motion/swiftui-contents.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   scrolls: { file: "fixtures/native-motion/swiftui-scrolls.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  symbols: { file: "fixtures/native-motion/uikit-symbols.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   zooms: { file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };
 
-const host = build("uikit-motion-host", readdirSync(HOST).filter((name) => name.endsWith(".swift")).map((name) => HOST + name));
+const host = build("uikit-motion-host", SOURCES.flatMap((dir) => readdirSync(dir).filter((name) => name.endsWith(".swift")).map((name) => dir + name)));
 const source = `Measured by scripts/platforms/uikit-motion-host under Mac Catalyst with the iPad idiom, ${toolchain()}`;
 const names = process.argv.slice(2);
 for (const name of names.length ? names : Object.keys(FIXTURES)) {

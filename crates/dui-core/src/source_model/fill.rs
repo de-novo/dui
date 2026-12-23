@@ -153,6 +153,14 @@ pub enum FilterOperation {
         #[serde(serialize_with = "number")]
         y: f64,
     },
+    /// The outermost pixels of the border box repeated past its edges by these lengths, and
+    /// the pixel of a corner between two of them (Android `<extend>`).
+    EdgeExtend {
+        top: LengthSum,
+        right: LengthSum,
+        bottom: LengthSum,
+        left: LengthSum,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -126,22 +126,7 @@ fn pen(stroke: &sm::DrawStroke) -> Line {
 
 /// `raster` as an SVG image on the bitmap's own pixels.
 fn element(raster: &Raster, density: f64) -> Option<String> {
-    let mut bytes = Vec::with_capacity(raster.pixels.len() * 4);
-    for &[red, green, blue, alpha] in &raster.pixels {
-        let straight = |value: f32| if alpha > 0.0 { value / alpha } else { 0.0 };
-        let channels = [straight(red), straight(green), straight(blue), alpha];
-        bytes.extend(channels.map(|value| (value.clamp(0.0, 1.0) * 255.0).round() as u8));
-    }
-    let (width, height) = (raster.width as u32, raster.height as u32);
-    let mut png = Vec::new();
-    image::ImageEncoder::write_image(
-        image::codecs::png::PngEncoder::new(&mut png),
-        &bytes,
-        width,
-        height,
-        image::ExtendedColorType::Rgba8,
-    )
-    .ok()?;
+    let png = raster.png()?;
     let unit = |pixels: i32| f64::from(pixels) / density;
     let mut out = format!(
         "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" image-rendering=\"optimizeSpeed\" \

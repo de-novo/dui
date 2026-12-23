@@ -52,13 +52,15 @@ pub(super) const PROPERTIES: &[&str] = &[
     "scrollbarInsetEnd",
     "scrollbarColor",
     "scrollbarWidth",
+    "scrollbarThickness",
+    // dui-layout decides where content goes on and the painter draws the lines.
+    "scrollEdgeLine",
     // dui-layout wraps a wheel's rows around its cylinder and enlarges the row under its
     // lens; the painter draws them through their transforms.
     "wheelCurvature",
     "wheelOffAxis",
     "wheelCompactness",
     "wheelPerspective",
-    "lensMagnification",
     // dui-layout moves the box along its container's depth.
     "depthAlignment",
     // dui-layout adds the copies and their steps; the painter tints each copy.
@@ -129,6 +131,21 @@ pub(super) const PROPERTIES: &[&str] = &[
     "rubyOverhang",
     "fontExtentPadding",
     "textWidthBasis",
+    // dui-layout moves letters together before it cuts a line, tries only the sizes a style
+    // names, divides lines around an area and counts the ink of their ends.
+    "truncationTighteningLimit",
+    "textFitStep",
+    "textFitSizes",
+    "textExclusion",
+    "textWidthMeasure",
+    "placementMarginTop",
+    "placementMarginBottom",
+    "placementMarginLeft",
+    "placementMarginRight",
+    "glyphAdvanceRounding",
+    "textWidthRounding",
+    // dui-layout rounds the advances and the painter puts the glyphs on device pixels.
+    "glyphPlacement",
     "truncationTightening",
     "leadingDistribution",
     "lineSpacing",

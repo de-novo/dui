@@ -44,7 +44,10 @@ pub fn activated_by(property: P) -> Option<P> {
         P::TextEmphasisColor | P::TextEmphasisPosition => P::TextEmphasisMark,
         P::InitialLetterSink => P::InitialLetterSize,
         P::FontSizeAdjustMetric => P::FontSizeAdjust,
-        P::ElevationAmbientColor | P::ElevationSpotColor | P::ElevationLight => P::Elevation,
+        P::ElevationAmbientColor
+        | P::ElevationSpotColor
+        | P::ElevationLight
+        | P::ElevationUnderBox => P::Elevation,
         P::ContentTintMode => P::ContentTintColor,
         P::SurfaceMaterialTint => P::SurfaceMaterial,
         P::ScrollEdgeEffectLength => P::ScrollEdgeEffect,
@@ -201,6 +204,16 @@ pub fn svg_style(
             }
         }
         P::FontSize => length("font-size"),
+        P::FontFamily => keyword("font-family", &[]),
+        P::FontStyle => keyword("font-style", &[]),
+        P::FontWeight => match value {
+            V::Keyword { value } => Attribute("font-weight", value.clone()),
+            _ => number("font-weight"),
+        },
+        P::LetterSpacing if is_default("normal") => Attribute("letter-spacing", "0".into()),
+        P::LetterSpacing => length("letter-spacing"),
+        P::WordSpacing if is_default("normal") => Attribute("word-spacing", "0".into()),
+        P::WordSpacing => length("word-spacing"),
         P::FillRule => keyword("fill-rule", &[]),
         P::ClipFillRule => keyword("clip-rule", &[]),
         P::GradientStopColor => on(&["stop"], color("stop-color")),
@@ -803,6 +816,20 @@ mod tests {
                 keyword("round"),
                 "stroke-linecap",
                 "round",
+            ),
+            (
+                "tspan",
+                P::FontWeight,
+                V::Number { value: 700.0 },
+                "font-weight",
+                "700",
+            ),
+            (
+                "text",
+                P::LetterSpacing,
+                keyword("normal"),
+                "letter-spacing",
+                "0",
             ),
             (
                 "text",

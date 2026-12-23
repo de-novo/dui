@@ -34,6 +34,12 @@ fn identity_of(op: &F) -> F {
             color: color.as_ref().map(|_| "#00000000".into()),
         },
         F::EdgeStretch { .. } => F::EdgeStretch { x: 0.0, y: 0.0 },
+        F::EdgeExtend { .. } => F::EdgeExtend {
+            top: zero(),
+            right: zero(),
+            bottom: zero(),
+            left: zero(),
+        },
     }
 }
 
@@ -76,6 +82,25 @@ fn pair(a: &F, b: &F, p: f64, how: Option<ColorBlend>) -> Blend<F> {
             let [x, y] = [(x, to_x), (y, to_y)].map(|(a, b)| mix(*a, *b, p).clamp(-1.0, 1.0));
             F::EdgeStretch { x, y }
         }
+        (
+            F::EdgeExtend {
+                top,
+                right,
+                bottom,
+                left,
+            },
+            F::EdgeExtend {
+                top: to_top,
+                right: to_right,
+                bottom: to_bottom,
+                left: to_left,
+            },
+        ) => F::EdgeExtend {
+            top: sum_from_zero(top, to_top, p),
+            right: sum_from_zero(right, to_right, p),
+            bottom: sum_from_zero(bottom, to_bottom, p),
+            left: sum_from_zero(left, to_left, p),
+        },
         (
             F::DropShadow { x, y, blur, color },
             F::DropShadow {
@@ -152,6 +177,19 @@ mod tests {
             panic!("a list");
         };
         assert_eq!(half, stretch(-0.25));
+        let extend = |left: f64| {
+            let [top, right, bottom] = [0.0; 3].map(LengthSum::px);
+            [F::EdgeExtend {
+                top,
+                right,
+                bottom,
+                left: LengthSum::px(left),
+            }]
+        };
+        let Blend::Value(half) = blend(&[], &extend(80.0), 0.25, None) else {
+            panic!("a list");
+        };
+        assert_eq!(half, extend(20.0));
         assert!(matches!(
             blend(&from, &[F::Sepia { amount: 1.0 }], 0.5, None),
             Blend::Discrete

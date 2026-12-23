@@ -306,7 +306,6 @@ impl Line {
         }
     }
 
-    #[cfg(not(target_family = "wasm"))]
     fn stroke(self, extra: f32, device: f32) -> resvg::tiny_skia::Stroke {
         resvg::tiny_skia::Stroke {
             width: self.width * device + extra,
@@ -322,6 +321,9 @@ impl Line {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Ink {
     Fill,
+    /// As the text system of macOS fills glyphs: every pixel by its exact coverage, through the
+    /// curve of the color, and a bolder outline grown by a square instead of a line.
+    Text,
     Stroke(Line),
 }
 
@@ -385,54 +387,68 @@ impl Placed {
             .iter()
             .filter_map(|&(found, glyph, at, form)| {
                 let path = installed::outline(found, glyph, at, self.font_size, form)?;
-                let bold = form.embolden * self.device;
-                // Mitered corners reach out as far as half the width times their limit.
-                let (width, reach) = match ink {
-                    Ink::Fill => (0.0, 4.0),
-                    Ink::Stroke(line) => (line.width * self.device, line.miter_limit.max(1.5)),
-                };
-                let room = (width + bold) * reach / 2.0 + 2.0;
-                Some((path, bold, room))
+                Some((path, form.embolden * self.device))
             })
             .collect();
-        let [left, top, right, bottom] = outlines
-            .iter()
-            .map(|(path, _, room)| {
-                let own = path.bounds();
-                [
-                    own.left() - room,
-                    own.top() - room,
-                    own.right() + room,
-                    own.bottom() + room,
-                ]
-            })
-            .reduce(|a, b| {
-                [
-                    a[0].min(b[0]),
-                    a[1].min(b[1]),
-                    a[2].max(b[2]),
-                    a[3].max(b[3]),
-                ]
-            })
-            .unwrap_or_default();
-        let device = self.device;
-        let area = Bounds {
-            origin: point(px(left / device), px(top / device)),
-            size: size(
-                px((right - left).max(1.0) / device),
-                px((bottom - top).max(1.0) / device),
-            ),
-        };
-        let mut out = Raster::new(area, device)?;
-        for (path, bold, room) in &outlines {
-            draw_outline(&mut out, (path, *bold, *room), ink, color)?;
-        }
-        Some(out)
+        drawn(&outlines, ink, color, self.device)
     }
 }
 
+/// Outlines on the pixels they are drawn on, each with the width of the line that makes it
+/// bolder. A pixel is `1 / device` long.
+pub(crate) fn drawn(
+    outlines: &[(resvg::tiny_skia::Path, f32)],
+    ink: Ink,
+    color: u32,
+    device: f32,
+) -> Option<Raster> {
+    let outlines: Vec<_> = outlines
+        .iter()
+        .map(|(path, bold)| {
+            // Mitered corners reach out as far as half the width times their limit.
+            let (width, reach) = match ink {
+                Ink::Fill | Ink::Text => (0.0, 4.0),
+                Ink::Stroke(line) => (line.width * device, line.miter_limit.max(1.5)),
+            };
+            let room = (width + bold) * reach / 2.0 + 2.0;
+            (path, *bold, room)
+        })
+        .collect();
+    let [left, top, right, bottom] = outlines
+        .iter()
+        .map(|(path, _, room)| {
+            let own = path.bounds();
+            [
+                own.left() - room,
+                own.top() - room,
+                own.right() + room,
+                own.bottom() + room,
+            ]
+        })
+        .reduce(|a, b| {
+            [
+                a[0].min(b[0]),
+                a[1].min(b[1]),
+                a[2].max(b[2]),
+                a[3].max(b[3]),
+            ]
+        })
+        .unwrap_or_default();
+    let area = Bounds {
+        origin: point(px(left / device), px(top / device)),
+        size: size(
+            px((right - left).max(1.0) / device),
+            px((bottom - top).max(1.0) / device),
+        ),
+    };
+    let mut out = Raster::new(area, device)?;
+    for (path, bold, room) in &outlines {
+        draw_outline(&mut out, (path, *bold, *room), ink, color)?;
+    }
+    Some(out)
+}
+
 /// Draws one glyph into `out`, an emboldened one with a line of `bold` pixels around it.
-#[cfg(not(target_family = "wasm"))]
 fn draw_outline(
     out: &mut Raster,
     (path, bold, room): (&resvg::tiny_skia::Path, f32, f32),
@@ -449,16 +465,27 @@ fn draw_outline(
     let mut paint = Paint::default();
     paint.set_color_rgba8(0, 0, 0, 255);
     paint.anti_alias = false;
-    let mut mask = Pixmap::new((columns.len() * ACROSS) as u32, (rows.len() * DOWN) as u32)?;
+    let down = match ink {
+        Ink::Text => ACROSS,
+        Ink::Fill | Ink::Stroke(_) => DOWN,
+    };
+    let mut mask = Pixmap::new((columns.len() * ACROSS) as u32, (rows.len() * down) as u32)?;
     let place = Transform::from_translate(
         -(out.left + columns.start as i32) as f32,
         -(out.top + rows.start as i32) as f32,
     )
-    .post_scale(ACROSS as f32, DOWN as f32);
+    .post_scale(ACROSS as f32, down as f32);
     match ink {
         // A made-up bold face is stroked wider.
         Ink::Stroke(line) => {
             mask.stroke_path(path, &paint, &line.stroke(bold, out.scale), place, None);
+        }
+        Ink::Text => {
+            let half = bold / 2.0;
+            for (x, y) in [(-half, -half), (half, -half), (-half, half), (half, half)] {
+                let place = place.pre_translate(x, y);
+                mask.fill_path(path, &paint, FillRule::Winding, place, None);
+            }
         }
         Ink::Fill => {
             mask.fill_path(path, &paint, FillRule::Winding, place, None);
@@ -470,15 +497,19 @@ fn draw_outline(
             }
         }
     }
-    let tone = Tone::of_line(color);
+    let tone = match ink {
+        Ink::Stroke(_) => Tone::of_line(color),
+        Ink::Fill | Ink::Text => Tone::of_color(color),
+    };
     let color = raster::color_pixel(color);
     for row in rows.clone() {
         for column in columns.clone() {
             let at = row * out.width as usize + column;
             let (row, column) = (row - rows.start, column - columns.start);
             let coverage = match ink {
-                Ink::Stroke(_) => tone.at(covered(&mask, row, column, &SPREAD)),
-                Ink::Fill => covered(&mask, row, column, &[0.25; 2]),
+                Ink::Stroke(_) => tone.at(covered((&mask, down), (row, column), &SPREAD)),
+                Ink::Fill => covered((&mask, down), (row, column), &[0.25; 2]),
+                Ink::Text => tone.at(covered((&mask, down), (row, column), &[0.25; 2])),
             };
             if coverage > 0.0 {
                 raster::over(&mut out.pixels[at], color.map(|value| value * coverage));
@@ -541,25 +572,25 @@ pub(crate) fn stroked(
 /// How much of a line along an outline each quarter of a pixel gives to a pixel, from the
 /// pixel's middle outwards. Fitted to Chrome on macOS together with the curves of
 /// [`Tone::of_line`].
-#[cfg(not(target_family = "wasm"))]
 const SPREAD: [f32; 5] = [0.185, 0.144, 0.099, 0.064, 0.008];
 
 /// Samples of an outline in a pixel. Chrome takes four lines of a pixel, each at its middle:
 /// a level edge moved down darkens the pixel in four steps.
-#[cfg(not(target_family = "wasm"))]
 const ACROSS: usize = 16;
-#[cfg(not(target_family = "wasm"))]
 const DOWN: usize = 4;
 
 /// What is covered of a pixel, each quarter of it from its middle outwards counting for its
 /// share.
-#[cfg(not(target_family = "wasm"))]
-fn covered(mask: &resvg::tiny_skia::Pixmap, row: usize, column: usize, shares: &[f32]) -> f32 {
+fn covered(
+    (mask, down): (&resvg::tiny_skia::Pixmap, usize),
+    (row, column): (usize, usize),
+    shares: &[f32],
+) -> f32 {
     let quarter = ACROSS / 4;
     let width = mask.width() as usize;
     let middle = column * ACROSS + ACROSS / 2;
     let mut sum = 0.0;
-    for row in row * DOWN..(row + 1) * DOWN {
+    for row in row * down..(row + 1) * down {
         let line = &mask.pixels()[row * width..(row + 1) * width];
         let inked = |from: usize, to: usize| {
             line.get(from.min(width)..to.min(width)).map_or(0, |part| {
@@ -576,10 +607,9 @@ fn covered(mask: &resvg::tiny_skia::Pixmap, row: usize, column: usize, shares: &
             sum += share * count as f32;
         }
     }
-    (sum / (quarter * DOWN) as f32).clamp(0.0, 1.0)
+    (sum / (quarter * down) as f32).clamp(0.0, 1.0)
 }
 
-#[cfg(not(target_family = "wasm"))]
 fn clamp_span(from: f32, to: f32, start: i32, length: i32) -> std::ops::Range<usize> {
     let from = (from.floor() as i32 - start).clamp(0, length);
     let to = (to.ceil() as i32 - start).clamp(from, length);

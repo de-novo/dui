@@ -17,7 +17,7 @@ use gpui::{App, Font, FontId, Pixels, Point, ShapedLine, TextRun, Window};
 
 /// The largest text, in device pixels, that Chrome draws from cached glyphs with the tone of
 /// text. It fills the outlines of larger glyphs like any other shape.
-pub(super) const LARGEST_GLYPH: f32 = 256.0;
+pub(crate) const LARGEST_GLYPH: f32 = 256.0;
 
 pub(super) struct GlyphInk<'a> {
     pub line: &'a ShapedLine,
@@ -113,6 +113,14 @@ impl GlyphInk<'_> {
                 .unwrap_or_default();
             return self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
                 || glyph_outline::paint_coverage(self.line, form, self.origin, ink, window, cx);
+        }
+        // GPUI puts a glyph on the nearest quarter of a pixel, as Core Graphics does while it
+        // quantizes. An outline is drawn where the glyph is.
+        if keyword(self.owner, "glyphPlacement") == Some("subpixel")
+            && !crate::transform::active()
+            && self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
+        {
+            return true;
         }
         let edges = match keyword(self.owner, "glyphSmoothing") {
             Some("none") => Edges::Hard,

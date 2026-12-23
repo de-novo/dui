@@ -269,6 +269,33 @@ test("the views of Material Components take the look of the library", () => {
   assert.deepEqual(layout(`<${material}slider.Slider android:value="40" android:valueFrom="0" android:valueTo="100"/>`)[0].control.numbers, { maximum: 100, minimum: 0, value: 40 });
 });
 
+test("a view of Material Components is read with the place it stands in", () => {
+  const material = "com.google.android.material.";
+  const names = 'xmlns:android="http://schemas.android.com/apk/res/android"';
+  const layout = (xml) => androidLayout("a.xml", `<FrameLayout ${names}>${xml}</FrameLayout>`).slice(1).map(({ control }) => control);
+  const look = "android-material";
+  const icon = `<${material}button.MaterialButton style="?attr/materialIconButtonStyle"/>`;
+  const bar = (type, inside, style = "") => layout(`<${material}${type} ${style}>${inside}</${material}${type}>`);
+  const button = { kind: "icon-button", look, variant: "toolbar" };
+  assert.deepEqual(bar("dockedtoolbar.DockedToolbarLayout", icon, 'style="?attr/dockedToolbarVibrantStyle"'), [{ kind: "toolbar", look, variant: "docked-vibrant" }, button]);
+  const upright = `<LinearLayout android:orientation="vertical">${icon}</LinearLayout>`;
+  assert.deepEqual(bar("floatingtoolbar.FloatingToolbarLayout", upright), [{ kind: "toolbar", look, variant: "floating-vertical" }, undefined, button]);
+  assert.deepEqual(layout(icon), [{ kind: "icon-button", look }]);
+  const drawer = `<${material}navigation.NavigationView/>`;
+  assert.deepEqual(layout(drawer), [{ kind: "navigation-drawer", look, variant: "permanent" }]);
+  const over = "androidx.drawerlayout.widget.DrawerLayout";
+  assert.deepEqual(layout(`<${over}>${drawer}</${over}>`)[1], { kind: "navigation-drawer", look });
+  const split = (style, checked) => `<${material}button.MaterialButton style="@style/Widget.Material3.SplitButton.${style}" android:checked="${checked}"/>`;
+  assert.deepEqual(bar("button.MaterialSplitButton", split("LeadingButton.Filled", false) + split("IconButton.Filled", true)), [
+    { kind: "split-button", look },
+    { kind: "split-button-leading", look, variant: "filled" },
+    { kind: "split-button-trailing", look, variant: "filled", state: ["selected"] },
+  ]);
+  assert.deepEqual(layout(`<${material}loadingindicator.LoadingIndicator/>`), [{ kind: "progress-ring", look, variant: "morphing", state: ["indeterminate"] }]);
+  assert.deepEqual(layout(`<${material}listitem.ListItemCardView style="?attr/listItemCardViewSegmentedStyle" android:checked="true"/>`), [{ kind: "list-row", look, variant: "segmented", state: ["selected"] }]);
+  assert.deepEqual(layout(`<${material}floatingactionbutton.FloatingActionButton style="@style/Widget.Material3.FloatingActionButton.Small.Tertiary"/>`), [{ kind: "floating-action-button", look, variant: "tertiary", size: "small" }]);
+});
+
 test("a GridView is a grid of equal columns without a control of its own", () => {
   const [grid] = androidLayout("a.xml", `<GridView xmlns:android="http://schemas.android.com/apk/res/android" android:numColumns="3"/>`);
   assert.equal(grid.control, undefined);

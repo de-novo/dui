@@ -405,6 +405,13 @@ pub(crate) fn support(
             }
             _ => Err("the backdrop filter value cannot be read"),
         },
+        "lensMagnification" | "lensFocusOffsetX" | "lensFocusOffsetY" => {
+            if group_refusal(node, values) {
+                Err(BACKDROP_REASON)
+            } else {
+                Ok(())
+            }
+        }
         "fillLayers" if blend_modes(values).any(|mode| mode != "normal") => {
             // A layer the painter cannot read keeps the reason `fill_layers` reports.
             if let Some(RValue::FillLayers(value)) = values.get("fillLayers")
@@ -467,7 +474,7 @@ pub(crate) fn insets(values: &Values) -> String {
 }
 
 /// The area a box's paint can reach once its filter has spread it: blur and drop
-/// shadows reach past the border box, and a stretch takes and fills all of it. `scale` is the
+/// shadows reach past the border box, and what moves the edges takes all of it. `scale` is the
 /// device pixels per model pixel.
 pub(crate) fn filter_reach(
     bounds: Bounds<Pixels>,
@@ -479,10 +486,10 @@ pub(crate) fn filter_reach(
     let Some(steps) = steps(values, env) else {
         return bounds;
     };
-    let stretched = steps
+    let whole = steps
         .iter()
-        .any(|step| matches!(step, Step::EdgeStretch(_)));
-    let bounds = if stretched {
+        .any(|step| matches!(step, Step::EdgeStretch(_) | Step::EdgeExtend(_)));
+    let bounds = if whole {
         bounds.union(&border_box)
     } else {
         bounds

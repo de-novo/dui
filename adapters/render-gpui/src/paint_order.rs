@@ -6,12 +6,12 @@
 //! that apply to it, so every step carries its own chain of clips.
 //!
 //! Boxes in the top layer ([`crate::top_layer`]) leave the context they sit in. They are
-//! painted after the whole document, each as a stacking context of its own, outside the clips,
-//! opacity and effects of their ancestors.
+//! painted after the whole document, or at the end of the box that holds them, each as a
+//! stacking context of its own, outside the clips, opacity and effects of the ancestors in it.
 //!
 //! This module only orders the steps; [`crate::shared`] paints them.
 use crate::RValue;
-use crate::top_layer::TopLayer;
+use crate::top_layer::{TopLayer, holds_painted};
 use dui_layout::BoxNode;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -157,6 +157,7 @@ pub(crate) fn stacking_context(values: &Values, item: bool, effect: Effect) -> b
         || contains(values)
         || anticipated(values, positioned, item)
         || TopLayer::of(values).is_some()
+        || holds_painted(values)
         || effect.group
         || effect.holds_fixed
 }
@@ -504,6 +505,11 @@ fn order_layers<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<
     for entry in rest {
         order_entry(styles, entry, out);
     }
+    if styles.style(of.node).is_some_and(holds_painted) {
+        for entry in painted_above(styles, of.node, &inside) {
+            order_context(styles, &entry, out);
+        }
+    }
 }
 
 /// The steps that paint a whole tree. The root is always a stacking context.
@@ -528,51 +534,78 @@ pub(crate) fn order<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Ste
 
 /// The boxes of a tree in the top layer, with nothing of their ancestors around them: first
 /// those that are only painted there, by `zIndex`, then those that opened there, each with its
-/// own ones above it.
+/// own ones above it. A root that holds the painted ones has them already.
 fn top_layer<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Entry<'a>> {
-    let (mut painted, mut opened) = (Vec::new(), Vec::new());
-    top_layer_under(styles, root, &mut painted, &mut opened);
-    painted.sort_by_key(|entry| entry.place.z);
-    painted.append(&mut opened);
-    painted
+    let mut out = if styles.style(root).is_some_and(holds_painted) {
+        Vec::new()
+    } else {
+        painted_above(styles, root, &Clips::default())
+    };
+    opened_under(styles, root, &mut out);
+    out
 }
 
-fn top_layer_under<'a, S: Styles<'a>>(
+/// The boxes that are painted above the content of `node`, by `zIndex`, inside `clips`.
+fn painted_above<'a, S: Styles<'a>>(
     styles: &S,
     node: &'a BoxNode,
-    painted: &mut Vec<Entry<'a>>,
-    opened: &mut Vec<Entry<'a>>,
+    clips: &Clips<'a>,
+) -> Vec<Entry<'a>> {
+    let mut out = Vec::new();
+    painted_under(styles, node, clips, &mut out);
+    out.sort_by_key(|entry| entry.place.z);
+    out
+}
+
+fn painted_under<'a, S: Styles<'a>>(
+    styles: &S,
+    node: &'a BoxNode,
+    clips: &Clips<'a>,
+    out: &mut Vec<Entry<'a>>,
 ) {
-    if styles.is_leaf(node) {
-        return;
-    }
-    for child in &node.children {
-        let place = placement(styles, child, false);
-        // Only the box's own opacity: the groups of its ancestors do not hold it, and the
-        // shared styles leave them out of a top-layer box's opacity.
-        let opacity = styles.opacity(child).unwrap_or(1.0);
-        let entry = Entry {
-            of: Painted {
-                node: child,
-                opacity,
-            },
-            container: child,
-            place,
-            clips: Clips::default(),
-            foreground: false,
-        };
-        match place.top_layer {
-            Some(TopLayer::Opened) => {
-                opened.push(entry);
-                opened.extend(top_layer(styles, child));
-            }
-            Some(TopLayer::Painted) => {
-                painted.push(entry);
-                top_layer_under(styles, child, painted, opened);
-            }
-            None => top_layer_under(styles, child, painted, opened),
+    for entry in lifted(styles, node, clips) {
+        let child = entry.of.node;
+        let layer = entry.place.top_layer;
+        if layer == Some(TopLayer::Painted) {
+            out.push(entry);
+        }
+        let own = layer == Some(TopLayer::Opened) || styles.style(child).is_some_and(holds_painted);
+        if !own {
+            painted_under(styles, child, clips, out);
         }
     }
+}
+
+fn opened_under<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, out: &mut Vec<Entry<'a>>) {
+    for entry in lifted(styles, node, &Clips::default()) {
+        let child = entry.of.node;
+        if entry.place.top_layer == Some(TopLayer::Opened) {
+            out.push(entry);
+            out.extend(top_layer(styles, child));
+        } else {
+            opened_under(styles, child, out);
+        }
+    }
+}
+
+/// The children of a box as they are painted in the top layer.
+fn lifted<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, clips: &Clips<'a>) -> Vec<Entry<'a>> {
+    if styles.is_leaf(node) {
+        return Vec::new();
+    }
+    let entry = |child: &'a BoxNode| Entry {
+        // Only the box's own opacity: the groups of its ancestors do not hold it, and the
+        // shared styles leave them out of a top-layer box's opacity.
+        of: Painted {
+            node: child,
+            opacity: styles.opacity(child).unwrap_or(1.0),
+        },
+        container: child,
+        place: placement(styles, child, false),
+        clips: clips.clone(),
+        foreground: false,
+    };
+    node.children.iter().map(entry).collect()
 }
 
 /// The steps inside the group of a box, whose effects and transform the caller applies.
@@ -738,6 +771,8 @@ mod tests {
                 cut_right: false,
                 cut_top: false,
                 cut_bottom: false,
+                line_above: 0.0,
+                line_below: 0.0,
             }];
         }
         if out.id == "table" {
@@ -830,6 +865,43 @@ mod tests {
                 ["high", {"position": "relative", "zIndex": 999}, []]
             ]])),
             "root clip high under over dialog in"
+        );
+    }
+
+    #[test]
+    fn a_box_paints_its_own_top_layer_at_its_end_under_what_follows_it() {
+        // Compose 1.13 (`sharedNesting`): the overlay of a shared transition layout lies over
+        // the content of the layout, in its clip and its group, under the boxes after it.
+        let tree = |more: Value| {
+            let mut style = json!({"topLayerScope": "painted", "position": "relative"});
+            style
+                .as_object_mut()
+                .unwrap()
+                .extend(more.as_object().unwrap().clone());
+            json!(["root", {}, [
+                ["layout", style, [
+                    ["part", {"overflow": "hidden"}, [
+                        ["red", {"topLayer": "painted", "zIndex": 1}, []],
+                        ["low", {"topLayer": "painted"}, []],
+                        ["dialog", {"topLayer": "auto", "position": "fixed"}, []]
+                    ]],
+                    ["blue", {"position": "relative", "zIndex": 9}, []]
+                ]],
+                ["green", {"position": "relative"}, []],
+                ["other", {"topLayer": "painted"}, []]
+            ]])
+        };
+        assert_eq!(
+            order(tree(json!({}))),
+            "root layout part blue low red green other dialog"
+        );
+        assert_eq!(
+            order(tree(json!({"overflow": "hidden"}))),
+            "root layout part[layout] blue[layout] low[layout] red[layout] green other dialog"
+        );
+        assert_eq!(
+            order(tree(json!({"filter": "blur"}))),
+            "root (layout layout part blue low red ) green other dialog"
         );
     }
 

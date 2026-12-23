@@ -30,22 +30,10 @@ private struct Changing: View {
 struct Cross {
   let row: [Double]
   let column: [Double]
-  init(_ window: UIWindow) {
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 2
-    format.preferredRange = .standard
-    format.opaque = false
-    let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-      window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-    }.cgImage!
-    let width = image.width
-    var bytes = [UInt8](repeating: 0, count: width * image.height * 4)
-    let context = CGContext(
-      data: &bytes, width: width, height: image.height, bitsPerComponent: 8, bytesPerRow: width * 4,
-      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: image.height))
-    row = (0..<width).map { Double(bytes[(image.height / 2 * width + $0) * 4 + 3]) / 255 }
-    column = (0..<image.height).map { Double(bytes[($0 * width + width / 2) * 4 + 3]) / 255 }
+  init(_ window: Window) {
+    let picture = picture(window, 2)
+    row = (0..<picture.width).map { Double(picture.alpha($0, picture.height / 2)) / 255 }
+    column = (0..<picture.height).map { Double(picture.alpha(picture.width / 2, $0)) / 255 }
   }
 }
 
@@ -60,21 +48,11 @@ private func edge(_ line: [Double]) -> (place: Double, spread: Double) {
   return ((Double(line.count / 2) - mean) / 2, max(square, 0).squareRoot() / 2)
 }
 
-/// A window without a color that shows `view` alone.
-func window(_ view: some View, _ size: CGSize = space) -> UIWindow {
-  let controller = UIHostingController(rootView: view)
-  controller.view.backgroundColor = .clear
-  controller.safeAreaRegions = []
-  let window = stage(size, controller)
-  window.backgroundColor = .clear
-  return window
-}
-
 /// The radius of SwiftUI's own blur whose edge is as wide as `spread` at this scale.
 private func blur(_ spread: Double, _ scale: Double) -> Double {
   let candidates = stride(from: 0, through: 10, by: 0.25).map { radius -> (Double, Double) in
     let still = Color.red.frame(width: box.width, height: box.height).blur(radius: radius).scaleEffect(scale).frame(width: space.width, height: space.height)
-    return (radius, abs(edge(Cross(window(still)).row).spread - spread))
+    return (radius, abs(edge(Cross(window(still, space)).row).spread - spread))
   }
   return candidates.min { $0.1 < $1.1 }!.0
 }
@@ -82,18 +60,17 @@ private func blur(_ spread: Double, _ scale: Double) -> Double {
 private func moment(_ transition: BlurReplaceTransition, enters: Bool, share: Double) -> Facts {
   let presence = Presence()
   presence.isThere = !enters
-  let window = window(Changing(presence: presence, transition: transition))
+  let window = window(Changing(presence: presence, transition: transition), space)
   _ = Cross(window)
   withAnimation(Animation(Held(share: share))) { presence.isThere = enters }
   for _ in 0..<4 {
     wait(0.03)
-    window.rootViewController!.view.setNeedsLayout()
-    window.layoutIfNeeded()
+    layOut(window)
   }
   let cross = Cross(window)
   let (row, column) = (edge(cross.row), edge(cross.column))
   let (x, y) = (rounded(row.place), rounded(column.place))
-  let radius = blur(row.spread, row.place * 2 / box.width)
+  let radius = blurRadius(window) ?? blur(row.spread, row.place * 2 / box.width)
   return ["opacity": rounded(cross.row.max()!), "shade": 0, "corners": [[-x, -y], [x, -y], [x, y], [-x, y]], "blur": radius]
 }
 

@@ -16,6 +16,8 @@
 //!   centers on the anchor. An automatic size fits the content into that area (§3.1);
 //! - `anchorCenter` centers the box on its default anchor (§3.3.1);
 //! - a box whose margin box overflows its area is moved back into its containing block;
+//! - `placementMarginTop` and its siblings keep the box that far from the edges of its
+//!   containing block, also when the anchor is nearer (UIKit `popoverLayoutMargins`);
 //! - `anchorPlacement`, a native popup's preferred side, gives an area and a flip when the box
 //!   has neither ([`preferred_side`]);
 //! - `placementFallbacks` are tried in order, or by `placementFallbackOrder` sorted together
@@ -35,7 +37,7 @@ use super::{
     tree_build::{builder::Builder, record::Record},
     writing_mode::WritingModeOrientation,
 };
-use crate::style::{ComputedStyle, LayoutEnvironment, length_expression_px};
+use crate::style::{ComputedStyle, LayoutEnvironment, length_expression_px, value_length_px};
 use dui_core::source_model as sm;
 use sm::{LengthExpressionNode as Node, StyleProperty as P};
 use std::collections::BTreeMap;
@@ -212,6 +214,8 @@ struct Placed {
     values: BTreeMap<P, sm::StyleValue>,
     /// The vertical (`alignSelf`), then the horizontal (`justifySelf`) alignment.
     align: [Align; 2],
+    /// The room to the edges of the containing block, top and bottom, then left and right.
+    keep: [[f64; 2]; 2],
     env: LayoutEnvironment,
     font_size: f64,
     rtl: bool,
@@ -297,6 +301,26 @@ fn fallbacks(value: Option<&str>, rtl: bool) -> Vec<Try> {
         .collect()
 }
 
+/// The room a placed box keeps to the edges of its containing block: top and bottom, then left
+/// and right (`placementMarginTop` and its siblings).
+fn kept_room(
+    values: &BTreeMap<P, sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> [[f64; 2]; 2] {
+    let room = |property| {
+        values
+            .get(&property)
+            .and_then(|value| value_length_px(value, env, font_size, 0.0))
+            .map_or(0.0, |room| room.max(0.0))
+    };
+    [
+        [P::PlacementMarginTop, P::PlacementMarginBottom],
+        [P::PlacementMarginLeft, P::PlacementMarginRight],
+    ]
+    .map(|sides| sides.map(room))
+}
+
 impl AnchorStyle {
     pub(super) fn of(
         style: &ComputedStyle,
@@ -379,6 +403,7 @@ impl AnchorStyle {
                         Align::of(keyword(values, P::AlignSelf)),
                         Align::of(keyword(values, P::JustifySelf)),
                     ],
+                    keep: kept_room(values, env, font_size),
                     env,
                     font_size,
                     rtl,
@@ -1016,8 +1041,19 @@ impl Frame<'_> {
     /// The containing block on an axis, as the area of a box without `placementArea`.
     fn whole(&self, axis: usize) -> Span {
         Span {
-            start: 0.0,
-            end: self.size[axis],
+            start: self.placed.keep[axis][0],
+            end: self.size[axis] - self.placed.keep[axis][1],
+        }
+    }
+}
+
+impl Frame<'_> {
+    /// The edges that the box stays inside: those of the containing block, less the room it
+    /// keeps to them.
+    fn limits(&self, axis: usize) -> Span {
+        Span {
+            start: self.placed.keep[axis][0],
+            end: self.extent[axis] - self.placed.keep[axis][1],
         }
     }
 }

@@ -98,6 +98,10 @@ export const FINDINGS: Finding[] = [
     why: "a strut height in font sizes with the font's own leading has no CSS line height, which cannot add that leading to it, so the adapter reports it",
     cells: /^style\.lineStrutLeading=font$/,
   },
+  {
+    why: "CSS border widths and blur() take no percentage, so the adapter reports a width or a backdrop blur in percent",
+    cells: /^style\.(border(Top|Right|Bottom|Left)Width|backdropBlur)=length:percent$/,
+  },
 ];
 
 /** Why a cell is a finding, or `undefined` when it is not one. */

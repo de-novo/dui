@@ -90,6 +90,7 @@ pub(crate) use repeated_copy::copy_opacity;
 mod projection;
 mod radii;
 mod row_stripes;
+mod scroll_edge_lines;
 mod scroll_indicators;
 mod shadow_edges;
 mod shadow_outline;
@@ -98,23 +99,27 @@ mod support;
 mod symbol_image;
 #[cfg(test)]
 mod tests;
+mod text_background;
 mod text_font;
 mod text_paint;
 mod text_runs;
 mod text_selection;
+mod tick_marks;
 pub(crate) mod vector_values;
 mod vertical_forms;
 mod vertical_metrics;
 mod warped_fill;
+mod whole_pixels;
 
 pub(crate) use background::background_area;
 pub(crate) use card::paint_card;
 pub(crate) use clip_coverage::rounded_share;
 pub(crate) use clips::with_clip;
 pub use context::SharedPaintContext;
-pub(crate) use font_families::generic_family;
+pub(crate) use font_families::{generic_family, svg_font_family};
 pub use font_values::report_layout;
 pub(crate) use glyph_baseline::on_device_row;
+pub(crate) use glyph_ink::LARGEST_GLYPH;
 pub(crate) use image_paint::rounded_image;
 pub(crate) use images::Images;
 pub use layout::{

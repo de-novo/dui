@@ -28,6 +28,11 @@ pub(crate) fn extent(steps: &[Step]) -> [f32; 4] {
                 out[2] += (reach + x).max(0.0);
                 out[3] += (reach + y).max(0.0);
             }
+            Step::EdgeExtend(sides) => {
+                for (out, side) in out.iter_mut().zip(sides) {
+                    *out += side;
+                }
+            }
             Step::Color(_) | Step::Opacity(_) | Step::EdgeStretch(_) => {}
         }
     }
@@ -174,6 +179,9 @@ pub(crate) fn apply(
             }
             Step::Blur(deviation) => blur(raster, [deviation * scale; 2]),
             Step::EdgeStretch(amounts) => crate::edge_stretch::apply(raster, frame, amounts),
+            Step::EdgeExtend(sides) => {
+                crate::edge_extend::apply(raster, frame, sides.map(|side| side * scale));
+            }
             Step::DropShadow {
                 x,
                 y,

@@ -8,17 +8,22 @@
 // - `group`: several `animations`, each an `animate` fact, run by the clock of `spec`;
 // - `transition`: `transition` says how the element appears and goes away;
 // - `widget`: a widget of the platform animates its content by itself;
-// - `shared`: the element comes from the box of `matched` on another screen;
+// - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
+//   nearest shared element around it with a cut of its own;
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
-// - `pictures`: a sequence of `pictures` takes the place of the element's own (motion-pictures.mjs);
+// - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
+//   with `asBackground` (motion-pictures.mjs);
+// - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
 import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
+import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
-import { bent, boxChange, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
+import { extendTracks } from "./motion-extend.mjs";
+import { bent, boxChange, changedBox, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { alongPath } from "./motion-ways.mjs";
@@ -30,6 +35,7 @@ import { marqueeMotion } from "./motion-marquee.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
+import { symbolMotion } from "./motion-symbols.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
 import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
 
@@ -59,7 +65,7 @@ function change({ platform, inputs = [], box, path, spec, backwards }, options =
   if (frames) gap("Keyframes with values of their own need the input they are for");
   const tracks = changedProperties(platform, inputs).map((property) => ({ property }));
   const moved = { trigger: { kind: "change" }, timing: held(platform, timing) };
-  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, ...bent(platform, { changes: box }, { timing: moved.timing, path: along }, path, options) }] : [])];
+  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, ...bent(platform, changedBox(platform, box), { timing: moved.timing, path: along }, path, options) }] : [])];
 }
 
 // Core Animation can name the distance instead of one of the ends.
@@ -207,7 +213,8 @@ function widget(fact, options) {
     const inputs = fact.inputs ?? gap("The arguments the widget animates are not known", type);
     return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
   }
-  if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
+  if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger, isShown: fact.isShown }))];
+  if (rule.level) return [levelMotion(platform, rule, given, { picture: fact.picture, filled, origin: options.transformOrigin, rtl: isRtl(options) })];
   if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
   if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
   if (rule.raises) return raisedMotion(platform, rule, given, fact);
@@ -244,6 +251,7 @@ function pivotOf(rule, given) {
 
 function effectTracks(platform, name, rule, given, context) {
   for (const need of rule.needs ?? []) if (given[need] === undefined) gap("A motion value is not known", need);
+  if (rule.extends) return extendTracks({ read: (key) => given[key] === undefined ? undefined : resourceValue(given[key], key), size: context.size });
   const read = (field) => {
     const names = rule[field];
     const value = (key) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate");
@@ -281,13 +289,17 @@ function effect(fact, options) {
 
 const bodies = (fact) => bodyMotion(fact).map((animation) => holding(fact.platform, animation));
 
+/** An effect of a symbol, which starts as the symbol comes or goes where the fact has a `phase`.
+ * Only an effect that stays holds its end: a round hands over to the next one. */
+const symbol = (fact, options) => symbolMotion(fact, options).map((animation) => ({ trigger: fact.phase ? presence(fact.phase) : fact.trigger, ...animation }));
+
 /** An effect that follows the scroll position. */
 function scroll(fact, options) {
   const { frames, ...run } = scrolled(fact);
   return [{ ...run, tracks: tracksOf(fact, frames, options) }];
 }
 
-const KINDS = { change, animate, group, transition, widget, shared, effect, bodies, scroll, pictures: pictureMotion };
+const KINDS = { change, animate, group, transition, widget, shared, effect, bodies, scroll, symbol, pictures: pictureMotion };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
@@ -304,9 +316,9 @@ export function nativeMotion(facts, options) {
     try {
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
       for (const animation of kind(fact, settings)) {
-        const { trigger, part, ...rest } = animation;
+        const { trigger, part, node, ...rest } = animation;
         const id = `${options.target}/motion-${animations.length + 1}`;
-        const target = part ? `${options.target}/${part.id}` : options.target;
+        const target = part ? `${options.target}/${part.id}` : (node ?? options.target);
         if (part) parts.set(target, { ...part, id: target });
         animations.push({ id, target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: fact.from.location });
       }

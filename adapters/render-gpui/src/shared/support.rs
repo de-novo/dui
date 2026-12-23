@@ -6,7 +6,7 @@ use super::{
     image_slice, invisible_marks, layout_placed, line_rules, line_style, marker_image,
     native_paint, platform_effects,
     style_values::{Values, keyword},
-    symbol_image,
+    symbol_image, text_background, tick_marks,
 };
 use crate::RenderEnv;
 use serde_json::Value;
@@ -122,16 +122,19 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
             keyword(values, property)
                 .is_some_and(|s| matches!(s, "none" | "auto") || line_style::draws(s))
         }
-        "caretColor" | "caretShape" | "caretWidth" | "caretHeight" | "caretCornerRadius" => true,
+        "caretColor" | "caretShape" | "caretWidth" | "caretHeight" | "caretCornerRadius"
+        | "caretLayer" | "caretOffsetX" | "caretOffsetY" | "caretAspectRatio" => true,
         // Layout places the highlight of the selected text by these ([`text_selection`]).
         "selectionHighlightHeight" | "selectionHighlightWidth" => true,
-        "tickMarks" | "tickMarkSide" => true,
+        property if tick_marks::PROPERTIES.contains(&property) => true,
+        property if text_background::PROPERTIES.contains(&property) => true,
+        "trackGap" => true,
         "boxShadow" => box_shadow::paints(values),
         property if box_shadow::PARTS.contains(&property) => true,
         "borderImage" => border_image::paints(values),
-        // The native chrome draws the progress and meter value in the accent colour and
-        // their track in the track colour. `auto` keeps the chrome's own colours.
-        "accentColor" | "controlTrackColor" => match values.get(property) {
+        // The native chrome draws the progress and meter value in the accent colour, their
+        // track in the track colour and the thumb of a slider in the thumb colour. `auto` keeps the chrome's own colours.
+        "accentColor" | "controlTrackColor" | "controlThumbColor" => match values.get(property) {
             Some(crate::RValue::Color(_)) => true,
             Some(crate::RValue::Keyword(keyword)) => {
                 matches!(keyword.as_str(), "auto" | "currentcolor")
@@ -174,7 +177,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         // dui-layout places top-layer boxes against the viewport and paint order draws them
         // last, but the `::backdrop` box behind them is not drawn.
         "topLayer" => keyword(values, property) != Some("auto"),
-        "overflowClipBox" | "overflowClipMargin" => true,
+        "overflowClipBox" | "overflowClipMargin" | "topLayerScope" => true,
         "wrap" => matches!(
             keyword(values, property),
             Some("wrap" | "nowrap" | "wrap-reverse" | "balance" | "balance-reverse")
@@ -282,7 +285,6 @@ mod tests {
             &with(crate::RValue::Number(1.0)),
             "accentColor"
         ));
-        // No thumb is drawn, so a thumb colour stays reported.
-        assert!(!paints_property(&Values::new(), "controlThumbColor"));
+        assert!(paints_property(&Values::new(), "controlThumbColor"));
     }
 }

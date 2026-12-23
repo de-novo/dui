@@ -70,7 +70,7 @@ pub(super) fn apply(style: &ComputedStyle, font: &mut TextFont) {
 }
 
 /// The first family is the font of the platform's interface.
-fn is_system_font(family: &str) -> bool {
+pub(super) fn is_system_font(family: &str) -> bool {
     let first = family.split(',').next().unwrap_or_default();
     let first = first.trim().trim_matches(['"', '\'']);
     [

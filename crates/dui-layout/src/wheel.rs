@@ -18,8 +18,8 @@
 //!
 //! `lensMagnification` enlarges the row whose center is at the center of the viewport by
 //! that factor, around the point the wheel is seen from (Flutter `magnification`): a picker
-//! at rest has its chosen row there. A lens across two rows, and a lens with no rows under it (which would enlarge
-//! what is behind it), are reported.
+//! at rest has its chosen row there. A lens across two rows, and the lens of a wheel with no
+//! rows under it, are reported.
 
 use std::collections::BTreeMap;
 use std::f64::consts::FRAC_PI_2;
@@ -66,19 +66,22 @@ impl Wheel {
             _ => None,
         };
         let ratio = number(P::WheelCurvature);
-        let magnification = number(P::LensMagnification).unwrap_or(1.0);
+        let scrolls = |property| {
+            matches!(
+                values.get(&property),
+                Some(sm::StyleValue::Keyword { value }) if value == "auto" || value == "scroll"
+            )
+        };
+        // A lens over a box without rows enlarges what is behind it, which the painter draws.
+        let magnification = number(P::LensMagnification)
+            .filter(|_| ratio.is_some() || scrolls(P::OverflowX) || scrolls(P::OverflowY))
+            .unwrap_or(1.0);
         if ratio.is_none() && magnification == 1.0 {
             return None;
         }
         let off_axis = match values.get(&P::WheelOffAxis) {
             Some(sm::StyleValue::Number { value }) if value.is_finite() => *value,
             _ => 0.0,
-        };
-        let scrolls = |property| {
-            matches!(
-                values.get(&property),
-                Some(sm::StyleValue::Keyword { value }) if value == "auto" || value == "scroll"
-            )
         };
         Some(Self {
             ratio,

@@ -83,8 +83,8 @@ export function build() {
   mkdirSync(classes, { recursive: true });
   execFileSync(
     command("javac"),
-    ["-nowarn", "-d", classes, "-cp", classpath, ...sources],
-    { stdio: ["ignore", "inherit", "ignore"] },
+    ["-nowarn", "-XDsuppressNotes", "-d", classes, "-cp", classpath, ...sources],
+    { stdio: ["ignore", "inherit", "inherit"] },
   );
   return `${classes}:${classpath}`;
 }

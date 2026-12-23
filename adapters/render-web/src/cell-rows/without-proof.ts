@@ -179,6 +179,8 @@ export const WITHOUT_PROOF: Group[] = [
       "glyphPlacement",
       "truncationTighteningLimit",
       "textWidthMeasure",
+      "glyphAdvanceRounding",
+      "textWidthRounding",
       "textBackgroundSpreadTop",
       "textBackgroundSpreadBottom",
       "textBackgroundSpreadStart",
@@ -235,13 +237,24 @@ export const WITHOUT_PROOF: Group[] = [
   },
   {
     reason:
+      "a CSS box shadow is never drawn under its box, and CSS has no shadow of a light source, which this part of it belongs to",
+    properties: ["elevationUnderBox"],
+  },
+  {
+    reason:
       "-webkit-font-smoothing changes the glyphs only in macOS Chrome, so the Linux capture cannot show it",
     properties: ["glyphSmoothing"],
   },
   {
     reason:
       "no visible effect in a still, standard-dynamic-range capture without forced colors or text autosizing",
-    properties: ["dynamicRangeLimit", "systemColorOverride", "textSizeAdjust", "topLayer"],
+    properties: [
+      "dynamicRangeLimit",
+      "systemColorOverride",
+      "textSizeAdjust",
+      "topLayer",
+      "topLayerScope",
+    ],
   },
 ];
 

@@ -10,6 +10,7 @@
   "colors": {
     "onPrimaryContainer": {"light": "#4f378b", "dark": "#eaddff", "source": "measured"},
     "onSecondaryContainer": {"light": "#4a4458", "dark": "#e8def8", "source": "measured"},
+    "onTertiaryContainer": {"light": "#633b48", "dark": "#ffd8e4", "source": "measured"},
     "onTooltip": {"light": "#e4e5f0", "dark": "#e4e5f0", "source": "measured"},
     "switchPressed": {"light": "#00000017", "dark": "#ffffff26", "source": "measured"},
     "switchFocused": {"light": "#00000013", "dark": "#ffffff1f", "source": "measured"},
@@ -94,6 +95,15 @@
     "labelMedium": {
       "style": {
         "fontSize": 12,
+        "fontWeight": 500,
+        "letterSpacing": 0.5,
+        "fontExtentPadding": "font-extents"
+      },
+      "source": "measured"
+    },
+    "labelSmall": {
+      "style": {
+        "fontSize": 11,
         "fontWeight": 500,
         "letterSpacing": 0.5,
         "fontExtentPadding": "font-extents"
@@ -237,6 +247,7 @@
             "type": "labelSmall",
             "style": {
               "whiteSpace": "nowrap",
+              "fontExtentPadding": "none",
               "lineHeight": 11,
               "paddingTop": 1
             },
@@ -247,9 +258,53 @@
             "type": "labelSmall",
             "style": {
               "whiteSpace": "nowrap",
+              "fontExtentPadding": "none",
               "lineHeight": 11,
               "paddingTop": 1
             },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "bottom-sheet": {
+      "source": "measured",
+      "root": {
+        "name": "container",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "maxWidth": 640,
+          "borderTopLeftRadius": 28,
+          "borderTopRightRadius": 28,
+          "background": "$surfaceContainerLow",
+          "elevation": 1
+        },
+        "parts": [
+          {
+            "name": "handle",
+            "only": ["!variant:plain"],
+            "style": {
+              "justifyContent": "center",
+              "alignItems": "start",
+              "height": 48,
+              "paddingTop": 12
+            },
+            "parts": [
+              {
+                "name": "grip",
+                "style": {
+                  "width": 32,
+                  "height": 4,
+                  "borderRadius": 9999,
+                  "background": "$onSurfaceVariant"
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {"direction": "column"},
             "slot": "content"
           }
         ]
@@ -812,6 +867,68 @@
           {
             "if": ["slot:label", "!slot:icon"],
             "style": {"paddingStart": 20}
+          },
+          {
+            "if": ["size:medium"],
+            "style": {
+              "height": 80,
+              "minWidth": 80,
+              "borderRadius": 20
+            }
+          },
+          {
+            "if": ["size:small-extended"],
+            "style": {
+              "height": 56,
+              "minWidth": 56,
+              "paddingStart": 16,
+              "gap": 8,
+              "paddingEnd": 16,
+              "borderRadius": 16
+            }
+          },
+          {
+            "if": ["size:medium-extended"],
+            "style": {
+              "height": 80,
+              "minWidth": 80,
+              "paddingStart": 26,
+              "gap": 12,
+              "paddingEnd": 26,
+              "borderRadius": 20
+            }
+          },
+          {
+            "if": ["size:large-extended"],
+            "style": {
+              "height": 96,
+              "minWidth": 96,
+              "paddingStart": 28,
+              "gap": 16,
+              "paddingEnd": 28,
+              "borderRadius": 28
+            }
+          },
+          {
+            "if": ["variant:secondary|extended-secondary"],
+            "style": {
+              "background": "$secondaryContainer",
+              "color": "$onSecondaryContainer"
+            }
+          },
+          {
+            "if": ["variant:tertiary|extended-tertiary"],
+            "style": {
+              "background": "$tertiaryContainer",
+              "color": "$onTertiaryContainer"
+            }
+          },
+          {
+            "if": ["variant:surface|extended-surface"],
+            "style": {
+              "background": "$surfaceContainerHigh",
+              "color": "$primary"
+            }
           }
         ],
         "parts": [
@@ -822,7 +939,33 @@
               "inset": 0,
               "borderRadius": "inherit",
               "background": "$onPrimaryContainer/0.08"
-            }
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:secondary|extended-secondary"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.08"
+                }
+              },
+              {
+                "if": [
+                  "variant:tertiary|extended-tertiary"
+                ],
+                "style": {
+                  "background": "$onTertiaryContainer/0.08"
+                }
+              },
+              {
+                "if": [
+                  "variant:surface|extended-surface"
+                ],
+                "style": {
+                  "background": "$primary/0.08"
+                }
+              }
+            ]
           },
           {
             "name": "press",
@@ -831,7 +974,33 @@
               "inset": 0,
               "borderRadius": "inherit",
               "background": "$onPrimaryContainer/0.1"
-            }
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:secondary|extended-secondary"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:tertiary|extended-tertiary"
+                ],
+                "style": {
+                  "background": "$onTertiaryContainer/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:surface|extended-surface"
+                ],
+                "style": {
+                  "background": "$primary/0.1"
+                }
+              }
+            ]
           },
           {
             "name": "focus",
@@ -845,7 +1014,33 @@
               "inset": 0,
               "borderRadius": "inherit",
               "background": "$onPrimaryContainer/0.1"
-            }
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:secondary|extended-secondary"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:tertiary|extended-tertiary"
+                ],
+                "style": {
+                  "background": "$onTertiaryContainer/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:surface|extended-surface"
+                ],
+                "style": {
+                  "background": "$primary/0.1"
+                }
+              }
+            ]
           },
           {
             "name": "icon",
@@ -855,6 +1050,10 @@
               {
                 "if": ["size:large"],
                 "style": {"square": 36}
+              },
+              {
+                "if": ["size:medium"],
+                "style": {"square": 28}
               }
             ]
           },
@@ -866,6 +1065,10 @@
               {
                 "if": ["size:large"],
                 "style": {"square": 36}
+              },
+              {
+                "if": ["size:medium"],
+                "style": {"square": 28}
               }
             ]
           },
@@ -873,7 +1076,24 @@
             "name": "label",
             "type": "labelLarge",
             "style": {"whiteSpace": "nowrap"},
-            "slot": "label"
+            "slot": "label",
+            "when": [
+              {
+                "if": ["size:small-extended"],
+                "type": "titleMedium",
+                "style": {}
+              },
+              {
+                "if": ["size:medium-extended"],
+                "type": "titleLarge",
+                "style": {}
+              },
+              {
+                "if": ["size:large-extended"],
+                "type": "headlineSmall",
+                "style": {}
+              }
+            ]
           }
         ]
       }
@@ -979,14 +1199,213 @@
               {
                 "name": "icon",
                 "style": {"square": 20},
-                "slot": "icon"
+                "slot": "icon",
+                "when": [
+                  {
+                    "if": ["variant:toolbar"],
+                    "style": {"square": 24}
+                  }
+                ]
               },
               {
                 "name": "content",
                 "style": {"square": 20},
-                "slot": "content"
+                "slot": "content",
+                "when": [
+                  {
+                    "if": ["variant:toolbar"],
+                    "style": {"square": 24}
+                  }
+                ]
               }
             ]
+          }
+        ]
+      }
+    },
+    "list-row": {
+      "source": "measured",
+      "root": {
+        "name": "container",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 0,
+          "width": "fill",
+          "paddingX": 16,
+          "paddingY": 10,
+          "gap": 16,
+          "color": "$onSurface",
+          "borderRadius": 16
+        },
+        "when": [
+          {
+            "if": ["variant:segmented"],
+            "style": {
+              "background": "$surface",
+              "borderTopLeftRadius": 4,
+              "borderTopRightRadius": 4,
+              "borderBottomRightRadius": 4,
+              "borderBottomLeftRadius": 4
+            }
+          },
+          {
+            "if": ["variant:segmented", "first", "!last"],
+            "style": {
+              "borderTopLeftRadius": 16,
+              "borderTopRightRadius": 16,
+              "borderBottomRightRadius": 4,
+              "borderBottomLeftRadius": 4
+            }
+          },
+          {
+            "if": ["variant:segmented", "last", "!first"],
+            "style": {
+              "borderTopLeftRadius": 4,
+              "borderTopRightRadius": 4,
+              "borderBottomRightRadius": 16,
+              "borderBottomLeftRadius": 16
+            }
+          },
+          {
+            "if": ["variant:segmented", "first", "last"],
+            "style": {
+              "borderTopLeftRadius": 16,
+              "borderTopRightRadius": 16,
+              "borderBottomRightRadius": 16,
+              "borderBottomLeftRadius": 16
+            }
+          },
+          {
+            "if": ["variant:segmented", "selected"],
+            "style": {
+              "borderTopLeftRadius": 16,
+              "borderTopRightRadius": 16,
+              "borderBottomRightRadius": 16,
+              "borderBottomLeftRadius": 16
+            }
+          },
+          {
+            "if": ["variant:segmented", "pressed"],
+            "style": {
+              "borderTopLeftRadius": 16,
+              "borderTopRightRadius": 16,
+              "borderBottomRightRadius": 16,
+              "borderBottomLeftRadius": 16
+            }
+          },
+          {
+            "if": ["variant:segmented", "focused"],
+            "style": {
+              "borderTopLeftRadius": 16,
+              "borderTopRightRadius": 16,
+              "borderBottomRightRadius": 16,
+              "borderBottomLeftRadius": 16
+            }
+          },
+          {
+            "if": ["variant:segmented", "hovered"],
+            "style": {
+              "borderTopLeftRadius": 16,
+              "borderTopRightRadius": 16,
+              "borderBottomRightRadius": 16,
+              "borderBottomLeftRadius": 16
+            }
+          },
+          {
+            "if": ["selected"],
+            "style": {"background": "$secondaryContainer"}
+          },
+          {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}},
+          {"if": ["hovered"], "style": {"elevation": 1}}
+        ],
+        "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed"],
+            "style": {
+              "inset": 0,
+              "borderRadius": "inherit",
+              "background": "$onSurface/0.08"
+            }
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled"],
+            "style": {
+              "inset": 0,
+              "borderRadius": "inherit",
+              "background": "$onSurface/0.1"
+            }
+          },
+          {
+            "name": "focus",
+            "only": ["focused", "!disabled", "!pressed", "!hovered"],
+            "style": {
+              "inset": 0,
+              "borderRadius": "inherit",
+              "background": "$onSurface/0.1"
+            }
+          },
+          {
+            "name": "leading",
+            "type": "labelSmall",
+            "style": {"color": "$onSurfaceVariant", "minWidth": 24},
+            "slot": "leading"
+          },
+          {
+            "name": "texts",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "shrink": 1,
+              "minWidth": 0
+            },
+            "parts": [
+              {
+                "name": "overline",
+                "type": "labelSmall",
+                "style": {"color": "$onSurfaceVariant"},
+                "slot": "overline",
+                "when": [
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "color": "$onSurface/0.38"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "title",
+                "type": "bodyLarge",
+                "slot": "title"
+              },
+              {
+                "name": "content",
+                "type": "bodyLarge",
+                "slot": "content"
+              },
+              {
+                "name": "supporting-text",
+                "type": "bodyMedium",
+                "style": {"color": "$onSurfaceVariant"},
+                "slot": "supporting-text",
+                "when": [
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "color": "$onSurface/0.38"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "trailing",
+            "type": "labelSmall",
+            "style": {"color": "$onSurfaceVariant"},
+            "slot": "trailing"
           }
         ]
       }
@@ -1169,6 +1588,102 @@
             "slot": "actions"
           },
           {"name": "bottom", "slot": "bottom"}
+        ]
+      }
+    },
+    "navigation-drawer": {
+      "source": "measured",
+      "root": {
+        "name": "drawer",
+        "style": {
+          "direction": "column",
+          "width": 360,
+          "height": "fill",
+          "background": "$surfaceContainerLow",
+          "color": "$onSurfaceVariant",
+          "borderTopRightRadius": 16,
+          "borderBottomRightRadius": 16,
+          "paddingX": 12,
+          "paddingY": 8,
+          "elevation": 1
+        },
+        "when": [
+          {
+            "if": ["variant:permanent|standard"],
+            "style": {
+              "background": "$surfaceContainerLow",
+              "borderRadius": 0,
+              "elevation": 0
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "headline",
+            "type": "titleSmall",
+            "style": {"padding": [18, 16, 18, 16]},
+            "slot": "title"
+          },
+          {
+            "name": "items",
+            "style": {"direction": "column"},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "navigation-drawer-item": {
+      "source": "measured",
+      "root": {
+        "name": "item",
+        "style": {
+          "alignItems": "center",
+          "height": 48,
+          "width": "fill",
+          "paddingStart": 16,
+          "paddingEnd": 24,
+          "gap": 12,
+          "borderRadius": 9999,
+          "color": "$onSurfaceVariant"
+        },
+        "when": [
+          {
+            "if": ["selected"],
+            "style": {
+              "background": "$secondaryContainer",
+              "color": "$onSecondaryContainer"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "style": {"square": 24},
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "type": "labelLarge",
+            "style": {"grow": 1},
+            "slot": "label",
+            "when": [
+              {
+                "if": ["selected"],
+                "style": {"fontWeight": 800}
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "type": "labelLarge",
+            "style": {"grow": 1},
+            "slot": "content"
+          },
+          {
+            "name": "badge",
+            "type": "labelLarge",
+            "slot": "badge"
+          }
         ]
       }
     },
@@ -1599,7 +2114,7 @@
               "indeterminate"
             ],
             "style": {
-              "inset": 0,
+              "inset": -0.73,
               "color": "$primary",
               "transform": {"rotate": 90}
             },
@@ -4380,6 +4895,535 @@
         ]
       }
     },
+    "split-button": {
+      "source": "measured",
+      "root": {
+        "name": "row",
+        "style": {"alignItems": "center", "gap": 2, "paddingY": 10},
+        "parts": [
+          {
+            "name": "leading",
+            "style": {"alignItems": "center", "gap": 2},
+            "slot": "leading"
+          },
+          {
+            "name": "trailing",
+            "style": {"alignItems": "center", "gap": 2},
+            "slot": "trailing"
+          },
+          {
+            "name": "content",
+            "style": {"alignItems": "center", "gap": 2},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "split-button-leading": {
+      "source": "measured",
+      "root": {
+        "name": "container",
+        "type": "labelLarge",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 40,
+          "minWidth": 48,
+          "minInteractiveSize": 48,
+          "borderRadius": [20, 4, 4, 20],
+          "paddingStart": 16,
+          "paddingEnd": 12
+        },
+        "when": [
+          {
+            "if": ["variant:filled", "!disabled"],
+            "style": {
+              "background": "$primary",
+              "color": "$onPrimary"
+            }
+          },
+          {
+            "if": ["variant:filled", "disabled"],
+            "style": {
+              "background": "$onSurface/0.1",
+              "color": "$onSurfaceVariant/0.38"
+            }
+          },
+          {
+            "if": ["variant:tonal", "!disabled"],
+            "style": {
+              "background": "$secondaryContainer",
+              "color": "$onSecondaryContainer"
+            }
+          },
+          {
+            "if": ["variant:tonal", "disabled"],
+            "style": {
+              "background": "$onSurface/0.12",
+              "color": "$onSurface/0.38"
+            }
+          },
+          {
+            "if": ["variant:elevated", "!disabled"],
+            "style": {
+              "background": "$surfaceContainerLow",
+              "color": "$primary"
+            }
+          },
+          {
+            "if": ["variant:elevated", "disabled"],
+            "style": {
+              "background": "$onSurface/0.1",
+              "color": "$onSurfaceVariant/0.38"
+            }
+          },
+          {
+            "if": ["variant:outlined", "!disabled"],
+            "style": {
+              "background": "#00000000",
+              "color": "$onSurfaceVariant",
+              "borderColor": "$outlineVariant"
+            }
+          },
+          {
+            "if": ["variant:outlined", "disabled"],
+            "style": {
+              "background": "#00000000",
+              "color": "$onSurfaceVariant/0.38",
+              "borderColor": "$outlineVariant/0.1"
+            }
+          },
+          {
+            "if": ["variant:elevated", "!disabled"],
+            "style": {"elevation": 1}
+          },
+          {
+            "if": ["variant:outlined"],
+            "style": {
+              "border": 1,
+              "paddingStart": 15,
+              "paddingEnd": 11
+            }
+          },
+          {
+            "if": ["pressed"],
+            "style": {"borderRadius": [20, 12, 12, 20]}
+          }
+        ],
+        "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed"],
+            "style": {"inset": 0, "borderRadius": "inherit"},
+            "when": [
+              {
+                "if": [
+                  "variant:filled",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onPrimary/0.08"
+                }
+              },
+              {
+                "if": [
+                  "variant:tonal",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.08"
+                }
+              },
+              {
+                "if": [
+                  "variant:elevated",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$primary/0.08"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSurfaceVariant/0.08"
+                }
+              }
+            ]
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled"],
+            "style": {"inset": 0, "borderRadius": "inherit"},
+            "when": [
+              {
+                "if": [
+                  "variant:filled",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onPrimary/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:tonal",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:elevated",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$primary/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSurfaceVariant/0.1"
+                }
+              }
+            ]
+          },
+          {
+            "name": "focus",
+            "only": [
+              "focused",
+              "!disabled",
+              "!pressed",
+              "!hovered"
+            ],
+            "style": {"inset": 0, "borderRadius": "inherit"},
+            "when": [
+              {
+                "if": [
+                  "variant:filled",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onPrimary/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:tonal",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:elevated",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$primary/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSurfaceVariant/0.1"
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {"alignItems": "center"},
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "split-button-trailing": {
+      "source": "measured",
+      "root": {
+        "name": "container",
+        "type": "labelLarge",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 40,
+          "minWidth": 48,
+          "minInteractiveSize": 48,
+          "borderRadius": [4, 20, 20, 4],
+          "paddingStart": 14,
+          "paddingEnd": 14
+        },
+        "when": [
+          {
+            "if": ["variant:filled", "!disabled"],
+            "style": {
+              "background": "$primary",
+              "color": "$onPrimary"
+            }
+          },
+          {
+            "if": ["variant:filled", "disabled"],
+            "style": {
+              "background": "$onSurface/0.1",
+              "color": "$onSurfaceVariant/0.38"
+            }
+          },
+          {
+            "if": ["variant:tonal", "!disabled"],
+            "style": {
+              "background": "$secondaryContainer",
+              "color": "$onSecondaryContainer"
+            }
+          },
+          {
+            "if": ["variant:tonal", "disabled"],
+            "style": {
+              "background": "$onSurface/0.12",
+              "color": "$onSurface/0.38"
+            }
+          },
+          {
+            "if": ["variant:elevated", "!disabled"],
+            "style": {
+              "background": "$surfaceContainerLow",
+              "color": "$primary"
+            }
+          },
+          {
+            "if": ["variant:elevated", "disabled"],
+            "style": {
+              "background": "$onSurface/0.1",
+              "color": "$onSurfaceVariant/0.38"
+            }
+          },
+          {
+            "if": ["variant:outlined", "!disabled"],
+            "style": {
+              "background": "#00000000",
+              "color": "$onSurfaceVariant",
+              "borderColor": "$outlineVariant"
+            }
+          },
+          {
+            "if": ["variant:outlined", "disabled"],
+            "style": {
+              "background": "#00000000",
+              "color": "$onSurfaceVariant/0.38",
+              "borderColor": "$outlineVariant/0.1"
+            }
+          },
+          {
+            "if": ["variant:elevated", "!disabled"],
+            "style": {"elevation": 1}
+          },
+          {"if": ["variant:outlined"], "style": {"border": 1}},
+          {
+            "if": ["!variant:outlined"],
+            "style": {
+              "paddingStart": 14,
+              "paddingEnd": 14,
+              "borderRadius": [4, 20, 20, 4]
+            }
+          },
+          {
+            "if": ["variant:outlined"],
+            "style": {
+              "paddingStart": 14,
+              "paddingEnd": 14,
+              "borderRadius": [4, 20, 20, 4]
+            }
+          },
+          {
+            "if": ["!variant:outlined", "selected"],
+            "style": {
+              "paddingStart": 14,
+              "paddingEnd": 14,
+              "borderRadius": [20, 20, 20, 20]
+            }
+          },
+          {
+            "if": ["variant:outlined", "selected"],
+            "style": {
+              "paddingStart": 14,
+              "paddingEnd": 14,
+              "borderRadius": [20, 20, 20, 20]
+            }
+          },
+          {
+            "if": ["!variant:outlined", "pressed"],
+            "style": {
+              "paddingStart": 14,
+              "paddingEnd": 14,
+              "borderRadius": [12, 20, 20, 12]
+            }
+          },
+          {
+            "if": ["variant:outlined", "pressed"],
+            "style": {
+              "paddingStart": 14,
+              "paddingEnd": 14,
+              "borderRadius": [12, 20, 20, 12]
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed"],
+            "style": {"inset": 0, "borderRadius": "inherit"},
+            "when": [
+              {
+                "if": [
+                  "variant:filled",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onPrimary/0.08"
+                }
+              },
+              {
+                "if": [
+                  "variant:tonal",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.08"
+                }
+              },
+              {
+                "if": [
+                  "variant:elevated",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$primary/0.08"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSurfaceVariant/0.08"
+                }
+              }
+            ]
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled"],
+            "style": {"inset": 0, "borderRadius": "inherit"},
+            "when": [
+              {
+                "if": [
+                  "variant:filled",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onPrimary/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:tonal",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:elevated",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$primary/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSurfaceVariant/0.1"
+                }
+              }
+            ]
+          },
+          {
+            "name": "focus",
+            "only": [
+              "focused",
+              "!disabled",
+              "!pressed",
+              "!hovered"
+            ],
+            "style": {"inset": 0, "borderRadius": "inherit"},
+            "when": [
+              {
+                "if": [
+                  "variant:filled",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onPrimary/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:tonal",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSecondaryContainer/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:elevated",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$primary/0.1"
+                }
+              },
+              {
+                "if": [
+                  "variant:outlined",
+                  "!disabled"
+                ],
+                "style": {
+                  "background": "$onSurfaceVariant/0.1"
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {"alignItems": "center"},
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "switch": {
       "source": "measured",
       "root": {
@@ -6215,6 +7259,68 @@
           "what": "The blinking line where the text goes on is motion"
         }
       ]
+    },
+    "toolbar": {
+      "source": "measured",
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 80,
+          "width": "fill",
+          "paddingStart": 4,
+          "paddingEnd": 16,
+          "background": "$surfaceContainer",
+          "color": "$onSurfaceVariant"
+        },
+        "parts": [
+          {
+            "name": "items",
+            "style": {"alignItems": "center", "grow": 1},
+            "slot": "content",
+            "when": [
+              {
+                "if": [
+                  "variant:floating-vertical|floating-vertical-vibrant"
+                ],
+                "style": {"direction": "column"}
+              }
+            ]
+          },
+          {"name": "action", "slot": "action"}
+        ],
+        "when": [
+          {
+            "if": ["variant:docked|docked-vibrant"],
+            "style": {"minHeight": 64, "paddingX": 16}
+          },
+          {
+            "if": [
+              "variant:floating|floating-vibrant|floating-vertical|floating-vertical-vibrant"
+            ],
+            "style": {
+              "minHeight": 64,
+              "minWidth": 64,
+              "width": "fit",
+              "padding": 8,
+              "borderRadius": 9999
+            }
+          },
+          {
+            "if": ["variant:docked|floating|floating-vertical"],
+            "style": {"background": "$surfaceContainer"}
+          },
+          {
+            "if": [
+              "variant:docked-vibrant|floating-vibrant|floating-vertical-vibrant"
+            ],
+            "style": {
+              "background": "$primaryContainer",
+              "color": "$onPrimaryContainer"
+            }
+          }
+        ]
+      }
     },
     "tooltip": {
       "source": "measured",

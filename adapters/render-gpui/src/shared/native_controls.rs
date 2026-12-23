@@ -6,9 +6,11 @@
 //! schemes. Lengths are CSS pixels and grow with `zoom`.
 
 use super::{
+    clips::with_clip,
     controls::{CONTROL_BOX_PROPERTIES, control_part_color},
     painter::SharedPainter,
     style_values::{Rect, Values, frame, keyword, with_opacity},
+    tick_marks,
 };
 use crate::{hsla, literal_prop};
 use dui_layout::{
@@ -225,18 +227,6 @@ fn indeterminate(node: &Value) -> bool {
         .any(|name| text_attribute(node, name).is_some_and(|text| text != "false"))
 }
 
-/// The number of marks the style asks for: `None` leaves them to the content.
-fn tick_count(values: &Values) -> Option<usize> {
-    super::style_values::number(values, "tickMarks").map(|count| count.max(0.0) as usize)
-}
-
-/// Marks at equal steps from the start to the end, as `NSSlider.numberOfTickMarks` puts them:
-/// one mark stands at the start.
-fn even_ticks(count: usize) -> Vec<f32> {
-    let steps = count.saturating_sub(1).max(1) as f32;
-    (0..count).map(|index| index as f32 / steps).collect()
-}
-
 /// The value of a slider as a part of its range (HTML §4.10.5.1.13): the middle without a
 /// valid value, and always on a step.
 pub(super) fn slider_fraction(attribute: impl Fn(&str) -> Option<f64>, any_step: bool) -> f64 {
@@ -347,6 +337,14 @@ pub(super) fn centered(area: Rect, side: Pixels) -> Rect {
         ),
         size: size(side, side),
     }
+}
+
+/// The parts of `track` before and after the columns of `thumb`.
+fn beside(track: Rect, thumb: Rect) -> [Rect; 2] {
+    [
+        Bounds::from_corners(track.origin, point(thumb.left(), track.bottom())),
+        Bounds::from_corners(point(thumb.right(), track.top()), track.bottom_right()),
+    ]
 }
 
 /// What a native control is drawn with.
@@ -706,80 +704,35 @@ impl SharedPainter<'_> {
             pen.rectangle(thumb, thumb_side / 2.0, thumb_color);
             return;
         }
-        pen.rectangle(track, pen.px(4.0), track_color);
         let middle = thumb.center().x;
         let filled = if right_to_left {
             Bounds::from_corners(point(middle, track.top()), track.bottom_right())
         } else {
             Bounds::from_corners(track.origin, point(middle, track.bottom()))
         };
-        pen.fill(
-            &[super::control_value::pill_part(track, filled)],
-            value_color,
-        );
-        pen.ring(track, 4.0, colors.track_border);
-        self.paint_ticks(track, entry, values, pen);
-        pen.rectangle(thumb, thumb_side / 2.0, thumb_color);
-    }
-
-    /// The marks of the values a slider suggests (HTML §4.10.5.1.13 `list`).
-    fn paint_ticks(&self, track: Rect, entry: &Value, values: &Values, pen: &mut Pen) {
-        let color = super::style_values::color_value(values, "color").unwrap_or(0x101010ff);
-        let fractions = tick_count(values)
-            .map(even_ticks)
-            .unwrap_or_else(|| self.suggested_ticks(entry));
-        let tall = pen.px(4.0);
-        let under = track.bottom() + pen.px(3.0);
-        let over = track.top() - pen.px(3.0) - tall;
-        let rows: &[Pixels] = match keyword(values, "tickMarkSide") {
-            Some("before") => &[over],
-            Some("both") => &[over, under],
-            _ => &[under],
+        let filled = super::control_value::pill_part(track, filled);
+        let (unit, opacity) = (pen.unit, pen.opacity);
+        let paint_track = |window: &mut Window| {
+            let mut pen = Pen {
+                window,
+                opacity,
+                unit,
+            };
+            pen.rectangle(track, pen.px(4.0), track_color);
+            pen.fill(std::slice::from_ref(&filled), value_color);
+            pen.ring(track, 4.0, colors.track_border);
         };
-        let travel = track.size.width - pen.px(16.0);
-        for fraction in fractions {
-            let left = (track.origin.x + pen.px(7.5) + travel * fraction).floor();
-            for top in rows {
-                let tick = Bounds {
-                    origin: point(left, *top),
-                    size: size(pen.px(1.0), tall),
-                };
-                pen.rectangle(snapped(tick), px(0.0), color);
+        if keyword(values, "trackGap") == Some("thumb") {
+            // Android `AbsSeekBar.drawTrack` leaves out the whole box of the thumb.
+            for side in beside(track, thumb) {
+                with_clip(pen.window, side, Default::default(), paint_track);
             }
+        } else {
+            paint_track(pen.window);
         }
-    }
-
-    /// Where the values of the slider's `<datalist>` are on its way, from 0 to 1.
-    fn suggested_ticks(&self, entry: &Value) -> Vec<f32> {
-        let Some(list) = text_attribute(entry, "list") else {
-            return Vec::new();
-        };
-        let Some(options) = self.context.nodes.values().find(|node| {
-            node.get("tag").and_then(Value::as_str) == Some("datalist")
-                && text_attribute(node, "id").as_deref() == Some(list.as_str())
-        }) else {
-            return Vec::new();
-        };
-        let number = |name: &str| super::control_value::number(literal_prop(entry, name).as_ref());
-        let min = number("min").unwrap_or(0.0);
-        let max = number("max").unwrap_or(100.0).max(min);
-        crate::drawn_children(options)
-            .filter_map(|option| {
-                super::control_value::number(literal_prop(option, "value").as_ref()).or_else(|| {
-                    crate::descendant_text(option)
-                        .ok()
-                        .and_then(|text| super::control_value::number(Some(&Value::String(text))))
-                })
-            })
-            .filter(|value| (min..=max).contains(value))
-            .map(|value| {
-                if max > min {
-                    ((value - min) / (max - min)) as f32
-                } else {
-                    0.0
-                }
-            })
-            .collect()
+        let marks = tick_marks::asked(values).unwrap_or_else(|| self.suggested_marks(entry));
+        tick_marks::paint(track, 8.0, &marks, values, pen);
+        pen.rectangle(thumb, thumb_side / 2.0, thumb_color);
     }
 }
 
@@ -821,14 +774,6 @@ mod tests {
         assert_eq!(of(&[("min", 10.0), ("max", 20.0), ("step", 4.0)]), 0.4);
         assert_eq!(of(&[("min", 10.0), ("max", 10.0)]), 0.0);
         assert_eq!(of(&[("min", 50.0), ("max", 0.0)]), 0.0);
-    }
-
-    // AppKit `NSSlider.numberOfTickMarks`.
-    #[test]
-    fn marks_of_a_style_have_equal_steps() {
-        assert!(even_ticks(0).is_empty());
-        assert_eq!(even_ticks(1), [0.0]);
-        assert_eq!(even_ticks(5), [0.0, 0.25, 0.5, 0.75, 1.0]);
     }
 
     #[test]

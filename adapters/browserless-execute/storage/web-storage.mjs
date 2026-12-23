@@ -51,7 +51,7 @@ function instrumentedStorageArea(area, backing) {
         };
       }
       const value = Reflect.get(target, property, target);
-      if (typeof value === 'function') return value.bind(target);
+      if (typeof value === 'function' && property !== 'constructor') return value.bind(target);
       if (typeof property === 'string' && !standardProperties.has(property)) {
         recordRuntimeStorageRead(area, property, value);
       }

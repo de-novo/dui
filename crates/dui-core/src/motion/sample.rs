@@ -1,10 +1,12 @@
 //! From a model and a moment to the model of that moment.
 
+use crate::motion::cut::Cutting;
 use crate::motion::defaults;
 use crate::motion::effect;
 use crate::motion::interpolate::Blend;
-use crate::motion::moment::Moment;
+use crate::motion::moment::{Moment, Places};
 use crate::motion::placement::Placement;
+use crate::motion::room::{self, Taken};
 use crate::motion::running::{Running, running, token_values, without_token};
 use crate::source_model::animation::{Animation, AnimationTrack, TransformPart};
 use crate::source_model::{
@@ -41,18 +43,31 @@ pub enum MotionNoteKind {
 }
 
 /// The screen of `model` at `moment`. The result goes through layout and painters like any
-/// other model.
-pub fn sample(model: &SourceModel, moment: &Moment) -> Sample {
-    screen(model, moment, false)
+/// other model. Where boxes move or resize, `layout` lays out a screen first and tells where
+/// its nodes lie. A node it leaves out counts as being at its final place.
+pub fn sample(
+    model: &SourceModel,
+    moment: &Moment,
+    mut layout: impl FnMut(&SourceModel) -> Places,
+) -> Sample {
+    let places = if moment.boxes.is_empty() {
+        Places::new()
+    } else {
+        room::places(model, moment, &mut layout)
+    };
+    screen(model, moment, Stage::Drawn(&places))
 }
 
-/// The screen to lay out for [`Moment::laid`], before [`sample`] gives the one to draw. In it
-/// every box has the size that the boxes around it see.
-pub fn draft(model: &SourceModel, moment: &Moment) -> SourceModel {
-    screen(model, moment, true).model
+/// What a screen is made for.
+#[derive(Clone, Copy)]
+pub(super) enum Stage<'a> {
+    /// To be laid out: every box has the size that the boxes around it see.
+    Draft(&'a BTreeMap<String, Taken>),
+    /// To be drawn, with the boxes from the layout of the draft.
+    Drawn(&'a Places),
 }
 
-fn screen(model: &SourceModel, moment: &Moment, is_draft: bool) -> Sample {
+pub(super) fn screen(model: &SourceModel, moment: &Moment, stage: Stage<'_>) -> Sample {
     let mut notes = Vec::new();
     let tokens = token_values(model);
     let running = running(model, moment, &tokens, &mut notes);
@@ -63,14 +78,15 @@ fn screen(model: &SourceModel, moment: &Moment, is_draft: bool) -> Sample {
     }
     let mut frame = Frame {
         moment,
-        is_draft,
+        stage,
         tokens,
         targets,
+        cuts: BTreeMap::new(),
         writes: BTreeMap::new(),
         notes,
     };
     for component in &model.components {
-        frame.visit(&component.root, &mut Vec::new(), Placement::default());
+        frame.visit(&component.root, &mut Vec::new(), Around::default());
     }
     frame.note_missing_targets();
     let (writes, mut notes) = (frame.writes, frame.notes);
@@ -94,11 +110,21 @@ struct Write {
 
 struct Frame<'a> {
     moment: &'a Moment,
-    is_draft: bool,
+    stage: Stage<'a>,
     tokens: BTreeMap<String, StyleValue>,
     targets: BTreeMap<&'a str, Vec<&'a Running>>,
+    /// The boxes that cut their content, by node, or why their cut is not known.
+    cuts: BTreeMap<String, Result<Cutting, &'static str>>,
     writes: BTreeMap<String, Vec<Write>>,
     notes: Vec<MotionNote>,
+}
+
+/// Where the boxes around a node are drawn.
+#[derive(Clone, Copy, Default)]
+struct Around {
+    parent: Placement,
+    /// The box over which a node with `topLayer: painted` is painted.
+    scope: Placement,
 }
 
 /// One value on its way through the animations of a node.
@@ -110,21 +136,23 @@ struct Current<'a> {
 type Values<'a> = BTreeMap<(StyleProperty, Option<TransformPart>), Current<'a>>;
 
 impl<'a> Frame<'a> {
-    /// `styles` are the declarations of the ancestors, outermost first, and `place` where
-    /// they are drawn.
+    /// `styles` are the declarations of the ancestors, outermost first.
     fn visit<'n>(
         &mut self,
         node: &'n Node,
         styles: &mut Vec<&'n [StyleDeclaration]>,
-        place: Placement,
+        mut around: Around,
     ) {
-        styles.push(own_style(node));
-        let mut place = place;
+        let own = own_style(node);
+        styles.push(own);
         if let Some(running) = self.targets.remove(node.id()) {
-            place = self.animate(node.id(), &running, styles, place);
+            around.parent = self.animate(node.id(), &running, styles, around);
+        }
+        if holds_painted(own) {
+            around.scope = around.parent;
         }
         for child in drawn_children(node) {
-            self.visit(child, styles, place);
+            self.visit(child, styles, around);
         }
         styles.pop();
     }
@@ -134,7 +162,7 @@ impl<'a> Frame<'a> {
         node: &str,
         running: &[&'a Running],
         styles: &[&[StyleDeclaration]],
-        parent: Placement,
+        around: Around,
     ) -> Placement {
         let mut values = Values::new();
         for running in running.iter().copied() {
@@ -144,7 +172,7 @@ impl<'a> Frame<'a> {
         }
         let under = self.transform_under_parts(running, styles);
         let mut writes = self.joined(node, values, under, styles);
-        let place = self.reshape(node, running, styles, parent, &mut writes);
+        let place = self.reshape(node, running, styles, around, &mut writes);
         self.writes.insert(node.to_owned(), writes);
         place
     }
@@ -315,7 +343,7 @@ fn source(
         )
 }
 
-fn own_style(node: &Node) -> &[StyleDeclaration] {
+pub(super) fn own_style(node: &Node) -> &[StyleDeclaration] {
     if let Node::Element(element) = node {
         return &element.style;
     }
@@ -323,6 +351,15 @@ fn own_style(node: &Node) -> &[StyleDeclaration] {
         return &layer.style;
     }
     &[]
+}
+
+/// Whether nodes with `topLayer: painted` inside a node with this style are painted over it.
+fn holds_painted(own: &[StyleDeclaration]) -> bool {
+    let scope =
+        (own.iter().rev()).find(|declaration| declaration.property == StyleProperty::TopLayerScope);
+    scope.is_some_and(
+        |scope| matches!(&scope.value, StyleValue::Keyword { value } if value == "painted"),
+    )
 }
 
 /// The children and the boxes a renderer draws beside them.

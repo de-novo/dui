@@ -153,8 +153,16 @@ fn normal_width_basis_is_proven(builder: &Builder<'_>, index: usize) -> Result<b
             .tree
             .style(record.taffy)
             .map_err(|error| LayoutError(error.to_string()))?;
-        // A box that is moved from its place in the flow keeps the width it has there.
         let leaves_flow = matches!(record.position.as_deref(), Some("absolute" | "fixed"));
+        // Nothing negotiates the width of a box outside the flow that has a length of its own.
+        let own_length = style.size.width.into_option().is_some();
+        if (leaves_flow || record.float.is_some())
+            && own_length
+            && dimension_resolution_is_proven(record, true)
+        {
+            return Ok(true);
+        }
+        // A box that is moved from its place in the flow keeps the width it has there.
         if record.float.is_some()
             || leaves_flow
             || !dimension_resolution_is_proven(record, true)
@@ -219,15 +227,7 @@ fn normal_height_basis(
         .tree
         .style(parent.taffy)
         .map_err(|error| LayoutError(error.to_string()))?;
-    let indefinite_flex_main_size = parent_style.display == Display::Flex
-        && matches!(
-            parent_style.flex_direction,
-            FlexDirection::Column | FlexDirection::ColumnReverse
-        );
-    if parent_style.display == Display::Grid
-        || indefinite_flex_main_size
-        || flex_main_axis_item(builder, parent_index, true)
-    {
+    if parent_style.display == Display::Grid || flex_main_axis_item(builder, parent_index, true) {
         return Ok(None);
     }
     Ok(independent_content_height(parent, parent_style))

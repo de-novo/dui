@@ -37,7 +37,6 @@ const CURVES: [[f32; 17]; 4] = [
 ];
 
 /// [`CURVES`] for lines along the outlines.
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
 const LINES: [[f32; 17]; 4] = [
     [
         0.0, 0.029, 0.055, 0.085, 0.124, 0.161, 0.197, 0.235, 0.285, 0.332, 0.384, 0.441, 0.513,
@@ -90,7 +89,6 @@ impl Tone {
     }
 
     /// The curve of a line along the outline in a color as `0xRRGGBBAA`.
-    #[cfg_attr(target_family = "wasm", allow(dead_code))]
     pub(crate) fn of_line(color: u32) -> Self {
         Self(&LINES[quarter(channels(color))])
     }
