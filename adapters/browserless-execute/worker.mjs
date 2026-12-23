@@ -1,32 +1,21 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
-import { defaultLocale, defaultTimezone, determinismSchemaVersion } from './determinism.mjs';
-import {
-  baseUrl, documentScriptsMode, fixedNow, height, htmlPath, liveResizeEnabled, out, probeGlobalName,
-  projectRoot, root, seed, shellClassicScriptsMode, started, width,
-} from './host/options.mjs';
-import { artifactConflict, artifactReads, assetPrefix, state } from './host/artifacts.mjs';
+import { height, liveResizeEnabled, probeGlobalName } from './host/options.mjs';
+import { state } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
-import { memoryCheckpoint, memoryEvidence } from './host/memory.mjs';
-import { network } from './network/ledger.mjs';
-import { missingBrowserApis, reportAbsentWindowApi, window } from './host/sandbox.mjs';
+import { memoryCheckpoint } from './host/memory.mjs';
+import { reportAbsentWindowApi, window } from './host/sandbox.mjs';
 import {
-  errors, installHostErrorHandlers, installWindowErrorHandlers, moduleError, recordUncaughtError,
-  serializeError, uncaughtErrors,
+  errors, installHostErrorHandlers, installWindowErrorHandlers, recordUncaughtError, serializeError,
 } from './host/errors.mjs';
 import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './host/missing-apis.mjs';
 import { installPlatformGlobals, installRequestGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
 import {
-  advanceVirtualTime, clockReads, installDeterministicGlobals, lastMutationTime, randomReads,
-  virtualNow,
+  advanceVirtualTime, installDeterministicGlobals, lastMutationTime, virtualNow,
 } from './time/clock.mjs';
 import {
-  SETTLE_QUIET_MS, TIME_STATE_HORIZON_MS, TIME_STATE_MAX_COUNT, executionTimeProvenance,
-  executionTimeStateId, markTimeStateBeyondHorizon, notePostSettleTime, postSettleStateTimes,
-  requestedSettleState, requestedTimeMs, settleAfterQuiet, settleTime, timeStateBeyondHorizon,
+  SETTLE_QUIET_MS, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
 } from './time/time-states.mjs';
 import {
   MAX_DISTANT_TIMER_DEPTH, beginVirtualTask, chooseVirtualTask, endVirtualTask, installTimers,
@@ -43,67 +32,45 @@ import { installLinkResources, installReferenceRelTokens } from './network/links
 import { installFetch } from './network/fetch.mjs';
 import { installXhr } from './network/xhr.mjs';
 import { installConnections } from './network/connections.mjs';
-import { fontFaceEvidence } from './fonts/font-evidence.mjs';
-import { installStorageReads, runtimeStorageReads, seedStorage } from './storage/web-storage.mjs';
+import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
 import { installExternalResources } from './images/svg-image-resources.mjs';
 import { xpath } from './dom/xpath.mjs';
 import { installEventHandlerAttributes } from './dom/event-handler-attributes.mjs';
 import { installDialogClose, mappedDialogActivation } from './dom/dialog.mjs';
-import {
-  clipboard, installClipboard, installEditingCommandProbe, installSecureContext, secureContext,
-} from './dom/clipboard.mjs';
+import { installClipboard, installEditingCommandProbe, installSecureContext } from './dom/clipboard.mjs';
 import { indexShippedElements, installCreationProvenance } from './provenance/elements.mjs';
 import { installFontLoading } from './fonts/font-faces.mjs';
 import { installGeometryInterfaces } from './canvas/geometry-interfaces.mjs';
 import { installCanvasInterfaces } from './canvas/canvas-objects.mjs';
-import { moduleCache } from './scripts/module-graph.mjs';
-import {
-  documentScriptCounts, documentScriptFailures, installScriptObserver,
-} from './scripts/classic-scripts.mjs';
+import { installScriptObserver } from './scripts/classic-scripts.mjs';
 import { indexInitialContent, installParsedMarkupOwnership } from './document/runtime-additions.mjs';
-import { indexInitialChildren, sitePrefix } from './document/shell-content.mjs';
-import { documentRouting, installRoutingEvidence } from './document/routing.mjs';
+import { indexInitialChildren } from './document/shell-content.mjs';
+import { installRoutingEvidence } from './document/routing.mjs';
 import {
-  documentMutationEvidence, documentScriptObserver, installDocumentMutationObserver,
-  installShadowRootObservation,
+  documentScriptObserver, installDocumentMutationObserver, installShadowRootObservation,
 } from './document/document-mutations.mjs';
-import { installMountObserver, mountEvidence } from './document/mount.mjs';
-import { lifecycleEvidence } from './scripts/lifecycle.mjs';
+import { installMountObserver } from './document/mount.mjs';
 import { runDocument } from './run/document-run.mjs';
-import { installViewportGlobals, preferredColorScheme } from './style/viewport.mjs';
-import { probeOutput } from './report/probe-output.mjs';
-import { boxLookupCount, layoutMeasurements } from './layout/replay.mjs';
-import {
-  measurementReadCount, measurementReads, measurementReadsTruncated, nonFiniteLayoutAnswers,
-  pendingResizes, viewportScrollReads,
-} from './layout/reads.mjs';
-import { dimensionWriteEvidence, dimensionWrites } from './layout/dimension-writes.mjs';
+import { installViewportGlobals } from './style/viewport.mjs';
 import { installControlStateTracking, installCssomWriteTracking } from './style/cssom-writes.mjs';
-import { captureInitialStyles, collectStylesheets } from './style/stylesheets.mjs';
+import { captureInitialStyles } from './style/stylesheets.mjs';
 import { installPopovers } from './dom/popover-host.mjs';
-import { installScriptAnimations, scriptAnimationCount, scriptEffects } from './time/script-animations.mjs';
-import { hasElementScroll } from './layout/scroll-state.mjs';
+import { installScriptAnimations } from './time/script-animations.mjs';
 import { movedIntersections } from './layout/reused-layouts.mjs';
-import { countDocumentElements, serializeDocumentTree } from './document/document-tree.mjs';
-import { deliverySnapshot } from './layout/snapshot-exchange.mjs';
-import { currentRectangle, readTimeSnapshot, rectangleMisses } from './layout/live-rectangles.mjs';
-import { settledBoxLookups } from './layout/box-lookups.mjs';
-import { probeTexts, probeWords, repeatedProbePaths } from './layout/text-probes.mjs';
+import { currentRectangle } from './layout/live-rectangles.mjs';
 import { installMeasuredGeometry } from './layout/measured-geometry.mjs';
 import { installResizeObserver } from './layout/resize-observer.mjs';
-import {
-  installIntersectionObserver, intersectionEvidence, intersectionObservers,
-} from './layout/intersection-observer.mjs';
+import { installIntersectionObserver, intersectionObservers } from './layout/intersection-observer.mjs';
 import {
   installElementScrolling, installViewportScrolling, pageScrollExtent, sweepViewportTo,
-  unresolvedScrolls,
 } from './layout/scrolling.mjs';
 import { installInnerOuterText } from './dom/inner-text.mjs';
 import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
-import { collectCanvases, installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
-import { serializeMediaEvidence } from './document/media-evidence.mjs';
+import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
+import { captureRequestedTimeSnapshot } from './report/time-snapshot.mjs';
+import { executionResult, writeResult } from './report/result.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -112,75 +79,6 @@ installCssomWriteTracking();
 installControlStateTracking();
 captureInitialStyles();
 installDeterministicGlobals();
-
-let selectedTimeSnapshot = null;
-
-function captureExecutionTimeSnapshot(kind, timeMs) {
-  const media = serializeMediaEvidence();
-  const snapshot = {
-    id: executionTimeStateId(kind, timeMs),
-    kind,
-    timeMs,
-    afterSettleMs: kind === 'settle' || settleTime === null ? 0 : Math.max(0, timeMs - settleTime),
-    // Animations and transitions can only start or change when an input the style
-    // system reads changes: a document mutation, a form-control IDL state change
-    // or a CSSOM write (or the initial parse). The quiet window ending at this
-    // capture is the proven minimum age of every effect visible in it.
-    quietMs: Math.max(0, timeMs - lastMutationTime),
-    provenance: executionTimeProvenance(kind, timeMs),
-    settledUrl: window.location?.href ?? baseUrl,
-    location: {
-      href: window.location.href,
-      pathname: window.location.pathname,
-      search: window.location.search,
-      hash: window.location?.hash ?? '',
-    },
-    html: window.document.documentElement.outerHTML,
-    elementCount: countDocumentElements(),
-    scriptAnimationCount,
-    scriptEffects: scriptEffects(),
-    images: media.images,
-    canvases: collectCanvases(),
-    tree: serializeDocumentTree(true),
-    documentMutations: documentMutationEvidence(),
-    routing: documentRouting(window.location),
-    mount: mountEvidence(),
-    // The network ledgers are append-only. Storage entries aggregate
-    // repeated reads in place, so copy their counters at this instant.
-    network: {
-      answered: network.answered.slice(),
-      failed: network.failed.slice(),
-      pending: network.pending.slice(),
-    },
-    storageReads: runtimeStorageReads.map(entry => ({ ...entry })),
-    stylesheets: collectStylesheets(),
-    fontFaces: fontFaceEvidence(),
-    measurementReadCount,
-    measurementReadsTruncated,
-    measurementReads: measurementReads.slice(),
-    viewportScrollReads: { ...viewportScrollReads },
-    rectangleMisses: { ...rectangleMisses },
-    intersections: intersectionEvidence(),
-    dimensionWrites: dimensionWriteEvidence(),
-    nonFiniteAnswers: { ...nonFiniteLayoutAnswers, apis: { ...nonFiniteLayoutAnswers.apis } },
-    pendingResizes,
-    deliverySnapshot,
-    unresolvedScrolls,
-    elementScrollMoved: hasElementScroll,
-    boxLookupCount,
-    boxLookups: settledBoxLookups(),
-  };
-  selectedTimeSnapshot = snapshot;
-}
-async function captureRequestedTimeSnapshot(kind, timeMs) {
-  const selected = kind === 'settle'
-    ? requestedSettleState || requestedTimeMs === timeMs
-    : kind === 'time' && timeMs === requestedTimeMs;
-  if (!selected) return;
-  await hostTaskBoundary();
-  captureExecutionTimeSnapshot(kind, timeMs);
-}
-
 installTimers();
 installDialogClose();
 
@@ -387,283 +285,6 @@ async function driveRouteProbe(reached) {
 }
 await driveRouteProbe(progress);
 await memoryCheckpoint('probe-complete');
-
-// A queued task proves a deadline exists, not that we observed its result.
-// A zero-delay continuation can also leave an already captured deadline
-// unfinished. Retain earlier completed states and the independent horizon bit.
-function earliestUnfinishedStateTime() {
-  let incompleteFrom = Infinity;
-  for (const timer of virtualTimers.values()) {
-    incompleteFrom = Math.min(incompleteFrom, timer.stateTime);
-    if (settleTime !== null && timer.stateTime - settleTime > TIME_STATE_HORIZON_MS) {
-      markTimeStateBeyondHorizon();
-    }
-  }
-  return incompleteFrom;
-}
-function offerTimeStates(incompleteFrom) {
-  const sorted = [...postSettleStateTimes]
-    .filter(time => time < incompleteFrom)
-    .sort((a, b) => a - b);
-  const times = sorted.slice(0, TIME_STATE_MAX_COUNT - 1);
-  return { times, capped: sorted.length > times.length, options: timeStateOptions(times) };
-}
-function timeStateOptions(offeredTimes) {
-  if (settleTime === null) return [];
-  return [
-    {
-      id: 'settle',
-      kind: 'settle',
-      timeMs: settleTime,
-      afterSettleMs: 0,
-      quietMs: SETTLE_QUIET_MS,
-      provenance: 'time:settle',
-    },
-    ...offeredTimes.map((timeMs) => ({
-      id: executionTimeStateId('time', timeMs),
-      kind: 'time',
-      timeMs,
-      afterSettleMs: timeMs - settleTime,
-      provenance: executionTimeProvenance('time', timeMs),
-    })),
-  ];
-}
-function timeStateSelectionError(offeredTimes) {
-  if (requestedSettleState) {
-    if (settleTime === null) return 'screen-never-settled';
-    return selectedTimeSnapshot ? null : 'settled-state-not-captured';
-  }
-  if (requestedTimeMs === null) return null;
-  if (settleTime === null) return 'screen-never-settled';
-  if (requestedTimeMs < settleTime) return 'time-before-settle';
-  if (requestedTimeMs > settleTime) {
-    if (requestedTimeMs - settleTime > TIME_STATE_HORIZON_MS) return 'beyond-virtual-horizon';
-    if (!offeredTimes.includes(requestedTimeMs)) return 'not-an-offered-due-time';
-  }
-  return selectedTimeSnapshot ? null : 'time-state-not-captured';
-}
-function timeStateReport(snapshot, offered, selectionError, incompleteFrom) {
-  // Work left inside the horizon was due before the bounded drain stopped. The
-  // combined document may lack its effects, and those values carry no
-  // time-dependent mark. Work only past the horizon is the explicit horizon limit.
-  const unfinishedFromMs = settleTime !== null && Number.isFinite(incompleteFrom) &&
-    incompleteFrom - settleTime <= TIME_STATE_HORIZON_MS
-    ? incompleteFrom
-    : null;
-  return {
-    selection: snapshot
-      ? {
-          id: snapshot.id,
-          kind: snapshot.kind,
-          timeMs: snapshot.timeMs,
-          afterSettleMs: snapshot.afterSettleMs,
-          quietMs: snapshot.quietMs,
-          provenance: snapshot.provenance,
-        }
-      : null,
-    selectionError,
-    bounds: { maxStates: TIME_STATE_MAX_COUNT, horizonMs: TIME_STATE_HORIZON_MS },
-    offered: offered.options,
-    capped: offered.capped,
-    beyondHorizon: timeStateBeyondHorizon,
-    unfinishedFromMs,
-    unknown: offered.capped || timeStateBeyondHorizon
-      ? 'time-states-beyond-the-count-or-horizon-bound-are-unknown'
-      : unfinishedFromMs !== null ? 'unfinished-timer-deadlines-are-unknown' : undefined,
-  };
-}
-
-function inputReport() {
-  return {
-    html: path.resolve(htmlPath), root, projectRoot, baseUrl,
-    ...(assetPrefix ? { assetPrefix } : {}), ...(sitePrefix ? { sitePrefix } : {}),
-    isSecureContext: secureContext, width, height, fixedNow, seed,
-    ...(state.virtualClock === true ? { virtualClock: true } : {}),
-    ...(state.canvasFrame === true ? { canvasFrame: true } : {}),
-    measurementRound: layoutMeasurements.round,
-  };
-}
-function determinismReport() {
-  return {
-    schemaVersion: determinismSchemaVersion,
-    fixedNow,
-    seed: seed >>> 0,
-    locale:
-      (typeof state.environment?.language === 'string' && state.environment.language.trim())
-        ? state.environment.language.trim()
-        : (Intl.DateTimeFormat().resolvedOptions().locale || defaultLocale),
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || defaultTimezone,
-    clockReads,
-    randomReads,
-  };
-}
-// The document as the selected time state recorded it, or as it is now.
-function documentReport(snapshot, final) {
-  return {
-    elementCount: snapshot?.elementCount ?? countDocumentElements(),
-    stylesheets: snapshot?.stylesheets ?? final.stylesheets,
-    images: snapshot?.images ?? final.media.images,
-    canvases: snapshot?.canvases ?? final.canvases,
-    tree: snapshot?.tree ?? final.tree,
-    html: snapshot?.html ?? window.document.documentElement.outerHTML,
-    settledUrl: snapshot?.settledUrl ?? (window.location?.href ?? baseUrl),
-    location: snapshot?.location ?? {
-      href: window.location.href,
-      pathname: window.location.pathname,
-      search: window.location.search,
-      hash: window.location?.hash ?? '',
-    },
-  };
-}
-// Bind each read to its own node in the selected snapshot. Read order and box
-// lookup order differ (for example, deterministic text reads need no box).
-function bindReadsToNodes(reads, lookups) {
-  return reads.map(({ lookupIndex, ...read }) => {
-    const lookup = lookups[lookupIndex];
-    if ((read.status === 'unknown' || read.readTime) && lookup && lookup.xpath === read.xpath && lookup.settledXpath !== read.xpath) {
-      read.settledXpath = lookup.settledXpath;
-    }
-    return read;
-  });
-}
-function measurementReport(snapshot, lookups, reads) {
-  return {
-    round: layoutMeasurements.round,
-    count: snapshot?.measurementReadCount ?? measurementReadCount,
-    truncated: snapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
-    reads,
-    viewportScrollReads: snapshot?.viewportScrollReads ?? viewportScrollReads,
-    intersections: snapshot ? snapshot.intersections : intersectionEvidence(),
-    lookupCount: snapshot?.boxLookupCount ?? boxLookupCount,
-    lookups,
-    unresolvedScrolls: snapshot?.unresolvedScrolls ?? unresolvedScrolls,
-    elementScrollMoved: snapshot?.elementScrollMoved ?? hasElementScroll,
-    pendingResizes: snapshot?.pendingResizes ?? pendingResizes,
-    deliverySnapshot: snapshot ? snapshot.deliverySnapshot : deliverySnapshot,
-    nonFiniteDimensions: snapshot ? snapshot.dimensionWrites : dimensionWriteEvidence(),
-    nonFiniteAnswers: snapshot?.nonFiniteAnswers ?? nonFiniteLayoutAnswers,
-    rectangleMisses: layoutMeasurements.followRectangleReads
-      ? (snapshot?.rectangleMisses ?? rectangleMisses) : undefined,
-  };
-}
-// A line breaker can measure a separator only after obtaining word
-// widths. Shape both runs independently in the same live font batch.
-// Keep observed strings first. Schedule shared separators before speculative
-// word runs so a long list of phrases cannot crowd out every word gap.
-function textProbeReport() {
-  if (!repeatedProbePaths.size) return undefined;
-  if (probeTexts.size) {
-    for (const run of [' ', '\u00a0', ...probeWords]) {
-      if (probeTexts.size >= 256) break;
-      probeTexts.add(run);
-    }
-  }
-  return { paths: [...repeatedProbePaths], texts: [...probeTexts] };
-}
-function failureReport(fatalError, elementCount) {
-  if (!fatalError) return null;
-  return {
-    code: moduleError ? 'execution-module-error' : 'execution-runtime-error',
-    error: fatalError,
-    missingBrowserApis,
-    partialElementCount: elementCount,
-  };
-}
-function shellScriptReport() {
-  if (!shellClassicScriptsMode) return undefined;
-  return {
-    ordering: 'document-order',
-    externalExecuted: documentScriptCounts.external,
-    failures: documentScriptFailures,
-  };
-}
-function documentScriptReport(snapshot) {
-  if (!documentScriptsMode) return undefined;
-  return {
-    ...(snapshot?.documentMutations ?? documentMutationEvidence()),
-    executedInlineScriptCount: documentScriptCounts.inline,
-    executedExternalScriptCount: documentScriptCounts.external,
-    ...(documentScriptCounts.deferred ? { executedDeferredScriptCount: documentScriptCounts.deferred } : {}),
-    failures: documentScriptFailures,
-  };
-}
-function metricsReport(elementCount) {
-  return {
-    wallMs: Math.round((performance.now() - started) * 100) / 100,
-    rssBytes: process.memoryUsage().rss,
-    maxRssBytes: process.resourceUsage().maxRSS * 1024,
-    elementCount,
-  };
-}
-// Collecting evidence reads application objects, so the order of these fields is
-// part of the behavior: a getter behind `probe` runs before `mount` is read.
-function executionResult(dialog, progress) {
-  const incompleteFrom = earliestUnfinishedStateTime();
-  const final = {
-    media: serializeMediaEvidence(),
-    stylesheets: collectStylesheets(),
-    canvases: collectCanvases(),
-    tree: serializeDocumentTree(),
-  };
-  const offered = offerTimeStates(incompleteFrom);
-  const selectionError = timeStateSelectionError(offered.times);
-  const snapshot = selectionError === null ? selectedTimeSnapshot : null;
-  const report = documentReport(snapshot, final);
-  const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
-  const lookups = snapshot?.boxLookups ?? settledBoxLookups();
-  const reads = bindReadsToNodes(snapshot?.measurementReads ?? measurementReads, lookups);
-  return {
-    textProbes: textProbeReport(),
-    readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
-    input: inputReport(),
-    determinism: determinismReport(),
-    settledUrl: report.settledUrl,
-    location: report.location,
-    routing: snapshot?.routing ?? documentRouting(report.location),
-    settled: settleTime !== null,
-    completedWithoutFatalError: fatalError === null,
-    failure: failureReport(fatalError, report.elementCount),
-    moduleError,
-    lifecycle: lifecycleEvidence,
-    uncaughtErrors,
-    errors,
-    missingBrowserApis,
-    network: snapshot?.network ?? network,
-    clipboard,
-    modules: [...moduleCache.keys()],
-    probe: probeOutput(),
-    mount: snapshot?.mount ?? mountEvidence(),
-    storageReads: snapshot?.storageReads ?? runtimeStorageReads,
-    html: report.html,
-    preferredColorScheme,
-    scriptAnimationCount: snapshot?.scriptAnimationCount ?? scriptAnimationCount,
-    scriptEffects: snapshot?.scriptEffects ?? scriptEffects(),
-    images: report.images,
-    canvases: report.canvases,
-    tree: report.tree,
-    dialogActivation: dialog?.evidence(),
-    stylesheets: report.stylesheets,
-    fontFaces: snapshot?.fontFaces ?? fontFaceEvidence(),
-    measurementReads: measurementReport(snapshot, lookups, reads),
-    timerDrain: progress.timerDrain,
-    settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
-    timeStates: timeStateReport(snapshot, offered, selectionError, incompleteFrom),
-    viewportScrollThrough: progress.viewportScrollThrough,
-    shellScripts: shellScriptReport(),
-    documentScripts: documentScriptReport(snapshot),
-    metrics: metricsReport(report.elementCount),
-    memory: memoryEvidence(),
-  };
-}
-async function writeResult(result) {
-  await memoryCheckpoint('output');
-  result.memory = memoryEvidence();
-  result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
-  mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify(result)}\n`);
-  window.close();
-  console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: result.metrics.elementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: result.network.pending.length }));
-}
 await hostTaskBoundary();
 await memoryCheckpoint('before-serialization');
 documentScriptObserver?.disconnect();
