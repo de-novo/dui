@@ -2,9 +2,10 @@
 // light and dark, in an active and an inactive window, and writes the pictures and what
 // AppKit answers about each one.
 //
-//   appkit-host OUTPUT [--scales 1,2] [--only a,b]
+//   appkit-host OUTPUT [--scales 1,2] [--only a,b] [--part 0/4]
 //
-// OUTPUT/facts.json holds the numbers, OUTPUT/pictures the PNG files. It uses public API
+// OUTPUT/facts.json holds the numbers, OUTPUT/pictures the PNG files. With `--part` the host
+// draws every fourth entry of the list into facts-0.json, so four of them share the work. It uses public API
 // only, opens no visible window, takes no focus and asks for no permission.
 import AppKit
 
@@ -25,6 +26,11 @@ let scales: [CGFloat] = {
 }()
 /// With `--only a,b` the host draws the cases whose name has one of these, to try a change.
 let only = arguments.firstIndex(of: "--only").map { arguments[$0 + 1].split(separator: ",") }
+let part: (index: Int, count: Int) = {
+  guard let index = arguments.firstIndex(of: "--part") else { return (0, 1) }
+  let numbers = arguments[index + 1].split(separator: "/").compactMap { Int($0) }
+  return (numbers[0], numbers[1])
+}()
 let pictures = output.appendingPathComponent("pictures")
 try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
 
@@ -131,10 +137,14 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
 }
 
 var cases: [Facts] = []
-for spec in specs where only.map({ $0.contains { spec.name.contains($0) } }) ?? true {
+for (at, spec) in specs.enumerated()
+where at % part.count == part.index && (only.map({ $0.contains { spec.name.contains($0) } }) ?? true) {
   for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {
     for states in spec.states {
-      if let facts = try record(spec, size: size, states: states) { cases.append(facts) }
+      if var facts = try record(spec, size: size, states: states) {
+        facts["at"] = at
+        cases.append(facts)
+      }
     }
   }
 }
@@ -143,5 +153,6 @@ let document: Facts = [
 ]
 let data = try JSONSerialization.data(
   withJSONObject: document, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-try data.write(to: output.appendingPathComponent("facts.json"))
+let file = part.count == 1 ? "facts.json" : "facts-\(part.index).json"
+try data.write(to: output.appendingPathComponent(file))
 print("\(cases.count) cases, \(cases.count * Scene.all.count * scales.count) pictures")
