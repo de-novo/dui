@@ -63,6 +63,7 @@ private fun date(range: Boolean, input: Boolean, empty: Boolean) = Spec(
     screen = Screen(width = if (range) 496 else 400, height = 640),
     // The months of a range scroll in the height they are given.
     height = RANGE_HEIGHT.takeIf { range && !input },
+    frames = if (input) CARET_FRAMES else FRAMES,
     described = true,
     numbers = days(range, empty),
     content = { written(range, input, empty) },

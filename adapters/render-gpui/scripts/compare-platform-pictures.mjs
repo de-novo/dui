@@ -108,6 +108,8 @@ const HOSTS = {
     look: () => "adwaita",
     compared: () => true,
     fonts: () => path.join(repoRoot, "target/gtk-host/fonts"),
+    // macOS thickens glyphs for its own screens; this system does not.
+    plainGlyphs: true,
   },
   // The same host with GTK's own theme (DUI_GTK_THEME=gtk).
   "gtk-default": {
@@ -118,6 +120,8 @@ const HOSTS = {
     look: () => "gtk",
     compared: () => true,
     fonts: () => path.join(repoRoot, "target/gtk-default-host/fonts"),
+    // macOS thickens glyphs for its own screens; this system does not.
+    plainGlyphs: true,
   },
   // Android's own views, drawn by layoutlib in the device's own theme; see
   // scripts/platforms/android-host.
@@ -134,6 +138,8 @@ const HOSTS = {
     // Each view sizes itself in the room its frame gives.
     framesRoom: () => true,
     fonts: () => path.join(repoRoot, "target/android-host/fonts"),
+    // macOS thickens glyphs for its own screens; this system does not.
+    plainGlyphs: true,
   },
 };
 // Material Components for Android, drawn by the same host (android-controls.mjs --material).
@@ -446,7 +452,7 @@ fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).w
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;
-await drawInDui(list);
+await drawInDui(list, { plainGlyphs: host.plainGlyphs });
 
 const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));

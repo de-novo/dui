@@ -7800,6 +7800,10 @@
             },
             "when": [
               {"if": ["current:kept"], "style": {"grow": 0}},
+              {
+                "if": ["variant:header"],
+                "style": {"paddingBottom": 1}
+              },
               {"if": ["!first"], "style": {"paddingStart": 7}},
               {
                 "if": ["variant:tree-header"],

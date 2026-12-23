@@ -69,6 +69,8 @@ export function textField({ compose, facts }) {
       if (change.if.includes("disabled") && change.style.borderColor === "$onSurface/0.12")
         change.style.borderColor = "$onSurface/0.38";
     if (one.name === "caret-place") return false;
+    // The line of the typed text begins and ends as a view of text does.
+    if (one.name === "typed") one.type = "bodyLarge";
     if (one.name === "line") one.style = { ...one.style, height: line };
     if (one.name === "outline-label")
       one.style = {
