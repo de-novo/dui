@@ -5672,7 +5672,7 @@
           "total": 0
         },
         "web": {
-          "supported": 6,
+          "supported": 7,
           "total": 8
         }
       },
@@ -5818,7 +5818,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -8678,7 +8678,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -9429,7 +9429,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -10216,7 +10216,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -10967,7 +10967,7 @@
           "total": 21
         },
         "web": {
-          "supported": 36,
+          "supported": 35,
           "total": 37
         }
       },
@@ -16544,7 +16544,7 @@
           "total": 0
         },
         "web": {
-          "supported": 7,
+          "supported": 9,
           "total": 10
         }
       },
@@ -27731,7 +27731,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 5
+          "total": 6
         }
       },
       "viewerCssProperty": null
@@ -42259,8 +42259,8 @@
         "total": 1552
       },
       "web": {
-        "supported": 5385,
-        "total": 8571
+        "supported": 5383,
+        "total": 8572
       }
     },
     "unmappedChromeProperties": 135

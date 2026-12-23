@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { DROPPED_REFERENCE_CSS, WATCH_DROPPED_CSS } from "./dropped-css.js";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -138,7 +139,8 @@ html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
       .join("") +
     `<script type="application/json" id="dui-model">${jsonScript(model)}</script>` +
     `<script type="application/json" id="dui-input">${jsonScript(input)}</script>` +
-    `<script>${elementScrollScript}</script><script>${browserJs}</script>` +
+    `<script>${elementScrollScript}</script><script>${WATCH_DROPPED_CSS}</script>` +
+    `<script>${browserJs}</script>` +
     "</body></html>"
   );
 }
@@ -313,6 +315,7 @@ async function checkCell(
   cdp: ChromeCdp,
   browserJs: string,
   outRoot: string,
+  strict: boolean,
 ): Promise<{ cell: string; captures: string[]; staleFrames: string[] }> {
   const file = cellFileName(cell);
   const { model, spec } = stored;
@@ -335,6 +338,19 @@ async function checkCell(
       for (const action of (view.actions ?? []) as Action[]) await performAction(cdp, page, action);
       await performAction(cdp, page, { type: "waitFrame" });
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
+      // A supported cell proves nothing with a declaration the browser dropped.
+      if (strict) {
+        const target = (await cdp.evaluate(page, "window.__duiDroppedCss ?? []")) as string[];
+        const reference = (await cdp.evaluate(page, DROPPED_REFERENCE_CSS)) as string[];
+        for (const text of target)
+          errors.push(
+            `${view.width}x${view.height} the renderer wrote ${text}, which the browser drops`,
+          );
+        for (const text of reference)
+          errors.push(
+            `${view.width}x${view.height} the ${text} is a declaration the browser drops`,
+          );
+      }
       const proven = await provenScreenshot(cdp, page, captureMarks(view));
       const { png } = proven;
       let { image } = proven;
@@ -584,11 +600,11 @@ async function main(): Promise<void> {
         try {
           let result;
           try {
-            result = await checkCell(cell, fixture, cdp, browserJs, outRoot);
+            result = await checkCell(cell, fixture, cdp, browserJs, outRoot, expectedSupported);
           } catch (error) {
             if (!(error instanceof Error) || !error.message.includes("CDP timeout")) throw error;
             console.error(`${cell}: retrying once after a CDP timeout`);
-            result = await checkCell(cell, fixture, cdp, browserJs, outRoot);
+            result = await checkCell(cell, fixture, cdp, browserJs, outRoot, expectedSupported);
           }
           staleFrames.push(...result.staleFrames);
           if (expectedSupported) {
