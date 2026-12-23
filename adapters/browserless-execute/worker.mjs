@@ -2,7 +2,7 @@
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
 import { createHash } from 'node:crypto';
 import {
-  existsSync, lstatSync, mkdirSync, readFileSync, readSync, readdirSync, realpathSync, statSync,
+  existsSync, lstatSync, mkdirSync, readFileSync, readSync, readdirSync, realpathSync,
   writeFileSync, writeSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -24,9 +24,7 @@ import {
 } from './document-scripts.mjs';
 import { parseUrangeList } from './font-urange.mjs';
 import { installPopoverSupport } from './popover.mjs';
-import {
-  corsDecision, imageResponseDecision, remoteBodyBytes, remoteStylesheetDecision,
-} from './remote-rules.mjs';
+import { imageResponseDecision, remoteBodyBytes, remoteStylesheetDecision } from './remote-rules.mjs';
 import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
 import {
   baseUrl, bootstrapPath, documentScriptsMode, entryOverride, fixedNow, height, htmlPath,
@@ -46,13 +44,9 @@ import {
 } from './network/served-resources.mjs';
 import { network } from './network/ledger.mjs';
 import {
-  credentialedRequest, elementRequestFacts, fetchRequestFacts, graphqlEvidenceFor,
-  incompatibleRequestReason, ineligibleRemoteRequestReason, pendingRemoteRequest, requestBodyText,
+  elementRequestFacts, ineligibleRemoteRequestReason, pendingRemoteRequest,
 } from './network/request-facts.mjs';
-import {
-  answerDeclaredResource, declaredResponse, opaqueResponse, remoteScriptResponse, responseFor,
-  withResponseUrl,
-} from './network/responses.mjs';
+import { answerDeclaredResource } from './network/responses.mjs';
 import {
   context, define, dom, missingBrowserApis, recordMissingBrowserApi, reportAbsentWindowApi, window,
 } from './host/sandbox.mjs';
@@ -86,6 +80,10 @@ import { installMessaging } from './time/messages.mjs';
 import { installScheduler } from './time/scheduler.mjs';
 import { installIdleCallbacks } from './time/idle-callbacks.mjs';
 import { installPerformance } from './time/performance.mjs';
+import { installLinkResources, installReferenceRelTokens } from './network/links.mjs';
+import { installFetch } from './network/fetch.mjs';
+import { installXhr } from './network/xhr.mjs';
+import { installConnections } from './network/connections.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -765,74 +763,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
   return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
 }
 
-// `relList.supports()` is feature detection, and applications branch on it. jsdom
-// supports only `stylesheet` on link and throws for a and area, so code took fallback
-// paths the reference engine never takes (a prefetch `fetch` instead of a prefetch link,
-// a modulepreload polyfill). The HTML Standard leaves a link's supported tokens to the
-// user agent, so these are the reference engine's answers, measured in Chrome 158
-// headless (#1488). Other token lists keep jsdom's own validation.
-const REFERENCE_REL_TOKENS = new Map([
-  ['link', new Set(['alternate', 'apple-touch-icon', 'apple-touch-icon-precomposed', 'canonical',
-    'compression-dictionary', 'dns-prefetch', 'icon', 'manifest', 'modulepreload', 'next',
-    'preconnect', 'prefetch', 'preload', 'prerender', 'stylesheet'])],
-  ['a', new Set(['noopener', 'noreferrer', 'opener'])],
-  ['area', new Set(['noopener', 'noreferrer', 'opener'])],
-]);
-function installReferenceRelTokens() {
-  {
-    const tokenListImpl = Object.getPrototypeOf(idlUtils.implForWrapper(window.document.createElement('link').relList));
-    const validationSteps = tokenListImpl._validationSteps;
-    tokenListImpl._validationSteps = function (token) {
-      const owner = this._element;
-      const tokens = this._attributeLocalName === 'rel' && owner?._namespaceURI === 'http://www.w3.org/1999/xhtml'
-        ? REFERENCE_REL_TOKENS.get(owner._localName) : undefined;
-      if (!tokens) return validationSteps.call(this, token);
-      return tokens.has(token.replace(/[A-Z]/g, (letter) => letter.toLowerCase()));
-    };
-  }
-}
 installReferenceRelTokens();
-// Preload and prefetch links that name a file in the served build load from it. The
-// load event is asynchronous, as in a browser, so listeners attached immediately after
-// append still observe it. Any other target fires neither event and stays pending in the
-// network ledger with its reason: its outcome depends on a server dui does not run.
-// Stylesheet links are not handled here: jsdom fetches them through
-// `localResourceInterceptor` and fires `load` or `error` from that fetch's outcome.
-function installLinkResources() {
-  const resourceObserver = new window.MutationObserver((records) => {
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (node?.nodeType !== 1 || node.localName !== "link") continue;
-        const rel = (node.getAttribute("rel") ?? "").replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-          .split(/[\t\n\f\r ]+/).filter(Boolean);
-        if (rel.includes("stylesheet")) continue;
-        const kind = ["modulepreload", "preload", "prefetch"].find((token) => rel.includes(token));
-        if (!kind) continue;
-        const href = node.getAttribute("href");
-        if (!href) continue;
-        const file = resolveLocal(href);
-        let isFile = false;
-        try { isFile = Boolean(file) && statSync(file).isFile(); } catch { isFile = false; }
-        let url = href;
-        try { url = new URL(href, window.document.baseURI).href; } catch { url = href; }
-        if (isFile) {
-          network.answered.push({ url, type: kind, source: "local-file", file });
-          setTimeout(() => node.dispatchEvent(new window.Event("load")), 0);
-          continue;
-        }
-        network.pending.push({
-          url,
-          type: kind,
-          source: "unavailable",
-          reason: crossOriginUrl(url)
-            ? "no recorded remote response"
-            : "no file in the served build answers this path",
-        });
-      }
-    }
-  });
-  resourceObserver.observe(window.document, { childList: true, subtree: true });
-}
 installLinkResources();
 installPlatformGlobals();
 installRequestGlobals();
@@ -6185,312 +6116,8 @@ function provenanceFor(element) {
   return { label: 'unmapped-runtime', confidence: 'none' };
 }
 
-// A static build serves same-origin files. withCredentials does not change
-// that request. Never use a directory, or count a failed read as an answer.
-function localRequestFile(absolute, fact) {
-  if (incompatibleRequestReason(fact)) return null;
-  try {
-    const file = resolveLocal(absolute);
-    return file && statSync(file).isFile() ? file : null;
-  } catch {
-    return null;
-  }
-}
-
-// These bytes travel in the request itself. Keep them inside the worker,
-// including on failure, and never enqueue a payload as a remote candidate.
-let inlineFetchBytes = 0;
-function inlineFetch(absolute, input, init, facts) {
-  const record = { url: 'data:', type: 'fetch', source: 'inline' };
-  const fail = (reason) => {
-    network.failed.push({ ...record, reason });
-    throw new TypeError(reason);
-  };
-  const pending = (reason) => {
-    network.pending.push({ ...record, reason });
-    return new Promise(() => {});
-  };
-  const signal = init?.signal ?? input?.signal;
-  if (signal?.aborted) {
-    network.failed.push({ ...record, reason: 'aborted' });
-    throw signal.reason;
-  }
-  if (facts.method !== 'GET' || facts.hasBody || (init?.integrity ?? input?.integrity)) {
-    return pending('unsupported inline request');
-  }
-  const bytes = Buffer.byteLength(absolute);
-  if (bytes > 1_048_576 || inlineFetchBytes + bytes > 8_388_608) {
-    return pending('inline request byte limit');
-  }
-  inlineFetchBytes += bytes;
-  const resources = state.environment?.resources ?? state.resources ?? {};
-  const exact = Object.hasOwn(resources, absolute) ? resources[absolute] : undefined;
-  if (exact === 'failed') return fail('declared inline resource failure');
-  if (exact === 'unknown') return pending('declared inline resource unknown');
-  if (exact && typeof exact === 'object' && 'body' in exact) {
-    const response = declaredResponse(exact, absolute);
-    network.answered.push({ ...record, source: 'declared', provenance: 'mock' });
-    return response;
-  }
-  const data = parseDataUrl(absolute);
-  if (!data) return fail('invalid data URL');
-  const response = new globalThis.Response(data.body, {
-    statusText: 'OK', headers: { 'content-type': data.mimeType.toString() },
-  });
-  network.answered.push({ ...record, bytes: data.body.byteLength });
-  return withResponseUrl(response, absolute, 'basic');
-}
-async function controlledFetch(input, init = {}) {
-  const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
-  const absolute = absoluteRequestUrl(urlText);
-  if (!absolute) throw new TypeError('fetch URL cannot be parsed');
-  if (credentialedRequest('fetch', absolute)) throw new TypeError('fetch URL contains credentials');
-  const fact = await fetchRequestFacts(input, init, absolute);
-  if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
-  const declared = answerDeclaredResource(absolute, fact);
-  if (declared.response) {
-    network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance });
-    return declared.response;
-  }
-  const local = localRequestFile(absolute, fact);
-  if (local) {
-    const response = responseFor(local);
-    network.answered.push({ url: absolute, type: 'fetch', source: 'local-file', file: local });
-    return response;
-  }
-  if (declared.failed) {
-    network.failed.push({ url: absolute, type: 'fetch', source: 'declared' });
-    throw new TypeError('fetch failed (declared resource failure)');
-  }
-  const ineligible = ineligibleRemoteRequestReason(fact, absolute);
-  if (ineligible) {
-    pendingRemoteRequest('fetch', absolute, fact, ineligible);
-    return new Promise(() => {});
-  }
-  if (fact.mode === 'same-origin' && crossOriginUrl(absolute)) {
-    const reason = `fetch ${absolute} is cross-origin while its request mode is same-origin; a browser rejects it with a network error`;
-    network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason });
-    throw new TypeError(reason);
-  }
-  const remote = remoteResourceEntry(absolute);
-  if (remote) {
-    const decision = corsDecision(remote, absolute, {
-      initiator: 'fetch',
-      mode: fact.mode,
-      credentialsMode: fact.credentials,
-      origin: executedOrigin(),
-    });
-    if (decision.outcome === 'accepted') {
-      network.answered.push({ url: absolute, type: 'fetch', source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
-      return remoteScriptResponse(remote, absolute);
-    }
-    if (decision.outcome === 'opaque') {
-      network.answered.push({ url: absolute, type: 'fetch', source: 'remote-resource', sha256: remote.sha256, opaque: true });
-      return opaqueResponse();
-    }
-    if (decision.outcome === 'refused') {
-      network.failed.push({ url: absolute, type: 'fetch', source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
-      throw new TypeError(decision.reason);
-    }
-    pendingRemoteRequest('fetch', absolute, fact, decision.reason);
-    return new Promise(() => {});
-  }
-  pendingRemoteRequest('fetch', absolute, fact, 'no recorded remote response');
-  return new Promise(() => {});
-}
-function installFetch() {
-  define('fetch', controlledFetch);
-}
 installFetch();
-function installXhr() {
-  if (typeof window.EventTarget !== 'undefined') {
-    const { Blob: XhrBlob, Uint8Array: XhrBytes, DOMException: XhrError } = window;
-    const parseResponseJson = window.JSON.parse;
-    class ControlledXHR extends window.EventTarget {
-      #text = '';
-      #hasAuthorHeaders = false;
-      get responseText() {
-        if (this.responseType !== '' && this.responseType !== 'text') {
-          throw new XhrError('The response is not text.', 'InvalidStateError');
-        }
-        return this.#text;
-      }
-      constructor() {
-        super();
-        this.readyState = 0;
-        this.status = 0;
-        this.statusText = '';
-        this.response = null;
-        this.responseType = '';
-        this.timeout = 0;
-        this.withCredentials = false;
-        this.onload = null;
-        this.onerror = null;
-        this.onreadystatechange = null;
-        this.upload = new window.EventTarget();
-      }
-      open(method, url) {
-        this.response = null;
-        this.#text = '';
-        this.#hasAuthorHeaders = false;
-        this.__duiMethod = String(method ?? 'GET');
-        this.__duiUrl = String(url);
-        this.readyState = 1;
-      }
-      setRequestHeader(name, value) {
-        String(name);
-        String(value);
-        this.#hasAuthorHeaders = true;
-      }
-      getAllResponseHeaders() { return this.__duiContentType ? `content-type: ${this.__duiContentType}\r\n` : ''; }
-      getResponseHeader(name) { return String(name).toLowerCase() === 'content-type' ? (this.__duiContentType ?? null) : null; }
-      __dispatch(type) {
-        const event = new window.Event(type);
-        this.dispatchEvent(event);
-        const handler = this[`on${type}`];
-        if (typeof handler === 'function') handler.call(this, event);
-      }
-      #complete(bytes, contentType) {
-        this.readyState = 4;
-        this.status = 200;
-        // Copy only the visible bytes into the document realm. A file or
-        // cached response can be a short view over a larger Node buffer.
-        if (this.responseType === 'arraybuffer') {
-          this.response = new XhrBytes(bytes).buffer;
-        } else if (this.responseType === 'blob') {
-          this.response = new XhrBlob([new XhrBytes(bytes)], { type: contentType ?? '' });
-        } else {
-          const text = new TextDecoder().decode(bytes);
-          if (this.responseType === 'json') {
-            try {
-              this.response = parseResponseJson(text);
-            } catch {
-              this.response = null;
-            }
-          } else {
-            this.#text = text;
-            this.response = text;
-          }
-        }
-        this.__duiContentType = contentType;
-        this.__dispatch('readystatechange');
-        this.__dispatch('load');
-      }
-      send(body = null) {
-        const urlText = this.__duiUrl ?? '';
-        const absolute = absoluteRequestUrl(urlText);
-        if (!absolute || credentialedRequest('XMLHttpRequest', absolute)) {
-          queueMicrotask(() => this.__dispatch('error'));
-          return;
-        }
-        const fact = {
-          method: String(this.__duiMethod ?? 'GET').toUpperCase(),
-          mode: 'cors',
-          credentials: this.withCredentials ? 'include' : 'same-origin',
-          hasAuthorHeaders: this.#hasAuthorHeaders,
-          hasBody: body !== null && body !== undefined,
-          explicitCredentials: this.withCredentials === true,
-          ...graphqlEvidenceFor(String(this.__duiMethod ?? 'GET').toUpperCase(), absolute, requestBodyText(body)),
-        };
-        const declared = answerDeclaredResource(absolute, fact);
-        if (declared.response) {
-          network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared', provenance: declared.provenance });
-          queueMicrotask(async () => this.#complete(new Uint8Array(await declared.response.arrayBuffer()), declared.response.headers.get('content-type')));
-          return;
-        }
-        const local = localRequestFile(absolute, fact);
-        if (local) {
-          const bytes = readArtifact(local);
-          network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'local-file', file: local });
-          queueMicrotask(() => this.#complete(bytes, servedContentType(local)));
-          return;
-        }
-        if (declared.failed) {
-          network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared' });
-          queueMicrotask(() => this.__dispatch('error'));
-          return;
-        }
-        const ineligible = ineligibleRemoteRequestReason(fact, absolute);
-        if (ineligible) {
-          pendingRemoteRequest('XMLHttpRequest', absolute, fact, ineligible);
-          return;
-        }
-        const remote = remoteResourceEntry(absolute);
-        if (remote) {
-          const decision = corsDecision(remote, absolute, {
-            initiator: 'XMLHttpRequest',
-            mode: 'cors',
-            credentialsMode: fact.credentials,
-            origin: executedOrigin(),
-          });
-          if (decision.outcome === 'accepted') {
-            const bytes = remoteBodyBytes(remote) ?? Buffer.alloc(0);
-            network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
-            queueMicrotask(() => this.#complete(bytes, remote.contentType));
-            return;
-          }
-          if (decision.outcome === 'refused') {
-            network.failed.push({ url: absolute, type: 'XMLHttpRequest', source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
-            queueMicrotask(() => this.__dispatch('error'));
-            return;
-          }
-          pendingRemoteRequest('XMLHttpRequest', absolute, fact, decision.reason);
-          return;
-        }
-        pendingRemoteRequest('XMLHttpRequest', absolute, fact, 'no recorded remote response');
-      }
-      abort() {}
-    }
-    define('XMLHttpRequest', ControlledXHR);
-  }
-}
 installXhr();
-
-class PendingWebSocket extends window.EventTarget {
-  constructor(url) {
-    super();
-    this.url = String(url);
-    this.readyState = 0;
-    network.pending.push({ url: this.url, type: 'WebSocket' });
-  }
-  send() {}
-  close() { this.readyState = 3; }
-}
-class PendingEventSource extends window.EventTarget {
-  constructor(url) {
-    super();
-    this.url = String(url);
-    this.readyState = 0;
-    network.pending.push({ url: this.url, type: 'EventSource' });
-  }
-  close() { this.readyState = 2; }
-}
-function installConnections() {
-  PendingWebSocket.CONNECTING = 0;
-  PendingWebSocket.OPEN = 1;
-  PendingWebSocket.CLOSING = 2;
-  PendingWebSocket.CLOSED = 3;
-  define('WebSocket', PendingWebSocket);
-  define('EventSource', PendingEventSource);
-  if (!window.Worker) {
-    define('Worker', class InertWorker {
-      constructor(url) { network.pending.push({ url: String(url), type: 'Worker' }); }
-      postMessage() {}
-      terminate() {}
-      addEventListener() {}
-      removeEventListener() {}
-    });
-  }
-  try {
-    Object.defineProperty(window.navigator, 'sendBeacon', {
-      configurable: true,
-      value(url) {
-        network.pending.push({ url: String(url), type: 'sendBeacon' });
-        return false;
-      },
-    });
-  } catch { /* navigator remains unknown rather than fabricated */ }
-}
 installConnections();
 function isPotentiallyTrustworthyUrl(urlText) {
   let url;
