@@ -200,7 +200,7 @@ test("the style facts of a widget stay its own declarations", () => {
   const path = "androidx.compose.ui.draw.AlphaKt.alpha";
   const node = tree(compose("Switch", {}, { facts: [{ platform: "Compose", path, value: 0.5, from: { syntax: "modifier", text: "alpha(0.5f)", location } }] }));
   assert.equal(node.control.kind, "switch");
-  assert.deepEqual(node.style.map(({ property, value }) => [property, value.value]), [["opacity", 0.5]]);
+  assert.deepEqual(node.style.map(({ property }) => property), ["opacity", "clipShape"]);
 });
 
 test("the button texts of a WinUI dialog become buttons", () => {

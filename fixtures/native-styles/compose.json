@@ -896,6 +896,36 @@
       "kind": "number",
       "value": 0.5
      }
+    },
+    {
+     "property": "clipShape",
+     "value": {
+      "kind": "clipShape",
+      "clips": [
+       {
+        "shape": {
+         "inset": {
+          "top": {
+           "value": 0,
+           "unit": "px"
+          },
+          "right": {
+           "value": 0,
+           "unit": "px"
+          },
+          "bottom": {
+           "value": 0,
+           "unit": "px"
+          },
+          "left": {
+           "value": 0,
+           "unit": "px"
+          }
+         }
+        }
+       }
+      ]
+     }
     }
    ],
    "unresolved": 0

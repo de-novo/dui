@@ -15799,6 +15799,36 @@
      "kind": "number",
      "value": 0.5
     }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
    ]
   ],
   "unresolved": 0
@@ -15985,6 +16015,20 @@
       }
      ]
     }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
    ]
   ],
   "unresolved": 0
@@ -16018,6 +16062,20 @@
        }
       }
      ]
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "clip"
     }
    ]
   ],
@@ -16722,6 +16780,36 @@
      "kind": "number",
      "value": 0.5
     }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
    ]
   ],
   "unresolved": 0
@@ -17235,6 +17323,20 @@
       }
      ]
     }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
    ]
   ],
   "unresolved": 0
@@ -17292,6 +17394,36 @@
       }
      ]
     }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
    ]
   ],
   "unresolved": 0
@@ -17309,6 +17441,36 @@
     {
      "kind": "keyword",
      "value": "clear"
+    }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -17346,6 +17508,36 @@
      "kind": "keyword",
      "value": "isolate"
     }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
    ]
   ],
   "unresolved": 0
@@ -17359,6 +17551,36 @@
     {
      "kind": "number",
      "value": 0.5
+    }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -17408,6 +17630,36 @@
     {
      "kind": "keyword",
      "value": "clear"
+    }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
     }
    ]
   ],
@@ -17463,6 +17715,36 @@
       }
      ]
     }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
    ]
   ],
   "unresolved": 0
@@ -17498,6 +17780,36 @@
      "kind": "keyword",
      "value": "isolate"
     }
+   ],
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "px"
+         },
+         "right": {
+          "value": 0,
+          "unit": "px"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "px"
+         },
+         "left": {
+          "value": 0,
+          "unit": "px"
+         }
+        }
+       }
+      }
+     ]
+    }
    ]
   ],
   "unresolved": 0
@@ -17520,6 +17832,20 @@
        }
       }
      ]
+    }
+   ],
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "clip"
     }
    ]
   ],

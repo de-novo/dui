@@ -7996,6 +7996,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8011,6 +8014,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8026,6 +8032,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8041,6 +8050,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8056,6 +8068,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8071,6 +8086,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8086,6 +8104,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8101,6 +8122,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
@@ -8115,6 +8139,9 @@
             "elevation": "shadowElevation"
           },
           "defaults": {
+            "shape": {
+              "value": "RectangleShape"
+            },
             "elevation": {
               "value": 0,
               "unit": "px"
