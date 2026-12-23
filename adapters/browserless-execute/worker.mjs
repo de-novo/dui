@@ -416,6 +416,9 @@ const missingBrowserApis = [];
 function recordMissingBrowserApi(name) {
   if (!missingBrowserApis.includes(name)) missingBrowserApis.push(name);
 }
+function reportAbsentWindowApi(name) {
+  if (!window[name]) recordMissingBrowserApi(name);
+}
 const uncaughtErrors = [];
 let moduleError = null;
 function setModuleError(error) {
@@ -4689,7 +4692,7 @@ function installIntersectionObserver() {
   define('IntersectionObserver', LayoutIntersectionObserver);
 }
 installIntersectionObserver();
-if (!window.MutationObserver) missingBrowserApis.push('MutationObserver');
+reportAbsentWindowApi('MutationObserver');
 
 const imageStates = new WeakMap();
 const trackedImages = new Set();
@@ -7424,7 +7427,7 @@ async function scrollViewportThrough() {
   await hostTaskBoundary();
   return { scrolled: true, positions, scrollHeight };
 }
-if (!window.getComputedStyle) missingBrowserApis.push('getComputedStyle');
+reportAbsentWindowApi('getComputedStyle');
 
 function storageValues(area) {
   return state.environment?.[area] ?? state[area] ?? (area === 'storage' ? state.environment?.storage ?? {} : {});
@@ -12136,109 +12139,129 @@ function mountEvidence() {
 installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 
-try {
-  // Linked author CSS is part of the document input. jsdom loads it
-  // asynchronously through the local resource interceptor; wait for the
-  // document load boundary (bounded by the execution watchdog) before running
-  // app code so measurement reads cannot race that input.
-  if (window.document.readyState !== 'complete') {
-    await new Promise((resolve) => {
-      window.addEventListener('load', resolve, { once: true });
-    });
-  }
-  await memoryCheckpoint('document-loaded');
-  // A bootstrap is explicit input, not a framework special case. Build tools that
-  // emit hydration data can supply it here without changing the executor.
-  if (bootstrapPath) {
-    // A bootstrap could replace a deferred request before the queue is bound.
-    if (documentScriptsMode && state._duiDeferredScripts) throw new Error('deferred-bootstrap-unproven');
-    define('__browserlessState', state);
-    window.eval(readArtifact(path.resolve(bootstrapPath), 'utf8', 'bootstrap'));
-  }
-  // Document scripts and module graphs share one document lifecycle: parser
-  // classics, the document-ordered deferred queue, readiness events, and
-  // asynchronous scripts in the order the HTML Standard defines for them.
-  // An archived document can start its entire client graph inside a
-  // classic script. Its first mount may precede the next task boundary.
-  if (archivedClassicBoot) observeMount();
-  const lifecyclePlan = documentLifecyclePlan();
-  if (lifecyclePlan) {
-    if (entryOverride) {
-      if (assetPrefix) throw moduleLoadError('mounted assets require document-owned scripts');
-      lifecyclePlan.overrideEntry = {
-        script: null,
-        kind: 'module',
-        scheduling: 'deferred',
-        external: false,
-        inlineSource: null,
-        moduleSrc: entryOverride,
-        moduleIndex: -1,
-      };
-      lifecyclePlan.skipDocumentModules = true;
+// Runs the bootstrap, the document scripts and the module graph. A failure is evidence, not a crash.
+async function runDocument(dialog) {
+  try {
+    // Linked author CSS is part of the document input. jsdom loads it
+    // asynchronously through the local resource interceptor; wait for the
+    // document load boundary (bounded by the execution watchdog) before running
+    // app code so measurement reads cannot race that input.
+    if (window.document.readyState !== 'complete') {
+      await new Promise((resolve) => {
+        window.addEventListener('load', resolve, { once: true });
+      });
     }
-    await executeDocumentLifecycle(lifecyclePlan);
-    mappedDialog?.activate();
-  }
-  await memoryCheckpoint('document-scripts');
-  if (!entryOverride) {
-    const hasModuleEntry = lifecyclePlan?.entries.some((entry) => entry.kind === 'module') ?? false;
-    const hasClassicBootScript = lifecyclePlan?.entries.some((entry) => entry.kind === 'classic') ?? false;
-    if (!hasModuleEntry && !documentScriptsMode && !hasClassicBootScript &&
-        !(shellClassicScriptsMode && documentScriptCounts.external > 0)) {
-      throw new Error('no module script entry in HTML');
+    await memoryCheckpoint('document-loaded');
+    runBootstrap();
+    // Document scripts and module graphs share one document lifecycle: parser
+    // classics, the document-ordered deferred queue, readiness events, and
+    // asynchronous scripts in the order the HTML Standard defines for them.
+    // An archived document can start its entire client graph inside a
+    // classic script. Its first mount may precede the next task boundary.
+    if (archivedClassicBoot) observeMount();
+    const lifecyclePlan = documentLifecyclePlan();
+    if (lifecyclePlan) {
+      if (entryOverride) overrideDocumentEntry(lifecyclePlan);
+      await executeDocumentLifecycle(lifecyclePlan);
+      dialog?.activate();
     }
+    await memoryCheckpoint('document-scripts');
+    if (!entryOverride) requireScriptEntry(lifecyclePlan);
+  } catch (error) {
+    setModuleError(serializeError(error, { type: 'module-error' }));
   }
-} catch (error) {
-  setModuleError(serializeError(error, { type: 'module-error' }));
 }
+// A bootstrap is explicit input, not a framework special case. Build tools that
+// emit hydration data can supply it here without changing the executor.
+function runBootstrap() {
+  if (!bootstrapPath) return;
+  // A bootstrap could replace a deferred request before the queue is bound.
+  if (documentScriptsMode && state._duiDeferredScripts) throw new Error('deferred-bootstrap-unproven');
+  define('__browserlessState', state);
+  window.eval(readArtifact(path.resolve(bootstrapPath), 'utf8', 'bootstrap'));
+}
+function overrideDocumentEntry(lifecyclePlan) {
+  if (assetPrefix) throw moduleLoadError('mounted assets require document-owned scripts');
+  lifecyclePlan.overrideEntry = {
+    script: null,
+    kind: 'module',
+    scheduling: 'deferred',
+    external: false,
+    inlineSource: null,
+    moduleSrc: entryOverride,
+    moduleIndex: -1,
+  };
+  lifecyclePlan.skipDocumentModules = true;
+}
+function requireScriptEntry(lifecyclePlan) {
+  const hasModuleEntry = lifecyclePlan?.entries.some((entry) => entry.kind === 'module') ?? false;
+  const hasClassicBootScript = lifecyclePlan?.entries.some((entry) => entry.kind === 'classic') ?? false;
+  if (!hasModuleEntry && !documentScriptsMode && !hasClassicBootScript &&
+      !(shellClassicScriptsMode && documentScriptCounts.external > 0)) {
+    throw new Error('no module script entry in HTML');
+  }
+}
+await runDocument(mappedDialog);
 
+// What the settling phases reached. A phase that throws leaves its last completed step here.
+function settlingProgress() {
+  return {
+    timerDrain: { fired: 0, remaining: 0, virtualNow: 0 },
+    viewportScrollThrough: { scrolled: false, positions: 0, scrollHeight: 0 },
+  };
+}
 // Applications often split rendering between microtasks and task-queue scheduler
 // work. Alternate a host task yield with virtual-timer draining. A continuous
 // interval or self-rescheduling timer reaches the explicit recurring-callback bound instead of hanging the process.
-let timerDrain = { fired: 0, remaining: 0, virtualNow: 0 };
-let viewportScrollThrough = { scrolled: false, positions: 0, scrollHeight: 0 };
-try {
-  await hostTaskBoundary();
-  timerDrain = await drainVirtualTimers(512);
-  await hostTaskBoundary();
-  viewportScrollThrough = await scrollViewportThrough();
-  for (let round = 0; round < 2; round += 1) {
+async function settleDocument(reached) {
+  try {
     await hostTaskBoundary();
-    timerDrain = await drainVirtualTimers(512);
+    reached.timerDrain = await drainVirtualTimers(512);
+    await hostTaskBoundary();
+    reached.viewportScrollThrough = await scrollViewportThrough();
+    await drainRounds(reached, 2);
+  } catch (error) {
+    recordUncaughtError('settle-error', error);
+  }
+}
+async function drainRounds(reached, rounds) {
+  for (let round = 0; round < rounds; round += 1) {
+    await hostTaskBoundary();
+    reached.timerDrain = await drainVirtualTimers(512);
     await hostTaskBoundary();
   }
-} catch (error) {
-  recordUncaughtError('settle-error', error);
 }
+
+const progress = settlingProgress();
+await settleDocument(progress);
 await memoryCheckpoint('settled');
 
-try {
-  const probeTarget = probeGlobalName ? window[probeGlobalName] : null;
-  const drive = probeTarget?.__duiProbeInternalDrive;
-  if (typeof drive === 'function') {
-    for (let step = 0; step < 128; step += 1) {
-      let action = null;
-      try {
-        action = drive();
-      } catch (error) {
-        recordUncaughtError('route-probe-drive-error', error);
-        break;
-      }
-      if (!action) break;
-      for (let round = 0; round < 3; round += 1) {
-        await hostTaskBoundary();
-        timerDrain = await drainVirtualTimers(512);
-        await hostTaskBoundary();
+// A route probe drives the application one action at a time; each action settles before the next.
+async function driveRouteProbe(reached) {
+  try {
+    const probeTarget = probeGlobalName ? window[probeGlobalName] : null;
+    const drive = probeTarget?.__duiProbeInternalDrive;
+    if (typeof drive === 'function') {
+      for (let step = 0; step < 128; step += 1) {
+        let action = null;
+        try {
+          action = drive();
+        } catch (error) {
+          recordUncaughtError('route-probe-drive-error', error);
+          break;
+        }
+        if (!action) break;
+        await drainRounds(reached, 3);
       }
     }
+    const finalize = probeTarget?.__duiProbeInternalFinalize;
+    if (typeof finalize === 'function') finalize();
+  } catch (error) {
+    recordUncaughtError('route-probe-finalize-error', error);
   }
-  const finalize = probeTarget?.__duiProbeInternalFinalize;
-  if (typeof finalize === 'function') finalize();
-} catch (error) {
-  recordUncaughtError('route-probe-finalize-error', error);
 }
+await driveRouteProbe(progress);
 await memoryCheckpoint('probe-complete');
-
 
 function serializeProbeValue(value, depth = 0, seen = new Set()) {
   if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
@@ -12385,111 +12408,103 @@ function probeOutput() {
   }
 }
 
-await hostTaskBoundary();
-await memoryCheckpoint('before-serialization');
-documentScriptObserver?.disconnect();
 // A queued task proves a deadline exists, not that we observed its result.
 // A zero-delay continuation can also leave an already captured deadline
 // unfinished. Retain earlier completed states and the independent horizon bit.
-let incompleteFrom = Infinity;
-for (const timer of virtualTimers.values()) {
-  incompleteFrom = Math.min(incompleteFrom, timer.stateTime);
-  if (settleTime !== null && timer.stateTime - settleTime > TIME_STATE_HORIZON_MS) {
-    markTimeStateBeyondHorizon();
+function earliestUnfinishedStateTime() {
+  let incompleteFrom = Infinity;
+  for (const timer of virtualTimers.values()) {
+    incompleteFrom = Math.min(incompleteFrom, timer.stateTime);
+    if (settleTime !== null && timer.stateTime - settleTime > TIME_STATE_HORIZON_MS) {
+      markTimeStateBeyondHorizon();
+    }
   }
+  return incompleteFrom;
 }
-// Work left inside the horizon was due before the bounded drain stopped. The
-// combined document may lack its effects, and those values carry no
-// time-dependent mark. Work only past the horizon is the explicit horizon limit.
-const unfinishedFromMs = settleTime !== null && Number.isFinite(incompleteFrom) &&
-  incompleteFrom - settleTime <= TIME_STATE_HORIZON_MS
-  ? incompleteFrom
-  : null;
-const finalMedia = serializeMediaEvidence();
-const finalStylesheets = collectStylesheets();
-const finalCanvases = collectCanvases();
-const finalTree = serializeDocumentTree();
-const sortedPostSettleTimes = [...postSettleStateTimes]
-  .filter(time => time < incompleteFrom)
-  .sort((a, b) => a - b);
-const offeredPostSettleTimes = sortedPostSettleTimes.slice(0, TIME_STATE_MAX_COUNT - 1);
-const timeStateCapped = sortedPostSettleTimes.length > offeredPostSettleTimes.length;
-const timeStateOptions = settleTime === null
-  ? []
-  : [
-      {
-        id: 'settle',
-        kind: 'settle',
-        timeMs: settleTime,
-        afterSettleMs: 0,
-        quietMs: SETTLE_QUIET_MS,
-        provenance: 'time:settle',
-      },
-      ...offeredPostSettleTimes.map((timeMs) => ({
-        id: executionTimeStateId('time', timeMs),
-        kind: 'time',
-        timeMs,
-        afterSettleMs: timeMs - settleTime,
-        provenance: executionTimeProvenance('time', timeMs),
-      })),
-    ];
-let timeStateSelectionError = null;
-if (requestedSettleState) {
-  if (settleTime === null) timeStateSelectionError = 'screen-never-settled';
-  else if (!selectedTimeSnapshot) timeStateSelectionError = 'settled-state-not-captured';
-} else if (requestedTimeMs !== null) {
-  if (settleTime === null) timeStateSelectionError = 'screen-never-settled';
-  else if (requestedTimeMs < settleTime) timeStateSelectionError = 'time-before-settle';
-  else if (requestedTimeMs > settleTime && requestedTimeMs - settleTime > TIME_STATE_HORIZON_MS) timeStateSelectionError = 'beyond-virtual-horizon';
-  else if (requestedTimeMs > settleTime && !offeredPostSettleTimes.includes(requestedTimeMs)) timeStateSelectionError = 'not-an-offered-due-time';
-  else if (!selectedTimeSnapshot) timeStateSelectionError = 'time-state-not-captured';
+function offerTimeStates(incompleteFrom) {
+  const sorted = [...postSettleStateTimes]
+    .filter(time => time < incompleteFrom)
+    .sort((a, b) => a - b);
+  const times = sorted.slice(0, TIME_STATE_MAX_COUNT - 1);
+  return { times, capped: sorted.length > times.length, options: timeStateOptions(times) };
 }
-const selectedSnapshot = timeStateSelectionError === null ? selectedTimeSnapshot : null;
-const outputElementCount = selectedSnapshot?.elementCount ?? countDocumentElements();
-const stylesheets = selectedSnapshot?.stylesheets ?? finalStylesheets;
-const images = selectedSnapshot?.images ?? finalMedia.images;
-const canvases = selectedSnapshot?.canvases ?? finalCanvases;
-const outputTree = selectedSnapshot?.tree ?? finalTree;
-const outputHtml = selectedSnapshot?.html ?? window.document.documentElement.outerHTML;
-const outputSettledUrl = selectedSnapshot?.settledUrl ?? (window.location?.href ?? baseUrl);
-const outputLocation = selectedSnapshot?.location ?? {
-  href: window.location.href,
-  pathname: window.location.pathname,
-  search: window.location.search,
-  hash: window.location?.hash ?? '',
-};
-const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
-const failureCode = moduleError
-  ? 'execution-module-error'
-  : (uncaughtErrors.length > 0 ? 'execution-runtime-error' : null);
-// Bind each read to its own node in the selected snapshot. Read order and box
-// lookup order differ (for example, deterministic text reads need no box).
-const outputLookups = selectedSnapshot?.boxLookups ?? settledBoxLookups();
-const outputReads = (selectedSnapshot?.measurementReads ?? measurementReads).map(({ lookupIndex, ...read }) => {
-  const lookup = outputLookups[lookupIndex];
-  if ((read.status === 'unknown' || read.readTime) && lookup && lookup.xpath === read.xpath && lookup.settledXpath !== read.xpath) {
-    read.settledXpath = lookup.settledXpath;
+function timeStateOptions(offeredTimes) {
+  if (settleTime === null) return [];
+  return [
+    {
+      id: 'settle',
+      kind: 'settle',
+      timeMs: settleTime,
+      afterSettleMs: 0,
+      quietMs: SETTLE_QUIET_MS,
+      provenance: 'time:settle',
+    },
+    ...offeredTimes.map((timeMs) => ({
+      id: executionTimeStateId('time', timeMs),
+      kind: 'time',
+      timeMs,
+      afterSettleMs: timeMs - settleTime,
+      provenance: executionTimeProvenance('time', timeMs),
+    })),
+  ];
+}
+function timeStateSelectionError(offeredTimes) {
+  if (requestedSettleState) {
+    if (settleTime === null) return 'screen-never-settled';
+    return selectedTimeSnapshot ? null : 'settled-state-not-captured';
   }
-  return read;
-});
-// A line breaker can measure a separator only after obtaining word
-// widths. Shape both runs independently in the same live font batch.
-// Keep observed strings first. Schedule shared separators before speculative
-// word runs so a long list of phrases cannot crowd out every word gap.
-if (repeatedProbePaths.size && probeTexts.size) {
-  for (const run of [' ', '\u00a0', ...probeWords]) {
-    if (probeTexts.size >= 256) break;
-    probeTexts.add(run);
+  if (requestedTimeMs === null) return null;
+  if (settleTime === null) return 'screen-never-settled';
+  if (requestedTimeMs < settleTime) return 'time-before-settle';
+  if (requestedTimeMs > settleTime) {
+    if (requestedTimeMs - settleTime > TIME_STATE_HORIZON_MS) return 'beyond-virtual-horizon';
+    if (!offeredTimes.includes(requestedTimeMs)) return 'not-an-offered-due-time';
   }
+  return selectedTimeSnapshot ? null : 'time-state-not-captured';
 }
-const result = {
-  textProbes: repeatedProbePaths.size ? { paths: [...repeatedProbePaths], texts: [...probeTexts] } : undefined,
-  readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
-  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, ...(assetPrefix ? { assetPrefix } : {}), ...(sitePrefix ? { sitePrefix } : {}), isSecureContext: secureContext, width, height, fixedNow, seed,
+function timeStateReport(snapshot, offered, selectionError, incompleteFrom) {
+  // Work left inside the horizon was due before the bounded drain stopped. The
+  // combined document may lack its effects, and those values carry no
+  // time-dependent mark. Work only past the horizon is the explicit horizon limit.
+  const unfinishedFromMs = settleTime !== null && Number.isFinite(incompleteFrom) &&
+    incompleteFrom - settleTime <= TIME_STATE_HORIZON_MS
+    ? incompleteFrom
+    : null;
+  return {
+    selection: snapshot
+      ? {
+          id: snapshot.id,
+          kind: snapshot.kind,
+          timeMs: snapshot.timeMs,
+          afterSettleMs: snapshot.afterSettleMs,
+          quietMs: snapshot.quietMs,
+          provenance: snapshot.provenance,
+        }
+      : null,
+    selectionError,
+    bounds: { maxStates: TIME_STATE_MAX_COUNT, horizonMs: TIME_STATE_HORIZON_MS },
+    offered: offered.options,
+    capped: offered.capped,
+    beyondHorizon: timeStateBeyondHorizon,
+    unfinishedFromMs,
+    unknown: offered.capped || timeStateBeyondHorizon
+      ? 'time-states-beyond-the-count-or-horizon-bound-are-unknown'
+      : unfinishedFromMs !== null ? 'unfinished-timer-deadlines-are-unknown' : undefined,
+  };
+}
+
+function inputReport() {
+  return {
+    html: path.resolve(htmlPath), root, projectRoot, baseUrl,
+    ...(assetPrefix ? { assetPrefix } : {}), ...(sitePrefix ? { sitePrefix } : {}),
+    isSecureContext: secureContext, width, height, fixedNow, seed,
     ...(state.virtualClock === true ? { virtualClock: true } : {}),
     ...(state.canvasFrame === true ? { canvasFrame: true } : {}),
-    measurementRound: layoutMeasurements.round },
-  determinism: {
+    measurementRound: layoutMeasurements.round,
+  };
+}
+function determinismReport() {
+  return {
     schemaVersion: determinismSchemaVersion,
     fixedNow,
     seed: seed >>> 0,
@@ -12500,111 +12515,176 @@ const result = {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || defaultTimezone,
     clockReads,
     randomReads,
-  },
-  settledUrl: outputSettledUrl,
-  location: outputLocation,
-  routing: selectedSnapshot?.routing ?? documentRouting(outputLocation),
-  settled: settleTime !== null,
-  completedWithoutFatalError: fatalError === null,
-  failure: fatalError
-    ? {
-        code: failureCode,
-        error: fatalError,
-        missingBrowserApis,
-        partialElementCount: outputElementCount,
-      }
-    : null,
-  moduleError,
-  lifecycle: lifecycleEvidence,
-  uncaughtErrors,
-  errors,
-  missingBrowserApis,
-  network: selectedSnapshot?.network ?? network,
-  clipboard,
-  modules: [...moduleCache.keys()],
-  probe: probeOutput(),
-  mount: selectedSnapshot?.mount ?? mountEvidence(),
-  storageReads: selectedSnapshot?.storageReads ?? runtimeStorageReads,
-  html: outputHtml,
-  preferredColorScheme,
-  scriptAnimationCount: selectedSnapshot?.scriptAnimationCount ?? scriptAnimationCount,
-  scriptEffects: selectedSnapshot?.scriptEffects ?? scriptEffects(),
-  images,
-  canvases,
-  tree: outputTree,
-  dialogActivation: mappedDialog?.evidence(),
-  stylesheets,
-  fontFaces: selectedSnapshot?.fontFaces ?? fontFaceEvidence(),
-  measurementReads: {
+  };
+}
+// The document as the selected time state recorded it, or as it is now.
+function documentReport(snapshot, final) {
+  return {
+    elementCount: snapshot?.elementCount ?? countDocumentElements(),
+    stylesheets: snapshot?.stylesheets ?? final.stylesheets,
+    images: snapshot?.images ?? final.media.images,
+    canvases: snapshot?.canvases ?? final.canvases,
+    tree: snapshot?.tree ?? final.tree,
+    html: snapshot?.html ?? window.document.documentElement.outerHTML,
+    settledUrl: snapshot?.settledUrl ?? (window.location?.href ?? baseUrl),
+    location: snapshot?.location ?? {
+      href: window.location.href,
+      pathname: window.location.pathname,
+      search: window.location.search,
+      hash: window.location?.hash ?? '',
+    },
+  };
+}
+// Bind each read to its own node in the selected snapshot. Read order and box
+// lookup order differ (for example, deterministic text reads need no box).
+function bindReadsToNodes(reads, lookups) {
+  return reads.map(({ lookupIndex, ...read }) => {
+    const lookup = lookups[lookupIndex];
+    if ((read.status === 'unknown' || read.readTime) && lookup && lookup.xpath === read.xpath && lookup.settledXpath !== read.xpath) {
+      read.settledXpath = lookup.settledXpath;
+    }
+    return read;
+  });
+}
+function measurementReport(snapshot, lookups, reads) {
+  return {
     round: layoutMeasurements.round,
-    count: selectedSnapshot?.measurementReadCount ?? measurementReadCount,
-    truncated: selectedSnapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
-    reads: outputReads,
-    viewportScrollReads: selectedSnapshot?.viewportScrollReads ?? viewportScrollReads,
-    intersections: selectedSnapshot ? selectedSnapshot.intersections : intersectionEvidence(),
-    lookupCount: selectedSnapshot?.boxLookupCount ?? boxLookupCount,
-    lookups: outputLookups,
-    unresolvedScrolls: selectedSnapshot?.unresolvedScrolls ?? unresolvedScrolls,
-    elementScrollMoved: selectedSnapshot?.elementScrollMoved ?? hasElementScroll,
-    pendingResizes: selectedSnapshot?.pendingResizes ?? pendingResizes,
-    deliverySnapshot: selectedSnapshot ? selectedSnapshot.deliverySnapshot : deliverySnapshot,
-    nonFiniteDimensions: selectedSnapshot ? selectedSnapshot.dimensionWrites : dimensionWriteEvidence(),
-    nonFiniteAnswers: selectedSnapshot?.nonFiniteAnswers ?? nonFiniteLayoutAnswers,
+    count: snapshot?.measurementReadCount ?? measurementReadCount,
+    truncated: snapshot?.measurementReadsTruncated ?? measurementReadsTruncated,
+    reads,
+    viewportScrollReads: snapshot?.viewportScrollReads ?? viewportScrollReads,
+    intersections: snapshot ? snapshot.intersections : intersectionEvidence(),
+    lookupCount: snapshot?.boxLookupCount ?? boxLookupCount,
+    lookups,
+    unresolvedScrolls: snapshot?.unresolvedScrolls ?? unresolvedScrolls,
+    elementScrollMoved: snapshot?.elementScrollMoved ?? hasElementScroll,
+    pendingResizes: snapshot?.pendingResizes ?? pendingResizes,
+    deliverySnapshot: snapshot ? snapshot.deliverySnapshot : deliverySnapshot,
+    nonFiniteDimensions: snapshot ? snapshot.dimensionWrites : dimensionWriteEvidence(),
+    nonFiniteAnswers: snapshot?.nonFiniteAnswers ?? nonFiniteLayoutAnswers,
     rectangleMisses: layoutMeasurements.followRectangleReads
-      ? (selectedSnapshot?.rectangleMisses ?? rectangleMisses) : undefined,
-  },
-  timerDrain,
-  settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
-  timeStates: {
-    selection: selectedSnapshot
-      ? {
-          id: selectedSnapshot.id,
-          kind: selectedSnapshot.kind,
-          timeMs: selectedSnapshot.timeMs,
-          afterSettleMs: selectedSnapshot.afterSettleMs,
-          quietMs: selectedSnapshot.quietMs,
-          provenance: selectedSnapshot.provenance,
-        }
-      : null,
-    selectionError: timeStateSelectionError,
-    bounds: { maxStates: TIME_STATE_MAX_COUNT, horizonMs: TIME_STATE_HORIZON_MS },
-    offered: timeStateOptions,
-    capped: timeStateCapped,
-    beyondHorizon: timeStateBeyondHorizon,
-    unfinishedFromMs,
-    unknown: timeStateCapped || timeStateBeyondHorizon
-      ? 'time-states-beyond-the-count-or-horizon-bound-are-unknown'
-      : unfinishedFromMs !== null ? 'unfinished-timer-deadlines-are-unknown' : undefined,
-  },
-  viewportScrollThrough,
-  shellScripts: shellClassicScriptsMode
-    ? {
-        ordering: 'document-order',
-        externalExecuted: documentScriptCounts.external,
-        failures: documentScriptFailures,
-      }
-    : undefined,
-  documentScripts: documentScriptsMode
-    ? {
-        ...(selectedSnapshot?.documentMutations ?? documentMutationEvidence()),
-        executedInlineScriptCount: documentScriptCounts.inline,
-        executedExternalScriptCount: documentScriptCounts.external,
-        ...(documentScriptCounts.deferred ? { executedDeferredScriptCount: documentScriptCounts.deferred } : {}),
-        failures: documentScriptFailures,
-      }
-    : undefined,
-  metrics: {
+      ? (snapshot?.rectangleMisses ?? rectangleMisses) : undefined,
+  };
+}
+// A line breaker can measure a separator only after obtaining word
+// widths. Shape both runs independently in the same live font batch.
+// Keep observed strings first. Schedule shared separators before speculative
+// word runs so a long list of phrases cannot crowd out every word gap.
+function textProbeReport() {
+  if (!repeatedProbePaths.size) return undefined;
+  if (probeTexts.size) {
+    for (const run of [' ', '\u00a0', ...probeWords]) {
+      if (probeTexts.size >= 256) break;
+      probeTexts.add(run);
+    }
+  }
+  return { paths: [...repeatedProbePaths], texts: [...probeTexts] };
+}
+function failureReport(fatalError, elementCount) {
+  if (!fatalError) return null;
+  return {
+    code: moduleError ? 'execution-module-error' : 'execution-runtime-error',
+    error: fatalError,
+    missingBrowserApis,
+    partialElementCount: elementCount,
+  };
+}
+function shellScriptReport() {
+  if (!shellClassicScriptsMode) return undefined;
+  return {
+    ordering: 'document-order',
+    externalExecuted: documentScriptCounts.external,
+    failures: documentScriptFailures,
+  };
+}
+function documentScriptReport(snapshot) {
+  if (!documentScriptsMode) return undefined;
+  return {
+    ...(snapshot?.documentMutations ?? documentMutationEvidence()),
+    executedInlineScriptCount: documentScriptCounts.inline,
+    executedExternalScriptCount: documentScriptCounts.external,
+    ...(documentScriptCounts.deferred ? { executedDeferredScriptCount: documentScriptCounts.deferred } : {}),
+    failures: documentScriptFailures,
+  };
+}
+function metricsReport(elementCount) {
+  return {
     wallMs: Math.round((performance.now() - started) * 100) / 100,
     rssBytes: process.memoryUsage().rss,
     maxRssBytes: process.resourceUsage().maxRSS * 1024,
-    elementCount: outputElementCount,
-  },
-  memory: memoryEvidence(),
-};
-await memoryCheckpoint('output');
-result.memory = memoryEvidence();
-result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
-mkdirSync(path.dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify(result)}\n`);
-window.close();
-console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: outputElementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: result.network.pending.length }));
+    elementCount,
+  };
+}
+// Collecting evidence reads application objects, so the order of these fields is
+// part of the behavior: a getter behind `probe` runs before `mount` is read.
+function executionResult(dialog, progress) {
+  const incompleteFrom = earliestUnfinishedStateTime();
+  const final = {
+    media: serializeMediaEvidence(),
+    stylesheets: collectStylesheets(),
+    canvases: collectCanvases(),
+    tree: serializeDocumentTree(),
+  };
+  const offered = offerTimeStates(incompleteFrom);
+  const selectionError = timeStateSelectionError(offered.times);
+  const snapshot = selectionError === null ? selectedTimeSnapshot : null;
+  const report = documentReport(snapshot, final);
+  const fatalError = moduleError ?? uncaughtErrors[0] ?? null;
+  const lookups = snapshot?.boxLookups ?? settledBoxLookups();
+  const reads = bindReadsToNodes(snapshot?.measurementReads ?? measurementReads, lookups);
+  return {
+    textProbes: textProbeReport(),
+    readTimeSnapshot: readTimeSnapshot && dimensionWrites.length ? readTimeSnapshot : undefined,
+    input: inputReport(),
+    determinism: determinismReport(),
+    settledUrl: report.settledUrl,
+    location: report.location,
+    routing: snapshot?.routing ?? documentRouting(report.location),
+    settled: settleTime !== null,
+    completedWithoutFatalError: fatalError === null,
+    failure: failureReport(fatalError, report.elementCount),
+    moduleError,
+    lifecycle: lifecycleEvidence,
+    uncaughtErrors,
+    errors,
+    missingBrowserApis,
+    network: snapshot?.network ?? network,
+    clipboard,
+    modules: [...moduleCache.keys()],
+    probe: probeOutput(),
+    mount: snapshot?.mount ?? mountEvidence(),
+    storageReads: snapshot?.storageReads ?? runtimeStorageReads,
+    html: report.html,
+    preferredColorScheme,
+    scriptAnimationCount: snapshot?.scriptAnimationCount ?? scriptAnimationCount,
+    scriptEffects: snapshot?.scriptEffects ?? scriptEffects(),
+    images: report.images,
+    canvases: report.canvases,
+    tree: report.tree,
+    dialogActivation: dialog?.evidence(),
+    stylesheets: report.stylesheets,
+    fontFaces: snapshot?.fontFaces ?? fontFaceEvidence(),
+    measurementReads: measurementReport(snapshot, lookups, reads),
+    timerDrain: progress.timerDrain,
+    settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
+    timeStates: timeStateReport(snapshot, offered, selectionError, incompleteFrom),
+    viewportScrollThrough: progress.viewportScrollThrough,
+    shellScripts: shellScriptReport(),
+    documentScripts: documentScriptReport(snapshot),
+    metrics: metricsReport(report.elementCount),
+    memory: memoryEvidence(),
+  };
+}
+async function writeResult(result) {
+  await memoryCheckpoint('output');
+  result.memory = memoryEvidence();
+  result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
+  mkdirSync(path.dirname(out), { recursive: true });
+  writeFileSync(out, `${JSON.stringify(result)}\n`);
+  window.close();
+  console.log(JSON.stringify({ out, settled: result.settled, completedWithoutFatalError: result.completedWithoutFatalError, elements: result.metrics.elementCount, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: result.network.pending.length }));
+}
+await hostTaskBoundary();
+await memoryCheckpoint('before-serialization');
+documentScriptObserver?.disconnect();
+await writeResult(executionResult(mappedDialog, progress));
