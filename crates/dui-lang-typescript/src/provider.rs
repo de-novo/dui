@@ -139,7 +139,7 @@ fn opaque(file: &File, n: Ast<'_>) -> m::Expr {
     }
 }
 
-/// Whether the call target is zustand's `createStore`, called directly or as `createStore()(…)`.
+/// Whether the call target makes a store, called directly or curried as `createStore()(…)`.
 fn creates_store(file: &File, target: Ast<'_>, env: &Bindings) -> Option<bool> {
     let factory = if target.kind() == "call_expression" && arguments(target).is_empty() {
         field(target, "function")?
