@@ -2,7 +2,7 @@
 // returns the control's entry of rules/controls/uikit.v1.json. Every other kind comes from the
 // `cupertino` look, which the table extends.
 import { alertAction, alertDialog } from "./alert.mjs";
-import { navigationBar, toolbar, toolbarButton } from "./bars.mjs";
+import { backButton, navigationBar, toolbar, toolbarButton } from "./bars.mjs";
 import { button } from "./buttons.mjs";
 import { calendar } from "./calendar.mjs";
 import { emptyState } from "./empty.mjs";
@@ -24,6 +24,7 @@ import { progress, toggle } from "./values.mjs";
 
 export const CONTROLS = {
   "alert-dialog": alertDialog,
+  "back-button": backButton,
   button,
   "button-group": controlGroup,
   calendar,

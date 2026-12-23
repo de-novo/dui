@@ -223,6 +223,11 @@
       "dark": "#7fffff",
       "source": "measured"
     },
+    "barProminentTextInactive": {
+      "light": "#fdfdfe",
+      "dark": "#f6f5f6",
+      "source": "catalyst"
+    },
     "borderedPressedFill": {
       "light": "#efeff0",
       "dark": "#454547",
@@ -1034,6 +1039,12 @@
     }
   },
   "glyphs": {
+    "bar-back": {
+      "viewBox": "0 0 11 19",
+      "d": "M9.77 1.23L1.23 9.59L9.77 17.77",
+      "source": "drawn",
+      "stroke": 2.46
+    },
     "button-up": {
       "viewBox": "0 0 8.5 4.5",
       "d": "M0.72 3.78L4.34 0.72L7.78 3.78",
@@ -1283,6 +1294,91 @@
             "style": {
               "background": "$alertSurfaceInactive"
             }
+          }
+        ]
+      }
+    },
+    "back-button": {
+      "source": "navigation",
+      "open": [
+        {
+          "what": "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn"
+        },
+        {
+          "if": [
+            "slot:icon"
+          ],
+          "what": "A picture of the application in place of the arrow, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "capsule",
+        "source": "measured",
+        "style": {
+          "letterSpacing": 0.3071,
+          "position": "relative",
+          "height": 44,
+          "minWidth": 44,
+          "borderRadius": 22,
+          "alignItems": "start",
+          "shrink": 0,
+          "paddingStart": 15,
+          "background": "$barFill",
+          "boxShadow": "inset 0px 0px 0px 1px $barEdge",
+          "fontSize": 17,
+          "fontWeight": 500,
+          "color": "$barButton"
+        },
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "background": "$barFillInactive",
+              "boxShadow": "inset 0px 0px 0px 1px $barEdgeInactive",
+              "color": "$barButtonInactive"
+            }
+          },
+          {
+            "if": [
+              "slot:label"
+            ],
+            "style": {
+              "paddingStart": 13.5,
+              "paddingEnd": 16.5
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "bar-back",
+            "glyph": "bar-back",
+            "style": {
+              "width": 11,
+              "height": 19,
+              "marginTop": 13
+            },
+            "only": [
+              "!slot:icon"
+            ]
+          },
+          {
+            "name": "icon",
+            "style": {
+              "alignSelf": "center"
+            },
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap",
+              "lineHeight": 20.5,
+              "marginTop": 11.5,
+              "marginStart": 10.5
+            },
+            "slot": "label"
           }
         ]
       }
@@ -3148,7 +3244,8 @@
         {
           "if": [
             "slot:center",
-            "!has:titleFirst"
+            "!has:titleFirst",
+            "!variant:large"
           ],
           "what": "The items for the middle of the bar are behind its button with three dots, as in the navigator style"
         }
@@ -3305,6 +3402,22 @@
                   "right": 0,
                   "top": 0,
                   "justifyContent": "center",
+                  "height": 44
+                },
+                "slot": "center"
+              },
+              {
+                "name": "center-large",
+                "only": [
+                  "variant:large"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 0,
+                  "justifyContent": "center",
+                  "alignItems": "center",
                   "height": 44
                 },
                 "slot": "center"
@@ -3539,7 +3652,8 @@
                     "only": [
                       "!has:overflow",
                       "slot:center",
-                      "!has:titleFirst"
+                      "!has:titleFirst",
+                      "!variant:large"
                     ],
                     "style": {
                       "width": 44,
@@ -6305,13 +6419,6 @@
         },
         {
           "if": [
-            "variant:prominent",
-            "inactive"
-          ],
-          "what": "The color of what stands on the button in an inactive window, too close to the fill for the host's marks; the active color is drawn"
-        },
-        {
-          "if": [
             "slot:content"
           ],
           "what": "A view of the application on the glass, which gives it its own size"
@@ -6388,7 +6495,8 @@
             ],
             "style": {
               "background": "$barProminentFillInactive",
-              "boxShadow": "inset 0px 0px 0px 1px $barProminentEdgeInactive"
+              "boxShadow": "inset 0px 0px 0px 1px $barProminentEdgeInactive",
+              "color": "$barProminentTextInactive"
             }
           },
           {
