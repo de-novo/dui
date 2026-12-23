@@ -22,6 +22,14 @@ const isNode = (value) => !!value && typeof value === "object" && isText(value.t
 const isContent = (value) =>
   isText(value) || isNode(value) || (Array.isArray(value) && value.every((v) => isText(v) || isNode(v)));
 
+/** What a table says of a constant, by its full or its last name. `null` stands for one that
+ * changes nothing, `undefined` for one that the table does not know. */
+function wordOf(words, value) {
+  const name = [value, isText(value) ? value.split(".").at(-1) : value].find((name) => Object.hasOwn(words, name));
+  if (name !== undefined) return words[name];
+  return value === null ? null : undefined;
+}
+
 /** The binding of a class, by its full name or by its name after a known package. */
 export function bindingFor(platform, type) {
   const table = own(platforms, platform);
@@ -61,6 +69,9 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       return branch ? read(branch, value) : false;
     }
     if (rule.kind) found.kind = rule.kind;
+    // A constant can choose the kind, the variant or both.
+    const kind = rule.kindWhen && (isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : wordOf(rule.kindWhen, value));
+    if (kind) found.kind = kind;
     if (rule.slot) {
       if (value === null) return true;
       if (!isContent(value)) return false;
@@ -72,7 +83,8 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
     } else if (rule.present) {
       if (value === null) found.state.add(rule.present);
     } else if (rule.states) {
-      const state = own(rule.states, value);
+      const state = wordOf(rule.states, value);
+      if (state === undefined) return false;
       if (state) found.state.add(state);
     } else if (rule.number) {
       if (!Number.isFinite(value)) return false;
@@ -83,20 +95,20 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       if (!Array.isArray(value) || value.length !== 2 || !value.every(Number.isFinite)) return false;
       rule.range.forEach((name, index) => (numbers[name] = value[index]));
     } else if (rule.variant) {
-      for (const name of Array.isArray(value) ? value : [value]) found.variant = own(rule.variant, name) ?? found.variant;
+      const names = [value].flat().map((name) => wordOf(rule.variant, name));
+      if (names.includes(undefined) && !rule.others) return Boolean(kind);
+      found.variant = names.findLast(Boolean) ?? found.variant;
     } else if (rule.variantWhen) {
       if (value === true) found.variant = rule.variantWhen;
     } else if (rule.size) {
-      found.size = own(rule.size, value) ?? found.size;
+      const size = wordOf(rule.size, value);
+      if (size === undefined) return false;
+      found.size = size ?? found.size;
     } else if (Object.hasOwn(rule, "action")) {
       if (!isText(value)) return false;
       const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
       if (value) put("actions", { control, content: [value] });
-    }
-    if (rule.kindWhen) {
-      const kind = isText(rule.kindWhen) ? value !== null && value !== false && rule.kindWhen : own(rule.kindWhen, value);
-      if (kind) found.kind = kind;
-    }
+    } else if (kind === undefined && rule.kindWhen) return false;
     return true;
   };
 
