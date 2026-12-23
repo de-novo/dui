@@ -21,15 +21,13 @@ export function brightest(edge, fill) {
   return `#${seen.map((value, at) => byte(under[at] + (value - under[at]) / SHARE_READ)).join("")}`;
 }
 
-/// The lights and the bevel, the same for all glass.
-export const EDGE_LIGHT = {
-  surfaceLighting: '"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1"',
-  surfaceRelief: `"convex 0 ${BEVEL}"`,
-};
-
-/// What the edge reflects. `token` names the brightest color; `edge` and `fill` are the colors
-/// that were read, light and dark.
-export function reflection(facts, token, edge, fill) {
+/// The style of the light along an edge. `token` names the brightest color; `edge` and `fill` are
+/// the colors that were read, light and dark.
+export function edgeLight(facts, token, edge, fill) {
   facts.add(token, { light: brightest(edge.light, fill.light), dark: brightest(edge.dark, fill.dark), source: "measured" });
-  return { surfaceReflection: `"diffuse $${token}"` };
+  return {
+    surfaceLighting: '"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1"',
+    surfaceRelief: `"convex 0 ${BEVEL}"`,
+    surfaceReflection: `"diffuse $${token}"`,
+  };
 }

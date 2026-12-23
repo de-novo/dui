@@ -440,14 +440,14 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 | `color-button` | 16 | 0 | 0 | |
 | `gauge` | 8 | 0 | 0 | the labels of marked values, which the default style does not draw |
 | `group-box` | 12 | 0 | 0 | |
-| `navigation-bar` | 59 | 9 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font |
+| `navigation-bar` | 60 | 8 | 0 | glass blur and shadow; the subtitle, which UIKit draws in a narrower font |
 | `page-indicator` | 8 | 0 | 0 | |
 | `toolbar` | 11 | 1 | 0 | glass blur and shadow |
 | `list` | 40 | 8 | 0 | a `List` of SwiftUI in its own style; an index longer than the table |
 | `picker-wheel` | 4 | 0 | 0 | the rows fade without steps; each has the ink of its middle |
 | `find-bar` | 8 | 0 | 0 | glass blur and shadow; the number of found words; the field for replacing |
 
-The edge of glass shines where it faces the top left or the bottom right corner, by the cosine of its angle to that diagonal, and the light fades out within a point. UIKit and AppKit draw the same light: on the same fill it has the same strength. The model has it as `surfaceLighting`, two opposite `distant` lights, over a `convex` `surfaceRelief`; `surfaceReflection` holds the brightest color, which follows from the edge color the host reads on a side ([`glass-edge.mjs`](../../scripts/platforms/glass-edge.mjs)). With `--scale 2` all 400 button pictures are equal.
+The edge of glass shines where it faces the top left or the bottom right corner, by the cosine of its angle to that diagonal, and the light fades out within a point. UIKit and AppKit draw the same light: on the same fill it has the same strength. The model has it as `surfaceLighting`, two opposite `distant` lights, over a `convex` `surfaceRelief`; `surfaceReflection` holds the brightest color, which follows from the edge color the host reads on a side ([`glass-edge.mjs`](../../scripts/platforms/glass-edge.mjs)). With `--scale 2` all 400 button pictures, 24 of a search field and 12 of a toolbar are equal.
 
 UIKit lays out some of these only in a window, so the host gives a window of its own to the search controller, the alert, the bottom accessory and the search tab. No scene holds that window and nobody sees it. The sizes of the `tab-sidebar` are Mac Catalyst's: its rows are 41.5 pt high, a Mac row's 32 pt divided by 0.77. SwiftUI's compact tab bar and its tab sections cannot be drawn this way, because SwiftUI refuses a phone's idiom in this window. A table view cell draws its states only inside its table, so the host puts it in a table of one row. UIKit covers a pixel by the share of it that lies inside a shape, so the look sets [`pixelSnapping`](source-model.md#6-style) to `none`; tables, bars, search fields and SwiftUI's sliders stand on whole pixels and keep `auto`. A pressed row, in a table or a collection view, is the same picture as one that is not. The first dark inactive pictures of a process keep the active tint, so the host draws a switch in every scene before it records anything.
 

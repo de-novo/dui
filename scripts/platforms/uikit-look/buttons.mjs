@@ -1,7 +1,7 @@
 // Buttons: UIButton.Configuration in its styles and sizes. The sizes, insets, font and corner
 // come from the configuration; the fill, the light along the edge of glass and the title's color
 // come from the host's pictures.
-import { EDGE_LIGHT, reflection } from "../glass-edge.mjs";
+import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
 import { pair, placed, text, unmeasured } from "./shared.mjs";
@@ -59,7 +59,7 @@ function paint(facts, style, state) {
   out.color = facts.color(`${name}Title`, at, "title", "color", pair(facts, at, "fill"), { inactive });
   const edge = pair(facts, at, "edge");
   const fill = pair(facts, at, "fill");
-  if (style.endsWith("glass")) return { ...out, ...reflection(facts, `${name}Light`, edge, fill) };
+  if (style.endsWith("glass")) return { ...out, ...edgeLight(facts, `${name}Light`, edge, fill) };
   if (edge.light !== fill.light || edge.dark !== fill.dark) {
     out.borderWidth = 1;
     out.borderStyle = "solid";
@@ -146,8 +146,6 @@ export function button(facts) {
       for (const [size, radius] of capsules) {
         when.push({ if: [`variant:${style}`, ...(size === "medium" ? [] : [`size:${size}`])], style: { borderRadius: radius } });
       }
-      // In an inactive window the edge has the color of the fill.
-      when.push({ if: [`variant:${style}`], style: EDGE_LIGHT }, { if: [`variant:${style}`, "inactive"], style: { surfaceLighting: "none" } });
     }
   }
   const plainColors = paint(facts, "plain", "");
