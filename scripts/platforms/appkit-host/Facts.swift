@@ -129,7 +129,9 @@ func texts(_ view: NSView) -> Facts {
 /// The value and range of a control that shows a number.
 func numbers(_ view: NSView) -> Facts {
   if let slider = view as? NSSlider {
-    return ["value": slider.doubleValue, "minimum": slider.minValue, "maximum": slider.maxValue]
+    var facts: Facts = ["value": slider.doubleValue, "minimum": slider.minValue, "maximum": slider.maxValue]
+    if slider.numberOfTickMarks > 0 { facts["tickMarks"] = slider.numberOfTickMarks }
+    return facts
   }
   if let progress = view as? NSProgressIndicator {
     return ["value": progress.doubleValue, "minimum": progress.minValue, "maximum": progress.maxValue]

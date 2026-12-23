@@ -287,6 +287,12 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
                     .is_some_and(|round| sum_metric_unknown(round, font))
         }
         sm::ClipShape::Box(_) | sm::ClipShape::Path(_) => false,
+        sm::ClipShape::BoxPath(path) => path
+            .box_path
+            .segments
+            .iter()
+            .flat_map(sm::BoxPathSegment::lengths)
+            .any(|(length, _)| sum_metric_unknown(length, font)),
         sm::ClipShape::Ray(ray) => ray
             .ray
             .center

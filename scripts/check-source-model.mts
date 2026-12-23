@@ -188,7 +188,25 @@ const spacing = {
   location: at,
 };
 additive.components[0].root.unmodeledStyle = [spacing, { ...spacing, substitutedValue: "2px" }];
+// A path arc names its flag `largeArc`, as the Rust writer writes it.
+const arc = (flag: string) => ({
+  kind: "clipShape",
+  clips: [
+    {
+      shape: {
+        path: {
+          segments: [
+            { kind: "move", x: 0, y: 10 },
+            { kind: "arc", rx: 10, ry: 10, rotation: 0, [flag]: true, sweep: true, x: 20, y: 10 },
+            { kind: "close" },
+          ],
+        },
+      },
+    },
+  ],
+});
 additive.components[0].root.style.push(
+  declaration("clipShape", arc("largeArc")),
   declaration("backgroundClip", { kind: "keyword", value: "padding-box" }),
   declaration("overflowY", { kind: "keyword", value: "scroll" }),
   declaration("writingDirection", { kind: "keyword", value: "rtl" }),
@@ -397,6 +415,12 @@ const additiveRejected: [string, (model: Json) => void][] = [
         kind: "tracks",
         tracks: ["fit-content"],
       });
+    },
+  ],
+  [
+    "snake-case arc flag",
+    (m) => {
+      m.components[0].root.style[0] = declaration("clipShape", arc("large_arc"));
     },
   ],
   [

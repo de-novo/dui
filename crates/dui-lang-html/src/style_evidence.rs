@@ -1,7 +1,7 @@
 //! Which stylesheets of a document were read, with their imports, and which were not.
 
 use super::{
-    dom::Dom,
+    dom::{Dom, DomNode},
     external_styles::{RemoteCssState, external_stylesheet_url},
     paths::{normalize_relative, project_relative, safe_project_path},
 };
@@ -160,6 +160,182 @@ impl StylesheetImportEvidence<'_> {
     }
 }
 
+/// The stylesheets of one document, as they are found.
+struct DocumentEvidence<'a> {
+    site_root: &'a Path,
+    site_prefix: &'a str,
+    dom: &'a Dom,
+    remotes: &'a BTreeMap<String, RemoteCssState>,
+    diagnostics: &'a mut Vec<m::Diagnostic>,
+    seen_imports: BTreeSet<String>,
+    observed: BTreeSet<m::StyleEvidenceKind>,
+    unreadable: Vec<m::UnreadableStylesheet>,
+    readable: Vec<m::ReadableStylesheet>,
+}
+
+impl DocumentEvidence<'_> {
+    fn unreadable(&mut self, href: &str, reason: impl Into<String>) {
+        self.unreadable.push(m::UnreadableStylesheet {
+            href: href.to_owned(),
+            reason: reason.into(),
+        });
+    }
+
+    fn load_failed(&mut self, href: &str, reason: &str) {
+        let message = format!("{href}: {reason}");
+        if !self.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "stylesheet-load-failed" && diagnostic.message == message
+        }) {
+            self.diagnostics.push(m::Diagnostic {
+                code: "stylesheet-load-failed".into(),
+                message,
+                location: None,
+            });
+        }
+    }
+
+    /// Reads a sheet at `site_path` with what it imports.
+    fn scan(&mut self, site_path: &str, sheet: Sheet<'_>, src: &str) {
+        let Sheet {
+            href,
+            project_path,
+            range,
+        } = sheet;
+        StylesheetImportEvidence {
+            site_root: self.site_root,
+            site_prefix: self.site_prefix,
+            seen: &mut self.seen_imports,
+            observed: &mut self.observed,
+            unreadable: &mut self.unreadable,
+            readable: &mut self.readable,
+        }
+        .scan(
+            site_path,
+            project_path,
+            m::ReadableStylesheet {
+                href: href.map(str::to_owned),
+                file: Some(project_path.to_owned()),
+                cascade_file: Some(project_path.to_owned()),
+                source_start: range.and_then(|(start, _)| u32::try_from(start).ok()),
+                source_end: range.and_then(|(_, end)| u32::try_from(end).ok()),
+            },
+            src,
+            0,
+        );
+    }
+
+    /// A sheet outside the site, whose rules are known only when it was fetched.
+    fn remote_link(&mut self, href: &str) {
+        let remotes = self.remotes;
+        let Some(remote) = external_stylesheet_url(href).and_then(|url| remotes.get(&url)) else {
+            self.unreadable(
+                href,
+                "external stylesheet rules are unavailable without fetching",
+            );
+            return;
+        };
+        if remote.readable
+            && let Some(path) = &remote.cascade_path
+        {
+            push_readable_stylesheet(
+                &mut self.readable,
+                m::ReadableStylesheet {
+                    href: Some(href.to_owned()),
+                    file: Some(path.clone()),
+                    cascade_file: Some(path.clone()),
+                    source_start: None,
+                    source_end: None,
+                },
+            );
+        }
+        if let Some(reason) = &remote.unknown_reason {
+            self.unreadable(href, reason.clone());
+        }
+        if let Some(reason) = &remote.failed_reason {
+            self.load_failed(href, reason);
+        }
+    }
+
+    fn link(&mut self, href: &str) {
+        let Some(site_path) = normalize_relative(&self.dom.site_path, href) else {
+            self.remote_link(href);
+            return;
+        };
+        match stylesheet_response_decision(&site_path, href, Some(self.dom.document_mode)) {
+            StylesheetResponseDecision::Accepted { .. } => {}
+            StylesheetResponseDecision::Refused { reason, .. } => {
+                self.load_failed(href, &reason);
+                return;
+            }
+            StylesheetResponseDecision::Unknown { reason, .. } => {
+                self.unreadable(href, reason);
+                return;
+            }
+        }
+        let Some(full) = safe_project_path(self.site_root, &site_path) else {
+            self.unreadable(
+                href,
+                "stylesheet is unavailable inside the served document root",
+            );
+            return;
+        };
+        let Ok(src) = fs::read_to_string(full) else {
+            self.unreadable(href, "stylesheet could not be read as UTF-8");
+            return;
+        };
+        let sheet = Sheet {
+            href: Some(href),
+            project_path: &project_relative(self.site_prefix, &site_path),
+            range: None,
+        };
+        self.scan(&site_path, sheet, &src);
+    }
+
+    fn node(&mut self, node: &DomNode) {
+        let dom = self.dom;
+        if node.attrs.contains_key("class") {
+            self.observed.insert(m::StyleEvidenceKind::ClassAttribute);
+        }
+        if node.attrs.contains_key("style") {
+            self.observed.insert(m::StyleEvidenceKind::StyleAttribute);
+        }
+        let attribute = |name| node.attrs.get(name).and_then(Value::as_str);
+        match node.tag.as_deref() {
+            Some("link") => {
+                if !node.links_stylesheet() {
+                    return;
+                }
+                self.observed.insert(m::StyleEvidenceKind::StylesheetLink);
+                if let Some(href) = attribute("href") {
+                    self.link(href);
+                }
+            }
+            Some("style") => {
+                self.observed.insert(m::StyleEvidenceKind::StyleElement);
+                if let Some((start, end)) = node.raw_text_range
+                    && end > start
+                    && let Some(src) = dom.src.get(start..end)
+                {
+                    let sheet = Sheet {
+                        href: None,
+                        project_path: &dom.path,
+                        range: Some((start, end)),
+                    };
+                    self.scan(&dom.site_path, sheet, src);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Where a sheet is written: a linked file, or a range of a document.
+struct Sheet<'a> {
+    href: Option<&'a str>,
+    project_path: &'a str,
+    range: Option<(usize, usize)>,
+}
+
 pub(super) fn document_style_evidence(
     site_root: &Path,
     site_prefix: &str,
@@ -169,192 +345,41 @@ pub(super) fn document_style_evidence(
     diagnostics: &mut Vec<m::Diagnostic>,
     remotes: &BTreeMap<String, RemoteCssState>,
 ) -> Vec<m::ScreenStyleEvidence> {
-    let mut observed = BTreeSet::new();
-    let mut unreadable = Vec::new();
-    let mut readable = Vec::new();
-    let mut seen_imports = BTreeSet::new();
+    let mut evidence = DocumentEvidence {
+        site_root,
+        site_prefix,
+        dom,
+        remotes,
+        diagnostics,
+        seen_imports: BTreeSet::new(),
+        observed: BTreeSet::new(),
+        unreadable: Vec::new(),
+        readable: Vec::new(),
+    };
     if dom.recovery == html_parser::HtmlRecovery::Incomplete {
-        observed.insert(m::StyleEvidenceKind::IncompleteDocument);
+        evidence
+            .observed
+            .insert(m::StyleEvidenceKind::IncompleteDocument);
     }
     if script_has_unproven_effects {
-        observed.insert(m::StyleEvidenceKind::UnprovenScript);
+        evidence
+            .observed
+            .insert(m::StyleEvidenceKind::UnprovenScript);
     }
     for node in &dom.nodes {
-        if node.attrs.contains_key("class") {
-            observed.insert(m::StyleEvidenceKind::ClassAttribute);
-        }
-        if node.attrs.contains_key("style") {
-            observed.insert(m::StyleEvidenceKind::StyleAttribute);
-        }
-        match node.tag.as_deref() {
-            Some("link") => {
-                let rel = node
-                    .attrs
-                    .get("rel")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default();
-                if !rel
-                    .split_ascii_whitespace()
-                    .any(|part| part.eq_ignore_ascii_case("stylesheet"))
-                {
-                    continue;
-                }
-                observed.insert(m::StyleEvidenceKind::StylesheetLink);
-                let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
-                    continue;
-                };
-                let Some(site_path) = normalize_relative(&dom.site_path, href) else {
-                    if let Some(url) = external_stylesheet_url(href)
-                        && let Some(remote) = remotes.get(&url)
-                    {
-                        if remote.readable
-                            && let Some(path) = &remote.cascade_path
-                        {
-                            push_readable_stylesheet(
-                                &mut readable,
-                                m::ReadableStylesheet {
-                                    href: Some(href.to_owned()),
-                                    file: Some(path.clone()),
-                                    cascade_file: Some(path.clone()),
-                                    source_start: None,
-                                    source_end: None,
-                                },
-                            );
-                        }
-                        if let Some(reason) = &remote.unknown_reason {
-                            unreadable.push(m::UnreadableStylesheet {
-                                href: href.to_owned(),
-                                reason: reason.clone(),
-                            });
-                        }
-                        if let Some(reason) = &remote.failed_reason {
-                            let message = format!("{href}: {reason}");
-                            if !diagnostics.iter().any(|diagnostic| {
-                                diagnostic.code == "stylesheet-load-failed"
-                                    && diagnostic.message == message
-                            }) {
-                                diagnostics.push(m::Diagnostic {
-                                    code: "stylesheet-load-failed".into(),
-                                    message,
-                                    location: None,
-                                });
-                            }
-                        }
-                    } else {
-                        unreadable.push(m::UnreadableStylesheet {
-                            href: href.to_owned(),
-                            reason: "external stylesheet rules are unavailable without fetching"
-                                .into(),
-                        });
-                    }
-                    continue;
-                };
-                let project_path = project_relative(site_prefix, &site_path);
-                let decision =
-                    stylesheet_response_decision(&site_path, href, Some(dom.document_mode));
-                match &decision {
-                    StylesheetResponseDecision::Accepted { .. } => {}
-                    StylesheetResponseDecision::Refused { reason, .. } => {
-                        let message = format!("{href}: {reason}");
-                        if !diagnostics.iter().any(|diagnostic| {
-                            diagnostic.code == "stylesheet-load-failed"
-                                && diagnostic.message == message
-                        }) {
-                            diagnostics.push(m::Diagnostic {
-                                code: "stylesheet-load-failed".into(),
-                                message,
-                                location: None,
-                            });
-                        }
-                        continue;
-                    }
-                    StylesheetResponseDecision::Unknown { reason, .. } => {
-                        unreadable.push(m::UnreadableStylesheet {
-                            href: href.to_owned(),
-                            reason: reason.clone(),
-                        });
-                        continue;
-                    }
-                }
-                let Some(full) = safe_project_path(site_root, &site_path) else {
-                    unreadable.push(m::UnreadableStylesheet {
-                        href: href.to_owned(),
-                        reason: "stylesheet is unavailable inside the served document root".into(),
-                    });
-                    continue;
-                };
-                match fs::read_to_string(full) {
-                    Ok(src) => StylesheetImportEvidence {
-                        site_root,
-                        site_prefix,
-                        seen: &mut seen_imports,
-                        observed: &mut observed,
-                        unreadable: &mut unreadable,
-                        readable: &mut readable,
-                    }
-                    .scan(
-                        &site_path,
-                        &project_path,
-                        m::ReadableStylesheet {
-                            href: Some(href.to_owned()),
-                            file: Some(project_path.clone()),
-                            cascade_file: Some(project_path.clone()),
-                            source_start: None,
-                            source_end: None,
-                        },
-                        &src,
-                        0,
-                    ),
-                    Err(_) => unreadable.push(m::UnreadableStylesheet {
-                        href: href.to_owned(),
-                        reason: "stylesheet could not be read as UTF-8".into(),
-                    }),
-                }
-            }
-            Some("style") => {
-                observed.insert(m::StyleEvidenceKind::StyleElement);
-                if let Some((start, end)) = node.raw_text_range
-                    && end > start
-                    && let Some(src) = dom.src.get(start..end)
-                {
-                    let project_path = dom.path.clone();
-                    StylesheetImportEvidence {
-                        site_root,
-                        site_prefix,
-                        seen: &mut seen_imports,
-                        observed: &mut observed,
-                        unreadable: &mut unreadable,
-                        readable: &mut readable,
-                    }
-                    .scan(
-                        &dom.site_path,
-                        &project_path,
-                        m::ReadableStylesheet {
-                            href: None,
-                            file: Some(project_path.clone()),
-                            cascade_file: Some(project_path.clone()),
-                            source_start: u32::try_from(start).ok(),
-                            source_end: u32::try_from(end).ok(),
-                        },
-                        src,
-                        0,
-                    );
-                }
-            }
-            _ => {}
-        }
+        evidence.node(node);
     }
-    if observed.is_empty() && unreadable.is_empty() {
+    if evidence.observed.is_empty() && evidence.unreadable.is_empty() {
         return Vec::new();
     }
-    let observed: Vec<_> = observed.into_iter().collect();
+    let observed: Vec<_> = evidence.observed.into_iter().collect();
     screen_ids
         .iter()
         .map(|screen| m::ScreenStyleEvidence {
             screen: screen.clone(),
             observed: observed.clone(),
-            unreadable_stylesheets: unreadable.clone(),
-            readable_stylesheets: readable.clone(),
+            unreadable_stylesheets: evidence.unreadable.clone(),
+            readable_stylesheets: evidence.readable.clone(),
         })
         .collect()
 }

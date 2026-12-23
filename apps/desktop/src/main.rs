@@ -1,37 +1,7 @@
-// Share the GPUI text-mask painter across the desktop and WASM toolkit versions.
-extern crate gpui_kit as gpui;
-/// `text_shadow` asks for the color inside a filtered group. Desktop cards have none yet.
-mod color_filter {
-    pub(crate) fn apply_u32(color: u32) -> u32 {
-        color
-    }
-}
-/// `text_shadow` asks whether a turned or skewed box is being painted. Desktop cards have none.
-mod transform {
-    use gpui_kit::{Bounds, Corners, Pixels, RenderImage, Window};
-
-    pub(crate) fn active() -> bool {
-        false
-    }
-
-    pub(crate) fn image(
-        _: &mut Window,
-        _: Bounds<Pixels>,
-        _: Bounds<Pixels>,
-        _: Corners<Pixels>,
-        _: std::sync::Arc<RenderImage>,
-    ) {
-    }
-}
-// The viewer paints more kinds of text with it than desktop cards do.
-#[allow(dead_code)]
-#[path = "../../../adapters/render-gpui/src/text_shadow.rs"]
-mod text_shadow;
-
+mod draw_cards;
 mod i18n;
 mod layout;
 mod model_card;
-mod model_paint;
 mod screen_graph;
 mod screen_search;
 mod store;
@@ -41,7 +11,7 @@ use gpui_kit::{
     AppContext, Bounds, Context, Entity, FocusHandle, Focusable as _, HeadlessAppContext, Hsla,
     ImageSource, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
     PathBuilder, Pixels, Point, Render, RenderImage, ScrollDelta, ScrollEvent, SharedString,
-    Window, WindowBounds, WindowOptions,
+    Window, WindowBounds, WindowOptions, WindowTextSystem,
     assets::Assets,
     base::StyledExt,
     canvas,
@@ -61,11 +31,13 @@ use layout::{MapLayout, PaintedCardMetrics, compute_layout};
 use model_card::{CardModel, RunModel};
 use serde_json::{Value, json};
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     env,
     fs::{self, File},
     io::BufWriter,
     path::{Path, PathBuf},
+    rc::Rc,
     sync::Arc,
 };
 use store::{
@@ -170,6 +142,8 @@ struct DuiDesktopView {
     // Model-painted cards (#1611): run models and laid-out cards, cached per viewport.
     run_models: BTreeMap<String, RunModel>,
     model_cards: BTreeMap<(String, String, u32, u32), CardModel>,
+    // The window's text system, which lays out every card and shares its fonts.
+    card_text: Rc<WindowTextSystem>,
     // `--capture` PNGs are opt-in verification evidence, never the default card.
     show_capture_evidence: bool,
     canvas_diff_changed_only: bool,
@@ -334,6 +308,7 @@ impl DuiDesktopView {
             canvas_diff_enabled: opts.canvas_diff,
             run_models: BTreeMap::new(),
             model_cards: BTreeMap::new(),
+            card_text: window.text_system().clone(),
             show_capture_evidence: opts.capture_evidence,
             canvas_diff_changed_only: false,
             canvas_diff_mode: CanvasDiffVisualMode::Render,
@@ -437,12 +412,18 @@ impl DuiDesktopView {
             .entry(run.id.clone())
             .or_insert_with(|| model_card::load_run_model(run.run_dir.as_deref()))
             .clone();
-        let card = model_card::card_for_screen(&run_model, &screen.id, &screen.path, width, height);
+        let card = model_card::card_for_screen(
+            &run_model,
+            &screen.id,
+            &screen.path,
+            (width, height),
+            self.card_text.clone(),
+        );
         self.model_cards.insert(key, card.clone());
         card
     }
 
-    /// The default card picture: painted from the source model at `dui-layout` geometry.
+    /// The default card picture: drawn from the archived model by the GPUI renderer's card.
     /// A captured PNG appears only while capture evidence is switched on. A screen
     /// without a paintable model shows its `unrenderable` reason, never a PNG.
     fn card_visual(
@@ -481,10 +462,10 @@ impl DuiDesktopView {
         let width = self.card_viewport_width(screen);
         let height = ((width as f32) * aspect).round().max(1.0) as u32;
         match self.model_card(run, screen, width, height) {
-            CardModel::Painted(paint) => {
-                let gaps = paint.unverified.len();
+            CardModel::Painted(painted) => {
+                let gaps = painted.unverified.len();
                 frame
-                    .child(model_paint::model_card_canvas(paint))
+                    .child(painted.card.clone().element())
                     .when(gaps > 0, |el| {
                         el.child(card_badge(
                             format!("{} · {gaps}", tr.unverified),
@@ -2059,6 +2040,10 @@ impl DuiDesktopView {
         )
         .size_full();
 
+        let (view_w, view_h) = (self.viewport_w, self.viewport_h);
+        let in_view = |left: f32, top: f32, w: f32, h: f32| {
+            left + w >= 0.0 && top + h >= 0.0 && left <= view_w && top <= view_h
+        };
         let mut cards_layer = div().absolute().inset_0();
         for node in &layout.nodes {
             let idx = node.screen_idx;
@@ -2068,6 +2053,10 @@ impl DuiDesktopView {
                 continue;
             }
             let (left, top, frame_h, card_h) = node_rects[&idx];
+            // Only cards in view are built, so a card off screen is never laid out.
+            if !in_view(left, top, card_w, card_h) {
+                continue;
+            }
             let is_selected = focus_active && idx == selected_idx;
             let is_related = focus_active && !is_selected && related_indices.contains(&idx);
             let is_dimmed = (focus_active && !related_indices.contains(&idx))
@@ -2594,7 +2583,8 @@ impl DuiDesktopView {
             let width = self.card_viewport_width(&screen);
             let default_h = ((width as f32) * 0.625).round().max(1.0) as u32;
             let full_preview = match self.model_card(&run, &screen, width, default_h) {
-                CardModel::Painted(paint) if !self.show_capture_evidence => {
+                CardModel::Painted(painted) if !self.show_capture_evidence => {
+                    let card = &painted.card;
                     // Never wider than the centre column, so the card is not clipped; the
                     // detail inspector stays open beside the 1:1 preview.
                     let avail = (self.viewport_w
@@ -2602,16 +2592,15 @@ impl DuiDesktopView {
                         - self.full_1x_inspector_width()
                         - if self.narrow() { 48.0 } else { 128.0 })
                     .max(240.0);
-                    let w = paint.viewport_width.min(1280.0).min(avail);
-                    let scale = w / paint.viewport_width.max(1.0);
+                    let w = card.env.width.min(1280.0).min(avail);
+                    let scale = w / card.env.width.max(1.0);
                     // Room below the screen for the status badge, so it never covers content.
-                    let badge_room = if paint.unverified.is_empty() {
+                    let badge_room = if painted.unverified.is_empty() {
                         0.0
                     } else {
                         36.0
                     };
-                    let h = (paint.content_height.max(paint.viewport_height) * scale).min(2400.0)
-                        + badge_room;
+                    let h = (card.content_height() * scale).min(2400.0) + badge_room;
                     let visual = self.card_visual(
                         &run,
                         &screen,
@@ -4275,6 +4264,8 @@ impl DuiDesktopView {
 
 impl Render for DuiDesktopView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Cards hand their rasterised pictures back to the window once per frame.
+        dui_render_gpui::begin_frame(window);
         let p = self.pal();
         let win_bounds = window.viewport_size();
         let width = f32::from(win_bounds.width);
@@ -4395,7 +4386,7 @@ fn run_snapshot(opts: LaunchOptions, snapshot_out: PathBuf) -> Result<Value, Str
     );
     let dark = opts.dark;
     cx.update(|app| {
-        text_shadow::install(app, fonts);
+        dui_render_gpui::register_text_system(app, fonts);
         gpui_kit::init(app);
         Theme::change(
             if dark {
@@ -4411,23 +4402,38 @@ fn run_snapshot(opts: LaunchOptions, snapshot_out: PathBuf) -> Result<Value, Str
     let dui_home_str = opts.dui_home.display().to_string();
     let width = opts.viewport_width;
     let height = opts.viewport_height;
-    let (handle, entity) = cx
-        .update(|cx| {
-            gpui_kit::open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(Bounds {
-                        origin: Default::default(),
-                        size: size(px(width as f32), px(height as f32)),
-                    })),
-                    focus: false,
-                    show: false,
-                    ..TitleBar::window_options()
-                },
-                cx,
-                |window, cx| cx.new(|cx| DuiDesktopView::new(opts, window, cx)),
-            )
-        })
-        .map_err(|e| format!("open offscreen desktop window: {e}"))?;
+    let built: Rc<RefCell<Option<Entity<DuiDesktopView>>>> = Rc::default();
+    let opening = cx.update(|cx| {
+        let built = built.clone();
+        gpui_kit::open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds {
+                    origin: Default::default(),
+                    size: size(px(width as f32), px(height as f32)),
+                })),
+                focus: false,
+                show: false,
+                ..TitleBar::window_options()
+            },
+            cx,
+            move |window, cx| {
+                let view = cx.new(|cx| DuiDesktopView::new(opts, window, cx));
+                *built.borrow_mut() = Some(view.clone());
+                view
+            },
+        )
+    });
+    // The window opens asynchronously. The headless scheduler cannot wait on the task,
+    // so run it until nothing is left to do and take the window it opened.
+    cx.run_until_parked();
+    drop(opening);
+    let handle = cx
+        .update(|cx| cx.windows().last().copied())
+        .ok_or("open offscreen desktop window: no window opened")?;
+    let entity = built
+        .borrow_mut()
+        .take()
+        .ok_or("open offscreen desktop window: no view was built")?;
 
     let elements = cx
         .update_window(handle, |_, window, cx| {
@@ -4449,22 +4455,23 @@ fn run_snapshot(opts: LaunchOptions, snapshot_out: PathBuf) -> Result<Value, Str
         let mut painted_by: BTreeMap<&'static str, usize> = BTreeMap::new();
         let mut unrenderable = Vec::new();
         let mut unverified_cards = 0usize;
-        let mut paint_ops = 0usize;
+        let mut report_issues = 0usize;
         let mut cards = Vec::new();
         for ((_, screen_id, width, height), card) in &view.model_cards {
             match card {
-                CardModel::Painted(paint) => {
-                    *painted_by.entry(paint.origin.label()).or_insert(0) += 1;
-                    paint_ops += paint.flat_ops().len();
-                    if !paint.unverified.is_empty() {
+                CardModel::Painted(painted) => {
+                    let report = &painted.card.report;
+                    *painted_by.entry(painted.origin.label()).or_insert(0) += 1;
+                    report_issues += report.unresolved.len() + report.unrenderable.len();
+                    if !painted.unverified.is_empty() {
                         unverified_cards += 1;
                     }
                     cards.push(json!({
                         "screen": screen_id,
                         "viewport": [width, height],
-                        "model": paint.origin.label(),
-                        "paintOps": paint.flat_ops().len(),
-                        "unverified": paint.unverified,
+                        "model": painted.origin.label(),
+                        "report": report,
+                        "unverified": painted.unverified,
                     }));
                 }
                 CardModel::Unrenderable(reason) => {
@@ -4481,7 +4488,7 @@ fn run_snapshot(opts: LaunchOptions, snapshot_out: PathBuf) -> Result<Value, Str
                 "paintedFrom": painted_by,
                 "unverified": unverified_cards,
                 "unrenderable": unrenderable,
-                "paintOps": paint_ops,
+                "reportIssues": report_issues,
                 "cards": cards,
             },
         })
@@ -4523,6 +4530,7 @@ fn main() {
         viewport_height: 900,
     };
     let mut snapshot_out: Option<PathBuf> = None;
+    let mut card_list: Option<PathBuf> = None;
 
     let mut i = 1;
     while i < args.len() {
@@ -4584,6 +4592,12 @@ fn main() {
                     i += 1;
                 }
             }
+            "--draw-cards" => {
+                if let Some(val) = args.get(i + 1) {
+                    card_list = Some(PathBuf::from(val));
+                    i += 1;
+                }
+            }
             "--snapshot-out" => {
                 if let Some(val) = args.get(i + 1) {
                     snapshot_out = Some(PathBuf::from(val));
@@ -4607,6 +4621,14 @@ fn main() {
         i += 1;
     }
 
+    if let Some(list) = card_list {
+        if let Err(err) = draw_cards::draw_cards(&list) {
+            eprintln!("{}", json!({"ok": false, "error": err}));
+            std::process::exit(1);
+        }
+        return;
+    }
+
     if let Some(out_path) = snapshot_out {
         match run_snapshot(opts, out_path) {
             Ok(report) => {
@@ -4628,7 +4650,7 @@ fn main() {
     gpui_kit::Application::with_platform(platform)
         .with_assets(Assets)
         .run(move |cx| {
-            text_shadow::install(cx, fonts);
+            dui_render_gpui::register_text_system(cx, fonts);
             gpui_kit::init(cx);
             Theme::change(
                 if dark {
@@ -4640,13 +4662,17 @@ fn main() {
                 cx,
             );
             let bounds = Bounds::centered(None, size(px(width as f32), px(height as f32)), cx);
-            let _ = gpui_kit::open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    ..TitleBar::window_options()
-                },
+            // The window opens asynchronously; dropping the task would cancel it.
+            gpui_kit::TaskExt::detach_and_log_err(
+                gpui_kit::open_window(
+                    WindowOptions {
+                        window_bounds: Some(WindowBounds::Windowed(bounds)),
+                        ..TitleBar::window_options()
+                    },
+                    cx,
+                    move |window, cx| cx.new(|cx| DuiDesktopView::new(opts, window, cx)),
+                ),
                 cx,
-                move |window, cx| cx.new(|cx| DuiDesktopView::new(opts, window, cx)),
             );
             cx.activate(true);
         });

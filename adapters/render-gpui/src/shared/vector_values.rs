@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 /// Vector styles a child takes from its parent, other than those the shared style table
-/// lists (SVG 2 §13.2 and §13.5).
-pub(crate) const INHERITED: [&str; 18] = [
+/// lists (SVG 2 §13.2, §13.5 and §13.7.2).
+pub(crate) const INHERITED: [&str; 21] = [
     "fillPaint",
     "fillOpacity",
     "strokePaint",
@@ -28,6 +28,9 @@ pub(crate) const INHERITED: [&str; 18] = [
     "edgeRendering",
     "vectorColorInterpolation",
     "filterColorSpace",
+    "pathMarkerStart",
+    "pathMarkerMid",
+    "pathMarkerEnd",
 ];
 
 /// Inherited styles of the page that the outermost drawing passes on to its content: text

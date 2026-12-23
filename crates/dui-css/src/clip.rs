@@ -1,9 +1,10 @@
 //! CSS Masking 1 clip-path basic shapes and the CSS 2 §11.1.2 legacy clip property,
 //! parsed into the platform-neutral clip-shape value.
 //!
-//! The parser is deliberately bounded: `url()` references and
-//! `shape()` commands are valid CSS the model does not represent, so they stay
-//! unresolved with a precise reason instead of dropping the clip or guessing it.
+//! The parser is deliberately bounded: `url()` references, and `shape()` commands other
+//! than the absolute ones [`crate::box_path`] reads, are valid CSS the model does not
+//! represent, so they stay unresolved with a precise reason instead of dropping the clip
+//! or guessing it.
 
 use crate::css_text::split_top_level_commas;
 use dui_core::source_model::{self as m, StyleValue as V};
@@ -389,7 +390,8 @@ fn path(inner: &str) -> Option<m::ClipShape> {
 
 const UNMODELED_URL_REASON: &str =
     "clip-path url() references an SVG clipPath element, which the model does not represent";
-const UNMODELED_SHAPE_REASON: &str = "clip-path shape() commands are not modeled";
+const UNMODELED_SHAPE_REASON: &str =
+    "clip-path shape() with relative, keyword or smooth commands is not modeled";
 
 fn unmodeled(raw: &str, reason: &str) -> V {
     V::Unresolved {
@@ -420,17 +422,17 @@ pub fn clip_path_value(raw: &str) -> Option<V> {
             }
             let name = &token[..open];
             let inner = &token[open + 1..token.len() - 1];
-            if matches!(name, "url" | "shape") {
-                let reason = match name {
-                    "url" => UNMODELED_URL_REASON,
-                    _ => UNMODELED_SHAPE_REASON,
-                };
-                return Some(unmodeled(trimmed, reason));
+            if name == "url" {
+                return Some(unmodeled(trimmed, UNMODELED_URL_REASON));
             }
             if shape.is_some() {
                 return None;
             }
             shape = Some(match name {
+                "shape" => match crate::box_path::box_path(inner) {
+                    Some(shape) => shape,
+                    None => return Some(unmodeled(trimmed, UNMODELED_SHAPE_REASON)),
+                },
                 "path" => path(&written[open + 1..written.len() - 1])?,
                 _ => basic_shape(name, inner)?,
             });
@@ -651,12 +653,16 @@ mod tests {
     }
 
     #[test]
-    fn url_and_shape_stay_unresolved_with_precise_reasons() {
+    fn url_and_relative_shapes_stay_unresolved_with_precise_reasons() {
+        assert!(matches!(
+            clip_path_value("shape(from 0 0, line to 10px 0, close)"),
+            Some(V::ClipShape { .. })
+        ));
         for (raw, reason) in [
             ("url(#clip)", "SVG clipPath element"),
             (
-                "shape(from 0 0, line to 10px 0)",
-                "shape() commands are not modeled",
+                "shape(from 0 0, line by 10px 0)",
+                "relative, keyword or smooth commands is not modeled",
             ),
         ] {
             let V::Unresolved { reason: text, .. } = clip_path_value(raw).expect("unresolved")

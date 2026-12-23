@@ -7,6 +7,7 @@ pub mod animation;
 pub mod animation_list;
 pub mod border_image;
 mod border_parts;
+mod box_path;
 pub mod box_shape;
 pub mod candidate;
 pub mod cascade;

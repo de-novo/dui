@@ -144,6 +144,7 @@ fn as_inset(shape: &ClipShape) -> Option<ClipShapeInsets> {
         | ClipShape::Ellipse(_)
         | ClipShape::Polygon(_)
         | ClipShape::Path(_)
+        | ClipShape::BoxPath(_)
         | ClipShape::Ray(_)
         | ClipShape::Box(_) => None,
     }

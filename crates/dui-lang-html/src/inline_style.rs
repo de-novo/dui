@@ -3,55 +3,25 @@
 use dui_core::source_model as m;
 use dui_css::properties::direct;
 
+type InlineStyle = (
+    Vec<m::StyleDeclaration>,
+    Vec<m::UnresolvedStyle>,
+    Vec<m::UnmodeledStyle>,
+);
+
 pub(super) fn inline_style_declarations(
     inline: &str,
     location: &m::Location,
     drops: &mut Vec<m::Diagnostic>,
-) -> (
-    Vec<m::StyleDeclaration>,
-    Vec<m::UnresolvedStyle>,
-    Vec<m::UnmodeledStyle>,
-) {
-    let mut style = Vec::new();
-    let mut unsupported = Vec::new();
-    let mut unmodeled = Vec::new();
-    let mut background_input = dui_css::cascade::BackgroundInput::default();
-    let mut mask_input = dui_css::mask::MaskInput::default();
-    for piece in dui_css::split_declarations(inline) {
-        let piece = piece.trim();
-        let Some((name, value)) = piece.split_once(':') else {
-            continue;
-        };
-        let Some(name) = dui_css::supports::declaration_property_name(name.trim()) else {
-            continue;
-        };
-        let raw_value = value.trim();
-        let (value_without_importance, importance) =
-            dui_css::syntax::split_declaration_importance(raw_value);
-        let value = if importance == Some(true) {
-            value_without_importance
-        } else {
-            raw_value
-        };
-        if dui_css::legacy::invalid_declaration(&name, value) {
-            continue;
-        }
-        background_input.push(&name, value);
-        mask_input.push_with_importance(&name, value, importance == Some(true));
-    }
-    let has_background_input = background_input.present();
-    let mut background_values =
-        has_background_input.then(|| dui_css::cascade::compose_background(&background_input));
-    // Mask longhands compose into one value, as the background longhands do.
-    let has_mask_input = mask_input.present();
-    let mut mask_value = has_mask_input.then(|| mask_input.inline_value());
+) -> InlineStyle {
+    let mut reader = InlineReader::new(inline, location);
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         if piece.is_empty() {
             continue;
         }
         let Some((name, value)) = piece.split_once(':') else {
-            unsupported.push(m::UnresolvedStyle {
+            reader.unsupported.push(m::UnresolvedStyle {
                 css_property: None,
                 syntax: m::StyleSyntax::Inline,
                 text: format!("{piece};"),
@@ -60,216 +30,291 @@ pub(super) fn inline_style_declarations(
             });
             continue;
         };
-        let raw_name = name.trim();
-        let Some(name) = dui_css::supports::declaration_property_name(raw_name) else {
+        let Some(written) = Written::of(name, value) else {
             continue;
         };
-        let raw_value = value.trim();
-        let (value_without_importance, importance) =
-            dui_css::syntax::split_declaration_importance(raw_value);
-        let important = importance == Some(true);
-        let value = if important {
-            value_without_importance.to_owned()
-        } else {
-            raw_value.to_owned()
-        };
-        if dui_css::legacy::invalid_declaration(&name, &value) {
+        if dui_css::legacy::invalid_declaration(&written.name, written.value) {
             // The drop is correct per CSS Syntax 3 §5.3, but it is never silent.
             drops.push(dui_css::invalid_css_declaration_diagnostic(
-                &name,
-                &value,
+                &written.name,
+                written.value,
                 location.clone(),
             ));
             continue;
         }
+        reader.declaration(&written);
+    }
+    (reader.style, reader.unsupported, reader.unmodeled)
+}
+
+/// One declaration as the attribute writes it.
+struct Written<'a> {
+    name: String,
+    /// The value with its `!important`.
+    raw_value: &'a str,
+    /// The value without a valid `!important`.
+    value: &'a str,
+    importance: Option<bool>,
+}
+
+impl<'a> Written<'a> {
+    fn of(name: &str, value: &'a str) -> Option<Self> {
+        let name = dui_css::supports::declaration_property_name(name.trim())?;
+        let raw_value = value.trim();
+        let (without_importance, importance) =
+            dui_css::syntax::split_declaration_importance(raw_value);
+        Some(Self {
+            name,
+            raw_value,
+            value: if importance == Some(true) {
+                without_importance
+            } else {
+                raw_value
+            },
+            importance,
+        })
+    }
+}
+
+/// Turns the declarations of one attribute into model values.
+struct InlineReader<'a> {
+    location: &'a m::Location,
+    /// The attribute sets a part of the background or of the mask. All parts compose into
+    /// values that the first of them brings.
+    has_background: bool,
+    background: Vec<(m::StyleProperty, m::StyleValue)>,
+    has_mask: bool,
+    mask: Option<(m::StyleValue, Option<bool>)>,
+    style: Vec<m::StyleDeclaration>,
+    unsupported: Vec<m::UnresolvedStyle>,
+    unmodeled: Vec<m::UnmodeledStyle>,
+}
+
+impl<'a> InlineReader<'a> {
+    fn new(inline: &str, location: &'a m::Location) -> Self {
+        let mut background = dui_css::cascade::BackgroundInput::default();
+        let mut mask = dui_css::mask::MaskInput::default();
+        for piece in dui_css::split_declarations(inline) {
+            let Some(written) = piece
+                .trim()
+                .split_once(':')
+                .and_then(|(name, value)| Written::of(name, value))
+            else {
+                continue;
+            };
+            if dui_css::legacy::invalid_declaration(&written.name, written.value) {
+                continue;
+            }
+            background.push(&written.name, written.value);
+            mask.push_with_importance(
+                &written.name,
+                written.value,
+                written.importance == Some(true),
+            );
+        }
+        let (has_background, has_mask) = (background.present(), mask.present());
+        Self {
+            location,
+            has_background,
+            background: if has_background {
+                dui_css::cascade::compose_background(&background)
+            } else {
+                Vec::new()
+            },
+            has_mask,
+            mask: has_mask.then(|| mask.inline_value()),
+            style: Vec::new(),
+            unsupported: Vec::new(),
+            unmodeled: Vec::new(),
+        }
+    }
+
+    fn declaration(&mut self, written: &Written<'_>) {
+        let name = written.name.as_str();
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Inline,
-            text: format!("{name}: {raw_value};"),
-            location: location.clone(),
+            text: format!("{name}: {};", written.raw_value),
+            location: self.location.clone(),
         };
-        let declaration = dui_css::expand_declaration(&name, &value, important, from);
-        let shared_background =
-            has_background_input && dui_css::cascade::background_input_property(&name);
-        let shared_mask = has_mask_input && dui_css::mask::input_property(&name);
-        let mut emitted = false;
+        let important = written.importance == Some(true);
+        let declaration = dui_css::expand_declaration(name, written.value, important, from);
+        let from = &declaration.from;
+        let in_background =
+            self.has_background && dui_css::cascade::background_input_property(name);
+        let in_mask = self.has_mask && dui_css::mask::input_property(name);
+        let mut emitted = in_background || in_mask;
         for longhand in declaration
             .longhands
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
-            if dui_css::motion::CSS_PROPERTIES.contains(&longhand.css_property.as_str()) {
-                dui_css::motion::record_inline(
-                    &mut unmodeled,
-                    &mut unsupported,
-                    &longhand.css_property,
-                    &declaration.from.text,
-                    location,
-                );
-                emitted = true;
-                continue;
-            }
-            // A property that holds several model values, written itself or reset by a
-            // shorthand such as `font`, keeps its place in the order of the declarations.
-            let written = if name == longhand.css_property {
-                Some(value.as_str())
-            } else if let m::StyleValue::Keyword { value } = &longhand.value {
-                Some(value.as_str())
-            } else {
-                None
-            };
-            if let Some(parts) =
-                written.and_then(|written| dui_css::simple::split(&longhand.css_property, written))
-            {
-                emitted = true;
-                style.extend(
-                    parts
-                        .into_iter()
-                        .map(|(property, value)| m::StyleDeclaration {
-                            important: importance,
-                            property,
-                            value,
-                            when: None,
-                            provenance: None,
-                            cascade: None,
-                            font_size_evidence: None,
-                            from: declaration.from.clone(),
-                        }),
-                );
-                continue;
-            }
-            for property in model_properties(&longhand.css_property, &longhand.value) {
-                if shared_background
-                    && dui_css::cascade::background_composed_model_property(property)
-                    || shared_mask && property == m::StyleProperty::MaskLayers
-                {
-                    continue;
-                }
-                emitted = true;
-                // One CSS declaration can hold several model values, such as the axes of
-                // `transform-origin`. Nothing competes here, so each takes its own part.
-                let part = matches!(longhand.value, m::StyleValue::Unresolved { .. })
-                    .then(|| dui_css::value::shorthand(&longhand.css_property, &value))
-                    .flatten()
-                    .and_then(|parts| {
-                        parts
-                            .into_iter()
-                            .find(|(part, _)| *part == property)
-                            .map(|(_, value)| value)
-                    })
-                    .or_else(|| {
-                        dui_css::corner_radius::inline_value(
-                            &longhand.css_property,
-                            property,
-                            &longhand.value,
-                        )
-                    });
-                let value = if let Some(part) = part {
-                    part
-                } else if dui_core::source_model::accepts_style_value(property, &longhand.value) {
-                    longhand.value.clone()
-                } else if let Some(weight) = named_weight(property, &longhand.value) {
-                    weight
-                } else if let Some(value) =
-                    css_wide_value(&longhand.css_property, property, &longhand.value)
-                {
-                    value
-                } else {
-                    m::StyleValue::Unresolved {
-                        text: longhand_text(&longhand.value),
-                        reason: "CSS value has no neutral typed representation for this property"
-                            .into(),
-                        refinement: None,
-                    }
-                };
-                style.push(m::StyleDeclaration {
-                    important: importance,
-                    property,
-                    value,
-                    when: None,
-                    provenance: None,
-                    cascade: None,
-                    font_size_evidence: None,
-                    from: declaration.from.clone(),
-                });
+            emitted |= self.motion(longhand, from)
+                || self.split_value(written, longhand, from)
+                || self.model_values(written, longhand, from, (in_background, in_mask));
+        }
+        if in_background {
+            for (property, value) in std::mem::take(&mut self.background) {
+                self.push(written.importance, from, property, value);
             }
         }
-        if shared_background {
-            emitted = true;
-            if let Some(values) = background_values.take() {
-                for (property, value) in values {
-                    style.push(m::StyleDeclaration {
-                        important: importance,
-                        property,
-                        value,
-                        when: None,
-                        provenance: None,
-                        cascade: None,
-                        font_size_evidence: None,
-                        from: declaration.from.clone(),
-                    });
-                }
-            }
+        if in_mask && let Some((value, importance)) = self.mask.take() {
+            self.push(importance, from, m::StyleProperty::MaskLayers, value);
         }
-        if shared_mask {
-            emitted = true;
-            if let Some((value, importance)) = mask_value.take() {
-                style.push(m::StyleDeclaration {
-                    important: importance,
-                    property: m::StyleProperty::MaskLayers,
-                    value,
-                    when: None,
-                    provenance: None,
-                    cascade: None,
-                    font_size_evidence: None,
-                    from: declaration.from.clone(),
-                });
-            }
-        }
-        if let Some(property) = dui_css::properties::composition_input(&name)
-            && !style
+        if let Some(property) = dui_css::properties::composition_input(name)
+            && !self
+                .style
                 .iter()
-                .any(|entry| entry.property == property && entry.from == declaration.from)
+                .any(|entry| entry.property == property && entry.from == *from)
         {
             emitted = true;
-            style.push(m::StyleDeclaration {
-                important: importance,
-                property,
-                value: m::StyleValue::Unresolved {
-                    text: value.clone(),
-                    reason: dui_css::syntax::INLINE_COMPOSITION_REASON.into(),
-                    refinement: None,
-                },
-                when: None,
-                provenance: None,
-                cascade: None,
-                font_size_evidence: None,
-                from: declaration.from.clone(),
-            });
+            let value = m::StyleValue::Unresolved {
+                text: written.value.to_owned(),
+                reason: dui_css::syntax::INLINE_COMPOSITION_REASON.into(),
+                refinement: None,
+            };
+            self.push(written.importance, from, property, value);
         }
         if !emitted && !name.starts_with("--") {
-            let effect = dui_css::property_effects::classify(&name);
-            let text = format!("{name}: {value};");
-            unmodeled.push(m::UnmodeledStyle {
-                substituted_value: None,
-                css_property: name.clone(),
-                syntax: m::StyleSyntax::Inline,
-                text: text.clone(),
-                affects_paint: effect.affects_paint,
-                affects_layout: effect.affects_layout,
-                location: location.clone(),
-            });
-            if effect.degrades() {
-                unsupported.push(m::UnresolvedStyle {
-                    css_property: Some(name.clone()),
-                    syntax: m::StyleSyntax::Inline,
-                    text,
-                    reason: format!("unmodeled property {name}"),
-                    location: location.clone(),
-                });
-            }
+            self.unmodeled_property(written);
         }
     }
-    (style, unsupported, unmodeled)
+
+    fn push(
+        &mut self,
+        important: Option<bool>,
+        from: &m::StyleSource,
+        property: m::StyleProperty,
+        value: m::StyleValue,
+    ) {
+        self.style.push(m::StyleDeclaration {
+            important,
+            property,
+            value,
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: from.clone(),
+        });
+    }
+
+    fn motion(&mut self, longhand: &m::BuiltCssLonghand, from: &m::StyleSource) -> bool {
+        let property = longhand.css_property.as_str();
+        let motion = dui_css::motion::CSS_PROPERTIES.contains(&property);
+        if motion {
+            dui_css::motion::record_inline(
+                &mut self.unmodeled,
+                &mut self.unsupported,
+                property,
+                &from.text,
+                self.location,
+            );
+        }
+        motion
+    }
+
+    /// A property that holds several model values, written itself or reset by a shorthand
+    /// such as `font`, keeps its place in the order of the declarations.
+    fn split_value(
+        &mut self,
+        written: &Written<'_>,
+        longhand: &m::BuiltCssLonghand,
+        from: &m::StyleSource,
+    ) -> bool {
+        let value = if written.name == longhand.css_property {
+            Some(written.value)
+        } else if let m::StyleValue::Keyword { value } = &longhand.value {
+            Some(value.as_str())
+        } else {
+            None
+        };
+        let Some(parts) =
+            value.and_then(|value| dui_css::simple::split(&longhand.css_property, value))
+        else {
+            return false;
+        };
+        for (property, value) in parts {
+            self.push(written.importance, from, property, value);
+        }
+        true
+    }
+
+    /// The model values of a longhand, except those the background or the mask composes.
+    fn model_values(
+        &mut self,
+        written: &Written<'_>,
+        longhand: &m::BuiltCssLonghand,
+        from: &m::StyleSource,
+        (in_background, in_mask): (bool, bool),
+    ) -> bool {
+        let mut emitted = false;
+        for property in model_properties(&longhand.css_property, &longhand.value) {
+            if in_background && dui_css::cascade::background_composed_model_property(property)
+                || in_mask && property == m::StyleProperty::MaskLayers
+            {
+                continue;
+            }
+            emitted = true;
+            let value = model_value(written, longhand, property);
+            self.push(written.importance, from, property, value);
+        }
+        emitted
+    }
+
+    fn unmodeled_property(&mut self, written: &Written<'_>) {
+        let name = &written.name;
+        let effect = dui_css::property_effects::classify(name);
+        let text = format!("{name}: {};", written.value);
+        self.unmodeled.push(m::UnmodeledStyle {
+            substituted_value: None,
+            css_property: name.clone(),
+            syntax: m::StyleSyntax::Inline,
+            text: text.clone(),
+            affects_paint: effect.affects_paint,
+            affects_layout: effect.affects_layout,
+            location: self.location.clone(),
+        });
+        if effect.degrades() {
+            self.unsupported.push(m::UnresolvedStyle {
+                css_property: Some(name.clone()),
+                syntax: m::StyleSyntax::Inline,
+                text,
+                reason: format!("unmodeled property {name}"),
+                location: self.location.clone(),
+            });
+        }
+    }
+}
+
+/// The part of a longhand that `property` holds. One CSS declaration can hold several model
+/// values, such as the axes of `transform-origin`. Nothing competes here, so each takes its
+/// own part.
+fn model_value(
+    written: &Written<'_>,
+    longhand: &m::BuiltCssLonghand,
+    property: m::StyleProperty,
+) -> m::StyleValue {
+    let css_property = &longhand.css_property;
+    matches!(longhand.value, m::StyleValue::Unresolved { .. })
+        .then(|| dui_css::value::shorthand(css_property, written.value))
+        .flatten()
+        .and_then(|parts| {
+            parts
+                .into_iter()
+                .find(|(part, _)| *part == property)
+                .map(|(_, value)| value)
+        })
+        .or_else(|| dui_css::corner_radius::inline_value(css_property, property, &longhand.value))
+        .or_else(|| {
+            m::accepts_style_value(property, &longhand.value).then(|| longhand.value.clone())
+        })
+        .or_else(|| named_weight(property, &longhand.value))
+        .or_else(|| css_wide_value(css_property, property, &longhand.value))
+        .unwrap_or_else(|| m::StyleValue::Unresolved {
+            text: longhand_text(&longhand.value),
+            reason: "CSS value has no neutral typed representation for this property".into(),
+            refinement: None,
+        })
 }
 
 pub(super) fn longhand_text(value: &m::StyleValue) -> String {
