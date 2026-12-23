@@ -6966,18 +6966,8 @@
             "style": {
               "alignSelf": "center",
               "whiteSpace": "nowrap",
-              "marginEnd": 7.5
+              "marginEnd": 8
             },
-            "when": [
-              {
-                "if": [
-                  "variant:field"
-                ],
-                "style": {
-                  "marginEnd": 8
-                }
-              }
-            ],
             "slot": "label"
           },
           {
@@ -30681,12 +30671,13 @@
             "name": "caption",
             "source": "measured",
             "style": {
-              "textWidthRounding": "none",
+              "textWidthRounding": "whole",
+              "textAlign": "center",
               "whiteSpace": "nowrap",
               "fontSize": 11,
               "lineHeight": 14,
               "marginTop": 3,
-              "paddingX": 1.5,
+              "paddingX": 1,
               "color": "$barCaption"
             },
             "slot": "caption",

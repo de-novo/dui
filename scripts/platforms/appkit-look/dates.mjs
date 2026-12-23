@@ -101,7 +101,7 @@ export function datePicker(facts) {
       ],
       parts: [
         // SwiftUI sets the label before the field, centered on it.
-        { name: "label", only: [LABELLED], style: { alignSelf: "center", whiteSpace: "nowrap", marginEnd: 7.5 }, when: [{ if: [FIELD], style: { marginEnd: 8 } }], slot: "label" },
+        { name: "label", only: [LABELLED], style: { alignSelf: "center", whiteSpace: "nowrap", marginEnd: 8 }, slot: "label" },
         field,
         dateStepper(facts, id),
       ],

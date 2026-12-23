@@ -222,7 +222,7 @@ export function toolbarButton(facts) {
         {
           name: "caption",
           source: "measured",
-          style: { ...CELL, whiteSpace: "nowrap", fontSize: 11, lineHeight: 14, marginTop: Math.round(caption.y) - 3 - 44, paddingX: 1.5, color: captionInk },
+          style: { textWidthRounding: "whole", textAlign: "center", whiteSpace: "nowrap", fontSize: 11, lineHeight: 14, marginTop: Math.round(caption.y) - 3 - 44, paddingX: 1, color: captionInk },
           slot: "caption",
         },
       ],
