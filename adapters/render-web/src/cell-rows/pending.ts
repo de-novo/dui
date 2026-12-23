@@ -15,18 +15,6 @@ const PENDING: { group: string; properties: string[] }[] = [
     ],
   },
   {
-    group: "Anchor positioning",
-    properties: [
-      "anchorName",
-      "anchorScope",
-      "placementAnchor",
-      "placementArea",
-      "placementFallbacks",
-      "placementFallbackOrder",
-      "placementVisibility",
-    ],
-  },
-  {
     group: "Text: native line boxes, glyph transforms, fitting, initial letters, math, ruby",
     properties: [
       "leadingDistribution",
