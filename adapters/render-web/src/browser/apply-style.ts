@@ -659,6 +659,13 @@ export function applyResolvedStyle(
     setKeyword("column-span", "columnSpan");
   }
   setKeyword("isolation", "isolation");
+  // Read by the pass of src/top-layer-paint.ts; a scope makes a stacking context.
+  if (keywordCss(values.topLayer) === "painted") element.dataset.duiTopLayer = "painted";
+  else delete element.dataset.duiTopLayer;
+  if (keywordCss(values.topLayerScope) === "painted") {
+    style.isolation = "isolate";
+    element.dataset.duiTopLayerScope = "";
+  } else delete element.dataset.duiTopLayerScope;
   for (const declaration of simpleCss(values, (value) => scalarCss(value, input))) {
     const { property, css, value } = declaration;
     if (value !== undefined && CSS.supports(css, value)) style.setProperty(css, value);

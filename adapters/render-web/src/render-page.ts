@@ -56,6 +56,7 @@ import { growTableColumns } from "./table-grow.js";
 import { trimLetterSpacingEdges } from "./letter-spacing-edges.js";
 import { roundTextWidths } from "./text-width-rounding.js";
 import { serveItemsInOrder } from "./shrink-order.js";
+import { raisePaintedTopLayers } from "./top-layer-paint.js";
 import {
   clearDecorationLayers,
   decorationBlocked,
@@ -123,6 +124,7 @@ const growTableColumns = ${growTableColumns.toString()};
 const trimLetterSpacingEdges = ${trimLetterSpacingEdges.toString()};
 const roundTextWidths = ${roundTextWidths.toString()};
 const serveItemsInOrder = ${serveItemsInOrder.toString()};
+const raisePaintedTopLayers = ${raisePaintedTopLayers.toString()};
 const clearDecorationLayers = ${clearDecorationLayers.toString()};
 const decorationRectangle = ${decorationRectangle.toString()};
 const decorationBlocked = ${decorationBlocked.toString()};

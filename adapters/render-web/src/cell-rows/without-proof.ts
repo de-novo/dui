@@ -247,13 +247,7 @@ export const WITHOUT_PROOF: Group[] = [
   {
     reason:
       "no visible effect in a still, standard-dynamic-range capture without forced colors or text autosizing",
-    properties: [
-      "dynamicRangeLimit",
-      "systemColorOverride",
-      "textSizeAdjust",
-      "topLayer",
-      "topLayerScope",
-    ],
+    properties: ["dynamicRangeLimit", "systemColorOverride", "textSizeAdjust", "topLayer"],
   },
 ];
 
