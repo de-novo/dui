@@ -359,13 +359,13 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
-    pub(super) fn paint_image(&self, of: &Painted<'a>, window: &mut Window) {
+    pub(super) fn paint_image(&self, of: &Painted<'a>, window: &mut Window, cx: &App) {
         let values = self.values(of.node);
         if hidden(&values) || !frame(of.node).intersects(&crate::transform::local_mask(window)) {
             return;
         }
         if let Some(entry) = self.context.nodes.get(&of.node.id) {
-            paint_image_node(self, of.node, entry, &values, of.opacity, window);
+            paint_image_node(self, of.node, entry, &values, of.opacity, (window, cx));
         }
     }
 

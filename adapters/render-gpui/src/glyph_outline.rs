@@ -8,6 +8,7 @@ use crate::glyph_tone::Tone;
 use crate::raster::{self, Raster};
 use gpui::{App, Bounds, Font, FontId, Pixels, Point, ShapedLine};
 use gpui::{Window, point, px, size};
+use resvg::tiny_skia::LineJoin;
 use std::sync::Arc;
 
 /// How the outlines of a run differ from the ones in the font.
@@ -286,12 +287,205 @@ fn face(run: &gpui::ShapedRun, fonts: &[(FontId, Font)], cx: &App) -> Option<ins
     installed::find(run.font_id, named, &glyphs, system.as_ref())
 }
 
+/// A line along the outline, half of it on either side.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Line {
+    /// In CSS pixels.
+    pub width: f32,
+    pub join: LineJoin,
+    pub miter_limit: f32,
+}
+
+impl Line {
+    /// The line `textStrokeWidth` draws.
+    pub(crate) fn mitered(width: f32) -> Self {
+        Self {
+            width,
+            join: LineJoin::Miter,
+            miter_limit: 4.0,
+        }
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn stroke(self, extra: f32, device: f32) -> resvg::tiny_skia::Stroke {
+        resvg::tiny_skia::Stroke {
+            width: self.width * device + extra,
+            miter_limit: self.miter_limit,
+            line_cap: resvg::tiny_skia::LineCap::Butt,
+            line_join: self.join,
+            dash: None,
+        }
+    }
+}
+
 /// What is drawn of each glyph.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Ink {
     Fill,
-    /// A line along the outline, half of it on either side, this many CSS pixels wide.
-    Stroke(f32),
+    Stroke(Line),
+}
+
+/// The glyphs of a line on the pixels they are drawn on.
+#[cfg(not(target_family = "wasm"))]
+struct Placed {
+    glyphs: Vec<(installed::Found, u32, (f32, f32), Form)>,
+    font_size: f32,
+    device: f32,
+    /// Everything the picture depends on besides its color.
+    key: String,
+}
+
+#[cfg(not(target_family = "wasm"))]
+impl Placed {
+    /// The glyphs of a line whose baseline starts at `(start, baseline)` in device pixels, or
+    /// `None` when the outlines of one are not known.
+    fn new(
+        line: &ShapedLine,
+        fonts: &[(FontId, Font)],
+        forms: Option<&[Form]>,
+        (start, baseline): (f32, f32),
+        device: f32,
+        cx: &App,
+    ) -> Option<Self> {
+        let font_size = f32::from(line.font_size) * device;
+        let mut glyphs = Vec::new();
+        let mut key = format!("{font_size}*{device}|{start},{baseline}");
+        for (index, run) in line.runs.iter().enumerate() {
+            let form = forms
+                .and_then(|forms| forms.get(index))
+                .copied()
+                .unwrap_or_default();
+            let Some(found) = face(run, fonts, cx) else {
+                if run.glyphs.is_empty() {
+                    continue;
+                }
+                return None;
+            };
+            key.push_str(&format!("|{:?}{form:?}", run.font_id));
+            for glyph in &run.glyphs {
+                // Chrome starts a glyph at a quarter of a pixel.
+                let x = start + f32::from(glyph.position.x) * device;
+                let x = (x * 4.0 + 0.5).floor() / 4.0;
+                let y = baseline + (f32::from(glyph.position.y) * device).round();
+                key.push_str(&format!(",{}@{x},{y}", glyph.id.0));
+                glyphs.push((found, glyph.id.0, (x, y), form));
+            }
+        }
+        Some(Self {
+            glyphs,
+            font_size,
+            device,
+            key,
+        })
+    }
+
+    fn draw(&self, ink: Ink, color: u32) -> Option<Raster> {
+        let outlines: Vec<_> = self
+            .glyphs
+            .iter()
+            .filter_map(|&(found, glyph, at, form)| {
+                let path = installed::outline(found, glyph, at, self.font_size, form)?;
+                let bold = form.embolden * self.device;
+                // Mitered corners reach out as far as half the width times their limit.
+                let (width, reach) = match ink {
+                    Ink::Fill => (0.0, 4.0),
+                    Ink::Stroke(line) => (line.width * self.device, line.miter_limit.max(1.5)),
+                };
+                let room = (width + bold) * reach / 2.0 + 2.0;
+                Some((path, bold, room))
+            })
+            .collect();
+        let [left, top, right, bottom] = outlines
+            .iter()
+            .map(|(path, _, room)| {
+                let own = path.bounds();
+                [
+                    own.left() - room,
+                    own.top() - room,
+                    own.right() + room,
+                    own.bottom() + room,
+                ]
+            })
+            .reduce(|a, b| {
+                [
+                    a[0].min(b[0]),
+                    a[1].min(b[1]),
+                    a[2].max(b[2]),
+                    a[3].max(b[3]),
+                ]
+            })
+            .unwrap_or_default();
+        let device = self.device;
+        let area = Bounds {
+            origin: point(px(left / device), px(top / device)),
+            size: size(
+                px((right - left).max(1.0) / device),
+                px((bottom - top).max(1.0) / device),
+            ),
+        };
+        let mut out = Raster::new(area, device)?;
+        for (path, bold, room) in &outlines {
+            draw_outline(&mut out, (path, *bold, *room), ink, color)?;
+        }
+        Some(out)
+    }
+}
+
+/// Draws one glyph into `out`, an emboldened one with a line of `bold` pixels around it.
+#[cfg(not(target_family = "wasm"))]
+fn draw_outline(
+    out: &mut Raster,
+    (path, bold, room): (&resvg::tiny_skia::Path, f32, f32),
+    ink: Ink,
+    color: u32,
+) -> Option<()> {
+    use resvg::tiny_skia::{FillRule, Paint, PathStroker, Pixmap, Transform};
+    let own = path.bounds();
+    let rows = clamp_span(own.top() - room, own.bottom() + room, out.top, out.height);
+    let columns = clamp_span(own.left() - room, own.right() + room, out.left, out.width);
+    if rows.is_empty() || columns.is_empty() {
+        return Some(());
+    }
+    let mut paint = Paint::default();
+    paint.set_color_rgba8(0, 0, 0, 255);
+    paint.anti_alias = false;
+    let mut mask = Pixmap::new((columns.len() * ACROSS) as u32, (rows.len() * DOWN) as u32)?;
+    let place = Transform::from_translate(
+        -(out.left + columns.start as i32) as f32,
+        -(out.top + rows.start as i32) as f32,
+    )
+    .post_scale(ACROSS as f32, DOWN as f32);
+    match ink {
+        // A made-up bold face is stroked wider.
+        Ink::Stroke(line) => {
+            mask.stroke_path(path, &paint, &line.stroke(bold, out.scale), place, None);
+        }
+        Ink::Fill => {
+            mask.fill_path(path, &paint, FillRule::Winding, place, None);
+            if bold > 0.0
+                && let Some(line) =
+                    PathStroker::new().stroke(path, &Line::mitered(0.0).stroke(bold, 1.0), 1.0)
+            {
+                mask.fill_path(&line, &paint, FillRule::Winding, place, None);
+            }
+        }
+    }
+    let tone = Tone::of_line(color);
+    let color = raster::color_pixel(color);
+    for row in rows.clone() {
+        for column in columns.clone() {
+            let at = row * out.width as usize + column;
+            let (row, column) = (row - rows.start, column - columns.start);
+            let coverage = match ink {
+                Ink::Stroke(_) => tone.at(covered(&mask, row, column, &SPREAD)),
+                Ink::Fill => covered(&mask, row, column, &[0.25; 2]),
+            };
+            if coverage > 0.0 {
+                raster::over(&mut out.pixels[at], color.map(|value| value * coverage));
+            }
+        }
+    }
+    Some(())
 }
 
 /// Draw the glyphs of a line in one color. Returns `false`, and draws nothing, when the
@@ -308,140 +502,47 @@ pub(crate) fn paint(
     window: &mut Window,
     cx: &App,
 ) -> bool {
-    use resvg::tiny_skia::{
-        FillRule, LineCap, LineJoin, Paint, PathStroker, Pixmap, Stroke, Transform,
-    };
     let device = window.scale_factor();
-    let font_size = f32::from(line.font_size) * device;
     let start = f32::from(origin.x) * device;
     let baseline = ((f32::from(origin.y) + f32::from(line.ascent)) * device).round();
-    let mut glyphs = Vec::new();
-    let mut key = format!("outline:{ink:?}|{color:08x}|{font_size}*{device}|{start},{baseline}");
-    for (index, run) in line.runs.iter().enumerate() {
-        let form = forms
-            .and_then(|forms| forms.get(index))
-            .copied()
-            .unwrap_or_default();
-        let Some(found) = face(run, fonts, cx) else {
-            if run.glyphs.is_empty() {
-                continue;
-            }
-            return false;
-        };
-        key.push_str(&format!("|{:?}{form:?}", run.font_id));
-        for glyph in &run.glyphs {
-            // Chrome starts a glyph at a quarter of a pixel.
-            let x = start + f32::from(glyph.position.x) * device;
-            let x = (x * 4.0 + 0.5).floor() / 4.0;
-            let y = baseline + (f32::from(glyph.position.y) * device).round();
-            key.push_str(&format!(",{}@{x},{y}", glyph.id.0));
-            glyphs.push((found, glyph.id.0, (x, y), form));
-        }
-    }
-    let width = match ink {
-        Ink::Fill => 0.0,
-        Ink::Stroke(width) => width * device,
+    let Some(placed) = Placed::new(line, fonts, forms, (start, baseline), device, cx) else {
+        return false;
     };
-    raster::paint_cached(key, Default::default(), window, || {
-        let outlines: Vec<_> = glyphs
-            .iter()
-            .filter_map(|&(found, glyph, at, form)| {
-                let path = installed::outline(found, glyph, at, font_size, form)?;
-                Some((path, form.embolden * device))
-            })
-            .collect();
-        // Mitered corners reach out four times half the width.
-        let room = |bold: f32| (width + bold) * 2.0 + 2.0;
-        let mut bounds: Option<[f32; 4]> = None;
-        for (path, bold) in &outlines {
-            let (own, room) = (path.bounds(), room(*bold));
-            let own = [
-                own.left() - room,
-                own.top() - room,
-                own.right() + room,
-                own.bottom() + room,
-            ];
-            bounds = Some(bounds.map_or(own, |all| {
-                [
-                    all[0].min(own[0]),
-                    all[1].min(own[1]),
-                    all[2].max(own[2]),
-                    all[3].max(own[3]),
-                ]
-            }));
-        }
-        let [left, top, right, bottom] = bounds.unwrap_or_default();
-        let area = Bounds {
-            origin: point(px(left / device), px(top / device)),
-            size: size(
-                px((right - left).max(1.0) / device),
-                px((bottom - top).max(1.0) / device),
-            ),
-        };
-        let mut out = Raster::new(area, device)?;
-        let power = weakening(color);
-        let mut paint = Paint::default();
-        paint.set_color_rgba8(0, 0, 0, 255);
-        paint.anti_alias = false;
-        let pen = |width: f32| Stroke {
-            width,
-            miter_limit: 4.0,
-            line_cap: LineCap::Butt,
-            line_join: LineJoin::Miter,
-            dash: None,
-        };
-        let color = raster::color_pixel(color);
-        for (path, bold) in &outlines {
-            let own = path.bounds();
-            let room = room(*bold);
-            let rows = clamp_span(own.top() - room, own.bottom() + room, out.top, out.height);
-            let columns = clamp_span(own.left() - room, own.right() + room, out.left, out.width);
-            if rows.is_empty() || columns.is_empty() {
-                continue;
-            }
-            let mut mask =
-                Pixmap::new((columns.len() * ACROSS) as u32, (rows.len() * DOWN) as u32)?;
-            let place = Transform::from_translate(
-                -(out.left + columns.start as i32) as f32,
-                -(out.top + rows.start as i32) as f32,
-            )
-            .post_scale(ACROSS as f32, DOWN as f32);
-            if width > 0.0 {
-                // A made-up bold face is stroked wider.
-                mask.stroke_path(path, &paint, &pen(width + bold), place, None);
-            } else {
-                mask.fill_path(path, &paint, FillRule::Winding, place, None);
-                if *bold > 0.0
-                    && let Some(line) = PathStroker::new().stroke(path, &pen(*bold), 1.0)
-                {
-                    mask.fill_path(&line, &paint, FillRule::Winding, place, None);
-                }
-            }
-            for row in rows.clone() {
-                for column in columns.clone() {
-                    let at = row * out.width as usize + column;
-                    let (row, column) = (row - rows.start, column - columns.start);
-                    let coverage = if width > 0.0 {
-                        1.0 - (1.0 - covered(&mask, row, column, &SPREAD)).powf(power)
-                    } else {
-                        covered(&mask, row, column, &[0.25; 2])
-                    };
-                    if coverage > 0.0 {
-                        raster::over(&mut out.pixels[at], color.map(|value| value * coverage));
-                    }
-                }
-            }
-        }
-        Some(out)
-    })
-    .is_some()
+    let key = format!("outline:{ink:?}|{color:08x}|{}", placed.key);
+    raster::paint_cached(key, Default::default(), window, || placed.draw(ink, color)).is_some()
+}
+
+/// The strokes of the glyphs of a line in one color, at `scale` pixels per unit of its font
+/// size and of the width of `pen`, the line's baseline starting at `at`. `None` when the
+/// outlines of a glyph are not known.
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn stroked(
+    (line, fonts): (&ShapedLine, &[(FontId, Font)]),
+    pen: Line,
+    at: (f32, f32),
+    (color, scale): (u32, f32),
+    cx: &App,
+) -> Option<Raster> {
+    Placed::new(line, fonts, None, at, scale, cx)?.draw(Ink::Stroke(pen), color)
+}
+
+/// The browser gives no outlines.
+#[cfg(target_family = "wasm")]
+pub(crate) fn stroked(
+    _: (&ShapedLine, &[(FontId, Font)]),
+    _: Line,
+    _: (f32, f32),
+    _: (u32, f32),
+    _: &App,
+) -> Option<Raster> {
+    None
 }
 
 /// How much of a line along an outline each quarter of a pixel gives to a pixel, from the
-/// pixel's middle outwards. Measured in Chrome on macOS: an upright edge moved over the pixel in small
-/// steps darkens it as the sum of these.
+/// pixel's middle outwards. Fitted to Chrome on macOS together with the curves of
+/// [`Tone::of_line`].
 #[cfg(not(target_family = "wasm"))]
-const SPREAD: [f32; 5] = [0.195, 0.157, 0.096, 0.043, 0.009];
+const SPREAD: [f32; 5] = [0.185, 0.144, 0.099, 0.064, 0.008];
 
 /// Samples of an outline in a pixel. Chrome takes four lines of a pixel, each at its middle:
 /// a level edge moved down darkens the pixel in four steps.
@@ -476,20 +577,6 @@ fn covered(mask: &resvg::tiny_skia::Pixmap, row: usize, column: usize, shares: &
         }
     }
     (sum / (quarter * DOWN) as f32).clamp(0.0, 1.0)
-}
-
-/// The power that thins the partly covered pixels of a line along an outline: Chrome draws
-/// them weaker the darker the color is, in four steps. Fitted to its pixels.
-#[cfg(not(target_family = "wasm"))]
-fn weakening(color: u32) -> f32 {
-    let [red, green, blue, _] = color.to_be_bytes().map(f32::from);
-    let light = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    match light as u32 / 64 {
-        0 => 0.51,
-        1 => 0.62,
-        2 => 0.79,
-        _ => 1.0,
-    }
 }
 
 #[cfg(not(target_family = "wasm"))]

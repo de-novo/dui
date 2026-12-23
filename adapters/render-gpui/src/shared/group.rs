@@ -17,7 +17,7 @@
 use super::{
     clip_coverage,
     clips::overflow_clip,
-    glyph_ink,
+    edge_cutout, glyph_ink,
     painter::SharedPainter,
     projected_layer,
     style_values::{Rect, Values, frame, number},
@@ -42,6 +42,7 @@ mod isolation;
 mod masks;
 mod plan;
 mod refusals;
+mod shaped_box;
 use blending::{blend_into, clip_into, over_into, sub_raster, work};
 use description::{describe, key_rect};
 use filter_passes::backdrop;
@@ -218,7 +219,10 @@ impl Drawer<'_, '_> {
             };
             over_into(&mut inside, out, 1.0);
             draw(&mut inside)?;
-            clip_into(out, &inside, area, radii);
+            match edge_cutout::clip(node, &values) {
+                Some(cut) => clip_coverage::mix_into(out, &inside, &cut, -self.shift),
+                None => clip_into(out, &inside, area, radii),
+            }
             Some(())
         })
     }

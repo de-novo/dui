@@ -36,6 +36,9 @@ impl Drawer<'_, '_> {
         }
         let empty = Values::new();
         let raw = own(self.painter, node).unwrap_or(&empty);
+        if let Some(shapes) = self.painter.shapes(node, &values) {
+            return self.shaped_decoration(out, (node, &shapes), (&values, raw), alpha);
+        }
         let rect = self.at(frame(node));
         let radii = elliptical_radii(&values, rect);
         let shadows = box_shadow::layers(&values, self.painter.css_pixel(&node.id), 1.0);

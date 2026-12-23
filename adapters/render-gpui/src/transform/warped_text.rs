@@ -4,6 +4,7 @@
 
 use super::{Key, Upright, Warp, current, local_mask, local_rect, paint_warped, upright};
 use crate::glyph_outline::{Form, paint_coverage};
+use crate::glyph_paint::{self, Edges};
 use crate::glyph_tone::Tone;
 use crate::raster;
 use crate::warp_raster::{self, Extent, Region, Sampling};
@@ -12,6 +13,10 @@ use gpui::{
     size,
 };
 use std::{borrow::Cow, fmt::Write, sync::Arc};
+
+/// Far less than the steps glyphs are placed in, and more than the error of a position, in
+/// device pixels.
+const TIE: f32 = 1.0 / 1024.0;
 
 /// One glyph of a line: how to rasterize it and where its raster goes, in raster pixels
 /// from the start of the baseline.
@@ -73,6 +78,18 @@ pub(crate) fn line(
     cx: &mut App,
 ) {
     let Some(warp) = current() else {
+        let device = window.scale_factor();
+        if glyph_paint::starts_outside(line, origin, device) {
+            let above = (line_height - line.ascent - line.descent) / 2.0;
+            let place = point(origin.x, origin.y + above);
+            let ink = u32::from(color.to_rgb());
+            if glyph_paint::paint_glyphs(line, Edges::Toned, place, ink, window, cx) {
+                return;
+            }
+        }
+        // Glyphs stand at quarters of a pixel. Halfway between two of them GPUI takes the left
+        // one and Chrome the right one.
+        let origin = point(origin.x + px(TIE / device), origin.y);
         let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
         return;
     };

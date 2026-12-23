@@ -2,7 +2,7 @@
 //! its effects reach.
 
 use super::{
-    super::{box_shadow, clip_coverage, clip_path, light_shadow, projected_layer},
+    super::{box_shadow, clip_coverage, clip_path, edge_cutout, light_shadow, projected_layer},
     isolation,
     masks::{mask_border, mirror, mirrored, reflection},
 };
@@ -95,6 +95,13 @@ pub(in crate::shared) fn own_effect(
         && (node.inline_fragments.is_empty() || inline_decorated(node, values))
     {
         return Some("opacity");
+    }
+    if node.edge_cutout.is_some()
+        && has_content(painter, node)
+        && edge_cutout::clip(node, values).is_some()
+    {
+        // The content is clipped by the share of each pixel inside the cutout.
+        return Some("edgeCutoutEdge");
     }
     painter
         .context

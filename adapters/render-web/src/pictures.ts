@@ -11,6 +11,7 @@ import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
 import { boxPathPictures } from "./box-path-pictures.js";
+import { painterPictures } from "./painter-pictures.js";
 import { lineStrutPictures } from "./line-strut-pictures.js";
 import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
 import { lengthSumPictures, trackSumPictures } from "./length-sum-pictures.js";
@@ -4085,6 +4086,36 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 
 scrollAnchorPictures({ pictures, div });
 boxPathPictures({ pictures, div });
+painterPictures(
+  { picture, div, span },
+  {
+    width: "80px",
+    height: "50px",
+    background: "#ddddff",
+    borderWidth: "6px",
+    borderStyle: "solid",
+    borderColor: "#0000c0",
+    boxShape: {
+      kind: "clipShape",
+      clips: [{ shape: { circle: { radius: { value: 50, unit: "percent" } } } }],
+    },
+    shadowX: "4px",
+    shadowY: "4px",
+    shadowBlur: "6px",
+    shadowColor: "#00000080",
+  },
+  {
+    width: "120px",
+    height: "70px",
+    background: "#2050d0",
+    overflowX: "hidden",
+    overflowY: "hidden",
+    edgeCutoutEdge: "top",
+    edgeCutoutRadius: "16px",
+    edgeCutoutMargin: "4px",
+    edgeCutoutFilletRadius: "8px",
+  },
+);
 lineStrutPictures({ pictures, div });
 for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
 for (const [property, name, style] of trackSumPictures) {

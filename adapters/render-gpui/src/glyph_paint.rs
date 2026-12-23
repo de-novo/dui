@@ -3,6 +3,7 @@
 //! The line is already shaped and placed by dui-layout. Its glyph coverage comes from the
 //! platform text system, like text shadows; the paint is composed on the CPU at device
 //! resolution and drawn as one image per line.
+use crate::glyph_tone::Tone;
 use crate::raster::{self, Raster};
 use crate::{RValue, RenderEnv};
 use gpui::{App, Bounds, Pixels, Point, ShapedLine, Window, point, px};
@@ -215,11 +216,35 @@ pub(crate) fn paint_backgrounds(
     }
 }
 
+/// How the edges of glyphs are drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Edges {
+    /// Every pixel is ink or not.
+    Hard,
+    /// A pixel is as dark as it is covered.
+    Plain,
+    /// As GPUI draws the glyphs of text: coverage goes through the tone curve of the colour.
+    Toned,
+}
+
+/// Whether GPUI would misplace a glyph of the line. It cuts the fraction off a position left
+/// of the window, which draws the glyph up to a pixel too far to the right.
+pub(crate) fn starts_outside(line: &gpui::LineLayout, origin: Point<Pixels>, device: f32) -> bool {
+    if origin.x >= px(0.0) || origin.x + line.width <= px(0.0) {
+        return false;
+    }
+    line.runs.iter().flat_map(|run| &run.glyphs).any(|glyph| {
+        let at = f32::from(origin.x + glyph.position.x) * device;
+        at < 0.0 && (at * 4.0).round() % 4.0 != 0.0
+    })
+}
+
 /// Draws a line of one color from its plain coverage: without the smoothing the platform adds
 /// to its text, or with hard edges. Returns `false` when it cannot.
-pub(crate) fn paint_unsmoothed(
+/// Draws a line of one color from the coverage of its glyphs. Returns `false` when it cannot.
+pub(crate) fn paint_glyphs(
     line: &ShapedLine,
-    hard: bool,
+    edges: Edges,
     origin: Point<Pixels>,
     color: u32,
     window: &mut Window,
@@ -229,6 +254,7 @@ pub(crate) fn paint_unsmoothed(
     if line.runs.iter().any(colored) {
         return false;
     }
+    let hard = edges == Edges::Hard;
     let device = window.scale_factor();
     let left = f32::from(origin.x) * device;
     // Hard-edged glyphs only start at whole pixels.
@@ -238,12 +264,12 @@ pub(crate) fn paint_unsmoothed(
     let ascent = (f32::from(line.ascent) * device).round();
     let offset = point(px(column / device), px((baseline - ascent) / device));
     let key = format!(
-        "plain:{hard}|{start}|{color:08x}|{}",
+        "plain:{edges:?}|{start}|{color:08x}|{}",
         line_key(&line.text, line, device)
     );
     raster::paint_cached(key, offset, window, || {
         let (mask, x, y) = crate::text_shadow::coverage_from(line, device, start, cx)?;
-        let ink = raster::color_pixel(color);
+        let (ink, tone) = (raster::color_pixel(color), Tone::of_color(color));
         Some(Raster {
             left: x,
             top: y,
@@ -255,7 +281,11 @@ pub(crate) fn paint_unsmoothed(
                 .pixels()
                 .map(|pixel| {
                     let coverage = f32::from(pixel.0[0]) / 255.0;
-                    let coverage = if hard { coverage.round() } else { coverage };
+                    let coverage = match edges {
+                        Edges::Hard => coverage.round(),
+                        Edges::Plain => coverage,
+                        Edges::Toned => tone.at(coverage),
+                    };
                     ink.map(|part| part * coverage)
                 })
                 .collect(),
@@ -611,6 +641,17 @@ mod tests {
             line_key("ab", &layout(8.0), 2.0),
             line_key("ab", &layout(8.0), 2.0)
         );
+    }
+
+    #[test]
+    fn only_a_glyph_inside_a_pixel_left_of_the_window_is_misplaced() {
+        let mut line = layout(8.0);
+        line.width = px(16.0);
+        let outside = |x: f32| starts_outside(&line, point(px(x), px(0.0)), 1.0);
+        assert!(outside(-6.65));
+        assert!(!outside(-6.0), "whole pixels need no fraction");
+        assert!(!outside(0.25), "inside the window");
+        assert!(!outside(-40.5), "nothing of it shows");
     }
 
     #[test]

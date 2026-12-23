@@ -101,10 +101,10 @@ pub(super) fn uniform_solid_border(values: &Values) -> bool {
 
 /// The edges of a shaped box: the outer and inner edges of its border and the area its
 /// background fills.
-struct Shapes {
-    outer: Area,
-    inner: Area,
-    fill: Area,
+pub(super) struct Shapes {
+    pub(super) outer: Area,
+    pub(super) inner: Area,
+    pub(super) fill: Area,
 }
 
 impl Shapes {
@@ -169,6 +169,47 @@ impl Shapes {
             inner: shape(mitred(&outline, -width)),
             outer: shape(outline),
         })
+    }
+
+    /// The outer edge as the outline a light casts a shadow of.
+    pub(super) fn outline(&self) -> Option<light_shadow::Outline> {
+        match &self.outer {
+            Area::Rounded(rect, radii) => Some(light_shadow::Outline::Rounded(*rect, *radii)),
+            Area::Shape { contours, .. } => match contours.as_slice() {
+                [contour] => Some(light_shadow::Outline::Polygon(contour.clone())),
+                _ => None,
+            },
+        }
+    }
+
+    /// The shape of an outer shadow before its blur: the outer edge moved and grown.
+    pub(super) fn cast(&self, shadow: &gpui::BoxShadow) -> Area {
+        let (dx, dy) = (
+            f64::from(f32::from(shadow.offset.x)),
+            f64::from(f32::from(shadow.offset.y)),
+        );
+        match &self.outer {
+            Area::Rounded(rect, radii) => {
+                let shape = (*rect + shadow.offset).dilate(shadow.spread_radius);
+                let spread = shadow.spread_radius.into();
+                Area::Rounded(
+                    shape,
+                    box_shadow::spread_radii(*radii, spread, *rect, shape),
+                )
+            }
+            Area::Shape { contours, even_odd } => Area::Shape {
+                contours: contours
+                    .iter()
+                    .map(|contour| {
+                        mitred(contour, f64::from(f32::from(shadow.spread_radius)))
+                            .into_iter()
+                            .map(|(x, y)| (x + dx, y + dy))
+                            .collect()
+                    })
+                    .collect(),
+                even_odd: *even_odd,
+            },
+        }
     }
 }
 
@@ -282,6 +323,14 @@ fn path(contours: &[Vec<Point>]) -> Option<gpui::Path> {
 }
 
 impl SharedPainter<'_> {
+    /// The shapes of a box with a `boxShape` or an edge cutout, or `None` for a rectangle.
+    pub(super) fn shapes(&self, node: &BoxNode, values: &Values) -> Option<Shapes> {
+        match clips(values) {
+            Some(clips) => Shapes::of(&clips, node, values, self.env, self.scale),
+            None => Shapes::cut(node, values),
+        }
+    }
+
     /// Paints the shadow, background and border of a box along its shape, or along the
     /// outline its edge cutout leaves. `false` when the box has neither, so its rectangle is
     /// drawn instead.
@@ -292,30 +341,25 @@ impl SharedPainter<'_> {
         opacity: f32,
         window: &mut Window,
     ) -> bool {
-        let shapes = match clips(values) {
-            Some(clips) => Shapes::of(&clips, node, values, self.env, self.scale),
-            None => Shapes::cut(node, values),
-        };
-        let Some(shapes) = shapes else {
+        let Some(shapes) = self.shapes(node, values) else {
             return false;
         };
-        let outline = match &shapes.outer {
-            Area::Rounded(rect, radii) => Some(light_shadow::Outline::Rounded(*rect, *radii)),
-            Area::Shape { contours, .. } => match contours.as_slice() {
-                [contour] => Some(light_shadow::Outline::Polygon(contour.clone())),
-                _ => None,
-            },
-        };
-        if let Some(outline) = outline {
+        if let Some(outline) = shapes.outline() {
             light_shadow::paint(window, values, &outline, self.scene(&node.id, opacity));
         }
-        if let Area::Rounded(rect, radii) = &shapes.outer {
-            let shadows = box_shadow::layers(values, self.scale, opacity);
-            let style = super::blur_style::BlurStyle::of(values);
-            box_shadow::paint_outer(window, (*rect, *radii), &shadows, style);
-        } else if let Some(outline) = super::edge_cutout::outline(node, values) {
-            let shadows = box_shadow::layers(values, self.scale, opacity);
-            super::outline_shadow::paint_outer(window, &outline, &shadows);
+        let shadows = box_shadow::layers(values, self.scale, opacity);
+        let style = super::blur_style::BlurStyle::of(values);
+        match (&shapes.outer, contours(&shapes.outer).as_slice()) {
+            (Area::Rounded(rect, radii), _) if style != super::blur_style::BlurStyle::Normal => {
+                box_shadow::paint_outer(window, (*rect, *radii), &shadows, style);
+            }
+            // Chrome cuts the shadow by the antialiased outline, not under its edge pixels
+            // as below a border box.
+            (_, [outline]) => {
+                let cast = |shadow: &gpui::BoxShadow| contours(&shapes.cast(shadow)).pop();
+                super::outline_shadow::paint_outer(window, outline, &cast, &shadows);
+            }
+            (_, _) => {}
         }
         clip_path::with_all(window, std::slice::from_ref(&shapes.fill), &mut |window| {
             paint_fill(node, values, self.env, opacity, window);

@@ -8,7 +8,6 @@
 //! then the rows are blurred together, as [`super::box_shadow`] does for a rounded box.
 
 use super::box_shadow::step;
-use super::box_shape::mitred;
 use crate::raster::{Raster, premultiply};
 use gpui::{Bounds, Window, point, px, size};
 use std::fmt::Write as _;
@@ -81,16 +80,13 @@ pub(super) fn coverage(polygon: &[Point], deviation: f32, raster: &Raster) -> Ve
     out
 }
 
-/// The raster of one outer shadow of `outline`, in the coordinates of `outline`.
-fn raster(outline: &[Point], shadow: &gpui::BoxShadow, scale: f32) -> Option<Raster> {
-    let (dx, dy) = (
-        f64::from(f32::from(shadow.offset.x)),
-        f64::from(f32::from(shadow.offset.y)),
-    );
-    let shape: Vec<Point> = mitred(outline, f64::from(f32::from(shadow.spread_radius)))
-        .into_iter()
-        .map(|(x, y)| (x + dx, y + dy))
-        .collect();
+/// The raster of one outer shadow of `outline`, cast as `shape`, in the coordinates of both.
+fn raster(
+    outline: &[Point],
+    shape: &[Point],
+    shadow: &gpui::BoxShadow,
+    scale: f32,
+) -> Option<Raster> {
     let deviation = f32::from(shadow.blur_radius).max(0.0) / 2.0;
     let reach = f64::from(3.5 * deviation + 1.0);
     let (left, top, right, bottom) = shape.iter().fold(
@@ -105,7 +101,7 @@ fn raster(outline: &[Point], shadow: &gpui::BoxShadow, scale: f32) -> Option<Ras
         ),
     };
     let mut raster = Raster::new(area, scale)?;
-    let cast = coverage(&shape, deviation, &raster);
+    let cast = coverage(shape, deviation, &raster);
     let cut = coverage(outline, 0.0, &raster);
     let ink = shadow.color.to_rgb();
     for ((pixel, cast), cut) in raster.pixels.iter_mut().zip(cast).zip(cut) {
@@ -115,15 +111,26 @@ fn raster(outline: &[Point], shadow: &gpui::BoxShadow, scale: f32) -> Option<Ras
     Some(raster)
 }
 
-/// Paints the outer shadows of a box whose outline is `outline`, below its background.
-pub(super) fn paint_outer(window: &mut Window, outline: &[Point], shadows: &[gpui::BoxShadow]) {
+/// Paints the outer shadows of a box whose outline is `outline`, below its background. `cast`
+/// tells the shape of a shadow before its blur.
+pub(super) fn paint_outer(
+    window: &mut Window,
+    outline: &[Point],
+    cast: &dyn Fn(&gpui::BoxShadow) -> Option<Vec<Point>>,
+    shadows: &[gpui::BoxShadow],
+) {
     let Some(&(x0, y0)) = outline.first() else {
         return;
     };
     // Measured from the outline's first point, so a box that moves keeps its image.
-    let local: Vec<Point> = outline.iter().map(|(x, y)| (x - x0, y - y0)).collect();
+    let from_first =
+        |points: &[Point]| -> Vec<Point> { points.iter().map(|(x, y)| (x - x0, y - y0)).collect() };
+    let local = from_first(outline);
     let device = window.scale_factor();
     for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
+        let Some(shape) = cast(shadow).map(|shape| from_first(&shape)) else {
+            continue;
+        };
         let deviation = f32::from(shadow.blur_radius).max(0.0) / 2.0;
         // A wide blur has no detail a pixel would show.
         let scale = if deviation > 0.0 {
@@ -132,11 +139,13 @@ pub(super) fn paint_outer(window: &mut Window, outline: &[Point], shadows: &[gpu
             device
         };
         let mut key = format!("outline-shadow {scale} {shadow:?}");
-        for (x, y) in &local {
+        for (x, y) in local.iter().chain(&shape) {
             let _ = write!(key, " {x:.3},{y:.3}");
         }
         let offset = point(px(x0 as f32), px(y0 as f32));
-        crate::raster::paint_cached(key, offset, window, || raster(&local, shadow, scale));
+        crate::raster::paint_cached(key, offset, window, || {
+            raster(&local, &shape, shadow, scale)
+        });
     }
 }
 
@@ -170,7 +179,7 @@ mod tests {
             spread_radius: px(0.0),
             inset: false,
         };
-        let Some(raster) = raster(&square, &shadow, 1.0) else {
+        let Some(raster) = raster(&square, &square.map(|(x, y)| (x + 4.0, y)), &shadow, 1.0) else {
             panic!("the shadow has a raster");
         };
         let alpha = |x: f32, y: f32| {

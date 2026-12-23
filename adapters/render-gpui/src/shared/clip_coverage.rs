@@ -18,27 +18,66 @@ pub(super) const PROPERTY: &str = "clipShape";
 
 /// Multiplies `raster` by the coverage of every area, moved by `-offset`.
 pub(super) fn apply(raster: &mut Raster, areas: &[Area], offset: Point<Pixels>) {
-    let shift = (
-        f64::from(f32::from(offset.x)),
-        f64::from(f32::from(offset.y)),
-    );
-    let areas: Vec<Area> = areas.iter().map(|area| moved(area, shift)).collect();
-    let side = 1.0 / f64::from(raster.scale);
-    let (left, top, width, place) = (raster.left, raster.top, raster.width, raster.place);
-    for (index, pixel) in raster.pixels.iter_mut().enumerate() {
-        let index = index as i32;
-        let x = (f64::from(left + index % width) - place.x) * side;
-        let y = (f64::from(top + index / width) - place.y) * side;
-        let share: f64 = areas
-            .iter()
-            .map(|area| covered(area, (x, y), side))
-            .product();
-        *pixel = pixel.map(|value| value * share as f32);
+    let areas: Vec<Area> = areas.iter().map(|area| moved(area, offset)).collect();
+    weigh(raster, |at, side| {
+        areas.iter().map(|area| covered(area, at, side)).product()
+    });
+}
+
+/// Keeps the part of `raster` inside `area` and outside `hole`, which lies inside it.
+pub(super) fn ring(raster: &mut Raster, area: &Area, hole: Option<&Area>, offset: Point<Pixels>) {
+    let area = moved(area, offset);
+    let hole = hole.map(|hole| moved(hole, offset));
+    weigh(raster, |at, side| {
+        let hole = hole.as_ref().map_or(0.0, |hole| covered(hole, at, side));
+        (covered(&area, at, side) - hole).max(0.0)
+    });
+}
+
+/// Keeps the part of `raster` outside `area`.
+pub(super) fn cut(raster: &mut Raster, area: &Area, offset: Point<Pixels>) {
+    let area = moved(area, offset);
+    weigh(raster, |at, side| 1.0 - covered(&area, at, side));
+}
+
+/// Replaces the part of `out` inside `area` by `source`, which lies on the same pixels.
+pub(super) fn mix_into(out: &mut Raster, source: &Raster, area: &Area, offset: Point<Pixels>) {
+    let area = moved(area, offset);
+    for (index, pixel) in source.pixels.iter().enumerate() {
+        let (at, side) = square(source, index as i32);
+        let row = source.top + index as i32 / source.width - out.top;
+        let column = source.left + index as i32 % source.width - out.left;
+        if (0..out.height).contains(&row) && (0..out.width).contains(&column) {
+            let target = &mut out.pixels[(row * out.width + column) as usize];
+            crate::raster::mix(target, *pixel, covered(&area, at, side) as f32);
+        }
     }
 }
 
-/// `area` moved by `-(dx, dy)`.
-fn moved(area: &Area, (dx, dy): (f64, f64)) -> Area {
+/// The corner and the side of a pixel of `raster`, in the coordinates it is painted in.
+fn square(raster: &Raster, index: i32) -> ((f64, f64), f64) {
+    let side = 1.0 / f64::from(raster.scale);
+    let x = f64::from(raster.left + index % raster.width) - raster.place.x;
+    let y = f64::from(raster.top + index / raster.width) - raster.place.y;
+    ((x * side, y * side), side)
+}
+
+/// Multiplies every pixel by its share, which `share` tells for the square at a place with a
+/// side.
+fn weigh(raster: &mut Raster, share: impl Fn((f64, f64), f64) -> f64) {
+    for index in 0..raster.pixels.len() {
+        let (at, side) = square(raster, index as i32);
+        let share = share(at, side) as f32;
+        raster.pixels[index] = raster.pixels[index].map(|value| value * share);
+    }
+}
+
+/// `area` moved by `-offset`.
+fn moved(area: &Area, offset: Point<Pixels>) -> Area {
+    let (dx, dy) = (
+        f64::from(f32::from(offset.x)),
+        f64::from(f32::from(offset.y)),
+    );
     match area {
         Area::Rounded(rect, radii) => Area::Rounded(
             *rect - gpui::point(gpui::px(dx as f32), gpui::px(dy as f32)),

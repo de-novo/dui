@@ -34,6 +34,7 @@ mod draw_composite;
 mod draw_filter;
 mod draw_shadow;
 mod draw_sum;
+mod draw_text;
 pub(crate) mod drawing;
 mod edge_cutout;
 pub(crate) mod edge_fade;

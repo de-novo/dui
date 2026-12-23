@@ -86,7 +86,6 @@ mod paint_images;
 mod report;
 mod shadow_list;
 mod svg_files;
-mod text_transform;
 mod values;
 pub mod viewer;
 pub use card::{ArchiveFiles, Card, begin_frame, card_env, screen_model};
@@ -135,7 +134,6 @@ pub(crate) use svg_files::{
     serialize_svg_with, serialized_inline_svg_in_box, svg_attribute_of, svg_declaration,
     svg_declarations, svg_options, svg_viewbox, xml_escape,
 };
-pub(crate) use text_transform::apply_css_text_transform;
 pub(crate) use values::{
     LengthValue, RValue, as_length, gpui_absolute, pixels_f32, px_length_value, uniform_edge_value,
     zero_length,

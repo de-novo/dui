@@ -10,12 +10,15 @@
 //! by [`issues`]; nothing is drawn in its place.
 
 use super::{
-    draw_composite, draw_filter, draw_shadow, draw_sum, image_content, painter::SharedPainter,
+    draw_composite, draw_filter, draw_shadow, draw_sum,
+    draw_text::{self, Letters, Words},
+    image_content,
+    painter::SharedPainter,
 };
 use crate::vector_image::Vector;
 use dui_core::source_model as sm;
 use dui_layout::drawing_text::TextBoxLayout;
-use gpui::{Pixels, Window};
+use gpui::{App, Pixels, Window};
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
@@ -39,7 +42,12 @@ pub(crate) fn issues(node: &Value) -> Vec<(String, String)> {
         None => Vec::new(),
         Some(_) => match read(node) {
             Some(drawing) => {
-                Markup::write(&drawing, &|font| (font.families.join(", "), None), None).1
+                Markup::write(
+                    &drawing,
+                    (&|font| (font.families.join(", "), None), None),
+                    None,
+                )
+                .1
             }
             None => vec![(
                 "drawing".to_owned(),
@@ -56,7 +64,7 @@ pub(super) fn image(
     node: &Value,
     values: &super::style_values::Values,
     (area, opacity): (gpui::Bounds<Pixels>, f32),
-    window: &Window,
+    (window, cx): (&Window, &App),
 ) -> Option<(super::images::Image, gpui::Bounds<Pixels>)> {
     let drawing = read(node)?;
     let natural = (drawing.width as f32, drawing.height as f32);
@@ -78,15 +86,26 @@ pub(super) fn image(
         }
     };
     let id = node.get("id").and_then(Value::as_str)?;
+    let density = draw_text::density(size.0, drawing.width);
+    let upright = (draw_text::density(size.1, drawing.height) - density).abs() < 1e-3;
+    let letters = Letters {
+        window,
+        cx,
+        density,
+        web: painter.context.web,
+    };
     let write = || {
         let boxes = painter.context.drawing_text.get(id).unwrap_or(&NO_BOXES);
-        let (markup, _) = Markup::write(&drawing, &font_facts, Some(boxes));
+        let letters = upright.then_some(&letters);
+        let (markup, _) = Markup::write(&drawing, (&font_facts, letters), Some(boxes));
         Vector::read(markup.as_bytes())
     };
     let adjust = image_content::adjust(values);
+    // The glyphs in the drawing are those of its own resolution.
+    let id = format!("{id}*{density:.4}");
     let image = painter
         .context
-        .drawing_pixels(id, write, size, opacity, adjust)?;
+        .drawing_pixels(&id, write, size, opacity, adjust)?;
     Some((image, draw))
 }
 
@@ -145,6 +164,8 @@ struct Markup<'f> {
     next_id: usize,
     issues: Vec<(String, String)>,
     fonts: &'f Fonts,
+    /// What draws text from its glyphs; without it the SVG rasterizer draws the outlines.
+    letters: Option<&'f Letters<'f>>,
     size: (f64, f64),
     /// The text boxes as layout broke them into lines; `None` when the markup is written
     /// only to name what it leaves out, before layout.
@@ -167,7 +188,7 @@ const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 impl<'f> Markup<'f> {
     fn write(
         drawing: &sm::Drawing,
-        fonts: &'f Fonts,
+        (fonts, letters): (&'f Fonts, Option<&'f Letters<'f>>),
         text_boxes: Option<&'f TextBoxes>,
     ) -> (String, Vec<(String, String)>) {
         let mut markup = Markup {
@@ -181,6 +202,7 @@ impl<'f> Markup<'f> {
             next_id: 0,
             issues: Vec::new(),
             fonts,
+            letters,
             size: (drawing.width, drawing.height),
             text_boxes,
             whole_pixel_baselines: drawing.source == sm::DrawingSource::Canvas2d,
@@ -632,6 +654,42 @@ impl<'f> Markup<'f> {
         self.state = state;
     }
 
+    /// The start of an image of the text drawn from its glyphs with the baseline at `y`, `None`
+    /// when it is drawn as `<text>`.
+    fn letters_image(&self, command: &sm::DrawCommand, y: f64) -> Option<String> {
+        let sm::DrawCommand::Text {
+            text,
+            x,
+            font,
+            align,
+            paint,
+            stroke,
+            ..
+        } = command
+        else {
+            return None;
+        };
+        let sm::DrawPaintSource::Color { color } = &paint.source else {
+            return None;
+        };
+        let (rgb, alpha) = rgba(color);
+        let rgb = u32::from_str_radix(rgb.trim_start_matches('#'), 16).ok()?;
+        let alpha = (alpha * paint.opacity).clamp(0.0, 1.0) * 255.0;
+        self.letters?.image(&Words {
+            text,
+            font,
+            at: (*x, y),
+            before: match anchor(*align, command) {
+                "middle" => 0.5,
+                "end" => 1.0,
+                _ => 0.0,
+            },
+            matrix: self.state.matrix,
+            color: rgb << 8 | alpha.round() as u32,
+            stroke: stroke.as_ref(),
+        })
+    }
+
     fn text(&mut self, command: &sm::DrawCommand) {
         let sm::DrawCommand::Text {
             text,
@@ -673,6 +731,16 @@ impl<'f> Markup<'f> {
         } else {
             y
         };
+        let drawn = (baseline == "alphabetic")
+            .then(|| self.letters_image(command, y))
+            .flatten();
+        if let Some(open) = drawn {
+            let Some(blend) = self.blend(paint.blend) else {
+                return;
+            };
+            let content = self.shadowed(paint, &blend, &format!("{open}{blend}/>"));
+            return self.clipped(&content);
+        }
         let open = format!(
             "<text x=\"{x}\" y=\"{y}\" font-family=\"{}\" font-size=\"{}\" font-weight=\"{}\" \
              font-style=\"{}\" text-anchor=\"{}\" dominant-baseline=\"{}\" xml:space=\"preserve\"",
@@ -735,6 +803,7 @@ impl<'f> Markup<'f> {
             next_id: self.next_id,
             issues: Vec::new(),
             fonts: self.fonts,
+            letters: None,
             size: (drawing.width, drawing.height),
             // Layout breaks only the text boxes of an element's own drawing into lines.
             text_boxes: self.text_boxes.map(|_| &NO_BOXES),
@@ -1075,7 +1144,7 @@ mod tests {
     fn markup(commands: serde_json::Value) -> (String, Vec<(String, String)>) {
         Markup::write(
             &drawing(commands),
-            &|font| (font.families.join(", "), None),
+            (&|font| (font.families.join(", "), None), None),
             Some(&NO_BOXES),
         )
     }
@@ -1197,7 +1266,7 @@ mod tests {
         )]);
         let commands = serde_json::json!([command]);
         let fonts = |font: &sm::DrawFont| (font.families.join(", "), None);
-        let (svg, issues) = Markup::write(&drawing(commands.clone()), &fonts, Some(&boxes));
+        let (svg, issues) = Markup::write(&drawing(commands.clone()), (&fonts, None), Some(&boxes));
         assert!(issues.is_empty(), "{issues:?}");
         assert_eq!(svg.matches("<text").count(), 2, "{svg}");
         assert!(svg.contains("M2 1L18 1L18 9L2 9Z"), "{svg}");
@@ -1206,7 +1275,7 @@ mod tests {
             "{svg}"
         );
         // Without its layout the box is named, not drawn.
-        let (svg, issues) = Markup::write(&drawing(commands), &fonts, Some(&NO_BOXES));
+        let (svg, issues) = Markup::write(&drawing(commands), (&fonts, None), Some(&NO_BOXES));
         assert!(!svg.contains("<text"));
         assert_eq!(issues[0].0, "textBox");
     }
@@ -1282,8 +1351,11 @@ mod tests {
         };
         // A canvas then draws the baseline on a whole pixel.
         for (baseline, y) in [("top", 69.0), ("bottom", 45.0), ("middle", 57.0)] {
-            let (svg, _) =
-                Markup::write(&drawing(serde_json::json!([text(baseline)])), &fonts, None);
+            let (svg, _) = Markup::write(
+                &drawing(serde_json::json!([text(baseline)])),
+                (&fonts, None),
+                None,
+            );
             let at = svg
                 .split("y=\"")
                 .nth(1)
