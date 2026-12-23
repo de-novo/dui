@@ -1,12 +1,15 @@
 //! Extracts the model of a set of documents, given as entries or as a directory.
 
 use super::{
-    cascade::{OrderedCssInput, build_shared_cascade, ordered_css_inputs},
+    cascade::{
+        OrderedCssInput, SharedCascade, StylesheetInputs, build_shared_cascade, ordered_css_inputs,
+    },
     declared,
     directory::{self, DirectoryScope},
     document::extract_document,
     dom::{Dom, parse_html_in_site},
-    fonts,
+    external_styles::RemoteCssState,
+    fonts::{self, FontIntake},
     media_assets::{MediaAsset, sha256},
     paths::{entry_site_relative, project_relative, resolve_html_link, safe_project_path},
     style_evidence::{document_files, document_style_evidence},
@@ -126,14 +129,14 @@ fn extract_entries<P: AsRef<Path>>(
         }
     }
 
-    finish_documents(
+    Documents {
         site_root,
         site_prefix,
-        html_paths,
+        paths: html_paths,
         doms,
-        Some(entry_site_rel),
-        diagnostics,
-    )
+        entry: Some(entry_site_rel),
+    }
+    .extract(diagnostics)
 }
 
 /// Map only standalone HTML documents under an explicit project-relative directory.
@@ -164,150 +167,224 @@ pub fn extract_directory_with_scope(
         ),
         location: None,
     }];
-    finish_documents(root, String::new(), paths, doms, None, diagnostics)
+    Documents {
+        site_root: root,
+        site_prefix: String::new(),
+        paths,
+        doms,
+        entry: None,
+    }
+    .extract(diagnostics)
 }
 
-fn finish_documents(
+/// The parsed documents one model is made of.
+struct Documents {
     site_root: PathBuf,
     site_prefix: String,
-    html_paths: Vec<String>,
+    /// The site paths of the documents, in the order they were found.
+    paths: Vec<String>,
     doms: BTreeMap<String, Dom>,
-    entry_site_rel: Option<String>,
-    mut diagnostics: Vec<m::Diagnostic>,
-) -> Result<Extraction, String> {
-    // Report recovery for every selected document, including sitemap entries.
-    for path in &html_paths {
-        let dom = &doms[path];
-        let message = match dom.recovery {
-            html_parser::HtmlRecovery::None => continue,
-            html_parser::HtmlRecovery::RedundantDataAttributes => {
-                "repeated identical HTML data attributes were discarded"
+    /// The document whose root styles the whole model takes; none for a directory.
+    entry: Option<String>,
+}
+
+/// The stylesheets of the documents, before any element is read.
+struct SharedStyles {
+    /// The documents link different sheets, so that nothing is shared.
+    separate: bool,
+    cascade: Option<SharedCascade>,
+    /// The content hash of each stylesheet file.
+    css_files: BTreeMap<String, String>,
+    remote_css: BTreeMap<String, RemoteCssState>,
+    remote_records: BTreeMap<String, m::RemoteResource>,
+}
+
+/// What the documents hold, gathered one after the other.
+#[derive(Default)]
+struct Contents {
+    assets: BTreeMap<String, MediaAsset>,
+    screens: Vec<m::Screen>,
+    components: Vec<m::Component>,
+    edges: Vec<m::Edge>,
+    document_style: Option<m::DocumentStyle>,
+}
+
+impl Documents {
+    fn extract(self, mut diagnostics: Vec<m::Diagnostic>) -> Result<Extraction, String> {
+        self.report_recovery(&mut diagnostics);
+        let mut styles = self.shared_styles(&mut diagnostics);
+        let mut fonts = self.fonts(styles.separate);
+        diagnostics.append(&mut fonts.diagnostics);
+        let mut contents = Contents::default();
+        if styles.separate {
+            let pages = directory::page_styles(
+                &self.site_root,
+                &self.doms,
+                &mut styles.css_files,
+                &mut fonts,
+                &mut diagnostics,
+            )?;
+            contents.document_style().page_styles = Some(pages);
+        }
+        for site_path in &self.paths {
+            self.read(site_path, &styles, &mut contents, &mut diagnostics);
+        }
+        contents.add_remote_resources(&styles.remote_records, &fonts.remote_resources);
+        for (path, hash) in std::mem::take(&mut fonts.files) {
+            if path.ends_with(".css") {
+                styles.css_files.entry(path).or_insert(hash);
             }
-            html_parser::HtmlRecovery::ImpliedParagraph => {
-                "an unmatched paragraph end following a block produced an implied empty paragraph"
-            }
-            html_parser::HtmlRecovery::DuplicateClass => {
-                "duplicate class attributes were discarded after the first class"
-            }
-            html_parser::HtmlRecovery::IgnoredFlowEnd => {
-                "an unmatched end tag was ignored before the surrounding block closed"
-            }
-            html_parser::HtmlRecovery::Incomplete => {
-                "HTML parse errors were recovered by the clean-room HTML parser"
-            }
-        };
-        diagnostics.push(m::Diagnostic {
-            code: "html-parse-recovered".into(),
-            message: format!("{}: {message}", dom.path),
-            location: None,
-        });
+        }
+        let files = self.source_files(styles.css_files, &fonts.imports);
+        contents.add_fonts(fonts);
+        contents.finish(files, styles.cascade, diagnostics)
     }
 
-    // Link and style-element order across the breadth-first documents is extraction evidence.
-    // The shared CSS crate parses and records that order; it does not decide the cascade here.
-    let separate = entry_site_rel.is_none() && !directory::same_sheet_sequence(&doms);
-    let (ordered_css, remote_css, remote_records) = if separate {
-        (Vec::new(), BTreeMap::new(), BTreeMap::new())
-    } else {
-        ordered_css_inputs(&doms, &html_paths, &site_prefix, entry_site_rel.is_none())
-    };
-    let mut css_files = BTreeMap::new();
-    for remote in remote_css.values() {
-        if let (Some(path), Some(hash)) = (&remote.cascade_path, &remote.sha256) {
-            css_files.insert(path.clone(), hash.clone());
+    /// Report recovery for every selected document, including sitemap entries.
+    fn report_recovery(&self, diagnostics: &mut Vec<m::Diagnostic>) {
+        for path in &self.paths {
+            let dom = &self.doms[path];
+            let message = match dom.recovery {
+                html_parser::HtmlRecovery::None => continue,
+                html_parser::HtmlRecovery::RedundantDataAttributes => {
+                    "repeated identical HTML data attributes were discarded"
+                }
+                html_parser::HtmlRecovery::ImpliedParagraph => {
+                    "an unmatched paragraph end following a block produced an implied empty paragraph"
+                }
+                html_parser::HtmlRecovery::DuplicateClass => {
+                    "duplicate class attributes were discarded after the first class"
+                }
+                html_parser::HtmlRecovery::IgnoredFlowEnd => {
+                    "an unmatched end tag was ignored before the surrounding block closed"
+                }
+                html_parser::HtmlRecovery::Incomplete => {
+                    "HTML parse errors were recovered by the clean-room HTML parser"
+                }
+            };
+            diagnostics.push(m::Diagnostic {
+                code: "html-parse-recovered".into(),
+                message: format!("{}: {message}", dom.path),
+                location: None,
+            });
         }
     }
-    for input in &ordered_css {
-        if let OrderedCssInput::Linked {
-            site_path,
-            project_path,
-        } = input
-            && let Some(full) = safe_project_path(&site_root, site_path)
-            && let Ok(bytes) = fs::read(full)
-        {
-            css_files.insert(project_path.clone(), sha256(&bytes));
+
+    /// Link and style-element order across the breadth-first documents is extraction
+    /// evidence. The shared CSS crate parses and records that order; it does not decide the
+    /// cascade here.
+    fn shared_styles(&self, diagnostics: &mut Vec<m::Diagnostic>) -> SharedStyles {
+        if self.entry.is_none() && !directory::same_sheet_sequence(&self.doms) {
+            diagnostics.push(m::Diagnostic {
+                code: "html-directory-distinct-styles".into(),
+                message: "The directory records document-specific stylesheet sequences.".into(),
+                location: None,
+            });
+            return SharedStyles {
+                separate: true,
+                cascade: None,
+                css_files: BTreeMap::new(),
+                remote_css: BTreeMap::new(),
+                remote_records: BTreeMap::new(),
+            };
         }
-    }
-    let shared_cascade = if separate {
-        diagnostics.push(m::Diagnostic {
-            code: "html-directory-distinct-styles".into(),
-            message: "The directory records document-specific stylesheet sequences.".into(),
-            location: None,
-        });
-        None
-    } else {
-        build_shared_cascade(
+        let StylesheetInputs {
+            ordered: ordered_css,
+            remotes: remote_css,
+            records: remote_records,
+        } = ordered_css_inputs(
+            &self.doms,
+            &self.paths,
+            &self.site_prefix,
+            self.entry.is_none(),
+        );
+        let mut css_files = BTreeMap::new();
+        for remote in remote_css.values() {
+            if let (Some(path), Some(hash)) = (&remote.cascade_path, &remote.sha256) {
+                css_files.insert(path.clone(), hash.clone());
+            }
+        }
+        for input in &ordered_css {
+            if let OrderedCssInput::Linked {
+                site_path,
+                project_path,
+            } = input
+                && let Some(full) = safe_project_path(&self.site_root, site_path)
+                && let Ok(bytes) = fs::read(full)
+            {
+                css_files.insert(project_path.clone(), sha256(&bytes));
+            }
+        }
+        let cascade = build_shared_cascade(
             &ordered_css,
-            &site_root,
-            &doms,
-            &mut diagnostics,
-            scan_static_unknown_sheets(&doms, &html_paths, &site_root, &remote_css),
-        )
-    };
-    // Every document of a shared directory links the same sheet sequence, so the first one
-    // declares the faces of all of them. Separate sequences are scanned per page below.
-    let font_document = match &entry_site_rel {
-        Some(entry) => Some(entry),
-        None if !separate => html_paths.first(),
-        None => None,
-    };
-    let mut font_intake = font_document
-        .and_then(|path| doms.get(path))
-        .map(|entry_dom| fonts::intake(&site_root, &site_prefix, entry_dom))
-        .unwrap_or_default();
-    diagnostics.append(&mut font_intake.diagnostics);
-
-    let mut assets = BTreeMap::new();
-    let mut screens = Vec::new();
-    let mut components = Vec::new();
-    let mut edges = Vec::new();
-    let mut document_style = None;
-    if separate {
-        let pages = directory::page_styles(
-            &site_root,
-            &doms,
-            &mut css_files,
-            &mut font_intake,
-            &mut diagnostics,
-        )?;
-        document_style = Some(m::DocumentStyle {
-            page_styles: Some(pages),
-            ..Default::default()
-        });
+            &self.site_root,
+            &self.doms,
+            diagnostics,
+            scan_static_unknown_sheets(&self.doms, &self.paths, &self.site_root, &remote_css),
+        );
+        SharedStyles {
+            separate: false,
+            cascade,
+            css_files,
+            remote_css,
+            remote_records,
+        }
     }
-    for site_path in &html_paths {
-        let dom = &doms[site_path];
-        let (s, c, e, document, script_has_unproven_effects) = extract_document(
-            &site_root,
-            &site_prefix,
+
+    /// Every document of a shared directory links the same sheet sequence, so the first one
+    /// declares the faces of all of them. Separate sequences are scanned per page.
+    fn fonts(&self, separate: bool) -> FontIntake {
+        match &self.entry {
+            Some(entry) => Some(entry),
+            None if !separate => self.paths.first(),
+            None => None,
+        }
+        .and_then(|path| self.doms.get(path))
+        .map(|dom| fonts::intake(&self.site_root, &self.site_prefix, dom))
+        .unwrap_or_default()
+    }
+
+    /// Adds the screens, components, links and style evidence of one document.
+    fn read(
+        &self,
+        site_path: &String,
+        styles: &SharedStyles,
+        contents: &mut Contents,
+        diagnostics: &mut Vec<m::Diagnostic>,
+    ) {
+        let dom = &self.doms[site_path];
+        let cascade = styles.cascade.as_ref();
+        let (screens, components, edges, document, script_has_unproven_effects) = extract_document(
+            &self.site_root,
+            &self.site_prefix,
             dom,
-            shared_cascade.as_ref().map(|shared| &shared.table),
-            shared_cascade
-                .as_ref()
-                .map_or("", |shared| shared.candidate_set_id.as_str()),
-            &mut assets,
-            &mut diagnostics,
+            cascade.map(|shared| &shared.table),
+            cascade.map_or("", |shared| shared.candidate_set_id.as_str()),
+            &mut contents.assets,
+            diagnostics,
         );
         let evidence = document_style_evidence(
-            &site_root,
-            &site_prefix,
+            &self.site_root,
+            &self.site_prefix,
             dom,
             script_has_unproven_effects,
-            &s.iter().map(|screen| screen.id.clone()).collect::<Vec<_>>(),
-            &mut diagnostics,
-            &remote_css,
+            &screens
+                .iter()
+                .map(|screen| screen.id.clone())
+                .collect::<Vec<_>>(),
+            diagnostics,
+            &styles.remote_css,
         );
-        screens.extend(s);
-        components.extend(c);
-        edges.extend(e);
+        contents.screens.extend(screens);
+        contents.components.extend(components);
+        contents.edges.extend(edges);
         if !evidence.is_empty() {
-            let target = document_style.get_or_insert_with(m::DocumentStyle::default);
-            target.style_evidence.extend(evidence);
+            contents.document_style().style_evidence.extend(evidence);
         }
-        if Some(site_path) == entry_site_rel.as_ref()
+        if Some(site_path) == self.entry.as_ref()
             && let Some(document) = document
         {
-            let target = document_style.get_or_insert_with(m::DocumentStyle::default);
+            let target = contents.document_style();
             target.display_classes = document.display_classes;
             target.root = document.root;
             target.body = document.body;
@@ -317,133 +394,149 @@ fn finish_documents(
         }
     }
 
-    // Cascade stylesheet provenance and font-scan provenance share one content-hash cache,
-    // so the same URL replays identical bytes in both. Merge keyed by URL and kind, which is
-    // also the sorted order the model requires.
-    let mut merged_records = BTreeMap::<(String, m::RemoteResourceKind), m::RemoteResource>::new();
-    for record in remote_records
-        .values()
-        .chain(font_intake.remote_resources.values())
-    {
-        merged_records.insert((record.url.clone(), record.kind), record.clone());
+    fn source_files(
+        &self,
+        css_files: BTreeMap<String, String>,
+        css_imports: &BTreeMap<String, Vec<String>>,
+    ) -> Vec<m::SourceFile> {
+        let mut files: Vec<m::SourceFile> = self
+            .paths
+            .iter()
+            .map(|site_path| {
+                let dom = &self.doms[site_path];
+                let mut imports: Vec<String> = document_files(dom)
+                    .into_iter()
+                    .map(|import| project_relative(&self.site_prefix, &import))
+                    .filter(|import| css_files.contains_key(import))
+                    .collect();
+                // The source model stores imports in sorted order. Cascade order is the link
+                // order used while parsing.
+                imports.sort();
+                m::SourceFile {
+                    path: dom.path.clone(),
+                    language: m::Language::Html,
+                    sha256: sha256(dom.src.as_bytes()),
+                    imports,
+                }
+            })
+            .collect();
+        files.extend(css_files.into_iter().map(|(path, hash)| m::SourceFile {
+            imports: css_imports.get(&path).cloned().unwrap_or_default(),
+            path,
+            language: m::Language::Css,
+            sha256: hash,
+        }));
+        files.sort_by(|a, b| a.path.cmp(&b.path));
+        files
     }
-    if !merged_records.is_empty() {
-        let document = document_style.get_or_insert_with(m::DocumentStyle::default);
-        document.remote_resources = merged_records.values().cloned().collect();
+}
+
+impl Contents {
+    fn document_style(&mut self) -> &mut m::DocumentStyle {
+        self.document_style.get_or_insert_default()
     }
 
-    if !font_intake.faces.is_empty()
-        || !font_intake.palettes.is_empty()
-        || !font_intake.external_stylesheets.is_empty()
-    {
-        let document = document_style.get_or_insert_with(|| m::DocumentStyle {
-            display_classes: Default::default(),
-            root: None,
-            body: None,
-            root_font_size: None,
-            color_scheme: None,
-            external_stylesheets: vec![],
-            remote_resources: vec![],
-            page_styles: None,
-            style_evidence: vec![],
-            font_faces: vec![],
-            font_palette_values: vec![],
-            stylesheet_containers: vec![],
-            mount_ancestors: vec![],
-        });
-        document.font_faces = font_intake.faces;
-        document.font_palette_values = font_intake.palettes;
-        document.external_stylesheets = font_intake.external_stylesheets;
-    }
-    for (path, hash) in font_intake.files {
-        if path.ends_with(".css") {
-            css_files.entry(path).or_insert(hash);
+    /// Cascade stylesheet provenance and font-scan provenance share one content-hash cache,
+    /// so the same URL replays identical bytes in both. Merge keyed by URL and kind, which
+    /// is also the sorted order the model requires.
+    fn add_remote_resources(
+        &mut self,
+        stylesheets: &BTreeMap<String, m::RemoteResource>,
+        fonts: &BTreeMap<(String, m::RemoteResourceKind), m::RemoteResource>,
+    ) {
+        let merged: BTreeMap<_, _> = stylesheets
+            .values()
+            .chain(fonts.values())
+            .map(|record| ((record.url.clone(), record.kind), record.clone()))
+            .collect();
+        if !merged.is_empty() {
+            self.document_style().remote_resources = merged.into_values().collect();
         }
     }
 
-    // Route edges pointing at unavailable HTML stay explicit route targets instead of pretending
-    // they are screens.
-    let screen_ids: BTreeSet<String> = screens.iter().map(|screen| screen.id.clone()).collect();
-    for edge in &mut edges {
-        if let m::EdgeTarget::Screen { screen } = &edge.to
-            && !screen_ids.contains(screen)
+    fn add_fonts(&mut self, fonts: FontIntake) {
+        if fonts.faces.is_empty()
+            && fonts.palettes.is_empty()
+            && fonts.external_stylesheets.is_empty()
         {
-            edge.to = m::EdgeTarget::Route {
-                route: screen.trim_start_matches("route:").into(),
-            };
+            return;
+        }
+        let document = self.document_style();
+        document.font_faces = fonts.faces;
+        document.font_palette_values = fonts.palettes;
+        document.external_stylesheets = fonts.external_stylesheets;
+    }
+
+    /// Route edges pointing at unavailable HTML stay explicit route targets instead of
+    /// pretending they are screens.
+    fn retarget_edges(&mut self) {
+        let screens: BTreeSet<&str> = self
+            .screens
+            .iter()
+            .map(|screen| screen.id.as_str())
+            .collect();
+        for edge in &mut self.edges {
+            if let m::EdgeTarget::Screen { screen } = &edge.to
+                && !screens.contains(screen.as_str())
+            {
+                edge.to = m::EdgeTarget::Route {
+                    route: screen.trim_start_matches("route:").into(),
+                };
+            }
         }
     }
 
-    let mut files: Vec<m::SourceFile> = html_paths
-        .iter()
-        .map(|site_path| {
-            let dom = &doms[site_path];
-            let mut imports: Vec<String> = document_files(dom)
+    fn finish(
+        mut self,
+        files: Vec<m::SourceFile>,
+        cascade: Option<SharedCascade>,
+        diagnostics: Vec<m::Diagnostic>,
+    ) -> Result<Extraction, String> {
+        self.retarget_edges();
+        self.screens.sort_by(|a, b| a.id.cmp(&b.id));
+        self.components.sort_by(|a, b| a.id.cmp(&b.id));
+        self.edges.sort_by(|a, b| a.id.cmp(&b.id));
+        self.edges.dedup_by(|a, b| a.id == b.id);
+        let model = m::SourceModel {
+            schema_version: m::SCHEMA_VERSION,
+            extractor: m::Extractor {
+                name: "dui-lang-html".into(),
+                version: env!("CARGO_PKG_VERSION").into(),
+            },
+            files,
+            screens: self.screens,
+            components: self.components,
+            document_style: self.document_style,
+            document_ancestry: Vec::new(),
+            motion: vec![],
+            animations: vec![],
+            item_schemas: vec![],
+            session_reads: vec![],
+            session_writes: vec![],
+            fetch_reads: vec![],
+            tokens: vec![],
+            edges: self.edges,
+            redirect_edges: Vec::new(),
+            diagnostics,
+            built_css_cascade: cascade.map(|shared| shared.table),
+            mock_values: Vec::new(),
+            viewport_values: Vec::new(),
+            environment: None,
+            executed_document: None,
+            text_selection: None,
+        };
+        m::validate(&model).map_err(|errors| {
+            errors
                 .into_iter()
-                .map(|import| project_relative(&site_prefix, &import))
-                .filter(|import| css_files.contains_key(import))
-                .collect();
-            // The source model stores imports in sorted order. Cascade order is the link order
-            // used while parsing, above.
-            imports.sort();
-            m::SourceFile {
-                path: dom.path.clone(),
-                language: m::Language::Html,
-                sha256: sha256(dom.src.as_bytes()),
-                imports,
-            }
+                .map(|error| error.to_string())
+                .collect::<Vec<_>>()
+                .join("; ")
+        })?;
+        Ok(Extraction {
+            model,
+            assets: self.assets.into_values().collect(),
         })
-        .collect();
-    files.extend(css_files.into_iter().map(|(path, hash)| m::SourceFile {
-        imports: font_intake.imports.get(&path).cloned().unwrap_or_default(),
-        path,
-        language: m::Language::Css,
-        sha256: hash,
-    }));
-    files.sort_by(|a, b| a.path.cmp(&b.path));
-    screens.sort_by(|a, b| a.id.cmp(&b.id));
-    components.sort_by(|a, b| a.id.cmp(&b.id));
-    edges.sort_by(|a, b| a.id.cmp(&b.id));
-    edges.dedup_by(|a, b| a.id == b.id);
-    let model = m::SourceModel {
-        schema_version: m::SCHEMA_VERSION,
-        extractor: m::Extractor {
-            name: "dui-lang-html".into(),
-            version: env!("CARGO_PKG_VERSION").into(),
-        },
-        files,
-        screens,
-        components,
-        document_style,
-        document_ancestry: Vec::new(),
-        motion: vec![],
-        animations: vec![],
-        item_schemas: vec![],
-        session_reads: vec![],
-        session_writes: vec![],
-        fetch_reads: vec![],
-        tokens: vec![],
-        edges,
-        redirect_edges: Vec::new(),
-        diagnostics,
-        built_css_cascade: shared_cascade.map(|shared| shared.table),
-        mock_values: Vec::new(),
-        viewport_values: Vec::new(),
-        environment: None,
-        executed_document: None,
-        text_selection: None,
-    };
-    if let Err(errors) = m::validate(&model) {
-        return Err(errors
-            .into_iter()
-            .map(|error| error.to_string())
-            .collect::<Vec<_>>()
-            .join("; "));
     }
-    Ok(Extraction {
-        model,
-        assets: assets.into_values().collect(),
-    })
 }
 
 /// Extract a source model and bounded local media assets from one static HTML entry served under

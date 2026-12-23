@@ -152,8 +152,10 @@ fn winner_of(ctx: ElementCascadeCtx<'_>, matches: &[Match<'_>]) -> Decision {
     unresolved_decision(reasons[0].clone(), reasons)
 }
 
-pub(super) fn decide_simple(ctx: ElementCascadeCtx<'_>, candidates: Candidates<'_>) -> Decision {
-    decide_after_rollback(ctx, candidates, None)
+impl ElementCascadeCtx<'_> {
+    pub(super) fn decide_simple(self, candidates: Candidates<'_>) -> Decision {
+        decide_after_rollback(self, candidates, None)
+    }
 }
 
 /// The decision without the declarations `rollback` excludes.

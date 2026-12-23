@@ -1,6 +1,9 @@
 //! What the painter knows about a component besides its boxes.
 
-use super::{drawing, first_line, images::Images};
+use super::{
+    drawing, first_line,
+    images::{Images, InlineSvgDrawings},
+};
 use crate::decoration::DecoratingBox;
 use dui_core::source_model::{self as sm};
 use dui_layout::{BoxNode, LengthUnitsById, drawing_text::DrawingTextLayouts};
@@ -15,6 +18,11 @@ use std::{
 pub struct SharedPaintContext {
     pub(crate) archive_only: bool,
     pub(super) images: Rc<RefCell<Images>>,
+    /// Inline SVG drawings by node id. They are this model's own, so they stay out of
+    /// the image store that cards of one folder share.
+    pub(super) inline_svg: Rc<RefCell<InlineSvgDrawings>>,
+    /// Drawings from recorded commands by node id, likewise this model's own.
+    pub(super) own_drawings: Rc<RefCell<Images>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
     pub(super) scroll_x: RefCell<BTreeMap<String, f64>>,
     pub(super) clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,

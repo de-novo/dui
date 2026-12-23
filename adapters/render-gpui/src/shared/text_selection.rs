@@ -343,15 +343,24 @@ fn shadow_reach(style: &Values) -> (f64, f64) {
     })
 }
 
-/// The decorating boxes and the style of selected text: its own decorations in the colour of
-/// the highlight and those of the highlight after them, and the shadow of the highlight.
-/// `color` is the colour of the text.
+/// The style of selected text: its own, with the shadow of the highlight in place of its own.
+pub(super) fn selected_owner(owner: &Values, style: &Values) -> Values {
+    let mut own = owner.clone();
+    own.remove("textShadow");
+    if let Some(shadow) = style.get("textShadow") {
+        own.insert("textShadow".to_owned(), shadow.clone());
+    }
+    own
+}
+
+/// The decorating boxes of selected text: its own decorations in the colour of the highlight
+/// and those of the highlight after them. `color` is the colour of the text.
 pub(super) fn as_selected(
     boxes: &[Rc<DecoratingBox>],
     (id, owner): (&str, &Values),
     style: &Values,
     color: u32,
-) -> (Vec<Rc<DecoratingBox>>, Values) {
+) -> Vec<Rc<DecoratingBox>> {
     let ink = style.get("color").cloned();
     let mut out: Vec<_> = boxes
         .iter()
@@ -369,12 +378,7 @@ pub(super) fn as_selected(
             None => decorating.clone(),
         })
         .collect();
-    let mut own = owner.clone();
-    own.remove("textShadow");
-    if let Some(shadow) = style.get("textShadow") {
-        own.insert("textShadow".to_owned(), shadow.clone());
-    }
-    let mut lines = own.clone();
+    let mut lines = selected_owner(owner, style);
     for property in DECORATION {
         lines.remove(*property);
         if let Some(value) = style.get(*property) {
@@ -386,7 +390,7 @@ pub(super) fn as_selected(
         ink.unwrap_or(crate::RValue::Color(color)),
     );
     out.extend(crate::decoration::propagate(&[], id, &lines, false));
-    (out, own)
+    out
 }
 
 /// The area from `left` to `right` between the top and bottom of `found`, in the page.

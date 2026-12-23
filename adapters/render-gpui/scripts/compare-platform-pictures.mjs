@@ -43,6 +43,15 @@ const HOSTS = {
     // a model holds no such content.
     compared: (one) => !one.source.startsWith("SwiftUI."),
   },
+  // One host draws two looks: each case names its own, and stands on that look's window.
+  flutter: {
+    measured: "rules/controls/measured/flutter.v1.json",
+    pictures: "target/flutter-host/pictures",
+    margin: 8,
+    windowColor: (one) => (one.look === "cupertino" ? "systemBackground" : "surface"),
+    look: (one) => one.look,
+    compared: () => true,
+  },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
@@ -59,11 +68,17 @@ const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
 const host = HOSTS[look];
+/// The look a case is drawn in, and the measured color of the window it stands on.
+const lookOf = (one) => host.look?.(one) ?? look;
+const windowOf = (one, dark) => {
+  const name = typeof host.windowColor === "function" ? host.windowColor(one) : host.windowColor;
+  return measured.colors[name][dark ? "dark" : "light"];
+};
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
 const measured = read(host.measured);
 const tables = lookTables();
-const drawn = (kind) => Boolean(controlOf(tables, look, kind));
+const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
 const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 const location = { file: "host", line: 1, column: 1, start: 0, end: 1 };
 const declare = (property, value) => ({ property, value, from: { syntax: "inline", text: "host", location } });
@@ -73,7 +88,7 @@ const px = (value) => ({ kind: "length", value, unit: "px" });
 function model(id, one, scene, width, height) {
   const dark = scene.startsWith("dark");
   const state = [...one.states, ...(scene.endsWith("inactive") ? ["inactive"] : [])];
-  const control = { kind: one.kind, look, scheme: dark ? "dark" : "light" };
+  const control = { kind: one.kind, look: lookOf(one), scheme: dark ? "dark" : "light" };
   if (one.variant) control.variant = one.variant;
   if (one.size) control.size = sizeName(one.size);
   if (state.length) control.state = state;
@@ -94,6 +109,21 @@ function model(id, one, scene, width, height) {
     }
   }
   if (Object.keys(slots).length) control.slots = slots;
+  // Content the host's own layout placed inside the control, such as the label of a table
+  // row, stands where the host put it: the app's layout, not the look.
+  const placed = one.parts?.contentFrame;
+  if (placed) {
+    const content = children.filter((child) => child.id.startsWith("content."));
+    const holder = {
+      kind: "element",
+      id: "content.placed",
+      tag: "div",
+      location,
+      style: [declare("marginStart", px(placed.x))],
+      children: content,
+    };
+    children.splice(0, children.length, ...children.filter((child) => !content.includes(child)), holder);
+  }
   const element = { kind: "element", id: "control", tag: "Control", location, control };
   // The control takes the frame the host's layout gave it, as a container would: AppKit rounds
   // a fitting size up to whole points, so a 64.5pt button is 65pt wide, and that rounding is
@@ -101,7 +131,7 @@ function model(id, one, scene, width, height) {
   const { frame } = one.geometry;
   element.style = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (children.length) element.children = children;
-  const background = measured.colors[host.windowColor][dark ? "dark" : "light"];
+  const background = windowOf(one, dark);
   const root = {
     kind: "element",
     id: "root",
@@ -140,7 +170,7 @@ function item(kind, text, selected, parent) {
 
 /// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
 function textRects(one) {
-  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect;
+  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
   const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
   if (!one.texts) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
@@ -161,7 +191,7 @@ const at = (picture, x, y) => {
 /// The faint colors of one case and scene that our picture lacks, of those checked.
 function faintEdges(job, dui, platform, limit) {
   const measuredHere = job.case.scenes[job.scene]?.measured ?? {};
-  const window = rgb(measured.colors[host.windowColor][job.scene.startsWith("dark") ? "dark" : "light"]);
+  const window = rgb(windowOf(job.case, job.scene.startsWith("dark")));
   const found = { checked: 0, missing: [] };
   for (const [name, point] of Object.entries(job.case.points ?? {})) {
     const value = measuredHere[name];
@@ -197,7 +227,7 @@ const jobs = [];
 fs.rmSync(out, { recursive: true, force: true });
 for (const dir of ["models", "expanded", "dui"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
 for (const [id, one] of Object.entries(measured.cases)) {
-  if (!drawn(one.kind) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
+  if (!drawn(one) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
   for (const scene of SCENES) {
     const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@1x.png`);
     if (!fs.existsSync(picture)) continue;

@@ -1,6 +1,5 @@
-//! Lengths, length expressions and text shadows.
+//! Lengths and length expressions.
 
-use super::length_sum::LengthSum;
 use super::number::number;
 use serde::{Deserialize, Serialize};
 
@@ -51,20 +50,6 @@ pub struct Length {
     pub value: f64,
     pub unit: LengthUnit,
 }
-
-/// One shadow of the text mask. Offsets are signed and the blur radius
-/// is twice the Gaussian standard deviation. Absent color means current ink.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct TextShadowLayer {
-    pub x: LengthSum,
-    pub y: LengthSum,
-    pub blur: LengthSum,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color: Option<String>,
-}
-
-pub const MAX_TEXT_SHADOWS: usize = 32;
 
 /// One node in a typed length calculation tree (CSS Values and Units 4 §10.10).
 /// Leaf dimensions keep their source unit so layout can resolve viewport,

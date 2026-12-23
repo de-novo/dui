@@ -11,7 +11,7 @@ use super::{
     },
 };
 use dui_core::source_model as sm;
-use dui_layout::BoxNode;
+use dui_layout::{BoxNode, TextLineFragment};
 use std::collections::BTreeSet;
 
 fn vertical_align_length_value(value: &sm::StyleValue) -> bool {
@@ -415,50 +415,90 @@ impl<'a> Context<'a> {
     // advances change. Its block bounds can be proven without trusting its
     // measured inline extent. Never use this for wrapping or multiline text.
     pub(super) fn bounded_text_line(&mut self, id: &str, node: &BoxNode, contained: bool) -> bool {
-        use sm::StyleProperty as P;
         if self.plain_preformatted_text_height_bounded(id, node) {
             return true;
         }
-        let children = &self.elements[id].element.children;
-        let mut nested_run = None;
-        if node.text_lines.is_empty() {
-            for child in children {
-                let sm::Node::Element(element) = child else {
-                    continue;
-                };
-                let key = &element.id;
-                let inline_atomic = self
-                    .fact(key)
-                    .is_some_and(|fact| fact.inline_item == Some(true));
-                if !inline_atomic {
-                    continue;
-                }
-                let Some(item) = self.proven_box(key) else {
-                    continue;
-                };
-                let [fragment] = item.text_lines.as_slice() else {
-                    continue;
-                };
-                if nested_run.is_some() {
-                    nested_run = None;
-                    break;
-                }
-                let mut fragment = fragment.clone();
-                fragment.x += item.x - node.x;
-                fragment.y += item.y - node.y;
-                fragment.baseline += item.y - node.y;
-                nested_run = Some(fragment);
-            }
-        }
+        let nested_run;
         let run = match node.text_lines.as_slice() {
             [run] => run,
-            [] => match nested_run.as_ref() {
-                Some(run) => run,
-                None => return false,
-            },
+            [] => {
+                nested_run = self.nested_text_run(id, node);
+                match &nested_run {
+                    Some(run) => run,
+                    None => return false,
+                }
+            }
             _ => return false,
         };
-        if self.display(id) != Some("block")
+        if !self.single_preformatted_line(id, node, run) {
+            return false;
+        }
+        let children = &self.elements[id].element.children;
+        let mut text_seen = false;
+        for (index, child) in children.iter().enumerate() {
+            match child {
+                sm::Node::Text(t)
+                    if !text_seen && literal_text(&t.parts).as_deref() == Some(&run.text) =>
+                {
+                    text_seen = true
+                }
+                sm::Node::Element(el) => {
+                    if index + 1 == children.len() && self.plain_final_break(el) {
+                        continue;
+                    }
+                    let Some(item) = self.item_inside_line(el, node, run) else {
+                        return false;
+                    };
+                    if !text_seen && self.holds_line_text(el, item, run) {
+                        text_seen = true;
+                    } else if !self.zero_width_image(el, item, contained) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+        }
+        text_seen
+    }
+
+    /// The only text line of the only atomic inline child that has one, in the coordinates of
+    /// the box.
+    fn nested_text_run(&mut self, id: &str, node: &BoxNode) -> Option<TextLineFragment> {
+        let mut nested_run = None;
+        for child in &self.elements[id].element.children {
+            let sm::Node::Element(element) = child else {
+                continue;
+            };
+            let key = &element.id;
+            let inline_atomic = self
+                .fact(key)
+                .is_some_and(|fact| fact.inline_item == Some(true));
+            if !inline_atomic {
+                continue;
+            }
+            let Some(item) = self.proven_box(key) else {
+                continue;
+            };
+            let [fragment] = item.text_lines.as_slice() else {
+                continue;
+            };
+            if nested_run.is_some() {
+                return None;
+            }
+            let mut fragment = fragment.clone();
+            fragment.x += item.x - node.x;
+            fragment.y += item.y - node.y;
+            fragment.baseline += item.y - node.y;
+            nested_run = Some(fragment);
+        }
+        nested_run
+    }
+
+    /// The run is the first and only line of a `white-space: pre` block and lies in its
+    /// content box.
+    fn single_preformatted_line(&self, id: &str, node: &BoxNode, run: &TextLineFragment) -> bool {
+        use sm::StyleProperty as P;
+        let broken = self.display(id) != Some("block")
             || !horizontal_axis(&self.elements, id)
             || self.style_keyword(id, P::WhiteSpace) != Some("pre")
             || run.style.white_space != "pre"
@@ -472,97 +512,87 @@ impl<'a> Context<'a> {
             || !run.y.is_finite()
             || !run.height.is_finite()
             || run.y < node.border.top + node.padding.top - EPSILON
-            || run.y + run.height > node.height - node.border.bottom - node.padding.bottom + EPSILON
-        {
+            || run.y + run.height
+                > node.height - node.border.bottom - node.padding.bottom + EPSILON;
+        !broken
+    }
+
+    /// A final break terminates the existing line. It has no independent rectangle and
+    /// cannot stand for another line.
+    fn plain_final_break(&mut self, el: &sm::Element) -> bool {
+        use sm::StyleProperty as P;
+        el.tag == "br"
+            && !self.boxes.contains_key(&el.id)
+            && self.local_proof(&el.id).taints == Taint::None
+            && el.children.is_empty()
+            && !may_transform_overflow(el)
+            && [P::Position, P::Display, P::VerticalAlign]
+                .into_iter()
+                .all(|p| style_value(el, p).is_none())
+    }
+
+    /// The proven box of a child that cannot reach outside the line.
+    fn item_inside_line(
+        &mut self,
+        el: &sm::Element,
+        node: &BoxNode,
+        run: &TextLineFragment,
+    ) -> Option<&'a BoxNode> {
+        let key = &el.id;
+        let item = self.proven_box(key)?;
+        let fact = self.fact(key)?;
+        let outside = fact.moved
+            || may_transform_overflow(el)
+            // An out-of-flow box is a block, never an inline item.
+            || (fact.inline_item != Some(true) && self.position(key) != "absolute")
+            || fact.margin.top != 0.0
+            || fact.margin.bottom != 0.0
+            || item.y < node.y + run.y - EPSILON
+            || item.y + item.height > node.y + run.y + run.height + EPSILON
+            || !horizontal_axis(&self.elements, key)
+            || self.may_float(key);
+        (!outside).then_some(item)
+    }
+
+    /// A preformatted inline block of the height of the line that holds exactly its text.
+    fn holds_line_text(&self, el: &sm::Element, item: &BoxNode, run: &TextLineFragment) -> bool {
+        use sm::StyleProperty as P;
+        let key = &el.id;
+        let [sm::Node::Text(t)] = el.children.as_slice() else {
             return false;
-        }
-        let mut text_seen = false;
-        for (index, child) in children.iter().enumerate() {
-            match child {
-                sm::Node::Text(t)
-                    if !text_seen && literal_text(&t.parts).as_deref() == Some(&run.text) =>
-                {
-                    text_seen = true
-                }
-                sm::Node::Element(el) => {
-                    let key = &el.id;
-                    // A final break terminates the existing line. It has no
-                    // independent rectangle and cannot stand for another line.
-                    if el.tag == "br"
-                        && index + 1 == children.len()
-                        && !self.boxes.contains_key(key)
-                        && self.local_proof(key).taints == Taint::None
-                        && el.children.is_empty()
-                        && !may_transform_overflow(el)
-                        && [P::Position, P::Display, P::VerticalAlign]
-                            .into_iter()
-                            .all(|p| style_value(el, p).is_none())
-                    {
-                        continue;
-                    }
-                    let Some(item) = self.proven_box(key) else {
-                        return false;
-                    };
-                    let Some(fact) = self.fact(key) else {
-                        return false;
-                    };
-                    if fact.moved
-                        || may_transform_overflow(el)
-                        // An out-of-flow box is a block, never an inline item.
-                        || (fact.inline_item != Some(true) && self.position(key) != "absolute")
-                        || fact.margin.top != 0.0
-                        || fact.margin.bottom != 0.0
-                        || item.y < node.y + run.y - EPSILON
-                        || item.y + item.height > node.y + run.y + run.height + EPSILON
-                        || !horizontal_axis(&self.elements, key)
-                        || may_transform_overflow(el)
-                        || self.may_float(key)
-                    {
-                        return false;
-                    }
-                    match el.children.as_slice() {
-                        [sm::Node::Text(t)]
-                            if !text_seen
-                                && self.position(key) == "static"
-                                && self.display(key) == Some("inline-block")
-                                && self.style_keyword(key, P::WhiteSpace) == Some("pre")
-                                && self.style_keyword(key, P::VerticalAlign) == Some("top")
-                                && (item.height - run.height).abs() <= EPSILON
-                                && literal_text(&t.parts).as_deref() == Some(&run.text) =>
-                        {
-                            text_seen = true
-                        }
-                        // A dimensioned zero-width inline image with no
-                        // insets can stay inside the measured line.
-                        [] if el.tag == "img"
-                            && item.width == 0.0
-                            && self.display(key) == Some("inline")
-                            && self.style_keyword(key, P::VerticalAlign) == Some("text-top")
-                            && [P::Top, P::Bottom, P::Left, P::Right]
-                                .into_iter()
-                                .all(|p| keyword_is_auto(style_value(el, p)))
-                            && matches!(
-                                style_value(el, P::Width),
-                                Some(sm::StyleValue::Length { value: 0.0, .. })
-                            )
-                            && matches!(
-                                style_value(el, P::Height),
-                                Some(sm::StyleValue::Length {
-                                    unit: sm::LengthUnit::Px
-                                        | sm::LengthUnit::Em
-                                        | sm::LengthUnit::Rem,
-                                    ..
-                                })
-                            )
-                            && (self.position(key) == "static"
-                                || (contained && self.position(key) == "absolute")) => {}
-                        _ => return false,
-                    }
-                }
-                _ => return false,
-            }
-        }
-        text_seen
+        };
+        self.position(key) == "static"
+            && self.display(key) == Some("inline-block")
+            && self.style_keyword(key, P::WhiteSpace) == Some("pre")
+            && self.style_keyword(key, P::VerticalAlign) == Some("top")
+            && (item.height - run.height).abs() <= EPSILON
+            && literal_text(&t.parts).as_deref() == Some(&run.text)
+    }
+
+    /// A dimensioned zero-width inline image with no insets can stay inside the measured line.
+    fn zero_width_image(&self, el: &sm::Element, item: &BoxNode, contained: bool) -> bool {
+        use sm::StyleProperty as P;
+        let key = &el.id;
+        el.children.is_empty()
+            && el.tag == "img"
+            && item.width == 0.0
+            && self.display(key) == Some("inline")
+            && self.style_keyword(key, P::VerticalAlign) == Some("text-top")
+            && [P::Top, P::Bottom, P::Left, P::Right]
+                .into_iter()
+                .all(|p| keyword_is_auto(style_value(el, p)))
+            && matches!(
+                style_value(el, P::Width),
+                Some(sm::StyleValue::Length { value: 0.0, .. })
+            )
+            && matches!(
+                style_value(el, P::Height),
+                Some(sm::StyleValue::Length {
+                    unit: sm::LengthUnit::Px | sm::LengthUnit::Em | sm::LengthUnit::Rem,
+                    ..
+                })
+            )
+            && (self.position(key) == "static" || (contained && self.position(key) == "absolute"))
     }
 }
 

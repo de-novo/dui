@@ -1,6 +1,6 @@
 //! What a caller asks of an expansion and what it gets back.
 
-use crate::cascade;
+use crate::cascade::report::BuiltCssCascadeReport;
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -181,7 +181,7 @@ pub struct ExpandReport {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub unresolved_style_entries_by_reason: BTreeMap<String, u64>,
     /// Per-instance built-CSS cascade decisions made for this expansion.
-    pub built_css_cascade: cascade::BuiltCssCascadeReport,
+    pub built_css_cascade: BuiltCssCascadeReport,
     #[serde(default, skip_serializing_if = "dui_expand_is_zero")]
     pub document_ancestry_proofs_applied: u64,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

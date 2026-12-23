@@ -426,6 +426,13 @@ impl FeatureScan {
                 }
             }
             ClipShape::Box(_) | ClipShape::Path(_) => {}
+            ClipShape::BoxPath(path) => {
+                for segment in &path.box_path.segments {
+                    for (length, _) in segment.lengths() {
+                        self.length_sum(pointer, length);
+                    }
+                }
+            }
             ClipShape::Ray(ray) => {
                 if let Some(center) = &ray.ray.center {
                     scan_center(self, center);

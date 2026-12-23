@@ -1,7 +1,6 @@
 //! The container features and `display` values that decide whether size containment applies.
 
 use crate::cascade::candidates::Candidates;
-use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::evidence::{Decision, Tri, WritingProof, unresolved_decision};
 use crate::cascade::logical_competitors::{logical_competitors, logical_competitors_in};
@@ -24,7 +23,7 @@ thread_local! {
 pub(super) fn container_side_decision(ctx: ElementCascadeCtx<'_>, css_property: &str) -> Decision {
     let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let properties = singleton(css_property);
-    decide_simple(ctx, Candidates::interned(&rule_ids, &properties))
+    ctx.decide_simple(Candidates::interned(&rule_ids, &properties))
 }
 
 pub(super) fn container_horizontal_side_decision(
@@ -46,10 +45,7 @@ pub(super) fn container_horizontal_side_decision(
             }
         }
     }
-    decide_simple(
-        ctx,
-        Candidates::interned(&rule_ids, &properties).also_written_as(css_property),
-    )
+    ctx.decide_simple(Candidates::interned(&rule_ids, &properties).also_written_as(css_property))
 }
 
 /// Whether one unsupported feature is a block-axis or two-axis size feature. Those

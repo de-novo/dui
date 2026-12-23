@@ -22,7 +22,7 @@ pub(super) fn proven_container_content_width(
     root_font_size: Option<f64>,
 ) -> Option<f64> {
     let record = ctx.tree.element(ctx.element);
-    if record.inline_style_possible
+    if record.inline_possible.style
         || record.attrs_open
         || container_compile_animation_uncertain(ctx)
         || container_unmodeled_animation_layout_uncertain(ctx)
@@ -30,46 +30,129 @@ pub(super) fn proven_container_content_width(
     {
         return None;
     }
-    let length_of = |decision: Decision, none_is_absent: bool| -> Option<Option<f64>> {
-        // Outer None: unproven. Inner None: no declaration applies (zero or absent).
-        match decision {
-            Decision::Absent => Some(None),
+    let container = ContainerWidth {
+        ctx,
+        root_font_size,
+    };
+    let Declared::Px(mut width) = container.declared("width")? else {
+        return None;
+    };
+    if container_scrollbar_may_consume_inline_space(ctx) || !keeps_fixed_width(ctx) {
+        return None;
+    }
+    let minimum = container.declared("min-width")?;
+    let maximum = container.declared("max-width")?;
+    match maximum {
+        Declared::Px(maximum) => width = width.min(maximum),
+        Declared::Absent => {}
+        Declared::Keyword(keyword) if keyword == "none" => {}
+        Declared::Keyword(_) => return None,
+    }
+    match minimum {
+        Declared::Px(minimum) => width = width.max(minimum),
+        Declared::Absent => {}
+        Declared::Keyword(_) => return None,
+    }
+    let border_box = match container.declared("box-sizing")? {
+        Declared::Keyword(keyword) if keyword == "border-box" => true,
+        Declared::Keyword(keyword) if keyword == "content-box" => false,
+        Declared::Absent => false,
+        Declared::Keyword(_) | Declared::Px(_) => return None,
+    };
+    if border_box {
+        for side in ["left", "right"] {
+            width -= container.padding(side)?;
+        }
+        for side in ["left", "right"] {
+            width -= container.border(side)?;
+        }
+    }
+    Some(width.max(0.0))
+}
+
+/// What the cascade proves about one property of the container.
+enum Declared {
+    Absent,
+    Px(f64),
+    Keyword(String),
+}
+
+struct ContainerWidth<'a> {
+    ctx: ElementCascadeCtx<'a>,
+    root_font_size: Option<f64>,
+}
+
+impl ContainerWidth<'_> {
+    /// `None` when the declaration, or the size its length has, is unproven.
+    fn declared(&self, property: &str) -> Option<Declared> {
+        match container_horizontal_side_decision(self.ctx, property) {
+            Decision::Absent => Some(Declared::Absent),
             Decision::Winner {
                 value: sm::StyleValue::Length { value, unit },
                 ..
-            } => {
-                query_length_px(&sm::Length { value, unit }, root_font_size, ctx.viewport).map(Some)
-            }
+            } => query_length_px(
+                &sm::Length { value, unit },
+                self.root_font_size,
+                self.ctx.viewport,
+            )
+            .map(Declared::Px),
             Decision::Winner {
                 value: sm::StyleValue::Keyword { value },
                 ..
-            } if none_is_absent && value == "none" => Some(None),
+            } => Some(Declared::Keyword(value)),
+            Decision::Winner { .. } | Decision::Unresolved { .. } => None,
+        }
+    }
+
+    fn padding(&self, side: &str) -> Option<f64> {
+        match self.declared(&format!("padding-{side}"))? {
+            Declared::Px(px) => Some(px),
+            Declared::Absent => Some(0.0),
+            Declared::Keyword(_) => None,
+        }
+    }
+
+    /// Border widths collapse to zero when the matching style is none or hidden.
+    fn border(&self, side: &str) -> Option<f64> {
+        let Declared::Keyword(style) = self.declared_style(&format!("border-{side}-style"))? else {
+            return Some(0.0);
+        };
+        match style.as_str() {
+            "none" | "hidden" => Some(0.0),
+            "dotted" | "dashed" | "solid" | "double" | "groove" | "ridge" | "inset" | "outset" => {
+                match self.declared(&format!("border-{side}-width"))? {
+                    Declared::Absent => Some(3.0),
+                    Declared::Px(px) => Some(px),
+                    Declared::Keyword(value) => dui_css::value::border_width_keyword_px(&value),
+                }
+            }
             _ => None,
         }
-    };
-    let width = match container_horizontal_side_decision(ctx, "width") {
-        Decision::Winner {
-            value: sm::StyleValue::Length { value, unit },
-            ..
-        } => query_length_px(&sm::Length { value, unit }, root_font_size, ctx.viewport)?,
-        _ => return None,
-    };
-    if container_scrollbar_may_consume_inline_space(ctx) {
-        return None;
     }
-    // A fixed width is only the final inline size when the box exists and nothing can
-    // squeeze it. `display: contents` ancestors do not generate a protecting box, so the
-    // first generated ancestor decides whether the container is a flex/grid item; every
-    // ancestor still has to be checked for a proven non-`none` display.
+
+    fn declared_style(&self, property: &str) -> Option<Declared> {
+        match self.declared(property)? {
+            Declared::Px(_) => None,
+            style => Some(style),
+        }
+    }
+}
+
+/// Whether it is proven that nothing around the box squeezes it, so that a fixed width is its final inline
+/// size.
+///
+/// `display: contents` ancestors do not generate a protecting box, so the first generated
+/// ancestor decides whether the container is a flex/grid item; every ancestor still has to
+/// be checked for a proven non-`none` display.
+fn keeps_fixed_width(ctx: ElementCascadeCtx<'_>) -> bool {
     let mut formatting_display = None;
-    let mut current = ctx.tree.element(ctx.element).parent;
-    while let Some(index) = current {
+    for index in ctx.tree.ancestors(ctx.element) {
         let record = ctx.tree.element(index);
-        if record.inline_style_possible
+        if record.inline_possible.style
             || record.attrs_open
             || css_animation_may_override(ctx.at(index), false, "display")
         {
-            return None;
+            return false;
         }
         match container_side_decision(ctx.at(index), "display") {
             Decision::Winner {
@@ -78,7 +161,7 @@ pub(super) fn proven_container_content_width(
             } => {
                 let value = value.to_ascii_lowercase();
                 if value == "none" {
-                    return None;
+                    return false;
                 }
                 if formatting_display.is_none() && value != "contents" {
                     formatting_display = Some(value);
@@ -88,151 +171,45 @@ pub(super) fn proven_container_content_width(
             // child with a definite width, but ancestors above it still need the `none`
             // scan.
             Decision::Absent => {}
-            _ => return None,
-        }
-        current = record.parent;
-    }
-    if let Some(display) = formatting_display {
-        if display_has_inner_type(&display, "flex") || display_has_inner_type(&display, "grid") {
-            match container_horizontal_side_decision(ctx, "min-width") {
-                Decision::Winner {
-                    value: sm::StyleValue::Length { .. },
-                    ..
-                } => {}
-                _ => return None,
-            }
-            let shrink = container_horizontal_side_decision(ctx, "flex-shrink");
-            match shrink {
-                Decision::Winner {
-                    value: sm::StyleValue::Number { value: 0.0 },
-                    ..
-                } => {}
-                Decision::Winner {
-                    value: sm::StyleValue::Keyword { value },
-                    ..
-                } if value == "0" => {}
-                _ => return None,
-            }
-            if display_has_inner_type(&display, "flex") {
-                // Positive growth can enlarge the preferred size, while a non-auto
-                // basis replaces it as the item's preferred main-axis size (Flexbox
-                // §7.2.3). Direction and writing-mode proof live in the layout bridge,
-                // so the compile-time subset stays conservative here.
-                for property in ["flex-grow", "flex-basis"] {
-                    match container_horizontal_side_decision(ctx, property) {
-                        Decision::Absent => {}
-                        Decision::Winner {
-                            value: sm::StyleValue::Number { value },
-                            ..
-                        } if property == "flex-grow" && value == 0.0 => {}
-                        Decision::Winner {
-                            value: sm::StyleValue::Keyword { value },
-                            ..
-                        } if (property == "flex-grow" && value == "0")
-                            || (property == "flex-basis" && value == "auto") => {}
-                        _ => return None,
-                    }
-                }
-            }
-        } else if !display_preserves_fixed_width_child(&display) {
-            return None;
+            _ => return false,
         }
     }
-    let mut width = width;
-    let mut minimum = None;
-    let mut maximum = None;
-    for (property, is_min) in [("min-width", true), ("max-width", false)] {
-        match container_horizontal_side_decision(ctx, property) {
-            Decision::Absent => {}
-            decision => {
-                let limit = length_of(decision, !is_min)?;
-                if is_min {
-                    minimum = limit;
-                } else {
-                    maximum = limit;
-                }
-            }
-        }
-    }
-    if let Some(maximum) = maximum {
-        width = width.min(maximum);
-    }
-    if let Some(minimum) = minimum {
-        width = width.max(minimum);
-    }
-    let sizing = container_horizontal_side_decision(ctx, "box-sizing");
-    let border_box = match sizing {
-        Decision::Winner {
-            value: sm::StyleValue::Keyword { value },
-            ..
-        } if matches!(value.as_str(), "border-box") => true,
-        Decision::Winner {
-            value: sm::StyleValue::Keyword { value },
-            ..
-        } if value == "content-box" => false,
-        Decision::Absent => false,
-        _ => return None,
+    let Some(display) = formatting_display else {
+        return true;
     };
-    let mut content = width;
-    if border_box {
-        for property in [
-            "padding-left",
-            "padding-right",
-            "border-left-width",
-            "border-right-width",
-        ] {
-            // Border widths collapse to zero when the matching style is none or hidden.
-            let deduction = if matches!(property, "border-left-width" | "border-right-width") {
-                let style_property = property.replace("-width", "-style");
-                match container_horizontal_side_decision(ctx, &style_property) {
-                    Decision::Absent => Some(0.0),
-                    Decision::Winner {
-                        value: sm::StyleValue::Keyword { value },
-                        ..
-                    } if matches!(value.as_str(), "none" | "hidden") => Some(0.0),
-                    Decision::Winner {
-                        value: sm::StyleValue::Keyword { value },
-                        ..
-                    } if matches!(
-                        value.as_str(),
-                        "dotted"
-                            | "dashed"
-                            | "solid"
-                            | "double"
-                            | "groove"
-                            | "ridge"
-                            | "inset"
-                            | "outset"
-                    ) =>
-                    {
-                        match container_horizontal_side_decision(ctx, property) {
-                            Decision::Absent => Some(3.0),
-                            Decision::Winner {
-                                value: sm::StyleValue::Length { value, unit },
-                                ..
-                            } => query_length_px(
-                                &sm::Length { value, unit },
-                                root_font_size,
-                                ctx.viewport,
-                            ),
-                            Decision::Winner {
-                                value: sm::StyleValue::Keyword { value },
-                                ..
-                            } => dui_css::value::border_width_keyword_px(&value),
-                            _ => None,
-                        }
-                    }
-                    Decision::Winner { .. } | Decision::Unresolved { .. } => None,
-                }
-            } else {
-                match length_of(container_horizontal_side_decision(ctx, property), false) {
-                    Some(length) => length.or(Some(0.0)),
-                    None => None,
-                }
-            }?;
-            content -= deduction;
-        }
+    let flex = display_has_inner_type(&display, "flex");
+    if flex || display_has_inner_type(&display, "grid") {
+        keeps_width_as_item(ctx, flex)
+    } else {
+        display_preserves_fixed_width_child(&display)
     }
-    content = content.max(0.0);
-    Some(content)
+}
+
+/// Whether a flex or grid item with a fixed width neither shrinks nor grows.
+fn keeps_width_as_item(ctx: ElementCascadeCtx<'_>, flex: bool) -> bool {
+    let decided = |property| container_horizontal_side_decision(ctx, property);
+    let is_zero = |value: &sm::StyleValue| match value {
+        sm::StyleValue::Number { value } => *value == 0.0,
+        sm::StyleValue::Keyword { value } => value == "0",
+        _ => false,
+    };
+    let is_auto = |value: &sm::StyleValue| matches!(value, sm::StyleValue::Keyword { value } if value == "auto");
+    if !matches!(
+        decided("min-width").value(),
+        Some(sm::StyleValue::Length { .. })
+    ) || !decided("flex-shrink").value().is_some_and(is_zero)
+    {
+        return false;
+    }
+    // Positive growth can enlarge the preferred size, while a non-auto
+    // basis replaces it as the item's preferred main-axis size (Flexbox
+    // §7.2.3). Direction and writing-mode proof live in the layout bridge,
+    // so the compile-time subset stays conservative here.
+    let unset_or = |property, is_initial: &dyn Fn(&sm::StyleValue) -> bool| match decided(property)
+    {
+        Decision::Absent => true,
+        Decision::Winner { value, .. } => is_initial(&value),
+        Decision::Unresolved { .. } => false,
+    };
+    !flex || unset_or("flex-grow", &is_zero) && unset_or("flex-basis", &is_auto)
 }

@@ -9840,6 +9840,193 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
+                      "boxPath"
+                    ],
+                    "properties": {
+                      "boxPath": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "segments"
+                        ],
+                        "properties": {
+                          "segments": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "move"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "line"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x1",
+                                    "y1",
+                                    "x2",
+                                    "y2",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "cubic"
+                                    },
+                                    "x1": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y1": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "x2": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y2": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "x1",
+                                    "y1",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "quadratic"
+                                    },
+                                    "x1": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y1": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind",
+                                    "rx",
+                                    "ry",
+                                    "rotation",
+                                    "x",
+                                    "y",
+                                    "largeArc",
+                                    "sweep"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "arc"
+                                    },
+                                    "rx": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "ry": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "rotation": {
+                                      "type": "number"
+                                    },
+                                    "x": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "y": {
+                                      "$ref": "#/$defs/lengthSum"
+                                    },
+                                    "largeArc": {
+                                      "type": "boolean"
+                                    },
+                                    "sweep": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "kind"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "const": "close"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "fillRule": {
+                            "enum": [
+                              "nonzero",
+                              "evenodd"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
                       "ray"
                     ],
                     "properties": {

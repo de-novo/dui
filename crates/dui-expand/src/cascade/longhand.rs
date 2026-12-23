@@ -8,14 +8,13 @@ use super::css_wide::{
     Declared, css_initial_decision, css_property_inherited, explicit_inherit_decision,
     unresolved_css_wide_decision,
 };
-use super::decide_simple::{decide_after_rollback, decide_simple};
+use super::decide_simple::decide_after_rollback;
 use super::element_context::element_context_id;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{CandidateRuleIds, CascadeRollback, Decision};
 use super::precedence::{cascade_layer_order_position, rule_is_user_agent};
 use super::property_names::cascade_css_property_id;
 use super::rule_lookup::{inferred_candidate_rule_ids, rule_by_id, singleton};
-use super::substitution::resolve_custom_properties;
 use super::value_text::css_wide_keyword_name;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
@@ -75,7 +74,7 @@ pub(super) fn cached_part_decision(
 
 impl Longhand<'_> {
     pub(super) fn decide(self) -> Decision {
-        self.resolve(decide_simple(self.ctx, self.candidates))
+        self.resolve(self.ctx.decide_simple(self.candidates))
     }
 
     pub(super) fn resolve(self, decision: Decision) -> Decision {
@@ -87,12 +86,8 @@ impl Longhand<'_> {
     }
 
     fn substitute(self, decision: Decision) -> Decision {
-        resolve_custom_properties(
-            decision,
-            self.property,
-            self.candidates.css_properties,
-            self.ctx,
-        )
+        self.ctx
+            .resolve_custom_properties(decision, self.property, self.candidates.css_properties)
     }
 
     fn has_parent(self) -> bool {

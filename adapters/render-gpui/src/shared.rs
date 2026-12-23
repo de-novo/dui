@@ -103,6 +103,7 @@ pub(crate) use clips::{clip_row, with_clip};
 pub use context::SharedPaintContext;
 pub(crate) use font_families::generic_family;
 pub use font_values::report_layout;
+pub(crate) use images::Images;
 pub use layout::{
     LayoutEvidenceBox, SharedLayout, flatten_boxes, flatten_layout_evidence, layout_shared,
 };

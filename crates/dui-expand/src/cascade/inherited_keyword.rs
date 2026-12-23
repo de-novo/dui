@@ -1,7 +1,6 @@
 //! The keyword an element inherits for a property, walking up its ancestors.
 
 use super::candidates::Candidates;
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{Decision, InheritedKeyword};
 use super::rule_lookup::{exact_rule_ids, singleton};
@@ -33,10 +32,10 @@ pub(super) fn inherited_keyword(ctx: ElementCascadeCtx<'_>, property: &str) -> I
                 _ => return InheritedKeyword::Value(value.clone()),
             }
         }
-        match decide_simple(
-            ctx.at(current),
-            Candidates::interned(&rule_ids, &properties),
-        ) {
+        match ctx
+            .at(current)
+            .decide_simple(Candidates::interned(&rule_ids, &properties))
+        {
             Decision::Absent => {}
             Decision::Winner {
                 value: sm::StyleValue::Keyword { value },

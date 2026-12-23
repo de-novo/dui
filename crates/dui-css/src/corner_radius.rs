@@ -39,7 +39,7 @@ pub fn vertical(css_property: &str) -> Option<P> {
 pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
     let (_, horizontal, vertical) =
         (CORNERS.iter()).find(|(corner, ..)| *corner == css_property)?;
-    let words = crate::cascade::css_words(raw.trim());
+    let words = crate::css_text::css_words(raw.trim());
     let [x, y] = words.as_slice() else {
         return None;
     };

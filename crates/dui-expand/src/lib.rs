@@ -27,6 +27,7 @@ mod media_query;
 pub mod motion;
 mod options;
 mod page_styles;
+mod published;
 mod refinements;
 mod runtime;
 mod selection;
@@ -99,7 +100,12 @@ pub fn expand_model(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
 ) -> Result<ExpandedModel, ExpandError> {
-    expand_model_inner(model, requested_options, false, &motion::Marks::default())
+    expand_model_inner(
+        model,
+        requested_options,
+        false,
+        &motion::probe::Marks::default(),
+    )
 }
 
 /// Expand the current DOM for layout feedback only. A pending intersection
@@ -110,7 +116,12 @@ pub fn expand_for_layout_feedback(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
 ) -> Result<ExpandedModel, ExpandError> {
-    expand_model_inner(model, requested_options, true, &motion::Marks::default())
+    expand_model_inner(
+        model,
+        requested_options,
+        true,
+        &motion::probe::Marks::default(),
+    )
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
 
 use crate::source_model::fill::{FillLayer, FillPaint, FillPosition};
 use crate::source_model::font::{FontFeatureSetting, FontVariationAxis};
-use crate::source_model::length::TextShadowLayer;
+use crate::source_model::text_shadow::TextShadowLayer;
 use crate::source_model::validate::check::Check;
 use crate::source_model::validate::text::{is_hex_color, is_opentype_tag};
 use crate::source_model::value::StyleValue;
