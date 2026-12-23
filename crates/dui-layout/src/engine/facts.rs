@@ -36,7 +36,8 @@ pub(super) fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
             }
             facts
                 .entry(item.id.clone())
-                .or_insert_with(|| item_facts(item));
+                .or_insert_with(|| item_facts(item))
+                .line_margins = (item.margin_top, item.margin_bottom);
         }
     }
     facts
@@ -106,6 +107,13 @@ fn record_facts(
         } else {
             None
         },
+        line_margins: (0.0, 0.0),
+        upright: builder
+            .orthogonal
+            .upright
+            .get(&record.model_id)
+            .cloned()
+            .map(Box::new),
     }
 }
 
@@ -135,5 +143,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         inline_size_input_proven: false,
         textarea_style: None,
         query_container: None,
+        line_margins: (0.0, 0.0),
+        upright: None,
     }
 }

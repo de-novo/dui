@@ -11,8 +11,8 @@ use crate::measure::{TextMeasure, TextMeasurer, TextStyle};
 
 /// The measurer cannot give the vertical advance of an upright character.
 pub(super) const UNKNOWN: &str = "verticalGlyphOrientation: the text measurer does not know the \
-     vertical advance of an upright character, as for a face the style does not name; its \
-     horizontal advance is used";
+     vertical advance and form of an upright character, as for a face the style does not name; \
+     its horizontal ones are used";
 /// Elements of the subtree set different orientations.
 pub(super) const MIXED_ORIENTATIONS: &str = "verticalGlyphOrientation: a vertical subtree \
      whose elements set different orientations advances by the orientation of its root";
@@ -122,6 +122,10 @@ impl<'m> UprightAdvances<'m> {
 
 impl TextMeasurer for UprightAdvances<'_> {
     fn inner(&mut self) -> Option<&mut dyn TextMeasurer> {
+        Some(&mut *self.inner)
+    }
+
+    fn horizontal(&mut self) -> Option<&mut dyn TextMeasurer> {
         Some(&mut *self.inner)
     }
 

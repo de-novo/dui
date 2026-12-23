@@ -1,11 +1,17 @@
 //! Which characters of a vertical line stand upright (CSS Writing Modes 4 §5.1).
 //!
 //! With `text-orientation: mixed` a character takes its Unicode `Vertical_Orientation`
-//! (UAX #50): `U` and `Tu` stand upright, `R` and `Tr` turn with the line. `upright` stands
-//! every character up and `sideways` turns every one. The `sideways-*` writing modes turn
-//! every character as `sideways` does (§3.1).
+//! (UAX #50): `R` turns with the line and the others stand upright. The standard lets `Tr`
+//! turn in a font without a vertical form of it; Chrome 161 stands it up in every font, as
+//! `ー` in Apple SD Gothic Neo shows. `upright` stands every character up and `sideways` turns
+//! every one. The `sideways-*` writing modes turn every character as `sideways` does (§3.1).
+//!
+//! An upright character is drawn in the vertical form its font has (OpenType `vert`), and in
+//! its horizontal form when the font has none.
 
 use super::orientation_data::RANGES;
+use crate::measure::TextStyle;
+use dui_core::source_model as sm;
 
 /// The `Vertical_Orientation` of a character.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,7 +19,7 @@ pub(super) enum Orientation {
     Upright,
     /// Upright, in a vertical form the font may have (`Tu`).
     TransformedUpright,
-    /// Turned with the line, or in a vertical form the font may have (`Tr`).
+    /// Upright in a vertical form, or turned with the line in a font without one (`Tr`).
     TransformedRotated,
     Rotated,
 }
@@ -55,10 +61,7 @@ impl Glyphs {
 
     pub(super) fn stands(self, ch: char) -> bool {
         match self {
-            Glyphs::Mixed => matches!(
-                orientation(ch),
-                Orientation::Upright | Orientation::TransformedUpright
-            ),
+            Glyphs::Mixed => orientation(ch) != Orientation::Rotated,
             Glyphs::Upright => true,
             Glyphs::Sideways => false,
         }
@@ -80,10 +83,19 @@ pub(super) fn runs(text: &str, glyphs: Glyphs) -> Vec<(std::ops::Range<usize>, b
     out
 }
 
-/// Characters drawn upright here although a font would give them a vertical form, such as
-/// the ideographic comma and full stop, which move to the top right of their cell.
-pub(super) fn lacks_vertical_form(ch: char, glyphs: Glyphs) -> bool {
-    glyphs == Glyphs::Mixed && orientation(ch) == Orientation::TransformedUpright
+/// The feature that gives a character its vertical form, which moves the ideographic comma to
+/// the top right of its cell and turns brackets. The half-width form is one of horizontal
+/// lines; the cell of the character already has the half length.
+pub(super) fn in_vertical_form(style: &TextStyle) -> TextStyle {
+    let mut style = style.clone();
+    style.font.features.retain(|part| part.tag != "halt");
+    if !style.font.features.iter().any(|part| part.tag == "vert") {
+        style.font.features.push(sm::FontFeatureSetting {
+            tag: "vert".to_owned(),
+            value: 1,
+        });
+    }
+    style
 }
 
 #[cfg(test)]
@@ -102,6 +114,8 @@ mod tests {
         let upright: Vec<bool> = runs.iter().map(|(_, upright)| *upright).collect();
         assert_eq!(upright, [true, false, true, false, true]);
         assert_eq!(runs.len(), 5);
+        // Chrome 161: also in a font without a vertical form of it.
+        assert!(Glyphs::Mixed.stands('ー') && Glyphs::Mixed.stands('「'));
         assert_eq!(super::runs("ab", Glyphs::Upright).len(), 2);
         assert_eq!(super::runs("国国", Glyphs::Sideways).len(), 1);
     }
