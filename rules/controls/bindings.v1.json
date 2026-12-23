@@ -1786,7 +1786,7 @@
         "SwiftUI.Label": {"kind": "icon-label"},
         "SwiftUI.LabeledContent": {"kind": "labeled-value"},
         "SwiftUI.Link": {"kind": "link"},
-        "SwiftUI.List": {"kind": "list"},
+        "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"plain": "plain", "grouped": "grouped", "insetGrouped": "inset-grouped"}}}},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.MultiDatePicker": {"kind": "calendar"},
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},
@@ -1814,11 +1814,6 @@
           "arguments": {"value": {"number": "value", "kind": "progress-bar"}, "total": {"number": "maximum"}}
         },
         "SwiftUI.ScrollView": {"kind": "scrollbar"},
-        "SwiftUI.Section": {
-          "kind": "list-section",
-          "variant": "inset-grouped",
-          "arguments": {"header": {"slot": "title"}}
-        },
         "SwiftUI.SecureField": {"kind": "password-field", "variant": "borderless"},
         "SwiftUI.RenameButton": {"kind": "button"},
         "SwiftUI.DefaultShareLinkLabel": {"kind": "icon-label"},
@@ -1973,14 +1968,24 @@
           "arguments": {
             "checkboxWithTitle": {"kind": "checkbox", "slot": "label"},
             "radioButtonWithTitle": {"kind": "radio-button", "slot": "label"},
+            "keyEquivalent": {"variant": {"\r": "default"}},
+            "buttonType": {
+              "kindWhen": {
+                "switch": "checkbox",
+                "radio": "radio-button",
+                "pushOnPushOff": "toggle-button",
+                "toggle": "toggle-button",
+                "onOff": "toggle-button"
+              }
+            },
             "bezelStyle": {
+              "kindWhen": {"disclosure": "expander"},
               "variant": {
                 "push": "push",
                 "rounded": "push",
                 "automatic": "automatic",
                 "flexiblePush": "flexible-push",
                 "regularSquare": "flexible-push",
-                "disclosure": "disclosure",
                 "circular": "circular",
                 "helpButton": "help",
                 "smallSquare": "small-square",
@@ -1997,16 +2002,6 @@
                 "badge": "badge",
                 "inline": "badge",
                 "glass": "glass"
-              }
-            },
-            "keyEquivalent": {"variant": {"\r": "default"}},
-            "buttonType": {
-              "kindWhen": {
-                "switch": "checkbox",
-                "radio": "radio-button",
-                "pushOnPushOff": "toggle-button",
-                "toggle": "toggle-button",
-                "onOff": "toggle-button"
               }
             },
             "allowsMixedState": null,
@@ -2020,14 +2015,24 @@
           "arguments": {
             "checkboxWithTitle": {"kind": "checkbox", "slot": "label"},
             "radioButtonWithTitle": {"kind": "radio-button", "slot": "label"},
+            "keyEquivalent": {"variant": {"\r": "default"}},
+            "buttonType": {
+              "kindWhen": {
+                "switch": "checkbox",
+                "radio": "radio-button",
+                "pushOnPushOff": "toggle-button",
+                "toggle": "toggle-button",
+                "onOff": "toggle-button"
+              }
+            },
             "bezelStyle": {
+              "kindWhen": {"disclosure": "expander"},
               "variant": {
                 "push": "push",
                 "rounded": "push",
                 "automatic": "automatic",
                 "flexiblePush": "flexible-push",
                 "regularSquare": "flexible-push",
-                "disclosure": "disclosure",
                 "circular": "circular",
                 "helpButton": "help",
                 "smallSquare": "small-square",
@@ -2044,16 +2049,6 @@
                 "badge": "badge",
                 "inline": "badge",
                 "glass": "glass"
-              }
-            },
-            "keyEquivalent": {"variant": {"\r": "default"}},
-            "buttonType": {
-              "kindWhen": {
-                "switch": "checkbox",
-                "radio": "radio-button",
-                "pushOnPushOff": "toggle-button",
-                "toggle": "toggle-button",
-                "onOff": "toggle-button"
               }
             },
             "allowsMixedState": null,
@@ -2075,8 +2070,9 @@
           "kind": "date-picker",
           "arguments": {"datePickerStyle": {"kindWhen": {"clockAndCalendar": "calendar"}, "variant": {"textField": "field"}}}
         },
+        "AppKit.NSDrawer": {"kind": "drawer"},
         "AppKit.NSFontPanel": {"kind": "font-picker"},
-        "AppKit.NSFormCell": {"kind": "text-field"},
+        "AppKit.NSFormCell": {"kind": "text-field", "variant": "form"},
         "AppKit.NSLevelIndicator": {
           "kind": "gauge",
           "absent": {"levelIndicatorStyle": {"variant": "discrete"}},
@@ -2218,6 +2214,8 @@
             "role": {"variant": {}}
           }
         },
+        "SwiftUI.ColorPicker": {"kind": "color-button"},
+        "SwiftUI.DisclosureGroup": {"kind": "expander", "variant": "group", "arguments": {"label": {"slot": "title"}}},
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.Gauge": {
           "kind": "gauge",
@@ -2236,6 +2234,11 @@
           }
         },
         "SwiftUI.GroupBox": {"kind": "group-box"},
+        "SwiftUI.List": {
+          "kind": "list",
+          "arguments": {"listStyle": {"variant": {"inset": "inset", "plain": "plain", "sidebar": "sidebar", "bordered": "bordered"}}}
+        },
+        "SwiftUI.NavigationLink": {"kind": "button"},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
         "SwiftUI.TabView": {"kind": "page"},
@@ -2303,7 +2306,8 @@
         "isEnabled": {"state": "disabled", "when": false},
         "disabled": {"state": "disabled"},
         "isOn": {"state": "checked"},
-        "state": {"states": {"on": "checked", "mixed": "mixed"}},
+        "isExpanded": {"state": "expanded"},
+        "state": {"by": "kind", "default": {"states": {"on": "checked", "mixed": "mixed"}}, "expander": {"states": {"on": "expanded"}}},
         "isSelected": {"state": "selected"},
         "isHighlighted": {"state": "pressed"},
         "controlSize": {

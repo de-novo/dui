@@ -1331,4 +1331,7 @@ pub enum StyleProperty {
     /// What the width that a text takes is rounded up to (AppKit `intrinsicContentSize` of a
     /// label: device pixels; of a button: whole points).
     TextWidthRounding,
+    /// Whether the letter spacing beside the first and the last letter of a line counts
+    /// (Android: a line of n letters has n - 1 of them).
+    LetterSpacingEdges,
 }

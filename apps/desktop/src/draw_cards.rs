@@ -66,6 +66,7 @@ fn draw(
                 "screen-proof",
                 "/",
                 viewport,
+                window.scale_factor(),
                 window.text_system().clone(),
             );
             let painted = match card {

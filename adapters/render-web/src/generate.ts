@@ -820,6 +820,13 @@ function differentValue(
     (test.kind === "token" || (test.kind === "keyword" && test.value === "inherit"))
   )
     return positionCellValue("percentage");
+  // `auto` and `none` both leave a largest size unlimited; a length limits the box.
+  if (
+    (property === "maxWidth" || property === "maxHeight") &&
+    test.kind === "keyword" &&
+    (test.value === "auto" || test.value === "none")
+  )
+    return length(30);
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
   if (property === "listStyleType")
@@ -1301,6 +1308,12 @@ function sceneFor(property: string, test?: Json): SceneNode {
   if (DECORATION_DETAIL_PROPERTIES.has(property)) {
     return textScene([decl("textDecorationLine", keyword("underline"))]);
   }
+  // A font with an optical size axis and known font-relative lengths (cell-optical.ttf).
+  if (property === "fontOpticalSize")
+    return {
+      ...textScene([decl("fontFamily", keyword("DuiCellOptical")), decl("lineHeight", length(30))]),
+      fonts: [cellFont("cell-optical.ttf", "DuiCellOptical")],
+    };
   if (TEXT.has(property)) return textScene();
   if (property === "tableLayout" && test?.kind === "keyword" && test.value === "grow")
     return growTableScene();
@@ -1503,7 +1516,7 @@ function mappingFor(property: string): string {
   return (
     custom[property] ??
     cellRow(property)?.mapping ??
-    `CSS property mapping implemented by adapters/render-web/src/browser.ts for ${property}`
+    `CSS property mapping implemented by adapters/render-web/src/browser/ for ${property}`
   );
 }
 

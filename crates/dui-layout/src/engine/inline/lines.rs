@@ -602,7 +602,8 @@ pub(in crate::engine) fn measure_inline_tokens_with_indent(
                 - unit
                     .last()
                     .and_then(|token| token.segments.last())
-                    .map_or(0.0, |segment| segment.glyph.after);
+                    .map_or(0.0, |segment| segment.glyph.after)
+                - unit.last().map_or(0.0, glyph_space::trailing);
             let whole = || before + hyphen + ink_width::of(unit.iter());
             width = width.max(match unit {
                 [token] => anywhere_min_width(token).unwrap_or_else(whole),

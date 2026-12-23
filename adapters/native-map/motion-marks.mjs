@@ -25,8 +25,13 @@ function waiting({ firstShown }, values, isShown) {
   return { ...values, [firstShown.wait]: Math.max(values[firstShown.wait], firstShown.atLeast) };
 }
 
-/** The way a mark comes and goes: one fade by a spec, or steps that repeat. */
+/** The way a mark comes and goes: one fade by a spec, `shares` with their curves, or steps that
+ * repeat. */
 function courseOf(platform, rule, values, filled) {
+  if (rule.shares) {
+    const shares = rule.shares.map(([offset, share, points]) => ({ offset, share, ...(points ? { easing: { kind: "cubicBezier", points } } : {}) }));
+    return { timing: { durationMs: rule.durationMs }, shares };
+  }
   if (rule.fade) {
     const { timing } = timingOf(platform, filled(rule.fade, values));
     return { timing, shares: [{ offset: 0, share: 1 }, { offset: 1, share: 0 }] };

@@ -35,6 +35,7 @@
     "table": "https://developer.apple.com/documentation/appkit/nstableview/style-swift.enum",
     "list": "https://developer.apple.com/documentation/swiftui/list",
     "section": "https://developer.apple.com/documentation/swiftui/section",
+    "disclosure": "https://developer.apple.com/documentation/swiftui/disclosuregroup",
     "browser": "https://developer.apple.com/documentation/appkit/nsbrowser",
     "rules": "https://developer.apple.com/documentation/appkit/nsruleeditor",
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
@@ -42,6 +43,7 @@
     "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
     "colorWell": "https://developer.apple.com/documentation/appkit/nscolorwell",
     "colorPanel": "https://developer.apple.com/documentation/appkit/nscolorpanel",
+    "drawer": "https://developer.apple.com/documentation/appkit/nsdrawer",
     "fontPanel": "https://developer.apple.com/documentation/appkit/nsfontpanel",
     "statusItem": "https://developer.apple.com/documentation/appkit/nsstatusitem",
     "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
@@ -544,6 +546,11 @@
       "dark": "#ffffff3f",
       "source": "colors"
     },
+    "disclosure": {
+      "light": "#bfbfbf",
+      "dark": "#808080",
+      "source": "measured"
+    },
     "disclosureArrow": {
       "light": "#242424",
       "dark": "#dfdfdf",
@@ -552,6 +559,111 @@
     "disclosureArrowDisabled": {
       "light": "#b6b6b6",
       "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "disclosureDisabled": {
+      "light": "#e5e5e5",
+      "dark": "#404040",
+      "source": "measured"
+    },
+    "drawerBand": {
+      "light": "#b9b9b9",
+      "dark": "#b9b9b9",
+      "source": "measured"
+    },
+    "drawerBandInactive": {
+      "light": "#d8d8d8",
+      "dark": "#d8d8d8",
+      "source": "measured"
+    },
+    "drawerGrip": {
+      "light": "#dcdcdc",
+      "dark": "#6c6c6c",
+      "source": "measured"
+    },
+    "drawerGripInactive": {
+      "light": "#ebebeb",
+      "dark": "#7b7b7b",
+      "source": "measured"
+    },
+    "drawerLit": {
+      "light": "#d3d3d3",
+      "dark": "#d3d3d3",
+      "source": "measured"
+    },
+    "drawerLitInactive": {
+      "light": "#e5e5e5",
+      "dark": "#e5e5e5",
+      "source": "measured"
+    },
+    "drawerLitInner": {
+      "light": "#c2c2c2",
+      "dark": "#c2c2c2",
+      "source": "measured"
+    },
+    "drawerLitInnerInactive": {
+      "light": "#dcdcdc",
+      "dark": "#dcdcdc",
+      "source": "measured"
+    },
+    "drawerPage": {
+      "light": "#ededed",
+      "dark": "#ededed",
+      "source": "measured"
+    },
+    "drawerPageBottom": {
+      "light": "#b2b2b2",
+      "dark": "#b2b2b2",
+      "source": "measured"
+    },
+    "drawerPageBottomInactive": {
+      "light": "#bebebe",
+      "dark": "#bebebe",
+      "source": "measured"
+    },
+    "drawerPageTop": {
+      "light": "#d9d9d9",
+      "dark": "#d9d9d9",
+      "source": "measured"
+    },
+    "drawerShade": {
+      "light": "#888888",
+      "dark": "#888888",
+      "source": "measured"
+    },
+    "drawerShadeInactive": {
+      "light": "#b4b4b4",
+      "dark": "#b4b4b4",
+      "source": "measured"
+    },
+    "drawerShadeInner": {
+      "light": "#a9a9a9",
+      "dark": "#a9a9a9",
+      "source": "measured"
+    },
+    "drawerShadeInnerInactive": {
+      "light": "#cccccc",
+      "dark": "#cccccc",
+      "source": "measured"
+    },
+    "drawerSide": {
+      "light": "#aaaaaa",
+      "dark": "#aaaaaa",
+      "source": "measured"
+    },
+    "drawerSideInactive": {
+      "light": "#c5c5c5",
+      "dark": "#c5c5c5",
+      "source": "measured"
+    },
+    "drawerSideInner": {
+      "light": "#b7b7b7",
+      "dark": "#b7b7b7",
+      "source": "measured"
+    },
+    "drawerSideInnerInactive": {
+      "light": "#d6d6d6",
+      "dark": "#d6d6d6",
       "source": "measured"
     },
     "fieldBorder": {
@@ -667,6 +779,76 @@
     "fontToolRimInactive": {
       "light": "#f7f7f7",
       "dark": "#252526",
+      "source": "measured"
+    },
+    "formBottom": {
+      "light": "#dddddd",
+      "dark": "#dddddd",
+      "source": "measured"
+    },
+    "formBottomDisabled": {
+      "light": "#eeeeee",
+      "dark": "#eeeeee",
+      "source": "measured"
+    },
+    "formBottomInner": {
+      "light": "#fefefe",
+      "dark": "#fefefe",
+      "source": "measured"
+    },
+    "formBottomInnerDisabled": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "formSide": {
+      "light": "#c3c3c3",
+      "dark": "#c3c3c3",
+      "source": "measured"
+    },
+    "formSideDisabled": {
+      "light": "#e1e1e1",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
+    "formSideInner": {
+      "light": "#f0f0f0",
+      "dark": "#f0f0f0",
+      "source": "measured"
+    },
+    "formSideInnerDisabled": {
+      "light": "#f8f8f8",
+      "dark": "#f8f8f8",
+      "source": "measured"
+    },
+    "formTop": {
+      "light": "#7c7c7c",
+      "dark": "#7c7c7c",
+      "source": "measured"
+    },
+    "formTopDisabled": {
+      "light": "#bebebe",
+      "dark": "#bebebe",
+      "source": "measured"
+    },
+    "formTopInner": {
+      "light": "#c3c3c3",
+      "dark": "#c3c3c3",
+      "source": "measured"
+    },
+    "formTopInnerDisabled": {
+      "light": "#e1e1e1",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
+    "formTopLast": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "formTopLastDisabled": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
       "source": "measured"
     },
     "gaugeCritical": {
@@ -824,6 +1006,16 @@
       "dark": "#292929",
       "source": "measured"
     },
+    "groupDisclosure": {
+      "light": "#bfbfbf",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "groupDisclosureDisabled": {
+      "light": "#bfbfbf",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
     "groupLine": {
       "light": "#f2f2f2",
       "dark": "#3a3a3a",
@@ -832,6 +1024,11 @@
     "groupLineInactive": {
       "light": "#eaeaea",
       "dark": "#3d3d3d",
+      "source": "measured"
+    },
+    "groupTitleDisabled": {
+      "light": "#939393",
+      "dark": "#7e7e7e",
       "source": "measured"
     },
     "headerText": {
@@ -2574,6 +2771,30 @@
       "d": "M0.85 0.85L5.71 5.65L10.65 0.85",
       "source": "drawn",
       "stroke": 1.7
+    },
+    "disclosure-right": {
+      "viewBox": "-0.5 0 6 8",
+      "d": "M0.71 0.71L4.29 4.2L0.71 7.29",
+      "source": "drawn",
+      "stroke": 1.42
+    },
+    "disclosure-down": {
+      "viewBox": "0 -0.5 8 5",
+      "d": "M0.76 0.76L4 3.74L7.24 0.76",
+      "source": "drawn",
+      "stroke": 1.53
+    },
+    "groupDisclosure-right": {
+      "viewBox": "-0.5 -0.5 6 9",
+      "d": "M0.71 0.71L4.29 4.2L0.71 7.29",
+      "source": "drawn",
+      "stroke": 1.42
+    },
+    "groupDisclosure-down": {
+      "viewBox": "0 0 8 5",
+      "d": "M0.76 0.76L4 3.74L7.24 0.76",
+      "source": "drawn",
+      "stroke": 1.53
     },
     "drop-down-list-upArrow-mini": {
       "viewBox": "0 0 6 3",
@@ -7483,6 +7704,189 @@
               "height": 1,
               "background": "$separator"
             }
+          }
+        ]
+      }
+    },
+    "expander": {
+      "source": "disclosure",
+      "open": [
+        {
+          "what": "The triangle is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        }
+      ],
+      "root": {
+        "name": "expander",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "color": "$label",
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "!variant:group"
+            ],
+            "style": {
+              "width": 13,
+              "height": 13
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "mark-right",
+            "source": "measured",
+            "only": [
+              "!variant:group",
+              "!expanded"
+            ],
+            "glyph": "disclosure-right",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "top": 2,
+              "width": 6,
+              "height": 8,
+              "color": "$disclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$disclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-down",
+            "source": "measured",
+            "only": [
+              "!variant:group",
+              "expanded"
+            ],
+            "glyph": "disclosure-down",
+            "style": {
+              "position": "absolute",
+              "left": 2,
+              "top": 4,
+              "width": 8,
+              "height": 5,
+              "color": "$disclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$disclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-right",
+            "source": "measured",
+            "only": [
+              "variant:group",
+              "!expanded"
+            ],
+            "glyph": "groupDisclosure-right",
+            "style": {
+              "position": "absolute",
+              "left": 1,
+              "top": 7,
+              "width": 6,
+              "height": 9,
+              "color": "$groupDisclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupDisclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "mark-down",
+            "source": "measured",
+            "only": [
+              "variant:group",
+              "expanded"
+            ],
+            "glyph": "groupDisclosure-down",
+            "style": {
+              "position": "absolute",
+              "left": -1,
+              "top": 10,
+              "width": 8,
+              "height": 5,
+              "color": "$groupDisclosure"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupDisclosureDisabled"
+                }
+              }
+            ]
+          },
+          {
+            "name": "header",
+            "source": "measured",
+            "only": [
+              "variant:group"
+            ],
+            "style": {
+              "alignItems": "center",
+              "height": 24,
+              "paddingStart": 11.5
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$groupTitleDisabled"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "title",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "title"
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "only": [
+              "variant:group",
+              "expanded"
+            ],
+            "style": {
+              "direction": "column",
+              "alignItems": "center"
+            },
+            "slot": "content"
           }
         ]
       }
@@ -14807,6 +15211,9 @@
           {
             "name": "filled",
             "source": "measured",
+            "only": [
+              "!has:neutral"
+            ],
             "style": {
               "position": "absolute",
               "left": 0,
@@ -15034,6 +15441,650 @@
                     "dp": -24,
                     "plus": 12
                   }
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$sliderFilledDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$sliderFilledDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "above",
+            "source": "measured",
+            "only": [
+              "has:neutral",
+              "above:neutral"
+            ],
+            "style": {
+              "position": "absolute",
+              "background": "$sliderFilled",
+              "top": 5,
+              "height": 6,
+              "borderRadius": 3,
+              "left": {
+                "times": "neutral",
+                "percent": 100,
+                "dp": -20,
+                "plus": 10
+              },
+              "right": {
+                "times": "rest",
+                "percent": 100,
+                "dp": -20,
+                "plus": 10
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$sliderFilledInactive"
+                }
+              },
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 4,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "top": 5,
+                  "height": 6,
+                  "borderRadius": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 6,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "top": 7,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -16,
+                    "plus": 8
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -16,
+                    "plus": 8
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -18,
+                    "plus": 9
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -18,
+                    "plus": 9
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -20,
+                    "plus": 10
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -20,
+                    "plus": 10
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -8,
+                    "plus": 4
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -8,
+                    "plus": 4
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -10,
+                    "plus": 5
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -10,
+                    "plus": 5
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "neutral",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  },
+                  "right": {
+                    "times": "rest",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "!less:minimum=neutral"
+                ],
+                "style": {
+                  "left": 0
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$sliderFilledDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$sliderFilledDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "below",
+            "source": "measured",
+            "only": [
+              "has:neutral",
+              "!above:neutral"
+            ],
+            "style": {
+              "position": "absolute",
+              "background": "$sliderFilled",
+              "top": 5,
+              "height": 6,
+              "borderRadius": 3,
+              "left": {
+                "times": "value",
+                "percent": 100,
+                "dp": -20,
+                "plus": 10
+              },
+              "right": {
+                "times": "neutral-rest",
+                "percent": 100,
+                "dp": -20,
+                "plus": 10
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$sliderFilledInactive"
+                }
+              },
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 4,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "top": 5,
+                  "height": 6,
+                  "borderRadius": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 6,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "top": 7,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -16,
+                    "plus": 8
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -16,
+                    "plus": 8
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -18,
+                    "plus": 9
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -18,
+                    "plus": 9
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -20,
+                    "plus": 10
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -20,
+                    "plus": 10
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -8,
+                    "plus": 4
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -8,
+                    "plus": 4
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -10,
+                    "plus": 5
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -10,
+                    "plus": 5
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  },
+                  "right": {
+                    "times": "neutral-rest",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "!less:neutral=maximum"
+                ],
+                "style": {
+                  "right": 0
                 }
               },
               {
@@ -19692,6 +20743,19 @@
             "style": {
               "height": 18
             }
+          },
+          {
+            "if": [
+              "variant:form"
+            ],
+            "style": {
+              "height": 22,
+              "paddingStart": 0,
+              "paddingEnd": 0,
+              "background": "#00000000",
+              "borderRadius": 0,
+              "boxShadow": "none"
+            }
           }
         ],
         "parts": [
@@ -19700,7 +20764,10 @@
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "text"
+            "slot": "text",
+            "only": [
+              "!variant:form"
+            ]
           },
           {
             "name": "placeholder",
@@ -19718,14 +20785,283 @@
                 }
               }
             ],
-            "slot": "placeholder"
+            "slot": "placeholder",
+            "only": [
+              "!variant:form"
+            ]
           },
           {
             "name": "content",
             "style": {
               "whiteSpace": "nowrap"
             },
-            "slot": "content"
+            "slot": "content",
+            "only": [
+              "!variant:form"
+            ]
+          },
+          {
+            "name": "title",
+            "style": {
+              "whiteSpace": "nowrap",
+              "paddingStart": 2,
+              "paddingEnd": 6
+            },
+            "slot": "label",
+            "only": [
+              "variant:form",
+              "slot:label"
+            ]
+          },
+          {
+            "name": "box",
+            "source": "measured",
+            "only": [
+              "variant:form"
+            ],
+            "style": {
+              "position": "relative",
+              "grow": 1,
+              "height": "fill",
+              "alignItems": "center",
+              "paddingStart": 4,
+              "paddingBottom": 1,
+              "background": "$textBackground",
+              "fontFamily": "Helvetica, system-ui",
+              "fontSize": 12
+            },
+            "parts": [
+              {
+                "name": "line-1",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "bottom": 1,
+                  "left": 1,
+                  "width": 1,
+                  "background": "$formSideInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-2",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "bottom": 1,
+                  "right": 1,
+                  "width": 1,
+                  "background": "$formSideInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-3",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "bottom": 0,
+                  "left": 0,
+                  "width": 1,
+                  "background": "$formSide"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-4",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "bottom": 0,
+                  "right": 0,
+                  "width": 1,
+                  "background": "$formSide"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formSideDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-5",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 2,
+                  "left": 2,
+                  "right": 2,
+                  "height": 1,
+                  "background": "$formTopLast"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopLastDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-6",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "bottom": 1,
+                  "left": 2,
+                  "right": 2,
+                  "height": 1,
+                  "background": "$formBottomInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formBottomInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-7",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 1,
+                  "left": 1,
+                  "right": 1,
+                  "height": 1,
+                  "background": "$formTopInner"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopInnerDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-8",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "bottom": 0,
+                  "left": 1,
+                  "right": 1,
+                  "height": 1,
+                  "background": "$formBottom"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formBottomDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "line-9",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 0,
+                  "left": 0,
+                  "right": 0,
+                  "height": 1,
+                  "background": "$formTop"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$formTopDisabled"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "box-text",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "text"
+              },
+              {
+                "name": "box-placeholder",
+                "style": {
+                  "whiteSpace": "nowrap",
+                  "color": "$placeholderText"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "slot:text"
+                    ],
+                    "style": {
+                      "display": "none"
+                    }
+                  }
+                ],
+                "slot": "placeholder"
+              },
+              {
+                "name": "box-content",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "content"
+              }
+            ]
           }
         ]
       }
@@ -22964,6 +24300,150 @@
                 "text": "Search"
               }
             ]
+          }
+        ]
+      }
+    },
+    "drawer": {
+      "source": "drawer",
+      "open": [
+        {
+          "what": "Where the drawer stands beside its window, and how it slides out"
+        }
+      ],
+      "root": {
+        "name": "drawer",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "alignItems": "stretch",
+          "paddingX": 8,
+          "paddingTop": 10,
+          "paddingBottom": 7,
+          "borderRadius": 4,
+          "background": "$drawerBand",
+          "boxShadow": "inset 0px 0.5px 0px 0px $drawerLit, inset 0px -0.5px 0px 0px $drawerShade, inset 0px 1px 0px 0px $drawerLitInner, inset 0px -1px 0px 0px $drawerShadeInner, inset 0px 0px 0px 0.5px $drawerSide, inset 0px 0px 0px 1px $drawerSideInner"
+        },
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "background": "$drawerBandInactive",
+              "boxShadow": "inset 0px 0.5px 0px 0px $drawerLitInactive, inset 0px -0.5px 0px 0px $drawerShadeInactive, inset 0px 1px 0px 0px $drawerLitInnerInactive, inset 0px -1px 0px 0px $drawerShadeInnerInactive, inset 0px 0px 0px 0.5px $drawerSideInactive, inset 0px 0px 0px 1px $drawerSideInnerInactive"
+            }
+          },
+          {
+            "if": [
+              "has:closed"
+            ],
+            "style": {
+              "display": "none"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "page",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 5,
+              "top": 5,
+              "right": 5,
+              "bottom": 5,
+              "borderRadius": 3.5,
+              "background": "$drawerPage",
+              "boxShadow": "inset 0px 0.5px 0px 0px $drawerPageTop, inset 0px -0.5px 0px 0px $drawerPageBottom, 0px -0.5px 0px 0px $drawerShade, 0px 0.5px 0px 0px $drawerLit, 0px -1px 0px 0px $drawerShadeInner, 0px 1px 0px 0px $drawerLitInner, 0px 0px 0px 0.5px $drawerSide, 0px 0px 0px 1px $drawerSideInner"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "boxShadow": "inset 0px 0.5px 0px 0px $drawerPageTop, inset 0px -0.5px 0px 0px $drawerPageBottomInactive, 0px -0.5px 0px 0px $drawerShadeInactive, 0px 0.5px 0px 0px $drawerLitInactive, 0px -1px 0px 0px $drawerShadeInnerInactive, 0px 1px 0px 0px $drawerLitInnerInactive, 0px 0px 0px 0.5px $drawerSideInactive, 0px 0px 0px 1px $drawerSideInnerInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "grip",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "background": "$drawerGrip"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$drawerGripInactive"
+                }
+              },
+              {
+                "if": [
+                  "!variant:left|top|bottom"
+                ],
+                "style": {
+                  "right": 2,
+                  "top": "50%",
+                  "marginTop": -6,
+                  "width": 1,
+                  "height": 12
+                }
+              },
+              {
+                "if": [
+                  "variant:left"
+                ],
+                "style": {
+                  "left": 2,
+                  "top": "50%",
+                  "marginTop": -6,
+                  "width": 1,
+                  "height": 12
+                }
+              },
+              {
+                "if": [
+                  "variant:top"
+                ],
+                "style": {
+                  "top": 2,
+                  "left": "50%",
+                  "marginStart": -6,
+                  "width": 12,
+                  "height": 1
+                }
+              },
+              {
+                "if": [
+                  "variant:bottom"
+                ],
+                "style": {
+                  "bottom": 2,
+                  "left": "50%",
+                  "marginStart": -6,
+                  "width": 12,
+                  "height": 1
+                }
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "position": "relative",
+              "direction": "column",
+              "alignItems": "stretch",
+              "grow": 1
+            },
+            "slot": "content"
           }
         ]
       }

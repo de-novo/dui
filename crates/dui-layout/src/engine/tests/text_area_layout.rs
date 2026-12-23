@@ -1,4 +1,4 @@
-//! `textExclusion`, `textWidthMeasure` and `textWidthRounding`: the area a text flows around, and the width it takes.
+//! `textExclusion`, `textWidthMeasure`, `textWidthRounding` and `letterSpacingEdges`: the area a text flows around, and the width it takes.
 
 use super::{declaration, element, keyword, layout_test_tree_with_measurer, px, text};
 use crate::{
@@ -16,7 +16,7 @@ impl TextMeasurer for Cells {
         TextMeasure {
             width: text
                 .chars()
-                .map(|ch| if ch == '.' { 3.3 } else { 10.0 })
+                .map(|ch| if ch == '.' { 3.3 } else { 10.0 } + style.font.letter_spacing)
                 .sum(),
             height: style.line_height.unwrap_or(20.0),
             ascent: 15.0,
@@ -181,4 +181,84 @@ fn a_text_can_take_whole_pixels() {
     assert_eq!(width("none", 90.0), (23.3_f64 * 64.0).ceil() / 64.0);
     assert_eq!(width("device-pixel", 90.0), 23.5);
     assert_eq!(width("whole", 90.0), 24.0);
+}
+
+/// A label of the width of its text in a row of 200px.
+fn spaced(edges: &str, width: Option<f64>, words: &str, more: &[(P, &str)]) -> BoxNode {
+    let mut label = element("label", "div", vec![text("t", words)]);
+    let width = width.map(|width| declaration(P::Width, px(width)));
+    label.style = width.into_iter().collect();
+    let own = more
+        .iter()
+        .map(|(property, value)| (*property, keyword(value)));
+    let styles = vec![
+        (P::Display, keyword("flex")),
+        (P::Width, px(200.0)),
+        (P::LetterSpacing, px(4.0)),
+        (P::LetterSpacingEdges, keyword(edges)),
+    ];
+    let node = block(
+        styles.into_iter().chain(own).collect(),
+        vec![sm::Node::Element(label)],
+    );
+    node.children[0].clone()
+}
+
+/// Android: a line of n letters has n - 1 letter spacings, and a label inherits that.
+#[test]
+fn a_line_can_leave_out_the_letter_spacing_at_its_ends() {
+    assert_eq!(spaced("keep", None, "aaa", &[]).width, 42.0);
+    assert_eq!(spaced("trim", None, "aaa", &[]).width, 38.0);
+    // It decides whether a word still fits, and each line leaves out its own.
+    let two = |edges, width| {
+        let node = spaced(edges, Some(width), "aa bb", &[]);
+        let lines = node.text_lines.iter();
+        lines
+            .map(|line| (line.text.clone(), line.width))
+            .collect::<Vec<_>>()
+    };
+    let line = |text: &str, width: f64| (text.to_owned(), width);
+    assert_eq!(two("trim", 66.0), [line("aa bb", 66.0)]);
+    assert_eq!(two("keep", 66.0), [line("aa", 28.0), line("bb", 28.0)]);
+    assert_eq!(two("trim", 65.0), [line("aa", 24.0), line("bb", 24.0)]);
+    // The narrowest width of the text is that of its longest word.
+    let narrow = |edges| {
+        let mut label = element("label", "div", vec![text("t", "aaa bb")]);
+        label.style = vec![declaration(P::Width, keyword("min-content"))];
+        let styles = vec![
+            (P::LetterSpacing, px(4.0)),
+            (P::LetterSpacingEdges, keyword(edges)),
+        ];
+        block(styles, vec![sm::Node::Element(label)]).children[0].width
+    };
+    assert_eq!((narrow("keep"), narrow("trim")), (42.0, 38.0));
+}
+
+#[test]
+fn aligned_and_balanced_lines_leave_out_the_letter_spacing_at_their_ends() {
+    let places = |edges, words, width, more: &[(P, &str)]| {
+        let node = spaced(edges, Some(width), words, more);
+        let lines = node.text_lines.iter();
+        lines
+            .map(|line| (line.x, line.width, line.text.clone()))
+            .collect::<Vec<_>>()
+    };
+    let line = |x: f64, width: f64, text: &str| (x, width, text.to_owned());
+    let center = [(P::TextAlign, "center")];
+    assert_eq!(
+        places("keep", "aa", 100.0, &center),
+        [line(36.0, 28.0, "aa")]
+    );
+    assert_eq!(
+        places("trim", "aa", 100.0, &center),
+        [line(38.0, 24.0, "aa")]
+    );
+    let end = [(P::TextAlign, "right")];
+    assert_eq!(places("trim", "aa", 100.0, &end), [line(76.0, 24.0, "aa")]);
+    // Four words in two lines: each line gets two of them.
+    let even = [(P::LineBreakStrategy, "balance")];
+    assert_eq!(
+        places("trim", "aa bb cc dd", 110.0, &even),
+        [line(0.0, 66.0, "aa bb"), line(0.0, 66.0, "cc dd")]
+    );
 }

@@ -48,6 +48,7 @@ struct SharedState {
 
 /// The model's window: its shared layout painted, or the reason it could not be laid out.
 struct ModelView {
+    scene: Rc<Scene>,
     env: RenderEnv,
     shared: Result<SharedState, String>,
 }
@@ -197,11 +198,14 @@ impl Scene {
             total: layout.coverage.total.get(),
             probe_missing: layout.probe_missing,
         };
-        self.outcome.set(outcome);
+        let again = self.outcome.replace(outcome).mode != NOT_LAID_OUT.mode;
         let context = layout
             .paint_context(&self.model, env)
             .ok_or_else(|| "the laid-out component has no root to paint".to_owned())?;
         self.evidence.update(|report| {
+            if again {
+                return;
+            }
             // Images whose bytes the painter cannot draw are known only once the
             // paint context has loaded them.
             context.report_unloaded_images(env, report);
@@ -222,8 +226,11 @@ impl Scene {
     }
 
     /// The view of the model in `window`.
-    fn view(&self, window: &Window) -> ModelView {
-        let env = render_env_for_model(&self.model, &self.env);
+    fn view(self: &Rc<Self>, window: &Window) -> ModelView {
+        let env = RenderEnv {
+            device_scale: window.scale_factor(),
+            ..render_env_for_model(&self.model, &self.env)
+        };
         let shared = self.lay_out(&env, window);
         if let Err(reason) = &shared {
             // Nothing is drawn in its place: the window states the reason, and the
@@ -232,7 +239,11 @@ impl Scene {
             eprintln!("dui-render-gpui: {reason}");
             self.evidence.refuse("layout", reason);
         }
-        ModelView { env, shared }
+        ModelView {
+            scene: self.clone(),
+            env,
+            shared,
+        }
     }
 
     /// The line that tells the capture driver what the window shows.
@@ -320,6 +331,7 @@ fn main() {
         height: args.height,
         font_scale: args.font_scale,
         root_font_size: 16.0,
+        // The window tells it once it is open.
         device_scale: 1.0,
         color_scheme,
         color_scheme_unproven,
@@ -414,7 +426,11 @@ fn parse_number(value: Option<String>, name: &str) -> Result<f32, String> {
 }
 
 impl Render for ModelView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
+        // The window is on another screen: text in whole device pixels has other widths.
+        if self.env.device_scale != window.scale_factor() {
+            *self = self.scene.clone().view(window);
+        }
         let shared = match &self.shared {
             Ok(shared) => shared,
             Err(reason) => {

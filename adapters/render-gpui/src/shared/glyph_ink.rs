@@ -115,10 +115,10 @@ impl GlyphInk<'_> {
                 || glyph_outline::paint_coverage(self.line, form, self.origin, ink, window, cx);
         }
         // GPUI puts a glyph on the nearest quarter of a pixel, as Core Graphics does while it
-        // quantizes. An outline is drawn where the glyph is.
+        // quantizes. An outline is drawn where the glyph is, as thick as GPUI's glyphs are.
         if keyword(self.owner, "glyphPlacement") == Some("subpixel")
             && !crate::transform::active()
-            && self.paint_outlines(outlines, Ink::Fill, ink, window, cx)
+            && self.paint_outlines(outlines, Ink::Text, ink, window, cx)
         {
             return true;
         }

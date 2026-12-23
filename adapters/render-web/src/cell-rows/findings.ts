@@ -99,8 +99,9 @@ export const FINDINGS: Finding[] = [
     cells: /^style\.lineStrutLeading=font$/,
   },
   {
-    why: "CSS border widths and blur() take no percentage, so the adapter reports a width or a backdrop blur in percent",
-    cells: /^style\.(border(Top|Right|Bottom|Left)Width|backdropBlur)=length:percent$/,
+    why: "CSS border widths, blur() and box-shadow lengths take no percentage, so the adapter reports a width, a backdrop blur or a shadow length in percent",
+    cells:
+      /^style\.(border(Top|Right|Bottom|Left)Width|backdropBlur|shadow(X|Y|Blur|Spread))=length:percent$/,
   },
 ];
 

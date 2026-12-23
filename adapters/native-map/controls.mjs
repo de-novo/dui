@@ -35,6 +35,13 @@ export function bindingFor(platform, type) {
   return name && { look: table.look, ...table.classes[name], shared };
 }
 
+/** The arguments of a widget. Those that decide its kind come first, in the order of the table, since
+ * others mean something else for each kind; the last of them wins. */
+function kindFirst(given, rules = {}) {
+  const deciding = Object.keys(rules).filter((name) => (rules[name]?.kindWhen || rules[name]?.kind) && Object.hasOwn(given, name));
+  return [...deciding.map((name) => [name, given[name]]), ...Object.entries(given).filter(([name]) => !deciding.includes(name))];
+}
+
 /** The control of a widget, with the content of its slots and the arguments that are not
  * understood. `undefined` for a class that is no platform control. */
 export function readControl({ platform, type, arguments: given = {}, style }) {
@@ -93,7 +100,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
     return true;
   };
 
-  for (const [name, value] of Object.entries(given)) {
+  for (const [name, value] of kindFirst(given, binding.arguments)) {
     const special = binding.arguments && Object.hasOwn(binding.arguments, name);
     const rule = special ? binding.arguments[name] : own(binding.shared, name);
     if (rule === null) continue;
@@ -165,8 +172,8 @@ function filledControl(node, read, own, rest) {
     Object.assign(own.numbers, arranged.numbers);
   }
   // What the widget around it says comes after what it says itself.
-  const { numbers, variant } = node.gives ?? {};
-  const facts = withFacts(read.control, { states: [], numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
+  const { numbers, variant, states = [] } = node.gives ?? {};
+  const facts = withFacts(read.control, { states, numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);

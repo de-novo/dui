@@ -86,6 +86,7 @@ mod platform_effects;
 mod popover_arrow;
 mod projected_layer;
 mod repeated_copy;
+mod surface_light;
 pub(crate) use repeated_copy::copy_opacity;
 mod projection;
 mod radii;
