@@ -5,6 +5,7 @@
 mod attribute;
 pub(super) mod depth;
 mod dictionary;
+pub(super) mod display;
 mod edges;
 mod foreign;
 mod fraction;

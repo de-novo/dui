@@ -181,7 +181,3 @@ pub(super) fn display_of(element: &sm::Element, style: &ComputedStyle) -> String
         .unwrap_or_else(|| super::super::element_style::default_display(&element.tag))
         .to_owned()
 }
-
-pub(super) fn is_math(display: &str) -> bool {
-    matches!(display, "math" | "block math")
-}

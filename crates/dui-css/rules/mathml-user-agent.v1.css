@@ -6,6 +6,9 @@
  *
  * Not in this table: `writing-mode: horizontal-tb !important`. A formula inside vertical
  * text therefore keeps the direction of the text around it.
+ *
+ * One value is Chrome's (measured in 161) instead of the specification's `center`: the row in a
+ * cell is a block, which `text-align` moves only with its `-webkit-` values.
  */
 @namespace url(http://www.w3.org/1998/Math/MathML);
 
@@ -28,7 +31,7 @@ mi { text-transform: math-auto; }
 
 mtable { display: inline-table; math-style: compact; }
 mtr { display: table-row; }
-mtd { display: table-cell; text-align: center; padding: 0.5ex 0.4em; }
+mtd { display: table-cell; text-align: -webkit-center; padding: 0.5ex 0.4em; }
 
 mfrac { padding-inline: 1px; }
 mfrac > * { math-depth: auto-add; math-style: compact; }

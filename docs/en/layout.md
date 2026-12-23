@@ -229,7 +229,8 @@ The same inline-line layout that measures the leaf also emits the additive `text
 - **Rows** put their parts on one baseline. The spaces around operators come from the operator dictionary of the specification (appendix B), or from `lspace` and `rspace`. Text directly in an element that is not a token is not drawn.
 - **Fractions, scripts and limits** follow §3.3.2 and §3.4 with the constants of the font's `MATH` table. For a font without one Chrome 161 takes these: superscripts are raised by the x-height and subscripts lowered by half of it, the space after scripts and the gap between two of them are a fifth of the font size in whole pixels, and lines are as thick as the font's underline.
 - **Script levels** scale `fontSize: math` by `mathDepth`. An accent keeps the size of its base.
-- **Tables** are CSS tables; each cell holds one row, and the cells of a table row share its baseline.
+- **Tables** are CSS tables; each cell holds one row, and the cells of a table row share its baseline. The row is a block, so only the `-webkit-` values of `textAlign` move it, as in Chrome.
+- **Other elements** treat `math` as `inline` and `block math` as `block` (§4.1).
 - **Lengths and positions** are rounded down to 1/64px and text widths up, as in Chrome.
 
 The bar of a fraction is in `formulaLines` of its box. Reported and not drawn as asked: operators that stretch or are drawn large, the signs of `msqrt` and `mroot`, and percentages inside a formula. Every distance above was measured in Chrome 161.

@@ -8,7 +8,8 @@ use super::{
         text_style::{font_environment, text_style},
         zoom::apply_element_zoom,
     },
-    edges::{Styled, display_of, is_math, out_of_flow},
+    display::is_math,
+    edges::{Styled, display_of, out_of_flow},
     part::{Content, Part, one_line},
     stand_in::{declare, helper, px, word},
     token::is_token,
@@ -408,11 +409,13 @@ fn between_edges(own: Styled<'_>, content: sm::Element) -> Vec<sm::Element> {
 }
 
 /// A cell of a table with its children in one row (§3.5.3). The row is on a line of its own
-/// that is only as high as the row, and `text-align` places it.
+/// that is only as large as the row. That line is a block, which the `-webkit-` values of
+/// `text-align` place in the cell and the others leave at its start.
 fn one_formula(cell: &sm::Element, own: Styled<'_>) -> sm::Element {
     let zoom = own.env.zoom;
     let mut line = helper(cell, "div");
     declare(&mut line, P::Display, word("block"));
+    declare(&mut line, P::Width, word("max-content"));
     declare(&mut line, P::FontSize, px(0.0, zoom));
     declare(&mut line, P::LineHeight, px(0.0, zoom));
     let mut row = helper(&line, "mrow");

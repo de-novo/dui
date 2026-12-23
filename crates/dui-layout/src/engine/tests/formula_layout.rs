@@ -189,6 +189,39 @@ fn the_cells_of_a_row_share_the_baseline_of_their_formulas() {
     assert_eq!(place(&tree, "x")[1], top + 4.0);
 }
 
+/// Measured in Chrome 161: the row is a block in its cell, which `center` does not move.
+#[test]
+fn only_the_legacy_alignments_move_the_row_of_a_cell() {
+    for (align, start) in [
+        ("center", 0.0),
+        ("-webkit-center", 45.0),
+        ("-webkit-right", 90.0),
+    ] {
+        let cell = with(
+            displayed(holding("cell", "mtd", vec![token("mi", "x")]), "table-cell"),
+            vec![(P::TextAlign, keyword(align)), (P::Width, px(100.0))],
+        );
+        let row = displayed(holding("row", "mtr", vec![cell]), "table-row");
+        let table = displayed(holding("table", "mtable", vec![row]), "inline-table");
+        let table = with(table, vec![(P::BorderSpacing, px(0.0))]);
+        let tree = layout_test_tree_with_measurer(page(math(vec![table])), &mut Inked);
+        let inside = place(&tree, "x")[0] - place(&tree, "cell")[0];
+        assert_eq!(inside, start, "{align}");
+    }
+}
+
+#[test]
+fn a_display_of_formulas_is_an_ordinary_one_on_other_elements() {
+    for (display, used) in [("math", "inline"), ("block math", "block")] {
+        let other = displayed(
+            element("other", "section", vec![text("words", "b")]),
+            display,
+        );
+        let (_, facts) = layout_test_tree_facts_with(page(other), &mut Inked);
+        assert_eq!(facts["other"].display.as_deref(), Some(used), "{display}");
+    }
+}
+
 #[test]
 fn only_the_elements_of_a_formula_are_in_its_boxes() {
     let mut row = holding("inner", "mrow", vec![token("mi", "x")]);

@@ -11,6 +11,7 @@ pub(super) fn compute_element_style(
     env: LayoutEnvironment,
 ) -> ComputedStyle {
     let mut style = compute_style(&element.style, parent, env);
+    math::display::settle(&mut style, &element.tag, parent);
     crate::style::record_element_display(&mut style, default_display(&element.tag));
     initial_letter::float(element, &mut style);
     let block_rtl = style.font_state.block_rtl;
@@ -147,42 +148,10 @@ pub fn default_display(tag: &str) -> &'static str {
             "col" => "table-column",
             "colgroup" => "table-column-group",
             "math" => "math",
-            _ if formula_tag(tag) => "block math",
+            _ if math::display::formula_tag(tag) => "block math",
             _ => "block",
         }
     }
-}
-
-/// The elements inside `math` that are laid out as parts of the formula (MathML Core
-/// appendix A). `a` is one too, but it is also an element of HTML.
-fn formula_tag(tag: &str) -> bool {
-    matches!(
-        tag,
-        "maction"
-            | "merror"
-            | "mfrac"
-            | "mi"
-            | "mmultiscripts"
-            | "mn"
-            | "mo"
-            | "mover"
-            | "mpadded"
-            | "mphantom"
-            | "mprescripts"
-            | "mroot"
-            | "mrow"
-            | "ms"
-            | "mspace"
-            | "msqrt"
-            | "mstyle"
-            | "msub"
-            | "msubsup"
-            | "msup"
-            | "mtext"
-            | "munder"
-            | "munderover"
-            | "semantics"
-    )
 }
 
 /// The block-level `display` that stands for an inline-level one (CSS Display 3 §2.7).
