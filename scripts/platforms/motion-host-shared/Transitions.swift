@@ -51,7 +51,7 @@ private func run(_ fact: Facts, on view: PlatformView, _ change: @escaping () ->
 
 func transitions(_ given: Facts) throws -> Facts {
   let window = stage(CGSize(width: 400, height: 400))
-  let view = plainView(box)
+  let view = plainView(box, yAxis: (given["facts"] as! [Facts])[0]["yAxis"] as? String)
   let content = CALayer()
   content.frame = CGRect(origin: .zero, size: box.size)
   content.backgroundColor = CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)

@@ -25,8 +25,9 @@ private let holdLinks: Void = {
 private let frame = 1.0 / 60
 private let side = 100.0
 private let scale = 3.0
-/// Some links ask for the time only 20 times a second, and one that has ended does not ask.
-private let patience = 60
+/// Some links ask for the time only 20 times a second, and on a busy machine much later. One that
+/// has ended does not ask, so the wait is shorter after a frame at which none did.
+private let patience = (running: 250, ended: 60)
 
 /// The sums over the pixels of one part of the picture, each as opaque as it is.
 private struct Part {
@@ -131,8 +132,20 @@ private func viewSubject(_ given: Facts, _ effect: SymbolCase, _ points: Double,
   }
 }
 
+/// Whether the pictures differ. The display link of a window that nobody sees sometimes sleeps
+/// through a whole effect.
+private func moves(_ rows: [[Any]]) -> Bool {
+  rows.contains { !($0[1] as! NSArray).isEqual(rows[0][1] as! NSArray) }
+}
+
 func symbols(_ given: Facts) throws -> Facts {
   _ = holdLinks
+  var rows = try recorded(given)
+  for _ in 0..<4 where !moves(rows) { rows = try recorded(given) }
+  return ["name": given["name"]!, "at": rows]
+}
+
+private func recorded(_ given: Facts) throws -> [[Any]] {
   let fact = (given["facts"] as! [Facts])[0]
   let effect = SymbolCase(fact)
   let points = fact["pointSize"] as? Double ?? 40
@@ -144,12 +157,12 @@ func symbols(_ given: Facts) throws -> Facts {
   let rest = parts(whole, edges)
   let seen = { zip(parts(columns(window), edges), rest).map(shown) }
   let frames = given["frames"] as! [Int]
-  let rows = given["api"] == nil ? try held(subject, frames, seen) : try running(subject, frames, seen)
+  let rows = given["api"] == nil && !symbolsGoByMachine ? try held(subject, frames, seen) : try running(subject, frames, seen)
   window.isHidden = true
-  return ["name": given["name"]!, "at": rows]
+  return rows
 }
 
-/// Views of SwiftUI go by the time of the machine, so each row says at which frame it was taken.
+/// Views of SwiftUI and AppKit go by the time of the machine, so each row says at which frame it was taken.
 private func running(_ subject: Subject, _ frames: [Int], _ seen: () -> [Any]) throws -> [[Any]] {
   func turn() {
     wait(0.002)
@@ -174,15 +187,17 @@ private func running(_ subject: Subject, _ frames: [Int], _ seen: () -> [Any]) t
   }
 }
 
-/// UIKit and AppKit go by the display link, which tells the time of each frame here.
+/// UIKit goes by the display link, which tells the time of each frame here.
 private func held(_ subject: Subject, _ frames: [Int], _ seen: () -> [Any]) throws -> [[Any]] {
   var time = CACurrentMediaTime()
   var links: Set<ObjectIdentifier> = []
+  var isRunning = true
   /// Waits until every link that runs has seen the time.
   func tick() {
     asked = []
-    for _ in 0..<patience where asked.isEmpty || !links.isSubset(of: asked) { wait(0.004) }
+    for _ in 0..<(isRunning ? patience.running : patience.ended) where asked.isEmpty || !links.isSubset(of: asked) { wait(0.004) }
     links = asked
+    isRunning = !asked.isEmpty
   }
   /// Runs `count` frames, as the effect allows no longer ones.
   func run(_ count: Int) {
@@ -199,9 +214,9 @@ private func held(_ subject: Subject, _ frames: [Int], _ seen: () -> [Any]) thro
     run(20)
     wait(0.05)
   }
-  // AppKit begins a replacement at the time of the machine.
   time = max(time, CACurrentMediaTime())
   heldTime = time
+  isRunning = true
   try subject.start()
   wait(0.01)
   var now = 0

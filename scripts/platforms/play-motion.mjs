@@ -58,7 +58,10 @@ function number(track, timing, time) {
   return mix(from.value?.value ?? rest, to.value?.value ?? rest, share);
 }
 
-const radiusOf = ({ value }) => value.operations[0].radius.value;
+const filterOf = (kind, field, rest) => ({ value }) => value.operations.find((one) => one.kind === kind)?.[field] ?? rest;
+const radiusOf = (frame) => filterOf("blur", "radius", { value: 0 })(frame).value;
+const lightOf = filterOf("brightness", "amount", 1);
+const cutOf = ({ value }) => value.clips[0].shape.inset.top.value / 100;
 const alphaOf = ({ value }) => (value.value.length === 9 ? Number.parseInt(value.value.slice(7), 16) / 255 : 1);
 
 const length = ({ value, unit }, size) => (unit === "percent" ? (value / 100) * size : value);
@@ -125,7 +128,8 @@ export function valueAt({ timing, tracks: [track] }, time) {
 
 /** What the box looks like `time` milliseconds after the change. */
 export function shownAt(animations, time, box) {
-  const tracks = animations.flatMap(({ target, timing, tracks: all }) => all.map((track) => ({ target, timing, track })));
+  const running = animations.filter(({ timing: { durationMs, delayMs = 0, iterations, fill } }) => fill === "both" || iterations || time <= durationMs + delayMs);
+  const tracks = running.flatMap(({ target, timing, tracks: all }) => all.map((track) => ({ target, timing, track })));
   const own = tracks.filter(({ target }) => target === "card");
   const opacity = own.filter(({ track }) => track.property === "opacity").reduce((all, { track, timing }) => all * number(track, timing, time), 1);
   const transforms = own.filter(({ track }) => track.property === "transform").map(({ track }) => track);
@@ -133,7 +137,22 @@ export function shownAt(animations, time, box) {
   const corners = [[-x, -y], [x, -y], [x, y], [-x, y]].map((corner) => placed(transforms, own[0]?.timing, time, corner, box));
   const veil = tracks.find(({ track }) => track.property === "background");
   const [from, to, share] = veil ? around(veil.track, veil.timing, time) : [];
-  const filter = own.find(({ track }) => track.property === "filter");
-  const [sharp, soft, way] = filter ? around(filter.track, filter.timing, time) : [];
-  return { corners, opacity, blur: filter ? mix(radiusOf(sharp), radiusOf(soft), way) : 0, shade: veil ? mix(alphaOf(from), alphaOf(to), share) : 0 };
+  /** A value of the only track of a property. */
+  const single = (property, read, rest) => {
+    const found = own.find(({ track }) => track.property === property);
+    if (!found) return rest;
+    const [one, other, way] = around(found.track, found.timing, time);
+    return mix(read(one), read(other), way);
+  };
+  const shadow = own.find(({ track }) => track.property === "boxShadow")?.track.keyframes[0].value.value;
+  return {
+    corners,
+    opacity,
+    blur: single("filter", radiusOf, 0),
+    brightness: single("filter", lightOf, 1),
+    // How much of its top is cut off, in pixels.
+    cut: single("clipShape", cutOf, 0) * box.height,
+    shade: veil ? mix(alphaOf(from), alphaOf(to), share) : 0,
+    ...(shadow ? { shadow } : {}),
+  };
 }

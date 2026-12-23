@@ -1,7 +1,7 @@
 // A sequence of pictures, as `animationImages` of an image view: each has the same part of the
 // duration and gives way to the next at once, or as the drawable `<animation-list>` of Android
 // (rules/input/motion.v1.json names `AnimationDrawable` under `sources`).
-import { gap } from "./motion-table.mjs";
+import { gap, ruleOf } from "./motion-table.mjs";
 import { timingOf } from "./motion-timing.mjs";
 import { COVERING } from "./motion-veils.mjs";
 
@@ -17,11 +17,19 @@ function pictureTrack(pictures, lengths) {
 
 /** An `<animation-list>`: each picture has a time of its own, and the list starts again at once
  * or, with `oneshot`, stays at its last picture. */
-function listed(pictures, { durations, oneshot = false }) {
+function listed(pictures, { durations, oneshot = false, rounds = oneshot ? 1 : "infinite" }) {
   if (durations?.length !== pictures.length || !durations.every((duration) => duration >= 0)) gap("The time of each picture is not known");
   const durationMs = durations.reduce((sum, duration) => sum + duration, 0);
   if (!durationMs) gap("The time of each picture is not known");
-  return { timing: { durationMs, ...(oneshot ? {} : { iterations: "infinite" }), fill: "forwards" }, tracks: [pictureTrack(pictures, durations)] };
+  return { timing: { durationMs, ...(rounds === 1 ? {} : { iterations: rounds }), fill: "forwards" }, tracks: [pictureTrack(pictures, durations)] };
+}
+
+/** An animated image in a view of AppKit: `durations` are the seconds of its pictures, of which the
+ * view shows none for less than `shortest`, and `loopCount` its rounds, 0 for no end. */
+function played(pictures, { durations, loopCount }, { shortest }) {
+  if (!Array.isArray(durations)) gap("The time of each picture is not known");
+  if (!(loopCount >= 0)) gap("A motion value is not known", "loopCount");
+  return listed(pictures, { durations: durations.map((seconds) => Math.max(seconds, shortest) * 1000), rounds: loopCount || "infinite" });
 }
 
 /** The sequence of pictures of an element. `pictures` are the fills of the element with each of
@@ -33,6 +41,8 @@ export function pictureMotion({ platform, pictures, hasPicture, asBackground, sp
   const given = spec.arguments ?? {};
   const where = { ...(trigger ? { trigger } : {}), ...(asBackground ? {} : { part: { id: "pictures", place: "inside", style: COVERING } }) };
   if (spec.type === "animation-list") return [{ ...where, ...listed(pictures, given) }];
+  const rule = ruleOf(platform, "widgets", spec.type);
+  if (rule?.shortest) return [{ ...where, ...played(pictures, given, rule) }];
   // Both a duration and a count of 0 stand for the default: 30 pictures a second, without end.
   const { animationDuration: seconds, animationRepeatCount: count } = given;
   const duration = seconds || pictures.length / 30;

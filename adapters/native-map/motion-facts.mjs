@@ -132,8 +132,10 @@ function group({ animations, spec, ...fact }, options) {
   });
 }
 
-const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, arguments: given }, options) => ({
+const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, yAxis, colorScheme, arguments: given }, options) => ({
   platform,
+  yAxis,
+  colorScheme,
   unit,
   size,
   source,

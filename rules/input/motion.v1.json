@@ -1614,6 +1614,7 @@
           "changes": "properties",
           "names": {"frame": "both", "position": "position", "size": "size"},
           "anchor": "anchor",
+          "keepsPlace": true,
           "ignore": ["id", "in", "isSource"],
           "defaults": {"properties": "frame", "anchor": "center"}
         }
@@ -1621,29 +1622,58 @@
     },
     "macos": {
       "extends": "ios",
+      "timings": {
+        "NSScrubber.selection": {"same": "CAMediaTiming", "defaults": {"duration": 0.16667, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.easeOut"}}
+      },
+      "widgets": {
+        "scrollIndicatorsFlash": {"mark": "scrollIndicator", "thumb": "thumbColor", "track": "trackColor", "durationMs": 1250, "shares": [[0, 0, [0.42, 0, 0.58, 1]], [0.4, 1], [0.8, 1, [0.42, 0, 0.58, 1]], [1, 0]]},
+        "NSImageView.animates": {"shortest": 0.0333333}
+      },
       "symbolViews": {"repeats": {"pulse": 3}, "goesBack": false},
       "transitions": {
-        "CATransition.push": {
-          "phase": "both",
-          "flipped": true,
-          "part": "translate",
-          "enter": "subtype",
-          "exit": "subtype",
-          "oppositeExit": true
-        },
-        "CATransition.moveIn": {
-          "phase": "enter",
-          "flipped": true,
-          "part": "translate",
-          "end": "subtype"
-        },
-        "CATransition.reveal": {
-          "phase": "exit",
-          "flipped": true,
-          "part": "translate",
-          "end": "subtype",
-          "opposite": true
-        }
+        "CATransition.push": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "flipped": true, "part": "translate", "enter": "subtype", "exit": "subtype", "oppositeExit": true, "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "CATransition.moveIn": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "flipped": true, "part": "translate", "end": "subtype", "still": "exit", "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "CATransition.reveal": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "flipped": true, "part": "translate", "end": "subtype", "opposite": true, "still": "enter", "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "NSViewController.TransitionOptions.crossfade": {"same": "opacity"},
+        "NSViewController.TransitionOptions.slideUp": {"enter": "$in", "exit": "$out", "defaults": {"$in": {"type": "move", "arguments": {"edge": "bottom"}}, "$out": {"type": "move", "arguments": {"edge": "top"}}}},
+        "NSViewController.TransitionOptions.slideDown": {"same": "NSViewController.TransitionOptions.slideUp", "enter": "$out", "exit": "$in"},
+        "NSViewController.TransitionOptions.slideLeft": {"enter": "$in", "exit": "$out", "defaults": {"$in": {"type": "move", "arguments": {"edge": "right"}}, "$out": {"type": "move", "arguments": {"edge": "left"}}}},
+        "NSViewController.TransitionOptions.slideRight": {"same": "NSViewController.TransitionOptions.slideLeft", "enter": "$out", "exit": "$in"},
+        "NSViewController.TransitionOptions.slideForward": {"enter": "$in", "exit": "$out", "defaults": {"$in": {"type": "move", "arguments": {"edge": "trailing"}}, "$out": {"type": "move", "arguments": {"edge": "leading"}}}},
+        "NSViewController.TransitionOptions.slideBackward": {"same": "NSViewController.TransitionOptions.slideForward", "enter": "$out", "exit": "$in"},
+        "NSViewController.transition": {"optional": "options", "several": true, "prefix": "NSViewController.TransitionOptions.", "timing": {"type": "CAMediaTiming", "arguments": {"duration": 0.6, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.default"}}, "defaults": {"options": []}},
+        "$tab.crossfade": {"same": "opacity"},
+        "$tab.slideUp": {"phase": "exit", "part": "translate", "exit": {"edge": "top"}},
+        "$tab.slideDown": {"phase": "exit", "part": "translate", "exit": {"edge": "bottom"}},
+        "$tab.slideLeft": {"phase": "exit", "part": "translate", "exit": {"edge": "left"}},
+        "$tab.slideRight": {"phase": "exit", "part": "translate", "exit": {"edge": "right"}},
+        "$tab.slideForward": {"phase": "exit", "part": "translate", "exit": {"edge": "leading"}},
+        "$tab.slideBackward": {"phase": "exit", "part": "translate", "exit": {"edge": "trailing"}},
+        "NSTabViewController.transition": {"same": "NSViewController.transition", "prefix": "$tab."},
+        "NSTableView.AnimationOptions.effectFade": {"same": "opacity"},
+        "NSTableView.AnimationOptions.effectGap": {"enter": "$hidden", "exit": "$stay", "defaults": {"$hidden": "$gap", "$stay": "$stays"}},
+        "$gap": {"phase": "enter", "holds": 0, "fill": "none"},
+        "NSTableView.AnimationOptions.slideUp": {"phase": "both", "opens": true},
+        "NSTableView.AnimationOptions.slideDown": {"same": "NSTableView.AnimationOptions.slideUp"},
+        "NSTableView.AnimationOptions.slideLeft": {"phase": "both", "part": "translate", "end": "$side", "defaults": {"$side": {"edge": "left"}}},
+        "NSTableView.AnimationOptions.slideRight": {"phase": "both", "part": "translate", "end": "$side", "defaults": {"$side": {"edge": "right"}}},
+        "NSTableView.insertRows": {"optional": "withAnimation", "several": true, "prefix": "NSTableView.AnimationOptions.", "timing": {"type": "CAMediaTiming", "arguments": {"duration": 0.2, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.easeOut"}}, "defaults": {"withAnimation": []}},
+        "NSTableView.removeRows": {"same": "NSTableView.insertRows"},
+        "$above": {"phase": "both", "covers": {}},
+        "$aboveRight": {"phase": "both", "covers": {"shadow": {"light": {}, "dark": {"x": -2, "y": 0, "sigma": 3, "color": "#0000004d"}}}},
+        "$aboveLeft": {"phase": "both", "covers": {"shadow": {"light": {}, "dark": {"x": 2, "y": 0, "sigma": 3, "color": "#0000004d"}}}},
+        "$pageRight": {"all": ["$aboveRight", {"type": "move", "arguments": {"edge": "right"}}, {"type": "offset", "arguments": {"offset": [5, 0]}}]},
+        "$pageLeft": {"all": ["$aboveLeft", {"type": "move", "arguments": {"edge": "left"}}, {"type": "offset", "arguments": {"offset": [-5, 0]}}]},
+        "$pageBelow": {"phase": "both", "dims": 0.9602},
+        "$stripRight": {"all": ["$above", {"type": "move", "arguments": {"edge": "right"}}, {"type": "offset", "arguments": {"offset": [1, 0]}}]},
+        "$stripLeft": {"all": ["$above", {"type": "move", "arguments": {"edge": "left"}}]},
+        "NSPageController.TransitionStyle.stackHistory": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$pageRight", "removal": "$pageBelow"}}, "$spec": {"type": "CAMediaTiming", "arguments": {"duration": 0.25, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.default"}}}},
+        "NSPageController.TransitionStyle.stackHistory.back": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$pageBelow", "removal": "$pageRight"}}}},
+        "NSPageController.TransitionStyle.stackBook": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$pageBelow", "removal": "$pageLeft"}}}},
+        "NSPageController.TransitionStyle.stackBook.back": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$pageLeft", "removal": "$pageBelow"}}}},
+        "NSPageController.TransitionStyle.horizontalStrip": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$stripRight", "removal": {"type": "move", "arguments": {"edge": "left"}}}}}},
+        "NSPageController.TransitionStyle.horizontalStrip.back": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$stripLeft", "removal": {"type": "move", "arguments": {"edge": "right"}}}}}},
+        "NSScrubber.selection": {"timed": "$spec", "of": "$way", "defaults": {"$way": "opacity", "$spec": {"type": "NSScrubber.selection"}}}
       }
     },
     "android": {
