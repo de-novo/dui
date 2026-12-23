@@ -256,6 +256,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.clear=right"
     },
     {
+      "cell": "style.clear=both",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
+      "fixture": "adapters/render-web/fixtures/cells/style.clear--both.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=both"
+    },
+    {
       "cell": "style.clear=inline-start",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
@@ -268,13 +275,6 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
       "fixture": "adapters/render-web/fixtures/cells/style.clear--inline-end.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.clear=inline-end"
-    },
-    {
-      "cell": "style.clear=both",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for clear",
-      "fixture": "adapters/render-web/fixtures/cells/style.clear--both.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.clear=both"
     },
     {
       "cell": "style.clear=inherit",
@@ -602,18 +602,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowX=auto"
     },
     {
-      "cell": "style.overflowX=scroll",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowX",
-      "fixture": "adapters/render-web/fixtures/cells/style.overflowX--scroll.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowX=scroll"
-    },
-    {
       "cell": "style.overflowX=hidden",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowX",
       "fixture": "adapters/render-web/fixtures/cells/style.overflowX--hidden.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowX=hidden"
+    },
+    {
+      "cell": "style.overflowX=scroll",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowX",
+      "fixture": "adapters/render-web/fixtures/cells/style.overflowX--scroll.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowX=scroll"
     },
     {
       "cell": "style.overflowX=clip",
@@ -837,13 +837,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.justifyContent=unresolved"
     },
     {
-      "cell": "style.wrap=balance",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wrap",
-      "fixture": "adapters/render-web/fixtures/cells/style.wrap--balance.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.wrap=balance"
-    },
-    {
       "cell": "style.wrap=wrap",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wrap",
@@ -863,6 +856,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wrap",
       "fixture": "adapters/render-web/fixtures/cells/style.wrap--wrap-reverse.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.wrap=wrap-reverse"
+    },
+    {
+      "cell": "style.wrap=balance",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wrap",
+      "fixture": "adapters/render-web/fixtures/cells/style.wrap--balance.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrap=balance"
     },
     {
       "cell": "style.wrap=balance-reverse",
@@ -8198,18 +8198,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=top"
     },
     {
-      "cell": "style.verticalAlign=bottom",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
-      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--bottom.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=bottom"
-    },
-    {
       "cell": "style.verticalAlign=middle",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
       "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--middle.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=middle"
+    },
+    {
+      "cell": "style.verticalAlign=bottom",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for verticalAlign",
+      "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--bottom.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=bottom"
     },
     {
       "cell": "style.verticalAlign=text-top",
@@ -14988,18 +14988,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowY=auto"
     },
     {
-      "cell": "style.overflowY=scroll",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowY",
-      "fixture": "adapters/render-web/fixtures/cells/style.overflowY--scroll.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowY=scroll"
-    },
-    {
       "cell": "style.overflowY=hidden",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowY",
       "fixture": "adapters/render-web/fixtures/cells/style.overflowY--hidden.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowY=hidden"
+    },
+    {
+      "cell": "style.overflowY=scroll",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for overflowY",
+      "fixture": "adapters/render-web/fixtures/cells/style.overflowY--scroll.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowY=scroll"
     },
     {
       "cell": "style.overflowY=clip",
@@ -17079,13 +17079,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=stretch"
     },
     {
-      "cell": "style.alignContent=baseline",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
-      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--baseline.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=baseline"
-    },
-    {
       "cell": "style.alignContent=spaceBetween",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
@@ -17105,6 +17098,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
       "fixture": "adapters/render-web/fixtures/cells/style.alignContent--spaceEvenly.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=spaceEvenly"
+    },
+    {
+      "cell": "style.alignContent=baseline",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for alignContent",
+      "fixture": "adapters/render-web/fixtures/cells/style.alignContent--baseline.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.alignContent=baseline"
     },
     {
       "cell": "style.alignContent=inherit",
@@ -18029,18 +18029,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=unresolved"
     },
     {
-      "cell": "style.lineBreakStrategy=greedy",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineBreakStrategy",
-      "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--greedy.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=greedy"
-    },
-    {
       "cell": "style.lineBreakStrategy=balance",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineBreakStrategy",
       "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--balance.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=balance"
+    },
+    {
+      "cell": "style.lineBreakStrategy=greedy",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineBreakStrategy",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--greedy.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=greedy"
     },
     {
       "cell": "style.lineBreakStrategy=pretty",
@@ -18072,18 +18072,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=unresolved"
     },
     {
-      "cell": "style.fieldSizing=fixed",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fieldSizing",
-      "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--fixed.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=fixed"
-    },
-    {
       "cell": "style.fieldSizing=content",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fieldSizing",
       "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--content.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=content"
+    },
+    {
+      "cell": "style.fieldSizing=fixed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fieldSizing",
+      "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--fixed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=fixed"
     },
     {
       "cell": "style.fieldSizing=inherit",
@@ -18194,8 +18194,10 @@
     },
     {
       "cell": "style.clipShape=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=inherit"
     },
     {
       "cell": "style.clipShape=token",
@@ -26516,18 +26518,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerBreak=unresolved"
     },
     {
-      "cell": "style.columnDividerVisibility=all",
-      "status": "supported",
-      "mapping": "adapter writes the model value as the CSS column-rule-visibility-items of the same meaning",
-      "fixture": "adapters/render-web/fixtures/cells/style.columnDividerVisibility--all.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerVisibility=all"
-    },
-    {
       "cell": "style.columnDividerVisibility=normal",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS column-rule-visibility-items of the same meaning",
       "fixture": "adapters/render-web/fixtures/cells/style.columnDividerVisibility--normal.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerVisibility=normal"
+    },
+    {
+      "cell": "style.columnDividerVisibility=all",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS column-rule-visibility-items of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.columnDividerVisibility--all.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerVisibility=all"
     },
     {
       "cell": "style.columnDividerVisibility=inherit",
@@ -26552,18 +26554,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnDividerVisibility=unresolved"
     },
     {
-      "cell": "style.rowDividerVisibility=all",
-      "status": "supported",
-      "mapping": "adapter writes the model value as the CSS row-rule-visibility-items of the same meaning",
-      "fixture": "adapters/render-web/fixtures/cells/style.rowDividerVisibility--all.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerVisibility=all"
-    },
-    {
       "cell": "style.rowDividerVisibility=normal",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS row-rule-visibility-items of the same meaning",
       "fixture": "adapters/render-web/fixtures/cells/style.rowDividerVisibility--normal.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerVisibility=normal"
+    },
+    {
+      "cell": "style.rowDividerVisibility=all",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS row-rule-visibility-items of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.rowDividerVisibility--all.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rowDividerVisibility=all"
     },
     {
       "cell": "style.rowDividerVisibility=inherit",
@@ -27945,11 +27947,6 @@
       "reason": "not-implemented"
     },
     {
-      "cell": "style.breakBefore=all",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
       "cell": "style.breakBefore=avoid",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -27966,6 +27963,11 @@
     },
     {
       "cell": "style.breakBefore=avoid-region",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.breakBefore=all",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -28008,11 +28010,6 @@
       "reason": "not-implemented"
     },
     {
-      "cell": "style.breakAfter=all",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
       "cell": "style.breakAfter=avoid",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -28029,6 +28026,11 @@
     },
     {
       "cell": "style.breakAfter=avoid-region",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.breakAfter=all",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -31191,18 +31193,18 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.topLayer=unresolved"
     },
     {
-      "cell": "style.blendMode=overlay",
-      "status": "supported",
-      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
-      "fixture": "adapters/render-web/fixtures/cells/style.blendMode--overlay.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=overlay"
-    },
-    {
       "cell": "style.blendMode=normal",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
       "fixture": "adapters/render-web/fixtures/cells/style.blendMode--normal.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=normal"
+    },
+    {
+      "cell": "style.blendMode=overlay",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mix-blend-mode of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.blendMode--overlay.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blendMode=overlay"
     },
     {
       "cell": "style.blendMode=inherit",
@@ -31691,6 +31693,13 @@
       "mapping": "adapter writes the model value as the CSS -webkit-text-security of the same meaning",
       "fixture": "adapters/render-web/fixtures/cells/style.textMask--none.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textMask=none"
+    },
+    {
+      "cell": "style.textMask=circle",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS -webkit-text-security of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cells/style.textMask--circle.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textMask=circle"
     },
     {
       "cell": "style.textMask=square",
@@ -34288,6 +34297,408 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLineBoxHeight=unresolved"
     },
     {
+      "cell": "style.lineHeightMultiple=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.lineHeightMultiple=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.lineHeightMultiple=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.lineHeightMultiple=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.lineHeightMultiple=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineHeightMultiple--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeightMultiple=unresolved"
+    },
+    {
+      "cell": "style.lineStrutFontFamily=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontFamily=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontFamily=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontFamily=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineStrutFontFamily--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=unresolved"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:px",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:rex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:rch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:rcap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:ric",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontSize=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineStrutFontSize--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontSize=unresolved"
+    },
+    {
+      "cell": "style.lineStrutFontWeight=number",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontWeight=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontWeight=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontWeight=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontWeight=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineStrutFontWeight--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontWeight=unresolved"
+    },
+    {
+      "cell": "style.lineStrutFontStyle=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontStyle=normal",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontStyle=italic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontStyle=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontStyle=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutFontStyle=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineStrutFontStyle--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontStyle=unresolved"
+    },
+    {
+      "cell": "style.lineStrutLineHeight=number",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLineHeight=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLineHeight=normal",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLineHeight=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLineHeight=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLineHeight=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineStrutLineHeight--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLineHeight=unresolved"
+    },
+    {
+      "cell": "style.lineStrutLeading=number",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLeading=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLeading=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLeading=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineStrutLeading--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeading=unresolved"
+    },
+    {
+      "cell": "style.lineStrutLeadingDistribution=number",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLeadingDistribution=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLeadingDistribution=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLeadingDistribution=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutLeadingDistribution=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineStrutLeadingDistribution--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutLeadingDistribution=unresolved"
+    },
+    {
+      "cell": "style.lineStrutMode=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutMode=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineStrutMode=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineStrutMode--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutMode=unresolved"
+    },
+    {
       "cell": "style.fontExtentPadding=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -34628,6 +35039,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=fill"
     },
     {
+      "cell": "style.subtreeFit=normal",
+      "status": "supported",
+      "mapping": "adapter scales the one child into the box with a transform from the declared pixel sizes",
+      "fixture": "adapters/render-web/fixtures/cells/style.subtreeFit--normal.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=normal"
+    },
+    {
       "cell": "style.subtreeFit=contain",
       "status": "supported",
       "mapping": "adapter scales the one child into the box with a transform from the declared pixel sizes",
@@ -34647,13 +35065,6 @@
       "mapping": "adapter scales the one child into the box with a transform from the declared pixel sizes",
       "fixture": "adapters/render-web/fixtures/cells/style.subtreeFit--scale-down.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=scale-down"
-    },
-    {
-      "cell": "style.subtreeFit=normal",
-      "status": "supported",
-      "mapping": "adapter scales the one child into the box with a transform from the declared pixel sizes",
-      "fixture": "adapters/render-web/fixtures/cells/style.subtreeFit--normal.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=normal"
     },
     {
       "cell": "style.subtreeFit=inherit",
@@ -37151,11 +37562,6 @@
       "reason": "no-official-renderer-proof"
     },
     {
-      "cell": "style.safeAreaInsets=all",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
-    },
-    {
       "cell": "style.safeAreaInsets=start",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -37172,6 +37578,11 @@
     },
     {
       "cell": "style.safeAreaInsets=bottom",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.safeAreaInsets=all",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -39269,12 +39680,12 @@
       "reason": "no-official-renderer-proof"
     },
     {
-      "cell": "style.lineGridSnap=contain",
+      "cell": "style.lineGridSnap=baseline",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
     {
-      "cell": "style.lineGridSnap=baseline",
+      "cell": "style.lineGridSnap=contain",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
@@ -39752,6 +40163,11 @@
       "reason": "no-official-renderer-proof"
     },
     {
+      "cell": "style.symbolVariant=circle",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.symbolVariant=fill",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -40098,17 +40514,17 @@
       "reason": "no-official-renderer-proof"
     },
     {
-      "cell": "style.textDecorationSkipSpaces=all",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
-    },
-    {
       "cell": "style.textDecorationSkipSpaces=start",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.textDecorationSkipSpaces=end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textDecorationSkipSpaces=all",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
     },
