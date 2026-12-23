@@ -123,6 +123,9 @@ const MODES = [
   [".timer", ["slot:hour-unit"], ["hour", "minute"]],
 ];
 
+/// The wheels of a time have digits of one width, those of a date have not.
+const EQUAL_DIGITS = ["hour", "minute"];
+
 function wheel(facts, id, found, name) {
   const [first, second] = name.split("+");
   const one = (slot, isOne) => ({
@@ -131,7 +134,7 @@ function wheel(facts, id, found, name) {
     style: { position: "absolute", left: 0, top: 0 },
     use: {
       kind: "picker-wheel", variant: "column", slots: { content: `${slot}-wheel` },
-      numbers: { index: slot === "period" ? { times: "period" } : SIDE, ...place(facts, id, found, isOne) },
+      numbers: { index: slot === "period" ? { times: "period" } : SIDE, ...(EQUAL_DIGITS.includes(slot) ? { "equal-digits": 1 } : {}), ...place(facts, id, found, isOne) },
     },
   });
   return second ? [one(first, (word) => !isDate(word)), one(second, isDate)] : [one(first)];

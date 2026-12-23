@@ -10,6 +10,8 @@ const [PANEL, LAUNCH] = ["file-picker", "document-launch-screen"];
 const BAR = { width: 274, height: 62, bottom: 21 };
 const CHOSEN = { x: 4, y: 4, width: 94, height: 54 };
 const STEP = 86;
+/// A smaller page keeps the names of the ways this much lower than its scale says.
+const DROP = 0.67;
 const WAYS = [["recents", "Recents", clock], ["shared", "Shared", sharedFolder], ["browse", "Browse", folder]];
 
 /// What stays open wherever this page stands.
@@ -31,7 +33,7 @@ function ways(facts, id, prefix, scale) {
       style: { position: "absolute", inset: 0, color: at ? ink : tint },
       parts: [
         { ...shape, style: { position: "absolute", left: size(left), top: size(top), width: size(width), height: size(height) } },
-        { name: "name", text, style: { ...words({ fontSize: size(10), lineHeight: size(12), letterSpacing: 0, fontWeight: at ? 500 : 600 }), position: "absolute", left: size(CHOSEN.x + at * STEP), width: size(CHOSEN.width), top: size(38.67), justifyContent: "center" } },
+        { name: "name", text, style: { ...words({ fontSize: size(10), lineHeight: size(12), letterSpacing: 0, fontWeight: at ? 500 : 600 }), position: "absolute", left: size(CHOSEN.x + at * STEP), width: size(CHOSEN.width), top: size(38.67) + (scale === 1 ? 0 : DROP), justifyContent: "center" } },
       ],
     };
   };

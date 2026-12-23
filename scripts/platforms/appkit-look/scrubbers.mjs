@@ -88,7 +88,7 @@ export function scrubberItem(facts) {
     root: {
       name: "item",
       source: "measured",
-      style: { position: "relative", alignItems: "center", justifyContent: "center", height: "fill", color: "$onAccent", fontFamily: FONT, fontSize: 15 },
+      style: { position: "relative", alignItems: "center", justifyContent: "center", height: "fill", color: "$onAccent", fontFamily: FONT, fontSize: 15, lineHeight: "normal" },
       parts: [
         text("label", "content"),
         line("edge", outside.width, -outside.width, dark),

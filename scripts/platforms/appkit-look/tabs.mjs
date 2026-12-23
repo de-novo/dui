@@ -56,7 +56,7 @@ function windowTab(facts) {
   const end = facts.frame(tabsOf()).width - facts.probe(tabsOf("last"), "shape").x - (y - 1);
   return {
     when: [
-      { if: WINDOW, style: { height: height + 2, borderRadius: height / 2 + 1, fontSize: 11, position: "relative", minWidth: 0, color: ink("windowTabInk", "ink") } },
+      { if: WINDOW, style: { height: height + 2, borderRadius: height / 2 + 1, fontSize: 11, lineHeight: "normal", position: "relative", minWidth: 0, color: ink("windowTabInk", "ink") } },
       { if: [...WINDOW, "slot:label"], style: { paddingX: 0, paddingBottom: 1 } },
       { if: [...WINDOW, "selected"], style: { background: color("windowTabFill", "pill", "color"), color: ink("windowTabChosenInk", "chosenInk"), boxShadow: glassShadow(facts), ...glassEdge(facts, "windowTab", tabsOf(), "pill", "pillRim") } },
       { if: [...WINDOW, "selected", "inactive"], style: { boxShadow: "none" } },
