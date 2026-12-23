@@ -17,13 +17,18 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { seedColors } from "../../adapters/native-map/theme-colors.mjs";
 import { compact, record } from "./appkit-controls.mjs";
 
 const root = new URL("../../", import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
 const OUTPUT = path("rules/controls/measured/compose.v1.json");
 const HOST = path("scripts/platforms/compose-host/");
-const TARGET = path("target/compose-host/");
+/// `--seed #2e7d32` draws the cases in an app with the colors that Material makes from that color.
+/// The pictures and the facts stay in a folder of their own, for compare-platform-pictures.mjs
+/// with the same option, and nothing is recorded.
+const SEED = process.argv.includes("--seed") ? process.argv[process.argv.indexOf("--seed") + 1] : undefined;
+const TARGET = path(SEED ? "target/compose-host-seeded/" : "target/compose-host/");
 /// Gradle may use as many workers, and so cores.
 const WORKERS = 4;
 /// The processes that draw cases at the same time.
@@ -71,6 +76,14 @@ export function build(command) {
   return readFileSync(join(project, "build/classpath.txt"), "utf8");
 }
 
+/// The colors of the app's theme for the host, a line for each.
+function schemeFile() {
+  const lines = Object.entries(seedColors("compose", SEED)).flatMap(([role, pair]) => Object.entries(pair).map(([scheme, color]) => `${scheme} ${role} ${color}\n`));
+  const file = join(TARGET, "scheme.txt");
+  writeFileSync(file, lines.join(""));
+  return file;
+}
+
 /// Draws the cases in SHARES processes, each every SHARES-th case, and puts their facts
 /// together in the order of the cases.
 async function measure(command, kinds) {
@@ -78,9 +91,10 @@ async function measure(command, kinds) {
   const java = join(process.env.JAVA_HOME, "bin/java");
   // A run of some kinds leaves the pictures of the others as they are.
   if (!kinds) rmSync(join(TARGET, "pictures"), { recursive: true, force: true });
+  const env = SEED ? { ...process.env, DUI_COMPOSE_SCHEME: schemeFile() } : process.env;
   const shares = await Promise.all(
     Array.from({ length: SHARES }, async (_, share) => {
-      await run(java, ["-cp", classpath, "HostKt", TARGET, fonts(), `${share}/${SHARES}`, ...(kinds ? [kinds] : [])]);
+      await run(java, ["-cp", classpath, "HostKt", TARGET, fonts(), `${share}/${SHARES}`, ...(kinds ? [kinds] : [])], { env });
       return JSON.parse(readFileSync(join(TARGET, `facts-${share}.json`), "utf8"));
     }),
   );
@@ -114,5 +128,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     colors: facts.colors,
     cases: compact(facts),
   };
-  record("compose", OUTPUT, document);
+  if (SEED) writeFileSync(join(TARGET, "measured.v1.json"), JSON.stringify(document));
+  else record("compose", OUTPUT, document);
 }
