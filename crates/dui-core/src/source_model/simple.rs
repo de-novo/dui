@@ -63,6 +63,9 @@ pub enum SimpleValue {
         single: &'static [&'static str],
         entries: &'static [&'static [&'static [&'static str]]],
     },
+    /// A whole number, a step from the inherited number written `add(<whole number>)`, or one
+    /// of the listed keywords.
+    Level(&'static [&'static str]),
     /// Up to this many whole numbers above zero, each of which may be `auto`, separated by
     /// single spaces.
     Counts(usize),
@@ -147,6 +150,7 @@ impl SimpleValue {
             | SimpleValue::Length { keywords, .. }
             | SimpleValue::Text(keywords)
             | SimpleValue::TabStops(keywords)
+            | SimpleValue::Level(keywords)
             | SimpleValue::Reference(keywords)
             | SimpleValue::Shape { keywords, .. }
             | SimpleValue::Names { keywords, .. }
@@ -167,6 +171,14 @@ fn accepts_counts(value: &str, most: usize) -> bool {
     !value.is_empty()
         && value.split(' ').count() <= most
         && value.split(' ').all(|part| !part.is_empty() && count(part))
+}
+
+/// The step of a level `add(<whole number>)` ([`SimpleValue::Level`]).
+pub fn level_step(value: &str) -> Option<i32> {
+    let step = value.strip_prefix("add(")?.strip_suffix(')')?;
+    step.parse()
+        .ok()
+        .filter(|number: &i32| number.to_string() == step)
 }
 
 fn accepts_groups(value: &str, groups: &[&[&str]]) -> bool {
@@ -249,6 +261,7 @@ impl SimpleStyle {
                             && entries.iter().any(|groups| accepts_groups(entry, groups))
                     }),
                     SimpleValue::Counts(most) => accepts_counts(value, most),
+                    SimpleValue::Level(_) => level_step(value).is_some(),
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
@@ -265,6 +278,8 @@ impl SimpleStyle {
             | SimpleValue::Names { .. }
             | SimpleValue::Sequence { .. }
             | SimpleValue::Counts(_) => false,
+            SimpleValue::Level(_) => matches!(value, StyleValue::Number { value }
+                if value.fract() == 0.0 && value.abs() <= f64::from(i32::MAX)),
             SimpleValue::Shape { kind, .. } => kind.holds(value),
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
@@ -876,6 +891,8 @@ simple_styles! {
         SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
     MinimumLinesAfterBreak, "minimumLinesAfterBreak", true, true, SimpleInitial::Number(2.0),
         SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    MathDepth, "mathDepth", true, true, SimpleInitial::Number(0.0),
+        SimpleValue::Level(&["auto-add"]);
     MathStyle, "mathStyle", true, true, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "compact"]);
     MathShift, "mathShift", true, true, SimpleInitial::Keyword("normal"),

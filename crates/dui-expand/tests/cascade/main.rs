@@ -20,6 +20,7 @@ mod list_marker;
 mod logical;
 mod mask;
 mod math;
+mod mathml;
 mod media;
 mod motion;
 mod outline;

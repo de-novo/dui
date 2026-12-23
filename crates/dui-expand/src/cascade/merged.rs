@@ -357,7 +357,7 @@ fn proven_default(
     if record.attrs_open
         || record.opaque_component
         || record.inline_possible.style
-        || record.svg_namespace
+        || record.namespace.is_svg()
     {
         return ComputedValueProjection::Unknown;
     }

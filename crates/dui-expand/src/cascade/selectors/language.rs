@@ -144,7 +144,7 @@ fn content_language(tree: &ElementTree, index: usize) -> Option<&str> {
     while let Some(at) = next {
         let element = tree.element(at);
         if element.opaque_component
-            || element.svg_namespace
+            || element.namespace.is_svg()
             || element.attrs_open
             || ["lang", "xml:lang", "xmllang"]
                 .iter()

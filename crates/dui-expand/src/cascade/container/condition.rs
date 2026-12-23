@@ -271,7 +271,7 @@ fn unmeasurable_box(container: ElementCascadeCtx<'_>) -> Option<&'static str> {
         return Some("query container has no principal box for a size query");
     }
     let contains_size = display_supports_inline_size_containment_proof(&display)
-        && !container.tree.element(container.element).svg_namespace;
+        && !container.tree.element(container.element).namespace.is_svg();
     (!contains_size).then_some("inline-size containment cannot apply to the query container box")
 }
 

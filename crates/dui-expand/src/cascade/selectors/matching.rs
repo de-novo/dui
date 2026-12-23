@@ -390,15 +390,8 @@ fn match_compound_uncached(
     result
 }
 
-pub(crate) const HTML_NAMESPACE: &str = "http://www.w3.org/1999/xhtml";
-
-pub(crate) const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
-
-/// Namespace test for a compound qualified by a default `@namespace`. The element's
-/// namespace follows HTML tree construction (`mark_svg_namespace`): `svg` opens the SVG
-/// namespace and `foreignObject` returns to HTML. dui does not model MathML tree
-/// construction, so an element inside `math` cannot be proven to be in the HTML namespace.
-/// An undescribed component may render any element, so its namespace stays open.
+/// Namespace test for a compound qualified by a default `@namespace`. An undescribed
+/// component may render any element, so its namespace stays open.
 pub(in crate::cascade) fn element_namespace_state(
     tree: &ElementTree,
     index: usize,
@@ -406,30 +399,8 @@ pub(in crate::cascade) fn element_namespace_state(
 ) -> Tri {
     let element = tree.element(index);
     if element.opaque_component {
-        return Tri::Maybe;
-    }
-    if element.svg_namespace {
-        return if namespace == SVG_NAMESPACE {
-            Tri::Yes
-        } else {
-            Tri::No
-        };
-    }
-    if namespace == SVG_NAMESPACE {
-        return Tri::No;
-    }
-    let inside_math = std::iter::once(index)
-        .chain(tree.ancestors(index))
-        .take_while(|ancestor| {
-            !tree
-                .element(*ancestor)
-                .tag
-                .eq_ignore_ascii_case("foreignobject")
-        })
-        .any(|ancestor| tree.element(ancestor).tag == "math");
-    if inside_math {
         Tri::Maybe
-    } else if namespace == HTML_NAMESPACE {
+    } else if element.namespace.uri() == namespace {
         Tri::Yes
     } else {
         Tri::No

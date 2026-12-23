@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-24：英文版新增了表示公式层级的 `mathDepth`，以及 `fontSize` 的 `math`、`textTransform` 的 `math-auto`、`display` 的 `math` 和 `block math`，并修改了“不布局公式”的说明。本翻译尚未同步。
 > 2026-12-24：英文版的 `opacityCompositing` 新增了阴影单独淡化的 `shadow-apart`，§6 的表格新增了决定内容裁剪边缘圆角的 `overflowClipRadius`。本译文尚未同步。
 > 2026-12-24：英文版新增了填充 `ripple`：从按下处扩散的光及其边缘的闪光。本译文尚未同步。
 > 2026-12-24：英文版的 `topLayerScope` 新增说明：Web 渲染器隔离该方框，并把其中的 `painted` 方框提升到其层叠上下文的最上方绘制。此译文尚未同步。

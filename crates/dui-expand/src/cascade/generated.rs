@@ -82,7 +82,7 @@ pub(super) fn extend_table(table: &mut sm::BuiltCssCascade, root: &sm::Node) -> 
 /// Elements whose content is replaced or built by the engine generate no `::before` or
 /// `::after` box (HTML §15.4). Checkboxes and radios do in Chromium and WebKit.
 fn can_generate(record: &super::element_tree::ElementRecord) -> bool {
-    if record.svg_namespace || record.opaque_component || is_generated(&record.tag) {
+    if record.namespace.is_svg() || record.opaque_component || is_generated(&record.tag) {
         return false;
     }
     match record.tag.as_str() {
@@ -573,7 +573,7 @@ fn default_content(
 }
 
 fn quotes_itself(record: &super::element_tree::ElementRecord) -> bool {
-    record.tag == "q" && !record.svg_namespace
+    record.tag == "q" && !record.namespace.is_svg()
 }
 
 /// Whether the document has an element that generates a box without any author rule.
@@ -972,7 +972,7 @@ impl Query<'_> {
             && let Some(&idx) = self.tree.by_id.get(&host.id)
         {
             let record = self.tree.element(idx);
-            if !record.svg_namespace
+            if !record.namespace.is_svg()
                 && !record.opaque_component
                 && matches!(
                     record.tag.as_str(),
@@ -1273,7 +1273,7 @@ impl QuoteScan<'_> {
         // quotes in the UA origin. Those rules are not part of the embedded UA
         // cascade because `content` is otherwise unmodeled; represent them here
         // as the lowest-origin fallback, not as positive generated text.
-        let html_q = !record.svg_namespace && record.tag == "q";
+        let html_q = !record.namespace.is_svg() && record.tag == "q";
         yes.into_iter().enumerate().any(|(slot, candidates)| {
             if candidates.is_empty() {
                 return html_q && slot < 2;
@@ -1293,7 +1293,7 @@ impl QuoteScan<'_> {
             && let Some(&idx) = self.tree.by_id.get(&host.id)
         {
             let record = self.tree.element(idx);
-            if !record.svg_namespace && self.possible(idx) {
+            if !record.namespace.is_svg() && self.possible(idx) {
                 out.insert(host.id.clone());
             }
         }

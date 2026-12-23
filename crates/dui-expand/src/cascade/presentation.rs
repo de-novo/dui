@@ -4,7 +4,7 @@ use super::element_tree::{ElementRecord, ElementTree};
 use super::inline_evidence::{literal, scalar_text};
 use super::property_names::{inherited_property_css, model_properties_for_css_property};
 use super::report::FONT_WEIGHT_CSS_PROPERTY;
-use crate::cascade::html_hints;
+use crate::cascade::{html_hints, mathml_hints};
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use serde_json::Value;
@@ -354,7 +354,7 @@ fn svg_presentation_attribute_values(
     element: &ElementRecord,
 ) -> BTreeMap<&'static str, Option<&str>> {
     let mut properties = BTreeMap::<&'static str, Option<&str>>::new();
-    if !element.svg_namespace || element.opaque_component {
+    if !element.namespace.is_svg() || element.opaque_component {
         return properties;
     }
     for (attr, raw) in &element.attrs {
@@ -430,10 +430,15 @@ pub(super) fn html_presentation_rule(
     at: usize,
 ) -> Option<sm::BuiltCssRule> {
     let element = &elements[at];
-    if element.svg_namespace || element.opaque_component {
+    if element.namespace.is_svg() || element.opaque_component {
         return None;
     }
-    let mut declarations: Vec<_> = html_hints::declarations(elements, at)
+    let hints = if element.namespace.is_mathml() {
+        mathml_hints::declarations(element)
+    } else {
+        html_hints::declarations(elements, at)
+    };
+    let mut declarations: Vec<_> = hints
         .into_iter()
         .map(|(property, value)| presentation_declaration(element, property, Some(&value)))
         .collect();
@@ -510,7 +515,7 @@ pub(super) fn presentation_attribute_signature(
             .into_iter()
             .map(|(property, value)| (property.to_owned(), value.map(str::to_owned)))
             .collect();
-    if !element.svg_namespace && !element.opaque_component {
+    if !element.namespace.is_svg() && !element.opaque_component {
         // Some hints come from the attributes of the table around a cell.
         let hints = element.presentation_rule.iter();
         for declaration in hints.flat_map(|rule| &rule.declarations) {
@@ -560,7 +565,7 @@ pub(super) fn presentation_properties(element: &ElementRecord) -> BTreeSet<sm::S
     if element.opaque_component {
         return out;
     }
-    if !element.svg_namespace {
+    if !element.namespace.is_svg() {
         if (element.attrs.contains_key(HTML_ALIGN_ATTRIBUTE)
             || element.unknown_attrs.contains(HTML_ALIGN_ATTRIBUTE))
             && html_align_text_align(&element.tag, "").is_some()

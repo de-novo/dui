@@ -29,10 +29,10 @@ pub(super) fn identity_transform_value() -> sm::StyleValue {
 /// The outermost `svg` is a CSS box, where `none` is no transform at all.
 pub(super) fn svg_child_with_transform_attribute(tree: &ElementTree, element: usize) -> bool {
     let record = tree.element(element);
-    record.svg_namespace
+    record.namespace.is_svg()
         && record
             .parent
-            .is_some_and(|parent| tree.element(parent).svg_namespace)
+            .is_some_and(|parent| tree.element(parent).namespace.is_svg())
         && record.attrs.keys().any(|attr| {
             svg_presentation_attribute_name(attr) == Some("transform")
                 && svg_presentation_attribute_applies(&record.tag, attr, "transform")
@@ -108,7 +108,7 @@ pub(super) fn independent_transform_property_decision(
     let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     // Only `transform` is also an SVG presentation attribute, which needs no rule.
     if rule_ids.is_empty()
-        && !(css_property == "transform" && ctx.tree.element(ctx.element).svg_namespace)
+        && !(css_property == "transform" && ctx.tree.element(ctx.element).namespace.is_svg())
     {
         return Decision::Absent;
     }
