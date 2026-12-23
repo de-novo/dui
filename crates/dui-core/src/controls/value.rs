@@ -293,6 +293,37 @@ pub(super) fn rounded(value: f64) -> f64 {
     if value == 0.0 { 0.0 } else { value }
 }
 
+/// The channels of `#rrggbb` or `#rrggbbaa`, which [`color`] has checked.
+fn channels(hex: &str) -> [f64; 4] {
+    let digit = |at: usize| {
+        hex.get(at..at + 2)
+            .and_then(|pair| u8::from_str_radix(pair, 16).ok())
+            .map_or(255.0, f64::from)
+    };
+    [digit(1), digit(3), digit(5), digit(7)]
+}
+
+/// `top` laid over `under`.
+fn over(top: &str, under: &str) -> String {
+    let ([tr, tg, tb, ta], [ur, ug, ub, ua]) = (channels(top), channels(under));
+    let (top_alpha, under_alpha) = (ta / 255.0, ua / 255.0);
+    let alpha = top_alpha + under_alpha * (1.0 - top_alpha);
+    let mix = |t: f64, u: f64| {
+        if alpha == 0.0 {
+            0
+        } else {
+            ((t * top_alpha + u * under_alpha * (1.0 - top_alpha)) / alpha).round() as u8
+        }
+    };
+    let rgb = format!("#{:02x}{:02x}{:02x}", mix(tr, ur), mix(tg, ug), mix(tb, ub));
+    let alpha = (alpha * 255.0).round() as u8;
+    if alpha == 255 {
+        rgb
+    } else {
+        format!("{rgb}{alpha:02x}")
+    }
+}
+
 /// Colour tokens inside a complete model value, such as the stops of a gradient.
 fn substitute(value: &mut Value, context: &dyn Context) -> Result<(), String> {
     match value {
@@ -312,8 +343,13 @@ fn substitute(value: &mut Value, context: &dyn Context) -> Result<(), String> {
     Ok(())
 }
 
-/// `#rrggbb`, `#rrggbbaa`, `$token`, each with an optional `/opacity`.
+/// `#rrggbb`, `#rrggbbaa`, `$token`, each with an optional `/opacity`, or `top over under`:
+/// the first color laid over the second (source over, as Flutter `Color.alphaBlend` and
+/// Compose `compositeOver` blend them).
 pub(super) fn color(text: &str, context: &dyn Context) -> Result<String, String> {
+    if let Some((top, under)) = text.split_once(" over ") {
+        return Ok(over(&color(top, context)?, &color(under, context)?));
+    }
     let (base, opacity) = match text.split_once('/') {
         Some((base, opacity)) => (
             base,

@@ -815,7 +815,7 @@ Conditions, with `!` for not:
 | `first`, `last` | Inside `repeat`: the first or last part |
 | `current`, `filled` | Inside `repeat`: the part that `index` names, or a part below `value` |
 
-Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
+Values are model values in a short form. A number is `dp`. `$name` is a color token, and `$name/0.38` adds opacity, and `$a/0.38 over $b` lays the first color over the second, as Flutter `Color.alphaBlend` and Compose `compositeOver` do. `{"times": "value", "percent": 100, "dp": -20, "plus": 10}` follows a number of the control: `value` and `start` count as a fraction of the range. `{"rotate": …}` is a transform in degrees. `{"author": "accentColor", "else": …}` takes the app's own value when it has one.
 
 A size, color or shape without a published source is not in a table. The control lists it in `open`. A kind without a table entry keeps its content and gets a placeholder with the reason. So does a control that lacks a number its look needs, such as the days of a month. The offline converter reads [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) to turn an SDK class and its arguments into `control`. See [Platform inventory](platform-inventory.md#controls).
 

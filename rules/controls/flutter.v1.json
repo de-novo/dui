@@ -9,7 +9,8 @@
   },
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
-    "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track"
+    "flutterSwitch": "https://api.flutter.dev/flutter/material/Switch-class.html: the widget is the 52dp track plus a 20dp reaction radius on each side less the track's half height, 60dp wide, where Compose's Switch is the 52dp track",
+    "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be; Compose draws the 2024 slider"
   },
   "controls": {
     "switch": {
@@ -168,6 +169,116 @@
                     "slot": "icon"
                   }
                 ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "slider": {
+      "source": "flutterSlider",
+      "defaults": {
+        "value": 0
+      },
+      "root": {
+        "name": "target",
+        "style": {
+          "height": 48,
+          "width": "fill"
+        },
+        "parts": [
+          {
+            "name": "inactive",
+            "style": {
+              "position": "absolute",
+              "top": 22,
+              "left": 24,
+              "right": 24,
+              "height": 4,
+              "borderRadius": 9999,
+              "background": "$surfaceContainerHighest"
+            },
+            "when": [
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$onSurface/0.12"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "active",
+                "style": {
+                  "position": "absolute",
+                  "top": -1,
+                  "left": 0,
+                  "height": 6,
+                  "width": {
+                    "times": "value",
+                    "percent": 100
+                  },
+                  "borderRadius": 9999,
+                  "background": "$primary"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.38"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "handle",
+                "style": {
+                  "position": "absolute",
+                  "top": -8,
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "plus": -10
+                  },
+                  "square": 20,
+                  "borderRadius": 9999,
+                  "background": "$primary",
+                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$onSurface/0.38 over $surface",
+                      "boxShadow": "none"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "state-layer",
+                "only": [
+                  "pressed",
+                  "!disabled"
+                ],
+                "style": {
+                  "position": "absolute",
+                  "top": -18,
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "plus": -20
+                  },
+                  "square": 40,
+                  "borderRadius": 9999,
+                  "background": "$primary/0.1"
+                }
               }
             ]
           }

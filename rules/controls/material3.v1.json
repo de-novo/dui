@@ -2634,7 +2634,7 @@
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
                   }
                 ]
               },
@@ -2652,7 +2652,7 @@
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
                   }
                 ]
               }
@@ -2868,7 +2868,7 @@
                 "when": [
                   {
                     "if": ["disabled"],
-                    "style": {"background": "$onSurface/0.38", "boxShadow": "none"}
+                    "style": {"background": "$onSurface/0.38 over $surface", "boxShadow": "none"}
                   }
                 ]
               },
