@@ -13,13 +13,12 @@ import { installPopoverSupport } from './popover.mjs';
 import { imageResponseDecision, remoteStylesheetDecision } from './remote-rules.mjs';
 import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
 import {
-  baseUrl, bootstrapPath, documentScriptsMode, entryOverride, fixedNow, height, htmlPath,
-  liveResizeEnabled, measurementsPath, out, probeGlobalName, projectRoot, root, seed,
-  shellClassicScriptsMode, started, width,
+  baseUrl, documentScriptsMode, fixedNow, height, htmlPath, liveResizeEnabled, measurementsPath,
+  out, probeGlobalName, projectRoot, root, seed, shellClassicScriptsMode, started, width,
 } from './host/options.mjs';
 import {
-  artifactConflict, artifactReads, assetPrefix, html, insideRoot, moduleLoadError, readArtifact,
-  rootReal, servedContentType, state,
+  artifactConflict, artifactReads, assetPrefix, html, insideRoot, readArtifact, rootReal,
+  servedContentType, state,
 } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint, memoryEvidence } from './host/memory.mjs';
@@ -34,7 +33,7 @@ import { answerDeclaredResource } from './network/responses.mjs';
 import { define, missingBrowserApis, reportAbsentWindowApi, window } from './host/sandbox.mjs';
 import {
   errors, installHostErrorHandlers, installWindowErrorHandlers, moduleError, recordUncaughtError,
-  serializeError, setModuleError, uncaughtErrors,
+  serializeError, uncaughtErrors,
 } from './host/errors.mjs';
 import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './host/missing-apis.mjs';
 import { installPlatformGlobals, installRequestGlobals } from './host/platform-globals.mjs';
@@ -116,14 +115,15 @@ import {
   runtimeOnlyLeaf, runtimeResourceHint,
 } from './document/runtime-additions.mjs';
 import { formControlState } from './document/form-controls.mjs';
-import { archivedClassicBoot, indexInitialChildren, sitePrefix } from './document/shell-content.mjs';
+import { indexInitialChildren, sitePrefix } from './document/shell-content.mjs';
 import { documentRouting, installRoutingEvidence } from './document/routing.mjs';
 import {
   documentMutationEvidence, documentScriptObserver, installDocumentMutationObserver,
   installShadowRootObservation,
 } from './document/document-mutations.mjs';
-import { installMountObserver, mountEvidence, observeMount } from './document/mount.mjs';
-import { documentLifecyclePlan, executeDocumentLifecycle, lifecycleEvidence } from './scripts/lifecycle.mjs';
+import { installMountObserver, mountEvidence } from './document/mount.mjs';
+import { lifecycleEvidence } from './scripts/lifecycle.mjs';
+import { runDocument } from './run/document-run.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -4832,69 +4832,6 @@ installMountObserver();
 
 installMissingAccessorProbes();
 installMissingBrowserApiProbes();
-
-// Runs the bootstrap, the document scripts and the module graph. A failure is evidence, not a crash.
-async function runDocument(dialog) {
-  try {
-    // Linked author CSS is part of the document input. jsdom loads it
-    // asynchronously through the local resource interceptor; wait for the
-    // document load boundary (bounded by the execution watchdog) before running
-    // app code so measurement reads cannot race that input.
-    if (window.document.readyState !== 'complete') {
-      await new Promise((resolve) => {
-        window.addEventListener('load', resolve, { once: true });
-      });
-    }
-    await memoryCheckpoint('document-loaded');
-    runBootstrap();
-    // Document scripts and module graphs share one document lifecycle: parser
-    // classics, the document-ordered deferred queue, readiness events, and
-    // asynchronous scripts in the order the HTML Standard defines for them.
-    // An archived document can start its entire client graph inside a
-    // classic script. Its first mount may precede the next task boundary.
-    if (archivedClassicBoot) observeMount();
-    const lifecyclePlan = documentLifecyclePlan();
-    if (lifecyclePlan) {
-      if (entryOverride) overrideDocumentEntry(lifecyclePlan);
-      await executeDocumentLifecycle(lifecyclePlan);
-      dialog?.activate();
-    }
-    await memoryCheckpoint('document-scripts');
-    if (!entryOverride) requireScriptEntry(lifecyclePlan);
-  } catch (error) {
-    setModuleError(serializeError(error, { type: 'module-error' }));
-  }
-}
-// A bootstrap is explicit input, not a framework special case. Build tools that
-// emit hydration data can supply it here without changing the executor.
-function runBootstrap() {
-  if (!bootstrapPath) return;
-  // A bootstrap could replace a deferred request before the queue is bound.
-  if (documentScriptsMode && state._duiDeferredScripts) throw new Error('deferred-bootstrap-unproven');
-  define('__browserlessState', state);
-  window.eval(readArtifact(path.resolve(bootstrapPath), 'utf8', 'bootstrap'));
-}
-function overrideDocumentEntry(lifecyclePlan) {
-  if (assetPrefix) throw moduleLoadError('mounted assets require document-owned scripts');
-  lifecyclePlan.overrideEntry = {
-    script: null,
-    kind: 'module',
-    scheduling: 'deferred',
-    external: false,
-    inlineSource: null,
-    moduleSrc: entryOverride,
-    moduleIndex: -1,
-  };
-  lifecyclePlan.skipDocumentModules = true;
-}
-function requireScriptEntry(lifecyclePlan) {
-  const hasModuleEntry = lifecyclePlan?.entries.some((entry) => entry.kind === 'module') ?? false;
-  const hasClassicBootScript = lifecyclePlan?.entries.some((entry) => entry.kind === 'classic') ?? false;
-  if (!hasModuleEntry && !documentScriptsMode && !hasClassicBootScript &&
-      !(shellClassicScriptsMode && documentScriptCounts.external > 0)) {
-    throw new Error('no module script entry in HTML');
-  }
-}
 await runDocument(mappedDialog);
 
 // What the settling phases reached. A phase that throws leaves its last completed step here.
