@@ -95,6 +95,8 @@ const look = option("--host", "appkit");
 const host = HOSTS[look];
 /// The look a case is drawn in, and the measured color of the window it stands on.
 const lookOf = (one) => host.look?.(one) ?? look;
+/// The window around the control: none when the control covers the screen.
+const marginOf = (one) => one.margin ?? host.margin;
 const windowOf = (one, dark) => {
   const name = typeof host.windowColor === "function" ? host.windowColor(one) : host.windowColor;
   return measured.colors[name][dark ? "dark" : "light"];
@@ -132,6 +134,11 @@ function model(id, one, scene, width, height) {
       children.push({ kind: "text", id: child, location, parts: [{ kind: "literal", value: text }] });
       if (slot !== "content") (slots[slot] ??= []).push(child);
     }
+  }
+  for (const [at, piece] of (one.content ?? []).entries()) {
+    const node = pieceOf(piece, `piece.${at}`, control);
+    children.push(node);
+    if (piece.slot) (slots[piece.slot] ??= []).push(node.id);
   }
   if (Object.keys(slots).length) control.slots = slots;
   // Content the host's own layout placed inside the control, such as the label of a table
@@ -182,7 +189,7 @@ function model(id, one, scene, width, height) {
       declare("background", { kind: "color", value: background }),
       declare("direction", { kind: "keyword", value: "column" }),
       declare("alignItems", { kind: "keyword", value: "start" }),
-      ...["paddingTop", "paddingEnd", "paddingBottom", "paddingStart"].map((side) => declare(side, px(host.margin))),
+      ...["paddingTop", "paddingEnd", "paddingBottom", "paddingStart"].map((side) => declare(side, px(marginOf(one)))),
     ],
     children: [room],
   };
@@ -193,6 +200,31 @@ function model(id, one, scene, width, height) {
     components: [{ id: `host#${id}`, name: id, location, root }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
   };
+}
+
+/// A solid square in the content color, as a vector: a background has no such color.
+function blockOf(size, id) {
+  const literal = (value) => ({ kind: "literal", value });
+  const paint = [declare("fillPaint", { kind: "keyword", value: "currentcolor" })];
+  const path = { kind: "element", id: `${id}/shape`, tag: "path", location, style: paint, props: { d: literal("M0 0H1V1H0z") } };
+  const style = [declare("display", { kind: "keyword", value: "block" }), declare("width", px(size)), declare("height", px(size))];
+  const props = { viewBox: literal("0 0 1 1"), width: literal(`${size}`), height: literal(`${size}`) };
+  return { kind: "element", id, tag: "svg", location, style, props, children: [path] };
+}
+
+/// What the host put into a control: a text, a solid block in the content color, or another
+/// control with content of its own, in the scheme and look of its parent.
+function pieceOf(piece, id, parent) {
+  if (piece.text) return { kind: "text", id, location, parts: [{ kind: "literal", value: piece.text }] };
+  if (piece.block) return blockOf(piece.block, id);
+  const control = { kind: piece.kind, look: parent.look, scheme: parent.scheme };
+  if (piece.variant) control.variant = piece.variant;
+  if (piece.states) control.state = piece.states;
+  const children = piece.content.map((inner, at) => pieceOf(inner, `${id}.${at}`, parent));
+  const slots = {};
+  piece.content.forEach(({ slot }, at) => slot && (slots[slot] ??= []).push(children[at].id));
+  if (Object.keys(slots).length) control.slots = slots;
+  return { kind: "element", id, tag: "Control", location, control, children };
 }
 
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
@@ -210,11 +242,11 @@ function item(kind, text, selected, parent) {
 function textRects(one) {
   const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
   const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
-  if (!one.texts) return [];
+  if (!one.texts && !one.content) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
   return rects.map((rect) => {
-    const left = Math.floor(host.margin + rect.x - (inset.left ?? 0)) - 1;
-    const top = Math.floor(host.margin + rect.y - (inset.top ?? 0)) - 1;
+    const left = Math.floor(marginOf(one) + rect.x - (inset.left ?? 0)) - 1;
+    const top = Math.floor(marginOf(one) + rect.y - (inset.top ?? 0)) - 1;
     return { left, top, right: Math.ceil(left + rect.width) + 2, bottom: Math.ceil(top + rect.height) + 2 };
   });
 }
@@ -234,7 +266,7 @@ function faintEdges(job, dui, platform, limit) {
   for (const [name, point] of Object.entries(job.case.points ?? {})) {
     const value = measuredHere[name];
     if (typeof value !== "string" || value.length !== 7 || spread(rgb(value), window) >= limit) continue;
-    const [x, y] = [Math.floor(host.margin + point.x), Math.floor(host.margin + point.y)];
+    const [x, y] = [Math.floor(marginOf(job.case) + point.x), Math.floor(marginOf(job.case) + point.y)];
     if (spread(at(platform, x, y), rgb(value)) > 3) continue;
     found.checked += 1;
     if (spread(at(dui, x, y), rgb(value)) > 3) found.missing.push(name);

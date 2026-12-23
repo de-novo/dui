@@ -2,7 +2,9 @@
 // and writes the pictures and what Compose answers to the directory named first: the frame of
 // each composable, where it lays out its texts, the window colors, and a button's style.
 // The fonts come from the directory named second: Roboto, the font Material 3 names, so the
-// texts are those an Android device draws with its system font.
+// texts are those an Android device draws with its system font. The third argument, `i/n`,
+// draws every n-th case from the i-th on, so that several processes share the work; a fourth
+// names the kinds to draw, separated by commas, instead of all of them.
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.Interaction
@@ -10,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,21 +57,25 @@ class Recorder {
     var window: LayoutCoordinates? = null
     var control: LayoutCoordinates? = null
     val labels = LinkedHashMap<String, LayoutCoordinates>()
+    val styles = LinkedHashMap<String, Map<String, Any>>()
+    val frames = LinkedHashMap<String, LayoutCoordinates>()
     var style: Map<String, Any>? = null
     var minimumInteractive: Float = 0f
 }
 
 val LocalRecorder = staticCompositionLocalOf<Recorder?> { null }
 
-/** A text of a case, whose frame the host records. */
+/** A text of a case, whose frame and text style the host records. */
 @Composable
-fun Label(text: String) {
+fun Label(text: String, modifier: Modifier = Modifier) {
     val recorder = LocalRecorder.current
-    Text(text, Modifier.onGloballyPositioned { recorder?.labels?.put(text, it) })
+    val style = textStyle(LocalTextStyle.current)
+    SideEffect { recorder?.styles?.put(text, style) }
+    Text(text, modifier.onGloballyPositioned { recorder?.labels?.put(text, it) })
 }
 
 fun caseId(spec: Spec, states: List<String>) =
-    (listOf(if (spec.variant == null) spec.kind else "${spec.kind}.${spec.variant}", LOOK) + states).joinToString("-")
+    (listOf(if (spec.variant == null) spec.kind else "${spec.kind}.${spec.variant}", LOOK) + listOfNotNull(spec.size, spec.form) + states).joinToString("-")
 
 /** The interactions that put a composable in the model's states, pressed at its center. */
 fun interactions(states: Set<String>, center: Offset): List<Interaction> = buildList {
@@ -102,7 +109,7 @@ fun Scene(spec: Spec, states: Set<String>, way: Way, theme: Theme, recorder: Rec
         // A surface, as an app's screen is: it gives its content the onSurface content color
         // that a state layer without a color of its own takes.
         Surface(Modifier.onGloballyPositioned { recorder.window = it }, color = colors.surface) {
-            Box(Modifier.padding(MARGIN.dp).onGloballyPositioned { recorder.control = it }) {
+            Box(Modifier.padding(spec.screen.margin.dp).onGloballyPositioned { recorder.control = it }) {
                 val interactive = if (way.padded) LocalMinimumInteractiveComponentSize.current else Dp.Unspecified
                 CompositionLocalProvider(LocalRecorder provides recorder, LocalMinimumInteractiveComponentSize provides interactive) {
                     spec.build(states, source)
@@ -113,15 +120,15 @@ fun Scene(spec: Spec, states: Set<String>, way: Way, theme: Theme, recorder: Rec
 }
 
 /** A drawn scene: its picture, and what it laid out in points. */
-class Drawn(val png: ByteArray, val frame: Map<String, Any>, val labels: List<Map<String, Any>>, val recorder: Recorder)
+class Drawn(val png: ByteArray, val frame: Map<String, Any>, val labels: List<Map<String, Any>>, val frames: Map<String, Any>, val recorder: Recorder)
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun draw(spec: Spec, states: Set<String>, way: Way, theme: Theme): Drawn {
     val recorder = Recorder()
     val scale = way.scale
     val scene = ImageComposeScene(
-        width = (640 * scale).toInt(),
-        height = (320 * scale).toInt(),
+        width = (spec.screen.width * scale).toInt(),
+        height = (spec.screen.height * scale).toInt(),
         density = Density(scale),
         coroutineContext = Dispatchers.Unconfined,
     ) { Scene(spec, states, way, theme, recorder) }
@@ -134,11 +141,15 @@ fun draw(spec: Spec, states: Set<String>, way: Way, theme: Theme): Drawn {
         surface.canvas.drawImage(image, 0f, 0f)
         val png = checkNotNull(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)).bytes
         val frame = mapOf("width" to number(control.size.width / scale), "height" to number(control.size.height / scale))
-        val labels = recorder.labels.values.map { text ->
-            val box = control.localBoundingBoxOf(text)
-            mapOf("frame" to rect(Rect(box.left / scale, box.top / scale, box.right / scale, box.bottom / scale)))
+        fun place(part: LayoutCoordinates): Map<String, Any> {
+            // Through the window: a popup or a dialog is laid out in a hierarchy of its own.
+            val origin = control.localToWindow(Offset.Zero)
+            val from = part.localToWindow(Offset.Zero) - origin
+            val to = part.localToWindow(Offset(part.size.width.toFloat(), part.size.height.toFloat())) - origin
+            return rect(Rect(from / scale, to / scale))
         }
-        return Drawn(png, frame, labels, recorder)
+        val labels = recorder.labels.map { (text, at) -> mapOf("frame" to place(at), "text" to checkNotNull(recorder.styles[text])) }
+        return Drawn(png, frame, labels, recorder.frames.mapValues { place(it.value) }, recorder)
     } finally {
         scene.close()
     }
@@ -147,28 +158,14 @@ fun draw(spec: Spec, states: Set<String>, way: Way, theme: Theme): Drawn {
 fun main(args: Array<String>) {
     val out = File(args[0])
     val theme = Theme(File(args[1]))
+    val (share, shares) = args[2].split("/").map { it.toInt() }
+    val kinds = args.getOrNull(3)?.split(",")
     File(out, "pictures").mkdirs()
     val cases = LinkedHashMap<String, Any>()
     var minimumInteractive = 0f
-    for (spec in specs) {
-        for (states in spec.states) {
-            val id = caseId(spec, states)
-            val scenes = LinkedHashMap<String, Any>()
-            var drawn: Drawn? = null
-            for (dark in listOf(false, true)) {
-                val name = "$id-${if (dark) "dark" else "light"}"
-                for (scale in scales) {
-                    val one = draw(spec, states.toSet(), Way(dark, scale), theme)
-                    File(out, "pictures/$name@${scale.toInt()}x.png").writeBytes(one.png)
-                    if (scale == 1f) drawn = one
-                }
-                val measured = checkNotNull(drawn).recorder
-                minimumInteractive = measured.minimumInteractive
-                scenes[if (dark) "dark" else "light"] = mapOf("measured" to (measured.style?.let { mapOf("style" to it) } ?: emptyMap()))
-            }
-            val own = draw(spec, states.toSet(), Way(dark = false, scale = 1f, padded = false), theme)
-            cases[id] = caseFacts(spec, states, checkNotNull(drawn), own, scenes)
-        }
+    val wanted = specs.filter { kinds == null || it.kind in kinds }.flatMap { spec -> spec.states.map { spec to it } }
+    for ((spec, states) in wanted.filterIndexed { index, _ -> index % shares == share }) {
+        cases[caseId(spec, states)] = case(spec, states, theme, File(out, "pictures")) { minimumInteractive = it }
     }
     val facts = mapOf(
         "system" to mapOf(
@@ -180,8 +177,26 @@ fun main(args: Array<String>) {
         "colors" to mapOf("surface" to mapOf("light" to hex(lightColorScheme().surface), "dark" to hex(darkColorScheme().surface))),
         "cases" to cases,
     )
-    File(out, "facts.json").writeText(json(facts))
-    println("compose host: drew ${cases.size} cases")
+    File(out, "facts-$share.json").writeText(json(facts))
+}
+
+/** Draws a case in each scheme and scale, writes its pictures and returns its facts. */
+fun case(spec: Spec, states: List<String>, theme: Theme, pictures: File, minimumInteractive: (Float) -> Unit): Map<String, Any> {
+    val scenes = LinkedHashMap<String, Any>()
+    var drawn: Drawn? = null
+    for (dark in listOf(false, true)) {
+        val scheme = if (dark) "dark" else "light"
+        for (scale in scales) {
+            val one = draw(spec, states.toSet(), Way(dark, scale), theme)
+            File(pictures, "${caseId(spec, states)}-$scheme@${scale.toInt()}x.png").writeBytes(one.png)
+            if (scale == 1f) drawn = one
+        }
+        val measured = checkNotNull(drawn).recorder
+        minimumInteractive(measured.minimumInteractive)
+        scenes[scheme] = mapOf("measured" to (measured.style?.let { mapOf("style" to it) } ?: emptyMap()))
+    }
+    val own = draw(spec, states.toSet(), Way(dark = false, scale = 1f, padded = false), theme)
+    return caseFacts(spec, states, checkNotNull(drawn), own, scenes)
 }
 
 /** The facts of a case; `own` is the composable drawn without its minimum interactive size,
@@ -189,13 +204,20 @@ fun main(args: Array<String>) {
 fun caseFacts(spec: Spec, states: List<String>, drawn: Drawn, own: Drawn, scenes: Map<String, Any>): Map<String, Any> = buildMap {
     put("kind", spec.kind)
     spec.variant?.let { put("variant", it) }
+    spec.size?.let { put("size", it) }
     put("look", LOOK)
     put("source", spec.source)
     put("states", states)
     put("geometry", if (own.frame == drawn.frame) mapOf("frame" to drawn.frame) else mapOf("frame" to drawn.frame, "ownFrame" to own.frame))
-    if (drawn.labels.isNotEmpty()) put("parts", mapOf("labels" to drawn.labels))
+    val parts = buildMap {
+        if (drawn.labels.isNotEmpty()) put("labels", drawn.labels)
+        if (drawn.frames.isNotEmpty()) put("frames", drawn.frames)
+    }
+    if (parts.isNotEmpty()) put("parts", parts)
     if (spec.texts.isNotEmpty()) put("texts", spec.texts)
+    spec.content(states.toSet()).takeIf { it.isNotEmpty() }?.let { pieces -> put("content", pieces.map { it.facts() }) }
     if (spec.numbers.isNotEmpty()) put("numbers", spec.numbers)
+    if (spec.screen.margin != MARGIN) put("margin", spec.screen.margin)
     spec.width?.let { put("given", mapOf("width" to it)) }
     put("scenes", scenes)
 }

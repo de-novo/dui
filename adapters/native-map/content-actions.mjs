@@ -78,7 +78,9 @@ export const ACTIONS = {
   inline(found, value, { platform, read }) {
     if (!isNode(value)) return ACTIONS.children(found, value);
     const inner = read({ platform, ...value });
-    if (inner.unresolved.length || inner.symbol || inner.image) return false;
+    // Only children move over: an object that holds anything else is not such a list.
+    const slots = Object.keys(inner.slots).length + Object.keys(inner.rest).length;
+    if (inner.unresolved.length || inner.symbol || inner.image || slots) return false;
     found.children.push(...inner.children);
   },
   image(found, value, { platform, read }) {

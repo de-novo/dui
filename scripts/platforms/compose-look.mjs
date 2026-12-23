@@ -31,7 +31,7 @@ function interactiveSize(controls, measured, base) {
 export function table(measured, base) {
   const tokens = new Tokens(base.colors);
   const controls = Object.fromEntries(
-    Object.entries(CONTROLS).map(([kind, build]) => [kind, build(base.controls[kind], measured, tokens)]),
+    Object.entries(CONTROLS).map(([kind, build]) => [kind, build(base.controls[kind], measured, tokens, base)]),
   );
   interactiveSize(controls, measured, base);
   return {

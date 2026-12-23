@@ -136,7 +136,7 @@
         "ButtonGroupScope.clickableItem": {"kind": "button"},
         "ButtonGroupScope.toggleableItem": {
           "kind": "button",
-          "variant": "toggle",
+          "variant": "toggle-grouped",
           "arguments": {"checked": {"state": "selected"}}
         },
         "Card": {"kind": "card", "variant": "filled"},
@@ -241,9 +241,9 @@
           "arguments": {"checked": {"state": "selected"}}
         },
         "ExpandedDockedSearchBar": {"kind": "search-view", "variant": "docked"},
-        "ExpandedDockedSearchBarWithGap": {"kind": "search-view", "variant": "docked"},
-        "ExpandedFullScreenContainedSearchBar": {"kind": "search-view"},
-        "ExpandedFullScreenSearchBar": {"kind": "search-view"},
+        "ExpandedDockedSearchBarWithGap": {"kind": "search-view", "variant": "docked-gap"},
+        "ExpandedFullScreenContainedSearchBar": {"kind": "search-view", "variant": "contained"},
+        "ExpandedFullScreenSearchBar": {"kind": "search-view", "variant": "full-screen"},
         "ExposedDropdownMenu": {"kind": "menu"},
         "ExtendedFloatingActionButton": {"kind": "floating-action-button", "arguments": {"text": {"slot": "label"}}},
         "FilledIconButton": {"kind": "icon-button", "variant": "filled"},
@@ -280,7 +280,10 @@
           "kind": "floating-action-button-menu",
           "arguments": {"button": {"slot": "button"}, "expanded": {"state": "expanded"}}
         },
-        "FloatingActionButtonMenuItem": {"kind": "floating-action-button-menu-item"},
+        "FloatingActionButtonMenuItem": {
+          "kind": "floating-action-button-menu-item",
+          "arguments": {"text": {"slot": "label"}}
+        },
         "FloatingNavigationBarItem": {"kind": "tab-bar-item", "variant": "floating"},
         "FloatingToolbarDefaults.StandardFloatingActionButton": {
           "kind": "floating-action-button",
@@ -289,7 +292,16 @@
         "FloatingToolbarDefaults.VibrantFloatingActionButton": {"kind": "floating-action-button", "variant": "vibrant"},
         "HorizontalCenteredHeroCarousel": {"kind": "carousel", "variant": "centered-hero"},
         "HorizontalDivider": {"kind": "divider"},
-        "HorizontalFloatingToolbar": {"kind": "toolbar", "variant": "floating"},
+        "HorizontalFloatingToolbar": {
+          "kind": "toolbar",
+          "variant": "floating",
+          "arguments": {
+            "expanded": {"state": "expanded"},
+            "leadingContent": {"slot": "leading"},
+            "trailingContent": {"slot": "trailing"},
+            "floatingActionButton": {"slot": "action"}
+          }
+        },
         "HorizontalMultiBrowseCarousel": {"kind": "carousel"},
         "HorizontalUncontainedCarousel": {"kind": "carousel"},
         "Icon": {"kind": "icon"},
@@ -557,7 +569,10 @@
           "variant": "filled",
           "arguments": {"checked": {"state": "selected"}}
         },
-        "SplitButtonLayout": {"kind": "split-button"},
+        "SplitButtonLayout": {
+          "kind": "split-button",
+          "arguments": {"leadingButton": {"slot": "leading"}, "trailingButton": {"slot": "trailing"}}
+        },
         "SuggestionChip": {
           "kind": "chip",
           "variant": "assist",
@@ -623,7 +638,16 @@
         "TopSearchBar": {"kind": "search-field"},
         "TriStateCheckbox": {"kind": "checkbox"},
         "VerticalDivider": {"kind": "divider", "variant": "vertical"},
-        "VerticalFloatingToolbar": {"kind": "toolbar", "variant": "floating-vertical"},
+        "VerticalFloatingToolbar": {
+          "kind": "toolbar",
+          "variant": "floating-vertical",
+          "arguments": {
+            "expanded": {"state": "expanded"},
+            "leadingContent": {"slot": "leading"},
+            "trailingContent": {"slot": "trailing"},
+            "floatingActionButton": {"slot": "action"}
+          }
+        },
         "VerticalSlider": {"kind": "slider", "variant": "vertical"},
         "VibrantTimePickerDialog": {"kind": "dialog", "variant": "time-picker"},
         "WideNavigationRail": {
