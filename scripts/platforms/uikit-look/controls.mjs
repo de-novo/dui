@@ -17,6 +17,7 @@ import { colorButton, gauge, pageIndicator } from "./meters.mjs";
 import { page } from "./page.mjs";
 import { progressRing } from "./ring.mjs";
 import { search, token } from "./search.mjs";
+import { listSection } from "./sections.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
 import { slider } from "./sliders.mjs";
 import { stepper } from "./steppers.mjs";
@@ -47,6 +48,7 @@ export const CONTROLS = {
   "labeled-value": labeledValue,
   list,
   "list-row": listRow,
+  "list-section": listSection,
   "list-section-header": sectionHeader,
   "navigation-bar": navigationBar,
   page,

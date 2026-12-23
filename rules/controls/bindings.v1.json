@@ -1791,7 +1791,7 @@
         "SwiftUI.Label": {"kind": "icon-label"},
         "SwiftUI.LabeledContent": {"kind": "labeled-value"},
         "SwiftUI.Link": {"kind": "link"},
-        "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"plain": "plain", "grouped": "grouped", "insetGrouped": "inset-grouped"}}}},
+        "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"plain": "plain", "inset": "inset", "grouped": "grouped", "insetGrouped": "inset-grouped", "sidebar": "inset-grouped"}}}},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.MultiDatePicker": {"kind": "calendar"},
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},
