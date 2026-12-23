@@ -3,6 +3,7 @@
 use super::{
     light,
     markup::NO_BOXES,
+    mesh::Mesh,
     paths::{invert, multiply},
     picture::{Picture, Reader},
     shade::{self, Shade},
@@ -27,6 +28,10 @@ impl Sheet<'_> {
             P::LinearGradient { .. } | P::RadialGradient { .. } | P::ConicGradient { .. } => {
                 shade::gradient(source, self.matrix(), space)
             }
+            P::Mesh(mesh) => Some(Shade::Mesh {
+                inverse: invert(self.matrix())?,
+                mesh: Mesh::new(mesh, space),
+            }),
             P::Image(paint) => self.picture_shade(paint, self.matrix()),
             P::Composite {
                 destination,

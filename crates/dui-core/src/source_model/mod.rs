@@ -108,9 +108,9 @@ pub use document_style::{
 };
 pub use drawing::{
     DrawBlend, DrawColorSpace, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImagePaint,
-    DrawImageSource, DrawInterpolation, DrawLineCap, DrawLineJoin, DrawPaint, DrawPaintSource,
-    DrawPath, DrawSegment, DrawShadow, DrawSpread, DrawStop, DrawStroke, DrawTextAlign,
-    DrawTextBaseline, DrawTile, Drawing, DrawingSource,
+    DrawImageSource, DrawInterpolation, DrawLineCap, DrawLineJoin, DrawMesh, DrawPaint,
+    DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawSpread, DrawStop, DrawStroke,
+    DrawTextAlign, DrawTextBaseline, DrawTile, Drawing, DrawingSource,
 };
 pub use edge::{
     Edge, EdgeKind, EdgeTarget, RedirectEdge, RedirectResolution, RedirectTarget, normalize_route,

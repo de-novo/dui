@@ -208,6 +208,7 @@ export function controlTree(root, convert) {
     const element = { kind: "element", id, tag: node.type ?? node.control.kind, location };
     if (own.symbol) element.symbol = own.symbol;
     if (own.particles) element.particles = own.particles;
+    if (own.drawing) element.drawing = own.drawing;
     if (own.image) {
       element.role = "image";
       element.props = { src: { kind: "literal", value: own.image } };

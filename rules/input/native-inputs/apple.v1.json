@@ -3976,8 +3976,8 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "meshGradient: colors spread over a grid of points",
+     "reason": "element",
+     "needs": "the drawing of the mesh, which stands in the element's box",
      "inputs": [
       "SwiftUICore.MeshGradient.init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)",
       "SwiftUICore.MeshGradient.init(width:height:bezierPoints:resolvedColors:background:smoothsColors:colorSpace:)",

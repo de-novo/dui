@@ -37,6 +37,7 @@ const WHERE = {
   glyph: "`symbol` with the glyph of the application's font",
   pick: "the one child that shows",
   particles: "`particles`",
+  mesh: "`drawing`",
 };
 function placeOf(rule) {
   const action = Object.keys(WHERE).find((name) => own(rule, name));
