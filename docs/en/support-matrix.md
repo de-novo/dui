@@ -20,12 +20,13 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 533
+- Model properties: 534
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
 - Model properties with zero supported renderer cells anywhere: 188
 - Model properties: 532
 - Model properties with zero supported renderer cells anywhere: 187
+- Model properties with zero supported renderer cells anywhere: 189
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -43,6 +44,9 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 - Consumed by dui-layout: 292
 | `web` | 5388/8590 |
+
+
+| `web` | 5384/8599 |
 
 
 - Consumed by dui-layout: 293
@@ -591,6 +595,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `textWidthRounding` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
 | `decorationArea` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout |
 | `shrinkOrder` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
+| `letterSpacingEdges` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

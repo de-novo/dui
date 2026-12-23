@@ -362,23 +362,23 @@ impl Drawer<'_, '_> {
         let Some(mut layer) = work(out, area) else {
             return Some(());
         };
-        if self.page == Some(node.id.as_str()) {
-            // The page root's group starts from the canvas.
+        let mode = isolation::blend_mode(raw).filter(|_| !root);
+        if self.page == Some(node.id.as_str()) && mode.is_none() {
+            // The page root's group starts from the canvas, unless it blends with it.
             over_into(&mut layer, out, 1.0);
         }
-        match Behind::of(&values) {
-            Ok(Some(Behind::Blurred(deviation))) if !root => {
-                let place = (border_box, painter.css_pixel(&node.id));
-                backdrop(&mut layer, out, place, &values, deviation);
+        let place = (border_box, painter.css_pixel(&node.id));
+        match Behind::of(raw, painter.env) {
+            Ok(Some(Behind::Filtered(filter))) if !root => {
+                backdrop(&mut layer, out, place, &values, &filter);
             }
             Ok(Some(Behind::Lens(lens))) if !root => {
-                let place = (border_box, painter.scale);
                 behind::magnify(&mut layer, out, place, &values, lens);
             }
             Ok(Some(Behind::Ramp(blur))) if !root => {
                 let on = ramp::Placed {
                     frame: border_box,
-                    unit: painter.css_pixel(&node.id),
+                    unit: place.1,
                 };
                 ramp::backdrop(&mut layer, out, on, &values, &blur);
             }
@@ -402,7 +402,6 @@ impl Drawer<'_, '_> {
         } else {
             number(raw, "opacity").map_or(1.0, |value| value.clamp(0.0, 1.0) as f32)
         };
-        let mode = isolation::blend_mode(raw).filter(|_| !root);
         blend_into(out, &filtered, own_opacity, mode);
         Some(())
     }
@@ -617,9 +616,10 @@ impl SharedPainter<'_> {
         Some(inside)
     }
 
-    /// Blend modes and backdrop filters whose backdrop is the page: the root element's
-    /// steps over the canvas colour. The page is painted as usual, then the page is drawn
-    /// again on the CPU over the area those elements paint, where it differs.
+    /// Blend modes, that of the root element too, and backdrop filters whose backdrop is the
+    /// page: the root element's steps over the canvas colour. The page is painted as usual,
+    /// then the page is drawn again on the CPU over the area those elements paint, where it
+    /// differs.
     pub(super) fn paint_page(
         &self,
         node: &BoxNode,
@@ -634,7 +634,8 @@ impl SharedPainter<'_> {
             return;
         }
         let pending = isolation::Pending::of(self, node);
-        let Some(property) = pending.property() else {
+        let blended = own(self, node).is_some_and(|own| isolation::blend_mode(own).is_some());
+        let Some(property) = pending.property().or(blended.then_some("blendMode")) else {
             return;
         };
         if canvas & 0xff != 0xff {
@@ -649,13 +650,15 @@ impl SharedPainter<'_> {
             .chain(&pending.lit)
             .copied()
             .chain(pending.backdrop.iter().map(|(element, _)| *element))
+            // A root that blends with the canvas differs everywhere.
+            .chain(blended.then_some(node))
             .map(|element| box_extent(self, element))
             .reduce(|a, b| a.union(&b))
         else {
             return;
         };
         let source = (pending.backdrop.iter())
-            .map(|(element, behind)| behind.area(frame(element), self.scale))
+            .map(|(element, behind)| behind.area(frame(element), self.css_pixel(&element.id)))
             .fold(area, |all, read| all.union(&read));
         if let Some(reason) = check(self, steps, 0, Some(source)) {
             raster::report(property, reason);

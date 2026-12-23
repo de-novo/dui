@@ -3316,7 +3316,8 @@
         "glyphAdvanceRounding",
         "textWidthRounding",
         "decorationArea",
-        "shrinkOrder"
+        "shrinkOrder",
+        "letterSpacingEdges"
       ]
     },
     "length": {

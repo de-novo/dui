@@ -3,7 +3,7 @@
 //! overflows its box. The last line of a line clamp stands for all the text after it.
 
 use super::{
-    bidi,
+    bidi, glyph_space,
     inline::{
         items::{InlineSegment, InlineToken},
         line_box::{InlineLine, InlineStrut},
@@ -105,7 +105,8 @@ pub(super) fn truncate(
     let mut done = 0;
     for part in parts {
         let cut = &tokens[part.tokens.clone()];
-        let natural: f64 = cut.iter().map(|token| token.width).sum();
+        let natural: f64 = cut.iter().map(|token| token.width).sum::<f64>()
+            - cut.last().map_or(0.0, glyph_space::trailing);
         let breaks = cut.iter().any(|token| token.hard_break);
         if natural <= part.available + INLINE_TRUNCATION_EPSILON && !breaks {
             continue;

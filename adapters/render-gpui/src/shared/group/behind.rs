@@ -1,13 +1,15 @@
-//! What a box shows of the pixels painted behind it: blurred (Filter Effects 2 §3) or under a
+//! What a box shows of the pixels painted behind it: filtered (Filter Effects 2 §3) or under a
 //! lens (`lensMagnification` with `lensFocusOffsetX` and `lensFocusOffsetY`).
 //!
 //! The lens is Flutter's `RawMagnifier`: a point of the box shows the point behind it that
 //! lies `1 / magnification` as far from the center, moved by the focus offset
 //! (`_MagnifierPainter`, `packages/flutter/lib/src/widgets/magnifier.dart`, BSD-3-Clause).
 
-use super::{RValue, Ramp, Raster, Rect, Values, clip_into, sub_raster};
+use super::{Ramp, Raster, Rect, Values, clip_into, sub_raster};
 use crate::{
-    LengthValue,
+    RenderEnv,
+    color_filter::Step,
+    effect_group, effects,
     raster::Pixel,
     shared::{
         radii::elliptical_radii,
@@ -26,8 +28,8 @@ pub(super) struct Lens {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Behind {
-    /// The standard deviation of the blur in pixels.
-    Blurred(f32),
+    /// The filters of a list in their order; a blur alone is a list of one.
+    Filtered(Vec<Step>),
     Lens(Lens),
     /// Blurred more in one place than in another.
     Ramp(Ramp),
@@ -78,36 +80,38 @@ impl Lens {
 }
 
 impl Behind {
-    /// `Err` when a backdrop filter is set but cannot be read.
-    pub(super) fn of(values: &Values) -> Result<Option<Self>, ()> {
-        let blur = match values.get("backdropBlur") {
-            None => None,
-            Some(RValue::Length(LengthValue::Px(radius))) if radius.is_finite() => {
-                (*radius > 0.0).then_some(Self::Blurred(*radius))
-            }
-            Some(RValue::Keyword(keyword)) if keyword == "none" => None,
-            Some(_) => return Err(()),
-        };
+    /// What the box's own values say, with lengths in pixels of the model. `Err` when a
+    /// backdrop filter is set but cannot be read.
+    pub(super) fn of(values: &Values, env: &RenderEnv) -> Result<Option<Self>, ()> {
+        let steps = effects::backdrop_steps(values, env).ok_or(())?;
+        if !steps.is_empty() {
+            return Ok(Some(Self::Filtered(steps)));
+        }
         let ramp = Ramp::of(values)?.filter(|ramp| ramp.backdrop);
-        let blur = blur.or(ramp.map(Self::Ramp));
-        Ok(blur.or_else(|| Lens::of(values).map(Self::Lens)))
+        Ok(ramp
+            .map(Self::Ramp)
+            .or_else(|| Lens::of(values).map(Self::Lens)))
     }
 
     /// The property it is reported under.
     pub(super) fn property(&self) -> &'static str {
         match self {
-            Self::Blurred(_) => "backdropBlur",
+            Self::Filtered(_) => "backdropBlur",
             Self::Lens(_) => "lensMagnification",
             Self::Ramp(_) => "blurRamp",
         }
     }
 
-    /// The area behind the box that it reads.
+    /// The area behind the box that it reads, for lengths `scale` times the model's.
     pub(super) fn area(&self, border_box: Rect, scale: f32) -> Rect {
         match self {
-            Self::Blurred(deviation) => border_box.dilate(px(deviation * 3.0)),
+            Self::Filtered(steps) => {
+                let reach = effect_group::extent(steps).into_iter().fold(0.0, f32::max);
+                border_box.dilate(px(reach * scale))
+            }
             Self::Lens(lens) => lens.area(border_box, scale).dilate(px(1.0)),
-            Self::Ramp(_) => border_box,
+            // A sample on the edge of the box lies between a pixel inside and one outside.
+            Self::Ramp(_) => border_box.dilate(px(1.0)),
         }
     }
 }
@@ -176,6 +180,7 @@ pub(super) fn magnify(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{LengthValue, RValue};
 
     fn lens(entries: &[(&str, RValue)]) -> Option<Lens> {
         let values: Values = entries
@@ -199,6 +204,19 @@ mod tests {
         assert_eq!(
             lens.area(border_box, 1.0),
             Bounds::from_corners(point(px(30.0), px(60.0)), point(px(70.0), px(80.0)))
+        );
+    }
+
+    /// Compose reads its blur between two pixels, also on the edge of the box.
+    #[test]
+    fn a_ramp_over_the_backdrop_reads_one_pixel_beside_the_box() {
+        let ramp = RValue::Keyword("\"backdrop linear 0 0 0 1, 0 0, 1 6\"".into());
+        let values = Values::from([("blurRamp".to_owned(), ramp)]);
+        let behind = Behind::of(&values, &RenderEnv::default());
+        let border_box = Bounds::from_corners(point(px(10.0), px(10.0)), point(px(90.0), px(50.0)));
+        assert_eq!(
+            behind.map(|behind| behind.map(|behind| behind.area(border_box, 1.0))),
+            Ok(Some(border_box.dilate(px(1.0))))
         );
     }
 

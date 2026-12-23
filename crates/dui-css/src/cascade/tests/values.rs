@@ -371,6 +371,21 @@ fn typed_calculation_and_backdrop_blur_parse_bounded_values() {
             unit: m::LengthUnit::Px
         }
     );
+    assert_eq!(
+        typed_value("backdrop-filter", "saturate(180%) blur(20px)"),
+        m::StyleValue::Filters {
+            operations: vec![
+                m::FilterOperation::Saturate { amount: 1.8 },
+                m::FilterOperation::Blur {
+                    radius: m::LengthSum::px(20.0)
+                }
+            ]
+        }
+    );
+    assert!(matches!(
+        typed_value("backdrop-filter", "url(#noise) blur(2px)"),
+        m::StyleValue::Unresolved { .. }
+    ));
 }
 
 #[test]

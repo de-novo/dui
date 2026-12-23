@@ -43,6 +43,8 @@ pub struct Archive {
     pub diff: Option<DiffReport>,
     pub comments: CommentList,
     pub source_inputs_truncation: Option<SourceInputTruncation>,
+    /// The device pixels in a CSS pixel that all cards were last laid out for.
+    device_scale: f32,
 }
 
 impl Archive {
@@ -99,7 +101,17 @@ impl Archive {
         self.comments = comments;
     }
 
+    /// Lay the cards out again when the window is on a screen with other pixels.
+    pub fn follow_screen(&mut self, env: &RenderEnv, window: &Window) {
+        if self.device_scale != window.scale_factor() {
+            self.layout(env, window, None);
+        }
+    }
+
     pub fn layout(&mut self, env: &RenderEnv, window: &Window, only: Option<usize>) {
+        if only.is_none() {
+            self.device_scale = window.scale_factor();
+        }
         if let Err(reason) = self.select_viewport(env) {
             for card in &mut self.cards {
                 card.frame = Err(format!("Unrenderable · {reason}"));

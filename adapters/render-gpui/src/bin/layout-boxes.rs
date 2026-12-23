@@ -36,6 +36,8 @@ fn boxes(
             height,
             font_scale: 1.0,
             root_font_size: 16.0,
+            // Not that of this computer's screen, so that every computer gives the same boxes,
+            // which are compared with those of a browser at 1x.
             device_scale: 1.0,
             color_scheme,
             color_scheme_unproven,

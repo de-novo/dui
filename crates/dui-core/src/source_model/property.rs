@@ -1341,4 +1341,7 @@ pub enum StyleProperty {
     /// `shrink` factors (`together`), or the last ones first (`last-first`), as in Compose, which
     /// measures one child after the other in the room that is left.
     ShrinkOrder,
+    /// Whether the letter spacing beside the first and the last letter of a line counts
+    /// (Android: a line of n letters has n - 1 of them).
+    LetterSpacingEdges,
 }

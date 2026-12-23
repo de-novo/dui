@@ -240,13 +240,14 @@ export function filterCss(
   value: Json | undefined,
   input: Required<RenderInput>,
   unresolved: UnresolvedIssue[],
+  property: string,
 ): string | undefined {
   if (value?.kind !== "filters") return undefined;
   const beyond = value.operations?.find(({ kind }: Json) => FILTERS_BEYOND_CSS[kind as string]);
   if (beyond) {
     unresolved.push({
-      property: "filter",
-      text: `filter: ${beyond.kind}`,
+      property,
+      text: `${property}: ${beyond.kind}`,
       reason: `CSS has no filter function for ${FILTERS_BEYOND_CSS[beyond.kind as string]}`,
     });
     return undefined;

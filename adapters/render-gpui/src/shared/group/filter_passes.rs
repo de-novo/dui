@@ -3,6 +3,7 @@
 
 use super::{Drawer, Grain, Ramp, clip_into, over_into, ramp, sub_raster, work};
 use crate::{
+    color_filter::Step,
     effects,
     raster::Raster,
     shared::{
@@ -58,8 +59,8 @@ impl Drawer<'_, '_> {
     }
 }
 
-/// Fills `layer` with the backdrop in `out` behind `border_box`, blurred by `deviation`
-/// pixels and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
+/// Fills `layer` with the backdrop in `out` behind `border_box`, filtered by the
+/// `steps` in their order and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
 /// inside the border box is read; its edges are mirrored outward for the blur, so no
 /// paint from beside the box bleeds in.
 pub(super) fn backdrop(
@@ -67,13 +68,17 @@ pub(super) fn backdrop(
     out: &Raster,
     (border_box, unit): (Rect, f32),
     values: &Values,
-    deviation: f32,
+    steps: &[Step],
 ) {
     let Some(mut inside) = sub_raster(out, border_box) else {
         return;
     };
     over_into(&mut inside, out, 1.0);
-    let pad = (3.0 * deviation * out.scale).ceil().max(0.0) as i32;
+    let scale = unit * out.scale;
+    let reach = crate::effect_group::extent(steps)
+        .into_iter()
+        .fold(0.0, f32::max);
+    let pad = (reach * scale).ceil().max(0.0) as i32;
     let (width, height) = (inside.width, inside.height);
     let mirror = |index: i32, length: i32| -> i32 {
         let index = if index < 0 { -index - 1 } else { index };
@@ -103,7 +108,8 @@ pub(super) fn backdrop(
             })
         })
         .collect();
-    crate::effect_group::blur(&mut padded, [deviation * out.scale; 2]);
+    let current = color_value(values, "color").unwrap_or(0x000000ff);
+    crate::effect_group::apply(&mut padded, steps, scale, current, border_box);
     let on = ramp::Placed {
         frame: border_box,
         unit,

@@ -361,6 +361,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::PlacementMarginRight
                 | P::GlyphAdvanceRounding
                 | P::TextWidthRounding
+                | P::LetterSpacingEdges
                 | P::FontExtentPadding
                 | P::SubtreeFit
                 | P::MinLines
@@ -1311,6 +1312,8 @@ simple_styles! {
         SimpleValue::Keywords(&["none", "device-pixel", "whole"]);
     ShrinkOrder, "shrinkOrder", false, true, SimpleInitial::Keyword("together"),
         SimpleValue::Keywords(&["together", "last-first"]);
+    LetterSpacingEdges, "letterSpacingEdges", true, true, SimpleInitial::Keyword("keep"),
+        SimpleValue::Keywords(&["keep", "trim"]);
 }
 
 // The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.
