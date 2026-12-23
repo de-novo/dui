@@ -288,58 +288,21 @@ export function PortalForced() {
     }
 }
 
-#[test]
-fn boolean_popup_families_gate_content_on_open_state() {
-    struct Family {
-        package: &'static str,
-        valid_version: &'static str,
-        excluded_versions: &'static [Option<&'static str>],
-        alias_prefix: &'static str,
-        has_sub: bool,
-    }
-    let families = [
-        Family {
-            package: "@radix-ui/react-select",
-            valid_version: "2.4.1",
-            excluded_versions: &[None, Some("2.4.0"), Some("3.0.0")],
-            alias_prefix: "Select",
-            has_sub: false,
-        },
-        Family {
-            package: "@radix-ui/react-dropdown-menu",
-            valid_version: "2.1.16",
-            excluded_versions: &[None, Some("0.9.0"), Some("1.9.0"), Some("3.0.0")],
-            alias_prefix: "DropdownMenu",
-            has_sub: true,
-        },
-        Family {
-            package: "@radix-ui/react-popover",
-            valid_version: "1.1.15",
-            excluded_versions: &[None, Some("0.9.0"), Some("2.0.0")],
-            alias_prefix: "Popover",
-            has_sub: false,
-        },
-        Family {
-            package: "@radix-ui/react-tooltip",
-            valid_version: "1.2.8",
-            excluded_versions: &[None, Some("0.9.0"), Some("2.0.0")],
-            alias_prefix: "Tooltip",
-            has_sub: false,
-        },
-        Family {
-            package: "@radix-ui/react-hover-card",
-            valid_version: "1.1.15",
-            excluded_versions: &[None, Some("0.9.0"), Some("2.0.0")],
-            alias_prefix: "HoverCard",
-            has_sub: false,
-        },
-    ];
+/// A family of popups whose content is mounted while it is open.
+struct PopupFamily {
+    package: &'static str,
+    valid_version: &'static str,
+    excluded_versions: &'static [Option<&'static str>],
+    alias_prefix: &'static str,
+    has_sub: bool,
+}
 
-    for family in families {
-        let p = family.alias_prefix;
-        let sub_section = if family.has_sub {
-            format!(
-                r#"
+/// The screens of one family: closed, open, unknown, forced and with a submenu.
+fn popup_source(family: &PopupFamily) -> String {
+    let p = family.alias_prefix;
+    let sub_section = if family.has_sub {
+        format!(
+            r#"
 export function WithSubmenu() {{
   return (
     <Primitive.Root defaultOpen>
@@ -363,17 +326,17 @@ export function WithSubmenu() {{
   );
 }}
 "#
-            )
-        } else {
-            String::new()
-        };
-        let sub_imports = if family.has_sub {
-            format!("{p}Sub, {p}SubContent,")
-        } else {
-            String::new()
-        };
-        let source = format!(
-            r#"
+        )
+    } else {
+        String::new()
+    };
+    let sub_imports = if family.has_sub {
+        format!("{p}Sub, {p}SubContent,")
+    } else {
+        String::new()
+    };
+    format!(
+        r#"
 import {{useState}} from 'react';
 import * as Primitive from '{pkg}';
 import {{
@@ -442,9 +405,52 @@ export function PortalForced() {{
 }}
 {sub_section}
 "#,
-            pkg = family.package,
-        );
+        pkg = family.package,
+    )
+}
 
+#[test]
+fn boolean_popup_families_gate_content_on_open_state() {
+    let families = [
+        PopupFamily {
+            package: "@radix-ui/react-select",
+            valid_version: "2.4.1",
+            excluded_versions: &[None, Some("2.4.0"), Some("3.0.0")],
+            alias_prefix: "Select",
+            has_sub: false,
+        },
+        PopupFamily {
+            package: "@radix-ui/react-dropdown-menu",
+            valid_version: "2.1.16",
+            excluded_versions: &[None, Some("0.9.0"), Some("1.9.0"), Some("3.0.0")],
+            alias_prefix: "DropdownMenu",
+            has_sub: true,
+        },
+        PopupFamily {
+            package: "@radix-ui/react-popover",
+            valid_version: "1.1.15",
+            excluded_versions: &[None, Some("0.9.0"), Some("2.0.0")],
+            alias_prefix: "Popover",
+            has_sub: false,
+        },
+        PopupFamily {
+            package: "@radix-ui/react-tooltip",
+            valid_version: "1.2.8",
+            excluded_versions: &[None, Some("0.9.0"), Some("2.0.0")],
+            alias_prefix: "Tooltip",
+            has_sub: false,
+        },
+        PopupFamily {
+            package: "@radix-ui/react-hover-card",
+            valid_version: "1.1.15",
+            excluded_versions: &[None, Some("0.9.0"), Some("2.0.0")],
+            alias_prefix: "HoverCard",
+            has_sub: false,
+        },
+    ];
+
+    for family in families {
+        let source = popup_source(&family);
         let dir = fixture_with_packages(&[(family.package, family.valid_version)], &source);
         let model = extract_model(dir.path());
 

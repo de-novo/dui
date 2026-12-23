@@ -1,8 +1,13 @@
 use super::prerender::archive_prerender;
-use super::{extract, package_declares_framework, probe_budget, run_inventory_step};
+use super::{
+    RouteInventory, attach_to_runtime_archive, enrich_web_manifest, extract,
+    package_declares_framework, probe_budget, run_inventory_step,
+};
+use crate::{analysis, ports::Renderer};
+use dui_core::source_model::SourceModel;
 use dui_render_browserless::budget::ProcessBudget;
-use serde_json::json;
-use std::{fs, path::Path, time::Duration};
+use serde_json::{Value, json};
+use std::{error::Error, fs, path::Path, time::Duration};
 
 #[test]
 fn route_evaluation_past_its_work_budget_fails_with_a_labelled_resource_limit() {
@@ -219,49 +224,39 @@ fn static_documents_stay_in_the_build_and_share_a_byte_budget() {
     assert_eq!(fs::read_dir(archive.path()).expect("archive").count(), 1);
 }
 
-#[test]
-fn capture_mode_exercises_all_concrete_inventory_routes_and_attaches_navigation_evidence() {
-    use super::{RouteInventory, attach_to_runtime_archive, enrich_web_manifest};
-    use crate::{analysis, ports::Renderer};
-    use dui_core::source_model::SourceModel;
-    use serde_json::Value;
-    use std::error::Error;
-    use std::path::Path;
+/// Records the paths it was asked to capture.
+struct RecordingRenderer(Vec<String>);
 
-    struct RecordingRenderer(Vec<String>);
-    impl Renderer for RecordingRenderer {
-        fn capture(
-            &mut self,
-            spec: &Value,
-            _input: &Value,
-            width: u32,
-            image: &Path,
-        ) -> Result<Value, Box<dyn Error>> {
-            let path = spec["path"].as_str().unwrap_or("/").to_owned();
-            self.0.push(path.clone());
-            fs::write(image, [137, 80, 78, 71, 13, 10, 26, 10])?;
-            Ok(json!({
-                "ready": true,
-                "settled": true,
-                "selectorVisible": true,
-                "path": path,
-                "width": width,
-                "links": [],
-                "renderTree": [{"tag": "main"}],
-                "assertions": [],
-                "slots": {},
-                "responseChecks": {},
-                "apiErrors": {},
-            }))
-        }
+impl Renderer for RecordingRenderer {
+    fn capture(
+        &mut self,
+        spec: &Value,
+        _input: &Value,
+        width: u32,
+        image: &Path,
+    ) -> Result<Value, Box<dyn Error>> {
+        let path = spec["path"].as_str().unwrap_or("/").to_owned();
+        self.0.push(path.clone());
+        fs::write(image, [137, 80, 78, 71, 13, 10, 26, 10])?;
+        Ok(json!({
+            "ready": true,
+            "settled": true,
+            "selectorVisible": true,
+            "path": path,
+            "width": width,
+            "links": [],
+            "renderTree": [{"tag": "main"}],
+            "assertions": [],
+            "slots": {},
+            "responseChecks": {},
+            "apiErrors": {},
+        }))
     }
+}
 
-    let dir = tempfile::tempdir().expect("tempdir");
-    let app = dir.path().join("app");
-    let out = dir.path().join("out");
-    fs::create_dir_all(&app).expect("app dir");
-    fs::create_dir_all(&out).expect("out dir");
-    let model_json = json!({
+/// Two routes, one route with a parameter, a link, an opaque navigation and a redirect.
+fn navigation_model() -> Value {
+    json!({
         "schemaVersion": 1,
         "extractor": {"name": "dui-route-inventory-angular", "version": "1"},
         "files": [
@@ -348,8 +343,17 @@ fn capture_mode_exercises_all_concrete_inventory_routes_and_attaches_navigation_
             }
         ],
         "diagnostics": []
-    });
-    let model = SourceModel::from_json(&model_json.to_string()).expect("valid model");
+    })
+}
+
+#[test]
+fn capture_mode_exercises_all_concrete_inventory_routes_and_attaches_navigation_evidence() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let app = dir.path().join("app");
+    let out = dir.path().join("out");
+    fs::create_dir_all(&app).expect("app dir");
+    fs::create_dir_all(&out).expect("out dir");
+    let model = SourceModel::from_json(&navigation_model().to_string()).expect("valid model");
     let inventory = RouteInventory {
         app: app.clone(),
         model,

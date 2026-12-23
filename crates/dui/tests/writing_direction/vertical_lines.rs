@@ -1,6 +1,6 @@
 //! Lines of vertical text: their direction, upright characters and combined text.
 
-use super::{cells, document, document_measured, find, page};
+use super::{document, document_measured, page};
 use dui_layout::{DeterministicTextMeasurer, TextMeasure, TextMeasurer, TextStyle};
 
 #[test]
@@ -53,7 +53,7 @@ fn vertical_writing_modes_turn_their_blocks_and_lines() {
 
 /// The deterministic measurer with the upright cell Chrome gives Arial at 16px, its ascent
 /// and descent, 14 and 3 once rounded, and the 8.9px advance of its digits and of `a`.
-struct ArialCells(DeterministicTextMeasurer);
+pub(super) struct ArialCells(pub(super) DeterministicTextMeasurer);
 
 impl TextMeasurer for ArialCells {
     fn measure(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> TextMeasure {
