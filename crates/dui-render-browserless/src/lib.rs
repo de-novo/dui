@@ -12,44 +12,25 @@ use dui_ports::{
 use serde_json::Value;
 use std::{
     error::Error,
-    fmt, fs,
-    io::{ErrorKind, Read as _},
+    fs,
+    io::ErrorKind,
     path::PathBuf,
-    process::{Child, Command, Output, Stdio},
-    sync::Arc,
-    thread,
+    process::{Command, Stdio},
     time::Duration,
 };
 
 pub mod budget;
+mod process;
 mod snapshot;
 
-use snapshot::snapshot_exchange;
+use process::{
+    execution_error, old_space_mebibytes, permission_path, resolve_program, rss_safety_cap_bytes,
+    run_bounded_process,
+};
 
 const WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker.js"));
 const SERVER_WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-server-worker.js"));
 const XHR_SYNC_WORKER_STUB: &str = "\"use strict\";\n// Network-capable sync XHR is disabled in dui's sandbox.\nprocess.exit(0);\n";
-
-#[derive(Debug)]
-struct ExecutionError(String);
-
-impl fmt::Display for ExecutionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.description())
-    }
-}
-
-impl ExecutionError {
-    fn description(&self) -> &str {
-        &self.0
-    }
-}
-
-impl Error for ExecutionError {}
-
-fn execution_error(reason: impl Into<String>) -> Box<dyn Error> {
-    Box::new(ExecutionError(reason.into()))
-}
 
 #[derive(Default)]
 pub struct BrowserlessRenderer {
@@ -70,107 +51,12 @@ impl BrowserlessRenderer {
     }
 }
 
-fn resolve_program(program: &std::path::Path) -> PathBuf {
-    if program.is_absolute() || program.components().count() > 1 {
-        return program.to_path_buf();
-    }
-    let Some(paths) = std::env::var_os("PATH") else {
-        return program.to_path_buf();
-    };
-    for directory in std::env::split_paths(&paths) {
-        let candidate = directory.join(program);
-        if candidate.is_file() {
-            return candidate;
-        }
-    }
-    program.to_path_buf()
-}
-
-fn old_space_mebibytes(memory_cap_bytes: u64) -> u64 {
-    let mib = memory_cap_bytes / (1024 * 1024);
-    (mib.saturating_mul(3) / 4).clamp(64, 384)
-}
-
-/// RSS remains a host-protection backstop rather than the deterministic contract. It must
-/// leave room for Node, native pages, allocator retention, and the garbage that can exist
-/// between two fixed worker checkpoints; small explicit heap caps still need the absolute
-/// floor because an empty confined Node plus jsdom process is already tens of MiB.
-fn rss_safety_cap_bytes(heap_cap_bytes: u64) -> u64 {
-    heap_cap_bytes.saturating_mul(2).max(512 * 1024 * 1024)
-}
-
 fn posix_locale(language: &str) -> String {
     let mut locale = language.replace('-', "_");
     if !locale.contains('.') {
         locale.push_str(".UTF-8");
     }
     locale
-}
-
-/// Wait for `child` inside its CPU work budget and RSS safety cap, draining its pipes while
-/// it runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU
-/// time the process tree used.
-fn run_bounded_process(
-    mut child: Child,
-    timeout: Duration,
-    rss_cap_bytes: u64,
-    cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
-    measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
-) -> Result<(Output, Duration), Box<dyn Error>> {
-    let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
-        thread::spawn(move || {
-            let mut bytes = Vec::new();
-            if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_end(&mut bytes);
-            }
-            bytes
-        })
-    };
-    let mut stdout = child.stdout.take();
-    let stdin = child.stdin.take();
-    let stderr = drain(
-        child
-            .stderr
-            .take()
-            .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
-    );
-    let budget = budget::ProcessBudget::cpu(timeout).with_memory_cap(rss_cap_bytes);
-    // The watchdog stays active even when the child is awaiting a response.
-    // Layout runs on the caller's stack, just like ordinary feedback.
-    let (waited, stdout) =
-        if let (Some(measure), Some(input), Some(output)) = (measure, stdin, stdout.as_mut()) {
-            thread::scope(|scope| {
-                let watch = scope.spawn(|| budget::wait_within(&mut child, budget, cancellation));
-                let bytes = snapshot_exchange(output, input, measure).unwrap_or_default();
-                (watch.join().expect("worker watchdog"), bytes)
-            })
-        } else {
-            let reader = drain(stdout.map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>));
-            let waited = budget::wait_within(&mut child, budget, cancellation);
-            (waited, reader.join().unwrap_or_default())
-        };
-    let waited = waited?;
-    let status = child.wait()?;
-    let output = Output {
-        status,
-        stdout,
-        stderr: stderr.join().unwrap_or_default(),
-    };
-    match waited {
-        Ok(usage) => Ok((output, usage.cpu)),
-        Err(hit) => Err(execution_error(hit.to_string())),
-    }
-}
-
-fn permission_path(path: &std::path::Path) -> PathBuf {
-    path.canonicalize().unwrap_or_else(|_| {
-        let Some(parent) = path.parent().and_then(|parent| parent.canonicalize().ok()) else {
-            return path.to_path_buf();
-        };
-        path.file_name()
-            .map(|name| parent.join(name))
-            .unwrap_or(parent)
-    })
 }
 
 /// Record the worker's CPU time next to its own wall-clock metrics, so a run shows how much of
