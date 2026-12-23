@@ -159,6 +159,10 @@ export const ACTIONS = {
       found.image = value;
     }
   },
+  // The first picture of a sequence, which shows while the sequence has not begun.
+  firstPicture(found, value, context) {
+    return list(value)?.length ? ACTIONS.image(found, list(value)[0], context) : false;
+  },
   symbol(found, value, { platform, rule, given, apple, read }) {
     if (isNode(value)) return ACTIONS.image(found, value, { platform, read });
     // `Icons.adaptive` has two icons for a name: `apple` says the app runs on iOS or macOS.
