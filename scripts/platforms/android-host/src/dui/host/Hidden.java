@@ -2,6 +2,7 @@ package dui.host;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** The fields that a class keeps to itself, where it answers nothing in public. */
 final class Hidden {
@@ -32,6 +33,25 @@ final class Hidden {
     } catch (ReflectiveOperationException error) {
       throw new IllegalStateException(error);
     }
+  }
+
+  /** Sets the clock that a package of the library reads the day from. */
+  static void fixClock(String place, long instant) {
+    try {
+      Class<?> clock = Class.forName(place + ".TimeSource");
+      Method fixed = clock.getDeclaredMethod("fixed", long.class);
+      fixed.setAccessible(true);
+      Field current = Class.forName(place + ".UtcDates").getDeclaredField("timeSourceRef");
+      current.setAccessible(true);
+      setIn((AtomicReference<?>) current.get(null), fixed.invoke(null, instant));
+    } catch (ReflectiveOperationException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void setIn(AtomicReference<?> reference, Object value) {
+    ((AtomicReference<Object>) reference).set(value);
   }
 
   /** Calls the method `name` that the object's own class keeps to itself. */

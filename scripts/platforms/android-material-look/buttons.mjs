@@ -14,9 +14,15 @@ export function button({ base, facts }) {
       one.if = one.if.map((condition) =>
         condition.startsWith("variant:text") ||
         (condition.startsWith("!variant:") && condition.includes("text"))
-          ? `${condition}|button-bar`
+          ? `${condition}|button-bar|toolbar|toolbar-vibrant`
           : condition,
       );
+    const ink = {
+      toolbar: facts.textColor("toolbar.docked-text", "$onSurfaceVariant"),
+      "toolbar-vibrant": facts.textColor("toolbar.docked-vibrant-text", "$onPrimaryContainer"),
+    };
+    for (const [variant, color] of Object.entries(ink))
+      root.when.push(rule([`variant:${variant}`, "!disabled"], { color }));
     root.when.push(
       rule(["variant:button-bar"], {
         minWidth: ok.width,

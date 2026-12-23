@@ -9,10 +9,11 @@ import {
   tabBar,
   tabBarItem,
   tabStrip,
+  toolbar,
 } from "./bars.mjs";
 import { button, floatingButton, segment, segmentedControl } from "./buttons.mjs";
 import { checkbox, chip, radioButton, toggleSwitch } from "./choices.mjs";
-import { textField } from "./fields.mjs";
+import { dropDownList, textField } from "./fields.mjs";
 import {
   alertDialog,
   badge,
@@ -37,6 +38,7 @@ export const CONTROLS = {
   chip: chip,
   "date-picker": datePicker,
   divider: divider,
+  "drop-down-list": dropDownList,
   "floating-action-button": floatingButton,
   menu: menu,
   "menu-item": menuItem,
@@ -61,15 +63,16 @@ export const CONTROLS = {
   "text-field": textField,
   "time-input": timeInput,
   "time-picker": timePicker,
+  toolbar: toolbar,
   tooltip: tooltip,
 };
 
 /// Plain geometry at the places the host shows.
 export const GLYPHS = {
+  // Two bars of 2 with square ends, which a line of the look does not have.
   chipCheck: {
     viewBox: "0 0 24 24",
-    d: "M4.1 12.7L9 17.6L20.3 6.3",
-    stroke: 2,
+    d: "M3.4 13.4L9 19L21 7L19.6 5.6L9 16.2L4.8 12Z",
     source: "drawn",
   },
   chipCircledCheck: {

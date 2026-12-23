@@ -2,7 +2,26 @@
 import { chosen } from "./panes.mjs";
 import { agrees, extend, part, rule } from "./shared.mjs";
 
-/// Leaves the app bar at the bottom of `material3` as it is and adds the two toolbars.
+/// A bar below a page has a button at its start and then its actions, each as wide as a finger.
+function bottomParts(root, facts) {
+  const id = "toolbar.bottom";
+  const button = facts.view(id, "AppCompatImageButton");
+  const actions = facts.view(id, "ActionMenuView");
+  agrees(root.style.paddingStart, button.x, "the start of the bar");
+  agrees(button.x + button.width, actions.x, "the actions follow the button");
+  const row = { alignItems: "center" };
+  root.parts.unshift(
+    {
+      name: "leading",
+      only: ["slot:leading"],
+      style: { ...row, justifyContent: "center", minWidth: button.width },
+      slot: "leading",
+    },
+    { name: "actions", only: ["slot:actions"], style: row, slot: "actions" },
+  );
+}
+
+/// The app bar at the bottom of `material3` with its parts, and the two toolbars.
 export function toolbar({ base, facts }) {
   return extend(base.toolbar, ({ root }) => {
     const [docked, floating] = ["toolbar.docked", "toolbar.floating"];
@@ -26,6 +45,7 @@ export function toolbar({ base, facts }) {
         color: "$onPrimaryContainer",
       }),
     ];
+    bottomParts(root, facts);
     (part(root, "items").when ??= []).push(
       rule(["variant:floating-vertical|floating-vertical-vibrant"], { direction: "column" }),
     );

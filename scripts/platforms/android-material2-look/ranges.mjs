@@ -54,7 +54,39 @@ const highlight = (state) => ({
   },
 });
 
-const STEPS = { if: ["!is:steps=0"], what: "The dots of the steps were not drawn by the host" };
+/// A round mark at each step and at both ends of the way of the knob, on what is chosen of the
+/// track (`chosen`) and on the rest. The knob covers the mark at its own place.
+const MARK = 2;
+const [ON_ACTIVE, ON_REST] = [
+  ["$onPrimary/0.54", "$onPrimary/0.12"],
+  ["$primary/0.54", "$onSurface/0.12"],
+];
+function marks(chosen, first) {
+  const mark = (name, [background, disabled], more) => ({
+    name,
+    style: { square: MARK, borderRadius: ROUND, background },
+    when: [rule(["disabled"], { background: disabled })],
+    ...more,
+  });
+  const step = mark("step", ON_REST, { repeat: "steps" });
+  step.when.push(
+    rule(chosen, { background: ON_ACTIVE[0] }),
+    rule([...chosen, "disabled"], { background: ON_ACTIVE[1] }),
+  );
+  return {
+    name: "steps",
+    only: ["!is:steps=0"],
+    style: {
+      position: "absolute",
+      left: -MARK / 2,
+      right: -MARK / 2,
+      top: (KNOB - MARK) / 2,
+      direction: "row",
+      justifyContent: "spaceBetween",
+    },
+    parts: [mark("from", first), step, mark("to", ON_REST)],
+  };
+}
 
 function rail(facts, id, parts) {
   const { height } = facts.size(id);
@@ -72,7 +104,6 @@ function rail(facts, id, parts) {
         },
       ],
     },
-    open: [STEPS],
   };
 }
 
@@ -81,11 +112,12 @@ export function slider({ base, facts }) {
   const entry = rail(facts, "slider", [
     active("active", { left: -CAP, right: amount("rest", 0), ...from }),
     inactive("inactive", { left: amount("value", 0), right: -CAP, ...to }),
+    marks(["below:value"], ON_ACTIVE),
     highlight("focused"),
     highlight("pressed"),
     knob("handle", "value"),
   ]);
-  return { ...entry, defaults: base.slider.defaults };
+  return { ...entry, defaults: { ...base.slider.defaults, steps: 0 } };
 }
 
 export function rangeSlider({ compose, facts }) {
@@ -93,6 +125,7 @@ export function rangeSlider({ compose, facts }) {
     inactive("before", { left: -CAP, width: amount("start", CAP), ...from }),
     active("active", { left: amount("start", 0), right: amount("rest", 0) }),
     inactive("after", { left: amount("value", 0), right: -CAP, ...to }),
+    marks(["below:value", "!below:start"], ON_REST),
     knob("start-handle", "start"),
     knob("end-handle", "value"),
   ]);
