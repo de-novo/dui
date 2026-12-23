@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "description": "Motion inputs of the platforms and what they become in the model (source model §9). `curves` name an easing, `timings` give duration, delay, repeats and curve, `properties` say which style value an animated property writes, `transitions` are the start and end of appearing and disappearing content, and `widgets` animate their content by themselves. A `call` reads its numbers from arguments; `defaults` are those of the declaration; `same` takes another rule; `open` names the reason in `gaps` why the documentation does not decide the picture. Every number comes from a page in `sources` or was read from the platform's framework (`measured`).",
   "gaps": {
+    "raisedBy": "The application says when the element is drawn above the screen",
+    "heldBy": "The application says when the element has its final place or size",
     "noFormula": "The reference describes the curve in words and gives no formula or control points",
     "noNumber": "The reference names the value or effect without a number",
     "noCurve": "The reference gives the duration and the direction, but not the curve",
@@ -667,6 +669,21 @@
           "marquee": {"waits": "before", "whole": true, "rounds": "iterations", "speed": "velocity", "pause": "repeatDelayMillis", "start": "initialDelayMillis", "spacing": "spacing", "mode": "animationMode", "atOnce": "WhileFocused"},
           "defaults": {"iterations": "MarqueeDefaults.Iterations", "velocity": "MarqueeDefaults.Velocity", "repeatDelayMillis": "MarqueeDefaults.RepeatDelayMillis", "spacing": {"type": "MarqueeSpacing.fractionOfContainer", "arguments": {"fraction": 0.3333333333333333}}, "animationMode": "MarqueeAnimationMode.Immediately"}
         },
+        "renderInSharedTransitionScopeOverlay": {
+          "raises": {"type": "SharedTransitionDefaults.BoundsTransform"},
+          "order": "zIndexInOverlay",
+          "open": {"renderInOverlay": "raisedBy"}
+        },
+        "skipToLookaheadSize": {
+          "holds": "size",
+          "during": {"type": "SharedTransitionDefaults.BoundsTransform"},
+          "open": {"enabled": "heldBy"}
+        },
+        "skipToLookaheadPosition": {
+          "holds": "position",
+          "during": {"type": "SharedTransitionDefaults.BoundsTransform"},
+          "open": {"enabled": "heldBy"}
+        },
         "nonInteractiveScrollbar": {
           "mark": "scrollIndicator",
           "trigger": "gesture",
@@ -713,7 +730,7 @@
           "defaults": {"fadeInSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "placementSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}, "fadeOutSpec": {"type": "spring", "arguments": {"stiffness": "Spring.StiffnessMediumLow"}}}
         },
         "animateBounds": {
-          "resize": {"timing": "boundsTransform", "changes": "both"},
+          "resize": {"timing": "boundsTransform", "changes": "both", "carried": "animateMotionFrameOfReference"},
           "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "AnimatedContent": {
@@ -758,21 +775,43 @@
         "sharedElement": {
           "timing": "boundsTransform",
           "changes": "both",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition"],
-          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
+          "place": "placeholderSize",
+          "keeps": {"ContentSize": true, "AnimatedSize": false},
+          "overlay": "renderInOverlayDuringTransition",
+          "order": "zIndexInOverlay",
+          "cut": "clipInOverlayDuringTransition",
+          "ignore": ["sharedContentState", "animatedVisibilityScope"],
+          "defaults": {"renderInOverlayDuringTransition": true, "clipInOverlayDuringTransition": "ParentClip", "placeholderSize": "PlaceholderSize.ContentSize", "boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "sharedBounds": {
           "timing": "boundsTransform",
           "changes": "both",
+          "place": "placeholderSize",
+          "keeps": {"ContentSize": true, "AnimatedSize": false},
+          "overlay": "renderInOverlayDuringTransition",
+          "order": "zIndexInOverlay",
+          "cut": "clipInOverlayDuringTransition",
+          "resize": "resizeMode",
           "enter": "enter",
           "exit": "exit",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "resizeMode"],
-          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}, "enter": {"type": "fadeIn", "arguments": {}}, "exit": {"type": "fadeOut", "arguments": {}}}
+          "ignore": ["sharedContentState", "animatedVisibilityScope"],
+          "defaults": {"renderInOverlayDuringTransition": true, "clipInOverlayDuringTransition": "ParentClip", "placeholderSize": "PlaceholderSize.ContentSize", "resizeMode": {"type": "scaleToBounds", "arguments": {}}, "boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}, "enter": {"type": "fadeIn", "arguments": {}}, "exit": {"type": "fadeOut", "arguments": {}}}
         },
         "sharedElementWithCallerManagedVisibility": {
           "same": "sharedElement",
-          "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "visible"]
+          "ignore": ["sharedContentState", "animatedVisibilityScope", "visible"]
         }
+      },
+      "resizes": {
+        "scaleToBounds": {
+          "fit": "contentScale",
+          "at": "alignment",
+          "fits": {"FillWidth": "width", "FillHeight": "height", "FillBounds": "fill", "Fit": "contain", "Crop": "cover", "Inside": "scaleDown", "None": "none"},
+          "clips": ["Crop"],
+          "defaults": {"contentScale": "ContentScale.FillWidth", "alignment": "Alignment.Center"}
+        },
+        "ResizeMode": {"same": "scaleToBounds"},
+        "RemeasureToBounds": {"fit": null}
       }
     },
     "ios": {
@@ -2802,6 +2841,8 @@
       },
       "shared": {
         "Hero": {
+          "keepsPlace": true,
+          "overlay": true,
           "timing": {"type": "$route", "arguments": {"duration": "$duration", "curve": "$curve", "reverseCurve": "$reverseCurve"}},
           "changes": "both",
           "ignore": ["tag", "reverseCurve", "transitionOnUserGestures"],

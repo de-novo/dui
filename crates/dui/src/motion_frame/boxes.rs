@@ -9,7 +9,7 @@ use dui_expand::ExpandOptions;
 use dui_layout::{BoxNode, LayoutInput, layout_model};
 use std::collections::BTreeMap;
 
-type Boxes = BTreeMap<String, BoxNode>;
+pub type Boxes = BTreeMap<String, BoxNode>;
 
 /// Puts lengths in place of the sizes that layout gives. A size that cannot be laid out
 /// stays, and the sampler names it.
@@ -34,12 +34,16 @@ pub fn changes(
     after: &SourceModel,
     options: &ExpandOptions,
 ) -> BTreeMap<String, BoxChange> {
-    let moving: Vec<(&str, &str)> = (after.animations.iter())
-        .filter_map(|animation| {
-            let matched = animation.geometry.as_ref()?.matched.as_deref();
+    let changing =
+        || (after.animations.iter()).filter_map(|item| Some((item, item.geometry.as_ref()?)));
+    // A node that takes others along comes from its own place, unless it moves itself.
+    let carriers = changing().filter_map(|(_, geometry)| geometry.moves_with.as_deref());
+    let moving: BTreeMap<&str, &str> = carriers
+        .map(|carrier| (carrier, carrier))
+        .chain(changing().map(|(animation, geometry)| {
             let target = animation.target.as_str();
-            Some((target, matched.unwrap_or(target)))
-        })
+            (target, geometry.matched.as_deref().unwrap_or(target))
+        }))
         .collect();
     if moving.is_empty() {
         return BTreeMap::new();
@@ -54,6 +58,18 @@ pub fn changes(
     moving.into_iter().filter_map(change).collect()
 }
 
+/// Where layout puts the nodes of `changes` in a screen.
+pub fn places(
+    fonts: &mut FontSession<'_>,
+    screen: &SourceModel,
+    options: &ExpandOptions,
+    changes: &BTreeMap<String, BoxChange>,
+) -> BTreeMap<String, LaidOutBox> {
+    let boxes = laid_out(fonts, screen, options);
+    let place = |id: &String| Some((id.clone(), outline(boxes.get(id)?)));
+    changes.keys().filter_map(place).collect()
+}
+
 fn outline(node: &BoxNode) -> LaidOutBox {
     LaidOutBox {
         x: node.x,
@@ -63,7 +79,11 @@ fn outline(node: &BoxNode) -> LaidOutBox {
     }
 }
 
-fn laid_out(fonts: &mut FontSession<'_>, model: &SourceModel, options: &ExpandOptions) -> Boxes {
+pub fn laid_out(
+    fonts: &mut FontSession<'_>,
+    model: &SourceModel,
+    options: &ExpandOptions,
+) -> Boxes {
     let mut boxes = Boxes::new();
     let Some((width, height)) = options
         .viewport

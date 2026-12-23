@@ -45,7 +45,14 @@ test("each spec has the timing the sampler is checked with", () => {
 });
 
 test("each fact has the animations the sampler is checked with", () => {
-  for (const { name, platform, facts, animations: expected, parts: added = [], options } of read("fixtures/native-motion/frames.json")) {
+  const rows = ["frames", "shared"].flatMap((file) => read(`fixtures/native-motion/${file}.json`));
+  // The boxes of one screen, each with facts of its own.
+  for (const { name, platform, facts, animations: expected } of read("fixtures/native-motion/lookahead.json")) {
+    const converted = Object.entries(facts).map(([target, own]) => convertMotion(own.map((fact) => ({ from, platform, ...fact })), { target }));
+    assert.deepEqual(converted.flatMap(({ unresolved }) => unresolved), [], name);
+    close(converted.flatMap(({ animations }) => animations), expected, name);
+  }
+  for (const { name, platform, facts, animations: expected, parts: added = [], options } of rows) {
     const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card", ...options });
     assert.deepEqual(unresolved, [], name);
     close(actual, expected, name);
@@ -188,15 +195,44 @@ test("UIKit fits a spring to a duration, or keeps the length of its own", () => 
 });
 
 test("shared elements and moved items change their box", () => {
-  const shared = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more })[0];
+  const all = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more });
+  const shared = (...given) => all(...given).find(({ geometry }) => geometry);
   const hero = shared("Flutter", "Hero", { tag: "a" });
   // An application with Material heroes bends their way; a linear one says so.
-  assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" } });
-  assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other" });
+  assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" }, keepsPlace: true });
+  assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other", keepsPlace: true });
   assert.deepEqual([hero.timing.durationMs, hero.timing.easing.points], [300, [0.4, 0, 0.2, 1]]);
   assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1, properties: ".position" }, { spec: "smooth" }).geometry, { changes: "position", matched: "other" });
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
   assert.equal(shared("Compose", "sharedElement", {}).timing.easing.stiffness, 400);
+  const bounds = (given) => shared("Compose", "sharedBounds", given).geometry;
+  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true };
+  assert.deepEqual(bounds({}), wide);
+  assert.deepEqual(bounds({ resizeMode: "SharedTransitionDefaults.ResizeMode" }), wide);
+  const covering = call("ResizeMode.scaleToBounds", { contentScale: "ContentScale.Crop", alignment: "Alignment.TopStart" });
+  assert.deepEqual(bounds({ resizeMode: covering }), { ...wide, scaled: { fit: "cover", x: 0, y: 0 }, clip: true });
+  // While it moves it is painted over the screen, and there it can be cut by a shape.
+  const above = (given) => all("Compose", "sharedElement", given).find(({ tracks }) => tracks?.[0].property === "topLayer");
+  assert.deepEqual(above({ zIndexInOverlay: 2 }).tracks.map(({ property, keyframes }) => [property, keyframes[0].value.value]), [["topLayer", "painted"], ["zIndex", 2]]);
+  assert.equal(above({}).timing.fill, undefined);
+  assert.equal(above({ renderInOverlayDuringTransition: false }), undefined);
+  const cut = (clipShape, more) => shared("Compose", "sharedElement", { clipInOverlayDuringTransition: call("OverlayClip", { clipShape }), ...more }).geometry;
+  assert.deepEqual(cut("CircleShape").clipRadii, Array(4).fill({ value: 50, unit: "percent" }));
+  assert.equal(cut("CircleShape", { renderInOverlayDuringTransition: false }).clip, undefined);
+  assert.deepEqual([cut("RectangleShape").clip, cut("RectangleShape").clipRadii], [true, undefined]);
+  const corners = Object.fromEntries(["topStart", "topEnd", "bottomEnd", "bottomStart"].map((name, value) => [name, { value, unit: "dp" }]));
+  assert.deepEqual(cut({ shape: "RoundedCornerShape", corners }).clipRadii.map(({ value }) => value), [0, 1, 2, 3]);
+  const [bar] = animations({ platform: "Compose", motion: "widget", type: "renderInSharedTransitionScopeOverlay", arguments: { zIndexInOverlay: 1 } });
+  assert.deepEqual([bar.tracks.length, bar.timing.easing.stiffness], [2, 400]);
+  // Within the shared elements a node can have its final place or size from the start.
+  const kept = (type, given, more) => animations({ platform: "Compose", motion: "widget", type, arguments: given, ...more })[0];
+  const [size, place] = ["skipToLookaheadSize", "skipToLookaheadPosition"].map((type) => kept(type, {}, { spec: call("tween") }));
+  assert.deepEqual([size.geometry, size.timing.durationMs, size.timing.fill], [{ changes: "size", holds: true }, 300, undefined]);
+  assert.deepEqual([place.geometry, kept("skipToLookaheadPosition", {}).timing.easing.stiffness], [{ changes: "position", holds: true }, 400]);
+  assert.throws(() => kept("skipToLookaheadSize", { enabled: false }), /final place or size/);
+  const bounded = (given, more) => kept("animateBounds", given, more).geometry;
+  assert.deepEqual(bounded({}, { carrier: "list" }), { changes: "both", movesWith: "list" });
+  assert.deepEqual(bounded({ animateMotionFrameOfReference: true }, { carrier: "list" }), { changes: "both" });
   const item = animations({ platform: "Compose", motion: "widget", type: "animateItem", arguments: {} });
   assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
   const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });
@@ -378,7 +414,7 @@ test("the way back has its own length and reads its curve from the end", () => {
   assert.equal(back(call("RawTooltip")).durationMs, 75);
   assert.deepEqual(back(call("PopupMenuButton")).easing, { kind: "flipped", easing: { kind: "interval", start: 0, end: 2 / 3, easing: { kind: "linear" } } });
   // A hero returns along the curve it came by, unless it names another one.
-  const [hero] = animations({ platform: "Flutter", motion: "shared", type: "Hero", arguments: {}, matched: "other", backwards: true });
+  const [, hero] = animations({ platform: "Flutter", motion: "shared", type: "Hero", arguments: {}, matched: "other", backwards: true });
   assert.deepEqual(hero.timing.easing, { kind: "cubicBezier", points: [0.4, 0, 0.2, 1] });
   const [first, second] = animations({ platform: "Flutter", motion: "widget", type: "AnimatedCrossFade", arguments: { duration: 100, reverseDuration: 50, firstCurve: "Curves.easeIn" }, backwards: true });
   assert.deepEqual([first.timing.durationMs, first.timing.easing.kind, second.timing.easing], [50, "flipped", undefined]);

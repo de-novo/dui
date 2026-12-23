@@ -18,7 +18,7 @@ import { bodyMotion } from "./motion-bodies.mjs";
 import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
-import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { bent, boxChange, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { alongPath } from "./motion-ways.mjs";
@@ -165,8 +165,8 @@ const isRtl = ({ direction }) => direction === "rtl";
 /** An element shared by two screens, with the transitions of its own content. */
 function shared(fact, options) {
   const { platform } = fact;
-  const { rule, values, change: moved } = sharedElement(fact, isRtl(options), filled, options);
-  return [holding(platform, moved), ...phases(fact, rule, values, options)];
+  const { rule, values, change: moved, above } = sharedElement(fact, isRtl(options), filled, options);
+  return [...above, holding(platform, moved), ...phases(fact, rule, values, options)];
 }
 
 /** The animations of content that a rule shows and hides. */
@@ -210,6 +210,8 @@ function widget(fact, options) {
   if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
   if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
   if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
+  if (rule.raises) return raisedMotion(platform, rule, given, fact);
+  if (rule.holds) return heldMotion(platform, rule, given, fact);
   if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
   if (rule.progress) return [progressMotion(platform, rule, argumentsOf(rule, given))];
@@ -218,7 +220,7 @@ function widget(fact, options) {
   const found = phases(fact, way, values, options);
   if (!way.resize || takesSizeAtOnce(way.resize, values)) return found;
   const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
-  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options) }))];
+  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options), carrier: fact.carrier }))];
 }
 
 /** A number or percentage of an Android animation resource. */
