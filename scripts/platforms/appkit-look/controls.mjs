@@ -13,6 +13,7 @@ import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
+import { ruler, rulerMarker } from "./rulers.mjs";
 import { scrubber, scrubberItem } from "./scrubbers.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
@@ -56,6 +57,8 @@ export const CONTROLS = {
   "rating-bar": rating,
   "rule-editor": ruleEditor,
   "rule-editor-row": ruleRow,
+  ruler,
+  "ruler-marker": rulerMarker,
   "search-field": (facts) => withToolbarSearch(search(facts), facts),
   segment,
   "segmented-control": segmentedControl,
