@@ -70,7 +70,7 @@ private final class Stamp: UIActivity {
   writer.add(input)
   writer.startWriting()
   writer.startSession(atSourceTime: .zero)
-  for second in 0...1 {
+  for frame in 0...40 {
     var buffer: CVPixelBuffer?
     CVPixelBufferCreate(nil, 320, 240, kCVPixelFormatType_32BGRA, nil, &buffer)
     guard let buffer else { continue }
@@ -78,7 +78,7 @@ private final class Stamp: UIActivity {
     memset(CVPixelBufferGetBaseAddress(buffer), 0x80, CVPixelBufferGetDataSize(buffer))
     CVPixelBufferUnlockBaseAddress(buffer, [])
     while !input.isReadyForMoreMediaData { usleep(1000) }
-    frames.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(second), timescale: 1))
+    frames.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10))
   }
   input.markAsFinished()
   let done = DispatchSemaphore(value: 0)
@@ -173,6 +173,11 @@ private final class Paper: UIDocument {}
   PanelCase(id: "document-launch-screen-uikit-accessories", source: "UIDocumentViewController", isFull: true) { launch(hasMore: true) },
   PanelCase(id: "photo-picker", source: "UIImagePickerController") { UIImagePickerController() },
   PanelCase(id: "video-editor", source: "UIVideoEditorController", isFull: true) {
-    set(UIVideoEditorController()) { $0.videoPath = film() }
+    let path = film()
+    guard UIVideoEditorController.canEditVideo(atPath: path) else {
+      NSException(name: .invalidArgumentException, reason: "this device edits no video: \(path)").raise()
+      return UIViewController()
+    }
+    return set(UIVideoEditorController()) { $0.videoPath = path }
   },
 ]

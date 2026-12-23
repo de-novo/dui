@@ -50,6 +50,8 @@
     "dictionarySheet": "https://developer.apple.com/documentation/uikit/uireferencelibraryviewcontroller",
     "shareSheet": "https://developer.apple.com/documentation/uikit/uiactivityviewcontroller",
     "formats": "https://developer.apple.com/documentation/uikit/uitextformattingviewcontroller",
+    "filePanel": "https://developer.apple.com/documentation/uikit/uidocumentpickerviewcontroller",
+    "launchScreen": "https://developer.apple.com/documentation/swiftui/documentlaunchview",
     "drawn": "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied"
   },
   "colors": {
@@ -294,6 +296,46 @@
       "dark": "#f0f0f0",
       "source": "catalyst"
     },
+    "browserChosen": {
+      "light": "#ececec",
+      "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "browserField": {
+      "light": "#efeff0",
+      "dark": "#1c1c1f",
+      "source": "measured"
+    },
+    "browserInk": {
+      "light": "#191919",
+      "dark": "#f4f3f4",
+      "source": "measured"
+    },
+    "browserPage": {
+      "light": "#ffffff",
+      "dark": "#000000",
+      "source": "measured"
+    },
+    "browserPrompt": {
+      "light": "#848488",
+      "dark": "#98989f",
+      "source": "measured"
+    },
+    "browserSecond": {
+      "light": "#8a8a8e",
+      "dark": "#8d8d93",
+      "source": "measured"
+    },
+    "browserTabs": {
+      "light": "#fefefe",
+      "dark": "#191919",
+      "source": "measured"
+    },
+    "browserTint": {
+      "light": "#007ff5",
+      "dark": "#1daeff",
+      "source": "measured"
+    },
     "calendarChosen": {
       "dark": "#0091ff",
       "light": "#0088ff",
@@ -372,6 +414,51 @@
       "dark": "#0091ff",
       "source": "measured",
       "author": "accentColor"
+    },
+    "filesChosen": {
+      "light": "#ececec",
+      "dark": "#464649",
+      "source": "measured"
+    },
+    "filesInk": {
+      "light": "#191919",
+      "dark": "#f4f4f7",
+      "source": "measured"
+    },
+    "filesMark": {
+      "light": "#191919",
+      "dark": "#f4f4f6",
+      "source": "measured"
+    },
+    "filesPrompt": {
+      "light": "#727272",
+      "dark": "#a8a8a9",
+      "source": "measured"
+    },
+    "filesSecond": {
+      "light": "#8a8a8e",
+      "dark": "#98989f",
+      "source": "measured"
+    },
+    "filesTabs": {
+      "light": "#fefefe",
+      "dark": "#252528",
+      "source": "measured"
+    },
+    "filesTint": {
+      "light": "#007ff5",
+      "dark": "#23b4ff",
+      "source": "measured"
+    },
+    "filesTitle": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "filesTools": {
+      "light": "#fefefe",
+      "dark": "#252527",
+      "source": "measured"
     },
     "filledFill": {
       "light": "#0088ff",
@@ -819,6 +906,66 @@
       "light": "#000000d8",
       "dark": "#ffffffd8",
       "source": "elementColors"
+    },
+    "launchActionInk": {
+      "light": "#84ffff",
+      "dark": "#7effff",
+      "source": "measured"
+    },
+    "launchBehind": {
+      "light": "#f1f1f1",
+      "dark": "#252527",
+      "source": "measured"
+    },
+    "launchChosen": {
+      "light": "#d9d9d9",
+      "dark": "#424243",
+      "source": "measured"
+    },
+    "launchInk": {
+      "light": "#181818",
+      "dark": "#f4f4f5",
+      "source": "measured"
+    },
+    "launchPage": {
+      "light": "#ffffff",
+      "dark": "#2c2c2e",
+      "source": "measured"
+    },
+    "launchScreen": {
+      "light": "#f3f3f4",
+      "dark": "#151517",
+      "source": "measured"
+    },
+    "launchSecond": {
+      "light": "#717171",
+      "dark": "#a9a9a9",
+      "source": "measured"
+    },
+    "launchSheet": {
+      "light": "#f9f9f9b0",
+      "dark": "#272727bf",
+      "source": "measured"
+    },
+    "launchTabs": {
+      "light": "#ecedec",
+      "dark": "#212122",
+      "source": "measured"
+    },
+    "launchTint": {
+      "light": "#0075ec",
+      "dark": "#21b2ff",
+      "source": "measured"
+    },
+    "launchTitle": {
+      "light": "#000000",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "launchTool": {
+      "light": "#eff0ef",
+      "dark": "#222222",
+      "source": "measured"
     },
     "listIcon": {
       "light": "#0088ff",
@@ -1739,6 +1886,55 @@
       "d": "M3.95 8.66a7.46 7.46 0 1 1 14.93 0a7.46 7.46 0 1 1 -14.93 0ZM24.79 8.66a7.46 7.46 0 1 1 14.93 0a7.46 7.46 0 1 1 -14.93 0ZM1.2 8.66H3.95M42.47 8.66H39.72M18.88 8.07q2.96 -1.6 5.91 0",
       "source": "drawn",
       "stroke": 2.4
+    },
+    "files-cross": {
+      "viewBox": "0 0 17.33 17.33",
+      "d": "M1.01 1.01L16.32 16.32M16.32 1.01L1.01 16.32",
+      "source": "drawn",
+      "stroke": 2.03
+    },
+    "files-more": {
+      "viewBox": "0 0 20 4.33",
+      "d": "M0 2.17a2.17 2.17 0 1 1 4.33 0a2.17 2.17 0 1 1 -4.33 0ZM7.84 2.17a2.17 2.17 0 1 1 4.33 0a2.17 2.17 0 1 1 -4.33 0ZM15.67 2.17a2.17 2.17 0 1 1 4.33 0a2.17 2.17 0 1 1 -4.33 0Z",
+      "source": "drawn"
+    },
+    "files-magnifier": {
+      "viewBox": "0 0 16.67 16.67",
+      "d": "M6.77 0.99A5.9 5.9 0 1 1 6.77 12.79A5.9 5.9 0 1 1 6.77 0.99ZM10.97 11.03L15.8 15.8",
+      "source": "drawn",
+      "stroke": 1.75
+    },
+    "files-clock": {
+      "viewBox": "0 0 48 48",
+      "d": "M0 24a24 24 0 1 1 48 0a24 24 0 1 1 -48 0ZM25.68 24.96V9.12a1.68 1.68 0 0 0 -3.36 0V23.28H11.28a1.68 1.68 0 0 0 0 3.36H24a1.68 1.68 0 0 0 1.68 -1.68Z",
+      "source": "drawn"
+    },
+    "files-recents": {
+      "viewBox": "0 0 23.33 23.33",
+      "d": "M0 11.67a11.67 11.67 0 1 1 23.33 0a11.67 11.67 0 1 1 -23.33 0ZM12.48 12.13V4.43a0.82 0.82 0 0 0 -1.63 0V11.32H5.48a0.82 0.82 0 0 0 0 1.63H11.67a0.82 0.82 0 0 0 0.82 -0.82Z",
+      "source": "drawn"
+    },
+    "files-shared": {
+      "viewBox": "0 0 30.67 21.33",
+      "d": "M0 3.3a2.9 2.9 0 0 1 2.9 -2.9H6.6Q8 0.4 8.9 1.4Q10 2.6 11.6 2.6H18.5A7.15 7.15 0 0 0 17.82 4.9H3.4q-1.4 0 -1.4 1.4V6.9H17.86A7.15 7.15 0 0 0 25.8 12.85V18.43a2.9 2.9 0 0 1 -2.9 2.9H2.9a2.9 2.9 0 0 1 -2.9 -2.9ZM19.17 5.75a5.75 5.75 0 1 1 11.5 0a5.75 5.75 0 1 1 -11.5 0ZM23.02 4.15a1.9 2.1 0 1 0 3.8 0a1.9 2.1 0 1 0 -3.8 0ZM21.52 8.55a3.4 1.7 0 1 0 6.8 0a3.4 1.7 0 1 0 -6.8 0Z",
+      "source": "drawn"
+    },
+    "files-browse": {
+      "viewBox": "0 0 26 21",
+      "d": "M0 2.9a2.9 2.9 0 0 1 2.9 -2.9H6.6Q8 0 8.9 1Q10 2.2 11.6 2.2H23.1a2.9 2.9 0 0 1 2.9 2.9V18.1a2.9 2.9 0 0 1 -2.9 2.9H2.9a2.9 2.9 0 0 1 -2.9 -2.9ZM2 6.5H24V5.9q0 -1.4 -1.4 -1.4H3.4q-1.4 0 -1.4 1.4Z",
+      "source": "drawn"
+    },
+    "files-plus": {
+      "viewBox": "0 0 18 18",
+      "d": "M1.01 9L16.99 9M9 1.01L9 16.99",
+      "source": "drawn",
+      "stroke": 2.03
+    },
+    "launch-magnifier": {
+      "viewBox": "0 0 20.67 20.67",
+      "d": "M8.5 0.86A7.58 7.58 0 1 1 8.5 16.02A7.58 7.58 0 1 1 8.5 0.86ZM13.84 13.81L19.75 19.75",
+      "source": "drawn",
+      "stroke": 1.85
     },
     "format-cross": {
       "viewBox": "0 0 17 16.67",
@@ -13809,6 +14005,1376 @@
             ],
             "only": [
               "variant:link"
+            ]
+          }
+        ]
+      }
+    },
+    "file-picker": {
+      "source": "filePanel",
+      "open": [
+        {
+          "what": "The files of the user: the simulated iPhone has none, and no API gives what another device shows"
+        },
+        {
+          "if": [
+            "variant:browser",
+            "!slot:title"
+          ],
+          "what": "The name of the application, which iOS writes before the title"
+        },
+        {
+          "what": "Every mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "what": "The glass material: its blur and its shadow; one measured fill is drawn"
+        }
+      ],
+      "root": {
+        "name": "panel",
+        "source": "measured",
+        "style": {
+          "borderTopLeftRadius": 37.3,
+          "borderTopRightRadius": 37.3,
+          "borderBottomLeftRadius": 0,
+          "borderBottomRightRadius": 0,
+          "cornerTopLeftShape": "continuous",
+          "cornerTopRightShape": "continuous",
+          "cornerBottomRightShape": "continuous",
+          "cornerBottomLeftShape": "continuous",
+          "position": "relative",
+          "direction": "column",
+          "width": "fill",
+          "height": 802,
+          "overflow": "hidden",
+          "background": "$systemBackground",
+          "color": "$filesTitle"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:browser"
+            ],
+            "style": {
+              "height": 812,
+              "background": "$browserPage",
+              "borderTopLeftRadius": 0,
+              "borderTopRightRadius": 0
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "picker",
+            "only": [
+              "!variant:browser"
+            ],
+            "style": {
+              "position": "absolute",
+              "inset": 0
+            },
+            "parts": [
+              {
+                "name": "title",
+                "text": "Recents",
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                  "whiteSpace": "nowrap",
+                  "fontWeight": 600,
+                  "left": 60,
+                  "right": 60,
+                  "top": 27.5,
+                  "justifyContent": "center",
+                  "position": "absolute"
+                }
+              },
+              {
+                "name": "tools",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "right": 16,
+                  "top": 16,
+                  "height": 44,
+                  "minWidth": 44,
+                  "borderTopLeftRadius": 22,
+                  "borderTopRightRadius": 22,
+                  "borderBottomLeftRadius": 22,
+                  "borderBottomRightRadius": 22,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$filesTools",
+                  "boxShadow": "0px 8px 32px 0px #00000014",
+                  "color": "$filesMark",
+                  "alignItems": "center",
+                  "paddingX": -4
+                },
+                "parts": [
+                  {
+                    "name": "tool",
+                    "repeat": "slot:trailing",
+                    "style": {
+                      "width": 53.33,
+                      "height": "fill",
+                      "shrink": 0,
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "slot": "item"
+                  },
+                  {
+                    "name": "tool",
+                    "style": {
+                      "width": 53.33,
+                      "height": "fill",
+                      "shrink": 0,
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "cross",
+                        "glyph": "files-cross",
+                        "style": {
+                          "width": 17.33,
+                          "height": 17.33,
+                          "shrink": 0
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tool",
+                    "style": {
+                      "width": 53.33,
+                      "height": "fill",
+                      "shrink": 0,
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "more",
+                        "glyph": "files-more",
+                        "style": {
+                          "width": 20,
+                          "height": 4.33,
+                          "shrink": 0
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "search",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 16,
+                  "right": 16,
+                  "top": 71,
+                  "height": 44,
+                  "borderTopLeftRadius": 22,
+                  "borderTopRightRadius": 22,
+                  "borderBottomLeftRadius": 22,
+                  "borderBottomRightRadius": 22,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$filesTools",
+                  "boxShadow": "0px 8px 32px 0px #00000010",
+                  "alignItems": "center",
+                  "color": "$filesTitle"
+                },
+                "parts": [
+                  {
+                    "name": "files-magnifier",
+                    "glyph": "files-magnifier",
+                    "style": {
+                      "position": "absolute",
+                      "left": 14,
+                      "top": 13.33,
+                      "width": 16.67,
+                      "height": 16.67
+                    }
+                  },
+                  {
+                    "name": "prompt",
+                    "text": "Search",
+                    "style": {
+                      "letterSpacing": 0.2,
+                      "fontSize": 17,
+                      "lineHeight": 22,
+                      "whiteSpace": "nowrap",
+                      "marginStart": 39.8,
+                      "marginTop": 0.33,
+                      "color": "$filesPrompt"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "none",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 369.33,
+                  "direction": "column",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "clock",
+                    "glyph": "files-clock",
+                    "style": {
+                      "width": 48,
+                      "height": 48,
+                      "color": "$filesSecond"
+                    }
+                  },
+                  {
+                    "name": "nothing",
+                    "text": "No Recents",
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 22,
+                      "lineHeight": 28,
+                      "whiteSpace": "nowrap",
+                      "fontWeight": 700,
+                      "marginTop": 17.5
+                    }
+                  },
+                  {
+                    "name": "told",
+                    "text": "Recently opened documents will appear here.",
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 15,
+                      "lineHeight": 20,
+                      "whiteSpace": "nowrap",
+                      "color": "$filesSecond",
+                      "marginTop": 0.67
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "ways",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": "50%",
+                  "marginStart": -137,
+                  "bottom": 21,
+                  "width": 274,
+                  "height": 62,
+                  "borderTopLeftRadius": 31,
+                  "borderTopRightRadius": 31,
+                  "borderBottomLeftRadius": 31,
+                  "borderBottomRightRadius": 31,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$filesTabs",
+                  "boxShadow": "0px 8px 32px 0px #00000014"
+                },
+                "parts": [
+                  {
+                    "name": "chosen",
+                    "style": {
+                      "position": "absolute",
+                      "left": 4,
+                      "top": 4,
+                      "width": 94,
+                      "height": 54,
+                      "borderTopLeftRadius": 27,
+                      "borderTopRightRadius": 27,
+                      "borderBottomLeftRadius": 27,
+                      "borderBottomRightRadius": 27,
+                      "cornerTopLeftShape": "continuous",
+                      "cornerTopRightShape": "continuous",
+                      "cornerBottomRightShape": "continuous",
+                      "cornerBottomLeftShape": "continuous",
+                      "background": "$filesChosen"
+                    }
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$filesTint"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-recents",
+                        "glyph": "files-recents",
+                        "style": {
+                          "position": "absolute",
+                          "left": 39,
+                          "top": 12.33,
+                          "width": 23.33,
+                          "height": 23.33
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Recents",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 10,
+                          "lineHeight": 12,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 600,
+                          "position": "absolute",
+                          "left": 4,
+                          "width": 94,
+                          "top": 38.67,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$filesInk"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-shared",
+                        "glyph": "files-shared",
+                        "style": {
+                          "position": "absolute",
+                          "left": 124,
+                          "top": 13,
+                          "width": 30.67,
+                          "height": 21.33
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Shared",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 10,
+                          "lineHeight": 12,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 500,
+                          "position": "absolute",
+                          "left": 90,
+                          "width": 94,
+                          "top": 38.67,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$filesInk"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-browse",
+                        "glyph": "files-browse",
+                        "style": {
+                          "position": "absolute",
+                          "left": 210,
+                          "top": 13.33,
+                          "width": 26,
+                          "height": 21
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Browse",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 10,
+                          "lineHeight": 12,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 500,
+                          "position": "absolute",
+                          "left": 176,
+                          "width": 94,
+                          "top": 38.67,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "browser",
+            "only": [
+              "variant:browser"
+            ],
+            "style": {
+              "position": "absolute",
+              "inset": 0
+            },
+            "parts": [
+              {
+                "name": "title",
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 34,
+                  "lineHeight": 41,
+                  "whiteSpace": "nowrap",
+                  "fontWeight": 700,
+                  "left": 16,
+                  "top": 57,
+                  "position": "absolute"
+                },
+                "slot": "title",
+                "only": [
+                  "slot:title"
+                ]
+              },
+              {
+                "name": "title",
+                "text": "Recents",
+                "source": "measured",
+                "style": {
+                  "letterSpacing": 0,
+                  "fontSize": 34,
+                  "lineHeight": 41,
+                  "whiteSpace": "nowrap",
+                  "fontWeight": 700,
+                  "left": 16,
+                  "top": 57,
+                  "position": "absolute"
+                },
+                "only": [
+                  "!slot:title"
+                ]
+              },
+              {
+                "name": "leading",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 16,
+                  "top": 0,
+                  "height": 44,
+                  "minWidth": 44,
+                  "borderTopLeftRadius": 22,
+                  "borderTopRightRadius": 22,
+                  "borderBottomLeftRadius": 22,
+                  "borderBottomRightRadius": 22,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$filesTools",
+                  "boxShadow": "0px 8px 32px 0px #00000014",
+                  "color": "$filesMark",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "tool",
+                    "repeat": "slot:leading",
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 17,
+                      "lineHeight": 22,
+                      "whiteSpace": "nowrap",
+                      "fontWeight": 500,
+                      "height": "fill",
+                      "shrink": 0,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "paddingX": 16.67
+                    },
+                    "slot": "item"
+                  }
+                ],
+                "only": [
+                  "slot:leading"
+                ]
+              },
+              {
+                "name": "tools",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "right": 16,
+                  "top": 0,
+                  "height": 44,
+                  "minWidth": 44,
+                  "borderTopLeftRadius": 22,
+                  "borderTopRightRadius": 22,
+                  "borderBottomLeftRadius": 22,
+                  "borderBottomRightRadius": 22,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$filesTools",
+                  "boxShadow": "0px 8px 32px 0px #00000014",
+                  "color": "$filesMark",
+                  "alignItems": "center",
+                  "paddingX": -4
+                },
+                "parts": [
+                  {
+                    "name": "tool",
+                    "repeat": "slot:trailing",
+                    "style": {
+                      "width": 53.33,
+                      "height": "fill",
+                      "shrink": 0,
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "slot": "item"
+                  },
+                  {
+                    "name": "tool",
+                    "style": {
+                      "width": 53.33,
+                      "height": "fill",
+                      "shrink": 0,
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "plus",
+                        "glyph": "files-plus",
+                        "style": {
+                          "width": 18,
+                          "height": 18,
+                          "shrink": 0
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tool",
+                    "style": {
+                      "width": 53.33,
+                      "height": "fill",
+                      "shrink": 0,
+                      "alignItems": "center",
+                      "justifyContent": "center"
+                    },
+                    "parts": [
+                      {
+                        "name": "more",
+                        "glyph": "files-more",
+                        "style": {
+                          "width": 20,
+                          "height": 4.33,
+                          "shrink": 0
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "search",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 16,
+                  "right": 16,
+                  "top": 107,
+                  "height": 44,
+                  "borderTopLeftRadius": 22,
+                  "borderTopRightRadius": 22,
+                  "borderBottomLeftRadius": 22,
+                  "borderBottomRightRadius": 22,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$browserField",
+                  "alignItems": "center",
+                  "color": "$filesTitle"
+                },
+                "parts": [
+                  {
+                    "name": "files-magnifier",
+                    "glyph": "files-magnifier",
+                    "style": {
+                      "position": "absolute",
+                      "left": 14,
+                      "top": 13.33,
+                      "width": 16.67,
+                      "height": 16.67
+                    }
+                  },
+                  {
+                    "name": "prompt",
+                    "text": "Search",
+                    "style": {
+                      "letterSpacing": 0.2,
+                      "fontSize": 17,
+                      "lineHeight": 22,
+                      "whiteSpace": "nowrap",
+                      "marginStart": 39.8,
+                      "marginTop": 0.33,
+                      "color": "$browserPrompt"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "none",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 392.33,
+                  "direction": "column",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "clock",
+                    "glyph": "files-clock",
+                    "style": {
+                      "width": 48,
+                      "height": 48,
+                      "color": "$browserSecond"
+                    }
+                  },
+                  {
+                    "name": "nothing",
+                    "text": "No Recents",
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 22,
+                      "lineHeight": 28,
+                      "whiteSpace": "nowrap",
+                      "fontWeight": 700,
+                      "marginTop": 17.5
+                    }
+                  },
+                  {
+                    "name": "told",
+                    "text": "Recently opened documents will appear here.",
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 15,
+                      "lineHeight": 20,
+                      "whiteSpace": "nowrap",
+                      "color": "$browserSecond",
+                      "marginTop": 0.67
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "ways",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": "50%",
+                  "marginStart": -137,
+                  "bottom": 21,
+                  "width": 274,
+                  "height": 62,
+                  "borderTopLeftRadius": 31,
+                  "borderTopRightRadius": 31,
+                  "borderBottomLeftRadius": 31,
+                  "borderBottomRightRadius": 31,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$browserTabs",
+                  "boxShadow": "0px 8px 32px 0px #00000014"
+                },
+                "parts": [
+                  {
+                    "name": "chosen",
+                    "style": {
+                      "position": "absolute",
+                      "left": 4,
+                      "top": 4,
+                      "width": 94,
+                      "height": 54,
+                      "borderTopLeftRadius": 27,
+                      "borderTopRightRadius": 27,
+                      "borderBottomLeftRadius": 27,
+                      "borderBottomRightRadius": 27,
+                      "cornerTopLeftShape": "continuous",
+                      "cornerTopRightShape": "continuous",
+                      "cornerBottomRightShape": "continuous",
+                      "cornerBottomLeftShape": "continuous",
+                      "background": "$browserChosen"
+                    }
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$browserTint"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-recents",
+                        "glyph": "files-recents",
+                        "style": {
+                          "position": "absolute",
+                          "left": 39,
+                          "top": 12.33,
+                          "width": 23.33,
+                          "height": 23.33
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Recents",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 10,
+                          "lineHeight": 12,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 600,
+                          "position": "absolute",
+                          "left": 4,
+                          "width": 94,
+                          "top": 38.67,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$browserInk"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-shared",
+                        "glyph": "files-shared",
+                        "style": {
+                          "position": "absolute",
+                          "left": 124,
+                          "top": 13,
+                          "width": 30.67,
+                          "height": 21.33
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Shared",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 10,
+                          "lineHeight": 12,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 500,
+                          "position": "absolute",
+                          "left": 90,
+                          "width": 94,
+                          "top": 38.67,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$browserInk"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-browse",
+                        "glyph": "files-browse",
+                        "style": {
+                          "position": "absolute",
+                          "left": 210,
+                          "top": 13.33,
+                          "width": 26,
+                          "height": 21
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Browse",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 10,
+                          "lineHeight": 12,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 500,
+                          "position": "absolute",
+                          "left": 176,
+                          "width": 94,
+                          "top": 38.67,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "document-launch-screen": {
+      "source": "launchScreen",
+      "open": [
+        {
+          "what": "The files of the user: the simulated iPhone has none, and no API gives what another device shows"
+        },
+        {
+          "what": "Every mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
+            "!slot:title"
+          ],
+          "what": "The name of the application, which iOS writes where it gives no title"
+        },
+        {
+          "what": "The height of the sheet of files on a screen of another size"
+        },
+        {
+          "what": "The glass material: the light on its edges, and how it goes beyond the strongest colors"
+        }
+      ],
+      "root": {
+        "name": "screen",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "width": "fill",
+          "height": 812,
+          "overflow": "hidden",
+          "background": "$launchScreen"
+        },
+        "parts": [
+          {
+            "name": "background",
+            "only": [
+              "slot:background"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "slot": "background"
+          },
+          {
+            "name": "behind",
+            "only": [
+              "!slot:background"
+            ],
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 12,
+              "right": 12,
+              "top": 67,
+              "bottom": 8,
+              "borderTopLeftRadius": 32,
+              "borderTopRightRadius": 32,
+              "borderBottomLeftRadius": 32,
+              "borderBottomRightRadius": 32,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous",
+              "background": "$launchBehind"
+            }
+          },
+          {
+            "name": "behind-page",
+            "only": [
+              "slot:background-accessory"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "slot": "background-accessory"
+          },
+          {
+            "name": "page",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 36,
+              "right": 36,
+              "top": 36,
+              "bottom": 8,
+              "borderTopLeftRadius": 32,
+              "borderTopRightRadius": 32,
+              "borderBottomLeftRadius": 32,
+              "borderBottomRightRadius": 32,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous",
+              "background": "$launchPage",
+              "boxShadow": "0px 8px 32px 0px #00000014"
+            }
+          },
+          {
+            "name": "offer",
+            "style": {
+              "direction": "column",
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "top": 36,
+              "bottom": 406
+            },
+            "when": [
+              {
+                "if": [
+                  "!slot:actions"
+                ],
+                "style": {
+                  "bottom": 530.67
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "title",
+                "slot": "title",
+                "source": "measured",
+                "style": {
+                  "letterSpacing": "normal",
+                  "fontSize": 64,
+                  "lineHeight": 72.7,
+                  "whiteSpace": "nowrap",
+                  "fontWeight": 600,
+                  "position": "relative",
+                  "top": -12,
+                  "color": "$launchTitle"
+                }
+              },
+              {
+                "name": "actions",
+                "only": [
+                  "slot:actions"
+                ],
+                "style": {
+                  "direction": "column",
+                  "position": "relative",
+                  "top": -4,
+                  "marginTop": 31,
+                  "marginBottom": -12
+                },
+                "parts": [
+                  {
+                    "name": "action",
+                    "repeat": "slot:actions",
+                    "source": "measured",
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 17,
+                      "lineHeight": 22,
+                      "whiteSpace": "nowrap",
+                      "fontWeight": 500,
+                      "width": 280,
+                      "height": 50,
+                      "shrink": 0,
+                      "marginBottom": 12,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "borderTopLeftRadius": 25,
+                      "borderTopRightRadius": 25,
+                      "borderBottomLeftRadius": 25,
+                      "borderBottomRightRadius": 25,
+                      "cornerTopLeftShape": "continuous",
+                      "cornerTopRightShape": "continuous",
+                      "cornerBottomRightShape": "continuous",
+                      "cornerBottomLeftShape": "continuous",
+                      "background": "$launchPage",
+                      "color": "$launchInk",
+                      "boxShadow": "0px 8px 32px 0px #00000014"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "first"
+                        ],
+                        "style": {
+                          "background": "$tint",
+                          "color": "$launchActionInk"
+                        }
+                      },
+                      {
+                        "if": [
+                          "first",
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$tintInactive"
+                        }
+                      }
+                    ],
+                    "slot": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "over-page",
+            "only": [
+              "slot:foreground-accessory"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "right": 0,
+              "bottom": 0
+            },
+            "slot": "foreground-accessory"
+          },
+          {
+            "name": "sheet",
+            "source": "measured",
+            "style": {
+              "position": "absolute",
+              "left": 8,
+              "right": 8,
+              "bottom": 8,
+              "height": 406,
+              "borderTopLeftRadius": 38.4,
+              "borderTopRightRadius": 38.4,
+              "borderBottomLeftRadius": 62.5,
+              "borderBottomRightRadius": 62.5,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous",
+              "background": "$launchSheet",
+              "backdropBlur": {
+                "kind": "filters",
+                "operations": [
+                  {
+                    "kind": "blur",
+                    "radius": {
+                      "value": 4,
+                      "unit": "dp"
+                    }
+                  },
+                  {
+                    "kind": "saturate",
+                    "amount": 2
+                  }
+                ]
+              },
+              "color": "$launchTitle",
+              "boxShadow": "0px 8px 32px 0px #00000014"
+            },
+            "when": [
+              {
+                "if": [
+                  "!slot:actions"
+                ],
+                "style": {
+                  "height": 530.67
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "options",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 15.4,
+                  "right": 69.15,
+                  "width": 42.25,
+                  "height": 42.25,
+                  "borderRadius": 21.13,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "background": "$launchTool",
+                  "color": "$launchInk"
+                },
+                "parts": [
+                  {
+                    "name": "more",
+                    "glyph": "files-more",
+                    "style": {
+                      "width": 19.2,
+                      "height": 4.16,
+                      "shrink": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "search",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "top": 15.4,
+                  "right": 15.4,
+                  "width": 42.25,
+                  "height": 42.25,
+                  "borderRadius": 21.13,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "background": "$launchTool",
+                  "color": "$launchInk"
+                },
+                "parts": [
+                  {
+                    "name": "magnifier",
+                    "glyph": "launch-magnifier",
+                    "style": {
+                      "width": 20.67,
+                      "height": 20.67,
+                      "shrink": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "none",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": "50%",
+                  "marginTop": -66.2,
+                  "direction": "column",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "clock",
+                    "glyph": "files-clock",
+                    "style": {
+                      "width": 46.09,
+                      "height": 46.09,
+                      "color": "$launchSecond"
+                    }
+                  },
+                  {
+                    "name": "nothing",
+                    "text": "No Recents",
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 21.12,
+                      "lineHeight": 26.89,
+                      "whiteSpace": "nowrap",
+                      "fontWeight": 700,
+                      "marginTop": 16.8
+                    }
+                  },
+                  {
+                    "name": "told",
+                    "text": "Recently opened documents will appear here.",
+                    "style": {
+                      "letterSpacing": 0,
+                      "fontSize": 14.4,
+                      "lineHeight": 19.2,
+                      "whiteSpace": "nowrap",
+                      "color": "$launchSecond",
+                      "marginTop": 0.64
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "ways",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": "50%",
+                  "marginStart": -131.55,
+                  "bottom": 20.16,
+                  "width": 263.09,
+                  "height": 59.53,
+                  "borderTopLeftRadius": 29.77,
+                  "borderTopRightRadius": 29.77,
+                  "borderBottomLeftRadius": 29.77,
+                  "borderBottomRightRadius": 29.77,
+                  "cornerTopLeftShape": "continuous",
+                  "cornerTopRightShape": "continuous",
+                  "cornerBottomRightShape": "continuous",
+                  "cornerBottomLeftShape": "continuous",
+                  "background": "$launchTabs"
+                },
+                "parts": [
+                  {
+                    "name": "chosen",
+                    "style": {
+                      "position": "absolute",
+                      "left": 3.84,
+                      "top": 3.84,
+                      "width": 90.26,
+                      "height": 51.85,
+                      "borderTopLeftRadius": 25.93,
+                      "borderTopRightRadius": 25.93,
+                      "borderBottomLeftRadius": 25.93,
+                      "borderBottomRightRadius": 25.93,
+                      "cornerTopLeftShape": "continuous",
+                      "cornerTopRightShape": "continuous",
+                      "cornerBottomRightShape": "continuous",
+                      "cornerBottomLeftShape": "continuous",
+                      "background": "$launchChosen"
+                    }
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$launchTint"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-recents",
+                        "glyph": "files-recents",
+                        "style": {
+                          "position": "absolute",
+                          "left": 37.45,
+                          "top": 11.84,
+                          "width": 22.4,
+                          "height": 22.4
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Recents",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 9.6,
+                          "lineHeight": 11.52,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 600,
+                          "position": "absolute",
+                          "left": 3.84,
+                          "width": 90.26,
+                          "top": 37.13,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$launchInk"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-shared",
+                        "glyph": "files-shared",
+                        "style": {
+                          "position": "absolute",
+                          "left": 119.06,
+                          "top": 12.48,
+                          "width": 29.45,
+                          "height": 20.48
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Shared",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 9.6,
+                          "lineHeight": 11.52,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 500,
+                          "position": "absolute",
+                          "left": 86.42,
+                          "width": 90.26,
+                          "top": 37.13,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "way",
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "color": "$launchInk"
+                    },
+                    "parts": [
+                      {
+                        "name": "files-browse",
+                        "glyph": "files-browse",
+                        "style": {
+                          "position": "absolute",
+                          "left": 201.64,
+                          "top": 12.8,
+                          "width": 24.97,
+                          "height": 20.16
+                        }
+                      },
+                      {
+                        "name": "name",
+                        "text": "Browse",
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 9.6,
+                          "lineHeight": 11.52,
+                          "whiteSpace": "nowrap",
+                          "fontWeight": 500,
+                          "position": "absolute",
+                          "left": 169,
+                          "width": 90.26,
+                          "top": 37.13,
+                          "justifyContent": "center"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
             ]
           }
         ]

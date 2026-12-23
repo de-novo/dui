@@ -88,9 +88,11 @@ function main() {
   rmSync(missed, { force: true });
   const isWanted = (id, scheme) => (!only || only.includes(id)) && !(process.argv.includes("--missing") && existsSync(pictureOf(id, scheme)));
   for (const scheme of ["light", "dark"]) {
+    const wanted = caseIds().filter((id) => isWanted(id, scheme));
+    if (!wanted.length) continue;
     run("xcrun", ["simctl", "ui", device, "appearance", scheme]);
     const empty = emptyPage(device);
-    for (const id of caseIds().filter((one) => isWanted(one, scheme))) {
+    for (const id of wanted) {
       try {
         console.log(`${id} ${scheme}: ${take(device, data, id, scheme, empty)} pictures`);
       } catch (error) {

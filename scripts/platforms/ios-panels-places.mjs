@@ -36,6 +36,43 @@ const cells = Object.fromEntries(Array.from({ length: CELLS.columns * CELLS.rows
   return [`cell.${row}.${column}`, [16 + 31 * (column + 0.5), 102 + 30.83 * (row + 0.5)]];
 }));
 
+/// How much smaller iOS draws the files under the page of a launch screen: they stand 8 points
+/// inside the screen.
+export const SHRINK = 386 / 402;
+/// The page of recent files: a clock over two lines in the middle, and the three ways to files
+/// below. `middle` is where the clock's middle stands, `end` the end of the page.
+const files = ({ middle, end, scale = 1 }) => {
+  const rect = (x, y, width, height) => [201 + (x - 201) * scale - 1, y, width * scale + 2, height * scale + 2];
+  const tab = (from) => end - from * scale;
+  return {
+    marks: { clock: rect(172, middle - 28 * scale, 58, 56), recents: rect(102, tab(75), 27, 26.5), shared: rect(185, tab(75), 36, 26), browse: rect(271, tab(75), 31, 26) },
+    words: { none: rect(138, middle + 42 * scale, 126, 22), told: rect(40, middle + 70 * scale, 322, 20), "tab.0": rect(96, tab(44.5), 42, 11), "tab.1": rect(184, tab(44.5), 38, 11), "tab.2": rect(266, tab(44.5), 40, 11) },
+    points: { chosen: [201 + (75 - 201) * scale, tab(52)], tabs: [201 + (178 - 201) * scale, tab(52)], tint: [201 + (108 - 201) * scale, tab(55)], ink: [201 + (199 - 201) * scale, tab(55)] },
+  };
+};
+const RECENTS = ["No Recents", "Recently opened documents will appear here.", "Recents", "Shared", "Browse"];
+const PICKER = files({ middle: 393.33, end: 802 });
+/// A screen under the status bar, which belongs to the device.
+const SCREEN = { x: 0, y: 62, width: 402, height: 812 };
+const BROWSED = files({ middle: 416.33, end: 812 });
+const BROWSER = {
+  kind: "file-picker", variant: "browser", slots: { title: ["Panels Recents"] }, frame: SCREEN, window: [200, 300], texts: { fixed: ["Search", ...RECENTS] }, points: { ...BROWSED.points, page: [200, 300], field: [200, 129] },
+  marks: { ...BROWSED.marks, plus: [297, 10, 24, 24], more: [350, 14, 26, 16], magnifier: [28, 116, 22, 24] }, words: { ...BROWSED.words, title: [14, 60, 250, 36], search: [53, 118, 64, 24] },
+};
+/// The launch screen of an application of documents: `middle` and `top` are of the sheet of files.
+const launch = ({ middle, sheet, title, even = true, ...more }) => {
+  const shown = files({ middle, end: 804, scale: SHRINK });
+  const { points, words, ...given } = more;
+  return {
+    kind: "document-launch-screen", frame: SCREEN, window: [3, 3], ...given,
+    points: { ...shown.points, sheet: [201, sheet + 60], page: [201, 40], beside: [25, 240], window: [3, 3], button: [201, sheet + 37], tool: [299, sheet + 37], ...points },
+    // The rest is as on the page of the panel, which stands on an even ground.
+    marks: { clock: shown.marks.clock, more: [290, sheet + 29, 28, 16], ...(even ? { magnifier: [342, sheet + 20, 29, 30] } : {}) },
+    words: { ...shown.words, title: [100, title, 200, 62], ...words },
+  };
+};
+const LAUNCH = ["Start Writing"];
+
 export const PANELS = {
   "color-picker": {
     ...COLORS,
@@ -135,4 +172,24 @@ export const PANELS = {
     marks: { compass: [38, 36, 38, 40], glasses: [122, 266, 52, 26] },
     words: { title: [100, 36, 140, 20.5], label: [100, 57, 120, 20], more: [118, 195, 45, 16], copy: [40, 319, 40, 17], read: [108, 318, 90, 34] },
   },
+  "file-picker": {
+    kind: "file-picker",
+    frame: SHEET,
+    window: [200, -4],
+    texts: { fixed: ["Search", ...RECENTS] },
+    points: { ...PICKER.points, sheet: [201, 300], tools: [340, 38], field: [200, 93] },
+    marks: { ...PICKER.marks, cross: [296, 26, 28, 28], more: [350, 32, 26, 14], magnifier: [28, 82, 22, 24] },
+    words: { ...PICKER.words, title: [165, 26, 72, 24], search: [53, 84, 64, 24] },
+  },
+  "file-browser": BROWSER,
+  "file-browser-items": { ...BROWSER, slots: { ...BROWSER.slots, leading: ["First"], trailing: [{ block: { color: "#191919", width: 20, height: 20 } }] }, words: { ...BROWSER.words, first: [25, 10, 50, 26] } },
+  "document-launch-screen": launch({
+    middle: 558, sheet: 398, title: 138, slots: { title: ["Notes"], actions: LAUNCH }, texts: { fixed: RECENTS },
+    points: { action: [80, 268] }, words: { action: [140, 258, 130, 24] },
+  }),
+  "document-launch-screen-accessories": launch({
+    middle: 558, sheet: 398, title: 107, even: false, slots: { title: ["Notes"], actions: [...LAUNCH, "Choose a Template"], background: [{ block: { color: "#cce6ff", width: 402, height: 812 } }] }, texts: { fixed: RECENTS },
+    points: { action: [80, 238], second: [80, 300], page: [201, 40] }, words: { action: [140, 227, 130, 24], second: [110, 289, 190, 26] },
+  }),
+  "document-launch-screen-uikit": launch({ middle: 495.8, sheet: 273.3, title: 117, slots: { title: ["Notes"] }, texts: { fixed: RECENTS } }),
 };

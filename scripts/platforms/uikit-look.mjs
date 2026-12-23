@@ -63,6 +63,8 @@ export const SOURCES = {
   dictionarySheet: `${DOCS}uikit/uireferencelibraryviewcontroller`,
   shareSheet: `${DOCS}uikit/uiactivityviewcontroller`,
   formats: `${DOCS}uikit/uitextformattingviewcontroller`,
+  filePanel: `${DOCS}uikit/uidocumentpickerviewcontroller`,
+  launchScreen: `${DOCS}swiftui/documentlaunchview`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
 };
 
