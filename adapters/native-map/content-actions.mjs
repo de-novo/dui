@@ -314,6 +314,8 @@ export const ACTIONS = {
     }
     // Content of a class, or a text of one character, that has a place of its own in the control.
     const placeOf = (item) => (isText(item) && [...item].length === 1 ? rule.letter : own(rule.typed, isNode(item) ? lastName(item.type) : undefined)) ?? rule.slot;
+    // A source of a picture, such as an `ImageProvider`, covers its place in the control.
+    if (rule.picture) items.splice(0, items.length, ...items.map((image) => fitted({ type: rule.picture, arguments: { image } }, "cover")));
     // A picture behind the content of the control fills its place as another argument says.
     const fit = rule.fitted && own(FITS, lastName(given[rule.fitted] ?? "scaleToFill"));
     if (rule.fitted && !fit) return false;

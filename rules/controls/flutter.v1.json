@@ -32,7 +32,13 @@
     "flutterMenuItem": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MenuItemButton-class.html: at least 48dp with 12dp at the sides; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
     "flutterListTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ListTile-class.html: 56, 72 or 88dp for one, two or three lines and 48, 64 or 76dp when dense, with the baselines of the two texts at fixed heights while they fit, and 8dp above and below the texts when they do not; one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html is 4dp",
     "flutterExpansionTile": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ExpansionTile-class.html: a list tile with an arrow, and a line of 1dp above and below that has a color while it is open",
-    "flutterRangeSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/RangeSlider-class.html: until year2023 is false a range slider has the colors of Material 2 with the shapes of the 2023 slider"
+    "flutterRangeSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/RangeSlider-class.html: until year2023 is false a range slider has the colors of Material 2 with the shapes of the 2023 slider",
+    "flutterSnackBar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/SnackBar-class.html: a fixed bar takes the whole width with 24dp at its sides, a floating one has round corners, 16dp at its sides and 15dp of window around it",
+    "flutterBanner": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/MaterialBanner-class.html: one action stands beside the message, several and forceActionsBelow put them below it",
+    "flutterRail": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/NavigationRail-class.html: destinations of 80dp by 44dp without labels, the leading widget 8dp above them, and the group where groupAlignment puts it",
+    "flutterFab": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/FloatingActionButton-class.html: 56dp, or 40dp when it is mini",
+    "flutterAvatar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircleAvatar-class.html: the background image lies under the child and the foreground image over it, both covering the circle",
+    "flutterGridPaper": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/widgets/GridPaper-class.html: lines of 1, 0.5 and 0.25dp in the middle of each step"
   },
   "colors": {
     "disabledColor": {
@@ -185,7 +191,10 @@
                   "color": "$surfaceContainerHighest"
                 },
                 "when": [
-                  {"if": ["slot:icon"], "style": {"top": 2, "left": 2, "square": 24}},
+                  {
+                    "if": ["slot:icon|active-image|inactive-image"],
+                    "style": {"top": 2, "left": 2, "square": 24}
+                  },
                   {
                     "if": ["checked"],
                     "style": {
@@ -213,7 +222,33 @@
                     "style": {"background": "$surface", "color": "$onSurface/0.38"}
                   }
                 ],
-                "parts": [{"name": "icon", "style": {"square": 16}, "slot": "icon"}]
+                "parts": [
+                  {
+                    "name": "picture",
+                    "only": ["checked", "slot:active-image"],
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "borderRadius": 9999,
+                      "overflow": "hidden",
+                      "display": "grid"
+                    },
+                    "slot": "active-image"
+                  },
+                  {
+                    "name": "picture",
+                    "only": ["!checked", "slot:inactive-image"],
+                    "style": {
+                      "position": "absolute",
+                      "inset": 0,
+                      "borderRadius": 9999,
+                      "overflow": "hidden",
+                      "display": "grid"
+                    },
+                    "slot": "inactive-image"
+                  },
+                  {"name": "icon", "style": {"square": 16}, "slot": "icon"}
+                ]
               }
             ]
           }
@@ -4060,6 +4095,11 @@
             }
           },
           {
+            "if": ["variant:snack-bar"],
+            "style": {"background": "#00000000", "color": "$inversePrimary"}
+          },
+          {"if": ["variant:snack-bar", "is:floating=1"], "style": {"paddingX": 16}},
+          {
             "if": ["variant:text", "slot:icon"],
             "style": {
               "paddingEnd": {"times": "density-horizontal", "dp": 4, "plus": 16, "least": 16}
@@ -4070,13 +4110,13 @@
             "style": {"borderColor": "$primary"}
           },
           {
-            "if": ["hovered", "!pressed", "!variant:elevated|outlined|text"],
+            "if": ["hovered", "!pressed", "!variant:elevated|outlined|text|snack-bar"],
             "style": {"elevation": 1}
           },
           {"if": ["hovered", "!pressed", "variant:elevated"], "style": {"elevation": 3}},
           {"if": ["disabled"], "style": {"color": "$onSurface/0.38", "elevation": 0}},
           {
-            "if": ["disabled", "!variant:text|outlined"],
+            "if": ["disabled", "!variant:text|outlined|snack-bar"],
             "style": {"background": "$onSurface/0.12"}
           },
           {"if": ["disabled", "variant:outlined"], "style": {"borderColor": "$onSurface/0.12"}}
@@ -4148,6 +4188,8 @@
                 "if": ["variant:tonal"],
                 "style": {"background": "$secondaryContainer", "color": "$onSecondaryContainer"}
               },
+              {"if": ["variant:expand"], "style": {"color": "#0000008a"}},
+              {"if": ["variant:expand", "scheme:dark"], "style": {"color": "#ffffff99"}},
               {"if": ["variant:outlined"], "style": {"border": 1, "borderColor": "$outline"}},
               {
                 "if": ["selected", "!variant:filled|tonal|outlined"],
@@ -4177,7 +4219,14 @@
                 "style": {"inset": 0, "borderRadius": 9999, "background": "$onSurfaceVariant/0.1"}
               },
               {"name": "icon", "style": {"square": 24}, "slot": "icon"},
-              {"name": "content", "style": {"square": 24}, "slot": "content"}
+              {"name": "content", "style": {"square": 24}, "slot": "content"},
+              {
+                "name": "chevron",
+                "only": ["variant:expand"],
+                "style": {"square": 24},
+                "when": [{"if": ["expanded"], "style": {"transform": {"rotate": 180}}}],
+                "glyph": "expandMore"
+              }
             ]
           }
         ]
@@ -6192,6 +6241,750 @@
               "width": {"times": "value", "percent": 100},
               "borderRadius": 2,
               "background": "$primary"
+            }
+          }
+        ]
+      }
+    },
+    "snack-bar": {
+      "source": "flutterSnackBar",
+      "hands": ["number:floating"],
+      "root": {
+        "name": "container",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 48,
+          "width": "auto",
+          "alignSelf": "stretch",
+          "paddingX": 24,
+          "background": "$inverseSurface",
+          "color": "$inverseOnSurface"
+        },
+        "when": [
+          {
+            "if": ["is:floating=1"],
+            "style": {
+              "paddingX": 16,
+              "borderRadius": 4,
+              "margin": [5, 15, 10, 15],
+              "elevation": 6,
+              "clipShape": {
+                "kind": "clipShape",
+                "clips": [
+                  {
+                    "shape": {
+                      "inset": {
+                        "top": {"value": 0, "unit": "dp"},
+                        "right": {"value": 0, "unit": "dp"},
+                        "bottom": {"value": 0, "unit": "dp"},
+                        "left": {"value": 0, "unit": "dp"}
+                      }
+                    },
+                    "referenceBox": "marginBox"
+                  }
+                ]
+              }
+            }
+          },
+          {"if": ["slot:action or is:close=1"], "style": {"paddingEnd": 0}}
+        ],
+        "parts": [
+          {
+            "name": "text",
+            "type": "bodyMedium",
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "paddingY": 14},
+            "slot": "text"
+          },
+          {
+            "name": "content",
+            "type": "bodyMedium",
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "paddingY": 14},
+            "slot": "content"
+          },
+          {
+            "name": "action",
+            "style": {"marginX": 12},
+            "when": [{"if": ["is:floating=1"], "style": {"marginX": 8}}],
+            "slot": "action"
+          },
+          {
+            "name": "close",
+            "only": ["is:close=1"],
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 48,
+              "marginX": 2
+            },
+            "when": [{"if": ["is:floating=1"], "style": {"marginX": 1.3333}}],
+            "parts": [{"name": "cross", "style": {"square": 24}, "glyph": "close"}]
+          }
+        ]
+      }
+    },
+    "message-bar": {
+      "source": "flutterBanner",
+      "root": {
+        "name": "container",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "background": "$surfaceContainerLow",
+          "color": "$onSurface"
+        },
+        "parts": [
+          {
+            "name": "row",
+            "style": {"alignItems": "center", "padding": [24, 16, 4, 16]},
+            "when": [
+              {
+                "if": ["!is:actions-below=1", "!more:actions=1"],
+                "style": {"padding": [2, 0, 0, 16]}
+              }
+            ],
+            "parts": [
+              {
+                "name": "leading",
+                "style": {"paddingEnd": 16, "color": "#000000dd"},
+                "when": [{"if": ["scheme:dark"], "style": {"color": "#ffffff"}}],
+                "slot": "leading"
+              },
+              {
+                "name": "content",
+                "type": "bodyMedium",
+                "style": {"grow": 1, "shrink": 1, "minWidth": 0},
+                "slot": "content"
+              },
+              {
+                "name": "actions",
+                "only": ["!is:actions-below=1", "!more:actions=1", "slot:actions"],
+                "style": {
+                  "justifyContent": "end",
+                  "minHeight": 52,
+                  "alignItems": "center",
+                  "paddingX": 8,
+                  "gap": 8
+                },
+                "slot": "actions"
+              }
+            ]
+          },
+          {
+            "name": "actions",
+            "only": ["slot:actions", "is:actions-below=1 or more:actions=1"],
+            "style": {
+              "justifyContent": "end",
+              "minHeight": 52,
+              "alignItems": "center",
+              "paddingX": 8,
+              "gap": 8
+            },
+            "slot": "actions"
+          },
+          {
+            "name": "divider",
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 0,
+              "height": 1,
+              "background": "$outlineVariant"
+            }
+          }
+        ]
+      }
+    },
+    "navigation-rail": {
+      "source": "flutterRail",
+      "hands": ["number:labels"],
+      "defaults": {"group-alignment": -1},
+      "root": {
+        "name": "rail",
+        "style": {
+          "direction": "column",
+          "alignItems": "center",
+          "minWidth": 80,
+          "height": "fill",
+          "background": "$surface",
+          "paddingTop": 8
+        },
+        "parts": [
+          {"name": "header", "slot": "header"},
+          {
+            "name": "leading",
+            "only": ["slot:leading", "is:leading-at-top=1"],
+            "style": {"paddingBottom": 8, "color": "#000000dd"},
+            "when": [{"if": ["scheme:dark"], "style": {"color": "#ffffff"}}],
+            "slot": "leading"
+          },
+          {
+            "name": "before",
+            "style": {"grow": {"times": "group-alignment", "by": 0.5, "plus": 0.5}, "shrink": 0}
+          },
+          {
+            "name": "group",
+            "style": {"direction": "column", "alignItems": "center"},
+            "parts": [
+              {
+                "name": "leading",
+                "only": ["slot:leading", "!is:leading-at-top=1"],
+                "style": {"paddingBottom": 8, "color": "#000000dd"},
+                "when": [{"if": ["scheme:dark"], "style": {"color": "#ffffff"}}],
+                "slot": "leading"
+              },
+              {
+                "name": "items",
+                "style": {"direction": "column", "alignItems": "center"},
+                "slot": "content"
+              },
+              {
+                "name": "trailing",
+                "only": ["slot:trailing", "!is:trailing-at-bottom=1"],
+                "style": {"color": "#000000dd"},
+                "when": [{"if": ["scheme:dark"], "style": {"color": "#ffffff"}}],
+                "slot": "trailing"
+              }
+            ]
+          },
+          {
+            "name": "after",
+            "style": {"grow": {"times": "group-alignment", "by": -0.5, "plus": 0.5}, "shrink": 0}
+          },
+          {
+            "name": "trailing",
+            "only": ["slot:trailing", "is:trailing-at-bottom=1"],
+            "style": {"color": "#000000dd"},
+            "when": [{"if": ["scheme:dark"], "style": {"color": "#ffffff"}}],
+            "slot": "trailing"
+          }
+        ]
+      }
+    },
+    "navigation-rail-item": {
+      "source": "flutterRail",
+      "root": {
+        "name": "item",
+        "style": {"direction": "column", "alignItems": "center", "minWidth": 80, "paddingY": 6},
+        "when": [
+          {"if": ["has:labels"], "style": {"paddingTop": 0, "paddingBottom": 12, "paddingX": 8}}
+        ],
+        "parts": [
+          {
+            "name": "indicator",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 56,
+              "height": 32,
+              "borderRadius": 9999,
+              "color": "$onSurfaceVariant"
+            },
+            "when": [
+              {
+                "if": ["selected"],
+                "style": {"background": "$secondaryContainer", "color": "$onSecondaryContainer"}
+              },
+              {"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}
+            ],
+            "parts": [
+              {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+              {"name": "content", "style": {"square": 24}, "slot": "content"}
+            ]
+          },
+          {
+            "name": "label",
+            "only": ["is:labels=1 or is:labels=2", "is:labels=1 or selected"],
+            "type": "labelMedium",
+            "style": {"whiteSpace": "nowrap", "color": "$onSurface", "paddingTop": 4},
+            "when": [{"if": ["disabled"], "style": {"color": "$onSurface/0.38"}}],
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "segmented-control": {
+      "source": "segmented",
+      "hands": ["disabled", "variant", "number:borderless"],
+      "root": {
+        "name": "row",
+        "style": {
+          "height": 40,
+          "borderRadius": 9999,
+          "overflow": "hidden",
+          "minInteractiveSize": 48,
+          "display": "grid",
+          "gridAutoFlow": "column",
+          "gridAutoColumns": {"kind": "tracks", "tracks": [{"fr": 1}]}
+        },
+        "parts": [
+          {
+            "name": "item",
+            "repeat": "slot:content",
+            "slot": "item",
+            "stretch": true,
+            "when": [
+              {
+                "if": ["!first"],
+                "style": {
+                  "marginStart": -0.5,
+                  "marginEnd": -0.5,
+                  "borderLeftWidth": 1,
+                  "borderLeftStyle": "solid",
+                  "borderLeftColor": "$outline"
+                }
+              },
+              {"if": ["!first", "disabled"], "style": {"borderLeftColor": "$onSurface/0.12"}}
+            ],
+            "only": ["!variant:toggle"]
+          },
+          {
+            "name": "outline",
+            "style": {"inset": 0, "border": 1, "borderColor": "$outline", "borderRadius": 9999},
+            "when": [{"if": ["disabled"], "style": {"borderColor": "$onSurface/0.12"}}],
+            "only": ["!variant:toggle"]
+          },
+          {
+            "name": "item",
+            "only": ["variant:toggle"],
+            "repeat": "slot:content",
+            "slot": "item",
+            "when": [
+              {
+                "if": ["!is:borderless=1"],
+                "style": {
+                  "borderTop": 1,
+                  "borderBottom": 1,
+                  "borderLeftWidth": 1,
+                  "borderLeftStyle": "solid",
+                  "borderLeftColor": "$onSurface/0.12",
+                  "borderTopColor": "$onSurface/0.12",
+                  "borderBottomColor": "$onSurface/0.12"
+                }
+              },
+              {
+                "if": ["!is:borderless=1", "last"],
+                "style": {
+                  "borderRightWidth": 1,
+                  "borderRightStyle": "solid",
+                  "borderRightColor": "$onSurface/0.12"
+                }
+              }
+            ]
+          }
+        ],
+        "when": [
+          {
+            "if": ["variant:toggle"],
+            "style": {"display": "flex", "height": 50, "borderRadius": 0, "overflow": "visible"}
+          },
+          {"if": ["variant:toggle", "is:borderless=1"], "style": {"height": 48}}
+        ]
+      }
+    },
+    "segment": {
+      "source": "segmented",
+      "root": {
+        "name": "container",
+        "type": "labelLarge",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 40,
+          "minWidth": 48,
+          "paddingX": 12,
+          "gap": 8,
+          "color": "$onSurface",
+          "grow": 1
+        },
+        "when": [
+          {
+            "if": ["selected", "!variant:toggle"],
+            "style": {
+              "background": "$secondaryContainer",
+              "color": "$onSecondaryContainer",
+              "paddingEnd": 16
+            }
+          },
+          {"if": ["slot:icon", "!variant:toggle"], "style": {"paddingEnd": 16}},
+          {
+            "if": ["variant:toggle"],
+            "type": "bodyMedium",
+            "style": {"height": 48, "paddingX": 0, "color": "$onSurface/0.87"}
+          },
+          {
+            "if": ["variant:toggle", "selected"],
+            "style": {"color": "$primary", "background": "$primary/0.12"}
+          },
+          {"if": ["disabled"], "style": {"background": "#00000000", "color": "$onSurface/0.38"}}
+        ],
+        "parts": [
+          {
+            "name": "check",
+            "only": ["selected", "!slot:selected-icon", "!variant:toggle"],
+            "style": {"square": 18},
+            "glyph": "check"
+          },
+          {
+            "name": "selected-icon",
+            "only": ["selected"],
+            "style": {"square": 18},
+            "slot": "selected-icon"
+          },
+          {"name": "icon", "only": ["!selected"], "style": {"square": 18}, "slot": "icon"},
+          {
+            "name": "content",
+            "type": "labelLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "content",
+            "only": ["!variant:toggle"]
+          },
+          {
+            "name": "label",
+            "type": "labelLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "label",
+            "only": ["!variant:toggle"]
+          },
+          {"name": "content", "only": ["variant:toggle"], "slot": "content"},
+          {"name": "label", "only": ["variant:toggle"], "slot": "label"}
+        ]
+      }
+    },
+    "floating-action-button": {
+      "source": "flutterFab",
+      "root": {
+        "name": "container",
+        "type": "labelLarge",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 56,
+          "minWidth": 56,
+          "minInteractiveSize": 48,
+          "gap": 12,
+          "borderRadius": 16,
+          "background": "$primaryContainer",
+          "color": "$onPrimaryContainer",
+          "elevation": 6
+        },
+        "when": [
+          {"if": ["slot:label"], "style": {"paddingStart": 16, "paddingEnd": 20, "minWidth": 80}},
+          {"if": ["size:small"], "style": {"height": 40, "minWidth": 40, "borderRadius": 12}},
+          {"if": ["size:large"], "style": {"height": 96, "minWidth": 96, "borderRadius": 28}}
+        ],
+        "parts": [
+          {
+            "name": "hover",
+            "only": ["hovered", "!disabled", "!pressed"],
+            "style": {
+              "inset": 0,
+              "borderRadius": "inherit",
+              "background": "$onPrimaryContainer/0.08"
+            }
+          },
+          {
+            "name": "press",
+            "only": ["pressed", "!disabled"],
+            "style": {
+              "inset": 0,
+              "borderRadius": "inherit",
+              "background": "$onPrimaryContainer/0.1"
+            }
+          },
+          {
+            "name": "focus",
+            "only": ["focused", "!disabled", "!pressed", "!hovered"],
+            "style": {
+              "inset": 0,
+              "borderRadius": "inherit",
+              "background": "$onPrimaryContainer/0.1"
+            }
+          },
+          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {"name": "content", "style": {"square": 24}, "slot": "content"},
+          {
+            "name": "label",
+            "type": "labelLarge",
+            "style": {"whiteSpace": "nowrap"},
+            "slot": "label"
+          }
+        ]
+      }
+    },
+    "avatar": {
+      "source": "flutterAvatar",
+      "root": {
+        "name": "circle",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "square": 40,
+          "borderRadius": 9999,
+          "background": "$primaryContainer",
+          "color": "$onPrimaryContainer",
+          "overflow": "hidden"
+        },
+        "parts": [
+          {
+            "name": "back",
+            "only": ["slot:background-image"],
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "borderRadius": 9999,
+              "overflow": "hidden",
+              "display": "grid"
+            },
+            "slot": "background-image"
+          },
+          {
+            "name": "content",
+            "type": "titleMedium",
+            "style": {"alignItems": "center", "justifyContent": "center"},
+            "slot": "content"
+          },
+          {
+            "name": "front",
+            "only": ["slot:foreground-image"],
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "borderRadius": 9999,
+              "overflow": "hidden",
+              "display": "grid"
+            },
+            "slot": "foreground-image"
+          }
+        ]
+      }
+    },
+    "grid-paper": {
+      "source": "flutterGridPaper",
+      "defaults": {"interval": 100, "divisions": 2, "subdivisions": 5},
+      "root": {
+        "name": "root",
+        "style": {"direction": "column"},
+        "parts": [
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+          {
+            "name": "lines",
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 90,
+                      "repeating": true,
+                      "stops": [
+                        {
+                          "color": "#c3e8f324",
+                          "start": {"value": 0, "unit": "dp"},
+                          "end": {"value": 1, "unit": "dp"}
+                        },
+                        {
+                          "color": "#c3e8f300",
+                          "start": {"value": 1, "unit": "dp"},
+                          "end": {
+                            "value": {"times": "interval", "by": 1, "plus": -1},
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#c3e8f324",
+                          "start": {
+                            "value": {"times": "interval", "by": 1, "plus": -1},
+                            "unit": "dp"
+                          },
+                          "end": {"value": {"times": "interval", "by": 1}, "unit": "dp"}
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "repeating": true,
+                      "stops": [
+                        {
+                          "color": "#c3e8f324",
+                          "start": {"value": 0, "unit": "dp"},
+                          "end": {"value": 1, "unit": "dp"}
+                        },
+                        {
+                          "color": "#c3e8f300",
+                          "start": {"value": 1, "unit": "dp"},
+                          "end": {
+                            "value": {"times": "interval", "by": 1, "plus": -1},
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#c3e8f324",
+                          "start": {
+                            "value": {"times": "interval", "by": 1, "plus": -1},
+                            "unit": "dp"
+                          },
+                          "end": {"value": {"times": "interval", "by": 1}, "unit": "dp"}
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 90,
+                      "repeating": true,
+                      "stops": [
+                        {
+                          "color": "#c3e8f311",
+                          "start": {"value": 0, "unit": "dp"},
+                          "end": {"value": 1, "unit": "dp"}
+                        },
+                        {
+                          "color": "#c3e8f300",
+                          "start": {"value": 1, "unit": "dp"},
+                          "end": {
+                            "value": {"times": "interval/subdivisions", "by": 1, "plus": -1},
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#c3e8f311",
+                          "start": {
+                            "value": {"times": "interval/subdivisions", "by": 1, "plus": -1},
+                            "unit": "dp"
+                          },
+                          "end": {
+                            "value": {"times": "interval/subdivisions", "by": 1},
+                            "unit": "dp"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "repeating": true,
+                      "stops": [
+                        {
+                          "color": "#c3e8f311",
+                          "start": {"value": 0, "unit": "dp"},
+                          "end": {"value": 1, "unit": "dp"}
+                        },
+                        {
+                          "color": "#c3e8f300",
+                          "start": {"value": 1, "unit": "dp"},
+                          "end": {
+                            "value": {"times": "interval/subdivisions", "by": 1, "plus": -1},
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#c3e8f311",
+                          "start": {
+                            "value": {"times": "interval/subdivisions", "by": 1, "plus": -1},
+                            "unit": "dp"
+                          },
+                          "end": {
+                            "value": {"times": "interval/subdivisions", "by": 1},
+                            "unit": "dp"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 90,
+                      "repeating": true,
+                      "stops": [
+                        {
+                          "color": "#c3e8f310",
+                          "start": {"value": 0, "unit": "dp"},
+                          "end": {"value": 1, "unit": "dp"}
+                        },
+                        {
+                          "color": "#c3e8f300",
+                          "start": {"value": 1, "unit": "dp"},
+                          "end": {
+                            "value": {
+                              "times": "interval/divisions/subdivisions",
+                              "by": 1,
+                              "plus": -1
+                            },
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#c3e8f310",
+                          "start": {
+                            "value": {
+                              "times": "interval/divisions/subdivisions",
+                              "by": 1,
+                              "plus": -1
+                            },
+                            "unit": "dp"
+                          },
+                          "end": {
+                            "value": {"times": "interval/divisions/subdivisions", "by": 1},
+                            "unit": "dp"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "repeating": true,
+                      "stops": [
+                        {
+                          "color": "#c3e8f310",
+                          "start": {"value": 0, "unit": "dp"},
+                          "end": {"value": 1, "unit": "dp"}
+                        },
+                        {
+                          "color": "#c3e8f300",
+                          "start": {"value": 1, "unit": "dp"},
+                          "end": {
+                            "value": {
+                              "times": "interval/divisions/subdivisions",
+                              "by": 1,
+                              "plus": -1
+                            },
+                            "unit": "dp"
+                          }
+                        },
+                        {
+                          "color": "#c3e8f310",
+                          "start": {
+                            "value": {
+                              "times": "interval/divisions/subdivisions",
+                              "by": 1,
+                              "plus": -1
+                            },
+                            "unit": "dp"
+                          },
+                          "end": {
+                            "value": {"times": "interval/divisions/subdivisions", "by": 1},
+                            "unit": "dp"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           }
         ]

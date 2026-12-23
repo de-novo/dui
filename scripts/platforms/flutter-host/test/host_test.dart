@@ -106,7 +106,8 @@ void main() {
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
     final cases = <String, Object>{};
-    for (final spec in specs) {
+    final kinds = Platform.environment['DUI_FLUTTER_KINDS']?.split(',');
+    for (final spec in specs.where((spec) => kinds?.contains(spec.kind) ?? true)) {
       for (final states in spec.states) {
         final id = caseId(spec, states);
         tester.view.physicalSize = spec.window;

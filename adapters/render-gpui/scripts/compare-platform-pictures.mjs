@@ -70,8 +70,9 @@ const HOSTS = {
     // A material widget sizes itself in the loose constraints of a column, and its frame
     // holds the minimum interactive size around it: the frame is the room it stands in, not
     // its size. Cupertino text draws in the test's placeholder font, whose widths no look
-    // knows, so a Cupertino widget takes the frame the host measured.
-    framesRoom: (one) => one.look === "material3",
+    // knows, so a Cupertino widget takes the frame the host measured. The overlay of a picker has no
+    // text, and keeps a margin of its own in that frame.
+    framesRoom: (one) => one.look === "material3" || one.kind === "picker-overlay",
     // The engine behind `flutter test` has a view of 3 device pixels per dp, whatever ratio the
     // test asks for, and `Canvas.drawShadow` takes the light in device pixels. So a shadow in
     // a 1x picture is that of a box three times as high.

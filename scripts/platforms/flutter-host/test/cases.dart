@@ -8,6 +8,7 @@ import 'decorated.dart';
 import 'entries.dart';
 import 'options.dart';
 import 'ranges.dart';
+import 'surfaces.dart';
 import 'wheels.dart';
 
 /// The look a case is compared with: Flutter's Material 3 or Cupertino widgets.
@@ -125,6 +126,7 @@ final List<Spec> specs = [
   ...wheelSpecs,
   ...optionSpecs,
   ...rangeSpecs,
+  ...surfaceSpecs,
   // Material 3.
   materialButton(null, 'FilledButton',
       (onPressed, states, child) => FilledButton(onPressed: onPressed, statesController: states, child: child)),

@@ -6176,6 +6176,12 @@
         {
           "reason": "element",
           "inputs": [
+            "cupertino.CupertinoButton.sizeStyle",
+            "cupertino.CupertinoPickerDefaultSelectionOverlay.capEndEdge",
+            "cupertino.CupertinoPickerDefaultSelectionOverlay.capStartEdge",
+            "cupertino.CupertinoRadio.useCheckmarkStyle",
+            "cupertino.CupertinoSwitch.activeThumbImage",
+            "cupertino.CupertinoSwitch.inactiveThumbImage",
             "material.AboutListTile.dense",
             "material.ActionChip.visualDensity",
             "material.ButtonStyle.visualDensity",
@@ -6187,11 +6193,15 @@
             "material.Chip.visualDensity",
             "material.ChipAttributes.visualDensity",
             "material.ChoiceChip.visualDensity",
+            "material.CircleAvatar.backgroundImage",
+            "material.CircleAvatar.foregroundImage",
             "material.CircularProgressIndicator.trackGap",
             "material.CircularProgressIndicator.year2023",
+            "material.ExpandIcon.isExpanded",
             "material.ExpansionTile.dense",
             "material.ExpansionTile.visualDensity",
             "material.FilterChip.visualDensity",
+            "material.FloatingActionButton.mini",
             "material.GappedRangeSliderTrackShape.isRounded",
             "material.GappedSliderTrackShape.isRounded",
             "material.IconButton.visualDensity",
@@ -6217,6 +6227,9 @@
             "material.ListTileThemeData.dense",
             "material.ListTileThemeData.isThreeLine",
             "material.ListTileThemeData.visualDensity",
+            "material.MaterialBanner.forceActionsBelow",
+            "material.NavigationRail.leadingAtTop",
+            "material.NavigationRail.trailingAtBottom",
             "material.ProgressIndicatorThemeData.trackGap",
             "material.ProgressIndicatorThemeData.year2023",
             "material.Radio.visualDensity",
@@ -6242,15 +6255,25 @@
             "material.SliderThemeData.valueIndicatorShape",
             "material.SliderThemeData.year2023",
             "material.SliderTickMarkShape.noTickMark",
+            "material.SnackBar.behavior",
+            "material.SnackBarThemeData.behavior",
+            "material.Switch.activeThumbImage",
+            "material.Switch.inactiveThumbImage",
             "material.Switch.materialTapTargetSize",
+            "material.SwitchListTile.activeThumbImage",
             "material.SwitchListTile.dense",
+            "material.SwitchListTile.inactiveThumbImage",
             "material.SwitchListTile.isThreeLine",
             "material.SwitchListTile.materialTapTargetSize",
             "material.SwitchListTile.visualDensity",
             "material.SwitchThemeData.materialTapTargetSize",
             "material.ThemeData.visualDensity",
+            "material.ToggleButtons.renderBorder",
             "material.VisualDensity.horizontal",
-            "material.VisualDensity.vertical"
+            "material.VisualDensity.vertical",
+            "widgets.GridPaper.divisions",
+            "widgets.GridPaper.interval",
+            "widgets.GridPaper.subdivisions"
           ]
         },
         {
@@ -6545,13 +6568,6 @@
         },
         {
           "reason": "context",
-          "needs": "the border values of the same widget",
-          "inputs": [
-            "material.ToggleButtons.renderBorder"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the child that covers or lies under the border",
           "inputs": [
             "material.Card.borderOnForeground",
@@ -6645,7 +6661,6 @@
           "reason": "context",
           "needs": "the default colours and sizes this size style selects",
           "inputs": [
-            "cupertino.CupertinoButton.sizeStyle",
             "cupertino.CupertinoListSection.type",
             "material.ListTile.style",
             "material.ListTileTheme.style",
@@ -6656,7 +6671,6 @@
           "reason": "context",
           "needs": "the default colours and sizes this switch selects; the widget resolves them into its other inputs",
           "inputs": [
-            "cupertino.CupertinoRadio.useCheckmarkStyle",
             "cupertino.CupertinoSwitch.applyTheme",
             "material.BottomNavigationBar.useLegacyColorScheme",
             "material.Radio.useCupertinoCheckmarkStyle",
@@ -6697,15 +6711,6 @@
           "inputs": [
             "dart:ui.Paint.color",
             "dart:ui.Paint.style"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the drawing of the grid paper lines",
-          "inputs": [
-            "widgets.GridPaper.divisions",
-            "widgets.GridPaper.interval",
-            "widgets.GridPaper.subdivisions"
           ]
         },
         {
@@ -6753,14 +6758,6 @@
             "rendering.BackdropFilterLayer.blendMode",
             "rendering.RenderBackdropFilter.blendMode",
             "widgets.BackdropFilter.blendMode"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the group alignment of the destinations",
-          "inputs": [
-            "material.NavigationRail.leadingAtTop",
-            "material.NavigationRail.trailingAtBottom"
           ]
         },
         {
@@ -6975,14 +6972,6 @@
         },
         {
           "reason": "context",
-          "needs": "the platform look of the picker selection overlay",
-          "inputs": [
-            "cupertino.CupertinoPickerDefaultSelectionOverlay.capEndEdge",
-            "cupertino.CupertinoPickerDefaultSelectionOverlay.capStartEdge"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the platform look the widgets of this theme select",
           "inputs": [
             "material.ThemeData.platform"
@@ -6993,14 +6982,6 @@
           "needs": "the platform text theme it selects",
           "inputs": [
             "material.ThemeData.typography"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the platform width; floating adds a margin and a corner radius that arrive as their own inputs",
-          "inputs": [
-            "material.SnackBar.behavior",
-            "material.SnackBarThemeData.behavior"
           ]
         },
         {
@@ -7078,7 +7059,6 @@
           "reason": "context",
           "needs": "the rotation of the expand arrow, a running transition",
           "inputs": [
-            "material.ExpandIcon.isExpanded",
             "widgets.ExpansibleController.isExpanded"
           ]
         },
@@ -7339,14 +7319,12 @@
             "material.ButtonThemeData.alignedDropdown",
             "material.CarouselView.consumeMaxWeight",
             "material.DropdownButton.isDense",
-            "material.FloatingActionButton.mini",
             "material.InputDecoration.alignLabelWithHint",
             "material.InputDecoration.maintainHintHeight",
             "material.InputDecoration.maintainHintSize",
             "material.InputDecoration.maintainLabelSize",
             "material.InputDecorationTheme.alignLabelWithHint",
             "material.InputDecorationThemeData.alignLabelWithHint",
-            "material.MaterialBanner.forceActionsBelow",
             "rendering.RenderEditable.forceLine",
             "widgets.EditableText.forceLine",
             "widgets.InteractiveViewer.constrained",
@@ -7927,14 +7905,6 @@
           "reason": "resource",
           "needs": "the image bytes; the model stores them as an asset",
           "inputs": [
-            "cupertino.CupertinoSwitch.activeThumbImage",
-            "cupertino.CupertinoSwitch.inactiveThumbImage",
-            "material.CircleAvatar.backgroundImage",
-            "material.CircleAvatar.foregroundImage",
-            "material.Switch.activeThumbImage",
-            "material.Switch.inactiveThumbImage",
-            "material.SwitchListTile.activeThumbImage",
-            "material.SwitchListTile.inactiveThumbImage",
             "rendering.RenderImage.image",
             "widgets.FadeInImage.image",
             "widgets.Image.image",

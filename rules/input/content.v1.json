@@ -116,7 +116,7 @@
         "material.InputDatePickerFormField": {"initialDate":{"calendar":"selected"},"firstDate":null,"lastDate":null,"fieldLabelText":{"slot":"label"},"fieldHintText":{"slot":"placeholder"},"errorFormatText":null,"errorInvalidText":null}
       },
       "composes": {
-        "material.SwitchListTile": {"part":"material.Switch","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","thumbIcon","materialTapTargetSize"],"shares":["onChanged"],"into":["trailing","leading"],"side":{"argument":"controlAffinity","turns":"leading"},"beside":"secondary"},
+        "material.SwitchListTile": {"part":"material.Switch","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","thumbIcon","activeThumbImage","inactiveThumbImage","materialTapTargetSize"],"shares":["onChanged"],"into":["trailing","leading"],"side":{"argument":"controlAffinity","turns":"leading"},"beside":"secondary"},
         "material.CheckboxListTile": {"part":"material.Checkbox","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","tristate","isError","materialTapTargetSize"],"shares":["onChanged","enabled"],"into":["trailing","leading"],"side":{"argument":"controlAffinity","turns":"leading"},"beside":"secondary"},
         "material.RadioListTile": {"part":"material.Radio","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","groupValue","checked","materialTapTargetSize"],"shares":["onChanged","enabled"],"into":["leading","trailing"],"side":{"argument":"controlAffinity","turns":"trailing"},"beside":"secondary"},
         "cupertino.CupertinoTextFormFieldRow": {"part":"cupertino.CupertinoTextField.borderless","keeps":["prefix"],"into":["child"]}
@@ -139,7 +139,9 @@
           "menuButtonTheme": {"by":"material.MenuButtonTheme","inside":"style","gives":["visualDensity"]},
           "inputDecorationTheme": {"by":"material.InputDecorationTheme","gives":["isDense","isCollapsed","floatingLabelBehavior","visualDensity"]},
           "sliderTheme": {"by":"material.SliderTheme","gives":["year2023","trackGap","trackShape","thumbShape","tickMarkShape","overlayShape","valueIndicatorShape","rangeTrackShape","rangeThumbShape","rangeTickMarkShape","rangeValueIndicatorShape","showValueIndicator"]},
-          "progressIndicatorTheme": {"by":"material.ProgressIndicatorTheme","gives":["year2023","trackGap"]}
+          "progressIndicatorTheme": {"by":"material.ProgressIndicatorTheme","gives":["year2023","trackGap"]},
+          "snackBarTheme": {"gives":["behavior","showCloseIcon"]},
+          "navigationRailTheme": {"by":"material.NavigationRailTheme","gives":["labelType","groupAlignment"]}
         },
         "types": {
           "material.ListTile": {"part":"listTileTheme","behind":["dense","isThreeLine"],"app":["visualDensity"]},
@@ -153,6 +155,8 @@
           "material.RangeSlider": {"part":"sliderTheme","takes":["year2023","trackGap","rangeTrackShape","rangeThumbShape","rangeTickMarkShape","overlayShape","rangeValueIndicatorShape","showValueIndicator"]},
           "material.LinearProgressIndicator": {"part":"progressIndicatorTheme"},
           "material.CircularProgressIndicator": {"part":"progressIndicatorTheme"},
+          "material.SnackBar": {"part":"snackBarTheme"},
+          "material.NavigationRail": {"part":"navigationRailTheme"},
           "material.Switch": {"part":"switchTheme","app":["materialTapTargetSize"]},
           "material.Radio": {"part":"radioTheme","app":["visualDensity","materialTapTargetSize"]},
           "material.ElevatedButton": {"part":"elevatedButtonTheme","holds":"style","app":["visualDensity"]},
@@ -193,7 +197,8 @@
         "navigation-drawer": {"selectedIndex":{"select":"selected"},"footer":{"slot":"content"}},
         "list-section": {"footer":{"slot":"footer"}},
         "snack-bar": {"action":{"slot":"action"}},
-        "switch": {"thumbIcon":{"slot":"icon"}},
+        "avatar": {"backgroundImage":{"slot":"background-image","picture":"widgets.Image"},"foregroundImage":{"slot":"foreground-image","picture":"widgets.Image"}},
+        "switch": {"thumbIcon":{"slot":"icon"},"activeThumbImage":{"slot":"active-image","picture":"widgets.Image"},"inactiveThumbImage":{"slot":"inactive-image","picture":"widgets.Image"}},
         "tooltip": {"richMessage":{"slot":"text"}},
         "text-selection-toolbar": {"buttonItems":{"slot":"content","entry":"label","numbered":{"delete":["type","delete"]}},"buttonItem":{"slot":"content"}},
         "text-field": {"prefixIcon":{"slot":"leading-icon"},"suffixIcon":{"slot":"trailing-icon"},"leadingIcon":{"slot":"leading-icon"},"trailingIcon":{"slot":"trailing-icon"},"helper":{"slot":"supporting-text"},"hint":{"slot":"placeholder"}},
