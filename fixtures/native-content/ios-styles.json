@@ -235,6 +235,16 @@
       "widget": {"type":"SwiftUI.VStack","arguments":{"content":[{"type":"SwiftUI.TabView","arguments":{"content":[{"type":"SwiftUI.Tab","arguments":{"_":"Home","systemImage":"house","content":{"type":"SwiftUICore.Text","arguments":{"_":"A"}}}},{"type":"SwiftUI.Tab","arguments":{"_":"More","systemImage":"star","content":{"type":"SwiftUICore.Text","arguments":{"_":"B"}}}}]},"modifiers":[{"name":"tabViewStyle","arguments":{"_":"page"}},{"name":"indexViewStyle","arguments":{"_":{"type":"SwiftUI.PageIndexViewStyle","arguments":{"backgroundDisplayMode":"never"}}}}]}]},"modifiers":[{"name":"indexViewStyle","arguments":{"_":{"type":"SwiftUI.PageIndexViewStyle","arguments":{"backgroundDisplayMode":"always"}}}}]},
       "proves": {"arguments/content/0/modifiers/1":["SwiftUI.PageIndexViewStyle.BackgroundDisplayMode.never"]},
       "gives": {"tag":"SwiftUI.VStack","content":[{"tag":"SwiftUI.TabView","control":{"kind":"page","look":"uikit"},"slots":{"page-indicator":[{"tag":"page-indicator","control":{"look":"uikit","kind":"page-indicator","numbers":{"count":2,"index":0}},"content":[{"tag":"SwiftUICore.Image","symbol":"house","style":{"fontSize":10}},{"tag":"SwiftUICore.Image","symbol":"star","style":{"fontSize":10}}]}]},"content":[{"tag":"SwiftUICore.Text","content":["A"]}]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.NavigationStack","arguments":{"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}},{"name":"toolbarTitleDisplayMode","arguments":{"_":"inlineLarge"}}]}}},
+      "proves": {"arguments/root/modifiers/1":["SwiftUI.ToolbarTitleDisplayMode.inlineLarge","SwiftUI.View.toolbarTitleDisplayMode(_:)"]},
+      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"inline-large"},"slots":{"title":["Inbox"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.NavigationStack","arguments":{"root":{"type":"SwiftUICore.Text","arguments":{"_":"Page"},"modifiers":[{"name":"navigationTitle","arguments":{"_":"Inbox"}},{"name":"toolbarTitleDisplayMode","arguments":{"_":"inline"}}]}}},
+      "proves": {"arguments/root/modifiers/1":["SwiftUI.ToolbarTitleDisplayMode.inline"]},
+      "gives": {"tag":"SwiftUI.NavigationStack","control":{"kind":"navigation-bar","look":"uikit","variant":"inline"},"slots":{"title":["Inbox"]},"content":[{"tag":"SwiftUICore.Text","content":["Page"]}]}
     }
   ]
 }

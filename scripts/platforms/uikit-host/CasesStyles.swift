@@ -147,4 +147,20 @@ private let pageSpecs: [Spec] = [
   return Spec(kind: "page", variant: nil, example: example, source: "SwiftUI.\(source)", ownProbes: pageProbes, slots: ["page-indicator": [dots]], background: "#000000", make: { view })
 }
 
-let styleSpecs = menus + pageSpecs + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges
+// --- Titles ---
+
+/// The bar of a page whose large title stands in the row of the buttons. A bar alone does not draw it: it takes a
+/// page, and on a Mac that begins 10 points above its bar and shows no buttons in it.
+private let inlineTitle = Spec(
+  kind: "navigation-bar", variant: "inline-large", source: "SwiftUI.ToolbarTitleDisplayMode.inlineLarge", slots: ["title": ["Title"]],
+  make: {
+    let page = Color.clear.navigationTitle("Title").toolbarTitleDisplayMode(.inlineLarge)
+    let stack = hosted(NavigationStack { page }, size: CGSize(width: 390, height: 64))
+    stack.frame.origin.y = -10
+    let bar = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 54))
+    bar.clipsToBounds = true
+    bar.addSubview(stack)
+    return bar
+  })
+
+let styleSpecs = menus + [inlineTitle] + pageSpecs + groups + groupMenus + styledButtons + destructiveButtons + shapedButtons + toggles + styledGauges

@@ -87,22 +87,27 @@ function navigationItem(slots, values) {
     trailing: joined(trailing, isPicture),
     center: listOf(values.centerItemGroups).flatMap(membersOf).map((one) => (Array.isArray(one) ? onGlass(one) : one)),
   };
-  const large = values.isLarge === true;
+  const large = values.largeVariant;
   const texts = large ? { title: values.largeTitle, subtitle: values.largeSubtitleView ?? values.largeAttributedSubtitle ?? values.largeSubtitle } : {};
   for (const [name, text] of Object.entries(texts)) if (text !== undefined && text !== null) ends[name] = [text];
   const filled = { ...slots, ...ends };
-  return { variant: large ? "large" : undefined, slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items.length)) };
+  return { variant: large, slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items.length)) };
 }
 
-/** Whether the last item has a large title: an automatic one follows the item before it. */
-function isLarge(items, prefers) {
-  if (prefers !== true) return false;
-  return items.reduce((before, item) => ({ always: true, never: false, inline: true })[lastName(given(item).largeTitleDisplayMode)] ?? before, true);
+// Where a large title stands: under the buttons, or in their row.
+const LARGE = { always: "large", never: undefined, inline: "inline-large" };
+
+/** How the last item draws a large title: an automatic one follows the item before it. */
+function largeVariant(items, prefers) {
+  if (prefers !== true) return;
+  const modes = items.map((item) => lastName(given(item).largeTitleDisplayMode)).filter((mode) => Object.hasOwn(LARGE, mode));
+  return LARGE[modes.at(-1) ?? "always"];
 }
 
 /** The item that shows of a stack, with what the ones under it decide. */
 export function topItem(items, bar = {}) {
-  const more = { ...(items.length > 1 ? { previousItem: items.at(-2) } : {}), ...(isLarge(items, bar.prefersLargeTitles) ? { isLarge: true } : {}) };
+  const large = largeVariant(items, bar.prefersLargeTitles);
+  const more = { ...(items.length > 1 ? { previousItem: items.at(-2) } : {}), ...(large ? { largeVariant: large } : {}) };
   return Object.keys(more).length ? withValues(items.at(-1), more) : items.at(-1);
 }
 

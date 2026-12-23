@@ -8318,6 +8318,13 @@
         },
         {
           "if": [
+            "variant:inline-large",
+            "slot:leading|subtitle"
+          ],
+          "what": "Where a large title in the row of the buttons stands beside buttons at its start, and the place of its subtitle, which the UIKit host has not measured"
+        },
+        {
+          "if": [
             "slot:subtitle",
             "!variant:large"
           ],
@@ -8374,6 +8381,7 @@
                 "name": "titles",
                 "only": [
                   "!variant:large",
+                  "!variant:inline-large",
                   "slot:title|subtitle",
                   "!has:titleFirst"
                 ],
@@ -8517,6 +8525,7 @@
                 "name": "titles-first",
                 "only": [
                   "!variant:large",
+                  "!variant:inline-large",
                   "slot:title|subtitle",
                   "has:titleFirst"
                 ],
@@ -8616,6 +8625,46 @@
                       "fontSize": 12,
                       "color": "$secondaryLabel",
                       "marginTop": 0
+                    },
+                    "slot": "subtitle"
+                  }
+                ]
+              },
+              {
+                "name": "titles-large",
+                "only": [
+                  "variant:inline-large",
+                  "slot:title|subtitle"
+                ],
+                "style": {
+                  "direction": "column",
+                  "marginTop": 1.5
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "style": {
+                      "letterSpacing": 0,
+                      "lineHeight": 41,
+                      "whiteSpace": "nowrap",
+                      "fontSize": 34,
+                      "fontWeight": 700,
+                      "color": "$label"
+                    },
+                    "slot": "title"
+                  },
+                  {
+                    "name": "subtitle",
+                    "style": {
+                      "letterSpacing": 0.2471,
+                      "lineHeight": {
+                        "kind": "number",
+                        "value": 1.272727
+                      },
+                      "whiteSpace": "nowrap",
+                      "fontSize": 11,
+                      "fontWeight": 500,
+                      "color": "$secondaryLabel"
                     },
                     "slot": "subtitle"
                   }
