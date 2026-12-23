@@ -80,58 +80,105 @@ function queueElementScroll(element) {
   }, 0, [], false);
 }
 
+function scrollElement(element, api, args, resolve) {
+  if (!(element instanceof window.Element)) throw new window.TypeError('Illegal invocation');
+  const options = args.length >= 2 ? { left: args[0], top: args[1] } : args[0] ?? {};
+  if (typeof options !== 'object' && typeof options !== 'function') {
+    throw new window.TypeError('Invalid scroll options');
+  }
+  const rawBehavior = options.behavior;
+  const behavior = rawBehavior === undefined ? 'auto' : String(rawBehavior);
+  if (!['auto', 'instant', 'smooth'].includes(behavior)) {
+    throw new window.TypeError('Invalid scroll behavior');
+  }
+  let needsOffset = api === 'scrollBy';
+  const coordinate = (value, current) => {
+    if (value === undefined && args.length < 2) {
+      needsOffset = true;
+      return current;
+    }
+    return (api === 'scrollBy' ? current : 0) + (+value);
+  };
+  const left = coordinate(options.left, element.scrollLeft);
+  const top = coordinate(options.top, element.scrollTop);
+  const found = measurementBoxFor(element);
+  // Current bounds cannot reconstruct a prior offset after a resize.
+  const staleOffset = found.flowRead && needsOffset && (element.scrollLeft || element.scrollTop) &&
+    !currentScrollEvidence(element);
+  const bounds = staleOffset ? null : localScrollBounds(element, found.box);
+  // A non-finite input can itself be an unproven metric from the bridge.
+  if (!bounds || behavior === 'smooth' || !Number.isFinite(left) || !Number.isFinite(top)) {
+    scrollEvidence.delete(element);
+    unresolvedScrolls++;
+    recordMeasurementRead(element, api, { ...found, box: null });
+    return;
+  }
+  const x = Math.max(0, Math.min(left, bounds.left));
+  const y = Math.max(0, Math.min(top, bounds.top));
+  recordMeasurementRead(element, api, found, { left: x, top: y });
+  if (x !== element.scrollLeft || y !== element.scrollTop) {
+    element.scrollLeft = x;
+    element.scrollTop = y;
+    noteElementScroll(element);
+    rememberScroll(element, found, x, y, bounds);
+    queueElementScroll(element);
+    notifyViewportScroll();
+  }
+  resolve(Object.assign(new window.Object(), { interrupted: false }));
+}
+function scrollElementIntoView(element, options, resolve, reject) {
+  if (!(element instanceof window.Element)) {
+    reject(new window.TypeError('Illegal invocation'));
+    return;
+  }
+  const dict = options !== null && (typeof options === 'object' || typeof options === 'function');
+  const values = dict ? options : { block: options || options === null ? 'start' : 'end' };
+  const option = (key, fallback) => {
+    const value = values[key];
+    if (value === undefined) return fallback;
+    if (typeof value === 'symbol') throw new window.TypeError('Invalid scrollIntoView option');
+    return String(value);
+  };
+  const behavior = option('behavior', 'auto');
+  const block = option('block', 'start');
+  const container = option('container', 'all');
+  const inline = option('inline', 'nearest');
+  const alignments = ['start', 'center', 'end', 'nearest'];
+  if (!alignments.includes(block) || !alignments.includes(inline) ||
+      !['all', 'nearest'].includes(container) || !['instant', 'auto', 'smooth'].includes(behavior)) {
+    reject(new window.TypeError('Invalid scrollIntoView option'));
+    return;
+  }
+  const done = () => resolve(Object.assign(new window.Object(), { interrupted: false }));
+  if (!element.isConnected || element.ownerDocument !== window.document) return done();
+  const found = measurementBoxFor(element);
+  const box = found.box;
+  if (box?.hidden) return done();
+  if (!box || behavior === 'smooth' || unsupportedScrollContext(element)) {
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      scrollEvidence.delete(parent);
+    }
+    unresolvedScrolls++;
+    recordMeasurementRead(element, 'scrollIntoView', { ...found, box: null });
+    // Like an unanswered request, do not signal completion of an unproven operation.
+    return;
+  }
+  const x = scrollDestination(box.x, box.width, viewportScroll.x, width, inline);
+  const y = scrollDestination(box.y, box.height, viewportScroll.y, height, block);
+  const left = Math.max(0, Math.min(x, pageScrollExtent('x', 'width') - width));
+  const top = Math.max(0, Math.min(y, pageScrollExtent('y', 'height') - height));
+  recordMeasurementRead(element, 'scrollIntoView', found, { left, top });
+  if (left !== viewportScroll.x || top !== viewportScroll.y) setViewportScroll(left, top);
+  done();
+}
+
 export function installElementScrolling() {
   for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
     if (api in window.Element.prototype) continue;
     Object.defineProperty(window.Element.prototype, api, {
       configurable: true, enumerable: true, writable: true,
       value: function (...args) {
-        return new window.Promise(resolve => {
-          if (!(this instanceof window.Element)) throw new window.TypeError('Illegal invocation');
-          const options = args.length >= 2 ? { left: args[0], top: args[1] } : args[0] ?? {};
-          if (typeof options !== 'object' && typeof options !== 'function') {
-            throw new window.TypeError('Invalid scroll options');
-          }
-          const rawBehavior = options.behavior;
-          const behavior = rawBehavior === undefined ? 'auto' : String(rawBehavior);
-          if (!['auto', 'instant', 'smooth'].includes(behavior)) {
-            throw new window.TypeError('Invalid scroll behavior');
-          }
-          let needsOffset = api === 'scrollBy';
-          const coordinate = (value, current) => {
-            if (value === undefined && args.length < 2) {
-              needsOffset = true;
-              return current;
-            }
-            return (api === 'scrollBy' ? current : 0) + (+value);
-          };
-          const left = coordinate(options.left, this.scrollLeft);
-          const top = coordinate(options.top, this.scrollTop);
-          const found = measurementBoxFor(this);
-          // Current bounds cannot reconstruct a prior offset after a resize.
-          const staleOffset = found.flowRead && needsOffset && (this.scrollLeft || this.scrollTop) &&
-            !currentScrollEvidence(this);
-          const bounds = staleOffset ? null : localScrollBounds(this, found.box);
-          // A non-finite input can itself be an unproven metric from the bridge.
-          if (!bounds || behavior === 'smooth' || !Number.isFinite(left) || !Number.isFinite(top)) {
-            scrollEvidence.delete(this);
-            unresolvedScrolls++;
-            recordMeasurementRead(this, api, { ...found, box: null });
-            return;
-          }
-          const x = Math.max(0, Math.min(left, bounds.left));
-          const y = Math.max(0, Math.min(top, bounds.top));
-          recordMeasurementRead(this, api, found, { left: x, top: y });
-          if (x !== this.scrollLeft || y !== this.scrollTop) {
-            this.scrollLeft = x;
-            this.scrollTop = y;
-            noteElementScroll(this);
-            rememberScroll(this, found, x, y, bounds);
-            queueElementScroll(this);
-            notifyViewportScroll();
-          }
-          resolve(Object.assign(new window.Object(), { interrupted: false }));
-        });
+        return new window.Promise(resolve => scrollElement(this, api, args, resolve));
       },
     });
   }
@@ -139,51 +186,7 @@ export function installElementScrolling() {
     Object.defineProperty(window.Element.prototype, 'scrollIntoView', {
       configurable: true, enumerable: true, writable: true,
       value: function scrollIntoView(options = true) {
-        return new window.Promise((resolve, reject) => {
-          if (!(this instanceof window.Element)) {
-            reject(new window.TypeError('Illegal invocation'));
-            return;
-          }
-          const dict = options !== null && (typeof options === 'object' || typeof options === 'function');
-          const values = dict ? options : { block: options || options === null ? 'start' : 'end' };
-          const option = (key, fallback) => {
-            const value = values[key];
-            if (value === undefined) return fallback;
-            if (typeof value === 'symbol') throw new window.TypeError('Invalid scrollIntoView option');
-            return String(value);
-          };
-          const behavior = option('behavior', 'auto');
-          const block = option('block', 'start');
-          const container = option('container', 'all');
-          const inline = option('inline', 'nearest');
-          const alignments = ['start', 'center', 'end', 'nearest'];
-          if (!alignments.includes(block) || !alignments.includes(inline) ||
-              !['all', 'nearest'].includes(container) || !['instant', 'auto', 'smooth'].includes(behavior)) {
-            reject(new window.TypeError('Invalid scrollIntoView option'));
-            return;
-          }
-          const done = () => resolve(Object.assign(new window.Object(), { interrupted: false }));
-          if (!this.isConnected || this.ownerDocument !== window.document) return done();
-          const found = measurementBoxFor(this);
-          const box = found.box;
-          if (box?.hidden) return done();
-          if (!box || behavior === 'smooth' || unsupportedScrollContext(this)) {
-            for (let parent = this.parentElement; parent; parent = parent.parentElement) {
-              scrollEvidence.delete(parent);
-            }
-            unresolvedScrolls++;
-            recordMeasurementRead(this, 'scrollIntoView', { ...found, box: null });
-            // Like an unanswered request, do not signal completion of an unproven operation.
-            return;
-          }
-          const x = scrollDestination(box.x, box.width, viewportScroll.x, width, inline);
-          const y = scrollDestination(box.y, box.height, viewportScroll.y, height, block);
-          const left = Math.max(0, Math.min(x, pageScrollExtent('x', 'width') - width));
-          const top = Math.max(0, Math.min(y, pageScrollExtent('y', 'height') - height));
-          recordMeasurementRead(this, 'scrollIntoView', found, { left, top });
-          if (left !== viewportScroll.x || top !== viewportScroll.y) setViewportScroll(left, top);
-          done();
-        });
+        return new window.Promise((resolve, reject) => scrollElementIntoView(this, options, resolve, reject));
       },
     });
   }
