@@ -9,7 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { compact, record } from "./appkit-controls.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -31,10 +31,14 @@ function measure(command) {
   mkdirSync(pkg, { recursive: true });
   cpSync(HOST, pkg, { recursive: true });
   const fonts = join(dirname(command), "cache/artifacts/material_fonts");
+  // Where `pub get` put the package, relative to the file that says so.
+  const packages = join(pkg, ".dart_tool/package_config.json");
+  const { rootUri } = JSON.parse(readFileSync(packages, "utf8")).packages.find(({ name }) => name === "cupertino_icons");
+  const icons = fileURLToPath(new URL(`${rootUri}/assets`, pathToFileURL(packages)));
   execFileSync(command, ["test", "--no-pub", "test/host_test.dart"], {
     cwd: pkg,
     stdio: ["ignore", "inherit", "inherit"],
-    env: { ...process.env, DUI_FLUTTER_OUT: TARGET, DUI_FLUTTER_FONTS: fonts },
+    env: { ...process.env, DUI_FLUTTER_OUT: TARGET, DUI_FLUTTER_FONTS: fonts, DUI_CUPERTINO_ICONS: icons },
   });
   const facts = JSON.parse(readFileSync(join(TARGET, "facts.json"), "utf8"));
   return { ...facts, cases: Object.entries(facts.cases).map(([id, value]) => ({ id, ...value })) };

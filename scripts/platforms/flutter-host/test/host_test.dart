@@ -2,8 +2,9 @@
 // pictures and what Flutter answers to the directory in DUI_FLUTTER_OUT: the frame of each
 // widget, the window colors, and a button's style as Flutter resolves it in its states.
 // The fonts come from the SDK's material_fonts in DUI_FLUTTER_FONTS: Roboto and the Material
-// icons. No San Francisco font ships with Flutter, so Cupertino text falls back to the
-// test font; the comparison counts text pixels apart.
+// icons. No San Francisco font ships with Flutter: the one of the Mac the host runs on stands
+// for it, and elsewhere Cupertino text falls back to the test font. So does a text that names
+// no family, everywhere; the comparison counts text pixels apart.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -23,6 +24,10 @@ import 'facts.dart';
 /// Points of window around the widget in each picture.
 const margin = 8.0;
 const scales = [1.0, 2.0];
+
+/// San Francisco, where macOS keeps it, under the names `CupertinoTextThemeData` asks for.
+const sanFrancisco = '/System/Library/Fonts';
+const cupertinoFamilies = ['CupertinoSystemText', 'CupertinoSystemDisplay'];
 
 Future<void> loadFont(String family, List<String> files, String directory) async {
   final loader = FontLoader(family);
@@ -83,7 +88,13 @@ void main() {
 
   setUpAll(() async {
     await loadFont('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf'], fonts);
+    if (File('$sanFrancisco/SFNS.ttf').existsSync()) {
+      for (final family in cupertinoFamilies) {
+        await loadFont(family, ['SFNS.ttf'], sanFrancisco);
+      }
+    }
     await loadFont('MaterialIcons', ['MaterialIcons-Regular.otf'], fonts);
+    await loadFont('packages/cupertino_icons/CupertinoIcons', ['CupertinoIcons.ttf'], Platform.environment['DUI_CUPERTINO_ICONS']!);
     Directory('$out/pictures').createSync(recursive: true);
   });
 

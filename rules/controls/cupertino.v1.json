@@ -1471,9 +1471,6 @@
     },
     "radio-button": {
       "source": "radio",
-      "open": [
-        {"what": "The 0.3 dp ring outline; layout widens a border to one device pixel, as CSS does, where Flutter strokes the fraction"}
-      ],
       "root": {
         "name": "root",
         "type": "body",
@@ -1490,9 +1487,7 @@
                   "justifyContent": "center",
                   "square": 14,
                   "borderRadius": 7,
-                  "background": "#ffffff",
-                  "border": 0.3,
-                  "borderColor": "$radioBorder"
+                  "background": "#ffffff"
                 },
                 "when": [
                   {
@@ -1515,11 +1510,11 @@
                   },
                   {
                     "if": ["checked"],
-                    "style": {"background": "$checkFill", "borderColor": "#00000000"}
+                    "style": {"background": "$checkFill"}
                   },
                   {
                     "if": ["disabled", "!scheme:dark"],
-                    "style": {"background": "#ffffff80", "borderColor": "#00000040"}
+                    "style": {"background": "#ffffff80"}
                   },
                   {
                     "if": ["disabled", "scheme:dark"],
@@ -1541,6 +1536,19 @@
                   }
                 ],
                 "parts": [
+                  {
+                    "name": "outline",
+                    "only": ["!checked"],
+                    "style": {"inset": -0.15, "color": "$radioBorder"},
+                    "when": [{"if": ["disabled", "!scheme:dark"], "style": {"color": "#00000040"}}],
+                    "arc": {"size": 14.3, "stroke": 0.3, "from": 0, "to": 1}
+                  },
+                  {
+                    "name": "outline",
+                    "only": ["checked", "disabled"],
+                    "style": {"inset": -0.15, "color": "#00000040"},
+                    "arc": {"size": 14.3, "stroke": 0.3, "from": 0, "to": 1}
+                  },
                   {
                     "name": "dot",
                     "only": ["checked"],
@@ -1825,10 +1833,6 @@
     "segmented-control": {
       "source": "seg",
       "open": [
-        {
-          "if": ["!variant:outlined"],
-          "what": "The separator between two segments that are not selected"
-        },
         {"what": "The continuous (superellipse) corner; a round corner is drawn"}
       ],
       "root": {
@@ -1860,7 +1864,21 @@
             "name": "segment",
             "style": {"grow": 1, "shrink": 1, "flexBasis": 0, "minWidth": 0, "direction": "column"},
             "repeat": "slot:content",
-            "slot": "item"
+            "slot": "item",
+            "parts": [
+              {
+                "name": "separator",
+                "only": ["!variant:outlined", "!first", "!item:selected", "!previous:selected"],
+                "style": {
+                  "position": "absolute",
+                  "left": -0.5,
+                  "top": 5,
+                  "bottom": 5,
+                  "width": 1,
+                  "background": "$segSeparator"
+                }
+              }
+            ]
           }
         ]
       }
@@ -2170,7 +2188,7 @@
           "minHeight": 34,
           "borderRadius": 5,
           "border": 1,
-          "borderColor": "$fieldBorder",
+          "borderColor": "$fieldBorder/0.5",
           "background": "$field",
           "color": "$label"
         },

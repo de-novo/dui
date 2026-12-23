@@ -1,6 +1,7 @@
 // The text fields of the `compose` look: their colors, and the places of the label. An empty
 // field shows its label where the text goes, unless it has the focus or the application keeps
 // the label small (`TextFieldLabelPosition`), and only then its placeholder.
+import { caret } from "./caret.mjs";
 import { answer, clone, extend, part } from "./entries.mjs";
 
 const LARGE = "text-field.outlined-compose-label";
@@ -81,11 +82,29 @@ function placeLabels(root, facts) {
   container.when.push({ if: ["focused", `!${OUTLINED}`], style: { paddingTop: focused.borderBottomWidth - container.style.borderBottomWidth } });
 }
 
+/// The caret stands after the text, or where the text will be. The line of the text runs on
+/// into it, so it follows the last word of a text of more lines.
+function placeCaret(root, facts, tokens) {
+  const texts = part(root, "texts");
+  const { height } = facts.cases["text-field-compose-label"].parts.labels[0].frame;
+  const color = tokens.of(answer(facts, "text-field-compose-focused", (one) => one.colors.cursor));
+  const text = part(texts, "text");
+  const after = { ...caret(color, height), only: ["focused"] };
+  after.style = { ...after.style, display: "inline-block", verticalAlign: "top" };
+  const typed = { name: "typed", only: ["slot:text"], style: { display: "block" }, parts: [{ ...clone(text), style: { ...text.style, display: "inline" } }, after] };
+  const before = { ...caret(color, height), only: ["focused", "!slot:text"] };
+  const line = { name: "line", only: ["focused", "!slot:text", "!slot:label", "!slot:placeholder"], style: { height } };
+  const first = texts.parts.findIndex((one) => ["placeholder", "content", "line"].includes(one.name));
+  texts.parts.splice(first, 0, before, line);
+  texts.parts = texts.parts.map((one) => (one === text ? typed : one));
+}
+
 /// A disabled filled field keeps its container, and a field's placeholder takes its color in
 /// each state (`TextFieldDefaults.colors`, `OutlinedTextFieldDefaults.colors`).
 export function textField(base, facts, tokens) {
   return extend(base, (entry) => {
     placeLabels(entry.root, facts);
+    placeCaret(entry.root, facts, tokens);
     const fill = tokens.of(answer(facts, "text-field-compose-disabled", (one) => one.colors.disabledContainer));
     part(entry.root, "container").when.push({ if: ["disabled", `!${OUTLINED}`], style: { background: fill } });
     for (const [variant, id] of [[`!${OUTLINED}`, "text-field-compose"], [OUTLINED, "text-field.outlined-compose"]]) {

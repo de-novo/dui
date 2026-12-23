@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dateOf, calendarFacts } from "./calendar-values.mjs";
-import { daysAround, daysOf, weekdayNames, weekStartOf } from "./calendar-weeks.mjs";
+import { daysAround, daysOf, following, weekStartOf, weekdayNames } from "./calendar-weeks.mjs";
 
 const month = { platform: "macos", look: "appkit", kind: "calendar" };
 const field = { ...month, kind: "date-picker" };
@@ -36,4 +36,12 @@ test("the parts of a date join in one text, each number in the room of two digit
   assert.equal(text(["yearMonthDay", "hourMinute"], "en-US"), "_1/_2/2026, _9:41 AM");
   assert.equal(text(["yearMonthDay", "hourMinute"], "de-DE"), "_2._1.2026, 09:41");
   assert.equal(calendarFacts(field, { selected: at("2026-01-02"), mode: ["era"] }), undefined);
+});
+
+test("the month after the one on show has a grid of its own, and the rest of a range", () => {
+  const utc = (...date) => new Date(Date.UTC(...date));
+  const { shown, numbers } = following({ shown: utc(2024, 11, 1), selected: utc(2024, 11, 30), end: utc(2025, 0, 2) });
+  assert.deepEqual(shown, utc(2025, 0, 1));
+  assert.deepEqual(numbers, { "next-days": 31, "next-firstWeekday": 3, "next-index": -1, "next-range-end": 1 });
+  assert.equal(following({ shown: utc(2025, 0, 1), selected: utc(2025, 0, 10), end: utc(2025, 0, 16) }).numbers["next-index"], undefined);
 });

@@ -15,6 +15,7 @@ import { dialog, scrim, tooltip } from "./overlays.mjs";
 import { carousel, paneDivider } from "./panes.mjs";
 import { progressBar, progressRing, progressShapes, refreshIndicator } from "./progress.mjs";
 import { searchField, searchView } from "./search.mjs";
+import { segment, segmentedControl } from "./segments.mjs";
 import { rangeSlider, slider } from "./sliders.mjs";
 import { timeInput, timePicker, timeScroll } from "./time.mjs";
 import { toolbar } from "./toolbars.mjs";
@@ -51,8 +52,16 @@ const CHECKBOX_BOX = 20;
 /// about (3.6, 9.6) through (8, 14) to (16.5, 5.5); the grid starts 2 dp before the box.
 const CHECK = { viewBox: "0 0 24 24", d: "M5.6 11.6L10 16L18.5 7.5", stroke: 2, source: "measured" };
 
+/// The calendar of the button that goes back to it, on the 24-unit grid of an icon: the edges
+/// in date-picker.input-compose-light@2x, columns 694 to 730 from row 162.
+const CALENDAR = {
+  viewBox: "0 0 24 24",
+  d: "M3 6A2 2 0 0 1 5 4H6V2H8V4H16V2H18V4H19A2 2 0 0 1 21 6V20A2 2 0 0 1 19 22H5A2 2 0 0 1 3 20ZM5 9V20H19V9ZM7 11H9V13H7ZM11 11H13V13H11ZM15 11H17V13H15Z",
+  source: "measured",
+};
+
 /// The glyphs of the table by name.
-export const glyphs = (facts) => ({ composeCheck: CHECK, composeDisc: DISC, ...progressShapes(facts) });
+export const glyphs = (facts) => ({ composeCheck: CHECK, composeDisc: DISC, composeCalendar: CALENDAR, ...progressShapes(facts) });
 
 /// The text styles Compose uses and `material3` does not have.
 export const texts = (facts) => {
@@ -72,6 +81,7 @@ function checkbox(base, facts, tokens) {
     // and the dash. The box's border is inside its edge, so the grid reaches past it.
     const border = (style) => style.border ?? 0;
     part(entry.root, "mark").glyph = "composeCheck";
+    part(entry.root, "dash").glyph = "indeterminate";
     for (const name of ["mark", "dash"]) {
       const mark = part(entry.root, name);
       mark.style.inset = -2 - border(box.style);
@@ -91,6 +101,8 @@ export const CONTROLS = {
   chip,
   checkbox,
   "text-field": textField,
+  segment,
+  "segmented-control": segmentedControl,
   "progress-bar": progressBar,
   "progress-ring": progressRing,
   "split-button": splitButton,

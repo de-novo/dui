@@ -54,7 +54,7 @@ private fun inputColors(): Map<String, Any> = TimeInputDefaults.colors().run {
         "periodSelectedContent" to periodSelectorSelectedContentColor, "periodContent" to periodSelectorContentColor,
         "timeSelectedContainer" to timeTextFieldColors.focusedContainerColor, "timeContainer" to timeTextFieldColors.unfocusedContainerColor,
         "timeSelectedContent" to timeTextFieldColors.focusedTextColor, "timeContent" to timeTextFieldColors.unfocusedTextColor,
-        "timeSelectedBorder" to timeTextFieldColors.focusedIndicatorColor,
+        "timeSelectedBorder" to timeTextFieldColors.focusedIndicatorColor, "cursor" to timeTextFieldColors.cursorColor,
     )
 }
 
