@@ -5,7 +5,7 @@ use crate::{
     store::ScreenItem,
     view::{
         DuiDesktopView,
-        widgets::{Framed, act, column, row, small},
+        widgets::{Framed, act, column, short, small},
     },
 };
 use dui_core::diff::{BoxModel, RenderNodeSnapshot};
@@ -50,8 +50,11 @@ impl DuiDesktopView {
             topic("desktop-element-inspector", &p)
                 .gap_2()
                 .child(
-                    row()
+                    div()
+                        .flex()
+                        .flex_wrap()
                         .justify_between()
+                        .gap_x_2()
                         .child(
                             small(format!("{title} ({})", nodes.len()), p.foreground)
                                 .font_semibold(),
@@ -88,6 +91,7 @@ impl DuiDesktopView {
             .id(format!("el-pick-{id}"))
             .px_1p5()
             .py_0p5()
+            .max_w_full()
             .rounded_sm()
             .framed(line, fill)
             .cursor_pointer()
@@ -95,7 +99,7 @@ impl DuiDesktopView {
                 MouseButton::Left,
                 act(cx, move |this| this.selected_element_id = Some(id.clone())),
             )
-            .child(small(name, text))
+            .child(short(name, text))
     }
 
     /// Margin, padding and content inside each other, as browser tools draw them.
@@ -111,7 +115,7 @@ impl DuiDesktopView {
             .py_1()
             .flex()
             .justify_center()
-            .child(small(size, color).font_semibold());
+            .child(short(size, color).font_semibold());
         let inner = shell(PADDING, 0.16)
             .p_1p5()
             .flex()
@@ -158,9 +162,10 @@ impl DuiDesktopView {
             .children(
                 radius.map(|radius| small(format!("border-radius: {radius}"), p.muted_foreground)),
             )
-            .children(
-                styles.map(|(name, value)| small(format!("{name}: {value}"), p.muted_foreground)),
-            )
+            .children(styles.map(|(name, value)| {
+                let id = format!("style-{name}");
+                small(format!("{name}: {value}"), p.muted_foreground).id(id)
+            }))
             .when(!attributes.is_empty(), |el| {
                 let title = i18n::strings(self.lang).attributes;
                 let text = format!("{title}: {}", attributes.join(" · "));

@@ -6,6 +6,8 @@ use crate::{
 };
 use gpui_kit::{Pixels, Point, ScrollDelta, ScrollEvent, Window, component::TITLE_BAR_HEIGHT};
 
+const RAIL_FOLDED: f32 = 52.0;
+
 impl DuiDesktopView {
     pub(super) fn current_layout(&self) -> MapLayout {
         let Some(run) = self.active_run() else {
@@ -15,7 +17,20 @@ impl DuiDesktopView {
     }
 
     pub(super) fn rail_width(&self) -> f32 {
-        if self.rail_collapsed { 52.0 } else { 204.0 }
+        if self.rail_collapsed {
+            RAIL_FOLDED
+        } else {
+            204.0
+        }
+    }
+
+    /// What the rail takes from the stage. An open rail in a narrow window lies over it.
+    pub(super) fn rail_room(&self) -> f32 {
+        if self.narrow() {
+            RAIL_FOLDED
+        } else {
+            self.rail_width()
+        }
     }
 
     /// A phone-width window: the rail starts collapsed and the 1:1 preview takes the
@@ -29,6 +44,16 @@ impl DuiDesktopView {
             INSPECTOR_WIDTH
         } else {
             0.0
+        }
+    }
+
+    /// What the inspector takes from the map. In a narrow window it covers the whole map,
+    /// which keeps its place for when the inspector closes.
+    fn inspector_room(&self) -> f32 {
+        if self.narrow() {
+            0.0
+        } else {
+            self.inspector_width()
         }
     }
 
@@ -53,8 +78,8 @@ impl DuiDesktopView {
 
     pub(super) fn fit_map(&mut self) {
         let layout = self.current_layout();
-        let left_inset = self.rail_width() + 56.0;
-        let right_inset = self.inspector_width() + 28.0;
+        let left_inset = self.rail_room() + 56.0;
+        let right_inset = self.inspector_room() + 28.0;
         let top_inset = 24.0;
         let bottom_inset = 28.0;
         self.auto_fit = true;
@@ -74,8 +99,8 @@ impl DuiDesktopView {
 
     pub(super) fn zoom_one_to_one(&mut self) {
         let layout = self.current_layout();
-        let left_inset = self.rail_width();
-        let right_inset = self.inspector_width();
+        let left_inset = self.rail_room();
+        let right_inset = self.inspector_room();
         let center_x = left_inset + ((self.viewport_w - left_inset - right_inset).max(240.0) * 0.5);
         self.auto_fit = false;
         self.zoom = 1.0;
@@ -95,15 +120,16 @@ impl DuiDesktopView {
     pub(super) fn adjust_zoom_at(&mut self, factor: f32, anchor_x: f32, anchor_y: f32) {
         self.auto_fit = false;
         let next = (self.zoom * factor).clamp(self.zoom.min(0.02), 3.0);
-        let ratio = next / self.zoom;
-        self.pan_x = anchor_x - (anchor_x - self.pan_x) * ratio;
-        self.pan_y = anchor_y - (anchor_y - self.pan_y) * ratio;
+        let layout = self.current_layout();
+        let (was, now) = (layout.painted(self.zoom), layout.painted(next));
+        self.pan_x = anchor_x - (anchor_x - self.pan_x) * (now.across / was.across);
+        self.pan_y = anchor_y - (anchor_y - self.pan_y) * (now.down / was.down);
         self.zoom = next;
     }
 
     pub(super) fn adjust_zoom(&mut self, factor: f32) {
-        let left_inset = self.rail_width();
-        let right_inset = self.inspector_width();
+        let left_inset = self.rail_room();
+        let right_inset = self.inspector_room();
         let anchor_x = left_inset + ((self.viewport_w - left_inset - right_inset).max(240.0) * 0.5);
         let anchor_y = self.viewport_h * 0.5;
         self.adjust_zoom_at(factor, anchor_x, anchor_y);

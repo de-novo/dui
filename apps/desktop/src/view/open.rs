@@ -107,6 +107,7 @@ impl DuiDesktopView {
             show_capture_evidence: opts.capture_evidence,
             canvas_diff_changed_only: false,
             canvas_diff_mode: CanvasDiffVisualMode::Render,
+            title_parts: Vec::new(),
             render_trees_run: None,
             render_trees: RunRenderTrees::default(),
             selected_element_id: None,

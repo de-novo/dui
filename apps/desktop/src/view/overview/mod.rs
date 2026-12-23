@@ -7,7 +7,7 @@ mod links;
 use super::{
     DuiDesktopView,
     paint::{DOT_GAP, paint_dots},
-    widgets::{Framed, act_here, column, empty_stage, small, square},
+    widgets::{Framed, act, button_named, column, empty_stage, sign, square},
 };
 use crate::{
     i18n,
@@ -60,7 +60,7 @@ impl DuiDesktopView {
             return empty_stage("desktop-stage-empty", text, &p);
         };
         let layout = compute_layout(&run.screens, self.selected_width);
-        let card = PaintedCardMetrics::new(layout.metrics, self.zoom);
+        let card = layout.painted(self.zoom);
         let boxes = self.card_boxes(&layout, &card);
         let selection = focus_active.then_some(self.selected_screen);
         let focus = selection.or(self.hovered_screen);
@@ -95,7 +95,7 @@ impl DuiDesktopView {
         self.map_viewport(focus_active, cx)
             .child(self.map_canvas(links, &p))
             .child(cards)
-            .child(self.zoom_controls(cx))
+            .children(self.zoom_controls(cx))
     }
 
     fn card_boxes(
@@ -106,8 +106,8 @@ impl DuiDesktopView {
         let place = |node: &LayoutNode| {
             let (frame_height, height) = card.heights(node);
             let place = CardBox {
-                left: self.pan_x + node.x * self.zoom,
-                top: self.pan_y + node.y * self.zoom,
+                left: self.pan_x + node.x * card.across,
+                top: self.pan_y + node.y * card.down,
                 frame_height,
                 layout_height: node.frame_height,
                 height,
@@ -172,13 +172,19 @@ impl DuiDesktopView {
             )
     }
 
-    fn zoom_controls(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+    /// Nothing while the inspector of a narrow window covers the map.
+    fn zoom_controls(&self, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
+        if self.narrow() && self.inspector_width() > 0.0 {
+            return None;
+        }
         let p = self.pal();
         let find = i18n::strings(self.lang).find_screen;
-        let button = |id, sign| {
-            square(id, 28.0)
+        let tr = i18n::strings(self.lang);
+        let button = |id, mark, name, press: fn(&mut Self)| {
+            let look = square(id, 28.0)
                 .framed(p.glass_line, p.glass)
-                .child(small(sign, p.foreground))
+                .child(sign(mark, p.foreground));
+            button_named(look, name, act(cx, press))
         };
         let search = Button::new("find-screen")
             .icon(gpui_kit::component::IconName::Search)
@@ -188,28 +194,26 @@ impl DuiDesktopView {
             .w(px(28.0))
             .h(px(28.0))
             .on_click(cx.listener(|this, _, window, cx| this.open_screen_search(window, cx)));
-        column()
+        let controls = column()
             .id("desktop-zoom-controls")
             .absolute()
-            .left(px(self.rail_width() + 12.0))
+            .left(px(self.rail_room() + 12.0))
             .bottom(px(12.0))
             .gap_1()
-            .child(button("zoom-in", "+").on_mouse_down(
-                MouseButton::Left,
-                act_here(cx, |this| this.adjust_zoom(1.25)),
-            ))
-            .child(button("zoom-out", "−").on_mouse_down(
-                MouseButton::Left,
-                act_here(cx, |this| this.adjust_zoom(0.8)),
-            ))
-            .child(
-                button("zoom-fit", "⊡")
-                    .on_mouse_down(MouseButton::Left, act_here(cx, Self::fit_map)),
-            )
+            .child(button("zoom-in", "+", tr.zoom_in, |this| {
+                this.adjust_zoom(1.25);
+            }))
+            .child(button("zoom-out", "−", tr.zoom_out, |this| {
+                this.adjust_zoom(0.8);
+            }))
+            .child(button("zoom-fit", "⊡", tr.zoom_fit, Self::fit_map))
             .child(search)
-            .child(
-                button("zoom-1x", "1:1")
-                    .on_mouse_down(MouseButton::Left, act_here(cx, Self::zoom_one_to_one)),
-            )
+            .child(button(
+                "zoom-1x",
+                "1:1",
+                tr.zoom_full,
+                Self::zoom_one_to_one,
+            ));
+        Some(controls)
     }
 }

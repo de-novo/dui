@@ -5,11 +5,11 @@ use crate::{
     store::DiffCellEntry,
     view::{
         DuiDesktopView, short_run_id,
-        widgets::{Framed, act, choice, column, empty_stage, row, small},
+        widgets::{Framed, Seen, act, choice, column, empty_stage, short, small},
     },
 };
 use gpui_kit::{
-    Context, Div, ImageSource, RenderImage, Stateful,
+    Context, Div, ImageSource, RenderImage, Stateful, TestSupportExt,
     base::StyledExt,
     component::{button::Button, label::Label},
     div, img,
@@ -63,6 +63,7 @@ impl DuiDesktopView {
         column()
             .id("desktop-diff-stage")
             .flex_1()
+            .min_w_0()
             .h_full()
             .child(self.diff_header(&peers, entries.len(), cx))
             .child(list)
@@ -93,15 +94,18 @@ impl DuiDesktopView {
             .on_click(act(cx, move |this| this.compare_with(idx)))
         });
         let before = column()
+            .min_w_0()
             .gap_1()
             .child(small(tr.before_capture, p.muted_foreground))
-            .child(row().gap_1().children(befores));
+            .child(div().flex().flex_wrap().gap_1().children(befores));
         let run = self.run_name(self.selected_run);
         let after = column()
+            .min_w_0()
             .gap_1()
             .child(small(tr.after_capture, p.muted_foreground))
-            .child(small(run, p.foreground).font_semibold());
-        row()
+            .child(short(run, p.foreground).font_semibold());
+        let wrap = || div().flex().flex_wrap().items_center().gap_3();
+        wrap()
             .mx_3()
             .mt_2()
             .px_4()
@@ -109,13 +113,12 @@ impl DuiDesktopView {
             .rounded_xl()
             .framed(p.glass_line, p.glass)
             .justify_between()
-            .gap_3()
-            .child(row().gap_3().child(back).child(title))
-            .child(row().gap_3().child(before).child(after))
+            .child(wrap().child(back).child(title))
+            .child(wrap().child(before).child(after))
             .child(small(format!("{changed} changed"), p.muted_foreground))
     }
 
-    fn diff_card(&mut self, idx: usize, entry: &DiffCellEntry) -> Stateful<Div> {
+    fn diff_card(&mut self, idx: usize, entry: &DiffCellEntry) -> Seen<Div> {
         let p = self.pal();
         let tr = i18n::strings(self.lang);
         let mut picture = |blob: &Option<PathBuf>| {
@@ -144,6 +147,7 @@ impl DuiDesktopView {
                     .child(self.diff_picture(tr.after, after, false))
                     .child(self.diff_picture(tr.overlay, entry.overlay.clone(), true)),
             )
+            .test_support()
     }
 
     /// One side of a changed screen, or a dash where the run has no picture of it.
@@ -152,7 +156,7 @@ impl DuiDesktopView {
         title: &'static str,
         image: Option<Arc<RenderImage>>,
         marked: bool,
-    ) -> Div {
+    ) -> Stateful<Div> {
         const WIDTH: f32 = 260.0;
         const HEIGHT: f32 = 176.0;
         let p = self.pal();
@@ -172,8 +176,10 @@ impl DuiDesktopView {
                 .child(small("—", p.muted_foreground)),
         };
         column()
+            .id(title)
+            .w(px(WIDTH))
             .gap_1()
-            .child(small(title, p.muted_foreground))
+            .child(short(title, p.muted_foreground))
             .child(body)
     }
 }

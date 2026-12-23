@@ -2,21 +2,32 @@
 use super::{
     DuiDesktopView, INSPECTOR_WIDTH,
     paint::paint_dots,
-    widgets::{Framed, act, empty_stage, row, small},
+    widgets::{Framed, act, button_named, empty_stage, row, short, sign},
 };
 use crate::{
     i18n,
     model_card::CardModel,
     store::{RunItem, ScreenItem},
+    tokens::Palette,
 };
 use gpui_kit::{
-    Bounds, Context, Div, MouseButton, Pixels, Stateful, Window, canvas, div, prelude::*, px,
+    AnyElement, Bounds, Context, Div, Pixels, Stateful, Window, canvas, div, prelude::*, px,
 };
 
 /// The height of a screen that has none of its own yet, per width.
 const SCREEN_ASPECT: f32 = 0.625;
 /// Room below the screen for its status badge, so the badge never covers content.
 const BADGE_ROOM: f32 = 36.0;
+
+/// The rim around a screen on the stage.
+fn framed_screen(visual: AnyElement, p: &Palette) -> Div {
+    div()
+        .p_2()
+        .rounded_xl()
+        .framed(p.capture_rim, p.capture_surface)
+        .shadow_lg()
+        .child(visual)
+}
 
 impl DuiDesktopView {
     pub(super) fn render_detail_stage(&mut self, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -40,16 +51,18 @@ impl DuiDesktopView {
             .id("detail-neighborhood-area")
             .relative()
             .flex_1()
+            .min_w_0()
             .h_full()
             .overflow_hidden()
             .child(dots)
             .child(div().absolute().inset_0().child(picture))
-            .child(self.map_options_button(cx));
+            .child(self.stage_buttons(cx));
         let inspector = (!self.narrow()).then(|| self.render_floating_inspector(&run, &screen, cx));
         div()
             .id("desktop-detail-layout")
             .relative()
             .flex_1()
+            .min_w_0()
             .h_full()
             .flex()
             .flex_row()
@@ -66,12 +79,14 @@ impl DuiDesktopView {
         let painted = match self.model_card(run, screen, width, height) {
             CardModel::Painted(painted) if !self.show_capture_evidence => painted,
             CardModel::Painted(_) | CardModel::Unrenderable(_) => {
-                let visual = self.card_visual(run, screen, 640.0, 400.0, SCREEN_ASPECT, false);
+                let width = self.stage_width().min(640.0);
+                let shown = (width, width * SCREEN_ASPECT);
+                let visual = self.card_visual(run, screen, shown.0, shown.1, SCREEN_ASPECT, false);
                 return div()
                     .id("full-1x-empty")
                     .size_full()
                     .centered()
-                    .child(visual);
+                    .child(framed_screen(visual, &p));
             }
         };
         let card = &painted.card;
@@ -93,43 +108,58 @@ impl DuiDesktopView {
             .flex()
             .justify_center()
             .items_start()
-            .child(
-                div()
-                    .p_2()
-                    .rounded_xl()
-                    .framed(p.capture_rim, p.capture_surface)
-                    .shadow_lg()
-                    .child(visual),
-            )
+            .child(framed_screen(visual, &p))
     }
 
     /// The width the stage leaves a screen, so that it is not clipped: a narrow window gives
     /// it the inspector's room too.
     fn stage_width(&self) -> f32 {
         let (inspector, margins) = if self.narrow() {
-            (0.0, 48.0)
+            (0.0, 66.0)
         } else {
             (INSPECTOR_WIDTH, 128.0)
         };
-        (self.viewport_w - self.rail_width() - inspector - margins).max(240.0)
+        (self.viewport_w - self.rail_room() - inspector - margins).max(240.0)
     }
 
-    fn map_options_button(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+    /// The buttons at the foot of the stage: the map options, and the way back that a narrow
+    /// window shows no inspector for.
+    fn stage_buttons(&self, cx: &mut Context<Self>) -> Div {
         let p = self.pal();
+        let tr = i18n::strings(self.lang);
+        let look = |id| {
+            row()
+                .id(id)
+                .min_w_0()
+                .px_3()
+                .py_2()
+                .rounded_lg()
+                .framed(p.glass_line, p.glass)
+                .shadow_md()
+                .gap_2()
+        };
+        let back = self.narrow().then(|| {
+            let look = look("detail-back-btn")
+                .child(sign("←", p.muted_foreground))
+                .child(short(tr.back_to_overview, p.foreground));
+            let press = act(cx, |this: &mut Self| this.full_1x_detail = false);
+            button_named(look, tr.back_to_overview, press)
+        });
+        let options = look("detail-map-options-btn")
+            .child(sign("⊶", p.muted_foreground))
+            .child(short(tr.map_options, p.foreground));
         row()
-            .id("detail-map-options-btn")
             .absolute()
+            .left(px(16.0))
             .right(px(16.0))
             .bottom(px(14.0))
-            .px_3()
-            .py_2()
-            .rounded_lg()
-            .framed(p.glass_line, p.glass)
-            .shadow_md()
-            .cursor_pointer()
             .gap_2()
-            .on_mouse_down(MouseButton::Left, act(cx, Self::toggle_options))
-            .child(small("⊶", p.muted_foreground))
-            .child(small(i18n::strings(self.lang).map_options, p.foreground))
+            .justify_end()
+            .children(back)
+            .child(button_named(
+                options,
+                tr.map_options,
+                act(cx, Self::toggle_options),
+            ))
     }
 }

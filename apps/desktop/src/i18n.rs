@@ -123,6 +123,12 @@ pub struct Strings {
     pub element_inspector: &'static str,
     pub box_model: &'static str,
     pub attributes: &'static str,
+    pub expand_rail: &'static str,
+    pub zoom_in: &'static str,
+    pub zoom_out: &'static str,
+    pub zoom_fit: &'static str,
+    pub zoom_full: &'static str,
+    pub compare_next: &'static str,
 }
 
 pub fn strings(lang: UiLang) -> &'static Strings {
@@ -198,6 +204,12 @@ static EN: Strings = Strings {
     element_inspector: "Element inspector",
     box_model: "Box model",
     attributes: "Attributes",
+    expand_rail: "Expand rail",
+    zoom_in: "Zoom in",
+    zoom_out: "Zoom out",
+    zoom_fit: "Fit map",
+    zoom_full: "Actual size",
+    compare_next: "Compare with the next capture",
 };
 
 static KO: Strings = Strings {
@@ -265,6 +277,12 @@ static KO: Strings = Strings {
     element_inspector: "요소 인스펙터",
     box_model: "박스 모델",
     attributes: "속성",
+    expand_rail: "사이드바 펼치기",
+    zoom_in: "확대",
+    zoom_out: "축소",
+    zoom_fit: "지도 맞춤",
+    zoom_full: "실제 크기",
+    compare_next: "다음 캡처와 비교",
 };
 
 static ZH_CN: Strings = Strings {
@@ -332,4 +350,10 @@ static ZH_CN: Strings = Strings {
     element_inspector: "元素检查器",
     box_model: "盒模型",
     attributes: "属性",
+    expand_rail: "展开侧栏",
+    zoom_in: "放大",
+    zoom_out: "缩小",
+    zoom_fit: "适应地图",
+    zoom_full: "实际大小",
+    compare_next: "与下一次捕获对比",
 };

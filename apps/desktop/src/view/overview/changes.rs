@@ -4,12 +4,13 @@ use crate::{
     store::{DiffCellEntry, ScreenItem},
     view::{
         CanvasDiffVisualMode, DuiDesktopView,
+        cards::{badge, badge_inset},
         diff::{element_change, screen_change},
-        widgets::small,
+        widgets::Seen,
     },
 };
 use dui_core::diff::RenderElementChange;
-use gpui_kit::{Div, Hsla, ImageSource, RenderImage, base::StyledExt, div, img, prelude::*, px};
+use gpui_kit::{Div, Hsla, ImageSource, RenderImage, TestSupportExt, div, img, prelude::*, px};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// The most changed elements outlined on one card.
@@ -79,17 +80,13 @@ impl DuiDesktopView {
         (color, text)
     }
 
-    pub(super) fn change_badge(&self, change: &DiffCellEntry) -> Div {
+    /// The change's name on a picture of a width.
+    pub(super) fn change_badge(&self, change: &DiffCellEntry, width: f32) -> Option<Seen<Div>> {
         let (color, text) = self.change_mark(change);
-        div()
-            .absolute()
-            .top(px(6.0))
-            .right(px(6.0))
-            .px_2()
-            .py_0p5()
-            .rounded_full()
-            .bg(color)
-            .child(small(text, self.pal().primary_foreground).font_bold())
+        let inset = badge_inset(width);
+        let words = self.pal().primary_foreground;
+        let badge = badge("card-change", text, color, words, width)?;
+        Some(badge.top(px(inset)).right(px(inset)))
     }
 
     /// A captured picture with an outline around each changed element.
@@ -99,7 +96,7 @@ impl DuiDesktopView {
         image: Arc<RenderImage>,
         width: f32,
         height: f32,
-    ) -> Div {
+    ) -> Seen<Div> {
         let elements = match &change.render_diff {
             Some(diff) if self.canvas_diff_mode == CanvasDiffVisualMode::Render => {
                 diff.changes.as_slice()
@@ -111,6 +108,8 @@ impl DuiDesktopView {
             .take(MOST_BOXES)
             .filter_map(|element| self.element_outline(change, element, width, height));
         div()
+            .id("card-picture")
+            .test_support()
             .relative()
             .w(px(width))
             .h(px(height))

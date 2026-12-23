@@ -5,6 +5,8 @@ mod detail;
 mod diff;
 mod inspector;
 mod keys;
+#[cfg(test)]
+mod layout_tests;
 mod modals;
 mod open;
 mod overview;
@@ -14,6 +16,7 @@ mod screen_search;
 mod state;
 mod summary;
 mod title_bar;
+mod title_room;
 mod widgets;
 
 use crate::{
@@ -25,9 +28,10 @@ use crate::{
 };
 use gpui_kit::{
     Context, Div, Entity, FocusHandle, Pixels, Point, Render, Window, WindowTextSystem,
-    component::input::InputState, div, prelude::*,
+    component::input::InputState, div, prelude::*, px,
 };
 use std::{collections::BTreeMap, path::PathBuf, rc::Rc};
+use title_room::TitlePart;
 
 /// Windows narrower than this use the phone layout of the shell.
 const NARROW_WINDOW_PX: f32 = 720.0;
@@ -96,6 +100,8 @@ pub struct DuiDesktopView {
     show_capture_evidence: bool,
     canvas_diff_changed_only: bool,
     canvas_diff_mode: CanvasDiffVisualMode,
+    /// The parts of the title bar that have room in this frame.
+    title_parts: Vec<TitlePart>,
     // Element Inspector render-tree state (matching `apps/canvas` #106)
     render_trees_run: Option<usize>,
     render_trees: RunRenderTrees,
@@ -135,18 +141,31 @@ impl DuiDesktopView {
     }
 
     /// The stage of the current view beside the rail. The map takes the whole window and
-    /// runs on under the rail and the inspector.
+    /// runs on under the rail and the inspector. In a narrow window the open rail lies over
+    /// everything like a drawer.
     fn render_body(&mut self, cx: &mut Context<Self>) -> Div {
-        let rail = self.render_workspace_rail(cx);
+        let rail = div().absolute().top_0().bottom_0().left_0();
+        let rail = rail.child(self.render_workspace_rail(cx));
+        let beside_rail = div().flex_shrink_0().w(px(self.rail_room()));
         let body = div().relative().flex_1().w_full().overflow_hidden();
         let focus_active = match self.view_mode {
             ViewMode::Diff => {
                 let stage = self.render_diff_stage(cx);
-                return body.flex().flex_row().child(rail).child(stage);
+                return body
+                    .flex()
+                    .flex_row()
+                    .child(beside_rail)
+                    .child(stage)
+                    .child(rail);
             }
             ViewMode::Detail if self.full_1x_detail => {
                 let stage = self.render_detail_stage(cx);
-                return body.flex().flex_row().child(rail).child(stage);
+                return body
+                    .flex()
+                    .flex_row()
+                    .child(beside_rail)
+                    .child(stage)
+                    .child(rail);
             }
             ViewMode::Detail => true,
             ViewMode::Overview => false,
@@ -159,10 +178,10 @@ impl DuiDesktopView {
         let inspector = selected
             .filter(|_| focus_active)
             .map(|(run, screen)| self.render_floating_inspector(&run, &screen, cx));
-        let side = || div().absolute().top_0().bottom_0();
+        let right = || div().absolute().top_0().bottom_0().right_0();
         body.child(map)
-            .child(side().left_0().child(rail))
-            .children(inspector.map(|inspector| side().right_0().child(inspector)))
+            .children(inspector.map(|inspector| right().child(inspector)))
+            .child(rail)
     }
 }
 
@@ -172,6 +191,7 @@ impl Render for DuiDesktopView {
         dui_render_gpui::begin_frame(window);
         let p = self.pal();
         self.fit_window(window);
+        self.fit_title(cx);
         let title_bar = self.render_title_bar(cx);
         let body = self.render_body(cx);
         let picker = self.picker_open.then(|| self.render_work_picker_modal(cx));

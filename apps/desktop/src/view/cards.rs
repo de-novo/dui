@@ -1,34 +1,79 @@
 //! The picture of one screen, from its archived model or its captured evidence.
-use super::DuiDesktopView;
+use super::{
+    DuiDesktopView,
+    widgets::{Seen, short},
+};
 use crate::{
     i18n,
     model_card::{self, CardModel},
     store::{CellItem, RunItem, ScreenItem},
 };
 use gpui_kit::{
-    AnyElement, Hsla, ImageSource, SharedString, base::StyledExt, component::label::Label, div,
+    AnyElement, Div, Hsla, ImageSource, Role, SharedString, TestSupportExt, base::StyledExt, div,
     img, prelude::*, px,
 };
 
-/// A small status pill pinned to a card frame's bottom-left corner, clear of the
-/// screen's top content and of the diff badge (top-right).
-fn card_badge(label: impl Into<SharedString>, bg: Hsla, fg: Hsla) -> impl IntoElement {
-    div()
-        .absolute()
-        .bottom(px(6.0))
-        .left(px(6.0))
-        .whitespace_nowrap()
+/// The room a badge keeps to the edges of its card.
+const BADGE_INSET: f32 = 6.0;
+/// A picture narrower than this has room for a dot, but not for a badge's words.
+const WORDS_WIDTH: f32 = 76.0;
+/// The least width with room for the dot.
+const DOT_WIDTH: f32 = 20.0;
+
+/// A round mark on a card of a width: its words, shortened to the card, or a dot of the same
+/// color that carries them for a screen reader.
+pub(super) fn badge(
+    id: &'static str,
+    label: impl Into<SharedString>,
+    fill: Hsla,
+    text: Hsla,
+    width: f32,
+) -> Option<Seen<Div>> {
+    if width < DOT_WIDTH {
+        return None;
+    }
+    let label = label.into();
+    let pill = div().id(id).absolute().rounded_full().bg(fill).shadow_sm();
+    if width < WORDS_WIDTH {
+        let dot = pill.size(px(8.0)).border_1().border_color(text);
+        return Some(dot.role(Role::Label).aria_value(label).test_support());
+    }
+    let words = pill
+        .max_w(px(width - BADGE_INSET * 2.0))
         .px_2()
         .py_0p5()
-        .rounded_full()
-        .bg(bg)
-        .shadow_sm()
-        .child(
-            Label::new(label.into())
-                .text_xs()
-                .font_semibold()
-                .text_color(fg),
-        )
+        .child(short(label, text).font_semibold());
+    Some(words.test_support())
+}
+
+/// A status badge in the card's bottom-left corner, clear of the screen's top content and of
+/// the change badge at the top right.
+fn status_badge(
+    label: impl Into<SharedString>,
+    fill: Hsla,
+    text: Hsla,
+    width: f32,
+) -> Option<Seen<Div>> {
+    let inset = badge_inset(width);
+    let badge = badge("card-status", label, fill, text, width)?;
+    Some(badge.bottom(px(inset)).left(px(inset)))
+}
+
+pub(super) fn badge_inset(width: f32) -> f32 {
+    if width < WORDS_WIDTH {
+        2.0
+    } else {
+        BADGE_INSET
+    }
+}
+
+/// How many lines of a reason fit over the status badge of a card.
+fn reason_lines(width: f32, height: f32) -> usize {
+    const LINE: f32 = 16.0;
+    if width < WORDS_WIDTH {
+        return 0;
+    }
+    (((height - 38.0) / LINE).max(0.0) as usize).min(3)
 }
 
 impl DuiDesktopView {
@@ -100,6 +145,8 @@ impl DuiDesktopView {
         let p = self.pal();
         let tr = i18n::strings(self.lang);
         let frame = div()
+            .id("card-picture")
+            .test_support()
             .relative()
             .w(px(w))
             .h(px(h))
@@ -114,10 +161,11 @@ impl DuiDesktopView {
         {
             return frame
                 .child(img(ImageSource::Render(ri)).w(px(w)).h(px(h)))
-                .child(card_badge(
+                .children(status_badge(
                     tr.capture_evidence,
                     p.primary,
                     p.primary_foreground,
+                    w,
                 ))
                 .into_any_element();
         }
@@ -129,19 +177,19 @@ impl DuiDesktopView {
                 frame
                     .child(painted.card.clone().element())
                     .when(gaps > 0, |el| {
-                        el.child(card_badge(
+                        el.children(status_badge(
                             format!("{} · {gaps}", tr.unverified),
                             p.glass,
                             p.foreground,
+                            w,
                         ))
                     })
                     .into_any_element()
             }
             CardModel::Unrenderable(reason) => {
-                let source = screen
-                    .native_source
-                    .as_ref()
-                    .map(|_| screen.missing_preview(compact));
+                let lines = reason_lines(w, h);
+                let native = screen.native_source.as_ref().filter(|_| lines > 1);
+                let source = native.map(|_| screen.missing_preview(compact));
                 frame
                     .flex()
                     .flex_col()
@@ -150,26 +198,21 @@ impl DuiDesktopView {
                     .gap_1()
                     .p_2()
                     .pb(px(30.0))
-                    .child(
-                        div()
-                            .w_full()
-                            .overflow_hidden()
-                            .line_clamp(3)
-                            .text_xs()
-                            .text_center()
-                            .text_color(p.muted_foreground)
-                            .child(SharedString::from(reason)),
-                    )
-                    .child(card_badge(tr.unrenderable, p.foreground, p.background))
-                    .when_some(source, |el, source| {
+                    .when(lines > 0, |el| {
                         el.child(
                             div()
-                                .max_w_full()
+                                .w_full()
                                 .overflow_hidden()
-                                .line_clamp(1)
-                                .child(Label::new(source).text_xs().text_color(p.muted_foreground)),
+                                .line_clamp(lines - usize::from(source.is_some()))
+                                .text_ellipsis()
+                                .text_xs()
+                                .text_center()
+                                .text_color(p.muted_foreground)
+                                .child(SharedString::from(reason)),
                         )
                     })
+                    .children(status_badge(tr.unrenderable, p.foreground, p.background, w))
+                    .children(source.map(|source| short(source, p.muted_foreground).max_w_full()))
                     .into_any_element()
             }
         }

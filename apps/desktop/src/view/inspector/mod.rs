@@ -7,7 +7,7 @@ mod evidence;
 
 use super::{
     DuiDesktopView, INSPECTOR_WIDTH, route_short_name,
-    widgets::{Framed, act, column, hairline, row, small, square},
+    widgets::{Framed, Seen, act, button_named, column, hairline, row, short, sign, small, square},
 };
 use crate::{
     i18n::{self, Strings},
@@ -16,7 +16,7 @@ use crate::{
     tokens::Palette,
 };
 use gpui_kit::{
-    Context, Div, MouseButton, Stateful,
+    Context, Div, MouseButton, Stateful, TestSupportExt,
     base::StyledExt,
     component::{button::Button, label::Label},
     div,
@@ -41,7 +41,7 @@ fn topic(id: &'static str, p: &Palette) -> Stateful<Div> {
 }
 
 /// A line of the panel that can be clicked.
-fn line(id: String, p: &Palette) -> Stateful<Div> {
+fn line(id: String, p: &Palette) -> Seen<Div> {
     row()
         .id(id)
         .w_full()
@@ -51,6 +51,8 @@ fn line(id: String, p: &Palette) -> Stateful<Div> {
         .glass(p)
         .cursor_pointer()
         .justify_between()
+        .gap_2()
+        .test_support()
 }
 
 impl DuiDesktopView {
@@ -70,7 +72,7 @@ impl DuiDesktopView {
             .size_full()
             .p_4()
             .rounded_xl()
-            .framed(p.glass_line, p.glass)
+            .framed(p.glass_line, if self.narrow() { p.card } else { p.glass })
             .shadow_lg()
             .overflow_y_scroll()
             .gap_3()
@@ -89,7 +91,8 @@ impl DuiDesktopView {
             .child(self.comment_targets(screen, cx))
             .child(self.comment_composer(cx))
             .children(error.map(|error| small(error, p.primary)))
-            .child(self.comment_list(&comments, cx));
+            .child(self.comment_list(&comments, cx))
+            .test_support();
         div()
             .id("floating-inspector-wrapper")
             .w(px(INSPECTOR_WIDTH))
@@ -115,20 +118,22 @@ impl DuiDesktopView {
             .font_bold()
             .text_color(p.foreground);
         let names = column()
+            .min_w_0()
             .gap_1()
             .child(title)
             .child(small(screen.path.clone(), p.muted_foreground))
             .children(source)
             .child(small(i18n::strings(self.lang).archive, p.muted_foreground));
-        let close = square("inspector-close-btn", 28.0)
-            .on_mouse_down(
-                MouseButton::Left,
-                act(cx, |this| {
-                    this.full_1x_detail = false;
-                    this.view_mode = ViewMode::Overview;
-                }),
-            )
-            .child(Label::new("✕").text_sm().text_color(p.muted_foreground));
+        let close =
+            square("inspector-close-btn", 28.0).child(sign("✕", p.muted_foreground).text_sm());
+        let close = button_named(
+            close,
+            i18n::strings(self.lang).close,
+            act(cx, |this| {
+                this.full_1x_detail = false;
+                this.view_mode = ViewMode::Overview;
+            }),
+        );
         div()
             .flex()
             .items_start()
@@ -173,7 +178,7 @@ impl DuiDesktopView {
             )
     }
 
-    fn width_line(&self, idx: usize, cell: &CellItem, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn width_line(&self, idx: usize, cell: &CellItem, cx: &mut Context<Self>) -> Seen<Div> {
         let p = self.pal();
         let tr = i18n::strings(self.lang);
         let status = if cell.status_kind == "verified" && cell.screen_evidence.is_some() {
@@ -197,7 +202,7 @@ impl DuiDesktopView {
                 }),
             )
             .child(small(format!("{width} px"), p.foreground).font_semibold())
-            .child(small(status, p.muted_foreground))
+            .child(short(status, p.muted_foreground))
     }
 
     fn inspector_links(&self, run: &RunItem, screen: &ScreenItem, cx: &mut Context<Self>) -> Div {
@@ -211,9 +216,7 @@ impl DuiDesktopView {
         links.children(edges.map(|(idx, edge)| {
             let target = run.screens.iter().position(|s| s.path == edge.to_path);
             line(format!("insp-edge-{idx}"), &p)
-                .gap_2()
-                .overflow_hidden()
-                .child(small(format!("↗ {}", edge.to_path), p.foreground))
+                .child(short(format!("↗ {}", edge.to_path), p.foreground))
                 .when_some(target, |el, target| {
                     el.on_mouse_down(
                         MouseButton::Left,

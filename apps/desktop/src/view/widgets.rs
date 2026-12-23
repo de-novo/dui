@@ -2,8 +2,9 @@
 use super::DuiDesktopView;
 use crate::tokens::Palette;
 use gpui_kit::{
-    App, Context, Div, ElementId, Hsla, SharedString, Stateful, Window,
-    base::StyledExt,
+    App, ClickEvent, Context, Div, ElementId, Hsla, MouseButton, Role, SharedString, Stateful,
+    TestSupportExt, Window,
+    base::{ObservedElement, StyledExt},
     component::{
         button::{Button, ButtonVariants as _},
         label::Label,
@@ -24,16 +25,22 @@ pub(super) fn act<E: 'static>(
     })
 }
 
-/// [`act`] for a control that lies on something else that listens, like the map.
-pub(super) fn act_here<E: 'static>(
-    cx: &Context<DuiDesktopView>,
-    change: impl Fn(&mut DuiDesktopView) + 'static,
-) -> impl Fn(&E, &mut Window, &mut App) + 'static {
-    cx.listener(move |this, _: &E, _, cx| {
-        cx.stop_propagation();
-        change(this);
-        cx.notify();
-    })
+/// An element the tests can find.
+pub(super) type Seen<E> = ObservedElement<Stateful<E>>;
+
+/// Make `el` a button that a screen reader calls `name`. The press ends here, so a button on
+/// the map or the title bar moves neither.
+pub(super) fn button_named(
+    el: Stateful<Div>,
+    name: impl Into<SharedString>,
+    press: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Seen<Div> {
+    el.role(Role::Button)
+        .aria_label(name)
+        .cursor_pointer()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(press)
+        .test_support()
 }
 
 /// Text in the size of nearly every label.
@@ -67,18 +74,35 @@ pub(super) trait Framed: Styled + Sized {
 
 impl<T: Styled> Framed for T {}
 
-/// A clickable square that holds one sign.
+/// Text on one line that ends in an ellipsis where its room ends.
+#[track_caller]
+pub(super) fn short(text: impl Into<SharedString>, color: Hsla) -> Label {
+    small(text, color).min_w_0().truncate()
+}
+
+/// A sign on a button. The button's name says what it means, so it is no label of its own.
+pub(super) fn sign(text: &'static str, color: Hsla) -> Seen<Div> {
+    div()
+        .id(text)
+        .text_xs()
+        .text_color(color)
+        .child(text)
+        .test_support()
+}
+
+/// A square that holds one sign.
 pub(super) fn square(id: impl Into<ElementId>, side: f32) -> Stateful<Div> {
     div()
         .id(id)
         .w(px(side))
         .h(px(side))
+        .flex_shrink_0()
         .rounded_md()
         .centered()
-        .cursor_pointer()
 }
 
-/// A round button that is filled while `on`, and `idle` is its text color otherwise.
+/// The look of a round button that is filled while `on`, and `idle` is its text color
+/// otherwise.
 pub(super) fn pill(
     id: &'static str,
     label: impl Into<SharedString>,
@@ -93,17 +117,17 @@ pub(super) fn pill(
     };
     div()
         .id(id)
+        .flex_shrink_0()
         .px_2()
         .py_0p5()
         .rounded_full()
         .framed(line, fill)
-        .cursor_pointer()
-        .child(small(label, text).font_semibold())
+        .child(short(label, text).font_semibold())
 }
 
 /// A button of a group in which `on` marks the current choice.
 pub(super) fn choice(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bool) -> Button {
-    let button = Button::new(id).label(label);
+    let button = Button::new(id).label(label).max_w_full();
     if on {
         button.primary()
     } else {

@@ -1,6 +1,7 @@
 //! What is selected, and the actions that change it.
 use super::{CanvasDiffVisualMode, CommentTargetChoice, DuiDesktopView};
 use crate::{
+    i18n,
     options::ViewMode,
     store::{
         self, CellItem, NewCommentAnchor, RunItem, RunRenderTrees, ScreenItem,
@@ -110,6 +111,30 @@ impl DuiDesktopView {
         self.dark_mode = !self.dark_mode;
         Theme::change(tokens::theme_mode(self.dark_mode), window, cx);
         cx.notify();
+    }
+
+    pub(super) fn toggle_evidence(&mut self) {
+        self.show_capture_evidence = !self.show_capture_evidence;
+    }
+
+    pub(super) fn toggle_changed_only(&mut self) {
+        self.canvas_diff_changed_only = !self.canvas_diff_changed_only;
+    }
+
+    pub(super) fn show_diff_as(&mut self, mode: CanvasDiffVisualMode) {
+        self.canvas_diff_mode = mode;
+        if mode == CanvasDiffVisualMode::Overlay {
+            self.ensure_diff_loaded();
+        }
+    }
+
+    pub(super) fn theme_name(&self) -> &'static str {
+        let tr = i18n::strings(self.lang);
+        if self.dark_mode {
+            tr.theme_dark
+        } else {
+            tr.theme_light
+        }
     }
 
     pub(super) fn theme_sign(&self) -> &'static str {

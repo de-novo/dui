@@ -6,7 +6,7 @@ use crate::{
     view::{
         DuiDesktopView,
         diff::{element_change, screen_change},
-        widgets::{column, row, small},
+        widgets::{column, row, short, small},
     },
 };
 use gpui_kit::{
@@ -62,13 +62,18 @@ impl DuiDesktopView {
         )
     }
 
-    // Labels are told apart by where they are made, so each title counts as its caller's.
-    #[track_caller]
-    fn change_thumb(&self, title: &'static str, image: Arc<RenderImage>, line: Hsla) -> Div {
+    fn change_thumb(
+        &self,
+        title: &'static str,
+        image: Arc<RenderImage>,
+        line: Hsla,
+    ) -> Stateful<Div> {
         column()
+            .id(title)
             .flex_1()
+            .min_w_0()
             .gap_1()
-            .child(small(title, self.pal().muted_foreground))
+            .child(short(title, self.pal().muted_foreground))
             .child(
                 div()
                     .h(px(64.0))
@@ -83,8 +88,10 @@ impl DuiDesktopView {
     fn changed_elements(&self, change: &DiffCellEntry) -> Option<Div> {
         let p = self.pal();
         let elements = &change.render_diff.as_ref()?.changes;
-        let lines = elements.iter().take(MOST_ELEMENTS).map(|element| {
+        let shown = elements.iter().take(MOST_ELEMENTS).enumerate();
+        let lines = shown.map(|(idx, element)| {
             div()
+                .id(("changed-element", idx))
                 .px_2()
                 .py_1()
                 .rounded_sm()
