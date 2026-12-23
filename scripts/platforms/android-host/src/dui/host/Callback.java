@@ -14,11 +14,17 @@ import org.kxml2.io.KXmlParser;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
-/** What layoutlib asks of the application: the host's has no resources or classes of its own. */
+/** What layoutlib asks of the application: its classes are the host's, its resources those of a library. */
 final class Callback extends LayoutlibCallback {
-  private static final int FIRST = 0x7f000001;
+  /** Beyond the types that a library's own resources have. */
+  private static final int FIRST = 0x7f700001;
   private final Map<ResourceReference, Integer> ids = new HashMap<>();
   private final Map<Integer, ResourceReference> references = new HashMap<>();
+
+  Callback(Map<ResourceReference, Integer> numbers) {
+    ids.putAll(numbers);
+    numbers.forEach((name, number) -> references.put(number, name));
+  }
 
   @Override
   public Object loadView(String name, Class[] signature, Object[] arguments) throws Exception {
