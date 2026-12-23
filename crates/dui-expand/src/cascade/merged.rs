@@ -144,7 +144,7 @@ pub(super) fn decide_with_merged_table(
         generated::restore_rule_ids(&mut report);
     }
     // Only cross-round proof and context caches can be reused after this pass.
-    clear_custom_value_cache(true, true);
+    clear_custom_value_cache(tree.table_identity, true, true);
     report
 }
 
@@ -232,7 +232,7 @@ fn decision_tree(
     let same_environment =
         LAST_DECISION_ENVIRONMENT.with(|last| last.borrow().as_ref() == Some(&environment));
     let same_tree = LAST_DECISION_TREE.with(|last| last.borrow().as_ref() == Some(&decided_tree));
-    clear_custom_value_cache(same_environment, same_tree);
+    clear_custom_value_cache(table_id, same_environment, same_tree);
     if !same_environment {
         reset_identity_interns(table_digest.map(|digest| (digest, table_id)));
     }
@@ -244,7 +244,8 @@ fn decision_tree(
 /// Every stylesheet, user-agent and inline declaration that wins on its own element.
 fn apply_rules(root: &mut sm::Node, pass: CascadePass<'_>) -> DecisionLog {
     writing_pass::remap_inline_sides(root, pass);
-    let mut completion_properties = cascade_model_properties(pass.table);
+    let mut completion_properties =
+        (*cascade_model_properties(pass.table, pass.tree.table_identity)).clone();
     completion_properties.extend(tree_presentation_properties(pass.tree));
     if pass.settled_execution {
         completion_properties.extend(settled_animation::completion_properties(pass.table));
