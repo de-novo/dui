@@ -1,10 +1,11 @@
 """Buttons and the controls that look like one."""
 from gi.repository import Gdk, Gio, Gtk
 
+from icons import BLOCK as ICON
+from icons import SIZE
 from spec import Spec, find
 
 PRESSABLE = [(), ("hovered",), ("pressed",), ("focused",), ("disabled",)]
-ICON = "media-playback-start-symbolic"
 VARIANTS = {"suggested": "suggested-action", "destructive": "destructive-action", "flat": "flat"}
 
 
@@ -44,7 +45,7 @@ def variant(name):
                 variant=name, states=PRESSABLE, texts={"title": "Button"})
 
 
-BLOCK = [{"icon": ICON, "slot": "icon"}]
+BLOCK = [{"block": SIZE, "slot": "icon"}]
 
 BUTTONS = [
     Spec("button", "Gtk.Button", lambda states: button(states, label="Button"), states=PRESSABLE, texts={"title": "Button"}),

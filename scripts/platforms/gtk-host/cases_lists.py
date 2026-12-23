@@ -2,7 +2,7 @@
 from gi.repository import Gio, GLib, GObject, Gtk
 
 from cases_buttons import dress
-from spec import Spec, find
+from spec import Spec, find, piece, text
 
 WIDTH = 240
 
@@ -25,7 +25,7 @@ def list_row(states):
     return box
 
 
-def tree(progress=None, sorted_by=None, expander=0, align=None):
+def tree(progress=None, sorted_by=None, expander=0, align=None, sortable=False):
     """A tree view with two columns: a name and, when asked, a progress cell."""
     store = Gtk.TreeStore(str, int)
     parent = store.append(None, ["Parent", 40])
@@ -45,6 +45,8 @@ def tree(progress=None, sorted_by=None, expander=0, align=None):
     if sorted_by is not None:
         name.set_sort_indicator(True)
         name.set_sort_order(sorted_by)
+    if sortable:
+        name.set_sort_column_id(0)
     view.set_expander_column(view.get_column(expander))
     view.expand_all()
     return view
@@ -107,26 +109,44 @@ def popover(states):
     return widget
 
 
+def menu_pieces(*first):
+    return [piece("menu-item", text("Open", "label"), states=list(first)), piece("menu-item", text("Save", "label"), states=["disabled"]),
+            piece("menu-separator"), piece("menu-item", text("Close", "label"))]
+
+
+def tree_piece(expander=0):
+    """The rows of `tree` as the look holds them: a row, and its children inside it."""
+    child = piece("tree-item", text("Child", "cells"), text("70", "cells"), slot="content", numbers={"level": 1, "expander": expander})
+    return piece("tree-item", text("Parent", "cells"), text("40", "cells"), child, states=["expanded"], numbers={"children": 1, "expander": expander})
+
+
+ITEMS = [piece("menu-bar-item", text("File", "label")), piece("menu-bar-item", text("Edit", "label"))]
+HEADER = piece("table-row", text("Name"), text("Amount"), variant="header")
+TREE = [HEADER, tree_piece()]
 ORDERS = {"ascending": Gtk.SortType.ASCENDING, "descending": Gtk.SortType.DESCENDING}
 ALIGNS = {"start": (0, 0), "center": (0.5, 0.5), "end": (1, 1)}
 
 LISTS = [
-    Spec("list", "Gtk.ListBox", list_box, texts={"rows": ["One", "Two", "Three"]}, numbers={"index": 1}, width=WIDTH),
+    Spec("list", "Gtk.ListBox", list_box, content=[
+        piece("list-row", text("One")), piece("list-row", text("Two"), states=["selected"]), piece("list-row", text("Three"))], width=WIDTH),
     Spec("list-row", "Gtk.ListBoxRow", list_row, states=[(), ("hovered",), ("selected",), ("selected", "hovered"), ("disabled",)],
          texts={"content": "Row"}, width=WIDTH, target=find("row"), subject=find("row")),
-    Spec("tree", "Gtk.TreeView", lambda _: tree(), width=WIDTH),
-    Spec("tree", "Gtk.TreeView:expander-column", lambda _: tree(expander=1), name="expander-second", width=WIDTH),
-    *[Spec("tree", "Gtk.TreeViewColumn:sort-indicator, sort-order", lambda _, order=order: tree(sorted_by=order), name=name, width=WIDTH)
+    Spec("tree", "Gtk.TreeView", lambda _: tree(), content=TREE, width=WIDTH),
+    Spec("tree", "Gtk.TreeView:expander-column", lambda _: tree(expander=1), name="expander-second", content=[HEADER, tree_piece(expander=1)], width=WIDTH),
+    *[Spec("tree", "Gtk.TreeViewColumn:sort-indicator, sort-order", lambda _, order=order: tree(sorted_by=order), name=name,
+           content=[piece("table-row", text("Name"), text("Amount"), variant="header", numbers={"sorted": 0, "descending": int(name == "descending")}), tree_piece()], width=WIDTH)
       for name, order in ORDERS.items()],
     *[Spec("tree", "Gtk.CellRendererProgress:text-xalign, text-yalign", lambda _, align=align: tree("Text", align=align),
            name=f"progress-{name}", width=WIDTH) for name, align in ALIGNS.items()],
-    Spec("table", "Gtk.ColumnView", column_view, width=WIDTH),
-    Spec("calendar", "Gtk.Calendar", calendar, numbers={"firstWeekday": 3, "days": 30, "index": 14}, texts={"month": "April 2026"}),
-    Spec("menu", "Gtk.PopoverMenu", popover_menu, stage="popover", subject=find("contents")),
-    Spec("menu", "Gtk.PopoverMenu, the first item pointed at", popover_menu, name="pointed", states=[("hovered",)], stage="popover",
+    Spec("tree", "Gtk.TreeViewColumn:sort-column-id", lambda _: tree(sortable=True), name="sortable", content=TREE, width=WIDTH),
+    Spec("table", "Gtk.ColumnView", column_view, content=[
+        HEADER, piece("table-row", text("One"), text("0"), states=["selected"]), piece("table-row", text("Two"), text("1"))], width=WIDTH),
+    Spec("calendar", "Gtk.Calendar", calendar, numbers={"firstWeekday": 3, "days": 30, "index": 14}, texts={"month": "April", "year": "2026"}),
+    Spec("menu", "Gtk.PopoverMenu", popover_menu, content=menu_pieces(), stage="popover", subject=find("contents")),
+    Spec("menu", "Gtk.PopoverMenu, the first item pointed at", popover_menu, name="pointed", states=[("hovered",)], content=menu_pieces("hovered"), stage="popover",
          subject=find("contents"), target=find("modelbutton")),
     Spec("popover", "Gtk.Popover", popover, stage="popover", texts={"content": "Content"}, subject=find("contents")),
-    Spec("menu-bar", "Gtk.PopoverMenuBar", menu_bar, texts={"items": ["File", "Edit"]}, width=WIDTH),
+    Spec("menu-bar", "Gtk.PopoverMenuBar", menu_bar, content=ITEMS, width=WIDTH),
     Spec("menu-bar", "Gtk.PopoverMenuBar, the first item pointed at", menu_bar, name="pointed", states=[("hovered",)],
-         texts={"items": ["File", "Edit"]}, width=WIDTH, target=find("item")),
+         content=ITEMS, width=WIDTH, target=find("item")),
 ]

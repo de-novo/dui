@@ -2,6 +2,7 @@
 from gi.repository import Gtk
 
 from cases_buttons import dress
+from icons import BLOCK, SIZE
 from spec import Spec
 
 EDITABLE = [(), ("hovered",), ("focused",), ("disabled",), ("error",), ("error", "focused")]
@@ -24,10 +25,10 @@ def progress_entry():
 
 
 def icon_entry():
-    return Gtk.Entry(text="Text", primary_icon_name="media-playback-start-symbolic", secondary_icon_name="media-playback-start-symbolic")
+    return Gtk.Entry(text="Text", primary_icon_name=BLOCK, secondary_icon_name=BLOCK)
 
 
-ICONS = [{"icon": "start", "slot": "leading-icon"}, {"icon": "end", "slot": "trailing-icon"}]
+ICONS = [{"block": SIZE, "slot": "leading-icon"}, {"block": SIZE, "slot": "trailing-icon"}]
 
 FIELDS = [
     Spec("text-field", "Gtk.Entry", field(lambda: Gtk.Entry(text="Text")), states=EDITABLE, texts={"string": "Text"}, width=WIDTH),

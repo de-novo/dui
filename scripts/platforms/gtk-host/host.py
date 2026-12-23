@@ -1,6 +1,6 @@
 """The GTK 4 reference host: draws standard controls offscreen and writes pictures and facts.
 
-    host.py OUT --scale 1|2 [--theme libadwaita|gtk] [--only kind,kind]
+    host.py OUT --scale 1|2 [--theme libadwaita|gtk] [--only kind,kind] [--share I/N]
 
 It uses the public GTK 4 and libadwaita API through GObject introspection and needs an X or
 Wayland display, such as Xvfb. Light and dark come from the public colour scheme API, and the
@@ -16,11 +16,12 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gsk", "4.0")
-from gi.repository import Gdk, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, Gio, Gtk, Pango  # noqa: E402
 
 from capture import MARGIN, Camera, settle  # noqa: E402
 import cases  # noqa: E402
 import facts  # noqa: E402
+import icons  # noqa: E402
 from spec import apply_input  # noqa: E402
 
 BACKDROP = Gtk.StateFlags.BACKDROP
@@ -28,11 +29,25 @@ BACKDROP = Gtk.StateFlags.BACKDROP
 PLAIN = {"black": "#000000", "white": "#ffffff"}
 
 
+# GNOME's own interface font. A distribution's defaults name another font and accent.
+FONT = "Adwaita Sans 11"
+
+
+def gnome_defaults():
+    """The accent of libadwaita's documentation, through the desktop's setting for it. The
+    settings live in memory (GSETTINGS_BACKEND) and last as long as the process."""
+    name = "org.gnome.desktop.interface"
+    if Gio.SettingsSchemaSource.get_default().lookup(name, True) is None:
+        raise RuntimeError("gsettings-desktop-schemas is missing, so the accent is the distribution's")
+    Gio.Settings.new(name).set_string("accent-color", "blue")
+
+
 class Stage:
     """The window the controls stand in, in one colour scheme at a time."""
 
     def __init__(self, theme):
         self.adw = None
+        gnome_defaults()
         if theme == "libadwaita":
             gi.require_version("Adw", "1")
             from gi.repository import Adw
@@ -42,11 +57,18 @@ class Stage:
         settings = Gtk.Settings.get_default()
         settings.props.gtk_enable_animations = False
         settings.props.gtk_cursor_blink = False
+        settings.props.gtk_font_name = FONT
         # The whole stage is `.background`, the documented class of a window's own colours.
         self.window = Gtk.Window(decorated=False, default_width=1000, default_height=900)
         self.room = Gtk.Box(halign=Gtk.Align.START, valign=Gtk.Align.START)
-        self.room.add_css_class("background")
-        self.window.set_child(self.room)
+        # An empty sheet in the same colours goes below every picture.
+        self.sheet = Gtk.Box()
+        self.sheet.set_size_request(1, 1)
+        whole = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        for part in (self.room, self.sheet):
+            part.add_css_class("background")
+            whole.append(part)
+        self.window.set_child(whole)
         self.window.present()
         settle(self.window)
 
@@ -76,6 +98,8 @@ def frame_of(widget, inside):
 
 def mount(stage, spec, states):
     """Puts the control on its stage. Gives the control and the widget to picture."""
+    # Only a control that moves needs the clock: without it GTK draws no spinner.
+    Gtk.Settings.get_default().props.gtk_enable_animations = spec.limit is not None
     widget = spec.make(frozenset(states))
     if spec.width or spec.height:
         widget.set_size_request(spec.width or -1, spec.height or -1)
@@ -119,11 +143,7 @@ def shoot(camera, stage, pictured, subject, path, ground=None):
     # The size of a widget's paintable is that of its border box.
     layer = (paper, MARGIN - x, MARGIN - y, *frame_of(pictured, pictured)[2:])
     size = (width + 2 * MARGIN, height + 2 * MARGIN)
-    if ground is None and pictured is stage.room:
-        camera.picture([layer], *size, path)
-        return
-    # A popover or a window stands over the plain stage.
-    camera.picture([ground or (Gtk.WidgetPaintable.new(stage.room), 0, 0, *size), layer], *size, path)
+    camera.picture([ground or (Gtk.WidgetPaintable.new(stage.sheet), 0, 0, *size), layer], *size, path)
 
 
 def draw_scene(camera, stage, spec, states, scene, out, case):
@@ -134,7 +154,7 @@ def draw_scene(camera, stage, spec, states, scene, out, case):
         settle(window)
         active(window, inactive)
         apply_input(spec.target(widget), states)
-        settle(window)
+        settle(window, 60 if spec.limit else 3)
         active(window, inactive)
         subject = spec.subject(widget)
         name = f"{out}/pictures/{case['id']}-{scene}"
@@ -145,15 +165,8 @@ def draw_scene(camera, stage, spec, states, scene, out, case):
         case["geometry"] = {"frame": {"width": width, "height": height}}
         case["parts"] = {"labels": facts.labels(subject), "nodes": facts.nodes(subject)}
         case["scenes"][scene] = {"colors": facts.colors(subject)}
-        case["minimum"] = natural(subject)
     finally:
         unmount(stage, spec, widget)
-
-
-def natural(widget):
-    """The minimum and natural size GTK measures, width first."""
-    measured = [widget.measure(way, -1) for way in (Gtk.Orientation.HORIZONTAL, Gtk.Orientation.VERTICAL)]
-    return [[one.minimum, one.natural] for one in measured]
 
 
 def grounds(camera, stage, pictured, subject, name):
@@ -171,6 +184,8 @@ def describe(spec, states):
     for key in ("variant", "numbers", "texts", "content"):
         if getattr(spec, key) is not None:
             case[key] = getattr(spec, key)
+    if spec.limit:
+        case["captureLimit"] = spec.limit
     return {**case, "scenes": {}}
 
 
@@ -202,12 +217,15 @@ def main():
     parser.add_argument("--scale", type=int, default=1)
     parser.add_argument("--theme", default="libadwaita", choices=["libadwaita", "gtk"])
     parser.add_argument("--only", default="")
+    parser.add_argument("--share", default="0/1", help="draw every nth case, counted from the first number")
     options = parser.parse_args()
     os.makedirs(f"{options.out}/pictures", exist_ok=True)
     Gtk.init()
+    icons.install()
     stage, camera = Stage(options.theme), Camera(options.scale)
     only = set(filter(None, options.only.split(",")))
-    chosen = [one for one in cases.SPECS if not only or one.kind in only]
+    share, shares = map(int, options.share.split("/"))
+    chosen = [one for one in cases.SPECS if not only or one.kind in only][share::shares]
     found = {one.case_id(states): describe(one, states) for one in chosen for states in one.states}
     failed = {}
     for scene in ("light", "dark", "light-inactive", "dark-inactive"):
@@ -219,8 +237,9 @@ def main():
                     draw_scene(camera, stage, spec, states, scene, options.out, case)
                 except Exception as error:  # noqa: BLE001 - reported, and the run fails at the end
                     failed[f"{case['id']} {scene}"] = repr(error)
+    camera.renderer.unrealize()
     document = {"system": system(stage, options.theme, options.scale), "cases": found}
-    with open(f"{options.out}/facts-{options.scale}.json", "w") as file:
+    with open(f"{options.out}/facts-{options.scale}-{share}.json", "w") as file:
         json.dump(document, file)
     print(f"gtk host: {len(found)} cases at {options.scale}x, {len(failed)} failed")
     for name, reason in failed.items():

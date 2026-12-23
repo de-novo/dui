@@ -1,18 +1,40 @@
 #!/bin/sh
-# Installs GTK 4 and libadwaita in a Fedora container and runs the host at both scales.
-#   run.sh OUT [host.py options]      started by scripts/platforms/gtk-host/container.sh
+# Runs the host in the release that setup.sh unpacked, at both scales and in parallel shares.
+#   run.sh ROOT OUT [host.py options]
 set -eu
-here=$(dirname "$0") out=$1
+here=$(cd "$(dirname "$0")" && pwd)
+root=$1 out=$2
+shift 2
+shares=${DUI_GTK_SHARES:-3}
+sudo rm -rf "$root/host" "$root/out"
+sudo cp -r "$here" "$root/host"
+mountpoint -q "$root/proc" || sudo mount -t proc proc "$root/proc"
+mountpoint -q "$root/dev" || sudo mount --bind /dev "$root/dev"
+cat <<'INNER' | sudo tee "$root/host/draw.sh" >/dev/null
+set -eu
+export HOME=/tmp GDK_BACKEND=x11 GTK_A11Y=none ADW_DISABLE_PORTAL=1 GSETTINGS_BACKEND=memory LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
+shares=$1
 shift
-dnf install -y -q --setopt=install_weak_deps=False \
-  gtk4 libadwaita python3-gobject adwaita-icon-theme adwaita-sans-fonts adwaita-mono-fonts \
-  xorg-x11-server-Xvfb dbus-daemon >/dev/null 2>&1
-export GDK_BACKEND=x11 GTK_A11Y=none LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 PYTHONDONTWRITEBYTECODE=1
-status=0
+pids= status=0
 for scale in 1 2; do
-  GDK_SCALE=$scale xvfb-run -a -s "-screen 0 2560x2048x24" python3 "$here/host.py" "$out" --scale "$scale" "$@" || status=$?
+  for share in $(seq 0 $((shares - 1))); do
+    display=$((90 + scale * 10 + share))
+    Xvfb ":$display" -screen 0 2560x2048x24 -nolisten tcp >/dev/null 2>&1 &
+    server=$!
+    (sleep 1; status=0
+     DISPLAY=:$display GDK_SCALE=$scale python3 /host/host.py /out --scale "$scale" --share "$share/$shares" "$@" || status=$?
+     kill "$server"; exit "$status") &
+    pids="$pids $!"
+  done
 done
-mkdir -p "$out/fonts"
-rpm -ql adwaita-sans-fonts adwaita-mono-fonts | grep '\.ttf$' | xargs -I{} cp {} "$out/fonts/"
-rpm -q gtk4 libadwaita pango cairo adwaita-icon-theme adwaita-sans-fonts > "$out/packages.txt"
-exit $status
+for pid in $pids; do wait "$pid" || status=$?; done
+mkdir -p /out/fonts
+cp /usr/share/fonts/truetype/adwaita*/*.ttf /out/fonts/ 2>/dev/null || find /usr/share/fonts -name 'Adwaita*' -exec cp {} /out/fonts/ \;
+dpkg-query -W libgtk-4-1 libadwaita-1-0 libpango-1.0-0 libcairo2 adwaita-icon-theme fonts-adwaita-sans > /out/packages.txt
+exit "$status"
+INNER
+status=0
+sudo chroot "$root" sh /host/draw.sh "$shares" "$@" 2>&1 | grep -v 'Gtk-Message\|G[dt]k-WARNING\|MESA-EGL\|fallback .C. locale\|^$' || true
+sudo chown -R "$(id -u):$(id -g)" "$root/out"
+rm -rf "$out"
+cp -r "$root/out" "$out"

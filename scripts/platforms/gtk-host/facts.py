@@ -19,17 +19,30 @@ def box(x, y, width, height):
     return {"x": number(x), "y": number(y), "width": number(width), "height": number(height)}
 
 
+def origin(widget):
+    """Where the border box begins. A widget's own coordinates start at its content box."""
+    ok, found = widget.compute_bounds(widget)
+    return (found.origin.x, found.origin.y) if ok else (0, 0)
+
+
 def bounds(widget, inside):
+    """The border box, from the top left of the border box of `inside`."""
     ok, found = widget.compute_bounds(inside)
     if not ok:
         return None
-    return box(found.origin.x, found.origin.y, found.size.width, found.size.height)
+    left, top = origin(inside)
+    return box(found.origin.x - left, found.origin.y - top, found.size.width, found.size.height)
+
+
+def content_point(widget, inside):
+    _, at = widget.compute_point(inside, Graphene.Point().init(0, 0))
+    left, top = origin(inside)
+    return at.x - left, at.y - top
 
 
 def content(widget, inside):
     """The content box: `get_width` leaves out margin, border and padding."""
-    ok, at = widget.compute_point(inside, Graphene.Point().init(0, 0))
-    return box(at.x, at.y, widget.get_width(), widget.get_height()) if ok else None
+    return box(*content_point(widget, inside), widget.get_width(), widget.get_height())
 
 
 def font(widget):
@@ -42,15 +55,15 @@ def font(widget):
 
 def label(widget, inside):
     """Where a label draws its text: the logical rect and baseline of its layout."""
-    ok, origin = widget.compute_point(inside, Graphene.Point().init(0, 0))
+    left, top = content_point(widget, inside)
     x, y = widget.get_layout_offsets()
     _, logical = widget.get_layout().get_pixel_extents()
     baseline = widget.get_layout().get_baseline() / Pango.SCALE
     return {
-        "frame": box(origin.x + x + logical.x, origin.y + y + logical.y, logical.width, logical.height),
+        "frame": box(left + x + logical.x, top + y + logical.y, logical.width, logical.height),
         "text": widget.get_layout().get_text(),
         "font": font(widget),
-        "baseline": number(origin.y + y + baseline),
+        "baseline": number(top + y + baseline),
     }
 
 

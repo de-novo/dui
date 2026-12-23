@@ -1,9 +1,11 @@
 """Bars, pages, panes, labels and dialogs."""
 from gi.repository import Gdk, Gtk
 
-from cases_buttons import ICON, dress
+from cases_buttons import dress
 from cases_choices import switcher
-from spec import Spec, find
+from icons import BLOCK as ICON
+from icons import SIZE
+from spec import Spec, piece, text
 
 WIDTH = 320
 
@@ -88,9 +90,12 @@ COLORS = {"palette": "#3584e4", "custom": "#123456"}
 PANES = [
     Spec("title-bar", "Gtk.HeaderBar", header_bar, texts={"heading": "Title"}, width=WIDTH),
     Spec("window-controls", "Gtk.WindowControls", controls),
-    Spec("toolbar", "Gtk.ActionBar", action_bar, content=[{"kind": "button", "content": [{"text": "Button", "slot": "label"}]}], width=WIDTH),
-    Spec("page", "Gtk.Notebook", notebook, texts={"tabs": ["One", "Two"]}, numbers={"index": 0}, width=WIDTH),
-    Spec("navigation-sidebar", "Gtk.StackSidebar", sidebar, texts={"entries": ["One", "Two", "Three"]}, numbers={"index": 0}, width=160, height=160),
+    Spec("toolbar", "Gtk.ActionBar", action_bar, content=[piece("button", text("Button", "label"))], width=WIDTH),
+    Spec("page", "Gtk.Notebook", notebook, content=[
+        piece("tab-strip", piece("tab", text("One", "label"), states=["selected"]), piece("tab", text("Two", "label")), slot="tab-bar")], width=WIDTH),
+    Spec("navigation-sidebar", "Gtk.StackSidebar", sidebar, content=[
+        piece("navigation-sidebar-item", text("One", "label"), states=["selected"]),
+        piece("navigation-sidebar-item", text("Two", "label")), piece("navigation-sidebar-item", text("Three", "label"))], width=160, height=160),
     Spec("group-box", "Gtk.Frame", frame, texts={"title": "Title", "content": "Content"}, width=WIDTH),
     Spec("expander", "Gtk.Expander", expander, states=[(), ("expanded",), ("disabled",)], texts={"heading": "Title", "content": "Content"}, width=WIDTH),
     *[Spec("message-bar", f"Gtk.InfoBar {name}", lambda states, kind=kind: info_bar(states, kind), variant=name,
@@ -101,10 +106,10 @@ PANES = [
     Spec("text-label", "Gtk.Label", lambda states: dress(Gtk.Label(label="Label"), states), states=[(), ("disabled",)], texts={"string": "Label"}),
     *[Spec("text-label", "Gtk.Inscription:text-overflow", lambda _, overflow=overflow: inscription(overflow), name=f"overflow-{name}",
            texts={"string": "A text that is longer than its room"}, width=120) for name, overflow in OVERFLOWS.items()],
-    Spec("icon", "Gtk.Image", lambda states: dress(Gtk.Image(icon_name=ICON), states), states=[(), ("disabled",)], content=[{"icon": ICON}]),
+    Spec("icon", "Gtk.Image", lambda states: dress(Gtk.Image(icon_name=ICON), states), states=[(), ("disabled",)], content=[{"block": SIZE}]),
     *[Spec("alert-dialog", "Gtk.MessageDialog:message-type", lambda _, kind=kind: message(kind), variant=name, stage="window",
            texts={"heading": "Title", "detail": "Text"}, content=[
-               {"kind": "dialog-action", "slot": "actions", "content": [{"text": name, "slot": "label"}]} for name in ("_Cancel", "_OK")])
+               piece("dialog-action", text(name, "label"), slot="actions") for name in ("Cancel", "OK")])
       for name, kind in TYPES.items()],
     *[Spec("color-picker", "Gtk.ColorChooser:rgba", lambda _, color=color: color_chooser(color), name=name, texts={"color": color})
       for name, color in COLORS.items()],

@@ -72,6 +72,7 @@ RANGES = [
            numbers={**HALF, "value": value}, width=WIDTH) for value in (0.2, 0.6, 1)],
     Spec("gauge", "Gtk.LevelBar:mode", lambda states: level(states, 3, Gtk.LevelBarMode.DISCRETE, 5), name="discrete",
          numbers={"value": 3, "minimum": 0, "maximum": 5}, width=WIDTH),
-    Spec("progress-ring", "Gtk.Spinner", lambda states: dress(Gtk.Spinner(spinning=True), states)),
+    Spec("progress-ring", "Gtk.Spinner", lambda states: dress(Gtk.Spinner(spinning=True), states),
+         limit="the spinner turns, and a picture shows one moment"),
     Spec("scrollbar", "Gtk.Scrollbar", scrollbar, states=[(), ("hovered",)], numbers={"extent": 0.4}, height=WIDTH),
 ]

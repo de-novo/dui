@@ -37,8 +37,21 @@ class Spec:
     # The widget inside the made one that the control's look describes.
     subject: Callable[[Gtk.Widget], Gtk.Widget] = lambda widget: widget
 
+    # Why one picture cannot stand for the control, when it cannot.
+    limit: Optional[str] = None
+
     def case_id(self, states):
         return "-".join([self.kind, *filter(None, [self.variant, self.name]), *states])
+
+
+def text(value, slot=None):
+    return {"text": value, **({"slot": slot} if slot else {})}
+
+
+def piece(kind, *content, **more):
+    """A control inside the control, for the comparison to build: `slot`, `states`,
+    `variant` and `numbers` as in a case."""
+    return {"kind": kind, **more, "content": list(content)}
 
 
 def apply_input(widget, states):
