@@ -42,6 +42,10 @@ fn is_factor(property: P) -> bool {
             | P::Order
             | P::ZIndex
             | P::FontWeight
+            | P::CornerTopLeftShape
+            | P::CornerTopRightShape
+            | P::CornerBottomRightShape
+            | P::CornerBottomLeftShape
             | P::AspectRatio
             | P::MaxLines
             | P::GridColumnStart
@@ -441,12 +445,18 @@ fn substitute(value: &mut Value, context: &dyn Context) -> Result<(), String> {
 
 /// `#rrggbb`, `#rrggbbaa`, `$token`, each with an optional `/opacity`, or `top over under`:
 /// the first color laid over the second (source over, as Flutter `Color.alphaBlend` and
-/// Compose `compositeOver` blend them).
+/// Compose `compositeOver` blend them). `/opaque` drops the opacity that the color has,
+/// and may stand before a new one.
 pub(super) fn color(text: &str, context: &dyn Context) -> Result<String, String> {
     if let Some((top, under)) = text.split_once(" over ") {
         return Ok(over(&color(top, context)?, &color(under, context)?));
     }
-    let (base, opacity) = match text.split_once('/') {
+    if let Some(base) = text.strip_suffix("/opaque") {
+        let mut base = color(base, context)?;
+        base.truncate("#rrggbb".len());
+        return Ok(base);
+    }
+    let (base, opacity) = match text.rsplit_once('/') {
         Some((base, opacity)) => (
             base,
             Some(
@@ -460,6 +470,7 @@ pub(super) fn color(text: &str, context: &dyn Context) -> Result<String, String>
         None => (text, None),
     };
     let base = match base.strip_prefix('$') {
+        Some(_) if base.contains('/') => color(base, context)?,
         Some(token) => context.color(token)?,
         None => base.to_ascii_lowercase(),
     };

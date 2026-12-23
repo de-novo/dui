@@ -752,6 +752,7 @@ mod tests {
                 marker_symbol: None,
                 turn: None,
                 squeeze: None,
+                glyphs: Vec::new(),
                 x: 0.0,
                 y: 0.0,
                 width: 1.0,

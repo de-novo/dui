@@ -3,12 +3,13 @@
 use super::{
     attribute::{Length, boolean, length},
     edges::Styled,
+    enlarge::{Ask, Target},
     fraction,
     limits::{self, Kind, Mark},
-    metrics::{Arrangement, Metrics},
-    operator::Form,
+    metrics::Arrangement,
+    operator::{Core, Form},
     part::{Content, Part},
-    prepare::{Setter, Stretch},
+    prepare::Setter,
     row::{self, Item},
     scripts::{self, Pair},
 };
@@ -26,6 +27,23 @@ enum Schema {
     Limits(bool, bool),
     /// Columns of scripts, with those before the base from this part on.
     Columns(Option<usize>),
+    /// A row under a root sign, or a base under it and its index.
+    Root {
+        index: bool,
+    },
+}
+
+impl Schema {
+    /// Whether the parts are in a row, which operators in it stretch to.
+    fn is_row(self) -> bool {
+        matches!(self, Self::Row | Self::Padded | Self::Root { index: false })
+    }
+
+    /// Whether an operator in the parts stretches to what is beside the whole. In Chrome 161
+    /// the base of scripts, the top of a fraction and what is in `mpadded` do not.
+    fn passes_on(self) -> bool {
+        matches!(self, Self::Row | Self::Limits(..))
+    }
 }
 
 /// The columns of `mmultiscripts`, when the element has pairs of scripts on each side
@@ -51,6 +69,8 @@ fn schema(tag: &str, parts: &[Part]) -> Schema {
         "mover" if count == 2 => Schema::Limits(false, true),
         "munderover" if count == 3 => Schema::Limits(true, true),
         "mmultiscripts" => columns(parts).unwrap_or(Schema::Row),
+        "msqrt" => Schema::Root { index: false },
+        "mroot" if count == 2 => Schema::Root { index: true },
         _ => Schema::Row,
     }
 }
@@ -68,23 +88,24 @@ fn root_sign(tag: &str) -> bool {
     matches!(tag, "msqrt" | "mroot")
 }
 
-/// Gives the operators of a row the form of their place (§3.2.4.2). As in Chrome, spaces
-/// count as operands here, and the innermost row decides.
-fn place_operators(tag: &str, parts: &mut [Part]) {
+/// Gives the operators among the parts the form of their place (§3.2.4.2). As in Chrome, spaces
+/// count as operands here, scripts and fractions are rows like any other, and the innermost
+/// element decides.
+fn place_operators(parts: &mut [Part]) {
     let last = parts.len().saturating_sub(1);
-    let leads = led(tag);
     for (index, part) in parts.iter_mut().enumerate() {
         let Some(core) = part.core.as_mut().filter(|core| core.placed.is_none()) else {
             continue;
         };
-        core.placed = match (leads, index) {
-            (true, 0) => None,
-            (true, _) => Some(Form::Postfix),
-            (false, _) if last == 0 => Some(Form::Infix),
-            (false, 0) => Some(Form::Prefix),
-            (false, index) if index == last => Some(Form::Postfix),
-            (false, _) => Some(Form::Infix),
-        };
+        core.placed = Some(if last == 0 {
+            Form::Infix
+        } else if index == 0 {
+            Form::Prefix
+        } else if index == last {
+            Form::Postfix
+        } else {
+            Form::Infix
+        });
     }
 }
 
@@ -92,9 +113,6 @@ fn place_operators(tag: &str, parts: &mut [Part]) {
 fn embellished(tag: &str, parts: &[Part]) -> Option<usize> {
     if led(tag) {
         return parts.first()?.core.is_some().then_some(0);
-    }
-    if root_sign(tag) {
-        return None;
     }
     let mut operators = parts
         .iter()
@@ -109,95 +127,116 @@ fn embellished(tag: &str, parts: &[Part]) -> Option<usize> {
     alone.then_some(index)
 }
 
+/// Whether the operator a part stands for stretches along the line or, with `false`, across it.
+fn stretches(part: &Part) -> Option<bool> {
+    let core = part.core.as_ref()?;
+    core.properties().stretchy.then(|| core.along_line())
+}
+
+/// What operators stretch to beside these parts: along the line their width, across it their
+/// height.
+fn largest<'a>(along: bool, parts: impl Iterator<Item = &'a Part>) -> Target {
+    if along {
+        return Target::Inline(parts.map(|part| part.metrics.width).fold(0.0, f64::max));
+    }
+    let (ascent, descent) = parts.fold((0.0_f64, 0.0_f64), |(ascent, descent), part| {
+        let size = part.metrics;
+        (ascent.max(size.ascent), descent.max(size.descent))
+    });
+    Target::Block { ascent, descent }
+}
+
 impl Setter<'_> {
     /// The content of an element whose parts are elements.
     pub(super) fn arranged(
         &mut self,
         element: &sm::Element,
         own: Styled<'_>,
-        stretch: Option<Stretch>,
+        target: Option<Target>,
     ) -> Content {
         let tag = element.tag.as_str();
         let (mut parts, sources, others) = self.parts(&element.children, own);
-        place_operators(tag, &mut parts);
+        place_operators(&mut parts);
         let operator = embellished(tag, &parts);
-        self.stretch(&mut parts, &sources, own, (operator, stretch, led(tag)));
-        let arrangement = self.arrange(element, own, &parts, operator.is_some());
-        if root_sign(tag) {
-            let reason = "display: the root sign is not drawn";
-            self.notes.reason(&element.id, reason);
-        }
+        // What is under a root sign is a row of its own, and may be an operator.
+        let spaced = operator.is_none();
+        let operator = operator.filter(|_| !root_sign(tag));
+        let schema = schema(tag, &parts);
+        self.enlarge(&mut parts, &sources, own, schema, operator.zip(target));
+        let (arrangement, sign) = if let Schema::Root { index } = schema {
+            self.root(element, own, &parts, (index, spaced))
+        } else {
+            (self.arrange(element, own, &parts, spaced), None)
+        };
         Content {
             core: operator.and_then(|index| parts[index].core.clone()),
             space: !led(tag) && !root_sign(tag) && parts.iter().all(|part| part.space),
             arrangement,
+            sign,
             parts,
             others,
-            baseline: None,
+            ..Content::default()
         }
     }
 
-    /// Lays the operators that stretch out again, now that the parts beside them are known
-    /// (§3.3.1.1). In a part that is an operator itself only that one stretches, to what is
-    /// beside the part.
-    fn stretch(
+    /// Lays the operators out again that look different at their place, now that the parts
+    /// beside them are known (§3.3.1.1 and §3.4.2.2). In a part that is an operator itself only
+    /// that one stretches, to what is beside the part.
+    fn enlarge(
         &mut self,
         parts: &mut [Part],
         sources: &[&sm::Element],
         own: Styled<'_>,
-        (operator, stretch, leads): (Option<usize>, Option<Stretch>, bool),
+        schema: Schema,
+        given: Option<(usize, Target)>,
     ) {
-        if let Some(index) = operator
-            && let Some(stretch) = stretch
-        {
-            self.stretch_one(parts, sources, own, (index, stretch));
-            return;
+        let given = given.filter(|_| schema.passes_on());
+        if let Some((index, target)) = given {
+            self.again(&mut parts[index], sources[index], own, Some(target));
         }
-        if leads {
-            return;
+        let given = given.map(|(index, _)| index);
+        let along = matches!(schema, Schema::Limits(..));
+        let asks = along || (schema.is_row() && given.is_none());
+        let stretchy = |(at, part): (usize, &Part)| {
+            asks && given != Some(at) && stretches(part) == Some(along)
+        };
+        let stretchy: Vec<bool> = parts.iter().enumerate().map(stretchy).collect();
+        if !stretchy.contains(&false) {
+            // Nothing says how large they are to be: the largest of them does, each as small
+            // as it can be.
+            let nothing = largest(along, std::iter::empty());
+            for (part, source) in parts.iter_mut().zip(sources) {
+                self.again(part, source, own, Some(nothing));
+            }
         }
-        let stretches: Vec<Option<bool>> = parts
+        let all = !stretchy.contains(&false);
+        let sized = parts
             .iter()
-            .map(|part| {
-                let core = part.core.as_ref()?;
-                let properties = core.properties();
-                (properties.stretchy && !core.along_line()).then_some(properties.symmetric)
-            })
-            .collect();
-        let beside: Vec<Metrics> = parts
-            .iter()
-            .zip(&stretches)
-            .filter(|(_, stretches)| stretches.is_none())
-            .map(|(part, _)| part.metrics)
-            .collect();
-        let most = |edge: fn(&Metrics) -> f64| beside.iter().map(edge).fold(0.0, f64::max);
-        let (ascent, descent) = (most(|part| part.ascent), most(|part| part.descent));
-        for (index, symmetric) in stretches.into_iter().enumerate() {
-            if let Some(symmetric) = symmetric {
-                let target = Stretch {
-                    ascent,
-                    descent,
-                    symmetric,
-                };
-                self.stretch_one(parts, sources, own, (index, target));
+            .zip(&stretchy)
+            .filter(|(_, stretchy)| all || !**stretchy);
+        let target = largest(along, sized.map(|(part, _)| part));
+        for (index, stretchy) in stretchy.into_iter().enumerate() {
+            let core = parts[index].core.as_ref();
+            let differs = stretchy || core.is_some_and(Core::looks_by_form);
+            if differs && given != Some(index) {
+                let target = stretchy.then_some(target);
+                self.again(&mut parts[index], sources[index], own, target);
             }
         }
     }
 
-    fn stretch_one(
+    /// Lays a part out again with what is now known of the operator in it.
+    fn again(
         &mut self,
-        parts: &mut [Part],
-        sources: &[&sm::Element],
+        part: &mut Part,
+        source: &sm::Element,
         own: Styled<'_>,
-        (index, stretch): (usize, Stretch),
+        target: Option<Target>,
     ) {
-        let (Some(part), Some(source)) = (parts.get_mut(index), sources.get(index)) else {
-            return;
-        };
-        let placed = part.core.as_ref().and_then(|core| core.placed);
-        if let Some(mut again) = self.part(source, own, Some(stretch)) {
+        let form = part.core.as_ref().and_then(|core| core.placed);
+        if let Some(mut again) = self.part(source, own, Ask { target, form }) {
             if let Some(core) = &mut again.core {
-                core.placed = placed;
+                core.placed = form;
             }
             *part = again;
         }
@@ -208,12 +247,12 @@ impl Setter<'_> {
         element: &sm::Element,
         own: Styled<'_>,
         parts: &[Part],
-        operator: bool,
+        spaced: bool,
     ) -> Arrangement {
         let metrics = |index: usize| parts[index].metrics;
         match schema(&element.tag, parts) {
-            Schema::Row => in_row(parts, element.tag == "math" || !operator),
-            Schema::Padded => padded(element, own, in_row(parts, !operator)),
+            Schema::Row | Schema::Root { .. } => in_row(parts, element.tag == "math" || spaced),
+            Schema::Padded => padded(element, own, in_row(parts, spaced)),
             Schema::Fraction => {
                 let font = self.font(own);
                 let units = (own.env, own.font_size());
@@ -262,7 +301,8 @@ impl Setter<'_> {
             sup: sup.then(|| parts[parts.len() - 1].metrics),
         };
         let cramped = own.word(P::MathShift) == Some("compact");
-        scripts::arrange(parts[0].metrics, &[pair], &[], &self.font(own), cramped)
+        let base = (parts[0].metrics, parts[0].italic);
+        scripts::arrange(base, &[pair], &[], &self.font(own), cramped)
     }
 
     fn columns(&mut self, own: Styled<'_>, parts: &[Part], divider: Option<usize>) -> Arrangement {
@@ -280,7 +320,8 @@ impl Setter<'_> {
         let after = pairs(&parts[1..divider.unwrap_or(parts.len())]);
         let before = divider.map_or_else(Vec::new, |at| pairs(&parts[at + 1..]));
         let cramped = own.word(P::MathShift) == Some("compact");
-        let mut out = scripts::arrange(parts[0].metrics, &after, &before, &self.font(own), cramped);
+        let base = (parts[0].metrics, parts[0].italic);
+        let mut out = scripts::arrange(base, &after, &before, &self.font(own), cramped);
         if let Some(at) = divider {
             // The divider itself is an empty box at the base.
             out.places.insert(at, out.places[0]);
@@ -289,7 +330,7 @@ impl Setter<'_> {
     }
 }
 
-fn in_row(parts: &[Part], spaced: bool) -> Arrangement {
+pub(super) fn in_row(parts: &[Part], spaced: bool) -> Arrangement {
     let items: Vec<Item> = parts
         .iter()
         .map(|part| Item {

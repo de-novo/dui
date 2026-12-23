@@ -70,6 +70,7 @@ private fun beside(at: Time): List<Piece> =
 /** @param minute whether the minutes are being chosen, not the hours */
 private fun time(kind: String, source: String, at: Time, minute: Boolean, style: @Composable () -> Map<String, Any>, make: @Composable (TimePickerState) -> Unit) = Spec(
     kind = kind,
+    frames = if (kind == "time-input") CARET_FRAMES else FRAMES,
     variant = at.variant,
     form = at.form ?: "minute${at.minute}".takeIf { minute },
     source = source,

@@ -77,6 +77,7 @@ const item = (size) => ({
 const KINDS = {
   matrixTransform: { value: [2, 0, 0, 2, 5, 6] },
   // A move by (20, 0) and half the size from one copy to the next.
+  popoverRoom: { value: false },
   replicatorStep: { value: [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 1, 0, 20, 0, 0, 1] },
   // The middle half of the image.
   unitRect: { value: { x: 0.25, y: 0.25, width: 0.5, height: 0.5 } },

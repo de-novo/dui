@@ -40,6 +40,8 @@ export function listRow(facts) {
       {
         name: "texts",
         style: { direction: "column", grow: 1, shrink: 1 },
+        // Two lines begin below the top of the row, whatever is left under them.
+        when: [rule(["slot:supporting-text"], { alignSelf: "start", marginTop: facts.label("list-row-two-lines").frame.y })],
         parts: [text("title", "subhead"), text("content", "subhead"), text("supporting-text", "body1", { color: facts.textColor("list-row-two-lines", "$textPrimary", 1) })],
       },
       { name: "trailing", slot: "trailing" },

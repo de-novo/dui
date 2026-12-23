@@ -1199,8 +1199,8 @@ pub(super) const FONT_EXTENTS: &str =
 
 /// How much further than the ascent and descent the tallest glyphs of the font reach:
 /// Android `includeFontPadding` starts the first line at `FontMetrics.top` and ends the last
-/// one at `FontMetrics.bottom`. Android has all four in whole pixels, these two rounded
-/// outwards.
+/// one at `FontMetrics.bottom`, both rounded outwards to whole pixels of the screen. The line
+/// box itself has whole CSS pixels over and under its baseline, which the room is added to.
 pub(super) fn font_padding(
     style: &ComputedStyle,
     text: &TextStyle,
@@ -1220,7 +1220,14 @@ pub(super) fn font_padding(
         .font_metrics(&natural)
         .glyph_extent
         .ok_or(FONT_EXTENTS)?;
-    Ok((top.ceil() - ascent.round(), bottom.ceil() - descent.round()))
+    let device = Some(measurer.device_scale())
+        .filter(|device| device.is_finite() && *device > 0.0)
+        .unwrap_or(1.0);
+    let outwards = |extent: f64| (extent * device).ceil() / device;
+    Ok((
+        outwards(top) - ascent.round(),
+        outwards(bottom) - descent.round(),
+    ))
 }
 
 /// Whether a box of this `display` is a block container whose own lines `textBoxTrim`

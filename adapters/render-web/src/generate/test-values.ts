@@ -3,6 +3,7 @@ import { cellRow } from "../cell-rows/index.js";
 import { ROOT_FONT_UNIT_EXAMPLES } from "../cell-rows/kit.js";
 import type { Cell, Json } from "../cells.js";
 import { bareLength, clipShapeCellValue } from "../clip-shape-values.js";
+import { imageCellValue } from "../image-values.js";
 import { LENGTH_EXAMPLES, color, keyword, length, number } from "../fixturelib.js";
 import { positionCellValue } from "./replaced.js";
 
@@ -204,6 +205,7 @@ function filterPaintValue(value: NonNullable<Cell["value"]>): Json | undefined {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "image") return imageCellValue(value.form);
   if (value.kind === "scrollbarColor") {
     return {
       kind: "scrollbarColor",
@@ -251,8 +253,17 @@ function fontTokenValue(cell: Cell, value: NonNullable<Cell["value"]>): Json | u
     };
   }
   if (value.kind === "position") return positionCellValue(value.form);
+  if (value.kind === "textShadows") {
+    const row = cellRow(cell.property ?? "")?.value;
+    if (row?.kind === "textShadows") return row;
+  }
   if (value.kind === "text") {
+    // A property that takes quoted text tests the quoted value of its row.
+    const row = cellRow(cell.property ?? "")?.value;
+    if (row?.kind === "keyword" && String(row.value).startsWith('"')) return row;
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
+    // CSS Text Decoration 3 §3.1: a mark of the first character of a string.
+    if (cell.property === "textEmphasisMark") return keyword('"*"');
     if (cell.property === "listStyleType") return keyword("square");
     return keyword("4px 4px 0 2px #0000ff, -3px -3px 0 #ff0000");
   }

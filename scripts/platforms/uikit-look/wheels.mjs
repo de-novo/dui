@@ -117,6 +117,11 @@ export function place(facts, id, wheel, isOne = () => true) {
 }
 
 const BAND = "date-picker.wheels";
+/// A label higher than its line has the line in its middle. The line is as high as what the font
+/// has over and under it, to the next point.
+const lineOf = ({ ascender, descender }) => Math.ceil(ascender - descender);
+const middleOf = ({ frame, font }) => ({ paddingTop: round(frame.y + (frame.height - lineOf(font)) / 2) });
+const type = (one) => ({ ...middleOf(one), lineHeight: lineOf(one.font), fontSize: one.font.pointSize });
 
 function row(facts) {
   const id = BAND;
@@ -128,14 +133,15 @@ function row(facts) {
   const ink = facts.probe("list-row", "title").color;
   const seen = (step, on = window) => opacity(ink, facts.probe(id, `row.${step}`).color, on);
   const shapes = projections(facts, id);
-  const text = (one) => ({ paddingTop: one.frame.y, lineHeight: one.frame.height, fontSize: one.font.pointSize });
+  // The labels of a picker of its own fill their rows; those of a date do not.
+  const [own] = wheelsOf(facts, "picker-wheel");
   if (!label) throw new Error("the wheel's rows need the label color");
   return {
     name: "row",
     style: {
       display: "none", position: "absolute", left: 0, top: 0, width: facts.frame(id).width, height: box.height,
       alignItems: "start", justifyContent: "center", whiteSpace: "nowrap", color: "$label",
-      paddingStart: { times: "before" }, paddingEnd: { times: "after" }, ...text({ frame, font }),
+      paddingStart: { times: "before" }, paddingEnd: { times: "after" }, ...type({ frame, font }),
       transformOriginX: 0, transformOriginY: 0,
     },
     when: [
@@ -146,9 +152,12 @@ function row(facts) {
         if: ["from:index=0"],
         style: {
           display: "flex", opacity: seen(0, facts.probe(id, "band").color), top: chosen.corners[0][1],
-          paddingStart: { times: "chosenBefore" }, paddingEnd: { times: "chosenAfter" }, ...text(chosen),
+          paddingStart: { times: "chosenBefore" }, paddingEnd: { times: "chosenAfter" }, ...type(chosen),
         },
       },
+      { if: ["has:equal-digits"], style: { fontFeatures: { kind: "fontFeatures", settings: [{ tag: "tnum", value: 1 }] } } },
+      { if: ["!variant:column"], style: middleOf(own.rows[0]) },
+      { if: ["!variant:column", "from:index=0"], style: middleOf(own.chosen[0]) },
     ],
     repeat: "slot:content",
     slot: "item",

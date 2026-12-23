@@ -12,12 +12,12 @@ use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
 use taffy::{
-    AvailableSpace, NodeId,
+    AbsoluteAxis, AvailableSpace, NodeId,
     prelude::{BoxSizing, Dimension, LengthPercentageAuto, Size},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Intrinsic {
+pub(super) enum Intrinsic {
     MinContent,
     MaxContent,
     Fit,
@@ -51,6 +51,18 @@ impl IntrinsicLimits {
         (limits.inline() || limits.block()).then_some(limits)
     }
 
+    pub(super) fn node(&self) -> NodeId {
+        self.node
+    }
+
+    /// The least and the most size of an axis, where the content gives it.
+    pub(super) fn along(&self, axis: AbsoluteAxis) -> [Option<Intrinsic>; 2] {
+        match axis {
+            AbsoluteAxis::Horizontal => [self.min_width, self.max_width],
+            AbsoluteAxis::Vertical => [self.min_height, self.max_height],
+        }
+    }
+
     fn inline(&self) -> bool {
         self.min_width.is_some() || self.max_width.is_some()
     }
@@ -66,7 +78,7 @@ pub(super) fn resolve(
     root: NodeId,
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
-    let limits = std::mem::take(&mut builder.intrinsic_limits);
+    let limits = builder.intrinsic_limits.clone();
     if limits.is_empty() {
         return Ok(());
     }

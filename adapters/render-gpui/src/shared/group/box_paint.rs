@@ -329,7 +329,10 @@ impl Drawer<'_, '_> {
                 Some(((start, end), chosen)) if x >= start && x < end => chosen,
                 Some(_) | None => (ink, tone),
             };
-            let coverage = tone.share(coverage.0[0]);
+            let coverage = match self.resampled {
+                true => f32::from(coverage.0[0]) / 255.0,
+                false => tone.share(coverage.0[0]),
+            };
             let index = (y * out.width + x) as usize;
             raster::over(&mut out.pixels[index], ink.map(|value| value * coverage));
         }

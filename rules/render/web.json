@@ -7755,6 +7755,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.wordSpacing=unresolved"
     },
     {
+      "cell": "style.textShadow=textShadows",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-shadow of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textShadow=textShadows",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textShadow=textShadows"
+    },
+    {
       "cell": "style.textShadow=inherit",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS text-shadow of the same meaning",
@@ -7817,6 +7824,27 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textAlign",
       "fixture": "adapters/render-web/fixtures/cells/style.textAlign--justify.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textAlign=justify"
+    },
+    {
+      "cell": "style.textAlign=-webkit-left",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textAlign",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAlign=-webkit-left",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAlign=-webkit-left"
+    },
+    {
+      "cell": "style.textAlign=-webkit-center",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textAlign",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAlign=-webkit-center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAlign=-webkit-center"
+    },
+    {
+      "cell": "style.textAlign=-webkit-right",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textAlign",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textAlign=-webkit-right",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textAlign=-webkit-right"
     },
     {
       "cell": "style.textAlign=inherit",
@@ -17740,19 +17768,53 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=unresolved"
     },
     {
+      "cell": "style.listStyleImage=image:linearGradient",
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:linearGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:linearGradient"
+    },
+    {
+      "cell": "style.listStyleImage=image:radialGradient",
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:radialGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:radialGradient"
+    },
+    {
+      "cell": "style.listStyleImage=image:conicGradient",
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:conicGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:conicGradient"
+    },
+    {
+      "cell": "style.listStyleImage=image:url",
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=image:url",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=image:url"
+    },
+    {
       "cell": "style.listStyleImage=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=none"
     },
     {
       "cell": "style.listStyleImage=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=inherit"
     },
     {
       "cell": "style.listStyleImage=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.list.json#style.listStyleImage=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=token"
     },
     {
       "cell": "style.listStyleImage=unresolved",
@@ -30462,38 +30524,52 @@
     },
     {
       "cell": "style.embeddedContentSizing=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=auto"
     },
     {
       "cell": "style.embeddedContentSizing=content-width",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-width",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-width"
     },
     {
       "cell": "style.embeddedContentSizing=content-height",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-height"
     },
     {
       "cell": "style.embeddedContentSizing=content-block-size",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-block-size",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-block-size"
     },
     {
       "cell": "style.embeddedContentSizing=content-inline-size",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-inline-size",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=content-inline-size"
     },
     {
       "cell": "style.embeddedContentSizing=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=inherit"
     },
     {
       "cell": "style.embeddedContentSizing=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "Chrome 161 never resizes a frame by frame-sizing, so the value has no effect; the reference loads a larger document and keeps the default object size",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.embeddedContentSizing=token"
     },
     {
       "cell": "style.embeddedContentSizing=unresolved",
@@ -30808,18 +30884,24 @@
     },
     {
       "cell": "style.wrapShapeImageThreshold=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=number",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeImageThreshold=number"
     },
     {
       "cell": "style.wrapShapeImageThreshold=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeImageThreshold=inherit"
     },
     {
       "cell": "style.wrapShapeImageThreshold=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShapeImageThreshold=token"
     },
     {
       "cell": "style.wrapShapeImageThreshold=unresolved",
@@ -30884,6 +30966,34 @@
       "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:box",
       "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=clipShape:box"
+    },
+    {
+      "cell": "style.wrapShape=image:linearGradient",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:linearGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=image:linearGradient"
+    },
+    {
+      "cell": "style.wrapShape=image:radialGradient",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:radialGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=image:radialGradient"
+    },
+    {
+      "cell": "style.wrapShape=image:conicGradient",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:conicGradient",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=image:conicGradient"
+    },
+    {
+      "cell": "style.wrapShape=image:url",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:url",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wrapShape=image:url"
     },
     {
       "cell": "style.wrapShape=none",
@@ -31254,6 +31364,13 @@
       "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=view-transition-name",
       "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=view-transition-name"
+    },
+    {
+      "cell": "style.willChange=-webkit-box-reflect",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS will-change of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.will.json#style.willChange=-webkit-box-reflect",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.willChange=-webkit-box-reflect"
     },
     {
       "cell": "style.willChange=opacity",
@@ -35128,6 +35245,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textStrokeColor=unresolved"
     },
     {
+      "cell": "style.textMask=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.textMask=none",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS -webkit-text-security of the same meaning",
@@ -35221,6 +35343,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.hyphenation=unresolved"
     },
     {
+      "cell": "style.hyphenationCharacter=text",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS hyphenate-character of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.hyphenation.json#style.hyphenationCharacter=text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.hyphenationCharacter=text"
+    },
+    {
       "cell": "style.hyphenationCharacter=auto",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS hyphenate-character of the same meaning",
@@ -35305,6 +35434,13 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineBreakStrictness=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrictness=unresolved"
+    },
+    {
+      "cell": "style.contentLanguage=text",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS -webkit-locale of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.content.json#style.contentLanguage=text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.contentLanguage=text"
     },
     {
       "cell": "style.contentLanguage=auto",
@@ -36660,6 +36796,13 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textBoxEdge=unresolved"
+    },
+    {
+      "cell": "style.textEmphasisMark=text",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-emphasis-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textEmphasisMark=text"
     },
     {
       "cell": "style.textEmphasisMark=none",
@@ -38884,6 +39027,13 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineHeightMultiple=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeightMultiple=unresolved"
+    },
+    {
+      "cell": "style.lineStrutFontFamily=text",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS strut of the block's font and line height of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.line.json#style.lineStrutFontFamily=text",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineStrutFontFamily=text"
     },
     {
       "cell": "style.lineStrutFontFamily=auto",
@@ -43007,6 +43157,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.grainTexture=unresolved"
     },
     {
+      "cell": "style.materialUnion=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.materialUnion=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -43028,6 +43183,11 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.material.json#style.materialUnion=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.materialUnion=unresolved"
+    },
+    {
+      "cell": "style.surfaceLighting=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.surfaceLighting=none",
@@ -43167,6 +43327,11 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.anchor.json#style.anchorPlacement=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.anchorPlacement=unresolved"
+    },
+    {
+      "cell": "style.edgeConstraint=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.edgeConstraint=none",
@@ -50974,6 +51139,34 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.repeatedCopyColor=unresolved"
     },
     {
+      "cell": "style.repeatedCopyDelay=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.repeatedCopyDelay=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.repeated.json#style.repeatedCopyDelay=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.repeatedCopyDelay=unresolved"
+    },
+    {
+      "cell": "style.surfaceReflection=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.surfaceReflection=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -50995,6 +51188,11 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.surface.json#style.surfaceReflection=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.surfaceReflection=unresolved"
+    },
+    {
+      "cell": "style.surfaceRelief=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.surfaceRelief=none",
@@ -52414,6 +52612,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.placementMarginRight=unresolved"
     },
     {
+      "cell": "style.tickMarkPositions=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.tickMarkPositions=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -52702,6 +52905,11 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.tone.json#style.toneMapping=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.toneMapping=unresolved"
+    },
+    {
+      "cell": "style.listMarkerFormat=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.listMarkerFormat=auto",
@@ -55034,6 +55242,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textFitStep=unresolved"
     },
     {
+      "cell": "style.textFitSizes=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.textFitSizes=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof"
@@ -56455,6 +56668,11 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scrollbar.json#style.scrollbarThickness=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarThickness=unresolved"
+    },
+    {
+      "cell": "style.blurRamp=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
     },
     {
       "cell": "style.blurRamp=none",

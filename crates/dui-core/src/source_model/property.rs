@@ -1100,6 +1100,10 @@ pub enum StyleProperty {
     /// the steps move it: its red, green, blue and opacity are the factors of the first copy
     /// (Core Animation `CAReplicatorLayer.instanceColor`, opaque white by default).
     RepeatedCopyColor,
+    /// How many milliseconds later each next copy of `repeatedCopies` plays the motions of the
+    /// content than the copy before it; negative plays them earlier (Core Animation
+    /// `CAReplicatorLayer.instanceDelay`).
+    RepeatedCopyDelay,
     /// The vertical radius of the top-left corner; `auto` is the horizontal one (CSS
     /// Backgrounds 3 [`border-top-left-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-top-left-radius),
     /// Flutter `Radius.elliptical`).

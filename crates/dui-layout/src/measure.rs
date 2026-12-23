@@ -1,4 +1,5 @@
 use crate::math_font::{MathConstants, MathInk};
+use crate::math_sign::{Sign, SignAxis};
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 
@@ -352,6 +353,18 @@ pub trait TextMeasurer {
     /// default `None`.
     fn math_constants(&mut self, style: &TextStyle) -> Option<MathConstants> {
         self.inner()?.math_constants(style)
+    }
+
+    /// The forms the first available font of a style has for a sign of a formula along an axis,
+    /// for a mirrored sign those of its pair. `None` without the glyph or the outlines.
+    fn math_sign(
+        &mut self,
+        ch: char,
+        style: &TextStyle,
+        axis: SignAxis,
+        right_to_left: bool,
+    ) -> Option<Sign> {
+        self.inner()?.math_sign(ch, style, axis, right_to_left)
     }
 
     /// The ink of `text` set on one line. Measurers without outlines keep the default `None`.

@@ -7,7 +7,7 @@
 //! share `u` runs from 0 to 1, and the shadow's strength is [`falloff`] of it.
 
 use super::{
-    box_shadow, outline_shadow,
+    box_shadow, continuous_corner, outline_shadow,
     radii::{EllipticalRadii, EllipticalRadius, circular_radii, contour_points},
     style_values::{Rect, Values, color_value, keyword},
 };
@@ -310,7 +310,7 @@ impl Cast {
                 };
                 corner_share(
                     (left.min(right), top.min(bottom)),
-                    radius.horizontal,
+                    continuous_corner::plain(radius).horizontal,
                     (self.outside, inside),
                 )
             }

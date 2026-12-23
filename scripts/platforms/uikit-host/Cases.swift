@@ -129,10 +129,10 @@ let spacingSpecs: [Spec] = [
 ]
 
 let newSpecs = listSpecs + listTableSpecs + listSectionSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs
-  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs
+  + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs + partSpecs + styleSpecs
 
 let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
   var spec = spec
-  spec.probes = probes(spec)
+  spec.probes = spec.ownProbes ?? probes(spec)
   return spec
 }

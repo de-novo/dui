@@ -7,6 +7,7 @@ use super::{
 use crate::{
     engine::{BoxNode, BoxTree},
     math_font::{MathConstants, MathInk},
+    math_sign::{Sign, SignAxis, SignGlyph, SignPart, SignVariant},
     measure::{TextMeasure, TextMeasurer, TextStyle},
 };
 use dui_core::source_model::{self as sm, StyleProperty as P};
@@ -42,6 +43,12 @@ impl TextMeasurer for Inked {
             fraction_numerator_shift_up: part(0.5),
             fraction_denominator_shift_down: part(0.4),
             fraction_rule_thickness: part(0.05),
+            radical_vertical_gap: part(0.1),
+            radical_rule_thickness: part(0.05),
+            radical_extra_ascender: part(0.1),
+            radical_kern_before_degree: part(0.1),
+            radical_kern_after_degree: part(-0.2),
+            radical_degree_bottom_raise: 0.5,
             ..MathConstants::NONE
         })
     }
@@ -50,6 +57,41 @@ impl TextMeasurer for Inked {
         Some(MathInk {
             ascent: style.font.size * 0.6,
             descent: style.font.size * if text.contains('g') { 0.2 } else { 0.0 },
+        })
+    }
+
+    /// Brackets and root signs of 0.8 and 1.6 of the font size, and larger ones from pieces.
+    fn math_sign(&mut self, ch: char, style: &TextStyle, axis: SignAxis, _: bool) -> Option<Sign> {
+        let size = style.font.size;
+        let glyph = |id: u32, width: f64, height: f64| SignGlyph {
+            id,
+            advance: width * size,
+            right: width * size,
+            ascent: height * size,
+            ..SignGlyph::default()
+        };
+        let base = glyph(1, 0.5, 0.8);
+        if axis == SignAxis::Inline || !"()\u{221a}".contains(ch) {
+            return Some(Sign {
+                base,
+                ..Sign::default()
+            });
+        }
+        Some(Sign {
+            base,
+            grows: true,
+            variants: vec![SignVariant {
+                glyph: glyph(2, 0.6, 1.6),
+                reach: 1.6 * size,
+            }],
+            parts: vec![SignPart {
+                glyph: glyph(3, 0.6, 1.0),
+                start: size,
+                end: size,
+                reach: size,
+                extender: true,
+            }],
+            ..Sign::default()
         })
     }
 }
@@ -124,6 +166,23 @@ fn a_formula_stands_on_the_baseline_of_its_line_and_is_as_high_as_its_ink() {
         assert_eq!(box_by_id(&tree, id).text_lines[0].baseline, 12.0, "{id}");
     }
     assert!(tree.root.unresolved.is_empty());
+}
+
+/// The amounts follow the font size of the line, not that of the formula.
+#[test]
+fn a_formula_is_raised_and_lowered_as_a_script() {
+    let baseline = |align: &str| {
+        let styles = vec![(P::VerticalAlign, keyword(align)), (P::FontSize, px(10.0))];
+        let formula = with(math(vec![token("mi", "x")]), styles);
+        let tree = layout_test_tree_with_measurer(page(formula), &mut Inked);
+        assert!(tree.root.unresolved.is_empty(), "{align}");
+        let (line, formula) = (&tree.root, box_by_id(&tree, "x"));
+        line.y + line.text_lines[0].baseline - formula.y - formula.text_lines[0].baseline
+    };
+    let on_line = baseline("baseline");
+    let unit = |value: f64| (value * 64.0).floor() / 64.0;
+    assert_eq!(baseline("super") - on_line, unit(20.0 / 3.0 + 1.0));
+    assert_eq!(baseline("sub") - on_line, -5.0);
 }
 
 #[test]
@@ -239,4 +298,95 @@ fn only_the_elements_of_a_formula_are_in_its_boxes() {
         math.children[0].unresolved,
         ["a percentage inside a formula counts as zero or as not declared"]
     );
+}
+
+/// The numbers of the glyphs an operator is drawn with, and where they stand.
+fn glyphs(tree: &BoxTree, id: &str) -> Vec<(u32, f64)> {
+    let glyphs = box_by_id(tree, id).text_lines[0].glyphs.iter();
+    glyphs.map(|glyph| (glyph.id, glyph.y)).collect()
+}
+
+fn attribute(mut element: sm::Element, name: &str, value: &str) -> sm::Element {
+    let value = sm::Expr::Literal {
+        value: value.into(),
+    };
+    element.props.insert(name.to_owned(), value);
+    element
+}
+
+#[test]
+fn brackets_stretch_to_the_row_beside_them_around_the_axis() {
+    let row = vec![token("mo", "("), fraction(), token("mo", ")")];
+    let tree = layout_test_tree_with_measurer(page(math(row)), &mut Inked);
+    // The fraction reaches 16px above the baseline, 11px above the axis, and 8px below it.
+    // Twice 13px takes the form of 32px, in the middle of its room of 0.6em.
+    assert_eq!(glyphs(&tree, "("), [(2, 0.0)]);
+    assert_eq!(place(&tree, "(")[2], 12.0);
+    assert_eq!(place(&tree, "(")[3], 32.0);
+    assert_eq!(place(&tree, "(")[1], place(&tree, ")")[1]);
+}
+
+#[test]
+fn a_bracket_with_nothing_beside_it_keeps_its_size() {
+    let tree = layout_test_tree_with_measurer(page(math(vec![token("mo", "(")])), &mut Inked);
+    assert_eq!(glyphs(&tree, "("), [(1, 0.0)]);
+    assert_eq!(place(&tree, "(")[2], 12.0);
+}
+
+#[test]
+fn brackets_alone_are_all_as_large_as_the_largest() {
+    let large = attribute(token("mo", "("), "minsize", "30px");
+    let row = vec![large, token("mo", ")")];
+    let tree = layout_test_tree_with_measurer(page(math(row)), &mut Inked);
+    assert_eq!(glyphs(&tree, "("), [(2, 0.0)]);
+    assert_eq!(glyphs(&tree, ")"), [(2, 0.0)]);
+}
+
+#[test]
+fn a_root_has_its_sign_before_the_content_and_a_line_over_it() {
+    let root = holding("root-of", "msqrt", vec![token("mi", "x")]);
+    let tree = layout_test_tree_with_measurer(page(math(vec![root])), &mut Inked);
+    let [x, y, width, height] = place(&tree, "root-of");
+    // 2px of space, 1px of line and 2px above it; the sign of 16px hangs from the line.
+    assert_eq!([width, height], [22.0, 18.0]);
+    // The room is that of the widest sign, the content follows the one that is drawn.
+    assert_eq!(place(&tree, "x"), [x + 10.0, y + 5.0, 10.0, 12.0]);
+    let node = box_by_id(&tree, "root-of");
+    assert_eq!(node.text_lines[0].text, "\u{221a}");
+    assert_eq!(glyphs(&tree, "root-of"), [(1, 0.0)]);
+    let line = &node.formula_lines[0];
+    assert_eq!([line.x, line.width, line.height], [10.0, 10.0, 1.0]);
+    assert!(tree.root.unresolved.is_empty());
+}
+
+#[test]
+fn the_index_of_a_root_stands_over_the_start_of_its_sign() {
+    let parts = vec![token("mi", "x"), script("mn", "3")];
+    let root = holding("root-of", "mroot", parts);
+    let tree = layout_test_tree_with_measurer(page(math(vec![root])), &mut Inked);
+    let [x, _, width, _] = place(&tree, "root-of");
+    // 2px before the index, and 4px back after it.
+    assert_eq!(place(&tree, "3")[0], x + 2.0);
+    assert_eq!(place(&tree, "x")[0], x + 13.0);
+    assert_eq!(width, 25.0);
+}
+
+#[test]
+fn a_font_without_a_root_sign_is_named() {
+    struct Signless;
+    impl TextMeasurer for Signless {
+        fn measure(&mut self, text: &str, style: &TextStyle, wrap: Option<f64>) -> TextMeasure {
+            Inked.measure(text, style, wrap)
+        }
+        fn math_constants(&mut self, style: &TextStyle) -> Option<MathConstants> {
+            Inked.math_constants(style)
+        }
+        fn math_ink(&mut self, text: &str, style: &TextStyle) -> Option<MathInk> {
+            Inked.math_ink(text, style)
+        }
+    }
+    let root = holding("root-of", "msqrt", vec![token("mi", "x")]);
+    let tree = layout_test_tree_with_measurer(page(math(vec![root])), &mut Signless);
+    let reasons = &box_by_id(&tree, "root-of").unresolved;
+    assert_eq!(*reasons, ["display: the font has no root sign"]);
 }

@@ -114,7 +114,7 @@ function variantOf(variants, environment, follows) {
 // --- Fonts ---
 
 // CSS weights of the SDK's weight names, measured with the system's own HTML reader.
-const WEIGHTS = {
+export const WEIGHTS = {
   ultraLight: 100,
   thin: 200,
   light: 300,

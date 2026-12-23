@@ -1,15 +1,17 @@
 // Items that UIKit's physics move (`UIDynamicAnimator`): the places they take, as keyframes
-// (source model §9). The laws and constants were measured with scripts/platforms/uikit-motion-host.
+// (source model §9). The laws and constants were measured with scripts/platforms/uikit-motion-host,
+// and snapping with scripts/platforms/uikit-simulator-host.
 //
 // A fact with `motion: "bodies"` has the `items` with `center`, `size` and maybe `id`, the
 // `behaviors` as calls, each with the places of its `items` in that list, the `item` that the
 // element is, and for a movement that never rests the `seconds` to show.
+import { groupShape, shapeOf } from "./body-shapes.mjs";
+import { step, STEP } from "./body-step.mjs";
 import { attachment, contactsOf } from "./motion-contacts.mjs";
 import { gap, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { thinned } from "./motion-thin.mjs";
 import { partTrack } from "./motion-tracks.mjs";
 
-const STEP = 1 / 120;
 const LONGEST = 20;
 /** What a force of 1 does to an item of 100 × 100 points in a second. */
 const UNIT = 100;
@@ -20,10 +22,44 @@ const SEEN = 0.05;
 // An item keeps these values where no `UIDynamicItemBehavior` sets them.
 const MATTER = { density: 1, elasticity: 0.2, friction: 0.2, resistance: 0.1, angularResistance: 0.1, charge: 0 };
 
-function bodyOf({ center, size }) {
+/** The item at its centre of mass. */
+const placed = (x, y, shape) => ({ x: x - shape.middle[0], y: y - shape.middle[1], angle: 0, shape, speed: { x: 0, y: 0 }, spin: 0, turns: true, ...MATTER });
+
+function bodyOf({ center, size, shape, path }) {
   if (![center?.x, center?.y, size?.width, size?.height].every(Number.isFinite)) gap("The place or size of the item is not known");
-  return { x: center.x, y: center.y, angle: 0, width: size.width, height: size.height, speed: { x: 0, y: 0 }, spin: 0, turns: true, ...MATTER };
+  return Object.assign(placed(center.x, center.y, shapeOf({ size, shape, path })), { size: [size.width, size.height] });
 }
+
+/** The items of an animator. One with `members` moves the items at those places. */
+function bodiesOf(items) {
+  const single = items.map((item) => (item.members ? undefined : bodyOf(item)));
+  return items.map(({ members }, index) => {
+    if (!members) return single[index];
+    const held = members.map((place) => single[place] ?? gap("The items of the group are not known"));
+    const from = members.map((place, member) => ({ ...items[place].center, size: items[place].size, shape: held[member].shape }));
+    const { x, y, shape } = groupShape(from);
+    const group = Object.assign(placed(x, y, shape), { members });
+    held.forEach((body, member) => Object.assign(body, { group, away: [from[member].x - x, from[member].y - y] }));
+    return group;
+  });
+}
+
+const turned = ([x, y], angle) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+
+/** How an item has turned. UIKit turns a group in steps of 1/5000. */
+const angleOf = ({ angle, members }) => (members ? Math.round(angle * 5000) / 5000 : angle);
+
+/** Where the middle of an item is. UIKit puts a group at whole points. */
+function middleOf({ x, y, angle, shape, group, away, members }) {
+  if (group) return turned(away, angleOf(group)).map((part, axis) => middleOf(group)[axis] + part);
+  const middle = turned(shape.middle, angle).map((part, axis) => [x, y][axis] + part);
+  return members ? middle.map(Math.round) : middle;
+}
+
+const placesOf = ({ world }) => world.map((body) => [...middleOf(body), angleOf(body.group ?? body)]);
+
+/** A point given from the middle of the item, from its centre of mass. */
+const fromMass = ({ shape: { middle } }, { horizontal = 0, vertical = 0 } = {}) => ({ horizontal: horizontal + middle[0], vertical: vertical + middle[1] });
 
 /** The two numbers of a vector or point of the source. */
 const pairOf = (value, what) => {
@@ -63,8 +99,9 @@ function pushed(body, [x, y], { horizontal = 0, vertical = 0 } = {}, seconds) {
 const FIELDS = {
   linearGravityField: ({ strength, way }) => way.map((part) => UNIT * strength * part),
   radialGravityField: ({ strength, toward, share }) => toward.map((part) => UNIT * strength * share * part),
-  springField: ({ strength, toward, share }) => toward.map((part) => UNIT * strength * share * part),
-  vortexField: ({ strength, toward: [x, y], share }) => [UNIT * strength * share * y, -UNIT * strength * share * x],
+  springField: ({ strength, toward, share, body }) => toward.map((part) => (UNIT * strength * share * part) / body.mass),
+  // UIKit divides this one by the mass twice.
+  vortexField: ({ strength, toward: [x, y], share, body }) => [y, -x].map((part) => (UNIT * strength * share * part) / body.mass ** 2),
   electricField: ({ strength, toward, share, body }) => toward.map((part) => (-UNIT * strength * share * body.charge * part) / body.mass),
   magneticField: ({ strength, share, body }) => [body.speed.y, -body.speed.x].map((part) => (strength * share * body.charge * part) / body.mass),
   dragField: ({ strength, body }) => [body.speed.x, body.speed.y].map((part) => (-strength * Math.hypot(body.speed.x, body.speed.y) * part) / (UNIT * body.mass)),
@@ -78,7 +115,7 @@ function fieldForce({ field, falloff = 0 }, given) {
   if (field === "velocityField") return (body) => Object.assign(body.speed, { x: UNIT * way[0], y: UNIT * way[1] });
   const law = own(FIELDS, field) ?? gap("The field is not known", field);
   return (body) => {
-    const toward = [middle[0] - body.x, middle[1] - body.y];
+    const toward = middleOf(body).map((at, axis) => middle[axis] - at);
     const distance = Math.hypot(...toward);
     const share = away ? (Math.max(distance, given.minimumRadius ?? 0) / UNIT) ** -away : 1;
     const [x, y] = law({ strength, way, share, body, toward: distance ? toward.map((part) => part / distance) : [0, 0] });
@@ -105,18 +142,33 @@ function boundaries({ boundaries: given = [], translatesReferenceBoundsIntoBound
   return [...given, ...corners.map((from, index) => ({ from, to: corners[(index + 1) % 4] }))].map(lineOf);
 }
 
+/** The springs of an item that snaps: two at its top left and two at its bottom right corner, which
+ * at rest lead 50 points outwards. */
+const SNAP = { length: 50, frequency: 4 };
+function snapped(item, { snapPoint, snapTo = snapPoint, snapToPoint = snapTo, damping = 0.5 }) {
+  const [x, y] = pairOf(snapToPoint, "snapPoint");
+  const [half, tall] = item.size.map((side) => side / 2);
+  return [-1, 1].flatMap((end) =>
+    [[SNAP.length, 0], [0, SNAP.length]].map(([across, down]) => {
+      const anchor = { x: x + end * (half + across), y: y + end * (tall + down) };
+      return attachment({ item, anchor, offset: fromMass(item, { horizontal: end * half, vertical: end * tall }), ...SNAP, damping });
+    }),
+  );
+}
+
 /** What each behavior adds to the world: `before` the start, and `forces`, `joints` and
- * `contacts` in every step. */
+ * what is `touching` in every step. */
 const LAWS = {
   matter: () => ({}),
   gravity: ({ given, items }) => {
     const [x, y] = wayOf(given, "gravityDirection", [0, 1]);
+    items.forEach((body) => Object.assign(body, { falls: true }));
     return { forces: [() => items.forEach(({ speed }) => Object.assign(speed, { x: speed.x + GRAVITY * x * STEP, y: speed.y + GRAVITY * y * STEP }))] };
   },
   push: ({ given, items }) => {
     if (given.active === false) return {};
     const way = wayOf(given, "pushDirection", [0, 0]);
-    const all = (seconds) => () => items.forEach((body) => pushed(body, way, given.targetOffsetFromCenter, seconds));
+    const all = (seconds) => () => items.forEach((body) => pushed(body, way, given.targetOffsetFromCenter && fromMass(body, given.targetOffsetFromCenter), seconds));
     return String(given.mode).endsWith("instantaneous") ? { before: all(1) } : { forces: [all(STEP)] };
   },
   attachment: ({ given, items: [item], world }) => {
@@ -124,8 +176,9 @@ const LAWS = {
     const anchor = other ? undefined : given.attachedToAnchor && Object.fromEntries(pairOf(given.attachedToAnchor, "attachedToAnchor").map((at, axis) => ["xy"[axis], at]));
     if (!other && !anchor) gap("The anchor of the attachment is not known");
     const { offsetFromCenter: offset, length, frequency, damping } = given;
-    return { joints: [attachment({ item, other, anchor, offset, length, frequency, damping })] };
+    return { joints: [attachment({ item, other, anchor, offset: fromMass(item, offset), length, frequency, damping })] };
   },
+  snap: ({ given, items: [item] }) => ({ joints: snapped(item, given) }),
   field: ({ given, items, rule }) => {
     const force = fieldForce(rule, given);
     return { forces: [() => items.forEach(force)] };
@@ -133,56 +186,39 @@ const LAWS = {
   collision: ({ given, items, bounds }) => {
     const mode = String(given.collisionMode ?? "everything").replace(/^.*\./, "");
     const lines = mode === "items" ? [] : boundaries(given, bounds);
-    return { contacts: contactsOf(items, { lines, between: mode !== "boundaries" }) };
+    return { touching: [{ items, lines, between: mode !== "boundaries" }] };
   },
 };
 
 function worldOf({ platform, items, behaviors = [], bounds }) {
   if (!Array.isArray(items) || !items.length) gap("The items of the animator are not known");
-  const world = items.map(bodyOf);
+  const world = bodiesOf(items);
+  const free = world.flatMap(({ group }, place) => (group ? [] : [place]));
   const calls = behaviors.map(({ type, arguments: given = {}, items: places }) => {
     const rule = ruleOf(platform, "behaviors", type) ?? gap("The behavior is not known", type);
     if (rule.open) gap(rule.open, type);
     for (const name of Object.keys(given)) if (!rule.reads.includes(name)) gap("An argument of the behavior is not converted", name);
-    return { rule, given, items: (places ?? items.map((_, place) => place)).map((place) => world[place] ?? gap("The item of the behavior is not known")) };
+    return { rule, given, items: (places ?? free).map((place) => (world[place]?.group ? gap("A behavior moves an item of a group") : world[place] ?? gap("The item of the behavior is not known"))) };
   });
   for (const { rule, given, items: moved } of calls) if (rule.law === "matter") matter(moved, given);
   for (const body of world) {
-    body.mass = body.anchored ? Infinity : (body.density * body.width * body.height) / UNIT ** 2;
-    body.inertia = body.anchored || !body.turns ? Infinity : (body.mass * (body.width ** 2 + body.height ** 2)) / 12;
+    body.mass = body.anchored ? Infinity : (body.density * body.shape.area) / UNIT ** 2;
+    body.inertia = body.anchored || !body.turns ? Infinity : body.mass * body.shape.spread;
     if (body.anchored) Object.assign(body, { speed: { x: 0, y: 0 }, spin: 0 });
   }
   const parts = calls.map((call) => LAWS[call.rule.law]({ ...call, world, bounds }));
   const all = (name) => parts.flatMap((part) => part[name] ?? []);
   all("before").forEach((start) => start());
-  return { world, forces: all("forces"), joints: all("joints"), contacts: all("contacts") };
-}
-
-function step({ world, forces, joints, contacts }) {
-  const moving = world.filter((body) => !body.anchored);
-  forces.forEach((force) => force());
-  for (const body of moving) {
-    const slowed = 1 / (1 + STEP * body.resistance);
-    Object.assign(body.speed, { x: body.speed.x * slowed, y: body.speed.y * slowed });
-    body.spin = body.turns ? body.spin / (1 + STEP * body.angularResistance) : 0;
-  }
-  [...joints, ...contacts].forEach(({ hold }) => hold(STEP));
-  for (const body of moving) {
-    body.x += body.speed.x * STEP;
-    body.y += body.speed.y * STEP;
-    body.angle += body.spin * STEP;
-  }
-  contacts.forEach(({ stop, clear }) => (stop(STEP), clear()));
-  joints.forEach(({ settle }) => settle());
+  return { world, forces: all("forces"), joints: all("joints"), contacts: contactsOf(all("touching")) };
 }
 
 /** The places of every item after each step of 1/120 second: `[x, y, angle]`. */
 export function bodyPlaces(fact, steps) {
   const state = worldOf(fact);
-  const places = [state.world.map(({ x, y, angle }) => [x, y, angle])];
+  const places = [placesOf(state)];
   for (let count = 0; count < steps; count++) {
     step(state);
-    places.push(state.world.map(({ x, y, angle }) => [x, y, angle]));
+    places.push(placesOf(state));
   }
   return places;
 }

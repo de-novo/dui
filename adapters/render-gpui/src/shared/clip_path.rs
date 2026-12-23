@@ -8,6 +8,7 @@
 
 use super::{
     clips::with_clip,
+    continuous_corner,
     radii::{EllipticalRadii, EllipticalRadius, elliptical_radii, inset, scale_radii},
     style_values::{Rect, Values, edges, frame, length_px_value},
 };
@@ -184,20 +185,23 @@ pub(super) fn reference(
                 }
                 radius + margin * (1.0 + (radius / margin - 1.0).powi(3))
             };
-            let corner = |r: EllipticalRadius, x, y| EllipticalRadius {
-                horizontal: grow(r.horizontal, x),
-                vertical: grow(r.vertical, y),
-                ..r
+            let corner = |r: EllipticalRadius, x, y| {
+                let r = continuous_corner::plain(r);
+                EllipticalRadius {
+                    horizontal: grow(r.horizontal, x),
+                    vertical: grow(r.vertical, y),
+                    ..r
+                }
             };
-            (
-                rect.extend(margins),
-                EllipticalRadii {
-                    top_left: corner(radii.top_left, margins.left, margins.top),
-                    top_right: corner(radii.top_right, margins.right, margins.top),
-                    bottom_right: corner(radii.bottom_right, margins.right, margins.bottom),
-                    bottom_left: corner(radii.bottom_left, margins.left, margins.bottom),
-                },
-            )
+            let rect = rect.extend(margins);
+            let radii = EllipticalRadii {
+                top_left: corner(radii.top_left, margins.left, margins.top),
+                top_right: corner(radii.top_right, margins.right, margins.top),
+                bottom_right: corner(radii.bottom_right, margins.right, margins.bottom),
+                bottom_left: corner(radii.bottom_left, margins.left, margins.bottom),
+            };
+            let (width, height) = (f32::from(rect.size.width), f32::from(rect.size.height));
+            (rect, continuous_corner::fit(radii, width, height))
         }
     }
 }

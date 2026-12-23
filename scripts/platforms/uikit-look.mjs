@@ -11,11 +11,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Facts } from "./look-facts.mjs";
+import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { CONTROLS } from "./uikit-look/controls.mjs";
+import { PANELS } from "./uikit-look/panels.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/uikit.v1.json");
+/// The panels that iOS itself lays out, from pictures of a simulated iPhone.
+const PANELS_MEASURED = path("rules/controls/measured/ios-panels.v1.json");
 const OUTPUT = path("rules/controls/uikit.v1.json");
 const DOCS = "https://developer.apple.com/documentation/";
 
@@ -26,6 +30,7 @@ export const SOURCES = {
   colors: "https://developer.apple.com/design/human-interface-guidelines/color",
   elementColors: `${DOCS}uikit/ui-element-colors`,
   button: `${DOCS}uikit/uibutton/configuration`,
+  toggleButton: `${DOCS}swiftui/togglestyle/button`,
   switch: `${DOCS}uikit/uiswitch`,
   slider: `${DOCS}uikit/uislider`,
   progress: `${DOCS}uikit/uiprogressview`,
@@ -55,6 +60,13 @@ export const SOURCES = {
   navigation: `${DOCS}uikit/uinavigationbar`,
   tabs: `${DOCS}uikit/uitabbar`,
   table: `${DOCS}swiftui/table`,
+  colorSheet: `${DOCS}uikit/uicolorpickerviewcontroller`,
+  fontSheet: `${DOCS}uikit/uifontpickerviewcontroller`,
+  dictionarySheet: `${DOCS}uikit/uireferencelibraryviewcontroller`,
+  shareSheet: `${DOCS}uikit/uiactivityviewcontroller`,
+  formats: `${DOCS}uikit/uitextformattingviewcontroller`,
+  filePanel: `${DOCS}uikit/uidocumentpickerviewcontroller`,
+  launchScreen: `${DOCS}swiftui/documentlaunchview`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
 };
 
@@ -98,28 +110,34 @@ function systemColors(measured) {
   return colors;
 }
 
-/// The part with the spacing between letters that belongs to every font size it names: UIKit
-/// sets the system font wider than its default below 20 points.
-function spaced(part, spacing) {
-  const add = (style) => (typeof style?.fontSize === "number" ? { letterSpacing: spacing[style.fontSize] ?? 0, ...style } : style);
-  const out = { ...part };
-  if (part.style) out.style = add(part.style);
-  if (part.when) out.when = part.when.map((one) => ({ ...one, style: add(one.style) }));
-  if (part.parts) out.parts = part.parts.map((child) => spaced(child, spacing));
-  return out;
-}
-
 /// UIKit covers a pixel by the share of it that lies inside a shape. These kinds stand on whole
 /// pixels: a table view, a bar, a search field and SwiftUI place their parts there.
 const WHOLE_PIXELS = ["chip", "list", "list-row", "navigation-bar", "search-field", "slider", "toolbar-button"];
 
-export function table(measured) {
+/// The facts of the panels, which share the colors and the shapes of the table. An iPhone has no
+/// inactive window.
+function panelFacts(facts, measured) {
+  // The window of the table is not behind a panel, so only an opaque color of the system can be
+  // told from a picture.
+  const opaque = Object.entries(facts.system.tokens).filter(([, color]) => [color.light, color.dark].every((value) => value.length === "#rrggbb".length));
+  const panels = new Facts(measured, { ...facts.system, tokens: Object.fromEntries(opaque) });
+  Object.assign(panels, { tokens: facts.tokens, glyphs: facts.glyphs, inactive: facts.inactive });
+  panels.color = (token, id, name, field, under) => Facts.prototype.color.call(panels, token, id, name, field, under, { inactive: false });
+  return panels;
+}
+
+export function table(measured, measuredPanels) {
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
   const controls = {};
   for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = build(facts);
+  const panels = panelFacts(facts, measuredPanels);
+  for (const [kind, build] of Object.entries(PANELS)) controls[kind] = build(panels);
   const { spacing } = measured.system;
-  for (const look of Object.values(controls)) look.root = spaced(withInactive(look.root, facts.inactive), spacing);
+  const heights = labelHeights(measured.cases);
+  // UIKit sets the letters wider than the default of the system font below 20 points.
+  const type = (size) => ({ letterSpacing: spacing[size] ?? 0, ...lineOf(size, heights) });
+  for (const look of Object.values(controls)) look.root = typeset(withInactive(look.root, facts.inactive), type);
   for (const kind of WHOLE_PIXELS) controls[kind].root.style = { ...controls[kind].root.style, pixelSnapping: "auto" };
   // Only a Mac window is ever inactive.
   for (const [token, entry] of Object.entries(facts.tokens)) {
@@ -130,7 +148,7 @@ export function table(measured) {
     look: "uikit",
     system: "iOS 26",
     extends: "cupertino",
-    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400, pixelSnapping: "none", letterSpacing: spacing[17] },
+    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400, pixelSnapping: "none", ...type(17), textWidthRounding: "device-pixel" },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,
@@ -139,7 +157,7 @@ export function table(measured) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = `${JSON.stringify(table(JSON.parse(readFileSync(MEASURED, "utf8"))), null, 2)}\n`;
+  const text = `${JSON.stringify(table(...[MEASURED, PANELS_MEASURED].map((file) => JSON.parse(readFileSync(file, "utf8")))), null, 2)}\n`;
   if (process.argv.includes("--write")) {
     writeFileSync(OUTPUT, text);
     console.log("wrote rules/controls/uikit.v1.json");

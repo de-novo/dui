@@ -1,8 +1,12 @@
 //! The flex container of an item, against which its percentages and its stretching count.
 
-use super::item::{Extent, Item};
+use super::{
+    item::{Extent, Item, set},
+    words::{Words, word},
+};
 use crate::engine::{
     atomic_inline::height_basis::{AtomicOuterHeightBasis, atomic_containing_block_height_basis},
+    intrinsic_limits::IntrinsicLimits,
     output::LayoutError,
     percentages::bases::settled_content_height,
     tree_build::{builder::Builder, item_context::length},
@@ -21,7 +25,7 @@ use taffy::{
 pub(super) struct Line {
     node: NodeId,
     main: AbsoluteAxis,
-    pub(super) inner: Size<f32>,
+    inner: Size<f32>,
     known: Size<Option<f32>>,
     single: bool,
     align: AlignItems,
@@ -86,7 +90,10 @@ impl Line {
             BoxSizing::BorderBox => Size::ZERO,
             BoxSizing::ContentBox => edges,
         };
-        let Some(plain) = self.plain(style, edges, outside) else {
+        let limits = (builder.intrinsic_limits.iter()).find(|limits| limits.node() == node);
+        let words = |axis| Words::of(style, limits, axis);
+        let (along_words, across_words) = (words(self.main), words(self.main.other_axis()));
+        let Some(plain) = self.plain(style, limits, edges, outside) else {
             return Ok(None);
         };
         let extent = |axis: AbsoluteAxis| Extent {
@@ -95,16 +102,20 @@ impl Line {
             most: length(plain.max_size.get_abs(axis).into()),
         };
         let (along, across) = (extent(self.main), extent(self.main.other_axis()));
-        let stretched = across.own.is_none() && self.stretches(style);
+        let stretched = across.own.is_none() && across_words.own.is_none() && self.stretches(style);
         let margin = style
             .margin
             .resolve_or_zero(self.known.width, calc)
             .sum_axes();
         let cross = self.main.other_axis();
         let line = (self.known.get_abs(cross))
-            .filter(|_| stretched && self.single)
+            .filter(|_| {
+                stretched
+                    && self.single
+                    && !(across_words.most.is_some() && self.main == AbsoluteAxis::Vertical)
+            })
             .map(|line| (line - margin.get_abs(cross)).max(edges.get_abs(cross)));
-        let definite = across.own.or(line).map(|size| across.limit(size));
+        let wanted = across.own.or(line);
         let scrolls =
             style.overflow.x.is_scroll_container() || style.overflow.y.is_scroll_container();
         Ok(Some(Item {
@@ -115,8 +126,13 @@ impl Line {
             ratio,
             outside,
             along,
+            along_words,
             across,
-            definite,
+            across_words,
+            basis_word: word(style.flex_basis),
+            wanted,
+            definite: wanted.map(|size| across.limit(size)),
+            room: self.inner.width - margin.width,
             stretched,
             scrolls,
             plain,
@@ -133,15 +149,23 @@ impl Line {
             && margins.iter().all(|margin| !margin.is_auto())
     }
 
-    /// The style with lengths of the border box and without the ratio.
-    fn plain(&self, style: &Style, edges: Size<f32>, outside: Size<f32>) -> Option<Style> {
+    /// The style with lengths of the border box and without the ratio. Words count as `auto`.
+    fn plain(
+        &self,
+        style: &Style,
+        words: Option<&IntrinsicLimits>,
+        edges: Size<f32>,
+        outside: Size<f32>,
+    ) -> Option<Style> {
         let calc = |_, _| 0.0;
         let resolved = |size: Dimension, axis: AbsoluteAxis| {
             let resolved: Option<f32> = size.maybe_resolve(self.known.get_abs(axis), calc);
             let outer = |size: f32| (size + outside.get_abs(axis)).max(edges.get_abs(axis));
             match resolved {
                 Some(size) => Some(Dimension::length(outer(size))),
-                None if size.is_auto() || is_percentage(size) => Some(Dimension::auto()),
+                None if size.is_auto() || is_percentage(size) || word(size).is_some() => {
+                    Some(Dimension::auto())
+                }
                 None => None,
             }
         };
@@ -162,6 +186,16 @@ impl Line {
         plain.size = both(style.size)?;
         plain.min_size = limits(style.min_size)?;
         plain.max_size = limits(style.max_size)?;
+        for axis in [AbsoluteAxis::Horizontal, AbsoluteAxis::Vertical] {
+            // These have already been measured, without the ratio.
+            let [least, most] = words.map_or([None; 2], |words| words.along(axis));
+            if least.is_some() {
+                set(&mut plain.min_size, axis, LengthPercentageAuto::auto());
+            }
+            if most.is_some() {
+                set(&mut plain.max_size, axis, LengthPercentageAuto::auto());
+            }
+        }
         plain.flex_basis = resolved(style.flex_basis, self.main)?;
         Some(plain)
     }

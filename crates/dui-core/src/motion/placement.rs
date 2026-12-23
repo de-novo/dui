@@ -172,7 +172,7 @@ mod tests {
             ended: false,
             duration_ms: 1.0,
         };
-        let styles = geometry::size(&transition, &change, &start, |_| None).expect("styles");
+        let styles = geometry::size(&transition, &change, &start, false, |_| None).expect("styles");
         let clip = serde_json::to_value(&styles[0].1).expect("a clip");
         let inset = &clip["clips"][0]["shape"]["inset"];
         let sides = ["top", "right", "bottom", "left"]
@@ -185,7 +185,7 @@ mod tests {
             ended: true,
             ..start
         };
-        let styles = geometry::size(&transition, &change, &arrived, |_| None);
+        let styles = geometry::size(&transition, &change, &arrived, false, |_| None);
         assert_eq!(styles, Ok(Vec::new()));
     }
 }

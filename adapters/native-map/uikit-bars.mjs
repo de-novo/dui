@@ -210,4 +210,25 @@ function screen({ leading = [], trailing = [], content = [], ...slots }, { tools
   return { numbers: entries.some(({ place }) => place === "menu") ? { menu: 1 } : {}, slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items.length)) };
 }
 
-export const UIKIT_BARS = { navigationItem, navigationBar, tools, screen };
+// --- Control groups ---
+
+/** A button as a segment, which shows its icon alone when it has one. */
+function segmentOf(view) {
+  if (nameOf(view) !== "Button") return view;
+  const { _: title, label, systemImage, image, disabled } = given(view);
+  const icon = systemImage === undefined ? image : { type: "SwiftUICore.Image", arguments: { systemName: systemImage } };
+  const slots = icon ? { icon: [icon] } : { label: listOf(title ?? label) };
+  return { type: view.type, control: { kind: "segment", ...(disabled === true ? { numbers: { off: 1 } } : {}) }, slots };
+}
+
+/** What a `ControlGroup` makes of its buttons: segments of which none is chosen, or the rows of a
+ * menu. Those that stand apart stay buttons. */
+function controlGroup({ content = [], ...slots }, { controlGroupStyle }) {
+  const style = lastName(controlGroupStyle) ?? "automatic";
+  if (style === "navigation") return { slots: { ...slots, content } };
+  if (style !== "automatic") return { slots: { ...slots, menu: content } };
+  const { label: _unseen, ...shown } = slots;
+  return { slots: { ...shown, content: content.map(segmentOf) } };
+}
+
+export const UIKIT_BARS = { controlGroup, navigationItem, navigationBar, tools, screen };

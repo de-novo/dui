@@ -17,6 +17,22 @@ const KEPT = 5;
 const rowsOf = ({ times, places }) =>
   times.map((time, frame) => [Math.round(time * 120) - 1, ...places.flatMap((item) => item[frame])]).filter((_, frame, { length }) => frame % KEPT === 0 || frame === length - 1);
 
+/** Whether the animator showed every step. A busy Mac skips some, and then their times are wrong. */
+const isWhole = ({ times }) => times.every((time, frame) => frame === 0 || (time - times[frame - 1]) * 120 < 1.5);
+const TRIES = 20;
+
+/** What the host shows of the cases, where those that are not whole are shown again. */
+async function wholeBy(show, cases, whole) {
+  const found = await show(cases);
+  for (let count = 0; count < TRIES; count++) {
+    const broken = found.flatMap((one, index) => (whole(one) ? [] : [index]));
+    if (!broken.length) return found;
+    const again = await show(broken.map((index) => cases[index]));
+    broken.forEach((index, place) => (found[index] = again[place]));
+  }
+  throw new Error("The Mac is too busy to show every step");
+}
+
 /** The animations that the converter writes for the facts, which the tests look at with the
  * sampler of the model. */
 function animationsOf({ name, platform, facts }) {
@@ -33,7 +49,7 @@ function withSamples(row, { at, samples }) {
 }
 
 const FIXTURES = {
-  bodies: { file: "fixtures/native-motion/uikit-bodies.json", cases: ({ facts }) => facts, row: ({ facts }, found) => ({ facts, rows: rowsOf(found) }) },
+  bodies: { whole: isWhole, file: "fixtures/native-motion/uikit-bodies.json", cases: ({ facts }) => facts, row: ({ facts }, found) => ({ facts, rows: rowsOf(found) }) },
   layers: { file: "fixtures/native-motion/uikit-layers.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at, animations: animationsOf(row) }) },
   tracks: { file: "fixtures/native-motion/swiftui-tracks.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at, animations: animationsOf(row) }) },
   transitions: { file: "fixtures/native-motion/uikit-transitions.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
@@ -45,6 +61,7 @@ const FIXTURES = {
   scrolls: { file: "fixtures/native-motion/swiftui-scrolls.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   symbols: { file: "fixtures/native-motion/uikit-symbols.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  running: { held: true, file: "fixtures/native-motion/uikit-running.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   // UIKit zooms by the time of the machine.
   zooms: { alone: true, file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };
@@ -54,8 +71,9 @@ const host = build("uikit-motion-host", sourcesOf("uikit-motion-host"));
 const source = `Measured by scripts/platforms/uikit-motion-host under Mac Catalyst with the iPad idiom, ${toolchain()}`;
 const names = process.argv.slice(2);
 for (const name of names.length ? names : Object.keys(FIXTURES)) {
-  const { file, cases, row, alone, held } = FIXTURES[name];
+  const { file, cases, row, alone, held, whole = () => true } = FIXTURES[name];
   const { rows } = read(path(file));
-  const found = await shownBy(host, name, rows.map(cases), { folder, alone, held: held && clock("arm64-apple-ios26.0-macabi", folder) });
+  const library = held && clock("arm64-apple-ios26.0-macabi", folder);
+  const found = await wholeBy((given) => shownBy(host, name, given, { folder, alone, held: library }), rows.map(cases), whole);
   writeRows(path(file), source, { rows: rows.map((given, index) => row(given, found[index])) });
 }

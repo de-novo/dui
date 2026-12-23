@@ -319,7 +319,7 @@ export function calendar(facts) {
   }
   const pale = (token, name, field) => facts.color(`calendar${token}Disabled`, "calendar-disabled", name, field);
   const weekday = { ...cell, height: 13, fontWeight: 700, color: "$secondaryLabel" };
-  const small = { fontSize: 10 };
+  const small = { fontSize: 10, lineHeight: "normal" };
   return {
     source: "datePicker",
     defaults: { firstWeekday: 0 },

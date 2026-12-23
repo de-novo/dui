@@ -1817,17 +1817,36 @@
         "SwiftUI.AsyncImage": {"kind": "image-placeholder"},
         "SwiftUI.Button": {
           "kind": "button",
+          "absent": {"buttonStyle": {"variant": "borderless"}},
           "arguments": {
-            "buttonStyle": {"variant": {"automatic": null, "borderless": null, "borderedProminent": "filled", "bordered": "tinted"}},
-            "controlSize": {"size": {"small": "small", "regular": "medium", "large": "large"}},
-            "role": {"variant": {}}
+            "buttonStyle": {
+              "variant": {
+                "automatic": "borderless",
+                "borderless": "borderless",
+                "plain": "undecorated",
+                "bordered": "bordered-accent",
+                "borderedProminent": "prominent",
+                "glass": "glass",
+                "glassProminent": "prominent-glass"
+              }
+            },
+            "buttonBorderShape": {"numberWhen": {"automatic": null, "capsule": null, "roundedRectangle": "rectangle"}},
+            "role": {"numberWhen": {"cancel": null, "destructive": "destructive"}}
           }
         },
         "SwiftUI.ColorPicker": {"kind": "color-button"},
         "SwiftUI.CommandMenu": {"kind": "menu"},
         "SwiftUI.ContentUnavailableView": {"kind": "empty-state"},
         "SwiftUI.ContextMenu": {"kind": "menu"},
-        "SwiftUI.ControlGroup": {"kind": "button-group"},
+        "SwiftUI.ControlGroup": {
+          "kind": "segmented-control",
+          "arguments": {
+            "controlGroupStyle": {
+              "kindWhen": {"automatic": null, "navigation": "button-group", "menu": "button", "compactMenu": "button", "palette": "button"},
+              "variant": {"automatic": null, "navigation": "apart", "menu": "borderless", "compactMenu": "borderless", "palette": "borderless"}
+            }
+          }
+        },
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
           "absent": {"datePickerStyle": {"variant": "compact"}},
@@ -1839,21 +1858,35 @@
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.DocumentGroupLaunchScene": {"kind": "document-launch-screen"},
         "SwiftUI.DocumentLaunchView": {"kind": "document-launch-screen"},
-        "SwiftUI.EditButton": {"kind": "button"},
+        "SwiftUI.EditButton": {"like": "SwiftUI.Button"},
         "SwiftUI.Form": {"kind": "list"},
-        "SwiftUI.Gauge": {"kind": "gauge"},
+        "SwiftUI.Gauge": {
+          "kind": "gauge",
+          "arguments": {
+            "gaugeStyle": {
+              "variant": {
+                "automatic": null,
+                "linearCapacity": null,
+                "accessoryLinear": "accessory-linear",
+                "accessoryLinearCapacity": "accessory-linear-capacity",
+                "accessoryCircular": "accessory-circular",
+                "accessoryCircularCapacity": "accessory-circular-capacity"
+              }
+            }
+          }
+        },
         "SwiftUI.GroupBox": {"kind": "group-box"},
-        "SwiftUI.Label": {"kind": "icon-label"},
+        "SwiftUI.Label": {"kind": "icon-label", "arguments": {"labelStyle": {"hides": {"automatic": null, "titleAndIcon": null, "iconOnly": "label", "titleOnly": "icon"}}}},
         "SwiftUI.LabeledContent": {"kind": "labeled-value"},
         "SwiftUI.Link": {"kind": "link"},
         "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"automatic": null, "plain": "plain", "inset": "inset", "grouped": "grouped", "insetGrouped": "inset-grouped", "sidebar": "inset-grouped"}}}},
-        "SwiftUI.Menu": {"kind": "menu-button"},
+        "SwiftUI.Menu": {"like": "SwiftUI.Button"},
         "SwiftUI.MultiDatePicker": {"kind": "calendar"},
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},
         "SwiftUI.NavigationSplitView": {"kind": "split-view"},
         "SwiftUI.NavigationStack": {"kind": "navigation-bar", "variant": "large"},
         "SwiftUI.NavigationView": {"kind": "navigation-bar", "variant": "large"},
-        "SwiftUI.NewDocumentButton": {"kind": "button"},
+        "SwiftUI.NewDocumentButton": {"like": "SwiftUI.Button"},
         "SwiftUI.OutlineGroup": {"kind": "tree"},
         "SwiftUI.PasteButton": {"kind": "paste-button"},
         "SwiftUI.Picker": {
@@ -1863,8 +1896,9 @@
               "kindWhen": {
                 "automatic": null,
                 "segmented": "segmented-control",
+                "palette": "segmented-control",
                 "wheel": "picker-wheel",
-                "menu": "menu-button",
+                "menu": null,
                 "inline": "list"
               }
             }
@@ -1872,13 +1906,17 @@
         },
         "SwiftUI.ProgressView": {
           "kind": "progress-ring",
-          "arguments": {"value": {"number": "value", "kind": "progress-bar"}, "total": {"number": "maximum"}}
+          "arguments": {
+            "value": {"number": "value", "kind": "progress-bar"},
+            "total": {"number": "maximum"},
+            "progressViewStyle": {"kindWhen": {"automatic": null, "circular": "progress-ring", "linear": "progress-bar"}}
+          }
         },
         "SwiftUI.ScrollView": {"kind": "scrollbar"},
         "SwiftUI.SecureField": {"kind": "password-field", "variant": "borderless"},
-        "SwiftUI.RenameButton": {"kind": "button"},
+        "SwiftUI.RenameButton": {"like": "SwiftUI.Button"},
         "SwiftUI.DefaultShareLinkLabel": {"kind": "icon-label"},
-        "SwiftUI.ShareLink": {"kind": "button"},
+        "SwiftUI.ShareLink": {"like": "SwiftUI.Button"},
         "SwiftUI.Slider": {"kind": "slider", "arguments": {"label": null}},
         "SwiftUI.Stepper": {"kind": "stepper"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
@@ -1890,7 +1928,7 @@
           "variant": "borderless",
           "arguments": {"textFieldStyle": {"variant": {"automatic": null, "plain": null, "roundedBorder": "rounded"}}}
         },
-        "SwiftUI.Toggle": {"kind": "switch"},
+        "SwiftUI.Toggle": {"kind": "switch", "arguments": {"toggleStyle": {"kindWhen": {"automatic": null, "switch": null, "button": "toggle-button"}}}},
         "SwiftUI.ToolbarItem": {"kind": "toolbar-button"},
         "SwiftUI.ToolbarItemGroup": {"kind": "toolbar-button"},
         "SwiftUI.ToolbarTitleMenu": {"kind": "menu-button"},
@@ -1902,7 +1940,6 @@
         "UIKit.UIBarButtonItem": {"kind": "toolbar-button"},
         "UIKit.UIButton": {"kind": "button"},
         "UIKit.UICalendarView": {"kind": "calendar"},
-        "UIKit.UICloudSharingController": {"kind": "share-sheet"},
         "UIKit.UICollectionViewListCell": {"kind": "list-row"},
         "UIKit.UIColorPickerViewController": {"kind": "color-picker"},
         "UIKit.UIColorWell": {"kind": "color-button"},
@@ -1964,6 +2001,17 @@
           "arguments": {"borderStyle": {"variant": {"none": null, "roundedRect": "rounded"}}}
         },
         "UIKit.UITextFormattingViewController": {"kind": "text-format-panel"},
+        "UIKit.UITextFormattingViewController.Component": {
+          "kind": "text-format-item",
+          "arguments": {
+            "componentKey": {
+              "variant": {"fontAttributes": "font-attributes", "fontPicker": "font-picker", "fontSize": "font-size", "fontPointSize": "font-point-size", "textAlignment": "text-alignment", "textAlignmentAndJustification": "alignment-and-justification", "textIndentation": "indentation", "lineHeight": "line-height", "listStyles": "list-styles", "textColor": "text-color", "highlight": "highlight", "highlightPicker": "highlight-picker"}
+            },
+            "preferredSize": {"size": {"mini": "mini", "small": "small", "regular": "regular", "large": "large", "extraLarge": "extra-large"}}
+          }
+        },
+        "UIKit.UITextFormattingViewController.ComponentGroup": {"kind": "text-format-row"},
+        "UIKit.UITextFormattingViewController.FormattingStyle": {"kind": "text-format-style"},
         "UIKit.UITextLoupeSession": {"kind": "text-magnifier"},
         "UIKit.UITextSelectionDisplayInteraction": {"kind": "text-cursor"},
         "UIKit.UITextView": {"kind": "text-area", "variant": "borderless"},
@@ -1999,6 +2047,17 @@
           "default": {"slot": "text"},
           "text-label": {"slot": "content"},
           "list-row": {"slot": "title"}
+        },
+        "menuStyle": {"variant": {"automatic": null, "button": null, "borderlessButton": null}},
+        "menuIndicator": {"variant": {"automatic": null, "visible": null, "hidden": null}},
+        "controlSize": {
+          "by": "kind",
+          "default": {"size": {"mini": null, "small": null, "regular": null, "large": null, "extraLarge": null}},
+          "button": {"size": {"mini": "small", "small": "small", "regular": "medium", "large": "large", "extraLarge": "large"}},
+          "toggle-button": {"size": {"mini": "small", "small": "small", "regular": "medium", "large": "large", "extraLarge": "large"}},
+          "progress-ring": {"size": {"regular": null, "large": "large", "extraLarge": "large"}},
+          "segmented-control": {"size": {"regular": null}},
+          "drop-down-list": {"size": {"regular": null}}
         },
         "actions": {"slot": "actions"},
         "message": {"slot": "text"},

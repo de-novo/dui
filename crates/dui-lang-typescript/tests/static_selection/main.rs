@@ -164,9 +164,24 @@ fn selected_key_is_static_and_the_query_stays_null() {
             .iter()
             .any(|d| d.code == "static-manifest")
     );
-    let adapter = include_str!("../../src/static_selection.rs");
-    assert!(!adapter.contains("shadcn-admin"));
-    assert!(!adapter.contains("Cedar Shelf"));
+}
+
+#[test]
+fn the_adapter_names_no_project_and_no_fixture_row() {
+    let mut folders = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(&folder).expect("source folder") {
+            let path = entry.expect("source entry").path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            let source = fs::read_to_string(&path).expect("source file");
+            for name in ["shadcn-admin", "Cedar Shelf"] {
+                assert!(!source.contains(name), "{} names {name}", path.display());
+            }
+        }
+    }
 }
 
 #[test]

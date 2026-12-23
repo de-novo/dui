@@ -38,6 +38,73 @@ impl ScriptBlockers {
     }
 }
 
+/// What the script tags of a document are, counted in document order.
+#[derive(Default)]
+struct ScriptSurvey {
+    executable: usize,
+    recorded: usize,
+    deferred: usize,
+    module: usize,
+    unsupported: Vec<String>,
+    // Record categories where each fact is established. A script URL can
+    // itself contain separators and CLI diagnostic text.
+    blockers: ScriptBlockers,
+}
+
+impl ScriptSurvey {
+    /// Adds a classic script with a `src`. `file` tells whether it is a file of the document's
+    /// origin, or why its file cannot be read.
+    fn add_classic_file(
+        &mut self,
+        attributes: &[(String, String)],
+        src: &str,
+        file: Result<bool, String>,
+        recorded: impl Fn() -> bool,
+    ) {
+        // Scheduling attributes have no effect on inline classics.
+        let unordered = has_attribute(attributes, "async");
+        let deferred = !unordered && has_attribute(attributes, "defer");
+        if unordered {
+            self.blockers.insert("script-order");
+            self.unsupported
+                .push("an asynchronous classic script has no proven execution order".to_owned());
+        }
+        match file {
+            Ok(true) => {
+                self.executable += usize::from(!unordered);
+                self.deferred += usize::from(deferred);
+            }
+            Ok(false)
+                if !unordered
+                    && !deferred
+                    && attribute_value(attributes, "crossorigin")
+                        .is_some_and(|v| v.eq_ignore_ascii_case("anonymous"))
+                    && recorded() =>
+            {
+                self.recorded += 1;
+                self.executable += 1;
+            }
+            Ok(false) => {
+                self.blockers.insert("script-origin");
+                if !unordered {
+                    self.unsupported
+                        .push(format!("script src is outside the document origin: {src}"));
+                }
+            }
+            Err(reason) => {
+                self.blockers.insert("script-file");
+                if !unordered {
+                    self.unsupported.push(format!("script src {src}: {reason}"));
+                }
+            }
+        }
+    }
+}
+
+fn has_attribute(attributes: &[(String, String)], wanted: &str) -> bool {
+    attributes.iter().any(|(name, _)| name == wanted)
+}
+
 pub(super) fn classify_static_document(
     model: &SourceModel,
     component: &str,
@@ -69,9 +136,6 @@ pub(super) fn classify_static_document(
             );
         }
     };
-    let mut executable_scripts = 0usize;
-    let mut recorded_scripts = 0usize;
-    let mut deferred_scripts = 0usize;
     // This only establishes eligibility. The worker checks the whole package
     // against its own HTML bytes and records each file before running code.
     let recorded = std::cell::LazyCell::new(|| {
@@ -82,11 +146,7 @@ pub(super) fn classify_static_document(
                 .symlink_metadata()
                 .is_ok_and(|m| m.is_file() && m.len() <= 65536)
     });
-    let mut module_scripts = 0usize;
-    let mut unsupported = Vec::new();
-    // Record categories where each fact is established. A script URL can
-    // itself contain separators and CLI diagnostic text.
-    let mut blockers = ScriptBlockers::default();
+    let mut survey = ScriptSurvey::default();
     for (index, tag) in scripts.tags.iter().enumerate() {
         let attributes = html_attributes(tag);
         let type_value = attribute_value(&attributes, "type")
@@ -94,66 +154,40 @@ pub(super) fn classify_static_document(
             .trim()
             .to_ascii_lowercase();
         if type_value == "module" {
-            module_scripts += 1;
+            survey.module += 1;
             continue;
         }
         if type_value == "importmap" {
-            blockers.insert("script-import-map");
-            unsupported.push("an import map makes the module graph unproven".to_owned());
+            survey.blockers.insert("script-import-map");
+            survey
+                .unsupported
+                .push("an import map makes the module graph unproven".to_owned());
             continue;
         }
         let classic = classic_script_type(&type_value);
-        if !classic || attributes.iter().any(|(name, _)| name == "nomodule") {
+        if !classic || has_attribute(&attributes, "nomodule") {
             continue;
         }
-        if let Some(src) = attribute_value(&attributes, "src") {
-            // Scheduling attributes have no effect on inline classics.
-            let unordered = attributes.iter().any(|(name, _)| name == "async");
-            let deferred = !unordered && attributes.iter().any(|(name, _)| name == "defer");
-            if unordered {
-                blockers.insert("script-order");
-                unsupported.push(
-                    "an asynchronous classic script has no proven execution order".to_owned(),
-                );
-            }
-            let href = scripts
-                .base
-                .as_ref()
-                .filter(|(first, _)| index >= *first)
-                .map(|(_, href)| href.as_str());
-            match same_origin_script_file(assets, base_url, href, src) {
-                Ok(Some(_)) => {
-                    executable_scripts += usize::from(!unordered);
-                    deferred_scripts += usize::from(deferred);
-                }
-                Ok(None)
-                    if !unordered
-                        && !deferred
-                        && attribute_value(&attributes, "crossorigin")
-                            .is_some_and(|v| v.eq_ignore_ascii_case("anonymous"))
-                        && *recorded =>
-                {
-                    recorded_scripts += 1;
-                    executable_scripts += 1;
-                }
-                Ok(None) => {
-                    blockers.insert("script-origin");
-                    if !unordered {
-                        unsupported
-                            .push(format!("script src is outside the document origin: {src}"));
-                    }
-                }
-                Err(reason) => {
-                    blockers.insert("script-file");
-                    if !unordered {
-                        unsupported.push(format!("script src {src}: {reason}"));
-                    }
-                }
-            }
-        } else {
-            executable_scripts += 1;
-        }
+        let Some(src) = attribute_value(&attributes, "src") else {
+            survey.executable += 1;
+            continue;
+        };
+        let href = scripts
+            .base
+            .as_ref()
+            .filter(|(first, _)| index >= *first)
+            .map(|(_, href)| href.as_str());
+        let file = same_origin_script_file(assets, base_url, href, src).map(|file| file.is_some());
+        survey.add_classic_file(&attributes, src, file, || *recorded);
     }
+    let ScriptSurvey {
+        executable: executable_scripts,
+        recorded: recorded_scripts,
+        deferred: deferred_scripts,
+        module: module_scripts,
+        unsupported,
+        blockers,
+    } = survey;
     if (module_scripts > 0 && !evidenced_static_html)
         || module_from_client_manifest(artifact).is_some()
     {

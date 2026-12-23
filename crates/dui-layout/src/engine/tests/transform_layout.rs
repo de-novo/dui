@@ -1266,16 +1266,15 @@ fn planes_of_a_3d_context_paint_back_to_front() {
             vec![],
         )
     };
-    let scene = |children| {
-        laid_out(block(
-            "scene",
-            vec![
-                declaration(P::Width, px(100.0)),
-                declaration(P::TransformDepthMode, keyword("shared")),
-            ],
-            children,
-        ))
+    let scene_with = |more: Vec<sm::StyleDeclaration>, children| {
+        let mut styles = vec![
+            declaration(P::Width, px(100.0)),
+            declaration(P::TransformDepthMode, keyword("shared")),
+        ];
+        styles.extend(more);
+        laid_out(block("scene", styles, children))
     };
+    let scene = |children| scene_with(Vec::new(), children);
     // The first child is in front of the scene and the second, moved over it, behind:
     // tree order would paint them the other way round.
     let tree = scene(vec![
@@ -1295,8 +1294,7 @@ fn planes_of_a_3d_context_paint_back_to_front() {
             .as_ref()
             .is_some_and(|t| t.shares_depth)
     );
-    // A plane turned through the scene plane crosses it: it is cut along the line where
-    // they meet and painted on either side of the scene plane.
+    // A plane turned through the scene plane crosses it.
     let turned = sm::StyleValue::Transforms {
         operations: vec![sm::TransformOperation::Rotate3d(sm::Rotate3dOperation {
             rotate3d: sm::RotateAxisDegrees {
@@ -1307,7 +1305,18 @@ fn planes_of_a_3d_context_paint_back_to_front() {
             },
         })],
     };
-    let tree = scene(vec![square("turned", turned)]);
+    // A scene that draws nothing has no surface that could cut it.
+    let tree = scene(vec![square("turned", turned.clone())]);
+    let empty = box_by_id(&tree, "scene");
+    assert!((empty.transform.as_ref()).is_some_and(|scene| scene.depth_order.is_empty()));
+    // Otherwise it is cut along the line where they meet and painted on either side of the
+    // scene plane.
+    let background = sm::StyleValue::Color {
+        value: "#eeeeee".into(),
+        css: None,
+    };
+    let background = vec![declaration(P::Background, background)];
+    let tree = scene_with(background, vec![square("turned", turned)]);
     let root = box_by_id(&tree, "scene");
     let transform = root.transform.as_ref().expect("scene");
     assert_eq!(transform.depth_order, ["turned", "scene", "turned"]);

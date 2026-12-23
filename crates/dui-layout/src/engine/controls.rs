@@ -184,7 +184,10 @@ pub(super) fn natural(
             let (width, height) = picture(element).unwrap_or((300.0, 150.0));
             known(width * zoom, height * zoom)
         }
-        // CSS Images 3 §4.3.1: the default object size.
+        // CSS Images 3 §4.3.1: the default object size. `embeddedContentSizing` (CSS Sizing 4
+        // frame-sizing) does not change it: Chrome 161 parses frame-sizing but keeps every
+        // frame at this size, also with the responsive-embedded-sizing meta in the embedded
+        // document and with the ResponsiveIframes feature.
         _ => known(300.0 * zoom, 150.0 * zoom),
     }
 }

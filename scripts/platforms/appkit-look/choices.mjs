@@ -20,6 +20,8 @@ function choice(facts, kind, token) {
       fontSize: cell.font.pointSize,
     };
   });
+  // A larger control is higher than its title, which stands in the middle.
+  const title = sized((size) => ({ marginTop: facts.cell(id(size)).titleRect.y }));
   const fill = (name, ...states) => facts.color(token + name, id("regular", ...states), "fill");
   const states = [
     { if: ["checked"], style: { background: fill("On", "checked") } },
@@ -29,11 +31,11 @@ function choice(facts, kind, token) {
     { if: ["disabled"], style: { background: fill("Disabled", "disabled") } },
     { if: ["checked", "disabled"], style: { background: fill("OnDisabled", "checked", "disabled") } },
   ];
-  return { id, box, row, fill, states };
+  return { id, box, row, title, fill, states };
 }
 
 function choiceLook(facts, kind, token, mark) {
-  const { box, row, fill, states } = choice(facts, kind, token);
+  const { box, row, title, fill, states } = choice(facts, kind, token);
   return {
     source: kind === "checkbox" ? "checkbox" : "radio",
     plain: plain([...box.entries, ...row.entries]),
@@ -56,8 +58,7 @@ function choiceLook(facts, kind, token, mark) {
           when: [...box.entries, ...states],
           parts: mark.parts,
         },
-        text("content", "content"),
-        text("label", "label"),
+        { name: "title", style: title.regular, when: title.entries, parts: [text("content", "content"), text("label", "label")] },
       ],
     },
   };

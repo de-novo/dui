@@ -14,9 +14,10 @@ const bounds = { width: 400, height: 800 };
 const factOf = (name) => bodies.find(({ facts }) => facts.name === name).facts;
 const motion = (fact) => convertMotion([{ from, platform: "iOS", motion: "bodies", bounds, trigger: { kind: "change" }, ...fact }], { target: "card" });
 
-const NOT_CONVERTED = { "thrown rough": "stoppedSlide", tower: "stackedContact", "pair overlap": "overlapAtStart", snap: "snap" };
-/** An item that comes slowly to a boundary stops up to this far from where UIKit has it. */
-const NEAR = { "ref 1 0 12": 0.11 };
+const NOT_CONVERTED = { "thrown rough": "stoppedSlide", "circle between circles": "stackedContact", "oval dropped": "turnedContact", "pair overlap": "overlapAtStart" };
+/** An item that comes slowly to a boundary, or lies on one that moves, stops up to this far from
+ * where UIKit has it. */
+const NEAR = { "ref 1 0 12": 0.11, "circle on a circle": 0.04 };
 
 test("items are where UIKit has them", () => {
   for (const { facts, rows } of bodies.filter(({ facts }) => !NOT_CONVERTED[facts.name])) {
@@ -57,4 +58,16 @@ test("an item that comes to rest needs no length", () => {
   assert.ok(timing.durationMs > 1000 && timing.durationMs < 3000, `${timing.durationMs}`);
   const last = tracks[0].keyframes.at(-1).value;
   assert.match(JSON.stringify(last), /14[89]/);
+});
+
+test("a group with a circle that touches something is a gap", () => {
+  const fact = structuredClone(factOf("group dropped"));
+  fact.items[0].shape = "ellipse";
+  assert.ok(motion(fact).unresolved[0].reason.startsWith(gaps.dynamicShape));
+});
+
+test("the shape of an item without a known name is a gap", () => {
+  const fact = structuredClone(factOf("circle thrown"));
+  fact.items[0].shape = "star";
+  assert.match(motion(fact).unresolved[0].reason, /shape of the item is not known/);
 });

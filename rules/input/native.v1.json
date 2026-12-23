@@ -23592,6 +23592,12 @@
       "kind": "positiveInteger"
     },
     {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceDelay",
+      "property": "repeatedCopyDelay",
+      "kind": "number",
+      "factor": 1000
+    },
+    {
       "input": "iOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
       "property": "repeatedCopyGreenStep",
       "kind": "number",
@@ -29573,6 +29579,21 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UIPopoverPresentationController.canOverlapSourceViewRect",
+      "writes": [
+        {
+          "property": "maxWidth",
+          "kind": "popoverRoom",
+          "axis": "x"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "popoverRoom",
+          "axis": "y"
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
       "writes": [
         {
@@ -32339,6 +32360,12 @@
       "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",
       "property": "repeatedCopies",
       "kind": "positiveInteger"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceDelay",
+      "property": "repeatedCopyDelay",
+      "kind": "number",
+      "factor": 1000
     },
     {
       "input": "macOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",

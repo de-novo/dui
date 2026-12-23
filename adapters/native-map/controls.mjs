@@ -55,7 +55,10 @@ export function bindingFor(platform, type) {
   const name = names.find((candidate) => Object.hasOwn(table.classes, candidate));
   // A second look of a platform reads the arguments that every class has as the first does.
   const shared = table.arguments ?? own(platforms, table.extends)?.arguments ?? {};
-  return name && { look: table.look, ...table.classes[name], shared };
+  if (!name) return;
+  // `like`: a class that is made as another one is.
+  const { like, ...said } = table.classes[name];
+  return { look: table.look, ...own(table.classes, like), ...said, shared };
 }
 
 /** The arguments of a widget. Those that decide its kind come first, in the order of the table, since
@@ -75,6 +78,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   const numbers = { ...binding.numbers };
   const slots = {};
   const unresolved = [];
+  const hidden = [];
   const put = (slot, value) => (slots[slot] ??= []).push(...(Array.isArray(value) ? value : [value]));
 
   const read = (rule, value) => {
@@ -104,8 +108,12 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
     } else if (rule.number) {
       if (!Number.isFinite(value)) return false;
       numbers[rule.number] = value;
-    } else if (rule.numberWhen) {
+    } else if (Array.isArray(rule.numberWhen)) {
       if (value === rule.numberWhen[1]) numbers[rule.numberWhen[0]] = 1;
+    } else if (rule.numberWhen) {
+      const number = wordOf(rule.numberWhen, value);
+      if (number === undefined) return false;
+      if (number) numbers[number] = 1;
     } else if (rule.range) {
       const ends = endsOf(value);
       if (!Array.isArray(ends) || ends.length !== 2 || !ends.every(Number.isFinite)) return false;
@@ -129,6 +137,10 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
       const size = wordOf(rule.size, value);
       if (size === undefined) return false;
       found.size = size ?? found.size;
+    } else if (rule.hides) {
+      const slot = wordOf(rule.hides, value);
+      if (slot === undefined) return false;
+      if (slot) hidden.push(slot);
     } else if (Object.hasOwn(rule, "action")) {
       if (!isText(value)) return false;
       const control = { kind: "button", look: binding.look, ...(rule.action ? { variant: rule.action } : {}) };
@@ -156,7 +168,7 @@ export function readControl({ platform, type, arguments: given = {}, style }) {
   if (found.state.size) control.state = [...found.state].sort(byStateOrder);
   if (Object.keys(numbers).length)
     control.numbers = Object.fromEntries(Object.entries(numbers).sort(([a], [b]) => (a < b ? -1 : 1)));
-  return { control, slots, unresolved };
+  return { control, slots, hidden, unresolved };
 }
 
 const STATES = ["disabled", "checked", "mixed", "selected", "hovered", "pressed", "focused", "expanded", "error", "indeterminate", "inactive"];
@@ -200,6 +212,7 @@ function filledControl(node, read, own, rest) {
   }
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
+  for (const slot of read.hidden ?? []) delete filled[slot];
   const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
   if (bar) {

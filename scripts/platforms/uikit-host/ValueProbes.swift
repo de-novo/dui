@@ -83,3 +83,27 @@ func buttonPartProbes(_ view: UIView) -> [String: Probe] {
   if let picture = pictureFrames(in: view).first { probes["icon"] = .color(CGPoint(x: picture.midX, y: picture.midY)) }
   return probes
 }
+
+/// The accessory gauges: the ink along the middle of the bar or across the ring, the colors of what
+/// is filled and what is left, and the texts in their places. A gauge that has only a name shows it
+/// in the place of the value, inside the whole ring, and under the open one.
+func styledGaugeProbes(_ view: UIView) -> [String: Probe] {
+  let size = view.bounds.size
+  if size.width == size.height {
+    let (inside, below) = (CGRect(x: 9.5, y: 17, width: 39, height: 24), size.height - 16)
+    return [
+      "across": .segments(size.height / 2), "ring": .fill(view.bounds, background: around),
+      "rest": .color(CGPoint(x: 2.75, y: size.height / 2)), "filled": .color(CGPoint(x: size.width - 2.75, y: size.height / 2)),
+      "words.value": .text(inside, "40"), "words.inside": .text(inside, "Label"), "words.label": .text(CGRect(x: 14, y: below, width: 30, height: 14), "Label"),
+      "words.minimum": .text(CGRect(x: 14, y: below, width: 14, height: 12), "0"), "words.maximum": .text(CGRect(x: 30, y: below, width: 16, height: 12), "9"),
+    ]
+  }
+  let bar = size.height > 20 ? 26.5 : size.height / 2
+  let side = CGRect(x: 0, y: max(bar - 14, -6), width: 14, height: 20)
+  return [
+    "bar": .segments(bar), "filled": .extent(CGPoint(x: 60, y: bar)), "track": .extent(CGPoint(x: size.width - 40, y: bar)),
+    "words.minimum": .text(side, "0"), "words.maximum": .text(side.offsetBy(dx: size.width - 14, dy: 0), "9"),
+    "words.label": .text(CGRect(x: side.maxX, y: 0, width: 70, height: 22), "Label"), "words.start": .text(CGRect(x: 0, y: 0, width: 70, height: 22), "Label"),
+    "words.value": .text(CGRect(x: side.maxX, y: size.height - 15, width: 40, height: 15), "40"),
+  ]
+}

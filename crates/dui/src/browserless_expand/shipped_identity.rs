@@ -594,6 +594,37 @@ fn runtime_vector<'a>(
     Some(())
 }
 
+/// The sheets of the document by the element that owns them, and none where two name the same.
+fn sheets_by_owner(execution: &Value) -> std::collections::BTreeMap<&str, Option<&Value>> {
+    let mut sheets = std::collections::BTreeMap::new();
+    for sheet in execution["stylesheets"].as_array().into_iter().flatten() {
+        if let Some(owner) = sheet["ownerXpath"].as_str() {
+            sheets
+                .entry(owner)
+                .and_modify(|v| *v = None)
+                .or_insert(Some(sheet));
+        }
+    }
+    sheets
+}
+
+/// Whether the element is a `style` a script put in the head, with a sheet that can be read.
+fn generated_style(node: &Value, current: &str, sheet: Option<&Value>) -> bool {
+    node["tag"] == "style"
+        && current.starts_with("/html[1]/head[1]/style[")
+        && current.matches('/').count() == 3
+        && node["children"]
+            .as_array()
+            .is_some_and(|children| children.iter().all(|n| n["kind"] == "text"))
+        && sheet.is_some_and(|sheet| {
+            sheet["kind"] == "style"
+                && sheet["initial"] == false
+                && sheet["status"] == "readable"
+                && sheet["unsupportedReason"].is_null()
+                && sheet["cssText"].is_string()
+        })
+}
+
 // Index only the worker's own fields. Attributes supplied by the application
 // are never proof, and a shipped element may occur at most once in a snapshot.
 pub(super) fn shipped_paths(
@@ -607,15 +638,7 @@ pub(super) fn shipped_paths(
     let mut additions = 0;
     let mut icons = 0;
     let mut current_paths = std::collections::BTreeSet::new();
-    let mut sheets = std::collections::BTreeMap::new();
-    for sheet in execution["stylesheets"].as_array().into_iter().flatten() {
-        if let Some(owner) = sheet["ownerXpath"].as_str() {
-            sheets
-                .entry(owner)
-                .and_modify(|v| *v = None)
-                .or_insert(Some(sheet));
-        }
-    }
+    let mut sheets = sheets_by_owner(execution);
     let mut paths = std::collections::BTreeMap::new();
     let mut seen = std::collections::BTreeSet::new();
     while let Some((node, parent)) = remaining.pop() {
@@ -639,11 +662,10 @@ pub(super) fn shipped_paths(
             }
             if let Some(count) = runtime_accessibility_group(node, current, parent) {
                 for child in node["children"].as_array().into_iter().flatten() {
-                    if !current_paths.insert(
-                        child["xpath"]
-                            .as_str()
-                            .ok_or("execution-proof-missing: no live link path")?,
-                    ) {
+                    let path = child["xpath"]
+                        .as_str()
+                        .ok_or("execution-proof-missing: no live link path")?;
+                    if !current_paths.insert(path) {
                         return Err("execution-proof-missing: duplicate live path".into());
                     }
                 }
@@ -651,21 +673,7 @@ pub(super) fn shipped_paths(
                 continue;
             }
             // Generated CSS needs a readable owner at the exact path.
-            let owner = sheets.remove(current).flatten();
-            if node["tag"] != "style"
-                || !current.starts_with("/html[1]/head[1]/style[")
-                || current.matches('/').count() != 3
-                || !node["children"]
-                    .as_array()
-                    .is_some_and(|children| children.iter().all(|n| n["kind"] == "text"))
-                || !owner.is_some_and(|sheet| {
-                    sheet["kind"] == "style"
-                        && sheet["initial"] == false
-                        && sheet["status"] == "readable"
-                        && sheet["unsupportedReason"].is_null()
-                        && sheet["cssText"].is_string()
-                })
-            {
+            if !generated_style(node, current, sheets.remove(current).flatten()) {
                 return Err(
                     "execution-proof-missing: static element has no shipped identity".into(),
                 );
@@ -702,20 +710,23 @@ pub(super) fn shipped_paths(
             }
         }
     }
-    if leaves != json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) {
-        return Err("execution-proof-missing: inconsistent runtime-only leaf evidence".into());
-    }
-    if hints != json_u64(execution["documentScripts"].get("runtimeResourceHintCount")) {
-        return Err("execution-proof-missing: inconsistent resource hint evidence".into());
-    }
-    if accessibility != json_u64(execution["documentScripts"].get("runtimeAccessibilityCount")) {
-        return Err("execution-proof-missing: inconsistent runtime accessibility evidence".into());
-    }
-    if additions != json_u64(execution["documentScripts"].get("runtimeContainerCount")) {
-        return Err("execution-proof-missing: inconsistent runtime container evidence".into());
-    }
-    if icons != json_u64(execution["documentScripts"].get("runtimeIconCount")) {
-        return Err("execution-proof-missing: inconsistent vector replacement evidence".into());
+    let reported = |key: &str| json_u64(execution["documentScripts"].get(key));
+    for (counted, key, what) in [
+        (leaves, "runtimeOnlyLeafCount", "runtime-only leaf"),
+        (hints, "runtimeResourceHintCount", "resource hint"),
+        (
+            accessibility,
+            "runtimeAccessibilityCount",
+            "runtime accessibility",
+        ),
+        (additions, "runtimeContainerCount", "runtime container"),
+        (icons, "runtimeIconCount", "vector replacement"),
+    ] {
+        if counted != reported(key) {
+            return Err(format!(
+                "execution-proof-missing: inconsistent {what} evidence"
+            ));
+        }
     }
     Ok((
         paths,

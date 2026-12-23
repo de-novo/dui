@@ -6,7 +6,7 @@
 
 mod app_size;
 mod condition;
-mod copy;
+pub(crate) mod copy;
 mod draw;
 mod drawing;
 mod hands;

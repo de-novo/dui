@@ -3676,8 +3676,8 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "anchorPlacement",
+     "reason": "component",
+     "needs": "the position provider of the tooltip or menu that takes it, which gives anchorPlacement",
      "inputs": [
       "androidx.compose.material3.MenuAnchorPosition.Companion.Above",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Below",

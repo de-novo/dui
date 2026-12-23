@@ -66,4 +66,10 @@ final class Delegate: UIResponder, UIApplicationDelegate {
   }
 }
 
+// What UIKit throws ends the application, so its reason is written first.
+NSSetUncaughtExceptionHandler { exception in
+  let id = ProcessInfo.processInfo.environment["DUI_PANEL"] ?? "page"
+  let reason = exception.reason ?? exception.name.rawValue
+  try? reason.write(toFile: NSHomeDirectory() + "/Documents/\(id).txt", atomically: true, encoding: .utf8)
+}
 UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))

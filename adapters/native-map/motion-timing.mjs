@@ -5,6 +5,7 @@ import { curveOf, flipped } from "./motion-curves.mjs";
 import { decayOf, flingOf } from "./motion-decay.mjs";
 import { trackFrames } from "./motion-keys.mjs";
 import { layerFrames } from "./motion-layers.mjs";
+import { animatorState, drivenTiming, stillTiming, zoomTiming } from "./motion-running.mjs";
 import { sampledTiming } from "./motion-samples.mjs";
 import { settlingSpring, springOf } from "./motion-springs.mjs";
 import { argumentsOf, gap, isNode, isRecord, listOf, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
@@ -131,6 +132,9 @@ const KINDS = {
     if (spring) return { timing: clean({ delayMs, easing: spring }) };
     const options = rule.flags && optionsOf(platform, rule, values[rule.easing]);
     const written = options ? (options.curve ?? rule.defaults[rule.easing]) : (values[rule.points] ?? values[rule.easing]);
+    // A curve of the keyboard is a spring with a length of its own, whatever the application says.
+    const whole = options && typeof written === "string" && ruleOf(platform, "curves", written)?.timing;
+    if (whole) return { timing: clean({ ...timingOf(platform, whole).timing, delayMs }) };
     const easing = written === undefined ? undefined : curved(curveOf(platform, written));
     const result = { timing: clean({ delayMs, durationMs, easing }) };
     if (rule.fill) result.timing.fill = FILLS[[rule.fill.after, rule.fill.before].map((name) => values[name] === true || values[name] === "true").join()];
@@ -157,6 +161,13 @@ const KINDS = {
     const timing = clean({ ...base(platform, rule, values), easing });
     return clean({ timing, frames: framesOf(platform, values[rule.frames], rule.framesUnit, timing.durationMs), smooth: rule.smooth });
   },
+  running(call) {
+    const { timing } = KINDS.tween(call);
+    return { timing: animatorState(call.platform, call.values, timing, timingOf) ?? timing };
+  },
+  driven: (call) => drivenTiming(call, timingOf),
+  still: stillTiming,
+  zoomed: (call) => zoomTiming(call, { easing: curveOf(call.platform, call.rule.easing) }),
   samples: (call) => sampledTiming(call, UNITS[call.rule.unit]),
   decay: decayOf,
   fling: (call) => flingOf(call, curveOf(call.platform, call.rule.easing)),
