@@ -1,4 +1,8 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了字体来源 `unavailable`（归档中未附带的项目字体文件）。本译文尚未同步。
+
+> 2026-12-23：英文版外观表新增了形状之间的 `morph`、弧线的 `wave`，以及重复条件 `current:`、`before:`、`after:`、`below:`、`at:`、`weekday:`。本译文尚未同步。
+> 2026-12-23：英文版新增投射高度阴影的光源 `elevationLight`（`levels`、`window`、`overhead`），以及说明其定义、官方来源和测量结果的“Elevation shadows”一节。本译文尚未同步。
 > 2026-12-23：英文版外观表新增了 `use` 的 `inherit` 与 `shared` 说明：内层控件沿用外层控件的状态与数字。本译文尚未同步。
 > 2026-12-23：英文版外观表新增了形状之间的 `morph`、弧线的 `wave`，以及重复条件 `current:`、`before:`、`after:`、`below:`、`at:`、`column:`。本译文尚未同步。
 > 2026-12-23：英文版外观表的 `above:` 条件可以使用另一个数字的名称，长度的 `times` 增加了 `neutral`、`rest` 和 `neutral-rest`。本译文尚未同步。

@@ -53,7 +53,9 @@ impl Check<'_> {
     fn font_source(&mut self, source_pointer: &str, source: &FontSource) {
         let tech = match source {
             FontSource::Local { .. } => &[][..],
-            FontSource::Asset { tech, .. } | FontSource::External { tech, .. } => tech,
+            FontSource::Asset { tech, .. }
+            | FontSource::Unavailable { tech, .. }
+            | FontSource::External { tech, .. } => tech,
         };
         for (index, keyword) in tech.iter().enumerate() {
             self.non_empty(format!("{source_pointer}/tech/{index}"), keyword);
@@ -104,6 +106,24 @@ impl Check<'_> {
                 }
                 if let Some(license) = license {
                     self.non_empty(format!("{source_pointer}/license"), license);
+                }
+            }
+            FontSource::Unavailable {
+                path,
+                format,
+                license,
+                ..
+            } => {
+                if !is_relative_path(path) {
+                    self.error(
+                        format!("{source_pointer}/path"),
+                        "must be a project-relative path",
+                    );
+                }
+                for (name, text) in [("format", format), ("license", license)] {
+                    if let Some(text) = text {
+                        self.non_empty(format!("{source_pointer}/{name}"), text);
+                    }
                 }
             }
             FontSource::External {

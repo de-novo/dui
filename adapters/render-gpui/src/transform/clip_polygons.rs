@@ -59,6 +59,34 @@ pub(crate) fn with_mask(
     }
 }
 
+/// Whether a convex polygon holds a point, its edges included.
+pub(super) fn holds(polygon: &[(f64, f64)], (x, y): (f64, f64)) -> bool {
+    let turns = polygon
+        .iter()
+        .zip(polygon.iter().cycle().skip(1))
+        .map(|(a, b)| (b.0 - a.0) * (y - a.1) - (b.1 - a.1) * (x - a.0));
+    let (mut left, mut right) = (false, false);
+    for turn in turns {
+        left |= turn > 1e-6;
+        right |= turn < -1e-6;
+    }
+    !polygon.is_empty() && !(left && right)
+}
+
+/// The bounds of a polygon that is a rectangle along the axes.
+pub(super) fn rectangle(polygon: &[(f64, f64)]) -> Option<Bounds<Pixels>> {
+    let (left, top, right, bottom) = warp_raster::bounds_of(polygon)?;
+    let on = |at: f64, side: f64| (at - side).abs() <= 1e-6;
+    let corner =
+        |&(x, y): &(f64, f64)| (on(x, left) || on(x, right)) && (on(y, top) || on(y, bottom));
+    (polygon.len() == 4 && polygon.iter().all(corner)).then(|| {
+        Bounds::from_corners(
+            point(px(left as f32), px(top as f32)),
+            point(px(right as f32), px(bottom as f32)),
+        )
+    })
+}
+
 pub(super) fn area(polygon: &[(f64, f64)]) -> f64 {
     polygon
         .iter()
@@ -265,4 +293,21 @@ pub(crate) fn points(points: &[Point<Pixels>]) -> Vec<(f64, f64)> {
         .iter()
         .map(|p| (f64::from(f32::from(p.x)), f64::from(f32::from(p.y))))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{holds, rectangle};
+    use gpui::px;
+
+    #[test]
+    fn only_a_rectangle_along_the_axes_has_a_native_mask() {
+        let square = [(1.0, 1.0), (5.0, 1.0), (5.0, 3.0), (1.0, 3.0)];
+        let bounds = rectangle(&square).expect("a rectangle");
+        assert_eq!((bounds.left(), bounds.bottom()), (px(1.0), px(3.0)));
+        assert!(holds(&square, (1.0, 2.0)) && !holds(&square, (0.9, 2.0)));
+        let turned = [(3.0, 0.0), (6.0, 3.0), (3.0, 6.0), (0.0, 3.0)];
+        assert_eq!(rectangle(&turned), None);
+        assert!(!holds(&turned, (0.5, 0.5)));
+    }
 }

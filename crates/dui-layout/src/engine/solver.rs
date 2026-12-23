@@ -237,11 +237,18 @@ fn leaf_size(
     Size {
         width: known
             .width
-            .unwrap_or((width + context.measure_insets.width) as f32),
+            .unwrap_or((layout_units(width) + context.measure_insets.width) as f32),
         height: known
             .height
             .unwrap_or((height + context.measure_insets.height) as f32),
     }
+}
+
+/// The width of a box around its text: Chrome lays out in units of 1/64 px and rounds the
+/// width of the text up to them, so that the text always fits.
+fn layout_units(width: f64) -> f64 {
+    // A sum of advances that is a whole number of units may lie a little above it.
+    (width * 64.0 - 1e-3).ceil() / 64.0
 }
 
 pub(super) fn compute_tree_layout(

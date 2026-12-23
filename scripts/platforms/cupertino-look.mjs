@@ -18,7 +18,7 @@ const MEASURED = path("rules/controls/measured/flutter.v1.json");
 const OUTPUT = path("rules/controls/cupertino.v1.json");
 
 const MEASURED_SOURCE =
-  "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test): CupertinoColors and the inks of CupertinoCheckbox and CupertinoRadio";
+  "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test): CupertinoColors, the inks of CupertinoCheckbox and CupertinoRadio, and the places of the wheels";
 
 /// The tokens the checkbox and radio inks give: the case and scheme, the ink, and the layer.
 const INKS = {

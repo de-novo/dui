@@ -36,7 +36,7 @@ pub(super) fn sub_raster(like: &Raster, area: Rect) -> Option<Raster> {
     if area.size.width <= px(0.0) || area.size.height <= px(0.0) {
         return None;
     }
-    Raster::new(area, like.scale)
+    like.sibling(area)
 }
 
 /// A raster over `area` on `like`'s device pixels, not cut to `like`.
@@ -44,17 +44,14 @@ pub(super) fn work(like: &Raster, area: Rect) -> Option<Raster> {
     if area.size.width <= px(0.0) || area.size.height <= px(0.0) {
         return None;
     }
-    Raster::new(area, like.scale)
+    like.sibling(area)
 }
 
 /// Copies the pixels of `source` inside `area` rounded by `radii` into `out`.
 pub(super) fn clip_into(out: &mut Raster, source: &Raster, area: Rect, radii: EllipticalRadii) {
-    let (left, top, width) = (source.left, source.top, source.width);
-    out.for_each_in(area, radii, |pixel, x, y| {
-        let column = (x * source.scale).floor() as i32 - left;
-        let row = (y * source.scale).floor() as i32 - top;
-        if column >= 0 && row >= 0 && column < width && row < source.height {
-            *pixel = source.pixels[(row * width + column) as usize];
+    out.for_each_in(area, radii, |pixel, (x, y), share| {
+        if let Some(index) = source.pixel_at(x, y) {
+            raster::mix(pixel, source.pixels[index], share);
         }
     });
 }

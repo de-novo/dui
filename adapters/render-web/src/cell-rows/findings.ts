@@ -29,6 +29,18 @@ export const FINDINGS: Finding[] = [
     why: "CSS offset-position has auto only for both axes, and the other axis keeps its initial normal, so the adapter reports the axis",
     cells: /^style\.offsetPosition[XY]=auto$/,
   },
+  {
+    why: "CSS text-fit takes its limit only as a percentage of the font size, so the adapter reports any other length",
+    cells: /^style\.textFit(Minimum|Maximum)Size=(length:(?!percent$|em$)|clamp$)/,
+  },
+  {
+    why: "Chrome raises a superscript by the font's OpenType MATH table, and no font the fixtures can rely on has one, so math-shift compact draws as normal",
+    cells: /^style\.mathShift=(?!unresolved$)/,
+  },
+  {
+    why: "a normal strut line height with a leading in font sizes has no CSS line height, which takes normal only with the font's own leading, so the adapter reports it",
+    cells: /^style\.lineStrutLineHeight=normal$/,
+  },
 ];
 
 /** Why a cell is a finding, or `undefined` when it is not one. */

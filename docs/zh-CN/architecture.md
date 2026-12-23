@@ -334,7 +334,7 @@ flowchart BT
 5. **生成文件是最新的**：`cargo xtask gen` 的输出（三语言框架表、CI 矩阵）必须与提交的文件一致。
 6. **Fixture**：`stacks.toml` 的每个条目都有 fixture 和经过审查的快照。
 7. **Web 和工具源码**：Oxlint 检查 TypeScript、React 钩子与 JSX 无障碍规则。Oxfmt 检查 TypeScript 和 CSS 格式。本地和 PR 均运行 `npm run check:style`，使用 `npm run format` 应用格式。
-8. **Rust 工作区测试**（`Rust workspace tests` 工作流）：当 Rust crate，或其构建脚本、`include_str!`/`include_bytes!`、测试读取的仓库输入（`Cargo.toml`、`Cargo.lock`、`crates/**`、`adapters/**`、`fixtures/**`、`packages/**`、`rules/**`、`schemas/**`、`scripts/source-preview.mts`、`stacks.toml`、`package.json`、`package-lock.json`、或该工作流本身）变化时，`ubuntu-latest` 任务先安装 Node.js 以及根目录和 `fixtures/large-router` 的 npm 依赖（`npm ci`、`npm ci --prefix fixtures/large-router`），然后运行 `cargo test --locked --workspace`。由于 `dui` 依赖其他工作区 crate，这个全工作区运行确保任何工作区 crate 变化时都会覆盖 `dui` crate 的每个测试目标。Rust 构建产物由 `Swatinem/rust-cache` 缓存，任务超时时间为 30 分钟。
+8. **Rust 工作区测试**（`Rust workspace tests` 工作流）：当 Rust crate，或其构建脚本、`include_str!`/`include_bytes!`、测试读取的仓库输入（`Cargo.toml`、`Cargo.lock`、`crates/**`、`adapters/**`、`fixtures/**`、`packages/**`、`rules/**`、`schemas/**`、`scripts/source-preview.mts`、`stacks.toml`、`package.json`、`package-lock.json`、或该工作流本身）变化时，`ubuntu-latest` 任务先安装 Node.js 以及根目录和 `fixtures/large-router` 的 npm 依赖（`npm ci`、`npm ci --prefix fixtures/large-router`），然后用三个并行任务运行工作区测试：`browserless_expand_cli` 测试二进制、`dui` crate 的其余目标、其他所有 crate。三者合起来等同于 `cargo test --locked --workspace`，同名检查只有在三者全部通过时才通过。由于 `dui` 依赖其他工作区 crate，这个全工作区运行确保任何工作区 crate 变化时都会覆盖 `dui` crate 的每个测试目标。Rust 构建产物由 `Swatinem/rust-cache` 缓存，每个任务的超时时间为 30 分钟。
 
 ### 6.3 项目设计检查
 

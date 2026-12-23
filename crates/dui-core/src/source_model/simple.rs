@@ -860,6 +860,8 @@ simple_styles! {
         SimpleValue::Color(&[]);
     ElevationSpotColor, "elevationSpotColor", false, false, SimpleInitial::Color("#000000"),
         SimpleValue::Color(&[]);
+    ElevationLight, "elevationLight", true, false, SimpleInitial::Keyword("levels"),
+        SimpleValue::Keywords(&["levels", "window", "overhead"]);
     ContentTintColor, "contentTintColor", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Color(&["none", "currentcolor"]);
     ContentTintMode, "contentTintMode", false, false, SimpleInitial::Keyword("source-in"),

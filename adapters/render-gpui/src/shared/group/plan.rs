@@ -2,7 +2,7 @@
 //! its effects reach.
 
 use super::{
-    super::{box_shadow, clip_coverage, clip_path, projected_layer},
+    super::{box_shadow, clip_coverage, clip_path, edge_cutout, light_shadow, projected_layer},
     isolation,
     masks::{mask_border, mirror, mirrored, reflection},
 };
@@ -95,6 +95,13 @@ pub(in crate::shared) fn own_effect(
         && (node.inline_fragments.is_empty() || inline_decorated(node, values))
     {
         return Some("opacity");
+    }
+    if node.edge_cutout.is_some()
+        && has_content(painter, node)
+        && edge_cutout::clip(node, values).is_some()
+    {
+        // The content is clipped by the share of each pixel inside the cutout.
+        return Some("edgeCutoutEdge");
     }
     painter
         .context
@@ -265,6 +272,10 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
         }
         let reach = shadow.blur_radius * 1.5 + shadow.spread_radius.max(px(0.0));
         area = area.union(&(frame(node) + shadow.offset).dilate(reach));
+    }
+    let raised = light_shadow::Outline::Rounded(frame(node), EllipticalRadii::default());
+    if let Some(reach) = light_shadow::reach(&values, &raised, painter.scene(&node.id, 1.0)) {
+        area = area.union(&reach);
     }
     if let Some((outer, _, _)) = outline(
         &values,

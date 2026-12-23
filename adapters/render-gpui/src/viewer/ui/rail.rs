@@ -29,6 +29,8 @@ impl Viewer {
             .top(px(TOP))
             .bottom(px(INSET))
             .w(px(self.rail_width(window)))
+            // Over the cards of a small window nothing shines through the open rail.
+            .when(self.small(window) && !compact, |s| s.bg(rgb(p.surface)))
             .p(px(5.))
             .flex()
             .flex_col()

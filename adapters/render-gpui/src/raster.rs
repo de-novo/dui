@@ -8,13 +8,16 @@
 use crate::vector_image::{Natural, Vector};
 use crate::warp_raster::Sampling;
 use crate::{RValue, RenderEnv, fill_layers, gradient, parse_color, pixels_f32, shared};
-use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
+use gpui::{Bounds, Pixels, RenderImage, Window, point, px};
 use serde_json::Value;
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
 };
+
+mod area;
+pub(crate) use area::{Place, mix};
 
 /// The most device pixels one raster may hold.
 pub(crate) const MAX_PIXELS: usize = 4 * 1024 * 1024;
@@ -31,6 +34,7 @@ pub(crate) struct Raster {
     pub(crate) width: i32,
     pub(crate) height: i32,
     pub(crate) scale: f32,
+    pub(crate) place: Place,
     pub(crate) pixels: Vec<Pixel>,
 }
 
@@ -53,10 +57,17 @@ pub(crate) fn color_pixel(color: u32) -> Pixel {
 impl Raster {
     /// The device pixels that cover `bounds`, or `None` beyond the limits.
     pub(crate) fn new(bounds: Bounds<Pixels>, scale: f32) -> Option<Self> {
-        let left = (pixels_f32(bounds.left()) * scale).floor();
-        let top = (pixels_f32(bounds.top()) * scale).floor();
-        let right = (pixels_f32(bounds.right()) * scale).ceil();
-        let bottom = (pixels_f32(bounds.bottom()) * scale).ceil();
+        Self::placed(bounds, scale, Place::default())
+    }
+
+    /// [`Raster::new`] with its device pixels at `place`.
+    pub(crate) fn placed(bounds: Bounds<Pixels>, scale: f32, place: Place) -> Option<Self> {
+        let device =
+            |at: Pixels, origin: f64| f64::from(pixels_f32(at)) * f64::from(scale) + origin;
+        let left = (device(bounds.left(), place.x) + area::WHOLE).floor();
+        let top = (device(bounds.top(), place.y) + area::WHOLE).floor();
+        let right = (device(bounds.right(), place.x) - area::WHOLE).ceil();
+        let bottom = (device(bounds.bottom(), place.y) - area::WHOLE).ceil();
         if ![left, top, right, bottom].iter().all(|v| v.abs() < 1.0e7) {
             return None;
         }
@@ -71,66 +82,28 @@ impl Raster {
             width,
             height,
             scale,
+            place,
             pixels: vec![[0.0; 4]; count],
         })
+    }
+
+    /// A raster over a coverage mask whose top-left device pixel is `(left, top)`.
+    pub(crate) fn over_mask(mask: &image::GrayImage, (left, top): (i32, i32), device: f32) -> Self {
+        Self {
+            left,
+            top,
+            width: mask.width() as i32,
+            height: mask.height() as i32,
+            scale: device,
+            place: Place::default(),
+            pixels: vec![[0.0; 4]; mask.len()],
+        }
     }
 
     pub(crate) fn empty_like(&self) -> Self {
         Self {
             pixels: vec![[0.0; 4]; self.pixels.len()],
             ..*self
-        }
-    }
-
-    /// The logical point at the centre of a device pixel.
-    pub(crate) fn centre(&self, column: i32, row: i32) -> (f32, f32) {
-        (
-            (self.left + column) as f32 / self.scale + 0.5 / self.scale,
-            (self.top + row) as f32 / self.scale + 0.5 / self.scale,
-        )
-    }
-
-    pub(crate) fn bounds(&self) -> Bounds<Pixels> {
-        Bounds {
-            origin: point(
-                px(self.left as f32 / self.scale),
-                px(self.top as f32 / self.scale),
-            ),
-            size: size(
-                px(self.width as f32 / self.scale),
-                px(self.height as f32 / self.scale),
-            ),
-        }
-    }
-
-    /// The device rows and columns of `area`, clipped to the raster.
-    fn span(&self, area: Bounds<Pixels>) -> (i32, i32, i32, i32) {
-        let device = |value: Pixels| (pixels_f32(value) * self.scale).round() as i32;
-        (
-            (device(area.left()) - self.left).clamp(0, self.width),
-            (device(area.right()) - self.left).clamp(0, self.width),
-            (device(area.top()) - self.top).clamp(0, self.height),
-            (device(area.bottom()) - self.top).clamp(0, self.height),
-        )
-    }
-
-    /// Calls `paint` for each device pixel inside `area` rounded by `radii`.
-    pub(crate) fn for_each_in(
-        &mut self,
-        area: Bounds<Pixels>,
-        radii: shared::EllipticalRadii,
-        mut paint: impl FnMut(&mut Pixel, f32, f32),
-    ) {
-        let (_, _, first, last) = self.span(area);
-        for row in first..last {
-            let (start, end) = shared::clip_row(area, radii, self.top + row, self.scale);
-            let start = (start - self.left).clamp(0, self.width);
-            let end = (end - self.left).clamp(0, self.width);
-            for column in start..end {
-                let (x, y) = self.centre(column, row);
-                let index = (row * self.width + column) as usize;
-                paint(&mut self.pixels[index], x, y);
-            }
         }
     }
 
@@ -712,7 +685,7 @@ pub(crate) fn layer(
         let kind = layer.get("clip").and_then(Value::as_str).unwrap_or(boxes.1);
         shared::background_area(values, bounds, kind).1
     };
-    raster.for_each_in(tiles.clip, clip_radii, |pixel, x, y| {
+    raster.for_each_in(tiles.clip, clip_radii, |pixel, (x, y), share| {
         // The last tile that starts at or before the point and still covers it.
         let start = |origins: &[f32], at: f32, extent: f32| {
             let index = origins.partition_point(|&origin| origin <= at);
@@ -725,10 +698,8 @@ pub(crate) fn layer(
         ) else {
             return;
         };
-        paint(
-            pixel,
-            sampler.sample(x - x0, y - y0, tiles.width, tiles.height),
-        );
+        let ink = sampler.sample(x - x0, y - y0, tiles.width, tiles.height);
+        paint(pixel, ink.map(|value| value * share));
     });
     Some(())
 }
@@ -736,6 +707,7 @@ pub(crate) fn layer(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::size;
     use serde_json::json;
 
     #[test]

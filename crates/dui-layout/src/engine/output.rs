@@ -1,7 +1,7 @@
 //! The input, result and error types of the layout.
 
 use super::{
-    orthogonal::GlyphTurn,
+    orthogonal::{GlyphTurn, Upright},
     scroll::{EdgeFade, ScrollIndicators, ScrollPosition},
     table::{BoxArea, CollapsedBorder},
 };
@@ -106,6 +106,12 @@ pub struct InlineBoxFragment {
     /// The same for the right end.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cut_right: bool,
+    /// In a vertical line the box goes on past the top of this part instead.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cut_top: bool,
+    /// The same for the bottom.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cut_bottom: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -361,6 +367,19 @@ pub struct NodeLayoutFacts {
     /// it is a query container whose size is proven.
     #[serde(skip)]
     pub query_container: Option<QueryContainers>,
+    /// What the engine keeps for turning a vertical subtree; it says nothing to callers.
+    #[serde(skip)]
+    pub turning: TurningFacts,
+}
+
+/// What the engine notes on a node of a vertical subtree until the subtree is turned.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TurningFacts {
+    /// The margins across the line of an atomic box in it, top and bottom, which
+    /// [`NodeLayoutFacts::margin`] leaves out.
+    pub(crate) line_margins: (f64, f64),
+    /// The boxes of a horizontal box in a vertical subtree.
+    pub(crate) upright: Option<Box<Upright>>,
 }
 
 /// Facts for every laid-out node of one layout, keyed by model node id.

@@ -28,7 +28,8 @@ type Issue = { property?: string; text: string; reason: string };
  * - `glyphScaleX` (Android `textScaleX`): glyphs and their advances stretch along the line,
  *   a horizontal scale about the start of the text. It is drawn for one unbroken line only.
  * - `glyphSkewX` (`NSAttributedString` obliqueness): glyphs lean by that much per unit of
- *   height about their baseline, a CSS skew. Advances do not change.
+ *   height about their baseline, a CSS skew about the end of an inline box trimmed to its
+ *   alphabetic baseline. Advances do not change.
  * - `lineThroughColor`, `lineThroughStyle`: the strikethrough of the text in its own color and
  *   style, a line-through decoration of an inner span, which CSS draws under the decorations
  *   of the element itself.
@@ -50,9 +51,12 @@ export function nativeText(
       text: `${property}: ${JSON.stringify(values[property]?.value)}`,
       reason,
     });
+  // A length, or a CSS clamp() or calc() of lengths, which the browser resolves alike.
   const length = (property: string) => {
     const value = values[property];
-    return value?.kind === "length" ? scalar(value) : undefined;
+    return value && ["length", "clamp", "lengthExpression"].includes(value.kind)
+      ? scalar(value)
+      : undefined;
   };
   const number = (property: string) => {
     const value = values[property];
@@ -78,6 +82,9 @@ export function nativeText(
     delete element.dataset[side];
     const offset = length(property);
     if (offset === undefined) continue;
+    // The baselines are those of the element's own text (Android `TextView`); the rule does
+    // not apply to a box of other boxes, which has no baseline of its own to move.
+    if (!ownText) continue;
     if (ownPseudo || element.dataset.duiLineSpacing !== undefined) {
       report(property, "the element's own generated content takes the place of the strut");
       continue;
@@ -106,8 +113,10 @@ export function nativeText(
           ? `calc(${Number(own.value)} * 1em)`
           : undefined;
     if (height === undefined) {
-      for (const property of ["minLineBoxHeight", "maxLineBoxHeight"])
-        if (values[property]) report(property, "a normal line height has no CSS length to bound");
+      // Inherited bounds pass through boxes without lines of their own.
+      if (ownText)
+        for (const property of ["minLineBoxHeight", "maxLineBoxHeight"])
+          if (values[property]) report(property, "a normal line height has no CSS length to bound");
     } else {
       const bounded = most === undefined ? height : `min(${height}, ${most})`;
       style.lineHeight = least === undefined ? bounded : `max(${least}, ${bounded})`;
@@ -213,13 +222,12 @@ export function nativeText(
     transforms.push(`scaleX(${scale})`);
   }
   if (skew !== undefined && skew !== 0) {
-    const font = metrics();
-    if (!font) report("glyphSkewX", "a normal line height has no measured baseline");
-    else {
-      css.display = "inline-block";
-      css.transformOrigin = `0 ${font.leading / 2 + font.ascent}px`;
-      transforms.push(`skewX(${-Math.atan(skew)}rad)`);
-    }
+    // The lean is about the baseline: the inline box trimmed to its alphabetic baseline ends
+    // there (CSS Inline 3 text-box), wherever the layout puts it.
+    css.display = "inline-block";
+    css.setProperty("text-box", "trim-end text alphabetic");
+    css.transformOrigin = "0 100%";
+    transforms.push(`skewX(${-Math.atan(skew)}rad)`);
   }
   if (transforms.length) {
     css.transform = transforms.join(" ");

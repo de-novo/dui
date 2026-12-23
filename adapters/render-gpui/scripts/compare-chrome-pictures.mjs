@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
-import { adapterRoot, drawInChrome, jobList, option, prepareModels, run } from "./chrome-models.mjs";
+import { adapterRoot, drawInChrome, drawInDui, jobList, option, prepareModels } from "./chrome-models.mjs";
 import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 
@@ -44,7 +44,7 @@ if (!isMainThread) {
   const names = prepareModels(out).filter((name) => !name.includes("--unresolved"));
   for (const side of ["dui", "chrome"]) fs.rmSync(path.join(out, side), { recursive: true, force: true });
   await Promise.all([
-    run(path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models"))), [jobList(out, "dui", names, ".png")]),
+    drawInDui(jobList(out, "dui", names, ".png")),
     drawInChrome(jobList(out, "chrome", names, ".png"), "--pictures"),
   ]);
   const limit = Number(option("--color", "24"));

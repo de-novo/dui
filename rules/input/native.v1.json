@@ -517,8 +517,18 @@
     },
     {
       "input": "Android/R.attr.elevation",
-      "property": "elevation",
-      "kind": "dimension"
+      "writes": [
+        {
+          "property": "elevation",
+          "kind": "dimension"
+        },
+        {
+          "property": "elevationLight",
+          "kind": "constant",
+          "constant": "window",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Android/R.attr.ellipsize",
@@ -2273,6 +2283,12 @@
           "property": "elevation",
           "kind": "raisedBy",
           "precedence": 1
+        },
+        {
+          "property": "elevationLight",
+          "kind": "constant",
+          "constant": "window",
+          "default": true
         }
       ]
     },
@@ -6925,6 +6941,13 @@
           "field": "elevation"
         },
         {
+          "property": "elevationLight",
+          "kind": "constant",
+          "constant": "window",
+          "field": "elevation",
+          "default": true
+        },
+        {
           "property": "elevationAmbientColor",
           "kind": "rgba",
           "field": "ambientColor"
@@ -7086,6 +7109,16 @@
           "skip": [
             0
           ]
+        },
+        {
+          "property": "elevationLight",
+          "kind": "constant",
+          "constant": "window",
+          "field": "shadowElevation",
+          "skip": [
+            0
+          ],
+          "default": true
         },
         {
           "property": "elevationAmbientColor",
@@ -7473,11 +7506,21 @@
     },
     {
       "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.shadowElevation",
-      "property": "elevation",
-      "kind": "length",
-      "units": [
-        "px",
-        "dp"
+      "writes": [
+        {
+          "property": "elevation",
+          "kind": "length",
+          "units": [
+            "px",
+            "dp"
+          ]
+        },
+        {
+          "property": "elevationLight",
+          "kind": "constant",
+          "constant": "window",
+          "default": true
+        }
       ]
     },
     {
@@ -9507,8 +9550,18 @@
     },
     {
       "input": "Flutter/material.Material.elevation",
-      "property": "elevation",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "elevation",
+          "kind": "dp"
+        },
+        {
+          "property": "elevationLight",
+          "kind": "constant",
+          "constant": "overhead",
+          "default": true
+        }
+      ]
     },
     {
       "input": "Flutter/material.Material.shadowColor",
@@ -18798,8 +18851,18 @@
     },
     {
       "input": "ReactNative/ViewStyle.elevation",
-      "property": "elevation",
-      "kind": "dp"
+      "writes": [
+        {
+          "property": "elevation",
+          "kind": "dp"
+        },
+        {
+          "property": "elevationLight",
+          "kind": "constant",
+          "constant": "window",
+          "default": true
+        }
+      ]
     },
     {
       "input": "ReactNative/ViewStyle.end",

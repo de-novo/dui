@@ -114,6 +114,7 @@ pub use orthogonal::GlyphTurn;
 pub use output::{
     BlockEllipsisAnchor, BoxNode, BoxTree, EdgeSizes, InlineBoxFragment, LayoutError, LayoutFacts,
     LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts, Size2, TextLineFragment,
+    TurningFacts,
 };
 pub(crate) use ruby::Role as RubyRole;
 pub use scroll::{

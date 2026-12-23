@@ -10,28 +10,34 @@
 //! Its auto inline size is fit-content in the available inline space: the definite height
 //! of the parent, or else the height of the initial containing block (§7.3.1).
 //!
-//! Only a subtree of one vertical writing mode is laid out here, and of replaced elements
-//! only images and drawings whose width and height are both declared lengths: the transpose
-//! swaps those, and a natural size, which is physical, is never needed. The other vertical
-//! boxes keep their `writingMode:` reasons.
+//! A box inside the subtree may have a writing mode of its own. A vertical one shares the
+//! logical layout, because its lines run along `x` too; only its sides and the turn of its
+//! contents are its own. A horizontal one is laid out apart ([`nested`]). Replaced elements
+//! have their natural size exchanged ([`replaced`]). [`scope`] says which subtrees are laid out
+//! here; the other vertical boxes keep their `writingMode:` reasons.
 
 mod advance;
 mod combine;
+mod mirror;
+mod nested;
 mod orientation_data;
 mod place;
+mod replaced;
+mod scope;
 mod transpose;
 mod turn;
 mod upright;
 
+pub(crate) use nested::Upright;
 pub use turn::GlyphTurn;
 
 use super::{
     atomic_inline::probe::inline_layout_declaration,
-    element_style::default_display,
     layout_pass::{Layout, layout_impl},
     output::LayoutInput,
     root_sizing::{RootPercentageBases, RootSizing, RootWidthSpace},
-    style_values::keyword,
+    style_values::{keyword, non_percent_style_length_px},
+    text_style::specified_font_size_of,
     tree_build::builder::Builder,
     units,
 };
@@ -44,33 +50,39 @@ use crate::{
 use advance::UprightAdvances;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
-use taffy::prelude::*;
+use taffy::prelude::NodeId;
 use turn::Flow;
 use upright::Glyphs;
 
 use sm::StyleProperty as P;
 
-/// Elements whose own presence makes a subtree one this module does not lay out: replaced
-/// content has a natural size in physical axes.
-const REPLACED: [&str; 14] = [
-    "img", "svg", "video", "canvas", "iframe", "object", "embed", "input", "textarea", "select",
-    "button", "progress", "meter", "audio",
-];
+/// Whether `element` of a logical layout is the box of a horizontal one, whose lines are
+/// physical.
+pub(super) fn stands_for_horizontal(element: &sm::Element) -> bool {
+    nested::physical(element).is_some()
+}
 
-/// Replaced elements laid out in a vertical subtree when both their sizes are declared.
-const SIZED_REPLACED: [&str; 4] = ["img", "svg", "canvas", "video"];
-
-const BLOCK_LEVEL: [&str; 5] = ["block", "flow-root", "flex", "grid", "list-item"];
+/// A box to lay out apart from the box around it.
+#[derive(Clone, Copy)]
+enum Root {
+    /// A vertical box in a horizontal one.
+    Vertical(Flow),
+    /// The shell of a horizontal box in a vertical one ([`nested::shell`]).
+    Horizontal,
+}
 
 /// The vertical subtrees of a layout pass.
 #[derive(Default)]
 pub(super) struct Orthogonal {
-    /// Roots still to lay out, with their writing mode.
-    roots: BTreeMap<String, Flow>,
+    /// Roots still to lay out.
+    roots: BTreeMap<String, Root>,
     /// Every element inside those subtrees, roots included.
     inside: BTreeSet<String>,
     /// The turned subtrees, relative to the border box of their root.
     laid_out: BTreeMap<String, BoxNode>,
+    /// The horizontal boxes of this logical layout, which keep their physical boxes until the
+    /// subtree is turned.
+    pub upright: BTreeMap<String, Upright>,
     pub transforms: BTreeMap<String, TransformStyle>,
 }
 
@@ -95,12 +107,17 @@ impl Orthogonal {
             }
             return;
         };
-        let own = mode(element, parent);
+        if nested::physical(element).is_some() {
+            self.roots.insert(element.id.clone(), Root::Horizontal);
+            collect_ids(element, &mut self.inside);
+            return;
+        }
+        let own = scope::mode(element, parent);
         if let (Some(Some(flow)), None) = (own, parent)
-            && block_level(element)
-            && uniform(element, flow)
+            && scope::block_level(element)
+            && scope::laid_out_here(element, flow)
         {
-            self.roots.insert(element.id.clone(), flow);
+            self.roots.insert(element.id.clone(), Root::Vertical(flow));
             collect_ids(element, &mut self.inside);
             return;
         }
@@ -114,89 +131,6 @@ impl Orthogonal {
     }
 }
 
-/// The writing mode of an element: `Some(None)` is horizontal-tb and `None` unproven.
-fn mode(element: &sm::Element, parent: Option<Flow>) -> Option<Option<Flow>> {
-    if element
-        .unmodeled_style
-        .iter()
-        .any(|style| style.css_property.contains("writing-mode"))
-    {
-        return None;
-    }
-    let Some(declaration) = element
-        .style
-        .iter()
-        .rev()
-        .find(|declaration| declaration.property == P::WritingMode)
-    else {
-        return Some(parent);
-    };
-    if declaration.when.is_some() {
-        return None;
-    }
-    match &declaration.value {
-        sm::StyleValue::Keyword { value } => match value.as_str() {
-            "horizontal-tb" | "initial" => Some(None),
-            "inherit" => Some(parent),
-            other => Flow::from_keyword(other).map(Some),
-        },
-        _ => None,
-    }
-}
-
-fn block_level(element: &sm::Element) -> bool {
-    let display =
-        transpose::keyword(element, P::Display).unwrap_or_else(|| default_display(&element.tag));
-    BLOCK_LEVEL.contains(&display)
-}
-
-/// Whether every element below `element` keeps its writing mode and none is replaced but a
-/// sized image or drawing.
-fn uniform(element: &sm::Element, flow: Flow) -> bool {
-    let tag = element.tag.to_ascii_lowercase();
-    (!REPLACED.contains(&tag.as_str())
-        || (SIZED_REPLACED.contains(&tag.as_str()) && sized(element)))
-        && element.children.iter().all(|child| match child {
-            sm::Node::Element(child) => {
-                mode(child, Some(flow)) == Some(Some(flow)) && uniform(child, flow)
-            }
-            sm::Node::Text(_) => true,
-            // Nodes the expansion leaves unexpanded have no proven boxes to turn.
-            sm::Node::Fragment(_)
-            | sm::Node::Layer(_)
-            | sm::Node::Instance(_)
-            | sm::Node::Branch(_)
-            | sm::Node::List(_)
-            | sm::Node::Outlet(_)
-            | sm::Node::RenderFunction(_)
-            | sm::Node::Invoke(_)
-            | sm::Node::CreateElement(_)
-            | sm::Node::Placeholder(_) => false,
-        })
-}
-
-/// Whether the element's width and height are both unconditional lengths in pixels or
-/// font units, which do not depend on the axis they are resolved in.
-fn sized(element: &sm::Element) -> bool {
-    [P::Width, P::Height].iter().all(|property| {
-        element
-            .style
-            .iter()
-            .rev()
-            .find(|declaration| declaration.property == *property)
-            .is_some_and(|declaration| {
-                declaration.when.is_none()
-                    && matches!(
-                        declaration.value,
-                        sm::StyleValue::Length {
-                            unit: sm::LengthUnit::Px | sm::LengthUnit::Em | sm::LengthUnit::Rem,
-                            ..
-                        }
-                    )
-            })
-    })
-}
-
 fn collect_ids(element: &sm::Element, out: &mut BTreeSet<String>) {
     out.insert(element.id.clone());
     for child in &element.children {
@@ -206,15 +140,26 @@ fn collect_ids(element: &sm::Element, out: &mut BTreeSet<String>) {
     }
 }
 
-/// Lays out `element` if it is a vertical root of this pass, and builds the box that stands
-/// for it in the page. `None` leaves the element to the engine.
+/// Lays out `element` if it is a root of this pass, and builds the box that stands for it in
+/// the layout around it. `None` leaves the element to the engine.
 pub(super) fn build(
     builder: &mut Builder<'_>,
     element: &sm::Element,
     inherited: &ComputedStyle,
     parent: Option<NodeId>,
 ) -> Option<Vec<NodeId>> {
-    let flow = builder.orthogonal.roots.remove(&element.id)?;
+    match builder.orthogonal.roots.remove(&element.id)? {
+        Root::Vertical(flow) => build_vertical(builder, (element, flow), inherited, parent),
+        Root::Horizontal => nested::build(builder, element, inherited, parent),
+    }
+}
+
+fn build_vertical(
+    builder: &mut Builder<'_>,
+    (element, flow): (&sm::Element, Flow),
+    inherited: &ComputedStyle,
+    parent: Option<NodeId>,
+) -> Option<Vec<NodeId>> {
     let rtl = keyword(&inherited.values, P::WritingDirection) == Some("rtl");
     let glyphs = keyword(&inherited.values, P::VerticalGlyphOrientation)
         .and_then(Glyphs::from_keyword)
@@ -222,45 +167,53 @@ pub(super) fn build(
     let combine =
         combine::Combine::from_keyword(keyword(&inherited.values, P::CombinedUprightText))
             .unwrap_or(combine::Combine::None);
-    let (logical, facts) = transpose::root(element, flow, rtl, (glyphs, combine));
-    let available = available_inline(builder, parent);
-    let auto_inline = logical
-        .style
-        .iter()
-        .rev()
-        .find(|declaration| declaration.property == P::Width && declaration.when.is_none())
-        .is_none_or(|declaration| {
-            matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "auto")
-        });
-    let root_glyphs = facts.glyphs.get(&element.id).copied().unwrap_or(glyphs);
+    let (logical, transposed) = transpose::root(element, flow, rtl, (glyphs, combine));
+    let available =
+        declared_content(inherited, builder.env, Axis::Down).unwrap_or(builder.env.height);
+    let auto = declared_auto(&logical);
+    let root_glyphs = transposed
+        .glyphs
+        .get(&element.id)
+        .copied()
+        .unwrap_or(glyphs);
     let env = builder.env;
     let mut advances = UprightAdvances::new(&mut *builder.measurer, root_glyphs);
-    if facts.glyphs.values().any(|glyphs| *glyphs != root_glyphs) {
+    if transposed
+        .glyphs
+        .values()
+        .any(|glyphs| *glyphs != root_glyphs)
+    {
         advances.note(advance::MIXED_ORIENTATIONS);
     }
-    let laid_out = lay_out(
+    let Layout {
+        tree,
+        facts,
+        transforms,
+    } = lay_out(
         &mut advances,
         env,
         logical,
         inherited,
-        available,
-        auto_inline,
+        (available, auto),
+        true,
     )
     .ok()?;
-    let mut turned = place::turn(&laid_out.tree.root, flow, &facts, &mut advances);
+    let mut turned = place::turn(tree.root, flow, (&transposed, &facts), &mut advances);
     for reason in advances.unresolved {
         if !turned.unresolved.iter().any(|known| known == reason) {
             turned.unresolved.push(reason.to_owned());
         }
     }
-    let mut sub_facts = laid_out.facts;
-    sub_facts.remove(&element.id);
-    builder.inline_facts.extend(
-        sub_facts
-            .into_iter()
-            .map(|(id, fact)| (id, place::turn_fact(fact, flow))),
-    );
-    builder.orthogonal.transforms.extend(laid_out.transforms);
+    for (id, mut fact) in facts {
+        if let Some(upright) = fact.turning.upright.take() {
+            builder.inline_facts.extend(upright.facts);
+        }
+        if id != element.id {
+            let fact = place::turn_fact(fact, transposed.flow_around(&id).unwrap_or(flow));
+            builder.inline_facts.insert(id, fact);
+        }
+    }
+    builder.orthogonal.transforms.extend(transforms);
     let stand_in = stand_in(element, turned.width, turned.height);
     builder
         .orthogonal
@@ -269,25 +222,73 @@ pub(super) fn build(
     Some(builder.build_element(&stand_in, inherited, parent))
 }
 
-/// The inline space of the vertical root: the definite height of its parent, or the height
-/// of the initial containing block (CSS Writing Modes 4 §7.3.1).
-fn available_inline(builder: &Builder<'_>, parent: Option<NodeId>) -> f64 {
-    parent
-        .and_then(|parent| builder.tree.style(parent).ok())
-        .and_then(|style| style.size.height.into_option())
-        .map_or(builder.env.height, f64::from)
+/// An axis of a box in the frame its style is in.
+#[derive(Clone, Copy)]
+enum Axis {
+    Across,
+    Down,
 }
 
-/// The logical layout of the subtree: fit-content when its inline size is auto.
+/// The declared content size of a box with the style `style` along `axis`: the inline space of
+/// a root in it whose lines cross its own (CSS Writing Modes 4 §7.3.1). Without one that space
+/// is the one of the initial containing block.
+fn declared_content(style: &ComputedStyle, env: LayoutEnvironment, axis: Axis) -> Option<f64> {
+    let font_size = specified_font_size_of(style, env, env.root_font_size);
+    let px = |property| match style.values.get(&property) {
+        None => Some(0.0),
+        value => non_percent_style_length_px(value, env, font_size),
+    };
+    let (size, edges) = match axis {
+        Axis::Across => (
+            P::Width,
+            [
+                P::PaddingStart,
+                P::PaddingEnd,
+                P::BorderLeftWidth,
+                P::BorderRightWidth,
+            ],
+        ),
+        Axis::Down => (
+            P::Height,
+            [
+                P::PaddingTop,
+                P::PaddingBottom,
+                P::BorderTopWidth,
+                P::BorderBottomWidth,
+            ],
+        ),
+    };
+    let length = px(size).filter(|_| style.values.contains_key(&size))?;
+    if keyword(&style.values, P::BoxSizing) != Some("border-box") {
+        return Some(length);
+    }
+    let edges = edges.into_iter().map(px).sum::<Option<f64>>()?;
+    Some((length - edges).max(0.0))
+}
+
+/// Whether the inline size of `element`, in the layout it is the root of, is auto.
+fn declared_auto(element: &sm::Element) -> bool {
+    element
+        .style
+        .iter()
+        .rev()
+        .find(|declaration| declaration.property == P::Width && declaration.when.is_none())
+        .is_none_or(|declaration| {
+            matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "auto")
+        })
+}
+
+/// The layout of a subtree of its own in the `available` inline space: fit-content when its
+/// inline size is `auto`. The layout of a `turned` subtree keeps the marks of its lines.
 fn lay_out(
     measurer: &mut dyn TextMeasurer,
     env: LayoutEnvironment,
-    logical: sm::Element,
+    root: sm::Element,
     inherited: &ComputedStyle,
-    available: f64,
-    auto_inline: bool,
+    (available, auto_inline): (f64, bool),
+    turned: bool,
 ) -> Result<Layout, super::output::LayoutError> {
-    let model = super::atomic_inline::probe::inline_subtree_model(logical, Vec::new());
+    let model = super::atomic_inline::probe::inline_subtree_model(root, Vec::new());
     let input = LayoutInput {
         component: "inline-subtree".to_owned(),
         width: env.width,
@@ -313,6 +314,7 @@ fn lay_out(
                     height: None,
                     atomic_probe: false,
                 },
+                line_marks: turned,
             },
         )
     };

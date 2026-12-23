@@ -203,6 +203,13 @@ test("a Material surface tint blends into the surface color, whatever the order"
   assert.equal(open("Flutter", facts.slice(0, 1)).background, undefined);
 });
 
+test("an elevation names the light that casts its shadow, unless that light is unknown", () => {
+  assert.deepEqual(resolved("Flutter", [["material.Material.elevation", 3, "dp"]]).elevationLight, word("overhead"));
+  assert.deepEqual(resolved("ReactNative", [["ViewStyle.elevation", 3, "dp"]], unordered).elevationLight, word("window"));
+  const winui = [["UIElement.Shadow", "ThemeShadow"], ["UIElement.Translation", { x: 0, y: 0, z: 32 }]];
+  assert.equal(resolved("WinUI", winui).elevationLight, undefined);
+});
+
 test("a circle takes the rounded corners of a square box only", () => {
   const box = (width, height) => [
     ["widgets.SizedBox.width", width, "dp"],

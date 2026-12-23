@@ -11,12 +11,12 @@ use super::{
     decorated_box::{around_legend, decorated_box},
     fragment_parts, gap_rule,
     image_paint::{paint_image_node, paint_missing},
-    line_style, native_paint,
+    light_shadow, line_style, native_paint,
     painter::{SharedPainter, hidden},
     popover_arrow,
-    radii::{elliptical_radii, inset},
+    radii::{EllipticalRadii, elliptical_radii, inset},
     scroll_indicators,
-    style_values::{Values, edges, frame, keyword, with_opacity},
+    style_values::{Rect, Values, edges, frame, keyword, with_opacity},
 };
 use crate::{
     hsla,
@@ -51,6 +51,7 @@ impl<'a> SharedPainter<'a> {
             let paint = |window: &mut Window| {
                 let radii = elliptical_radii(&values, rect);
                 let shadows = box_shadow::layers(&values, self.css_pixel(&node.id), opacity);
+                self.paint_light_shadow(node, &values, (rect, radii), opacity, window);
                 let style = blur_style::BlurStyle::of(&values);
                 box_shadow::paint_outer(window, (rect, radii), &shadows, style);
                 // A text-clipped background paints through the glyphs; see `paint_fragment`.
@@ -77,6 +78,28 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
+    /// The shadow a raised box casts from its light source, under its other shadows.
+    fn paint_light_shadow(
+        &self,
+        node: &BoxNode,
+        values: &Values,
+        (rect, radii): (Rect, EllipticalRadii),
+        opacity: f32,
+        window: &mut Window,
+    ) {
+        let outline = light_shadow::Outline::Rounded(rect, radii);
+        light_shadow::paint(window, values, &outline, self.scene(&node.id, opacity));
+    }
+
+    /// Where the box `id` stands for its light source.
+    pub(super) fn scene(&self, id: &str, opacity: f32) -> light_shadow::Scene {
+        light_shadow::Scene {
+            unit: self.css_pixel(id),
+            opacity,
+            window: (self.env.width, self.env.height),
+        }
+    }
+
     /// Draw the shadow, background and borders of a block box split over columns, one
     /// fragment at a time (CSS Fragmentation 3 §box-decoration-break).
     fn paint_block_box(&self, node: &BoxNode, values: &Values, opacity: f32, window: &mut Window) {
@@ -100,6 +123,7 @@ impl<'a> SharedPainter<'a> {
             with_clip(window, clip, Default::default(), |window| {
                 let radii = elliptical_radii(values, rect);
                 let shadows = box_shadow::layers(values, self.css_pixel(&node.id), opacity);
+                self.paint_light_shadow(node, values, (rect, radii), opacity, window);
                 let style = blur_style::BlurStyle::of(values);
                 box_shadow::paint_outer(window, (rect, radii), &shadows, style);
                 if !crate::effects::paint_background(
@@ -221,7 +245,7 @@ impl<'a> SharedPainter<'a> {
             // An empty box still casts its shadow.
             && (node.width > 0.0
                 || node.height > 0.0
-                || self.style(node).is_some_and(|values| values.contains_key("boxShadow")))
+                || self.style(node).is_some_and(box_shadow::casts))
     }
 
     pub(super) fn paint_decoration(&self, of: &Painted<'a>, window: &mut Window) {
@@ -260,6 +284,7 @@ impl<'a> SharedPainter<'a> {
         }
         let radii = elliptical_radii(values, rect);
         let shadows = box_shadow::layers(values, self.css_pixel(&node.id), opacity);
+        self.paint_light_shadow(node, values, (rect, radii), opacity, window);
         let style = blur_style::BlurStyle::of(values);
         box_shadow::paint_outer(window, (rect, radii), &shadows, style);
         // A value bar is painted between the background and an inset shadow.
@@ -334,13 +359,13 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
-    pub(super) fn paint_image(&self, of: &Painted<'a>, window: &mut Window) {
+    pub(super) fn paint_image(&self, of: &Painted<'a>, window: &mut Window, cx: &App) {
         let values = self.values(of.node);
         if hidden(&values) || !frame(of.node).intersects(&crate::transform::local_mask(window)) {
             return;
         }
         if let Some(entry) = self.context.nodes.get(&of.node.id) {
-            paint_image_node(self, of.node, entry, &values, of.opacity, window);
+            paint_image_node(self, of.node, entry, &values, of.opacity, (window, cx));
         }
     }
 

@@ -2,13 +2,15 @@
 //! decorations, images and glyph runs, at dui-layout geometry.
 
 use super::{
-    super::{box_extras, box_shadow, clip_coverage},
+    super::{box_extras, box_shadow, glyph_baseline, light_shadow},
     Drawer, Glyphs,
     blending::{clip_into, over_into, sub_raster, work},
     plan::own,
 };
 use crate::{
-    effects, raster,
+    effects,
+    glyph_tone::Tone,
+    raster,
     raster::{Pixel, Raster},
     shared::{
         border_sides::{border_sides, outline},
@@ -34,9 +36,15 @@ impl Drawer<'_, '_> {
         }
         let empty = Values::new();
         let raw = own(self.painter, node).unwrap_or(&empty);
+        if let Some(shapes) = self.painter.shapes(node, &values) {
+            return self.shaped_decoration(out, (node, &shapes), (&values, raw), alpha);
+        }
         let rect = self.at(frame(node));
         let radii = elliptical_radii(&values, rect);
         let shadows = box_shadow::layers(&values, self.painter.css_pixel(&node.id), 1.0);
+        let outline = light_shadow::Outline::Rounded(frame(node), radii);
+        let scene = self.painter.scene(&node.id, 1.0);
+        light_shadow::draw_into(out, &values, (&outline, self.shift), (scene, alpha))?;
         for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
             self.outer_shadow(out, rect, radii, shadow, alpha);
         }
@@ -134,7 +142,9 @@ impl Drawer<'_, '_> {
             return;
         };
         let ink = raster::premultiply(shadow_color(shadow)).map(|value| value * alpha);
-        layer.for_each_in(shape, shape_radii, |pixel, _, _| *pixel = ink);
+        layer.for_each_in(shape, shape_radii, |pixel, _, share| {
+            raster::mix(pixel, ink, share)
+        });
         if deviation > 0.0 {
             let scale = layer.scale;
             crate::effect_group::apply(
@@ -145,7 +155,9 @@ impl Drawer<'_, '_> {
             );
         }
         // Drawn only outside the border box.
-        layer.for_each_in(rect, radii, |pixel, _, _| *pixel = [0.0; 4]);
+        layer.for_each_in(rect, radii, |pixel, _, share| {
+            raster::mix(pixel, [0.0; 4], share)
+        });
         over_into(out, &layer, 1.0);
     }
 
@@ -170,7 +182,9 @@ impl Drawer<'_, '_> {
         if !hole.is_empty() {
             let hole_radii =
                 box_shadow::spread_radii(radii, -f32::from(shadow.spread_radius), padding, hole);
-            layer.for_each_in(hole, hole_radii, |pixel, _, _| *pixel = [0.0; 4]);
+            layer.for_each_in(hole, hole_radii, |pixel, _, share| {
+                raster::mix(pixel, [0.0; 4], share)
+            });
         }
         if deviation > 0.0 {
             let scale = layer.scale;
@@ -252,11 +266,11 @@ impl Drawer<'_, '_> {
         if draw_width <= 0.0 || draw_height <= 0.0 {
             return Some(());
         }
-        out.for_each_in(clip, radii, |pixel, x, y| {
+        out.for_each_in(clip, radii, |pixel, (x, y), share| {
             let u = (x - f32::from(draw.left())) / draw_width * width as f32;
             let v = (y - f32::from(draw.top())) / draw_height * height as f32;
             let texel = sample_bgra(bytes, width, height, u, v);
-            raster::over(pixel, texel.map(|value| value * alpha));
+            raster::over(pixel, texel.map(|value| value * alpha * share));
         });
         Some(())
     }
@@ -297,14 +311,17 @@ impl Drawer<'_, '_> {
             .unwrap_or(0x000000ff);
         // The glyphs stand where the GPU path puts them: the line keeps its place inside a
         // device pixel along it, and its baseline is on a whole device row.
-        let start = (f32::from(self.shift.x) + (node.x + fragment.x) as f32) * out.scale;
+        let (start, baseline) = out.device(
+            f32::from(self.shift.x) + (node.x + fragment.x) as f32,
+            f32::from(self.shift.y) + (node.y + fragment.baseline) as f32,
+        );
         let (mask, left, top, ascent) =
-            glyphs.coverage(fragment, &text, (out.scale, start - start.floor()))?;
-        let baseline = (f32::from(self.shift.y) + (node.y + fragment.baseline) as f32) * out.scale;
+            glyphs.coverage(fragment, &text, (out.scale, (start - start.floor()) as f32))?;
         let column = start.floor() as i32 + left - out.left;
         let row =
-            round_half_toward_zero(baseline) - (ascent * out.scale).round() as i32 + top - out.top;
+            glyph_baseline::row(baseline) - (ascent * out.scale).round() as i32 + top - out.top;
         let ink = raster::color_pixel(color).map(|value| value * alpha);
+        let tone = Tone::of_color(color);
         let highlight = context.highlight(node, (index, fragment));
         // The selected glyphs, between these device columns, take the `::selection` colour
         // over the highlight; the CPU draws no style of selected text beyond these two.
@@ -312,14 +329,15 @@ impl Drawer<'_, '_> {
         if let Some(highlight) = &highlight {
             let found = highlight.found;
             let page = |x: f64| f32::from(self.shift.x) + (node.x + x) as f32;
-            let device = |x: f64| (page(x) * out.scale).round() as i32 - out.left;
+            let device = |x: f64| out.device(page(x), 0.0).0.round() as i32 - out.left;
             selected = Some((
                 (device(found.glyphs.0), device(found.glyphs.1)),
                 highlight
                     .style
                     .and_then(|style| color_value(style, "color"))
-                    .map_or(ink, |color| {
-                        raster::color_pixel(color).map(|value| value * alpha)
+                    .map_or((ink, tone), |color| {
+                        let ink = raster::color_pixel(color).map(|value| value * alpha);
+                        (ink, Tone::of_color(color))
                     }),
             ));
             if let Some(background) = highlight.background {
@@ -347,11 +365,11 @@ impl Drawer<'_, '_> {
             if x < 0 || y < 0 || x >= out.width || y >= out.height {
                 continue;
             }
-            let ink = match selected {
+            let (ink, tone) = match selected {
                 Some(((start, end), chosen)) if x >= start && x < end => chosen,
-                Some(_) | None => ink,
+                Some(_) | None => (ink, tone),
             };
-            let coverage = f32::from(coverage.0[0]) / 255.0;
+            let coverage = tone.share(coverage.0[0]);
             let index = (y * out.width + x) as usize;
             raster::over(&mut out.pixels[index], ink.map(|value| value * coverage));
         }
@@ -367,48 +385,24 @@ pub(super) fn fill_ring(
     inner: Option<(Rect, EllipticalRadii)>,
     mut paint: impl FnMut(&mut Pixel, f32),
 ) {
-    let side = 1.0 / f64::from(raster.scale);
-    let share = |column: i32, row: i32| {
-        let at = (f64::from(column) * side, f64::from(row) * side);
-        let outside = clip_coverage::rounded_share((outer, radii), at, side);
-        let hole = inner.map_or(0.0, |inner| clip_coverage::rounded_share(inner, at, side));
-        (outside - hole).max(0.0) as f32
-    };
-    let rows = device_span(outer.top(), outer.bottom(), raster.scale);
-    for device_row in rows.0.max(raster.top)..rows.1.min(raster.top + raster.height) {
-        let (start, end) = crate::shared::clips::clip_row(outer, radii, device_row, raster.scale);
-        let (hole_start, hole_end) = inner.map_or((0, 0), |(inner, inner_radii)| {
-            crate::shared::clips::clip_row(inner, inner_radii, device_row, raster.scale)
-        });
-        let columns = device_span(outer.left(), outer.right(), raster.scale);
-        let row = device_row - raster.top;
-        for device_column in columns.0.max(raster.left)..columns.1.min(raster.left + raster.width) {
-            // Pixels a step away from every edge are wholly in the ring or the hole.
-            let near = |edge: i32| (device_column - edge).abs() <= 1;
-            let settled = !(near(start) || near(end - 1) || near(hole_start) || near(hole_end - 1))
-                && device_row > rows.0
-                && device_row + 1 < rows.1;
-            let share = if settled {
-                let ring = device_column >= start && device_column < end;
-                let hole = device_column >= hole_start && device_column < hole_end;
-                f32::from(u8::from(ring && !hole))
-            } else {
-                share(device_column, device_row)
-            };
+    let outer = raster.shape(outer, radii);
+    let inner = inner.map(|(inner, radii)| raster.shape(inner, radii));
+    let [left, top, right, bottom] = outer.touched();
+    for row in top.max(raster.top)..bottom.min(raster.top + raster.height) {
+        for column in left.max(raster.left)..right.min(raster.left + raster.width) {
+            let hole = inner
+                .as_ref()
+                .map_or(0.0, |inner| inner.share(raster, column, row));
+            if hole >= 1.0 {
+                continue;
+            }
+            let share = (outer.share(raster, column, row) - hole).max(0.0) as f32;
             if share > 0.0 {
-                let index = (row * raster.width + device_column - raster.left) as usize;
-                paint(&mut raster.pixels[index], share);
+                let index = (row - raster.top) * raster.width + column - raster.left;
+                paint(&mut raster.pixels[index as usize], share);
             }
         }
     }
-}
-
-/// The device pixels `[first, end)` that the span from `start` to `end` touches.
-fn device_span(start: Pixels, end: Pixels, scale: f32) -> (i32, i32) {
-    (
-        (f32::from(start) * scale).floor() as i32,
-        (f32::from(end) * scale).ceil() as i32,
-    )
 }
 
 /// Bilinear sample of straight BGRA bytes at `(x, y)` in image pixels, premultiplied.
@@ -441,9 +435,4 @@ pub(super) fn sample_bgra(bytes: &[u8], width: u32, height: u32, x: f32, y: f32)
 fn shadow_color(shadow: &gpui::BoxShadow) -> Pixel {
     let rgba = shadow.color.to_rgb();
     [rgba.r, rgba.g, rgba.b, rgba.a]
-}
-
-/// `value` rounded to a whole number, halves toward zero, as GPUI places a glyph's baseline.
-fn round_half_toward_zero(value: f32) -> i32 {
-    (value.abs() - 0.5).ceil().copysign(value) as i32
 }

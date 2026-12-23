@@ -5,7 +5,8 @@
   "extends": "material3",
   "textUnit": "sp",
   "base": {
-    "fontFamily": "Roboto"
+    "fontFamily": "Roboto",
+    "elevationLight": "overhead"
   },
   "sources": {
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
@@ -370,7 +371,7 @@
                   "square": 20,
                   "borderRadius": 9999,
                   "background": "$primary",
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 },
                 "when": [
                   {
@@ -378,7 +379,8 @@
                       "disabled"
                     ],
                     "style": {
-                      "background": "$onSurface/0.38 over $surface"
+                      "background": "$onSurface/0.38 over $surface",
+                      "elevation": 0
                     }
                   }
                 ]

@@ -116,7 +116,7 @@
             "style": {
               "background": "$surfaceContainerLow",
               "color": "$primary",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -167,7 +167,7 @@
               "!variant:elevated|outlined|text"
             ],
             "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -177,7 +177,7 @@
               "variant:elevated"
             ],
             "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "elevation": 3
             }
           },
           {
@@ -186,7 +186,7 @@
             ],
             "style": {
               "color": "$onSurface/0.38",
-              "boxShadow": "none"
+              "elevation": 0
             }
           },
           {
@@ -341,7 +341,7 @@
               "!disabled"
             ],
             "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -2979,7 +2979,7 @@
           "borderRadius": 28,
           "background": "$surfaceContainerHigh",
           "color": "$onSurfaceVariant",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026",
+          "elevation": 6,
           "pixelSnapping": "round"
         },
         "parts": [
@@ -3094,7 +3094,7 @@
             ],
             "style": {
               "minWidth": 0,
-              "boxShadow": "none",
+              "elevation": 0,
               "overflow": "hidden",
               "background": "$surfaceContainerHigh",
               "color": "$onSurface"
@@ -3144,7 +3144,7 @@
           "borderRadius": 16,
           "background": "$primaryContainer",
           "color": "$onPrimaryContainer",
-          "boxShadow": "0px 1px 3px 0px #0000004d, 0px 4px 8px 3px #00000026",
+          "elevation": 6,
           "pixelSnapping": "round"
         },
         "when": [
@@ -4271,7 +4271,7 @@
           "borderRadius": 4,
           "background": "$surfaceContainer",
           "color": "$onSurface",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026",
+          "elevation": 3,
           "pixelSnapping": "round"
         },
         "parts": [
@@ -4290,7 +4290,7 @@
             ],
             "style": {
               "background": "#00000000",
-              "boxShadow": "none",
+              "elevation": 0,
               "paddingY": 0,
               "borderRadius": 0
             }
@@ -4309,7 +4309,7 @@
           "width": "fill",
           "paddingY": 2,
           "overflow": "hidden",
-          "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026",
+          "elevation": 3,
           "background": "$surfaceContainerLow",
           "color": "$onSurface",
           "borderTopLeftRadius": 16,
@@ -6688,7 +6688,7 @@
               "square": 40,
               "borderRadius": 9999,
               "background": "$surfaceContainerHigh",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "elevation": 3
             }
           },
           {
@@ -9385,7 +9385,7 @@
               "!disabled"
             ],
             "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -9683,7 +9683,7 @@
               "!disabled"
             ],
             "style": {
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+              "elevation": 1
             }
           },
           {
@@ -14891,7 +14891,7 @@
                   "slot:action"
                 ],
                 "style": {
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 }
               },
               {
@@ -14971,7 +14971,7 @@
                   "slot:action"
                 ],
                 "style": {
-                  "boxShadow": "0px 1px 2px 0px #0000004d, 0px 1px 3px 1px #00000026"
+                  "elevation": 1
                 }
               },
               {
@@ -15249,7 +15249,7 @@
               "borderRadius": 12,
               "background": "$surfaceContainer",
               "color": "$onSurfaceVariant",
-              "boxShadow": "0px 1px 2px 0px #0000004d, 0px 2px 6px 2px #00000026"
+              "elevation": 3
             }
           }
         ]

@@ -1,6 +1,6 @@
 // The buttons of the `compose` look: common and toggle buttons, a split button and its halves,
 // and a group of buttons. Sizes and colors are those the host measured.
-import { answer, extend, frame, shadow, size } from "./entries.mjs";
+import { answer, extend, frame, size } from "./entries.mjs";
 import { followContent, layer, pressedOpacity, stateLayers } from "./state-layers.mjs";
 
 const BUTTONS = { tonal: "button.tonal", elevated: "button.elevated", outlined: "button.outlined", text: "button.text" };
@@ -36,14 +36,14 @@ function common(root, facts, tokens) {
 
 /// A toggle button: less padding than a common one, a corner that says whether it is selected
 /// or pressed, and the colors of the four states.
-function toggled(root, facts, tokens, base) {
+function toggled(root, facts, tokens) {
   const label = facts.cases["button.toggle-compose"].parts.labels[0].frame;
   const corner = (name) => size(facts, "button.toggle-compose", (one) => one.corners[name]);
   root.when.push(
     { if: ["variant:toggle|toggle-tonal|toggle-elevated|toggle-outlined"], style: { paddingX: label.x } },
     { if: [TOGGLE, "selected"], style: { borderRadius: corner("checked") } },
     { if: [TOGGLE, "pressed"], style: { borderRadius: corner("pressed") } },
-    { if: ["variant:toggle-elevated", "!disabled"], style: { boxShadow: shadow(base, 1) } },
+    { if: ["variant:toggle-elevated", "!disabled"], style: { elevation: 1 } },
   );
   for (const [variant, id] of Object.entries(TOGGLES)) {
     for (const [states, name] of [[["!selected", "!disabled"], ""], [["selected", "!disabled"], "checked"], [["disabled"], "disabled"]]) {
@@ -59,11 +59,11 @@ function toggled(root, facts, tokens, base) {
   }
 }
 
-export function button(entry, facts, tokens, base) {
+export function button(entry, facts, tokens) {
   return extend(entry, ({ root }) => {
     root.style.minWidth = size(facts, "button-compose", (one) => one.minimumSize.width);
     common(root, facts, tokens);
-    toggled(root, facts, tokens, base);
+    toggled(root, facts, tokens);
     followContent(root);
   });
 }
@@ -82,7 +82,7 @@ function half(kind, facts, tokens, base) {
       style: filled(facts, tokens, `${kind}.${variant}-compose${disabled ? "-disabled" : ""}`),
     })),
   );
-  when.push({ if: ["variant:elevated", "!disabled"], style: { boxShadow: shadow(base, 1) } });
+  when.push({ if: ["variant:elevated", "!disabled"], style: { elevation: 1 } });
   const root = {
     name: "container",
     type: common.type,

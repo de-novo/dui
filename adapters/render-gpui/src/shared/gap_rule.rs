@@ -20,6 +20,7 @@
 //! Anything else is reported with its reason and not drawn.
 
 use super::{
+    borders::fill_polygons,
     gap_segments::{self, Plan},
     line_pattern, line_style,
     style_values::{Values, color_value, keyword, with_opacity},
@@ -221,6 +222,14 @@ fn paint_line(
 ) {
     for (x, y, w, h, color) in pieces(line, axis, (style, color), width * device) {
         let ink = with_opacity(hsla(color), opacity);
+        if style == "dashed" {
+            // Fitted dashes start and end inside a pixel, where a rectangle would be moved to
+            // the nearest whole one.
+            let corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)];
+            let outline = corners.map(|(x, y)| point(px(x), px(y))).to_vec();
+            fill_polygons(&[outline], ink, window);
+            continue;
+        }
         let bounds = Bounds {
             origin: point(px(x), px(y)),
             size: size(px(w), px(h)),

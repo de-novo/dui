@@ -33,6 +33,7 @@ import {
   svgPaintScene,
   prepareScene,
   sceneArtifacts,
+  sceneChildren,
   tableScene,
   textScene,
   type SceneNode,
@@ -964,7 +965,7 @@ function differentValue(
 
 function findTarget(node: SceneNode): SceneNode | undefined {
   if (node.target) return node;
-  for (const child of node.children ?? []) {
+  for (const child of sceneChildren(node)) {
     const found = findTarget(child);
     if (found) return found;
   }
@@ -972,7 +973,7 @@ function findTarget(node: SceneNode): SceneNode | undefined {
 }
 
 function findParentOfTarget(node: SceneNode): SceneNode | undefined {
-  for (const child of node.children ?? []) {
+  for (const child of sceneChildren(node)) {
     if (child.target) return node;
     const found = findParentOfTarget(child);
     if (found) return found;
@@ -1423,7 +1424,7 @@ function buildStyleCell(
   const contrast = differentValue(property, test, acceptance.get(property));
   target.style = [...(target.style ?? []), decl(property, contrast)];
   const copyContrast = (node: SceneNode): void => {
-    for (const child of node.children ?? []) {
+    for (const child of sceneChildren(node)) {
       if (child.cellTarget) child.style = [...(child.style ?? []), decl(property, contrast)];
       copyContrast(child);
     }

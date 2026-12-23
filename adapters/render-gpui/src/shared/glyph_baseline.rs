@@ -7,11 +7,16 @@
 //! handing the line over. A baseline on a whole row, as in every unscaled line, does not move.
 
 /// The baseline `y`, in points, moved onto the device row Chrome draws it on.
-pub(super) fn on_device_row(y: f32, device: f32) -> f32 {
+pub(crate) fn on_device_row(y: f32, device: f32) -> f32 {
     if device <= 0.0 || !y.is_finite() {
         return y;
     }
-    (y * device + 0.5).floor() / device
+    row(f64::from(y) * f64::from(device)) as f32 / device
+}
+
+/// The device row of a baseline at `y` device pixels.
+pub(super) fn row(y: f64) -> i32 {
+    (y + 0.5).floor() as i32
 }
 
 #[cfg(test)]

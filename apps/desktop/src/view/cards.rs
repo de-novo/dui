@@ -1,0 +1,220 @@
+//! The picture of one screen, from its archived model or its captured evidence.
+use super::{
+    DuiDesktopView,
+    widgets::{Seen, short},
+};
+use crate::{
+    i18n,
+    model_card::{self, CardModel},
+    store::{CellItem, RunItem, ScreenItem},
+};
+use gpui_kit::{
+    AnyElement, Div, Hsla, ImageSource, Role, SharedString, TestSupportExt, base::StyledExt, div,
+    img, prelude::*, px,
+};
+
+/// The room a badge keeps to the edges of its card.
+const BADGE_INSET: f32 = 6.0;
+/// A picture narrower than this has room for a dot, but not for a badge's words.
+const WORDS_WIDTH: f32 = 76.0;
+/// The least width with room for the dot.
+const DOT_WIDTH: f32 = 20.0;
+
+/// A round mark on a card of a width: its words, shortened to the card, or a dot of the same
+/// color that carries them for a screen reader.
+pub(super) fn badge(
+    id: &'static str,
+    label: impl Into<SharedString>,
+    fill: Hsla,
+    text: Hsla,
+    width: f32,
+) -> Option<Seen<Div>> {
+    if width < DOT_WIDTH {
+        return None;
+    }
+    let label = label.into();
+    let pill = div().id(id).absolute().rounded_full().bg(fill).shadow_sm();
+    if width < WORDS_WIDTH {
+        let dot = pill.size(px(8.0)).border_1().border_color(text);
+        return Some(dot.role(Role::Label).aria_value(label).test_support());
+    }
+    let words = pill
+        .max_w(px(width - BADGE_INSET * 2.0))
+        .px_2()
+        .py_0p5()
+        .child(short(label, text).font_semibold());
+    Some(words.test_support())
+}
+
+/// A status badge in the card's bottom-left corner, clear of the screen's top content and of
+/// the change badge at the top right.
+fn status_badge(
+    label: impl Into<SharedString>,
+    fill: Hsla,
+    text: Hsla,
+    width: f32,
+) -> Option<Seen<Div>> {
+    let inset = badge_inset(width);
+    let badge = badge("card-status", label, fill, text, width)?;
+    Some(badge.bottom(px(inset)).left(px(inset)))
+}
+
+pub(super) fn badge_inset(width: f32) -> f32 {
+    if width < WORDS_WIDTH {
+        2.0
+    } else {
+        BADGE_INSET
+    }
+}
+
+/// How many lines of a reason fit over the status badge of a card.
+fn reason_lines(width: f32, height: f32) -> usize {
+    const LINE: f32 = 16.0;
+    if width < WORDS_WIDTH {
+        return 0;
+    }
+    (((height - 38.0) / LINE).max(0.0) as usize).min(3)
+}
+
+impl DuiDesktopView {
+    pub(super) fn cell_for_width<'a>(&self, screen: &'a ScreenItem) -> Option<&'a CellItem> {
+        screen
+            .cells
+            .iter()
+            .find(|c| c.width_px == self.selected_width && c.blob_path.is_some())
+            .or_else(|| {
+                screen
+                    .cells
+                    .iter()
+                    .find(|c| c.width_px == self.selected_width)
+            })
+            .or_else(|| screen.cells.iter().find(|c| c.blob_path.is_some()))
+            .or_else(|| screen.cells.first())
+    }
+
+    /// Logical viewport width a screen's card is laid out at: the shown cell's width,
+    /// else the selected width.
+    pub(super) fn card_viewport_width(&self, screen: &ScreenItem) -> u32 {
+        self.cell_for_width(screen)
+            .map(|c| c.width_px)
+            .filter(|w| *w > 0)
+            .unwrap_or(self.selected_width)
+            .max(1)
+    }
+
+    /// The model-painted card for a screen at a viewport, laid out once and cached.
+    pub(super) fn model_card(
+        &mut self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+        height: u32,
+    ) -> CardModel {
+        let key = (run.id.clone(), screen.id.clone(), width, height);
+        if let Some(card) = self.model_cards.get(&key) {
+            return card.clone();
+        }
+        let run_model = self
+            .run_models
+            .entry(run.id.clone())
+            .or_insert_with(|| model_card::load_run_model(run.run_dir.as_deref()))
+            .clone();
+        let card = model_card::card_for_screen(
+            &run_model,
+            &screen.id,
+            &screen.path,
+            (width, height),
+            self.card_text.clone(),
+        );
+        self.model_cards.insert(key, card.clone());
+        card
+    }
+
+    /// The default card picture: drawn from the archived model by the GPUI renderer's card.
+    /// A captured PNG appears only while capture evidence is switched on. A screen
+    /// without a paintable model shows its `unrenderable` reason, never a PNG.
+    pub(super) fn card_visual(
+        &mut self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        w: f32,
+        h: f32,
+        aspect: f32,
+        compact: bool,
+    ) -> AnyElement {
+        let p = self.pal();
+        let tr = i18n::strings(self.lang);
+        let frame = div()
+            .id("card-picture")
+            .test_support()
+            .relative()
+            .w(px(w))
+            .h(px(h))
+            .rounded_sm()
+            .overflow_hidden()
+            .bg(p.background);
+        if self.show_capture_evidence
+            && let Some(ri) = self
+                .cell_for_width(screen)
+                .and_then(|c| c.blob_path.clone())
+                .and_then(|path| self.images.get_or_decode(&path))
+        {
+            return frame
+                .child(img(ImageSource::Render(ri)).w(px(w)).h(px(h)))
+                .children(status_badge(
+                    tr.capture_evidence,
+                    p.primary,
+                    p.primary_foreground,
+                    w,
+                ))
+                .into_any_element();
+        }
+        let width = self.card_viewport_width(screen);
+        let height = ((width as f32) * aspect).round().max(1.0) as u32;
+        match self.model_card(run, screen, width, height) {
+            CardModel::Painted(painted) => {
+                let gaps = painted.unverified.len();
+                frame
+                    .child(painted.card.clone().element())
+                    .when(gaps > 0, |el| {
+                        el.children(status_badge(
+                            format!("{} · {gaps}", tr.unverified),
+                            p.glass,
+                            p.foreground,
+                            w,
+                        ))
+                    })
+                    .into_any_element()
+            }
+            CardModel::Unrenderable(reason) => {
+                let lines = reason_lines(w, h);
+                let native = screen.native_source.as_ref().filter(|_| lines > 1);
+                let source = native.map(|_| screen.missing_preview(compact));
+                frame
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap_1()
+                    .p_2()
+                    .pb(px(30.0))
+                    .when(lines > 0, |el| {
+                        el.child(
+                            div()
+                                .w_full()
+                                .overflow_hidden()
+                                .line_clamp(lines - usize::from(source.is_some()))
+                                .text_ellipsis()
+                                .text_xs()
+                                .text_center()
+                                .text_color(p.muted_foreground)
+                                .child(SharedString::from(reason)),
+                        )
+                    })
+                    .children(status_badge(tr.unrenderable, p.foreground, p.background, w))
+                    .children(source.map(|source| short(source, p.muted_foreground).max_w_full()))
+                    .into_any_element()
+            }
+        }
+    }
+}

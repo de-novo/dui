@@ -150,7 +150,9 @@ impl<'a> SharedPainter<'a> {
                         continue;
                     }
                     if self.is_image(of.node) {
-                        self.within(clips, window, &mut |window| self.paint_image(of, window));
+                        self.within(clips, window, &mut |window| {
+                            self.paint_image(of, window, cx)
+                        });
                     }
                     if self.has_content(of.node) {
                         self.within(inside, window, &mut |window| {

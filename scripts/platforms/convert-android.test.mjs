@@ -287,6 +287,8 @@ test("Android views raise, turn and fit their text as the SDK documents", () => 
     ),
     len(6),
   );
+  // R.attr lightY, lightZ and lightRadius: the window has the light that casts the shadow.
+  assert.equal(winner(attributes([["elevation", 4, "dp"]]), "elevationLight").value, "window");
   // The default camera is 8 inches of 72 points away (Sk3DView).
   assert.deepEqual(winner(attributes([["rotationX", 30]]), "transform").operations, [
     { perspective: { distance: { value: 576, unit: "px" } } },

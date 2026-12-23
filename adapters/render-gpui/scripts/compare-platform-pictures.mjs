@@ -22,7 +22,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { adapterRoot, option, repoRoot, run } from "./chrome-models.mjs";
+import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, location, px, textNode } from "./picture-content.mjs";
 import { marks } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
@@ -62,10 +62,15 @@ const HOSTS = {
     // its size. Cupertino text draws in the test's placeholder font, whose widths no look
     // knows, so a Cupertino widget takes the frame the host measured.
     framesRoom: (one) => one.look === "material3",
+    // The engine behind `flutter test` has a view of 3 device pixels per dp, whatever ratio the
+    // test asks for, and `Canvas.drawShadow` takes the light in device pixels. So a shadow in
+    // a 1x picture is that of a box three times as high.
+    raised: 3,
     // The Roboto faces of the Flutter SDK that the host test loads.
-    fonts: () =>
-      process.env.DUI_FLUTTER &&
-      path.join(path.dirname(process.env.DUI_FLUTTER), "cache/artifacts/material_fonts"),
+    fonts: () => {
+      if (!process.env.DUI_FLUTTER) throw new Error("DUI_FLUTTER must name the flutter command of an installed SDK, whose fonts the host drew with");
+      return path.join(path.dirname(process.env.DUI_FLUTTER), "cache/artifacts/material_fonts");
+    },
   },
   // Desktop Compose draws Material 3 with Skia on the JVM; see scripts/platforms/compose-host.
   compose: {
@@ -75,6 +80,9 @@ const HOSTS = {
     windowColor: "surface",
     look: (one) => one.look,
     compared: () => true,
+    // The screen each picture is cut from (Host.kt). Its light stands above the middle of the
+    // screen's top edge, so our picture is drawn in a window of the same size.
+    screen: (one) => one.screen ?? { width: 640, height: 320 },
     // Each composable sizes itself, and its frame holds the 48dp minimum interactive size.
     framesRoom: () => true,
     // The Roboto faces the host loaded.
@@ -325,10 +333,28 @@ function textColorDiffers(job, dui, platform, rects, limit) {
   return rects.some((rect) => spread(ink(dui, rect, window), ink(platform, rect, window)) > limit);
 }
 
+/// The part of a picture the host's picture shows: its top left corner.
+function cropped(picture, { width, height }) {
+  if (picture.width === width && picture.height === height) return picture;
+  const row = width * picture.channels;
+  const pixels = Buffer.alloc(row * height);
+  for (let y = 0; y < height; y += 1) {
+    const start = y * picture.width * picture.channels;
+    Buffer.from(picture.pixels.buffer, picture.pixels.byteOffset + start, row).copy(pixels, y * row);
+  }
+  return { ...picture, width, height, pixels };
+}
+
+/// Multiplies every elevation of an expanded model by `factor`.
+function raise(node, factor) {
+  for (const one of node.style ?? []) if (one.property === "elevation") one.value.value *= factor;
+  for (const child of node.children ?? []) raise(child, factor);
+}
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
-  const dui = readPng(job.dui);
+  const dui = cropped(readPng(job.dui), job);
   const platform = readPng(job.host);
   const mark = marks(dui, platform, limit);
   const rects = textRects(job.case);
@@ -365,12 +391,20 @@ if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its scri
 // The tables as they are on disk, so that a changed look needs no build.
 const looks = ["--looks", path.join(repoRoot, "rules/controls")];
 await run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(jobs.flatMap((job) => [job.model, job.expanded])));
+if (host.raised) {
+  for (const job of jobs) {
+    const expanded = JSON.parse(fs.readFileSync(job.expanded, "utf8"));
+    raise(expanded.components[0].root, host.raised);
+    fs.writeFileSync(job.expanded, JSON.stringify(expanded));
+  }
+}
 const list = path.join(out, "dui.tsv");
-fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, job.width, job.height].join("\t")).join("\n"));
+const screenOf = (job) => host.screen?.(job.case) ?? job;
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;
-await run(path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models"))), [list]);
+await drawInDui(list);
 
 const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));

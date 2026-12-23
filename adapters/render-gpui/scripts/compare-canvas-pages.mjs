@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { adapterRoot, option, preferCachedChrome, repoRoot, run } from "./chrome-models.mjs";
+import { adapterRoot, drawInDui, option, preferCachedChrome, repoRoot } from "./chrome-models.mjs";
 import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 
@@ -92,7 +92,7 @@ for (const name of names) {
   if (shot.status !== 0) throw new Error(`${name}: Chrome exited with ${shot.status}`);
 }
 fs.writeFileSync(path.join(out, "dui.tsv"), jobs.join("\n"));
-await run(path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models"))), [path.join(out, "dui.tsv")]);
+await drawInDui(path.join(out, "dui.tsv"));
 const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));
 const rows = names.map((name) => {

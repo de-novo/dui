@@ -1020,6 +1020,13 @@
   "unit": "dp",
   "style": [
    [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "window"
+    }
+   ],
+   [
     "elevation",
     {
      "kind": "length",
@@ -3771,6 +3778,13 @@
   "value": 4,
   "unit": "dp",
   "style": [
+   [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "window"
+    }
+   ],
    [
     "elevation",
     {
@@ -13984,6 +13998,13 @@
   },
   "style": [
    [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "window"
+    }
+   ],
+   [
     "elevation",
     {
      "kind": "length",
@@ -14298,6 +14319,13 @@
   },
   "style": [
    [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "window"
+    }
+   ],
+   [
     "elevation",
     {
      "kind": "length",
@@ -14421,6 +14449,13 @@
    }
   },
   "style": [
+   [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "window"
+    }
+   ],
    [
     "elevation",
     {
@@ -14568,6 +14603,13 @@
    }
   },
   "style": [
+   [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "window"
+    }
+   ],
    [
     "elevation",
     {
@@ -14929,6 +14971,13 @@
   "value": 2,
   "unit": "px",
   "style": [
+   [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "window"
+    }
+   ],
    [
     "elevation",
     {
@@ -18219,6 +18268,13 @@
   "unit": "dp",
   "style": [
    [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "overhead"
+    }
+   ],
+   [
     "elevation",
     {
      "kind": "length",
@@ -18895,6 +18951,13 @@
    255
   ],
   "style": [
+   [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "overhead"
+    }
+   ],
    [
     "background",
     {
@@ -33665,6 +33728,13 @@
   "value": 2,
   "unit": "dp",
   "style": [
+   [
+    "elevationLight",
+    {
+     "kind": "keyword",
+     "value": "window"
+    }
+   ],
    [
     "elevation",
     {

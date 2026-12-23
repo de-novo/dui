@@ -3108,6 +3108,7 @@
         "elevation",
         "elevationAmbientColor",
         "elevationSpotColor",
+        "elevationLight",
         "contentTintColor",
         "contentTintMode",
         "surfaceMaterial",
@@ -4698,6 +4699,33 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 4194304
+            },
+            "format": {
+              "$ref": "#/$defs/text"
+            },
+            "tech": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "license": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "path"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unavailable"
+            },
+            "path": {
+              "$ref": "#/$defs/path"
             },
             "format": {
               "$ref": "#/$defs/text"

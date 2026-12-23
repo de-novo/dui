@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{RenderEnv, hsla};
 use dui_layout::BoxNode;
-use gpui::{BorderStyle, Bounds, Corners, Pixels, Window, px, size};
+use gpui::{App, BorderStyle, Bounds, Corners, Pixels, Window, px, size};
 use serde_json::Value;
 
 pub(super) fn fitted_rect(
@@ -71,7 +71,7 @@ pub(super) fn paint_image_node(
     model_node: &Value,
     values: &Values,
     opacity: f32,
-    window: &mut Window,
+    (window, cx): (&mut Window, &App),
 ) {
     if native_paint::redacted(values) {
         let (padding, radii) = inset(frame(node), EllipticalRadii::default(), edges(node.border));
@@ -101,7 +101,7 @@ pub(super) fn paint_image_node(
         return;
     }
     let found = if drawing::has_drawing(model_node) {
-        drawing::image(painter, model_node, values, (area, opacity), window)
+        drawing::image(painter, model_node, values, (area, opacity), (window, cx))
     } else if is_svg(model_node) {
         svg_picture(painter, model_node, values, (area, opacity), window)
     } else {
