@@ -2,6 +2,7 @@
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
 import { readFileSync } from "node:fs";
+import { barSlots } from "./bar-items.mjs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
 import { changeRules, contentRules } from "./content-rules.mjs";
@@ -143,8 +144,13 @@ function filledControl(node, read, own, rest) {
   }
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
-  const dialog = contentRules(node.platform, node.type).exact?.$dialog;
+  const { $dialog: dialog, $bar: bar } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
+  if (bar) {
+    const arranged = barSlots(filled, bar, node.arguments ?? {});
+    filled = arranged.slots;
+    own.variant = arranged.variant ?? own.variant;
+  }
   const facts = withFacts(read.control, own, rest);
   const control = withCalendar(facts, node.platform, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));

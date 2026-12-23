@@ -1697,6 +1697,7 @@
         "AppKit.NSTextView": {"kind": "text-area"},
         "AppKit.NSTokenField": {"kind": "token-field"},
         "AppKit.NSToolbar": {"kind": "toolbar"},
+        "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar"},
         "AppKit.NSToolbarItem": {"kind": "toolbar-button"},
         "AppKit.NSToolbarItemGroup": {"kind": "button-group"},
         "AppKit.NSTouchBar": {"kind": "touch-bar"},
@@ -1730,6 +1731,8 @@
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.GroupBox": {"kind": "group-box"},
         "SwiftUI.Menu": {"kind": "menu-button"},
+        "SwiftUI.NavigationStack": {"kind": "navigation-bar"},
+        "SwiftUI.NavigationView": {"kind": "navigation-bar"},
         "SwiftUI.Picker": {
           "kind": "drop-down-list",
           "arguments": {
@@ -1807,7 +1810,7 @@
         "maxValue": {"number": "maximum"},
         "dialogRole": {"variant": {"default": "default", "destructive": "destructive"}},
         "label": {"slot": "label"},
-        "title": {"by": "kind", "default": {"slot": "label"}, "group-box": {"slot": "title"}, "window": null},
+        "title": {"by": "kind", "default": {"slot": "label"}, "group-box": {"slot": "title"}, "navigation-bar": {"slot": "title"}, "window": null},
         "attributedTitle": {"by": "kind", "default": {"slot": "label"}, "group-box": {"slot": "title"}},
         "string": {"slot": "text"},
         "stringValue": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
