@@ -7,13 +7,27 @@ final class Body: NSObject, UIDynamicItem {
   var center: CGPoint
   var bounds: CGRect
   var transform = CGAffineTransform.identity
-  init(_ given: Facts) {
+  let collisionBoundsType: UIDynamicItemCollisionBoundsType
+  let collisionBoundingPath: UIBezierPath
+  init(_ given: Facts) throws {
     center = point(given["center"])!
     let size = given["size"] as! Facts
     bounds = CGRect(x: 0, y: 0, width: size["width"] as! Double, height: size["height"] as! Double)
+    let path = given["path"] as? [Facts]
+    collisionBoundsType = given["shape"] as? String == "ellipse" ? .ellipse : path == nil ? .rectangle : .path
+    collisionBoundingPath = UIBezierPath(cgPath: try outline(path ?? []))
   }
-  var place: [Double] {
-    [center.x, center.y, atan2(transform.b, transform.a) * 180 / .pi].map { rounded($0) }
+}
+
+func placeOf(_ item: UIDynamicItem) -> [Double] {
+  [item.center.x, item.center.y, atan2(item.transform.b, item.transform.a) * 180 / .pi].map { rounded($0) }
+}
+
+/// The items of a case. One with `members` holds the items at those places together.
+func dynamicItems(_ given: [Facts]) throws -> [UIDynamicItem] {
+  try given.reduce(into: []) { made, one in
+    guard let members = one["members"] as? [Int] else { return made.append(try Body(one)) }
+    made.append(UIDynamicItemGroup(items: members.map { made[$0] }))
   }
 }
 
@@ -24,7 +38,7 @@ func give(_ arguments: Facts, _ names: [String], to behavior: UIDynamicBehavior)
   for name in names { if let value = arguments[name] { behavior.setValue(value, forKey: name) } }
 }
 
-func item(_ given: Facts, _ items: [Body]) -> UIDynamicItemBehavior {
+func item(_ given: Facts, _ items: [UIDynamicItem]) -> UIDynamicItemBehavior {
   let behavior = UIDynamicItemBehavior(items: items)
   give(given, ["elasticity", "friction", "density", "resistance", "angularResistance", "charge", "allowsRotation"], to: behavior)
   if let anchored = given["isAnchored"] as? Bool { behavior.isAnchored = anchored }
@@ -35,7 +49,7 @@ func item(_ given: Facts, _ items: [Body]) -> UIDynamicItemBehavior {
   return behavior
 }
 
-func push(_ given: Facts, _ items: [Body]) -> UIPushBehavior {
+func push(_ given: Facts, _ items: [UIDynamicItem]) -> UIPushBehavior {
   let mode: UIPushBehavior.Mode = given["mode"] as? String == "instantaneous" ? .instantaneous : .continuous
   let behavior = UIPushBehavior(items: items, mode: mode)
   if let way = vector(given["pushDirection"]) { behavior.pushDirection = way }
@@ -47,14 +61,14 @@ func push(_ given: Facts, _ items: [Body]) -> UIPushBehavior {
   return behavior
 }
 
-func gravity(_ given: Facts, _ items: [Body]) -> UIGravityBehavior {
+func gravity(_ given: Facts, _ items: [UIDynamicItem]) -> UIGravityBehavior {
   let behavior = UIGravityBehavior(items: items)
   if let way = vector(given["gravityDirection"]) { behavior.gravityDirection = way }
   if let angle = given["angle"] as? Double { behavior.setAngle(angle, magnitude: given["magnitude"] as! Double) }
   return behavior
 }
 
-func attachment(_ given: Facts, _ items: [Body], _ all: [Body]) -> UIAttachmentBehavior {
+func attachment(_ given: Facts, _ items: [UIDynamicItem], _ all: [UIDynamicItem]) -> UIAttachmentBehavior {
   let away = (given["offsetFromCenter"] as? [String: Double]).map { UIOffset(horizontal: $0["horizontal"] ?? 0, vertical: $0["vertical"] ?? 0) } ?? .zero
   let behavior: UIAttachmentBehavior
   if let anchor = point(given["attachedToAnchor"]) {
@@ -66,7 +80,7 @@ func attachment(_ given: Facts, _ items: [Body], _ all: [Body]) -> UIAttachmentB
   return behavior
 }
 
-func collision(_ given: Facts, _ items: [Body]) -> UICollisionBehavior {
+func collision(_ given: Facts, _ items: [UIDynamicItem]) -> UICollisionBehavior {
   let behavior = UICollisionBehavior(items: items)
   behavior.translatesReferenceBoundsIntoBoundary = given["translatesReferenceBoundsIntoBoundary"] as? Bool ?? false
   for (index, line) in (given["boundaries"] as? [Facts] ?? []).enumerated() {
@@ -75,7 +89,7 @@ func collision(_ given: Facts, _ items: [Body]) -> UICollisionBehavior {
   return behavior
 }
 
-func field(_ name: String, _ given: Facts, _ items: [Body]) throws -> UIFieldBehavior {
+func field(_ name: String, _ given: Facts, _ items: [UIDynamicItem]) throws -> UIFieldBehavior {
   let way = vector(given["direction"]) ?? .zero
   let place = point(given["position"]) ?? .zero
   let made: UIFieldBehavior
@@ -98,7 +112,7 @@ func field(_ name: String, _ given: Facts, _ items: [Body]) throws -> UIFieldBeh
   return made
 }
 
-func behavior(_ given: Facts, _ all: [Body]) throws -> UIDynamicBehavior {
+func behavior(_ given: Facts, _ all: [UIDynamicItem]) throws -> UIDynamicBehavior {
   let arguments = given["arguments"] as? Facts ?? [:]
   let items = (given["items"] as? [Int] ?? Array(all.indices)).map { all[$0] }
   let name = given["type"] as! String
@@ -115,18 +129,29 @@ func behavior(_ given: Facts, _ all: [Body]) throws -> UIDynamicBehavior {
   }
 }
 
-/// The places of the items after each frame: two steps of 1/120 second.
-func bodies(_ given: Facts) throws -> Facts {
+/// The first animator of a process skips steps while UIKit loads what it needs.
+private let warmed: Void = {
   let window = stage()
   let animator = UIDynamicAnimator(referenceView: window)
-  let items = (given["items"] as! [Facts]).map(Body.init)
+  let view = UIView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+  window.addSubview(view)
+  animator.addBehavior(UIGravityBehavior(items: [view]))
+  wait(0.5)
+}()
+
+/// The places of the items after each frame.
+func bodies(_ given: Facts) throws -> Facts {
+  _ = warmed
+  let window = stage()
+  let animator = UIDynamicAnimator(referenceView: window)
+  let items = try dynamicItems(given["items"] as! [Facts])
   let behaviors = try (given["behaviors"] as! [Facts]).map { try behavior($0, items) }
   var times: [Double] = []
   var places: [[[Double]]] = items.map { _ in [] }
   behaviors[0].action = {
     guard animator.elapsedTime != times.last else { return }
     times.append(animator.elapsedTime)
-    for (index, body) in items.enumerated() { places[index].append(body.place) }
+    for (index, body) in items.enumerated() { places[index].append(placeOf(body)) }
   }
   behaviors.forEach(animator.addBehavior)
   let end = Date(timeIntervalSinceNow: 5)
