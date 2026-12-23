@@ -18,7 +18,9 @@
 // The color limit hides an edge fainter than it, such as a field's border. So every color
 // the host measured at a point and that differs from the window by less than the limit is
 // checked apart: our picture must have it at that point within 3. A point where the host's
-// own 1x picture does not show the measured color is not checked.
+// own picture does not show the measured color is not checked.
+// The pictures have one pixel for a point, except those of android: it rounds the sizes of its
+// views to whole pixels, and no device of today has one pixel for a dp, so it is compared at 2x.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -113,6 +115,7 @@ const HOSTS = {
   // scripts/platforms/android-host.
   android: {
     measured: "rules/controls/measured/android.v1.json",
+    scale: 2,
     pictures: "target/android-host/pictures",
     margin: 8,
     windowColor: "window",
@@ -164,6 +167,8 @@ const contentOf = (dark) => {
 };
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
+/// How many pixels of the compared pictures one point has.
+const scale = host.scale ?? 1;
 const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
@@ -289,9 +294,9 @@ function textRects(one) {
   if (!one.texts && !one.content && !one.slots && !one.given) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
   return rects.map((rect) => {
-    const left = Math.floor(marginOf(one) + rect.x - (inset.left ?? 0)) - 1;
-    const top = Math.floor(marginOf(one) + rect.y - (inset.top ?? 0)) - 1;
-    return { left, top, right: Math.ceil(left + rect.width) + 2, bottom: Math.ceil(top + rect.height) + 2 };
+    const left = Math.floor((marginOf(one) + rect.x - (inset.left ?? 0)) * scale) - 1;
+    const top = Math.floor((marginOf(one) + rect.y - (inset.top ?? 0)) * scale) - 1;
+    return { left, top, right: Math.ceil(left + rect.width * scale) + 2, bottom: Math.ceil(top + rect.height * scale) + 2 };
   });
 }
 
@@ -310,7 +315,7 @@ function faintEdges(job, dui, platform, limit) {
   for (const [name, point] of Object.entries(job.case.points ?? {})) {
     const value = measuredHere[name];
     if (typeof value !== "string" || value.length !== 7 || spread(rgb(value), window) >= limit) continue;
-    const [x, y] = [Math.floor(marginOf(job.case) + point.x), Math.floor(marginOf(job.case) + point.y)];
+    const [x, y] = [point.x, point.y].map((value) => Math.floor((marginOf(job.case) + value) * scale));
     if (spread(at(platform, x, y), rgb(value)) > 3) continue;
     found.checked += 1;
     if (spread(at(dui, x, y), rgb(value)) > 3) found.missing.push(name);
@@ -382,12 +387,12 @@ for (const dir of ["models", "expanded", "dui"]) fs.mkdirSync(path.join(out, dir
 for (const [id, one] of Object.entries(measured.cases)) {
   if (!drawn(one) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
   for (const scene of SCENES) {
-    const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@1x.png`);
+    const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@${scale}x.png`);
     if (!fs.existsSync(picture)) continue;
     const { width, height } = readPng(picture);
     const name = `${id}-${scene}`;
     const file = path.join(out, "models", `${name}.json`);
-    fs.writeFileSync(file, JSON.stringify(model(id, one, scene, width, height)));
+    fs.writeFileSync(file, JSON.stringify(model(id, one, scene, Math.ceil(width / scale), Math.ceil(height / scale))));
     jobs.push({ id, scene, case: one, name, width, height, model: file, host: picture,
       expanded: path.join(out, "expanded", `${name}.json`), dui: path.join(out, "dui", `${name}.png`) });
   }
@@ -404,8 +409,8 @@ if (host.raised) {
   }
 }
 const list = path.join(out, "dui.tsv");
-const screenOf = (job) => host.screen?.(job.case) ?? job;
-fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height].join("\t")).join("\n"));
+const screenOf = (job) => host.screen?.(job.case) ?? { width: Math.ceil(job.width / scale), height: Math.ceil(job.height / scale) };
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).width, screenOf(job).height, scale].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;
@@ -419,7 +424,7 @@ const rows = jobs.map((job) => {
   const open = (shown.control ?? shown.children[0].control).open ?? [];
   const found = compare(job, limit);
   const frame = job.case.geometry.frame;
-  const verdict = job.case.captureLimit ? "limited" : found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height ? "near" : "different";
+  const verdict = job.case.captureLimit ? "limited" : found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height * scale ** 2 ? "near" : "different";
   return { id: job.id, scene: job.scene, kind: job.case.kind, verdict, ...found, open, captureLimit: job.case.captureLimit };
 });
 const kinds = {};

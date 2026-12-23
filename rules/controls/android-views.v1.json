@@ -96,7 +96,7 @@
     "controlDisabled": {"light": "#5d5f6842", "dark": "#a9aab54d", "source": "measured"},
     "accentFaint": {"light": "#4b5d8b42", "dark": "#d9e2ff4d", "source": "measured"},
     "inverseFaint": {"light": "#30323a42", "dark": "#e4e5f04d", "source": "measured"},
-    "switchTrack": {"light": "#1b1b1f42", "dark": "#f2eef54d", "source": "measured"},
+    "switchTrack": {"light": "#00000000", "dark": "#00000000", "source": "measured"},
     "hovered": {"light": "#0000000a", "dark": "#ffffff0a", "source": "measured"},
     "pressed": {"light": "#0000002b", "dark": "#ffffff2b", "source": "measured"},
     "header": {"light": "#4b5d8b", "dark": "#555555", "source": "measured"},
@@ -313,7 +313,7 @@
         "style": {
           "alignItems": "center",
           "padding": [10, 4, 11, 4],
-          "minHeight": 46,
+          "minHeight": 45.5,
           "color": "$textPrimary"
         },
         "parts": [
@@ -352,7 +352,7 @@
           {
             "name": "empty",
             "only": ["!slot:text|content|placeholder|label"],
-            "style": {"grow": 1, "minHeight": 25}
+            "style": {"grow": 1, "minHeight": 24.5}
           },
           {
             "name": "line",
@@ -372,7 +372,7 @@
                     },
                     {
                       "kind": "dimension",
-                      "value": -9.5,
+                      "value": -9,
                       "unit": "dp"
                     }
                   ]
@@ -430,7 +430,7 @@
           "justifyContent": "center",
           "minHeight": 48,
           "minWidth": 88,
-          "paddingX": 16,
+          "paddingX": 16.5,
           "gap": 8,
           "color": "$textPrimary"
         },
@@ -856,10 +856,10 @@
             "name": "header",
             "style": {
               "direction": "column",
-              "height": 95,
-              "paddingTop": 17,
+              "height": 94,
+              "paddingTop": 16.5,
               "paddingX": 24,
-              "gap": 1,
+              "gap": 0.5,
               "background": "$header",
               "color": "$onHeader"
             },
@@ -963,14 +963,14 @@
           "alignItems": "center",
           "minHeight": 24,
           "color": "$textPrimary",
-          "paddingEnd": 49
+          "paddingEnd": 49.5
         },
         "parts": [
           {
             "name": "halo",
             "style": {
               "position": "absolute",
-              "right": 5,
+              "right": 6,
               "top": -6,
               "square": 36,
               "borderRadius": 18
@@ -1006,7 +1006,7 @@
             "name": "arrow",
             "style": {
               "position": "absolute",
-              "right": 11,
+              "right": 12,
               "top": 0,
               "square": 24,
               "color": "$control"
@@ -2078,7 +2078,7 @@
       "source": "measured",
       "root": {
         "name": "root",
-        "style": {"height": 24, "width": "fill", "minWidth": 128, "paddingX": 16},
+        "style": {"height": 18, "width": "fill", "minWidth": 128, "paddingX": 16},
         "parts": [
           {
             "name": "area",
@@ -2250,7 +2250,7 @@
           },
           {
             "name": "box",
-            "style": {"width": 46, "height": 27},
+            "style": {"width": 47, "height": 27},
             "parts": [
               {
                 "name": "halo",
@@ -2282,7 +2282,7 @@
                   },
                   {
                     "if": ["checked"],
-                    "style": {"left": 14.5}
+                    "style": {"left": 15.5}
                   },
                   {
                     "if": ["checked", "hovered"],
@@ -2308,7 +2308,7 @@
                 "name": "track",
                 "style": {
                   "position": "absolute",
-                  "left": 3.5,
+                  "left": 2.5,
                   "width": 34,
                   "top": 6.5,
                   "height": 14,
@@ -2345,7 +2345,7 @@
                   {
                     "if": ["checked"],
                     "style": {
-                      "left": 22.5,
+                      "left": 23.5,
                       "background": "$accent"
                     }
                   },
@@ -2424,7 +2424,7 @@
         "style": {
           "alignItems": "center",
           "padding": [10, 4, 11, 4],
-          "minHeight": 46,
+          "minHeight": 45.5,
           "color": "$textPrimary"
         },
         "parts": [
@@ -2463,7 +2463,7 @@
           {
             "name": "empty",
             "only": ["!slot:text|content|placeholder|label"],
-            "style": {"grow": 1, "minHeight": 25}
+            "style": {"grow": 1, "minHeight": 24.5}
           },
           {
             "name": "line",
@@ -2483,7 +2483,7 @@
                     },
                     {
                       "kind": "dimension",
-                      "value": -9.5,
+                      "value": -9,
                       "unit": "dp"
                     }
                   ]
@@ -2569,9 +2569,9 @@
                   "alignItems": "center",
                   "justifyContent": "end",
                   "position": "absolute",
-                  "left": 120,
-                  "top": 7,
-                  "width": 68
+                  "left": 121,
+                  "top": 8,
+                  "width": 67
                 },
                 "slot": "hour"
               },
@@ -2581,7 +2581,7 @@
                 "style": {
                   "position": "absolute",
                   "left": 190,
-                  "top": 7,
+                  "top": 8,
                   "color": "$onHeaderFaint"
                 },
                 "text": ":"
@@ -2593,9 +2593,9 @@
                   "alignItems": "center",
                   "justifyContent": "center",
                   "position": "absolute",
-                  "left": 207,
-                  "top": 7,
-                  "width": 68,
+                  "left": 206.5,
+                  "top": 8,
+                  "width": 67,
                   "color": "$onHeaderFaint"
                 },
                 "slot": "minute"
@@ -2609,8 +2609,8 @@
                     "type": "ampm",
                     "style": {
                       "position": "absolute",
-                      "left": 283,
-                      "top": 28
+                      "left": 281.5,
+                      "top": 29
                     },
                     "when": [
                       {
@@ -2629,8 +2629,8 @@
                     "type": "ampm",
                     "style": {
                       "position": "absolute",
-                      "left": 283,
-                      "top": 56
+                      "left": 281.5,
+                      "top": 56.5
                     },
                     "when": [
                       {
@@ -3333,7 +3333,7 @@
           "justifyContent": "center",
           "minHeight": 48,
           "minWidth": 88,
-          "paddingX": 16,
+          "paddingX": 16.5,
           "color": "$textPrimary"
         },
         "parts": [

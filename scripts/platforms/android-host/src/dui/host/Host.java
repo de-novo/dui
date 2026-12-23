@@ -23,7 +23,9 @@ public final class Host {
   private static final Map<Boolean, String> THEMES = Map.of(
       false, "Theme.DeviceDefault.Light.NoActionBar",
       true, "Theme.DeviceDefault.NoActionBar");
-  private static final int[] SCALES = {1, 2};
+  /** The scale whose facts are recorded, first: no device of today has one pixel for a dp. */
+  private static final int RECORDED = 2;
+  private static final int[] SCALES = {RECORDED, 1};
   private final Studio studio;
   private final File pictures;
   private final Map<String, Map<String, Object>> facts = new LinkedHashMap<>();
@@ -55,7 +57,7 @@ public final class Host {
         } catch (Exception error) {
           throw new IllegalStateException(one.id() + " in " + screen, error);
         }
-        if (screen.scale() == 1) record(one, screen, found);
+        if (screen.scale() == RECORDED) record(one, screen, found);
         else compare(one, found);
       }
     } finally {
@@ -69,10 +71,10 @@ public final class Host {
     scenes.put(screen.scheme(), Map.of("colors", found.colors));
   }
 
-  /** A size that Android rounds to whole pixels may differ between the scales; it is recorded. */
+  /** A size that Android rounds to whole pixels may differ between the scales; that of 1x is noted. */
   private void compare(Case one, Facts found) {
     Map<String, Object> known = facts.get(one.id());
-    if (!((Map<String, Object>) known.get("geometry")).get("frame").equals(found.frame())) known.put("frame2x", found.frame());
+    if (!((Map<String, Object>) known.get("geometry")).get("frame").equals(found.frame())) known.put("frame1x", found.frame());
   }
 
   private static Map<String, Object> describe(Case one, Facts found) {

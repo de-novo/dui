@@ -1,7 +1,8 @@
 //! Draws many models with the real GPU renderer, without a window on the screen, and
 //! writes a picture and a render report of each. `draw-models LIST`, where each line of
-//! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`. The report goes to `OUT.png.json`.
-//! One pixel of the picture is one logical pixel.
+//! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`, and may end with `<TAB>SCALE`, the
+//! whole number of picture pixels of one logical pixel (1). The report goes to
+//! `OUT.png.json`.
 
 use dui_core::source_model::SourceModel;
 use dui_render_gpui::{Card, begin_frame, card_env, register_text_system};
@@ -114,17 +115,26 @@ fn main() {
         gpui_platform::current_headless_renderer,
     );
     cx.update(|cx| register_text_system(cx, fonts));
-    let mut windows: BTreeMap<(u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
+    let mut windows: BTreeMap<(u32, u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
     for line in list.lines() {
         let fields: Vec<_> = line.split('\t').collect();
-        let [model, out, width, height] = fields[..] else {
-            eprintln!("draw-models: bad line {line}");
-            continue;
+        let (fields, scale) = match fields[..] {
+            [model, out, width, height] => ([model, out, width, height], "1"),
+            [model, out, width, height, scale] => ([model, out, width, height], scale),
+            _ => {
+                eprintln!("draw-models: bad line {line}");
+                continue;
+            }
         };
-        let result = match (width.parse::<u32>(), height.parse::<u32>()) {
-            (Ok(width), Ok(height)) => {
+        let [model, out, width, height] = fields;
+        let result = match (
+            width.parse::<u32>(),
+            height.parse::<u32>(),
+            scale.parse::<u32>(),
+        ) {
+            (Ok(width), Ok(height), Ok(scale)) => {
                 let extent = (width as f32, height as f32);
-                let window = match windows.get(&(width, height)) {
+                let window = match windows.get(&(width, height, scale)) {
                     Some(window) => Ok(*window),
                     None => cx
                         .open_window(size(px(extent.0), px(extent.1)), |_, cx| {
@@ -132,8 +142,8 @@ fn main() {
                         })
                         .map_err(|error| error.to_string())
                         .inspect(|window| {
-                            cx.simulate_window_scale_factor_change((*window).into(), 1.0);
-                            windows.insert((width, height), *window);
+                            cx.simulate_window_scale_factor_change((*window).into(), scale as f32);
+                            windows.insert((width, height, scale), *window);
                         }),
                 };
                 window.and_then(|window| draw(&mut cx, window, model, out, extent))
