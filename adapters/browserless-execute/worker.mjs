@@ -11,15 +11,13 @@ import { promiseHooks } from 'node:v8';
 import vm from 'node:vm';
 import { brotliDecompressSync, deflateSync, inflateSync } from 'node:zlib';
 import parseDataUrl from 'data-urls';
-import { JSDOM, requestInterceptor } from 'jsdom';
+import { JSDOM } from 'jsdom';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import cssParseContext from 'jsdom/lib/jsdom/living/css/parse/context.js';
 import cssParser from 'jsdom/lib/jsdom/living/css/parse/parser.js';
 import cssSerialize from 'jsdom/lib/jsdom/living/css/serialize.js';
 import cssValues from 'jsdom/lib/jsdom/living/css/values/value.js';
 import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
-import browserWindowApiCatalog from '../../rules/browser-window-apis.v1.json' with { type: 'json' };
-import webidlAccessorCatalog from '../../rules/webidl-accessors.v1.json' with { type: 'json' };
 import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
 import {
   createDeterministicCrypto, createSeededPrng, defaultLocale, defaultTimezone,
@@ -41,15 +39,14 @@ import {
 } from './host/options.mjs';
 import {
   artifactConflict, artifactReads, assetPrefix, html, insideRoot, moduleFileError, moduleLoadError,
-  moduleLoadErrors, mountedAsset, readArtifact, rootReal, servedContentType, state,
+  mountedAsset, readArtifact, rootReal, servedContentType, state,
 } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint, memoryEvidence } from './host/memory.mjs';
 import { lookupOriginal } from './provenance/source-maps.mjs';
 import {
-  absoluteRequestUrl, bindWindowForResources, crossOriginUrl, documentBaseUrl, documentParsingMode,
-  executedOrigin, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetFetchOwner,
-  stylesheetResponseDecision,
+  absoluteRequestUrl, crossOriginUrl, documentBaseUrl, documentParsingMode, executedOrigin,
+  remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
 } from './network/served-resources.mjs';
 import { network } from './network/ledger.mjs';
 import {
@@ -60,63 +57,22 @@ import {
   answerDeclaredResource, declaredResponse, opaqueResponse, remoteScriptResponse, responseFor,
   withResponseUrl,
 } from './network/responses.mjs';
-import { installSvgFontSizes } from './style/svg-font-size.mjs';
+import {
+  context, define, dom, missingBrowserApis, recordMissingBrowserApi, reportAbsentWindowApi, window,
+} from './host/sandbox.mjs';
+import {
+  errors, installHostErrorHandlers, installWindowErrorHandlers, moduleError, recordUncaughtError,
+  serializeError, setModuleError, uncaughtErrors,
+} from './host/errors.mjs';
+import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './host/missing-apis.mjs';
+import { installPlatformGlobals, installRequestGlobals } from './host/platform-globals.mjs';
+import { installNavigatorState } from './host/navigator.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
 // normal resolution so selectors, shorthands and live CSSOM changes keep
 // their normal priority. The hook is confined to this worker process.
 const { ceReactionsPreSteps, ceReactionsPostSteps } = customElementReactions;
-
-installSvgFontSizes();
-
-// jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
-// does not check the response's MIME type. The stylesheet decision is made here, the way
-// a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
-// `error` rather than `load`.
-const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
-  const file = resolveLocal(request.url);
-  if (file) {
-    let bytes;
-    try {
-      bytes = readArtifact(file);
-    } catch {
-      return new Response(null, { status: 404 });
-    }
-    if (stylesheetFetchOwner(element)) {
-      // jsdom passes the element wrapper; this runs during parsing, before `window` is bound.
-      const decision = stylesheetResponseDecision(file, request.url, element.ownerDocument);
-      if (decision.outcome !== 'accepted') throw new Error(decision.reason);
-    }
-    const type = servedContentType(file);
-    return new Response(bytes, { status: 200, headers: type ? { 'content-type': type } : {} });
-  }
-  const declared = resourceEntry(request.url);
-  if (declared && typeof declared === 'object' && typeof declared.body === 'string') {
-    return new Response(declared.body, { status: 200 });
-  }
-  const remote = stylesheetFetchOwner(element) ? remoteResourceEntry(request.url) : undefined;
-  if (remote) {
-    const decision = remoteStylesheetDecision(remote, request.url);
-    if (decision.outcome === 'accepted') {
-      return new Response(remote.body, { status: 200, headers: { 'content-type': decision.contentType } });
-    }
-    if (decision.outcome === 'refused') throw new Error(decision.reason);
-  }
-  return new Response(null, { status: 404 });
-});
-
-const dom = new JSDOM(html, {
-  url: baseUrl,
-  runScripts: 'outside-only',
-  includeNodeLocations: Boolean(documentScriptsMode && state._duiDialog),
-  pretendToBeVisual: true,
-  resources: { interceptors: [localResourceInterceptor] },
-});
-const { window } = dom;
-bindWindowForResources(window);
-const context = dom.getInternalVMContext();
-const errors = [];
 
 // Event handler content attributes are input JavaScript, so the confined worker compiles
 // and runs them instead of treating their effects as unknown. jsdom parses the attributes
@@ -206,19 +162,6 @@ function installEventHandlerAttributes() {
 }
 installEventHandlerAttributes();
 
-const missingBrowserApis = [];
-function recordMissingBrowserApi(name) {
-  if (!missingBrowserApis.includes(name)) missingBrowserApis.push(name);
-}
-function reportAbsentWindowApi(name) {
-  if (!window[name]) recordMissingBrowserApi(name);
-}
-const uncaughtErrors = [];
-let moduleError = null;
-function setModuleError(error) {
-  moduleError = error;
-}
-
 const clipboard = { writes: [], reads: [] };
 const runtimeStorageReads = [];
 const runtimeStorageReadIndexes = new Map();
@@ -295,38 +238,6 @@ function installRoutingEvidence() {
   }
 }
 installRoutingEvidence();
-function serializeError(error, extra = {}) {
-  // Only the loader can bind this evidence. Application errors and rethrows
-  // can supply arbitrary messages, stacks and properties.
-  const missing = moduleLoadErrors.get(error);
-  if (missing) {
-    return { ...extra, phase: 'module-load', missingModule: missing.role, name: 'Error', message: missing.message };
-  }
-  const isObject = error !== null && typeof error === 'object';
-  const name = isObject && typeof error.name === 'string' && error.name ? error.name : undefined;
-  const message = isObject && typeof error.message === 'string' ? error.message : String(error);
-  const stack = isObject && typeof error.stack === 'string' && error.stack ? error.stack : undefined;
-  return {
-    ...extra,
-    ...(isObject && moduleLoadErrors.has(error) ? { phase: 'module-load' } : {}),
-    ...(name ? { name } : {}),
-    message,
-    ...(stack ? { stack } : {}),
-  };
-}
-function recordUncaughtError(type, error) {
-  const serialized = serializeError(error, { type });
-  errors.push(serialized);
-  uncaughtErrors.push(serialized);
-}
-function installHostErrorHandlers() {
-  process.on('uncaughtException', (error) => {
-    recordUncaughtError('uncaughtException', error);
-  });
-  process.on('unhandledRejection', (reason) => {
-    recordUncaughtError('unhandledRejection', reason);
-  });
-}
 installHostErrorHandlers();
 const initialStylesheetOwners = new WeakMap(
   [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner)
@@ -505,118 +416,6 @@ function captureInitialStyles() {
   }
 }
 captureInitialStyles();
-
-function define(name, value) {
-  try {
-    Object.defineProperty(window, name, { value, configurable: true, writable: true });
-  } catch {
-    try { window[name] = value; } catch { recordMissingBrowserApi(name); }
-  }
-}
-
-// A getter on an absent global makes `name in window` true before the first
-// read. Observe misses below Window.prototype instead. Delegate to jsdom's
-// named properties object so element IDs and inherited properties still win.
-// The realm's Window, Window.prototype and EventTarget.prototype keep their
-// identities, and installing a polyfill needs no special setter.
-function installMissingBrowserApiProbes() {
-  const catalog = new Set(browserWindowApiCatalog.globals.filter(name => !(name in window)));
-  const prototype = window.Window.prototype;
-  const namedProperties = Object.getPrototypeOf(prototype);
-  Object.setPrototypeOf(prototype, new Proxy(namedProperties, {
-    has(target, name) {
-      const present = Reflect.has(target, name);
-      if (!present && catalog.has(name)) recordMissingBrowserApi(name);
-      return present;
-    },
-    get(target, name, receiver) {
-      const value = Reflect.get(target, name, receiver);
-      if (value === undefined && catalog.has(name) && !Reflect.has(target, name)) {
-        recordMissingBrowserApi(name);
-      }
-      return value;
-    },
-  }));
-}
-
-// WebIDL interface attribute facts, resolved from mixins at generation time.
-// An assignment to an accessor the standard defines but this runtime lacks
-// otherwise becomes a silent expando. Installing a recording setter makes the
-// write observable evidence instead. The setter is non-enumerable and adds no
-// getter, so reads keep their previous undefined result; it never stores the
-// value, because the runtime cannot honor the accessor's behavior. Where the
-// runtime has a real implementation anywhere on the prototype chain, the
-// closer implementation always wins and no probe is installed.
-// The probe is observation-only: the write must behave exactly as it would
-// have without the probe, so the value becomes an ordinary own data property
-// that shadows the probe accessor on this instance from then on. One recording
-// per instance is enough because missingBrowserApis is a name set.
-function recordAccessorWrite(receiver, interfaceName, name, value) {
-  Object.defineProperty(receiver, name, {
-    configurable: true,
-    enumerable: true,
-    writable: true,
-    value,
-  });
-  recordMissingBrowserApi(`${interfaceName}.${name}`);
-}
-
-function installMissingAccessorProbes() {
-  for (const [interfaceName, facts] of Object.entries(webidlAccessorCatalog.interfaces)) {
-    const prototype = window[interfaceName]?.prototype;
-    if (!prototype || typeof prototype !== 'object') continue;
-    // Only readwrite attributes are probed. A write to a readwrite accessor the
-    // runtime lacks is how application code depends on the missing feature.
-    // Readonly attributes are excluded on purpose: in the reference browser
-    // their writes never take effect, and inside this runtime their values are
-    // established by the platform implementations themselves — constructor
-    // instance state, conditionally installed secure-context members — so
-    // intercepting them would both corrupt the implementations and report
-    // evidence no application write produced.
-    const members = (facts.attributes ?? []).map((name) => [name, false]);
-    for (const [name, readonly] of members) {
-      try {
-        let owner;
-        let descriptor;
-        for (let cursor = prototype; cursor && !descriptor; cursor = Object.getPrototypeOf(cursor)) {
-          const own = Object.getOwnPropertyDescriptor(cursor, name);
-          if (own) {
-            owner = cursor;
-            descriptor = own;
-          }
-        }
-        if (descriptor) {
-          if (typeof descriptor.set === 'function' || 'value' in descriptor) continue;
-          if (readonly && typeof descriptor.get === 'function') continue;
-          // A readwrite accessor the runtime answers only halfway still drops
-          // writes silently. Keep the real getter and record the writes.
-          if (!descriptor.configurable) {
-            recordMissingBrowserApi(`${interfaceName}.${name}`);
-            continue;
-          }
-          Object.defineProperty(owner, name, {
-            configurable: true,
-            enumerable: descriptor.enumerable ?? false,
-            get: descriptor.get,
-            set(value) {
-              recordAccessorWrite(this, interfaceName, name, value);
-            },
-          });
-          continue;
-        }
-        Object.defineProperty(prototype, name, {
-          configurable: true,
-          enumerable: false,
-          set(value) {
-            recordAccessorWrite(this, interfaceName, name, value);
-          },
-        });
-      } catch (error) {
-        missingBrowserApis.push(`accessor probe ${interfaceName}.${name}: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
-  }
-}
 
 // Deterministic clock and randomness inside the vm context.
 let virtualNow = 0;
@@ -2030,81 +1829,7 @@ function installLinkResources() {
   resourceObserver.observe(window.document, { childList: true, subtree: true });
 }
 installLinkResources();
-
-// jsdom does not implement the SVG anchor subclass used by framework runtime checks.
-// Elements still come from jsdom; this only supplies the missing standard interface identity.
-function installPlatformGlobals() {
-  if (typeof window.SVGAElement === 'undefined' && typeof window.SVGElement === 'function') {
-    define('SVGAElement', class SVGAElement extends window.SVGElement {});
-  }
-  // Standard web platform objects present in Node but absent from jsdom's window.
-  for (const name of [
-    "ByteLengthQueuingStrategy",
-    "CountQueuingStrategy",
-    "ReadableStream",
-    "WritableStream",
-    "TransformStream",
-    "CompressionStream",
-    "DecompressionStream",
-    "TextEncoder",
-    "TextDecoder",
-    "structuredClone",
-    "queueMicrotask",
-    "AbortController",
-    "AbortSignal",
-    "EventTarget",
-    "performance",
-  ]) {
-    if (typeof window[name] === "undefined" && typeof globalThis[name] !== "undefined") define(name, globalThis[name]);
-  }
-}
 installPlatformGlobals();
-function bridgeAbortSignal(signal) {
-  const controller = new globalThis.AbortController();
-  if (signal.aborted) {
-    controller.abort(signal.reason);
-  } else {
-    signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
-  }
-  return controller.signal;
-}
-function sandboxRequestConstructor() {
-  const NativeRequest = globalThis.Request;
-  const SandboxRequest = new Proxy(NativeRequest, {
-    construct(target, args, newTarget) {
-      if (args.length === 0) {
-        return Reflect.construct(target, args, newTarget === SandboxRequest ? target : newTarget);
-      }
-      const [input, init] = args;
-      let resolvedInput = input;
-      if (typeof input === 'string' || (window.URL && input instanceof window.URL) || input instanceof URL) {
-        try {
-          resolvedInput = new URL(String(input), window.location.href).href;
-        } catch {
-          resolvedInput = input;
-        }
-      }
-      let resolvedInit = init;
-      if (
-        init
-        && typeof init === 'object'
-        && window.AbortSignal
-        && init.signal instanceof window.AbortSignal
-        && !(init.signal instanceof globalThis.AbortSignal)
-      ) {
-        resolvedInit = { ...init, signal: bridgeAbortSignal(init.signal) };
-      }
-      const nextArgs = args.length >= 2 ? [resolvedInput, resolvedInit] : [resolvedInput];
-      return Reflect.construct(target, nextArgs, newTarget === SandboxRequest ? target : newTarget);
-    },
-  });
-  return SandboxRequest;
-}
-function installRequestGlobals() {
-  if (typeof globalThis.Headers !== "undefined") define("Headers", globalThis.Headers);
-  if (typeof globalThis.Response !== "undefined") define("Response", globalThis.Response);
-  if (typeof globalThis.Request !== "undefined") define("Request", sandboxRequestConstructor());
-}
 installRequestGlobals();
 const preferredColorScheme = state.media?.['prefers-color-scheme'] === 'dark' ? 'dark' : 'light';
 // Browser APIs jsdom deliberately does not implement. These are stubs, not answers:
@@ -7293,15 +7018,6 @@ function installStorageReads() {
   }
 }
 installStorageReads();
-function installNavigatorState() {
-  if (typeof state.environment?.navigatorOnLine === "boolean") {
-    Object.defineProperty(window.navigator, "onLine", { value: state.environment.navigatorOnLine, configurable: true });
-  }
-  if (state.environment?.language) {
-    Object.defineProperty(window.navigator, 'language', { value: state.environment.language, configurable: true });
-    Object.defineProperty(window.navigator, 'languages', { value: [state.environment.language], configurable: true });
-  }
-}
 installNavigatorState();
 
 
@@ -10551,16 +10267,6 @@ function installScriptObserver() {
   scriptObserver.observe(window.document, { childList: true, subtree: true });
 }
 installScriptObserver();
-function installWindowErrorHandlers() {
-  window.addEventListener('error', (event) => {
-    event.preventDefault();
-    recordUncaughtError('error', event.error ?? event.message);
-  });
-  window.addEventListener('unhandledrejection', (event) => {
-    event.preventDefault();
-    recordUncaughtError('unhandledrejection', event.reason);
-  });
-}
 installWindowErrorHandlers();
 
 // A text annotation may extend an existing caption. Preserve references to
