@@ -367,12 +367,18 @@ pub struct NodeLayoutFacts {
     /// it is a query container whose size is proven.
     #[serde(skip)]
     pub query_container: Option<QueryContainers>,
-    /// The margins across the line of an atomic box in it, top and bottom, which `margin`
-    /// leaves out.
+    /// What the engine keeps for turning a vertical subtree; it says nothing to callers.
     #[serde(skip)]
+    pub turning: TurningFacts,
+}
+
+/// What the engine notes on a node of a vertical subtree until the subtree is turned.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TurningFacts {
+    /// The margins across the line of an atomic box in it, top and bottom, which
+    /// [`NodeLayoutFacts::margin`] leaves out.
     pub(crate) line_margins: (f64, f64),
-    /// The boxes of a horizontal box in a vertical subtree, until the subtree is turned.
-    #[serde(skip)]
+    /// The boxes of a horizontal box in a vertical subtree.
     pub(crate) upright: Option<Box<Upright>>,
 }
 
