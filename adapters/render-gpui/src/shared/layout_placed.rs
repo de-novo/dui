@@ -24,6 +24,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "popoverArrowWidth",
     "popoverArrowHeight",
     "popoverArrowOffset",
+    // dui-layout ends the lines where a word may be divided, or between phrases.
+    "wordBreak",
     // dui-layout ends the lines of a wrapping container after the most items.
     "maxItemsPerLine",
     // dui-layout rounds the sizes up, gives a turned box the room of its turned sides and puts

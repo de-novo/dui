@@ -47,6 +47,7 @@ impl Ellipsis<'_> {
     fn token(&self, paragraph: u8) -> InlineToken {
         InlineToken {
             joined: false,
+            joined_in_parts: false,
             tail: false,
             atomic: None,
             tab: None,
