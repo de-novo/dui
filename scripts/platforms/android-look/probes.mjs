@@ -36,7 +36,8 @@ const choice = (shot, one) => {
 const toggleSwitch = (shot, one) => {
   const { track, thumb } = nodeOf(one, "Switch").drawables;
   const [middle, on] = [centre(thumb), has(one, "checked")];
-  const free = on ? track.x + 3 : track.x + track.width - 3;
+  // Past the thumb and its shadow, and before the line gets round.
+  const free = on ? track.x + 12 : track.x + track.width - 12;
   return {
     thumb: shot.paint(middle),
     track: shot.paint({ x: free, y: track.y + track.height / 2 }),

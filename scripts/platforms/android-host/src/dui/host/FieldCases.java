@@ -68,7 +68,7 @@ final class FieldCases {
         search(true, "Text"),
         spinner(),
         label(null, "android.widget.TextView", "Label", TextView::new).states("", "disabled"),
-        label("chronometer", "android.widget.Chronometer", "00:00", Chronometer::new))
+        label(null, "android.widget.Chronometer", "00:00", Chronometer::new).variant("primary"))
         .toList();
   }
 }

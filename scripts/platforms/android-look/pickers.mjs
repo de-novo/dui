@@ -2,6 +2,9 @@
 import { nodeOf } from "./probes.mjs";
 import { centred, look, rule, text } from "./shared.mjs";
 
+/// What a view draws as text itself, or in a view that asks for it, has no room of the font.
+const BARE = { fontExtentPadding: "none" };
+
 /// The numbers of a day and the marks around them, as the host's pictures show them. The view
 /// draws them itself and answers no frames for them.
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -9,9 +12,12 @@ const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 export function wheel(facts) {
   const { width, height } = facts.size("picker-wheel");
   const rows = 60;
-  const lines = facts.run("picker-wheel", "column", "$control/0.875").parts;
-  const [first, last] = [lines[0][0], lines.at(-1)[0] + lines.at(-1)[1] - 2];
-  const line = (name, top) => ({ name, style: { position: "absolute", left: 0, right: 0, top, height: 2, background: "$control/0.875" } });
+  const line = facts.run("picker-wheel", "column", "$control/0.875");
+  const thick = 2;
+  // The lines stand as far from both ends; the edge of the upper one is painted partly.
+  const last = line.start + line.length - thick;
+  const first = height - last - thick;
+  const divider = (name, top) => ({ name, style: { position: "absolute", left: 0, right: 0, top, height: thick, background: "$control/0.875" } });
   return {
     defaults: { index: 0 },
     ...look(
@@ -27,8 +33,8 @@ export function wheel(facts) {
             repeat: "slot:content",
             parts: [{ name: "item", slot: "item" }],
           },
-          line("top", first),
-          line("bottom", last),
+          divider("top", first),
+          divider("bottom", last),
         ],
       },
       [{ if: ["!has:index"], what: "The selected row is not known" }],
@@ -56,7 +62,7 @@ export function calendar(facts) {
     ...look(
       {
         name: "calendar",
-        style: { direction: "column", width, height, paddingX: side, paddingTop: 6, color: "$textPrimary" },
+        style: { direction: "column", width, height, paddingX: side, paddingTop: 6, color: "$textPrimary", ...BARE },
         parts: [
           {
             name: "month-row",
@@ -139,7 +145,7 @@ function dial(facts, top) {
   const long = ring - circle / 2;
   return {
     name: "dial",
-    style: { square: 2 * radius, alignSelf: "center", marginTop: top, borderRadius: radius, background: facts.paint("time-picker", "dial", "$dial") },
+    style: { square: 2 * radius, alignSelf: "center", marginTop: top, borderRadius: radius, background: facts.paint("time-picker", "dial", "$dial"), ...BARE },
     parts: [
       { name: "hand", only: ["has:hour"], style: { position: "absolute", left: radius - 1, top: circle / 2 + radius - ring, width: 2, height: long, background: "$accent", transformOriginX: "50%", transformOriginY: "100%", transform: { rotate: { times: "hour", by: 30 } } } },
       { name: "centre", style: { position: "absolute", left: radius - dot / 2, top: radius - dot / 2, square: dot, borderRadius: dot / 2, background: "$accent" } },
@@ -158,7 +164,7 @@ export function timePicker(facts) {
   const separator = facts.label("time-picker", 1).frame;
   const keys = facts.view("time-picker", "ImageButton");
   const number = (name, at, more) => ({ ...text(name, "time", { ...centred, position: "absolute", left: at.x, top: at.y, width: at.width, ...more }) });
-  const period = (name, at, other, words) => ({ name, type: "ampm", style: { position: "absolute", left: at.x, top: at.y }, when: [rule([other], { color: "$onHeaderFaint" })], text: words });
+  const period = (name, at, other, words) => ({ name, type: "ampm", style: { position: "absolute", left: at.x, top: at.y, ...BARE }, when: [rule([other], { color: "$onHeaderFaint" })], text: words });
   return look(
     {
       name: "picker",

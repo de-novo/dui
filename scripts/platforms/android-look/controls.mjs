@@ -2,7 +2,7 @@
 import { button, iconButton, toggleButton } from "./buttons.mjs";
 import { checkbox, radioButton, toggle } from "./choices.mjs";
 import { dropDown, searchField, textField } from "./fields.mjs";
-import { divider, list, tab, tabStrip, textLabel, tooltip } from "./lists.mjs";
+import { divider, list, listRow, tab, tabStrip, textLabel, tooltip } from "./lists.mjs";
 import { calendar, datePicker, timePicker, wheel } from "./pickers.mjs";
 import { progressBar, ratingBar, slider } from "./ranges.mjs";
 
@@ -16,6 +16,7 @@ export const CONTROLS = {
   "drop-down-list": dropDown,
   "icon-button": iconButton,
   list,
+  "list-row": listRow,
   "picker-wheel": wheel,
   "progress-bar": progressBar,
   "radio-button": radioButton,

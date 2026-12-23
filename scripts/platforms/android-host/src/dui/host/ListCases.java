@@ -13,7 +13,9 @@ import android.widget.TabHost;
 import android.widget.TabWidget;
 import android.widget.TextView;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /** Rows, their dividers and tabs. */
@@ -36,6 +38,13 @@ final class ListCases {
       if (row instanceof CheckedTextView checked) checked.setChecked(states.contains("checked"));
       return row;
     }).form(form).slot("title", "Row").given(WIDTH, null);
+  }
+
+  /** A row with a checkbox at its end, which has the state of the row. */
+  private static Spec multiple(String... states) {
+    Map<String, Object> box = new LinkedHashMap<>(Map.of("kind", "checkbox"));
+    if (states.length > 0) box.put("states", List.of(states));
+    return row("multiple", "simple_list_item_multiple_choice", R.layout.simple_list_item_multiple_choice).slot("trailing", box).states(String.join(",", states));
   }
 
   private static Spec list() {
@@ -66,7 +75,7 @@ final class ListCases {
   /** The strip of a TabHost, whose tabs take the platform's own indicator. */
   private static Spec tabs() {
     Object[] tabs = Arrays.stream(new String[] {"One", "Two", "Three"}).map(text -> Piece.control("tab", "label", text)).toArray();
-    ((java.util.Map<String, Object>) tabs[0]).put("states", List.of("selected"));
+    ((Map<String, Object>) tabs[0]).put("states", List.of("selected"));
     return new Spec("tab-strip", "android.widget.TabWidget", (context, states) -> {
       View page = inflate(context, com.android.internal.R.layout.tab_content);
       TabHost host = page.findViewById(R.id.tabhost);
@@ -82,7 +91,7 @@ final class ListCases {
     return Stream.of(
         row(null, "simple_list_item_1", R.layout.simple_list_item_1),
         row("two-lines", "simple_list_item_2", R.layout.simple_list_item_2).slot("supporting-text", "Detail"),
-        row("multiple", "simple_list_item_multiple_choice", R.layout.simple_list_item_multiple_choice).slot("trailing", new java.util.LinkedHashMap<>(java.util.Map.of("kind", "checkbox"))).states("", "checked"),
+        multiple(), multiple("checked"),
         list(), grid(), divider(), tabs())
         .toList();
   }

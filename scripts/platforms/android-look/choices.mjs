@@ -1,6 +1,6 @@
 // Marks that are on or off, each with its label.
 import { nodeOf } from "./probes.mjs";
-import { centred, halo, look, rule, text } from "./shared.mjs";
+import { centred, halo, look, REACH, rule, text } from "./shared.mjs";
 
 /// The highlight of a mark that is on has its color.
 const lit = (focused) => [rule(["checked", "hovered"], { background: "$accent/0.04" }), rule(["checked", "focused"], { background: focused }), rule(["checked", "pressed"], { background: "$accent/0.16" })];
@@ -19,14 +19,13 @@ function row(facts, id, parts, more = {}) {
 /// The mark in the middle of its target, with the highlight that reaches over it.
 function target(facts, id, name, mark) {
   const { width } = facts.drawable(id, name, "button");
-  const radius = 18;
-  const at = { left: width / 2 - radius, top: width / 2 - radius };
+  const at = { left: width / 2 - REACH, top: width / 2 - REACH };
   facts.paint(`${id}-focused`, "halo", "$highlight");
   return {
     name: "target",
     style: { ...centred, square: width, color: "$control" },
     when: [rule(["checked"], { color: "$accent" }), rule(["disabled"], { color: "$controlDisabled" })],
-    parts: [halo(2 * radius, at, lit(facts.paint(`${id}-checked-focused`, "halo", "$accent/0.12"))), mark],
+    parts: [halo(2 * REACH, at, lit(facts.paint(`${id}-checked-focused`, "halo", "$accent/0.12"))), mark],
   };
 }
 
@@ -69,7 +68,8 @@ export function radioButton(facts) {
 export function toggle(facts) {
   const [bare, track] = [facts.size("switch-bare"), facts.drawable("switch-bare", "Switch", "track")];
   const [off, on] = ["switch-bare", "switch-bare-checked"].map((id) => facts.drawable(id, "Switch", "thumb"));
-  const [size, radius] = [20, 18];
+  const size = 20;
+  const line = { inset: 3.5, ...facts.run("switch-bare", "column", "$switchTrack") };
   const inside = (off.width - size) / 2;
   const travel = on.x - off.x;
   const label = facts.label("switch").frame;
@@ -85,10 +85,10 @@ export function toggle(facts) {
         name: "box",
         style: { width: bare.width, height: bare.height },
         parts: [
-          halo(2 * radius, { left: off.width / 2 - radius, top: off.height / 2 - radius }, [rule(["checked"], { left: off.width / 2 - radius + travel }), ...lit("$accent/0.12")]),
+          halo(2 * REACH, { left: off.width / 2 - REACH, top: off.height / 2 - REACH }, [rule(["checked"], { left: off.width / 2 - REACH + travel }), ...lit("$accent/0.12")]),
           {
             name: "track",
-            style: { position: "absolute", left: track.x - 4.5, width: 34, top: 6.5, height: 14, borderRadius: 7, background: "$switchTrack" },
+            style: { position: "absolute", left: track.x + line.inset, width: track.width - 2 * line.inset, top: line.start, height: line.length, borderRadius: line.length / 2, background: "$switchTrack" },
             when: [rule(["checked"], { background: "$accentFaint" }), rule(["disabled"], { background: "$foreground/0.07" })],
           },
           {

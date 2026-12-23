@@ -1,5 +1,5 @@
 // Fields: a line under the text, thicker and in the accent color with the keyboard's focus.
-import { centred, halo, look, rule, text } from "./shared.mjs";
+import { centred, halo, look, REACH, rule, text } from "./shared.mjs";
 
 const flexible = { grow: 1, shrink: 1, minWidth: 0 };
 
@@ -67,16 +67,15 @@ export function dropDown(facts) {
   const [frame, label] = [facts.size("drop-down-list"), facts.label("drop-down-list").frame];
   const arrow = facts.probe("drop-down-list", "arrow");
   const middle = frame.width - arrow.x - arrow.width / 2;
+  // The arrow stands in the middle of its room, which the text does not enter.
   const words = (name) => text(name, "subhead", { paddingX: label.x });
-  // The round highlight reaches over the view.
-  const reach = 36;
   facts.paint("drop-down-list-focused", "halo", "$highlight");
   const at = (size) => ({ right: middle - size / 2, top: (frame.height - size) / 2 });
   return look({
     name: "spinner",
-    style: { alignItems: "center", minHeight: frame.height, color: facts.textColor("drop-down-list", "$textPrimary"), paddingEnd: frame.width - 2 * label.x - label.width },
+    style: { alignItems: "center", minHeight: frame.height, color: facts.textColor("drop-down-list", "$textPrimary"), paddingEnd: 2 * middle },
     parts: [
-      halo(reach, at(reach)),
+      halo(2 * REACH, at(2 * REACH)),
       words("text"),
       words("content"),
       { name: "arrow", style: { position: "absolute", ...at(24), square: 24, color: "$control" }, glyph: "caret" },

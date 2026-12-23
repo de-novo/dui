@@ -96,7 +96,7 @@
     "controlDisabled": {"light": "#5d5f6842", "dark": "#a9aab54d", "source": "measured"},
     "accentFaint": {"light": "#4b5d8b42", "dark": "#d9e2ff4d", "source": "measured"},
     "inverseFaint": {"light": "#30323a42", "dark": "#e4e5f04d", "source": "measured"},
-    "switchTrack": {"light": "#00000000", "dark": "#00000000", "source": "measured"},
+    "switchTrack": {"light": "#1b1b1f42", "dark": "#f2eef54d", "source": "measured"},
     "hovered": {"light": "#0000000a", "dark": "#ffffff0a", "source": "measured"},
     "pressed": {"light": "#0000002b", "dark": "#ffffff2b", "source": "measured"},
     "header": {"light": "#4b5d8b", "dark": "#555555", "source": "measured"},
@@ -104,7 +104,8 @@
     "tooltip": {"light": "#0d0e12", "dark": "#0d0e12", "source": "measured"},
     "onHeader": {"light": "#e4e5f0", "dark": "#e4e5f0", "source": "measured"},
     "onHeaderFaint": {"light": "#a9aab5", "dark": "#a9aab5", "source": "measured"},
-    "onTooltip": {"light": "#e4e5f0", "dark": "#e4e5f0", "source": "measured"}
+    "onTooltip": {"light": "#e4e5f0", "dark": "#e4e5f0", "source": "measured"},
+    "controlFaintest": {"light": "#5d5f6811", "dark": "#a9aab517", "source": "measured"}
   },
   "text": {
     "button": {"style": {"fontSize": 14, "fontWeight": 500, "textTransform": "uppercase"}, "source": "styles"},
@@ -311,6 +312,7 @@
         "name": "field",
         "type": "medium",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "padding": [10, 4, 11, 4],
           "minHeight": 45.5,
@@ -426,6 +428,7 @@
         "name": "button",
         "type": "button",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "justifyContent": "center",
           "minHeight": 48,
@@ -538,6 +541,7 @@
       "root": {
         "name": "calendar",
         "style": {
+          "fontExtentPadding": "none",
           "direction": "column",
           "width": 348,
           "height": 338,
@@ -731,7 +735,12 @@
       "source": "measured",
       "root": {
         "name": "root",
-        "style": {"alignItems": "center", "minHeight": 32, "color": "$label"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "alignItems": "center",
+          "minHeight": 32,
+          "color": "$label"
+        },
         "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
         "parts": [
           {
@@ -754,10 +763,10 @@
                 "name": "halo",
                 "style": {
                   "position": "absolute",
-                  "left": -2,
-                  "top": -2,
-                  "square": 36,
-                  "borderRadius": 18
+                  "left": -4,
+                  "top": -4,
+                  "square": 40,
+                  "borderRadius": 20
                 },
                 "when": [
                   {
@@ -850,7 +859,12 @@
       "source": "measured",
       "root": {
         "name": "picker",
-        "style": {"direction": "column", "width": 348, "color": "$textPrimary"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "direction": "column",
+          "width": 348,
+          "color": "$textPrimary"
+        },
         "parts": [
           {
             "name": "header",
@@ -946,7 +960,12 @@
       "source": "measured",
       "root": {
         "name": "line",
-        "style": {"height": 1, "width": "fill", "background": "$divider"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "height": 1,
+          "width": "fill",
+          "background": "$divider"
+        },
         "when": [
           {
             "if": ["variant:vertical"],
@@ -960,20 +979,21 @@
       "root": {
         "name": "spinner",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "minHeight": 24,
           "color": "$textPrimary",
-          "paddingEnd": 49.5
+          "paddingEnd": 48
         },
         "parts": [
           {
             "name": "halo",
             "style": {
               "position": "absolute",
-              "right": 6,
-              "top": -6,
-              "square": 36,
-              "borderRadius": 18
+              "right": 4,
+              "top": -8,
+              "square": 40,
+              "borderRadius": 20
             },
             "when": [
               {
@@ -1021,6 +1041,7 @@
       "root": {
         "name": "button",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "justifyContent": "center",
           "padding": [10, 12, 10, 12],
@@ -1096,7 +1117,11 @@
       "source": "measured",
       "root": {
         "name": "list",
-        "style": {"direction": "column", "width": "fill"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "direction": "column",
+          "width": "fill"
+        },
         "parts": [
           {
             "name": "row",
@@ -1119,10 +1144,11 @@
       }
     },
     "list-row": {
-      "source": "listItem",
+      "source": "measured",
       "root": {
         "name": "row",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "minHeight": 48,
           "width": "fill",
@@ -1159,7 +1185,7 @@
               {
                 "name": "supporting-text",
                 "type": "body1",
-                "style": {"color": "$textSecondary"},
+                "style": {"color": "$textPrimary"},
                 "slot": "supporting-text"
               }
             ]
@@ -1167,7 +1193,7 @@
           {"name": "trailing", "slot": "trailing"},
           {
             "name": "mark",
-            "only": ["checked"],
+            "only": ["checked", "!slot:trailing"],
             "style": {"square": 18, "color": "$accent"},
             "glyph": "check"
           }
@@ -1549,6 +1575,7 @@
       "root": {
         "name": "picker",
         "style": {
+          "fontExtentPadding": "font-extents",
           "direction": "column",
           "alignItems": "center",
           "height": 180,
@@ -1592,7 +1619,7 @@
               "position": "absolute",
               "left": 0,
               "right": 0,
-              "top": 65,
+              "top": 64.5,
               "height": 2,
               "background": "$control/0.875"
             }
@@ -1642,7 +1669,12 @@
       ],
       "root": {
         "name": "box",
-        "style": {"alignItems": "center", "height": 16, "width": "fill"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "alignItems": "center",
+          "height": 16,
+          "width": "fill"
+        },
         "parts": [
           {
             "name": "track",
@@ -1751,7 +1783,12 @@
       "source": "measured",
       "root": {
         "name": "root",
-        "style": {"alignItems": "center", "minHeight": 32, "color": "$label"},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "alignItems": "center",
+          "minHeight": 32,
+          "color": "$label"
+        },
         "when": [{"if": ["disabled"], "style": {"color": "$disabled"}}],
         "parts": [
           {
@@ -1777,10 +1814,10 @@
                 "name": "halo",
                 "style": {
                   "position": "absolute",
-                  "left": -2,
-                  "top": -2,
-                  "square": 36,
-                  "borderRadius": 18
+                  "left": -4,
+                  "top": -4,
+                  "square": 40,
+                  "borderRadius": 20
                 },
                 "when": [
                   {
@@ -1877,10 +1914,9 @@
     "rating-bar": {
       "defaults": {"count": 5},
       "source": "measured",
-      "open": [{"what": "A star that is half filled"}],
       "root": {
         "name": "row",
-        "style": {"height": 57},
+        "style": {"fontExtentPadding": "font-extents", "height": 57},
         "when": [
           {"if": ["size:small"], "style": {"height": 16}},
           {"if": ["size:indicator"], "style": {"height": 36}}
@@ -1888,11 +1924,15 @@
         "parts": [
           {
             "name": "star",
-            "style": {"square": 48, "color": "$controlDisabled"},
+            "style": {
+              "square": 48,
+              "shrink": 0,
+              "color": "$controlDisabled"
+            },
             "when": [
               {
-                "if": ["filled"],
-                "style": {"color": "$accent"}
+                "if": ["disabled"],
+                "style": {"color": "$controlFaintest"}
               },
               {"if": ["size:small"], "style": {"square": 16}},
               {
@@ -1902,6 +1942,66 @@
             ],
             "glyph": "star",
             "repeat": "count"
+          },
+          {
+            "name": "filled",
+            "only": ["has:value"],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "bottom": 0,
+              "overflow": "hidden",
+              "width": {"times": "level", "by": 48}
+            },
+            "when": [
+              {
+                "if": ["size:small"],
+                "style": {
+                  "width": {
+                    "times": "level",
+                    "by": 16
+                  }
+                }
+              },
+              {
+                "if": ["size:indicator"],
+                "style": {
+                  "width": {
+                    "times": "level",
+                    "by": 36
+                  }
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "full",
+                "style": {
+                  "square": 48,
+                  "shrink": 0,
+                  "color": "$accent"
+                },
+                "when": [
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "color": "$accentFaint"
+                    }
+                  },
+                  {
+                    "if": ["size:small"],
+                    "style": {"square": 16}
+                  },
+                  {
+                    "if": ["size:indicator"],
+                    "style": {"square": 36}
+                  }
+                ],
+                "glyph": "star",
+                "repeat": "count"
+              }
+            ]
           }
         ]
       }
@@ -1942,6 +2042,7 @@
       "root": {
         "name": "bar",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "minHeight": 48,
           "minWidth": 48,
@@ -2078,7 +2179,13 @@
       "source": "measured",
       "root": {
         "name": "root",
-        "style": {"height": 18, "width": "fill", "minWidth": 128, "paddingX": 16},
+        "style": {
+          "fontExtentPadding": "font-extents",
+          "height": 18,
+          "width": "fill",
+          "minWidth": 128,
+          "paddingX": 16
+        },
         "parts": [
           {
             "name": "area",
@@ -2109,7 +2216,7 @@
                   "width": {
                     "times": "value",
                     "percent": 100,
-                    "dp": -6
+                    "plus": -6
                   },
                   "background": "$controlTrack"
                 }
@@ -2126,7 +2233,7 @@
                   "left": {
                     "times": "value",
                     "percent": 100,
-                    "dp": 6
+                    "plus": 6
                   },
                   "background": "$controlTrack"
                 }
@@ -2229,6 +2336,7 @@
       "root": {
         "name": "root",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "minHeight": 27,
           "color": "$label",
@@ -2256,10 +2364,10 @@
                 "name": "halo",
                 "style": {
                   "position": "absolute",
-                  "left": -4.5,
-                  "top": -4.5,
-                  "square": 36,
-                  "borderRadius": 18
+                  "left": -6.5,
+                  "top": -6.5,
+                  "square": 40,
+                  "borderRadius": 20
                 },
                 "when": [
                   {
@@ -2282,7 +2390,7 @@
                   },
                   {
                     "if": ["checked"],
-                    "style": {"left": 15.5}
+                    "style": {"left": 13.5}
                   },
                   {
                     "if": ["checked", "hovered"],
@@ -2308,8 +2416,8 @@
                 "name": "track",
                 "style": {
                   "position": "absolute",
-                  "left": 2.5,
-                  "width": 34,
+                  "left": 10.5,
+                  "width": 26,
                   "top": 6.5,
                   "height": 14,
                   "borderRadius": 7,
@@ -2368,6 +2476,7 @@
         "name": "tab",
         "type": "button",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "justifyContent": "center",
           "height": 56,
@@ -2399,7 +2508,7 @@
       "source": "measured",
       "root": {
         "name": "strip",
-        "style": {"width": "fill"},
+        "style": {"fontExtentPadding": "font-extents", "width": "fill"},
         "parts": [
           {
             "name": "tab",
@@ -2422,6 +2531,7 @@
         "name": "field",
         "type": "medium",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "padding": [10, 4, 11, 4],
           "minHeight": 45.5,
@@ -2514,7 +2624,8 @@
       "root": {
         "name": "text",
         "type": "body1",
-        "style": {"color": "$textTertiary"},
+        "style": {"fontExtentPadding": "font-extents", "color": "$textTertiary"},
+        "when": [{"if": ["variant:primary"], "style": {"color": "$textPrimary"}}],
         "parts": [
           {"name": "content", "slot": "content"},
           {"name": "text", "slot": "text"}
@@ -2548,6 +2659,7 @@
       "root": {
         "name": "picker",
         "style": {
+          "fontExtentPadding": "font-extents",
           "direction": "column",
           "width": 395,
           "height": 388,
@@ -2610,7 +2722,8 @@
                     "style": {
                       "position": "absolute",
                       "left": 281.5,
-                      "top": 29
+                      "top": 29,
+                      "fontExtentPadding": "none"
                     },
                     "when": [
                       {
@@ -2630,7 +2743,8 @@
                     "style": {
                       "position": "absolute",
                       "left": 281.5,
-                      "top": 56.5
+                      "top": 56.5,
+                      "fontExtentPadding": "none"
                     },
                     "when": [
                       {
@@ -2655,7 +2769,8 @@
               "alignSelf": "center",
               "marginTop": 16,
               "borderRadius": 112,
-              "background": "$dial"
+              "background": "$dial",
+              "fontExtentPadding": "none"
             },
             "parts": [
               {
@@ -3329,6 +3444,7 @@
         "name": "button",
         "type": "button",
         "style": {
+          "fontExtentPadding": "font-extents",
           "alignItems": "center",
           "justifyContent": "center",
           "minHeight": 48,
@@ -3476,6 +3592,7 @@
       "root": {
         "name": "tooltip",
         "style": {
+          "fontExtentPadding": "font-extents",
           "maxWidth": 256,
           "padding": [4, 8, 4, 8],
           "margin": 8,

@@ -35,7 +35,7 @@
         "android.widget.CalendarView": {"kind": "calendar"},
         "android.widget.CheckBox": {"kind": "checkbox", "arguments": {"text": {"slot": "content"}}},
         "android.widget.CheckedTextView": {"kind": "list-row", "arguments": {"text": {"slot": "content"}}},
-        "android.widget.Chronometer": {"kind": "text-label"},
+        "android.widget.Chronometer": {"kind": "text-label", "variant": "primary"},
         "android.widget.DatePicker": {"kind": "date-picker"},
         "android.widget.DigitalClock": {"kind": "text-label"},
         "android.widget.EditText": {"kind": "text-field"},

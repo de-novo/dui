@@ -108,11 +108,15 @@ final class Facts {
       left = Math.min(left, layout.getLineLeft(line));
       right = Math.max(right, layout.getLineRight(line));
     }
+    // The layout of an empty view is that of its text; the hint has the width of its own glyphs.
+    if (view.length() == 0) right = left + view.getPaint().measureText(shown.toString());
     double top = y + view.getBaseline() - layout.getLineBaseline(0);
     Map<String, Object> font = new LinkedHashMap<>();
     font.put("size", dp(view.getTextSize()));
     font.put("weight", view.getTypeface() == null ? 400 : view.getTypeface().getWeight());
     if (view.getLetterSpacing() != 0) font.put("letterSpacing", Math.round(view.getLetterSpacing() * PRECISION) / PRECISION);
+    // A line that is a little too long for its view is drawn narrower.
+    if (view.getTextScaleX() != 1) font.put("scaleX", Math.round(view.getTextScaleX() * PRECISION) / PRECISION);
     Map<String, Object> label = new LinkedHashMap<>();
     label.put("text", shown.toString());
     label.put("frame", rect(x + view.getTotalPaddingLeft() + left - view.getScrollX(), top, right - left, layout.getHeight()));

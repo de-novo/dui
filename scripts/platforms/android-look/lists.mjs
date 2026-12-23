@@ -26,6 +26,28 @@ export function list(facts) {
   });
 }
 
+export function listRow(facts) {
+  const [plain, double] = [facts.size("list-row"), facts.size("list-row-two-lines")];
+  const side = facts.label("list-row").frame.x;
+  const color = facts.textColor("list-row", "$textPrimary");
+  return look({
+    name: "row",
+    style: { alignItems: "center", minHeight: plain.height, width: "fill", paddingX: side, gap: 16, color },
+    when: [rule(["slot:supporting-text"], { minHeight: double.height }), rule(["selected"], { background: "$highlight" }), rule(["disabled"], { color: "$disabled" })],
+    parts: [
+      { name: "icon", style: { square: 24, color: "$control" }, slot: "icon" },
+      { name: "leading", slot: "leading" },
+      {
+        name: "texts",
+        style: { direction: "column", grow: 1, shrink: 1 },
+        parts: [text("title", "subhead"), text("content", "subhead"), text("supporting-text", "body1", { color: facts.textColor("list-row-two-lines", "$textPrimary", 1) })],
+      },
+      { name: "trailing", slot: "trailing" },
+      { name: "mark", only: ["checked", "!slot:trailing"], style: { square: 18, color: "$accent" }, glyph: "check" },
+    ],
+  });
+}
+
 export function tabStrip() {
   return look({
     name: "strip",
@@ -52,7 +74,7 @@ export function tab(facts) {
 }
 
 export function textLabel(facts) {
-  return look({ name: "text", type: "body1", style: { color: facts.textColor("text-label", "$textTertiary") }, parts: [text("content"), text("text")] });
+  return look({ name: "text", type: "body1", style: { color: facts.textColor("text-label", "$textTertiary") }, when: [rule(["variant:primary"], { color: facts.textColor("text-label.primary", "$textPrimary") })], parts: [text("content"), text("text")] });
 }
 
 export function tooltip(facts) {

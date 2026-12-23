@@ -1,7 +1,12 @@
 // Parts and rules the builders share.
 
+/// A view of text keeps the room that the font asks for above and below its lines.
+const PADDED = { fontExtentPadding: "font-extents" };
+/// The round highlight around a mark or an arrow reaches this far from its middle.
+export const REACH = 20;
+
 /// A look entry read from the host. `open` names what is not drawn as Android draws it.
-export const look = (root, open = []) => ({ source: "measured", ...(open.length ? { open: open.map((what) => (typeof what === "string" ? { what } : what)) } : {}), root });
+export const look = (root, open = []) => ({ source: "measured", ...(open.length ? { open: open.map((what) => (typeof what === "string" ? { what } : what)) } : {}), root: { ...root, style: { ...PADDED, ...root.style } } });
 export const text = (name, type, style) => ({ name, ...(type ? { type } : {}), ...(style ? { style } : {}), slot: name });
 export const rule = (conditions, style) => ({ if: conditions, style });
 export const centred = { alignItems: "center", justifyContent: "center" };

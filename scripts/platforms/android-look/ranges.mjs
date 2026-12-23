@@ -29,8 +29,8 @@ export function slider(facts) {
           style: { grow: 1 },
           parts: [
             { name: "track", only: ["!disabled"], style: { ...track, left: 0, right: 0, background: facts.paint("slider", "track", "$controlTrack") } },
-            { name: "before", only: ["disabled"], style: { ...track, left: 0, width: { times: "value", percent: 100, dp: -gap }, background: "$controlTrack" } },
-            { name: "after", only: ["disabled"], style: { ...track, right: 0, left: { times: "value", percent: 100, dp: gap }, background: "$controlTrack" } },
+            { name: "before", only: ["disabled"], style: { ...track, left: 0, width: { times: "value", percent: 100, plus: -gap }, background: "$controlTrack" } },
+            { name: "after", only: ["disabled"], style: { ...track, right: 0, left: { times: "value", percent: 100, plus: gap }, background: "$controlTrack" } },
             { name: "fill", only: ["!disabled"], style: { ...track, left: 0, width: share, background: facts.paint("slider", "fill", "$accent") } },
             halo(2 * reach, { top: middle - reach, left: share, marginStart: -reach }),
             {
@@ -74,26 +74,29 @@ export function progressBar(facts) {
 }
 
 export function ratingBar(facts) {
-  const size = (id) => ({ square: facts.size(id).width / 5 });
-  const at = (id) => ({ height: facts.size(id).height });
+  const sizes = ["", "-small", "-indicator"].map((size) => facts.size(`rating-bar${size}`));
+  const inSizes = (style) => [rule(["size:small"], style(sizes[1])), rule(["size:indicator"], style(sizes[2]))];
+  const count = 5;
+  const star = (name, color, disabled) => ({
+    name,
+    style: { square: sizes[0].width / count, shrink: 0, color },
+    when: [rule(["disabled"], { color: disabled }), ...inSizes(({ width }) => ({ square: width / count }))],
+    glyph: "star",
+    repeat: "count",
+  });
+  const filled = ({ width }) => ({ width: { times: "level", by: width / count } });
+  // A disabled view dims both layers, also the one below that shows what is not filled.
+  facts.paint("rating-bar-disabled", "empty", "$controlFaintest");
   return {
-    defaults: { count: 5 },
-    ...look(
-      {
-        name: "row",
-        style: at("rating-bar"),
-        when: [rule(["size:small"], at("rating-bar-small")), rule(["size:indicator"], at("rating-bar-indicator"))],
-        parts: [
-          {
-            name: "star",
-            style: { ...size("rating-bar"), color: facts.paint("rating-bar", "empty", "$controlDisabled") },
-            when: [rule(["filled"], { color: facts.paint("rating-bar", "full", "$accent") }), rule(["size:small"], size("rating-bar-small")), rule(["size:indicator"], size("rating-bar-indicator"))],
-            glyph: "star",
-            repeat: "count",
-          },
-        ],
-      },
-      ["A star that is half filled"],
-    ),
+    defaults: { count },
+    ...look({
+      name: "row",
+      style: { height: sizes[0].height },
+      when: inSizes(({ height }) => ({ height })),
+      parts: [
+        star("star", facts.paint("rating-bar", "empty", "$controlDisabled"), "$controlFaintest"),
+        { name: "filled", only: ["has:value"], style: { position: "absolute", left: 0, top: 0, bottom: 0, overflow: "hidden", ...filled(sizes[0]) }, when: inSizes(filled), parts: [star("full", facts.paint("rating-bar", "full", "$accent"), "$accentFaint")] },
+      ],
+    }),
   };
 }
