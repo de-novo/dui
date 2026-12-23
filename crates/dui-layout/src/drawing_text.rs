@@ -81,6 +81,7 @@ pub fn lay_out(
         align,
         right_to_left,
         max_lines,
+        range,
         ..
     } = command
     else {
@@ -93,6 +94,7 @@ pub fn lay_out(
         anchor: *anchor,
         side: side(*align, *right_to_left),
         max_lines: *max_lines,
+        range: *range,
     };
     Some(block.lay_out(text, &style, measurer))
 }
@@ -130,6 +132,8 @@ struct Block {
     anchor: [f64; 2],
     side: f64,
     max_lines: Option<u32>,
+    /// The UTF-16 offsets the painted part starts and ends at.
+    range: Option<[u32; 2]>,
 }
 
 impl Block {
@@ -157,7 +161,7 @@ impl Block {
         if let Some(most) = self.max_lines {
             lines.truncate(most as usize);
         }
-        let widest = lines.iter().map(|(_, width)| *width).fold(0.0, f64::max);
+        let widest = lines.iter().map(|line| line.width).fold(0.0, f64::max);
         let width = self.size[0].unwrap_or(widest);
         let height = self.size[1].unwrap_or(line_height * lines.len() as f64);
         let left = self.origin[0] - self.anchor[0] * width;
@@ -166,16 +170,72 @@ impl Block {
             lines: lines
                 .into_iter()
                 .enumerate()
-                .map(|(index, (text, line_width))| TextBoxLine {
-                    text,
-                    x: left + (width - line_width) * self.side,
-                    baseline: top + line_height * index as f64 + baseline,
-                    width: line_width,
+                .filter_map(|(index, line)| {
+                    let x = left + (width - line.width) * self.side;
+                    let baseline = top + line_height * index as f64 + baseline;
+                    let (before, line) = self.painted(text, line, style, measurer)?;
+                    Some(TextBoxLine {
+                        text: line.text,
+                        x: x + before,
+                        baseline,
+                        width: line.width,
+                    })
                 })
                 .collect(),
             clip: self.size[1].map(|height| [left, top, width, height]),
         })
     }
+}
+
+/// A line of the text without its hanging spaces, and the byte it starts at.
+struct Line {
+    start: usize,
+    text: String,
+    width: f64,
+}
+
+impl Block {
+    /// The part of `line` inside the painted range and the width before it, or `None` when
+    /// the range has nothing of it.
+    fn painted(
+        &self,
+        text: &str,
+        line: Line,
+        style: &TextStyle,
+        measurer: &mut dyn TextMeasurer,
+    ) -> Option<(f64, Line)> {
+        let Some([from, to]) = self.range else {
+            return Some((0.0, line));
+        };
+        let end = line.start + line.text.len();
+        let [from, to] = [from, to].map(|at| byte_offset(text, at).clamp(line.start, end));
+        if from == to {
+            return None;
+        }
+        let mut measure = |part: &str| measurer.measure(part, style, None).width;
+        let part = &text[from..to];
+        let before = measure(&text[line.start..from]);
+        Some((
+            before,
+            Line {
+                start: from,
+                width: measure(part),
+                text: part.to_owned(),
+            },
+        ))
+    }
+}
+
+/// The byte offset of a UTF-16 offset, at the end of the character that holds it.
+fn byte_offset(text: &str, utf16: u32) -> usize {
+    let mut units = 0;
+    for (at, character) in text.char_indices() {
+        if units >= utf16 as usize {
+            return at;
+        }
+        units += character.len_utf16();
+    }
+    text.len()
 }
 
 /// The lines of `text` and their widths without hanging spaces, filled greedily up to
@@ -185,7 +245,7 @@ fn break_lines(
     width: Option<f64>,
     style: &TextStyle,
     measurer: &mut dyn TextMeasurer,
-) -> Vec<(String, f64)> {
+) -> Vec<Line> {
     let mut measure = |part: &str| measurer.measure(hung(part), style, None).width;
     let mut lines = Vec::new();
     let mut start = 0;
@@ -194,21 +254,25 @@ fn break_lines(
         if let (Some(width), Some(fit)) = (width, last)
             && measure(&text[start..offset]) > width
         {
-            lines.push(&text[start..fit]);
+            lines.push((start, &text[start..fit]));
             start = fit;
         }
         last = Some(offset);
         if kind == BreakOpportunity::Mandatory {
-            lines.push(&text[start..offset]);
+            lines.push((start, &text[start..offset]));
             start = offset;
             last = None;
         }
     }
     lines
         .into_iter()
-        .map(|line| {
+        .map(|(start, line)| {
             let shown = hung(line);
-            (shown.to_owned(), measure(shown))
+            Line {
+                start,
+                text: shown.to_owned(),
+                width: measure(shown),
+            }
         })
         .collect()
 }
@@ -304,6 +368,21 @@ mod tests {
         );
         let command = text_box("ab", Some(60.0), [0.0, 0.0], "end");
         assert_eq!(lines(&command), [("ab".to_owned(), 140.0, 59.0)]);
+    }
+
+    #[test]
+    fn a_range_keeps_the_places_of_its_characters() {
+        let mut command = text_box("one two three", Some(90.0), [0.0, 0.0], "left");
+        if let sm::DrawCommand::TextBox { range, .. } = &mut command {
+            *range = Some([4, 10]);
+        }
+        assert_eq!(
+            lines(&command),
+            [
+                ("two".to_owned(), 140.0, 59.0),
+                ("th".to_owned(), 100.0, 71.0),
+            ]
+        );
     }
 
     #[test]

@@ -67,10 +67,9 @@ let segmentSpecs: [Spec] = segmentCases.map { one in
     sizes: one.sizes, states: one.states, part: one.name, width: one.width, given: given(one),
     words: { view in
       if one.labels.allSatisfy(\.isEmpty) { return [] }
-      // The texts stand in the middle band; a picture before the first one stays in view.
-      let height = view.frame.height
-      let start = one.pictures.isEmpty ? 4 : height / 2 + 14
-      return [NSRect(x: start, y: height / 2 - 7, width: view.frame.width - start - 4, height: 14)]
+      // A picture stands two points before its text.
+      let pictures = Dictionary(uniqueKeysWithValues: one.pictures.map { ($0, one.picture + 2) })
+      return segmentWords(one.labels, size: (view as? NSSegmentedControl)?.controlSize ?? .regular, in: view.bounds, pictures: pictures)
     },
     make: { segmented(one) })
 }

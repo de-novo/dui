@@ -78,6 +78,13 @@ function convertedTracks({ platform, input, unit, from }, frames, convert) {
   return [...tracks].map(([property, keyframes]) => ({ property, keyframes }));
 }
 
+/** Places in the parent as distances from `place`, where layout puts the node by itself. */
+function fromPlace(frames, place, { axis }) {
+  const less = (value, one) => (Number.isFinite(place?.[one]) ? value - place[one] : gap("absolutePlace"));
+  const distance = (value) => (isRecord(value) ? { x: less(value.x, "x"), y: less(value.y, "y") } : less(value, axis));
+  return frames.map((entry) => (entry.value === undefined ? entry : { ...entry, value: distance(entry.value) }));
+}
+
 /** The tracks that give `input` the values of `frames`. */
 export function tracksOf(fact, frames, { convert, ownTransform }) {
   const { platform, input, unit } = fact;
@@ -85,7 +92,7 @@ export function tracksOf(fact, frames, { convert, ownTransform }) {
   if (rule?.open) gap(rule.open, input);
   if (rule?.part) {
     if (ownTransform) gap("mixedTransform", input);
-    return [partTrack(platform, rule, frames, unit)];
+    return [partTrack(platform, rule, rule.placed ? fromPlace(frames, fact.place, rule) : frames, unit)];
   }
   if (rule?.property === "opacity")
     return [{ property: "opacity", keyframes: withPrevious(frames).map((entry) => frame(entry, entry.value === undefined ? undefined : { kind: "number", value: numberOf(platform, entry.value, input) })) }];

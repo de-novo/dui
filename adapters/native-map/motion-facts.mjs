@@ -3,7 +3,7 @@
 // A fact has `platform`, `from`, where the platform tells the way back from the way there
 // `backwards`, and one `motion`:
 // - `change`: values of `inputs`, or the `box` (`position`, `size` or `both`), move by
-//   `spec` when the application changes them;
+//   `spec` when the application changes them; the box may take a `path`;
 // - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`;
 // - `transition`: `transition` says how the element appears and goes away;
 // - `widget`: a widget of the platform animates its content by itself;
@@ -11,7 +11,13 @@
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`.
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
-import { boxChange, sharedElement } from "./motion-shared.mjs";
+import { markMotion } from "./motion-marks.mjs";
+import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { framesAlong } from "./motion-along.mjs";
+import { extentOf } from "./motion-container.mjs";
+import { marqueeMotion } from "./motion-marquee.mjs";
+import { splashMotion } from "./motion-splashes.mjs";
+import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
 import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
@@ -36,12 +42,13 @@ function endpoints(values, frames = []) {
   ];
 }
 
-function change({ platform, inputs = [], box, spec, backwards }) {
-  const { timing, frames } = changeTiming(platform, spec, backwards);
+function change({ platform, inputs = [], box, path, spec, backwards }, options = {}) {
+  const { timing, frames, path: along } = changeTiming(platform, spec, backwards);
+  if (along && inputs.length) gap("curvedPath");
   if (frames) gap("Keyframes with values of their own need the input they are for");
   const tracks = changedProperties(platform, inputs).map((property) => ({ property }));
   const moved = { trigger: { kind: "change" }, timing: held(platform, timing) };
-  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, geometry: { changes: box } }] : [])];
+  return [...(tracks.length ? [{ ...moved, tracks }] : []), ...(box ? [{ ...moved, ...bent(platform, { changes: box }, { timing: moved.timing, path: along }, path, options) }] : [])];
 }
 
 // Core Animation can name the distance instead of one of the ends.
@@ -52,8 +59,22 @@ function ends({ from, by, to } = {}) {
   return gap("The distance starts from a value that only the running application has");
 }
 
+/** The properties that take the first and the second coordinate of a path as it is followed. */
+function follow(fact, options) {
+  const { timing, frames } = timingOf(fact.platform, fact.spec);
+  if (frames) gap("A path of values has no keyframes of its own");
+  const along = framesAlong(options.segments(fact.pathData));
+  const tracks = (fact.inputs ?? []).flatMap((input, axis) =>
+    input ? tracksOf({ ...fact, input }, along.map(({ offset, value }) => ({ offset, value: value[axis] })), options) : [],
+  );
+  if (!tracks.length) gap("The properties that follow the path are not known");
+  return [{ trigger: fact.trigger, timing: held(fact.platform, timing), tracks }];
+}
+
 function animate(fact, options) {
-  const { timing, frames, smooth, distance: by } = timingOf(fact.platform, fact.spec);
+  if (fact.pathData !== undefined) return follow(fact, options);
+  const { timing, frames, smooth, path, distance: by } = isSimulation(fact.platform, fact.spec) ? simulated(fact.platform, fact.spec) : timingOf(fact.platform, fact.spec);
+  if (path) gap("curvedPath");
   const values = ends(by === undefined ? fact.values : { by, ...fact.values });
   if ([values.from, values.to].some(Number.isNaN)) gap("Only a number has a distance");
   const all = endpoints(values, frames);
@@ -61,19 +82,22 @@ function animate(fact, options) {
   return [{ trigger: fact.trigger, timing: held(fact.platform, timing), tracks }];
 }
 
-const contextOf = ({ platform, spec, unit }, options) => ({
+const contextOf = ({ platform, spec, unit, sizes, arguments: given }, options) => ({
   platform,
   unit,
   timing: spec,
+  sizes,
+  // Where the container of a widget places its content.
+  alignment: given?.contentAlignment,
   rtl: isRtl(options),
   origin: options.transformOrigin,
 });
 
 // Effects of one phase with one timing are one animation.
 function presenceAnimations(platform, effects) {
-  return effects.map(({ phase, timing, ...effect }) => {
+  return effects.map(({ phase, timing, fill, ...effect }) => {
     if (timing === undefined) gap("The transition has no animation of its own; the change that shows the content gives it");
-    return { trigger: presence(phase), timing: held(platform, timingOf(platform, timing).timing), ...effect };
+    return { trigger: presence(phase), timing: held(platform, { ...timingOf(platform, timing).timing, ...(fill ? { fill } : {}) }), ...effect };
   });
 }
 
@@ -93,7 +117,7 @@ const isRtl = ({ direction }) => direction === "rtl";
 /** An element shared by two screens, with the transitions of its own content. */
 function shared(fact, options) {
   const { platform } = fact;
-  const { rule, values, change: moved } = sharedElement(fact, isRtl(options), filled);
+  const { rule, values, change: moved } = sharedElement(fact, isRtl(options), filled, options);
   return [holding(platform, moved), ...phases(fact, rule, values, options)];
 }
 
@@ -106,6 +130,24 @@ function phases(fact, rule, values, options) {
   });
 }
 
+/** When an item among several has its turn, as shares of the whole: the first begins at once,
+ * and the last one at `last`. */
+function turns({ place, count, ...phases }, given) {
+  const [index, items] = [place, count].map((name) => given?.[name] ?? gap("A motion value is not known", name));
+  const turn = (phase, { length, last }) => {
+    const begin = items > 1 ? (last * index) / (items - 1) : 0;
+    return { [`${phase}Begin`]: begin, [`${phase}End`]: Math.min(begin + length, 1) };
+  };
+  return Object.assign({}, ...Object.entries(phases).map(([phase, course]) => turn(phase, course)));
+}
+
+/** A null timing says that the box takes its new size at once. So do an argument that is off, and
+ * one with the name of a transition that does not run. */
+function takesSizeAtOnce({ timing, when, unless = {} }, values) {
+  const isNamed = ([argument, name]) => String(values[argument]).toLowerCase().endsWith(name);
+  return values[timing] === null || (when !== undefined && values[when] !== true) || Object.entries(unless).some(isNamed);
+}
+
 function widget(fact, options) {
   const { platform, type, arguments: given } = fact;
   const rule = ruleOf(platform, "widgets", type);
@@ -115,21 +157,25 @@ function widget(fact, options) {
     const inputs = fact.inputs ?? gap("The arguments the widget animates are not known", type);
     return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
   }
-  const values = argumentsOf(rule, given);
+  if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
+  if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
+  if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
+  const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;
   const found = phases(fact, way, values, options);
-  // A null timing says that the box takes its new size at once.
-  if (!way.resize || values[way.resize.timing] === null) return found;
+  if (!way.resize || takesSizeAtOnce(way.resize, values)) return found;
   const spec = values[way.resize.timing] ?? filled(way.resize.timing, values);
-  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { rtl: isRtl(options) }))];
+  return [...found, holding(platform, boxChange(platform, way.resize, values, spec, { ...options, rtl: isRtl(options) }))];
 }
 
 /** A number or percentage of an Android animation resource. */
-function resourceValue(value, what) {
+function resourceValue(value, what, { sizes, axis } = {}) {
   if (typeof value !== "string") return value;
   const share = value.match(/^(-?[\d.]+)%(p?)$/);
   if (!share) return Number.isFinite(Number(value)) ? Number(value) : gap("A motion value is not known", what);
-  return share[2] ? gap("parentShare", what) : { fraction: Number(share[1]) / 100 };
+  const fraction = Number(share[1]) / 100;
+  if (!share[2]) return { fraction };
+  return axis ? { value: fraction * extentOf(sizes, "container", axis), unit: "px" } : gap("parentShare", what);
 }
 
 function pivotOf(rule, given) {
@@ -145,7 +191,7 @@ function effectTracks(platform, name, rule, given, context) {
   for (const need of rule.needs ?? []) if (given[need] === undefined) gap("A motion value is not known", need);
   const read = (field) => {
     const names = rule[field];
-    const value = (key) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key);
+    const value = (key, index) => resourceValue(given[key] ?? rule.defaults?.[key] ?? rule.rest, key, rule.part === "translate" ? { sizes: context.sizes, axis: "xy"[index] } : {});
     return Array.isArray(names) ? names.map(value) : value(names);
   };
   const frames = [{ offset: 0, value: read("from") }, { offset: 1, value: read("to") }];
@@ -180,27 +226,32 @@ function effect(fact, options) {
 
 const KINDS = { change, animate, transition, widget, shared, effect };
 
-/** The animations of one element: `{ animations, unresolved }`. `options.convert` converts
+/** The animations of one element and the nodes that the platform adds for them:
+ * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,
+ * `under` its other content, or `before` or `after` it in its parent, whose box it then covers. `options.convert` converts
  * the style facts of one element, `target` is its node, `direction` its writing direction,
  * `transformOrigin` its own origin as shares of its size, and `ownTransform` says that its
  * style has a transform. */
 export function nativeMotion(facts, options) {
   const animations = [];
+  const parts = new Map();
   const unresolved = [];
   const settings = { transformOrigin: [0.5, 0.5], ...options };
   for (const fact of facts) {
     try {
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
       for (const animation of kind(fact, settings)) {
-        const { trigger, ...rest } = animation;
+        const { trigger, part, ...rest } = animation;
         const id = `${options.target}/motion-${animations.length + 1}`;
-        animations.push({ id, target: options.target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: fact.from.location });
+        const target = part ? `${options.target}/${part.id}` : options.target;
+        if (part) parts.set(target, { ...part, id: target });
+        animations.push({ id, target, ...(trigger ? { trigger } : {}), ...rest, order: animations.length, location: fact.from.location });
       }
     } catch (error) {
       if (!(error instanceof MotionGap)) throw error;
       unresolved.push({ ...fact.from, reason: error.message });
     }
   }
-  return { animations, unresolved };
+  return { animations, parts: [...parts.values()], unresolved };
 }
 

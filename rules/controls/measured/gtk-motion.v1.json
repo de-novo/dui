@@ -1,0 +1,227 @@
+{
+ "schemaVersion": 1,
+ "defaults": {
+  "revealer": 250,
+  "stack": 200
+ },
+ "size": [
+  120,
+  80
+ ],
+ "duration": 1000,
+ "revealer": {
+  "none-show": {},
+  "none-hide": {},
+  "crossfade-show": {
+   "opacity": { "from": 12, "to": 255, "easing": "ease-out-3", "off": 1.92 }
+  },
+  "crossfade-hide": {
+   "opacity": { "from": 255, "to": 1, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "slide-right-show": {
+   "width": { "from": 0, "to": 120, "easing": "ease-out-3", "off": 0.92, "held": "end" }
+  },
+  "slide-right-hide": {
+   "width": { "from": 120, "to": 0, "easing": "ease-out-3", "off": 1, "held": "end" }
+  },
+  "slide-left-show": {
+   "width": { "from": 0, "to": 120, "easing": "ease-out-3", "off": 0.92, "held": "start" }
+  },
+  "slide-left-hide": {
+   "width": { "from": 120, "to": 0, "easing": "ease-out-3", "off": 1, "held": "start" }
+  },
+  "slide-up-show": {
+   "height": { "from": 0, "to": 80, "easing": "ease-out-3", "off": 0.87, "held": "start" }
+  },
+  "slide-up-hide": {
+   "height": { "from": 80, "to": 0, "easing": "ease-out-3", "off": 1, "held": "start" }
+  },
+  "slide-down-show": {
+   "height": { "from": 0, "to": 80, "easing": "ease-out-3", "off": 0.87, "held": "end" }
+  },
+  "slide-down-hide": {
+   "height": { "from": 80, "to": 0, "easing": "ease-out-3", "off": 1, "held": "end" }
+  },
+  "fade-slide-right-show": {
+   "width": { "from": 0, "to": 120, "easing": "ease-out-3", "off": 0.92, "held": "end" },
+   "opacity": { "from": 12, "to": 255, "easing": "ease-out-3", "off": 1.92 }
+  },
+  "fade-slide-right-hide": {
+   "width": { "from": 120, "to": 0, "easing": "ease-out-3", "off": 1, "held": "end" },
+   "opacity": { "from": 255, "to": 1, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "fade-slide-left-show": {
+   "width": { "from": 0, "to": 120, "easing": "ease-out-3", "off": 0.92, "held": "start" },
+   "opacity": { "from": 12, "to": 255, "easing": "ease-out-3", "off": 1.92 }
+  },
+  "fade-slide-left-hide": {
+   "width": { "from": 120, "to": 0, "easing": "ease-out-3", "off": 1, "held": "start" },
+   "opacity": { "from": 255, "to": 1, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "fade-slide-up-show": {
+   "height": { "from": 0, "to": 80, "easing": "ease-out-3", "off": 0.87, "held": "start" },
+   "opacity": { "from": 12, "to": 255, "easing": "ease-out-3", "off": 1.92 }
+  },
+  "fade-slide-up-hide": {
+   "height": { "from": 80, "to": 0, "easing": "ease-out-3", "off": 1, "held": "start" },
+   "opacity": { "from": 255, "to": 1, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "fade-slide-down-show": {
+   "height": { "from": 0, "to": 80, "easing": "ease-out-3", "off": 0.87, "held": "end" },
+   "opacity": { "from": 12, "to": 255, "easing": "ease-out-3", "off": 1.92 }
+  },
+  "fade-slide-down-hide": {
+   "height": { "from": 80, "to": 0, "easing": "ease-out-3", "off": 1, "held": "end" },
+   "opacity": { "from": 255, "to": 1, "easing": "ease-out-3", "off": 1.76 }
+  }
+ },
+ "stack": {
+  "none-forward": {},
+  "none-back": {},
+  "crossfade-forward": {
+   "page": { "from": 0, "to": 255, "easing": "linear", "off": 0.79 }
+  },
+  "crossfade-back": {
+   "page": { "from": 255, "to": 0, "easing": "linear", "off": 0.79 }
+  },
+  "slide-right-forward": {
+   "first x": { "from": 0, "to": 119, "easing": "ease-out-3", "off": 1.76 },
+   "second x": { "from": -114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "slide-right-back": {
+   "first x": { "from": -114, "to": 0, "easing": "ease-out-3", "off": 1.36 },
+   "second x": { "from": 0, "to": 119, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "slide-left-forward": {
+   "first x": { "from": 0, "to": -119, "easing": "ease-out-3", "off": 1.76 },
+   "second x": { "from": 114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "slide-left-back": {
+   "first x": { "from": 114, "to": 0, "easing": "ease-out-3", "off": 1.36 },
+   "second x": { "from": 0, "to": -119, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "slide-up-forward": {
+   "first y": { "from": 0, "to": -79, "easing": "ease-out-3", "off": 1.74 },
+   "second y": { "from": 76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "slide-up-back": {
+   "first y": { "from": 76, "to": 0, "easing": "ease-out-3", "off": 1.13 },
+   "second y": { "from": 0, "to": -79, "easing": "ease-out-3", "off": 1.74 }
+  },
+  "slide-down-forward": {
+   "first y": { "from": 0, "to": 79, "easing": "ease-out-3", "off": 1.74 },
+   "second y": { "from": -76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "slide-down-back": {
+   "first y": { "from": -76, "to": 0, "easing": "ease-out-3", "off": 1.13 },
+   "second y": { "from": 0, "to": 79, "easing": "ease-out-3", "off": 1.74 }
+  },
+  "slide-left-right-forward": {
+   "first x": { "from": 0, "to": -119, "easing": "ease-out-3", "off": 1.76 },
+   "second x": { "from": 114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "slide-left-right-back": {
+   "first x": { "from": -114, "to": 0, "easing": "ease-out-3", "off": 1.36 },
+   "second x": { "from": 0, "to": 119, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "slide-up-down-forward": {
+   "first y": { "from": 0, "to": -79, "easing": "ease-out-3", "off": 1.74 },
+   "second y": { "from": 76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "slide-up-down-back": {
+   "first y": { "from": -76, "to": 0, "easing": "ease-out-3", "off": 1.13 },
+   "second y": { "from": 0, "to": 79, "easing": "ease-out-3", "off": 1.74 }
+  },
+  "over-up-forward": {
+   "second y": { "from": 76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "over-up-back": {
+   "first y": { "from": 76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "over-down-forward": {
+   "second y": { "from": -76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "over-down-back": {
+   "first y": { "from": -76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "over-left-forward": {
+   "second x": { "from": 114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "over-left-back": {
+   "first x": { "from": 114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "over-right-forward": {
+   "second x": { "from": -114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "over-right-back": {
+   "first x": { "from": -114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "under-up-forward": {
+   "first y": { "from": 0, "to": -79, "easing": "ease-out-3", "off": 1.74 }
+  },
+  "under-up-back": {
+   "second y": { "from": 0, "to": -79, "easing": "ease-out-3", "off": 1.74 }
+  },
+  "under-down-forward": {
+   "first y": { "from": 0, "to": 79, "easing": "ease-out-3", "off": 0.92 }
+  },
+  "under-down-back": {
+   "second y": { "from": 0, "to": 79, "easing": "ease-out-3", "off": 0.92 }
+  },
+  "under-left-forward": {
+   "first x": { "from": 0, "to": -119, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "under-left-back": {
+   "second x": { "from": 0, "to": -119, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "under-right-forward": {
+   "first x": { "from": 0, "to": 119, "easing": "ease-out-3", "off": 0.95 }
+  },
+  "under-right-back": {
+   "second x": { "from": 0, "to": 119, "easing": "ease-out-3", "off": 0.95 }
+  },
+  "over-up-down-forward": {
+   "second y": { "from": 76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "over-up-down-back": {
+   "second y": { "from": 0, "to": 79, "easing": "ease-out-3", "off": 0.92 }
+  },
+  "over-down-up-forward": {
+   "second y": { "from": -76, "to": 0, "easing": "ease-out-3", "off": 1.13 }
+  },
+  "over-down-up-back": {
+   "second y": { "from": 0, "to": -79, "easing": "ease-out-3", "off": 1.74 }
+  },
+  "over-left-right-forward": {
+   "second x": { "from": 114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "over-left-right-back": {
+   "second x": { "from": 0, "to": 119, "easing": "ease-out-3", "off": 0.95 }
+  },
+  "over-right-left-forward": {
+   "second x": { "from": -114, "to": 0, "easing": "ease-out-3", "off": 1.36 }
+  },
+  "over-right-left-back": {
+   "second x": { "from": 0, "to": -119, "easing": "ease-out-3", "off": 1.76 }
+  },
+  "none-size": {},
+  "crossfade-size": {
+   "width": { "from": 120, "to": 40, "easing": "ease-out-3", "off": 1 },
+   "height": { "from": 80, "to": 40, "easing": "ease-out-3", "off": 1.39 }
+  },
+  "slide_left-size": {
+   "width": { "from": 120, "to": 40, "easing": "ease-out-3", "off": 1 },
+   "height": { "from": 80, "to": 40, "easing": "ease-out-3", "off": 1.39 }
+  }
+ },
+ "switch": {
+  "easing": "ease-out-3",
+  "duration": 100,
+  "off": 0.46
+ },
+ "spinner": {
+  "turnMs": 2000,
+  "arc": 0.26,
+  "off": 0.01
+ }
+}

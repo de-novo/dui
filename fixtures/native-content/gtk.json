@@ -24,12 +24,12 @@
     {
       "widget": {"type":"GtkCalendar","arguments":{"date":"2023-08-17"}},
       "proves": {"arguments/date":["Calendar.date"]},
-      "gives": {"tag":"GtkCalendar","control":{"kind":"calendar","look":"adwaita","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"month":["August 2023"]}}
+      "gives": {"tag":"GtkCalendar","control":{"kind":"calendar","look":"adwaita","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"after":["1","2","3","4","5","6","7","8","9"],"before":["30","31"],"month":["August"],"year":["2023"]}}
     },
     {
       "widget": {"type":"GtkCalendar","arguments":{"year":2023,"month":7,"day":17}},
       "proves": {"arguments/year":["Calendar.year"],"arguments/month":["Calendar.month"],"arguments/day":["Calendar.day"]},
-      "gives": {"tag":"GtkCalendar","control":{"kind":"calendar","look":"adwaita","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"month":["August 2023"]}}
+      "gives": {"tag":"GtkCalendar","control":{"kind":"calendar","look":"adwaita","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"after":["1","2","3","4","5","6","7","8","9"],"before":["30","31"],"month":["August"],"year":["2023"]}}
     },
     {
       "widget": {"type":"GtkCellRendererText","arguments":{"text":"Ada"}},
@@ -69,7 +69,7 @@
     {
       "widget": {"type":"GtkCellRendererProgress","arguments":{"value":40,"text":"40 %"}},
       "proves": {"arguments/value":["CellRendererProgress.value"],"arguments/text":["CellRendererProgress.text"]},
-      "gives": {"tag":"GtkCellRendererProgress","control":{"kind":"progress-bar","look":"adwaita","numbers":{"maximum":100,"value":40}},"slots":{"text":["40 %"]}}
+      "gives": {"tag":"GtkCellRendererProgress","control":{"kind":"progress-bar","look":"adwaita","variant":"cell","numbers":{"maximum":100,"value":40}},"slots":{"text":["40 %"]}}
     },
     {
       "widget": {"type":"GtkCellRendererSpinner","arguments":{"active":true}},
@@ -79,7 +79,7 @@
     {
       "widget": {"type":"GtkTreeView","arguments":{"columns":[{"type":"GtkTreeViewColumn","arguments":{"title":"Name"}},{"type":"GtkTreeViewColumn","arguments":{"title":"Size"}}]}},
       "proves": {"arguments/columns/0/arguments/title":["TreeViewColumn.title"]},
-      "gives": {"tag":"GtkTreeView","control":{"kind":"tree","look":"adwaita"},"content":[{"tag":"table-row","control":{"look":"adwaita","kind":"table-row","variant":"header"},"content":["Name","Size"]}]}
+      "gives": {"tag":"GtkTreeView","control":{"kind":"tree","look":"adwaita"},"content":[{"tag":"table-row","control":{"look":"adwaita","kind":"table-row","variant":"tree-header"},"content":["Name","Size"]}]}
     },
     {
       "widget": {"type":"GtkColorDialogButton","arguments":{"rgba":"#3584e4"}},
@@ -157,9 +157,19 @@
       "gives": {"tag":"GtkScale","control":{"kind":"slider","look":"adwaita","numbers":{"value":0.3,"secondary":0.8}}}
     },
     {
+      "widget": {"type":"GtkColorChooserDialog","arguments":{"show-editor":true}},
+      "proves": {"arguments/show-editor":["ColorChooserDialog.show-editor"]},
+      "gives": {"tag":"GtkColorChooserDialog","control":{"kind":"color-picker","look":"adwaita","variant":"editor"}}
+    },
+    {
       "widget": {"type":"GtkColorChooserDialog","arguments":{"title":"Pick a color"}},
       "proves": {"":["ColorChooserDialog"]},
       "gives": {"tag":"GtkColorChooserDialog","control":{"kind":"color-picker","look":"adwaita"},"slots":{"title":["Pick a color"]}}
+    },
+    {
+      "widget": {"type":"GtkColorChooserWidget","arguments":{"show-editor":true}},
+      "proves": {"arguments/show-editor":["ColorChooserWidget.show-editor"]},
+      "gives": {"tag":"GtkColorChooserWidget","control":{"kind":"color-picker","look":"adwaita","variant":"editor"}}
     },
     {
       "widget": {"type":"GtkColorChooserWidget","arguments":{"title":"Pick a color"}},
@@ -235,6 +245,46 @@
       "widget": {"type":"GtkNotebook","arguments":{"pages":[{"type":"GtkNotebookPage","arguments":{"tab-label":"One","child":{"type":"GtkLabel","arguments":{"label":"One page"}}}},{"type":"GtkNotebookPage","arguments":{"tab-label":"Two","child":{"type":"GtkLabel","arguments":{"label":"Two page"}}}}],"page":1}},
       "proves": {"":["Notebook"],"arguments/page":["Notebook.page"],"arguments/pages/1/arguments/child":["NotebookPage.child"]},
       "gives": {"tag":"GtkNotebook","control":{"kind":"page","look":"adwaita"},"slots":{"tab-bar":[{"tag":"tab-strip","control":{"look":"adwaita","kind":"tab-strip"},"content":[{"tag":"GtkNotebookPage","control":{"look":"adwaita","kind":"tab"},"slots":{"label":["One"]}},{"tag":"GtkNotebookPage","control":{"look":"adwaita","kind":"tab","state":["selected"]},"slots":{"label":["Two"]}}]}]},"content":[{"tag":"GtkLabel","control":{"kind":"text-label","look":"adwaita"},"content":["Two page"]}]}
+    },
+    {
+      "widget": {"type":"GtkScale","arguments":{"value":0.4,"draw-value":true,"value-pos":"left","digits":2}},
+      "proves": {"arguments/value-pos":["Scale.value-pos"],"arguments/digits":["Scale.digits"]},
+      "gives": {"tag":"GtkScale","control":{"kind":"slider","look":"adwaita","numbers":{"value":0.4},"variant":"value-left"},"slots":{"value":["0.40"]}}
+    },
+    {
+      "widget": {"type":"GtkScale","arguments":{"value":0.4,"draw-value":true}},
+      "proves": {},
+      "gives": {"tag":"GtkScale","control":{"kind":"slider","look":"adwaita","numbers":{"value":0.4},"variant":"value-top"},"slots":{"value":["0.4"]}}
+    },
+    {
+      "widget": {"type":"GtkLinkButton","arguments":{"label":"Site","visited":true}},
+      "proves": {"arguments/visited":["LinkButton.visited"]},
+      "gives": {"tag":"GtkLinkButton","control":{"kind":"link","look":"adwaita","numbers":{"visited":1}},"slots":{"label":["Site"]}}
+    },
+    {
+      "widget": {"type":"GtkCellRendererProgress","arguments":{"value":40,"text":"40 %","text-xalign":0,"text-yalign":1}},
+      "proves": {"arguments/text-xalign":["CellRendererProgress.text-xalign"],"arguments/text-yalign":["CellRendererProgress.text-yalign"]},
+      "gives": {"tag":"GtkCellRendererProgress","control":{"kind":"progress-bar","look":"adwaita","variant":"cell","numbers":{"maximum":100,"textX":0,"textY":1,"value":40}},"slots":{"text":["40 %"]}}
+    },
+    {
+      "widget": {"type":"GtkInscription","arguments":{"text":"A text that is longer than its room","text-overflow":"ellipsize-middle"}},
+      "proves": {"arguments/text-overflow":["Inscription.text-overflow"]},
+      "gives": {"tag":"GtkInscription","control":{"kind":"text-label","look":"adwaita"},"slots":{"text":["A text that is longer than its room"]},"style":{"overflowX":"hidden","overflowY":"hidden","whiteSpace":"nowrap","inlineTruncation":"ellipsis","truncationPosition":"middle"}}
+    },
+    {
+      "widget": {"type":"GtkColorChooserWidget","arguments":{"rgba":"#3584e4"}},
+      "proves": {"arguments/rgba":["ColorChooser.rgba"]},
+      "gives": {"tag":"GtkColorChooserWidget","control":{"kind":"color-picker","look":"adwaita"},"style":{"accentColor":"#3584e4"}}
+    },
+    {
+      "widget": {"type":"GtkTreeView","arguments":{"columns":[{"type":"GtkTreeViewColumn","arguments":{"title":"Name"}},{"type":"GtkTreeViewColumn","arguments":{"title":"Size","sort-indicator":true,"sort-order":"descending"}}]}},
+      "proves": {"arguments/columns/1/arguments/sort-indicator":["TreeViewColumn.sort-indicator"],"arguments/columns/1/arguments/sort-order":["TreeViewColumn.sort-order"]},
+      "gives": {"tag":"GtkTreeView","control":{"kind":"tree","look":"adwaita"},"content":[{"tag":"table-row","control":{"look":"adwaita","kind":"table-row","variant":"tree-header","numbers":{"descending":1}},"content":["Name","Size"]}]}
+    },
+    {
+      "widget": {"type":"GtkStackSwitcher","arguments":{"stack":{"type":"GtkStack","arguments":{"pages":[{"type":"GtkStackPage","arguments":{"name":"one","title":"One"}},{"type":"GtkStackPage","arguments":{"name":"two","title":"Two","needs-attention":true}}],"visible-child-name":"one"}}}},
+      "proves": {"arguments/stack/arguments/pages/1/arguments/needs-attention":["StackPage.needs-attention"]},
+      "gives": {"tag":"GtkStackSwitcher","control":{"kind":"segmented-control","look":"adwaita"},"content":[{"tag":"GtkStackPage.button","control":{"look":"adwaita","kind":"segment","state":["selected"]},"slots":{"label":["One"]}},{"tag":"GtkStackPage.button","control":{"look":"adwaita","kind":"segment","numbers":{"attention":1}},"slots":{"label":["Two"]}}]}
     }
   ]
 }

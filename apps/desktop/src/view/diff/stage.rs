@@ -4,7 +4,9 @@ use crate::{
     options::ViewMode,
     store::DiffCellEntry,
     view::{
-        DuiDesktopView, short_run_id,
+        DuiDesktopView,
+        diff::screen_change,
+        short_run_id,
         widgets::{Framed, Seen, act, choice, column, empty_stage, short, small},
     },
 };
@@ -115,7 +117,10 @@ impl DuiDesktopView {
             .justify_between()
             .child(wrap().child(back).child(title))
             .child(wrap().child(before).child(after))
-            .child(small(format!("{changed} changed"), p.muted_foreground))
+            .child(small(
+                self.lang.screens_changed(changed),
+                p.muted_foreground,
+            ))
     }
 
     fn diff_card(&mut self, idx: usize, entry: &DiffCellEntry) -> Seen<Div> {
@@ -127,7 +132,8 @@ impl DuiDesktopView {
         };
         let before = picture(&entry.before_blob);
         let after = picture(&entry.after_blob);
-        let mut facts = format!("{} · {} px · {}", entry.path, entry.width_px, entry.kind);
+        let (_, kind) = screen_change(&entry.kind, &p, tr);
+        let mut facts = format!("{} · {} px · {}", entry.path, entry.width_px, kind);
         if let (Some(pixels), Some(percent)) = (entry.changed_pixels, entry.diff_percent) {
             facts += &format!(" · {pixels} px ({percent:.2}%)");
         }

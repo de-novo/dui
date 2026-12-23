@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 458
+- Model properties: 461
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
-- Model properties with zero supported renderer cells anywhere: 113
+- Model properties with zero supported renderer cells anywhere: 116
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -34,14 +34,14 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 5385/7454 |
+| `web` | 5385/7468 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 263
 - Paint only: 34
 - Unsupported gpui style cells and no geometry consumption: 98
-- Recorded by neither source: 63
+- Recorded by neither source: 66
 
 ## Table 1: model style properties
 
@@ -195,7 +195,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 2/34 | 0/34 | 0/34 | 0/34 | 0/34 | 37/38 | 2/34 |
 | `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 1/10 | 0/8 | 0/8 | 0/8 | 0/8 | 9/10 | 1/10 |
 | `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | 0/6 |
-| `tableLayout` | `all`, `table-layout` | conservative, table | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `tableLayout` | `all`, `table-layout` | conservative, table | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 0/5 |
 | `borderSpacing` | `-webkit-border-horizontal-spacing`, `-webkit-border-vertical-spacing`, `all`, `border-spacing` | conservative, table | yes | yes | 0/0 | 0/3 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/3 |
 | `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | 0/8 |
 | `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 0/7 |
@@ -451,9 +451,12 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `opticalInsetBottom` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
 | `opticalInsetStart` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
 | `opticalInsetEnd` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout |
-| `pixelSnapping` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout |
+| `pixelSnapping` | — | — | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout |
 | `popoverArrowEdge` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | — |
 | `wheelCurvature` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | — |
+| `wheelOffAxis` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `wheelCompactness` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
+| `wheelPerspective` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
 | `masonryTolerance` | `all`, `fit-tolerance` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/39 | layout |
 | `repeatedCopies` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |
 | `lensMagnification` | — | — | no | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | — |

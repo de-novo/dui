@@ -1,4 +1,10 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에서 컨트롤의 `hands`가 고정된 숫자도 안쪽 컨트롤에 넘길 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 움직이는 상자가 휘어 가는 길 `geometry.path`(`quarterEllipse`, `circleArc`, `limitedArc`, `pattern`, `stretch`과 `points`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판의 그리기(Drawings) 절에 요소의 콘텐츠를 그리는 `content` 명령, 그림의 `anchor`·`sourceRect`·`interpolation`, 레이어의 `projection`, 선형광 `colorSpace`, 그림 칠과 합성 칠, `shadow`·`alphaThreshold` 필터와 블러의 `past`, `modulate` 합성, 그리고 플랫폼에서 직접 측정한 규칙을 모은 「Measured rules of native drawings」 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 룩 표에 `slot:each:`, 여러 숫자를 보는 `has:a|b`, 반복 `each:NAME`과 슬라이더 표시(`mark-after-N`, `mark-before-N`), 숫자 `each`, `whole`, `hue`, `saturation`, `brightness`, `"as": "hue"`, `"floor"`, 글의 `{accent}`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표의 조건에 앱이 준 색을 보는 `accent:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판의 `pixelSnapping`에 값 `half-down`과 각 값의 뜻이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `weekday:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 높이 그림자를 드리우는 빛 `elevationLight`(`levels`, `window`, `overhead`)와 그 정의·공식 출처·측정 결과를 다루는 "Elevation shadows" 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 룩 표에 안쪽 컨트롤이 바깥 컨트롤의 상태와 숫자를 이어받는 `use`의 `inherit`와 `shared` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -80,7 +86,7 @@
 > 2026-12-23: 영어판에 요소의 `drawing`(캔버스 등 명령으로 그리는 그림을 순서 있는 그리기 명령 목록으로 표현하는 개념)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 끝난 애니메이션 아래의 일반 인라인 선언 처리, 대문자 `@KEYFRAMES` 기록, 키프레임 선언 검증, 스타일 선언의 `inherited` 출처(provenance), `use`가 쓰는 중첩 `svg`·`symbol`의 변환과 크기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 입력 상태 환경의 `safeArea`(안전 영역 여백)와 `env(safe-area-inset-*)` 치환 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에 스타일 속성 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 스타일 속성 `anchorPlacement`, `edgeConstraint`, `safeAreaInsets`, `slotPlacement`, `wheelOffAxis`, `wheelCompactness`, `wheelPerspective`, `depthAlignment`, `fittingAlternative`, `maxItemsPerLine`, `scrollMarkers`, `scrollbarPlacement`, `scrollbarInsetTop`, `scrollbarInsetBottom`, `scrollbarInsetStart`, `scrollbarInsetEnd`, `opticalInsetTop`, `opticalInsetBottom`, `opticalInsetStart`, `opticalInsetEnd`, `pixelSnapping`, `popoverArrowEdge`, `wheelCurvature`, `masonryTolerance`, `repeatedCopies`, `lensMagnification`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 `marginTrim` 설명에 블록 컨테이너만 여백을 자른다는 내용이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `dialog:modal`의 `visibility: visible`과 `willChange`의 별칭(`-webkit-*`, `offset`, `mask-image` 등) 및 `view-transition-name`·`-webkit-box-reflect` 항목이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `topLayer` 속성과 `dialog`의 사용자 에이전트 스타일, `:modal`, 실행이 기록하는 `data-dui-dialog-modal` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
@@ -128,6 +134,7 @@
 > 2026-12-22: 영어판에 공유 레이아웃이 적용하는 텍스트 규칙(`textMask`, 소프트 하이픈과 `hyphenationCharacter`, `lineBreakStrictness`, `keep-all`, `break-spaces`, `leadingDistribution`, `lineSpacing`, `paragraphSpacing`, `textBoxTrim`)과 GPUI의 잉크 건너뛰기 밑줄, 장식선 인셋, 강조점 그리기 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 `wrap` 행에 `balance`와 `balance-reverse`가 추가되었고, 컨테인먼트, `contentVisibility`, `textJustify`가 값에 따라 일부만 레이아웃에 적용된다는 설명이 더해졌다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 단일 값 스타일 130개가 추가되었다. 모서리 모양, 간격 구분선, 원근과 3D, 세로쓰기와 루비, 조각 나눔, 컨테인먼트, 혼합 모드, 이미지, 글자 테두리와 하이픈·줄바꿈·글꼴 합성·강조점, 네이티브 전용 속성(높이, 재질, 틴트, 심벌, 컨트롤 색)의 허용 값과 의미, 그리고 공유 레이아웃이 아직 적용하지 않는 스타일을 미확인으로 다루는 규칙이 정리되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 컨트롤 룩 `gtk`(GTK 기본 테마), 길이를 정수 포인트로 맞추는 `lengthExpression`의 `round` 노드, 남은 너비를 늘어나는 열끼리 나누는 `tableLayout: grow`, 룩의 숫자 `unit`·`later`와 `kept` 열이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-20: 영어판에 `inlineTruncation`(CSS `text-overflow`의 줄 안 overflow 잘림) 모델 속성, CSS 매핑 규칙, 공유 ellipsis 레이아웃 출력 설명이 추가되었다(#1582). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 document ancestry proof 계약, version-1 build element mapping intake artifact, expansion-only `omittedComponentAncestors` 증거, 그리고 누락·오래됨·모호·동적 또는 settled-only 증거를 보수적 경계로 유지하는 규칙이 추가되었다(#1035). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 shadow host 경계 증거 규칙이 추가되었다. 버전화된 `shadowRoot`가 shadow tree, slot 배정, 중첩 root, closed/truncated omission과 scoped stylesheet 순서를 기록한다. slot/stylesheet 목록이 없으면 증거가 불완전하며, 증명되지 않은 shadow host는 빈 leaf가 아니라 unverified/unknown으로 남는다(#1350). 이 번역은 아직 반영하지 않았다.

@@ -91,6 +91,12 @@ pub enum LengthExpressionNode {
         preferred: Box<LengthExpressionNode>,
         max: Box<LengthExpressionNode>,
     },
+    /// CSS Values 4 §10.3 `round()`: the multiple of `step` next to `value`.
+    Round {
+        strategy: RoundStrategy,
+        value: Box<LengthExpressionNode>,
+        step: Box<LengthExpressionNode>,
+    },
     /// CSS Anchor Positioning 1 §3.2 `anchor()` and §4.1 `anchor-size()`: an edge position or a
     /// size of an anchor box, known only after in-flow layout.
     Anchor {
@@ -109,6 +115,51 @@ pub enum LengthExpressionNode {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         fallback: Option<Box<LengthExpressionNode>>,
     },
+}
+
+/// Which of the two multiples around a value `round()` takes (CSS Values 4 §10.3).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RoundStrategy {
+    Nearest,
+    Up,
+    Down,
+    ToZero,
+}
+
+impl RoundStrategy {
+    /// How far a quotient may be from a whole number and still count as it: a percentage of a
+    /// box is not exact in floating point, and rounding must not lose a whole step to that.
+    const EXACT: f64 = 1e-4;
+
+    /// The multiple of `step` that stands for `value`. No number when `step` is zero.
+    pub fn round(self, value: f64, step: f64) -> f64 {
+        let step = step.abs();
+        let quotient = value / step;
+        let near = quotient.round();
+        let whole = if (quotient - near).abs() <= Self::EXACT {
+            near
+        } else {
+            match self {
+                // A value in the middle goes up, whatever its sign.
+                Self::Nearest => (quotient + 0.5).floor(),
+                Self::Up => quotient.ceil(),
+                Self::Down => quotient.floor(),
+                Self::ToZero => quotient.trunc(),
+            }
+        };
+        whole * step
+    }
+
+    /// The keyword that CSS writes.
+    pub fn css(self) -> &'static str {
+        match self {
+            Self::Nearest => "nearest",
+            Self::Up => "up",
+            Self::Down => "down",
+            Self::ToZero => "to-zero",
+        }
+    }
 }
 
 impl LengthExpressionNode {
@@ -142,6 +193,10 @@ impl LengthExpressionNode {
                 preferred.dimensions(visit);
                 max.dimensions(visit);
             }
+            Self::Round { value, step, .. } => {
+                value.dimensions(visit);
+                step.dimensions(visit);
+            }
             Self::Anchor { fallback, .. } => {
                 if let Some(fallback) = fallback {
                     fallback.dimensions(visit);
@@ -166,6 +221,10 @@ impl LengthExpressionNode {
                 }
             }
             Self::Negate { value } | Self::Invert { value } => value.anchor_names(visit),
+            Self::Round { value, step, .. } => {
+                value.anchor_names(visit);
+                step.anchor_names(visit);
+            }
             Self::Clamp {
                 min,
                 preferred,
@@ -188,6 +247,7 @@ impl LengthExpressionNode {
             | Self::Min { values }
             | Self::Max { values } => values.iter().any(Self::contains_anchor),
             Self::Negate { value } | Self::Invert { value } => value.contains_anchor(),
+            Self::Round { value, step, .. } => value.contains_anchor() || step.contains_anchor(),
             Self::Clamp {
                 min,
                 preferred,
@@ -231,4 +291,25 @@ pub fn anchor_side_valid(size: bool, side: &str) -> bool {
         .strip_suffix('%')
         .and_then(|number| number.parse::<f64>().ok())
         .is_some_and(f64::is_finite)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RoundStrategy::{Down, Nearest, ToZero, Up};
+
+    #[test]
+    fn a_strategy_takes_one_of_the_multiples_around_a_value() {
+        for (value, step, wanted) in [
+            (38.4, 1.0, [38.0, 39.0, 38.0, 38.0]),
+            (-38.4, 1.0, [-38.0, -38.0, -39.0, -38.0]),
+            (25.0, 10.0, [30.0, 30.0, 20.0, 20.0]),
+            (-25.0, -10.0, [-20.0, -20.0, -30.0, -20.0]),
+            // A third of 300 in floating point.
+            (99.999_999_999, 1.0, [100.0; 4]),
+        ] {
+            let found = [Nearest, Up, Down, ToZero].map(|one| one.round(value, step));
+            assert_eq!(found, wanted, "{value} in steps of {step}");
+        }
+        assert!(Nearest.round(1.0, 0.0).is_nan());
+    }
 }

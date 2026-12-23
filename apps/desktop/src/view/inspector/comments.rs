@@ -97,12 +97,12 @@ impl DuiDesktopView {
         let p = self.pal();
         let tr = i18n::strings(self.lang);
         let id = comment.id.clone();
-        let state = format!("{} · {}", comment.target_label, comment.status);
-        let toggle = if comment.status == "open" {
-            tr.resolve
+        let (status, toggle) = if comment.status == "open" {
+            (tr.comment_open, tr.resolve)
         } else {
-            tr.reopen
+            (tr.comment_resolved, tr.reopen)
         };
+        let state = format!("{} · {status}", comment.target_label);
         let toggle = Button::new(format!("toggle-comment-{idx}"))
             .label(toggle)
             .outline()

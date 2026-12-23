@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dateOf, calendarFacts } from "./calendar-values.mjs";
-import { daysAround, daysOf, following, weekStartOf, weekdayNames } from "./calendar-weeks.mjs";
+import { daysAround, daysOf, decorationsOf, following, weekOf, weekStartOf, weekdayNames } from "./calendar-weeks.mjs";
 
 const month = { platform: "macos", look: "appkit", kind: "calendar" };
 const field = { ...month, kind: "date-picker" };
@@ -9,11 +9,14 @@ const at = (text) => dateOf(text);
 
 test("six weeks hold the days of the months around", () => {
   const shown = at("2026-01-02");
-  const { before, after } = daysAround(shown, daysOf({ shown }), 6);
+  const { before, after } = daysAround(shown, daysOf({ shown }), { weeks: 6 });
   assert.deepEqual(before, ["28", "29", "30", "31"]);
   assert.deepEqual(after, ["1", "2", "3", "4", "5", "6", "7"]);
   const february = at("2026-02-10");
-  assert.equal(daysAround(february, daysOf({ shown: february }), 6).before, undefined);
+  assert.equal(daysAround(february, daysOf({ shown: february }), { weeks: 6 }).before, undefined);
+  // GTK puts a week of January before it.
+  const led = daysAround(february, daysOf({ shown: february }), { weeks: 6, leads: true });
+  assert.deepEqual([led.before[0], led.before.length, led.after.length], ["25", 7, 7]);
 });
 
 test("a language names the weekdays and its region begins the week", () => {
@@ -44,4 +47,17 @@ test("the month after the one on show has a grid of its own, and the rest of a r
   assert.deepEqual(shown, utc(2025, 0, 1));
   assert.deepEqual(numbers, { "next-days": 31, "next-firstWeekday": 3, "next-index": -1, "next-range-end": 1 });
   assert.equal(following({ shown: utc(2025, 0, 1), selected: utc(2025, 0, 10), end: utc(2025, 0, 16) }).numbers["next-index"], undefined);
+});
+
+test("a week of the year begins as its region counts", () => {
+  const days = (weekOfYear, yearForWeekOfYear, locale) => Object.values(weekOf({ weekOfYear, yearForWeekOfYear }, locale)).map((date) => date.toISOString().slice(0, 10));
+  assert.deepEqual(days(1, 2026, "en-US"), ["2025-12-28", "2026-01-03"]);
+  assert.deepEqual(days(1, 2026, "de-DE"), ["2025-12-29", "2026-01-04"]);
+  // The first of January 2027 is a Friday, so Germany counts its week to the year before.
+  assert.deepEqual(days(1, 2027, "de-DE"), ["2027-01-04", "2027-01-10"]);
+});
+
+test("a decoration goes to its day of the month on show", () => {
+  const decorations = [{ date: at("2026-01-09"), decoration: "a" }, { date: at("2026-02-09"), decoration: "b" }];
+  assert.deepEqual(decorationsOf(at("2026-01-02"), decorations), { "decoration-9": ["a"] });
 });

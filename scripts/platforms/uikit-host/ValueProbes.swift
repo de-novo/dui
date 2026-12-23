@@ -69,7 +69,9 @@ func sliderPartProbes(_ view: UIView) -> [String: Probe] {
 
 /// The color UIKit gives the pictures at the ends of a field.
 func fieldIconProbes(_ view: UIView) -> [String: Probe] {
-  ["icon": .color(CGPoint(x: 8, y: view.bounds.midY)), "fill": .color(CGPoint(x: view.bounds.midX + 20, y: view.bounds.midY))]
+  var probes: [String: Probe] = ["icon": .color(CGPoint(x: 8, y: view.bounds.midY)), "fill": .color(CGPoint(x: view.bounds.midX + 20, y: view.bounds.midY))]
+  if let field = view as? UITextField { probes["words.text"] = .text(field.textRect(forBounds: field.bounds), field.text ?? "") }
+  return probes
 }
 
 /// The arrows of a button that opens a list, and the color of its second line.

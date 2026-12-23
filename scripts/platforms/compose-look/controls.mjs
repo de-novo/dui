@@ -9,7 +9,7 @@ import { textField } from "./fields.mjs";
 import { floatingButton, floatingMenu, floatingMenuItem } from "./floating-buttons.mjs";
 import { DISC, iconButton } from "./icon-buttons.mjs";
 import { listRow } from "./lists.mjs";
-import { menu, menuGroup, menuItem, menuLabel } from "./menus.mjs";
+import { menu, menuGroup, menuItem, menuLabel, menuSeparator } from "./menus.mjs";
 import { navigationBar, rail, railItem, tabBar, tabBarItem } from "./navigation.mjs";
 import { dialog, scrim, tooltip } from "./overlays.mjs";
 import { carousel, paneDivider } from "./panes.mjs";
@@ -127,6 +127,7 @@ export const CONTROLS = {
   "menu-group": menuGroup,
   "menu-label": menuLabel,
   "menu-item": menuItem,
+  "menu-separator": menuSeparator,
   tooltip,
   scrim,
   "pane-divider": paneDivider,

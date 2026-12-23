@@ -17,8 +17,18 @@ impl Repetition {
         self.index + 1 == self.count
     }
 
+    /// Every second repetition, from the second on.
+    pub fn is_odd(self) -> bool {
+        self.index % 2 == 1
+    }
+
     pub fn place(self) -> f64 {
         self.index as f64
+    }
+
+    /// How many come after this one, as a share of all.
+    pub fn later(self) -> f64 {
+        (self.count - 1 - self.index) as f64 / self.count as f64
     }
 
     /// Where the step a repetition stands for lies in the range of a control. Both ends of

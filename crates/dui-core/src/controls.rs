@@ -9,11 +9,15 @@ mod condition;
 mod copy;
 mod draw;
 mod hands;
+mod hsv;
+mod numbers;
 mod repetition;
 mod shapes;
 mod table;
 mod value;
 
+#[cfg(test)]
+mod row_tests;
 #[cfg(test)]
 mod tests;
 
@@ -82,6 +86,7 @@ impl Looks {
                     include_str!("../../../rules/controls/android-views.v1.json"),
                     include_str!("../../../rules/controls/winui.v1.json"),
                     include_str!("../../../rules/controls/adwaita.v1.json"),
+                    include_str!("../../../rules/controls/gtk.v1.json"),
                     include_str!("../../../rules/controls/cupertino.v1.json"),
                     include_str!("../../../rules/controls/qt-quick.v1.json"),
                     include_str!("../../../rules/controls/appkit.v1.json"),

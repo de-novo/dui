@@ -67,6 +67,16 @@ fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
             length_expression_css_text(preferred),
             length_expression_css_text(max)
         ),
+        Node::Round {
+            strategy,
+            value,
+            step,
+        } => format!(
+            "round({}, {}, {})",
+            strategy.css(),
+            length_expression_css_text(value),
+            length_expression_css_text(step)
+        ),
         Node::Anchor {
             size,
             name,

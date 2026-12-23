@@ -99,3 +99,20 @@ fn metric_descriptors_are_written_into_the_face() {
     // The line gap keeps its font units, now worth twice as much.
     assert_eq!(face.line_gap(), 250);
 }
+
+#[test]
+fn a_variable_font_gives_one_face_of_its_family_for_each_weight() {
+    let file = fixture("DuiTestVar.ttf");
+    let faces = weight_faces(&file).expect("faces").expect("a weight axis");
+    let weights: Vec<u16> = faces
+        .iter()
+        .map(|bytes| {
+            assert_eq!(family_of(bytes), family_of(&file));
+            let face = ttf_parser::Face::parse(bytes, 0).expect("face");
+            assert!(!face.is_variable());
+            face.weight().to_number()
+        })
+        .collect();
+    assert!(weights.len() > 1 && weights.is_sorted(), "{weights:?}");
+    assert_eq!(weight_faces(&fixture("DuiTestSans-Bold.ttf")), Ok(None));
+}

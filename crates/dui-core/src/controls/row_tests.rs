@@ -1,0 +1,126 @@
+//! Rows know their neighbours, and take from their table what holds for all of them.
+use super::*;
+use crate::source_model::{Element, Node, StyleProperty as P};
+use serde_json::{Value, json};
+
+fn location() -> Value {
+    json!({ "file": "a", "line": 1, "column": 1, "start": 0, "end": 1 })
+}
+
+fn row(id: &str, state: Value) -> Value {
+    json!({ "kind": "element", "id": id, "tag": "Row", "location": location(),
+            "control": { "kind": "row", "look": "a", "state": state } })
+}
+
+fn table(rows: &[Value], root: Value, hands: Value) -> (Element, Looks) {
+    let look = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
+        "controls": { "table": { "source": "page", "hands": hands, "root": root } } });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a table");
+    let element = serde_json::from_value(json!({
+        "id": "table", "tag": "Table", "location": location(), "children": rows,
+        "control": { "kind": "table", "look": "a", "numbers": { "lines": 1 } }
+    }));
+    (element.expect("an element"), looks)
+}
+
+fn has(node: &Node, property: P) -> bool {
+    let Node::Element(place) = node else {
+        return false;
+    };
+    place.style.iter().any(|one| one.property == property)
+}
+
+#[test]
+fn a_row_knows_the_chosen_ones_beside_it_and_whether_it_is_odd() {
+    let chosen = json!(["selected"]);
+    let rows = [
+        row("one", json!([])),
+        row("two", chosen.clone()),
+        row("three", chosen),
+    ];
+    let root = json!({ "parts": [
+        { "name": "row", "repeat": "slot:content", "when": [
+            { "if": ["next:selected"], "style": { "opacity": 0.5 } },
+            { "if": ["odd", "item:row", "!item:other"], "style": { "width": 10 } }
+        ], "parts": [{ "name": "item", "slot": "item" }] },
+        { "name": "rest", "only": ["odd:content"], "style": { "height": 1 } }
+    ] });
+    let (mut element, looks) = table(&rows, root, json!([]));
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    assert_eq!(missing, Ok(None));
+    let found: Vec<_> = element
+        .children
+        .iter()
+        .map(|place| (has(place, P::Opacity), has(place, P::Width)))
+        .collect();
+    let rest = (false, false);
+    assert_eq!(found, [(true, false), (true, true), (false, false), rest]);
+}
+
+#[test]
+fn a_table_hands_its_numbers_to_the_rows() {
+    let rows = [row("one", json!([]))];
+    let (mut element, looks) = table(
+        &rows,
+        json!({}),
+        json!(["number:lines", "number:absent", "number:barred=1"]),
+    );
+    super::hands::hand_down(&mut element, &looks).expect("a number to hand down");
+    let Some(Node::Element(row)) = element.children.first() else {
+        panic!("the row is an element");
+    };
+    let numbers = &row.control.as_ref().expect("a row").numbers;
+    assert_eq!(numbers.get("lines"), Some(&1.0));
+    assert_eq!(numbers.get("barred"), Some(&1.0));
+    assert_eq!(numbers.len(), 2);
+}
+
+#[test]
+fn a_look_cannot_hand_down_what_is_no_number() {
+    let (mut element, looks) = table(&[], json!({}), json!(["number:barred=yes"]));
+    let handed = super::hands::hand_down(&mut element, &looks);
+    assert_eq!(handed, Err("no number in barred=yes".to_owned()));
+}
+
+#[test]
+fn a_list_hands_its_places_and_the_variant_it_assumes_to_the_rows() {
+    let rows = [row("one", json!([])), row("two", json!([]))];
+    let hands = json!(["variant:inset", "first", "last"]);
+    let (mut element, looks) = table(&rows, json!({}), hands);
+    super::hands::hand_down(&mut element, &looks).expect("places to hand down");
+    let found: Vec<_> = element
+        .children
+        .iter()
+        .map(|row| {
+            let Node::Element(row) = row else {
+                panic!("the row is an element");
+            };
+            let control = row.control.as_ref().expect("a row");
+            let has = |name| control.numbers.contains_key(name);
+            (control.variant.as_deref(), has("first"), has("last"))
+        })
+        .collect();
+    let inset = Some("inset");
+    assert_eq!(found, [(inset, true, false), (inset, false, true)]);
+}
+
+#[test]
+fn each_repetition_takes_the_slot_of_its_own_number() {
+    let look = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
+        "controls": { "month": { "source": "page", "root": { "parts": [
+            { "name": "day", "repeat": "days", "parts": [{ "name": "mark", "slot": "mark-{n}" }] }
+        ] } } } });
+    let looks = Looks::parse(&[&look.to_string()]).expect("a look");
+    let mut element: Element = serde_json::from_value(json!({
+        "id": "month", "tag": "Month", "location": location(), "children": [row("dot", json!([]))],
+        "control": { "kind": "month", "look": "a", "numbers": { "days": 3 },
+                     "slots": { "mark-2": ["dot"] } }
+    }))
+    .expect("an element");
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
+    assert_eq!(missing, Ok(None));
+    let holds =
+        |node: &Node| serde_json::to_string(node).is_ok_and(|text| text.contains("\"dot\""));
+    let found: Vec<_> = element.children.iter().map(holds).collect();
+    assert_eq!(found, [false, true, false]);
+}

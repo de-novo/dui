@@ -2,7 +2,9 @@
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { readFileSync } from "node:fs";
-import { daysAround, daysOf, following, weekdayNames, weekStartOf } from "./calendar-weeks.mjs";
+import { daysAround, daysOf, decorationsOf, following, weekdayNames, weekOf, weekStartOf } from "./calendar-weeks.mjs";
+import { dateWheels } from "./date-wheels.mjs";
+import { wheelsOf } from "./wheel-rows.mjs";
 import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
@@ -108,7 +110,7 @@ function textOf(rule, values, locale) {
   // A range is written once, with what both ends share left out.
   const written = () => (of === "selected" && values.end ? writer.formatRange(date, values.end) : writer.format(date));
   const text = join === undefined && space === undefined ? written() : byFields(writer.formatToParts(date), rule);
-  const spaced = text.replaceAll("\u202f", " ");
+  const spaced = rule.narrow ? text : text.replaceAll("\u202f", " ");
   return capital ? spaced.charAt(0).toLocaleUpperCase(locale) + spaced.slice(1) : spaced;
 }
 
@@ -139,11 +141,21 @@ function timerOf(names, seconds, columns = "hms") {
   return { slots, numbers: {} };
 }
 
+/** The wheels of a timer, whose columns start at nothing, and the name beside each. */
+function timerWheels({ timer: names, wheels }, { seconds, columns = "hms", ...steps }, locale) {
+  const shown = Object.fromEntries(Object.entries(wheels).filter(([name]) => columns.includes(name[0])));
+  const found = wheelsOf(shown, { ...steps, selected: new Date(seconds * 1000), is24Hour: true }, locale);
+  const nameOf = (column) => (column === "hour" && Math.floor(seconds / 3600) !== 1 ? names.hours : names[column]);
+  for (const column of Object.keys(shown)) found.slots[`${column}-label`] = [nameOf(column)];
+  return found;
+}
+
 /** The rule of a control in its mode. A control that shows several parts at once has a list of
- * modes, whose formats join in one text. */
+ * modes, whose formats join in one text, or a mode of its own for them (`together`). */
 function ruleOf(control, mode) {
   if (!control?.modes) return control;
-  const rules = [mode ?? control.mode].flat().map((name) => own(control.modes, name));
+  const named = [mode ?? control.mode].flat();
+  const rules = (named.length > 1 && control.together ? [control.together] : named).map((name) => own(control.modes, name));
   if (rules.length < 2 || rules.includes(undefined)) return rules[0] && !rules.includes(undefined) ? { ...control, ...rules[0] } : undefined;
   const texts = {};
   for (const [slot, text] of rules.flatMap((rule) => Object.entries(rule.texts ?? {}))) {
@@ -167,6 +179,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   const usual = own(own(controls, `${platform}/${look}`), kind);
   const rule = ruleOf(own(usual?.variants, variant) ?? usual, given.mode);
   const values = { ...given, end: endOf(given), weekStart: given.weekStart ?? weekStartFor(rule, given, locale) };
+  if (given.week) Object.assign(values, weekOf(given.week, given.weekLocale ?? locale, values.weekStart));
   if (!rule) return;
   const selected = values.selected;
   const shown = values.shown ?? selected ?? values.today ?? values.first;
@@ -185,12 +198,21 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   }
   const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
   if (rule.grid && isNamed) found.slots.weekdays = weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
-  if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule.weeks));
+  if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule));
+  // A calendar of whole weeks shows all days of its rows.
+  if (rule.wholeWeeks && values.choice === "week" && shown) Object.assign(found.slots, daysAround(shown, found.numbers, { weeks: found.numbers.rows }));
+  if (rule.grid && values.decorations && shown) {
+    found.numbers.decorated = 1;
+    Object.assign(found.slots, decorationsOf(shown, values.decorations));
+  }
   const time = values.hour === undefined && selected ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() } : values;
   const parts = [];
   if (rule.years) parts.push(yearsOf(rule.years, values) ?? {});
   if (rule.clock && time.hour !== undefined) parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
-  if (rule.timer && values.seconds !== undefined) parts.push(timerOf(rule.timer, values.seconds, values.columns));
+  // A platform whose wheels have words of their own names them in `columns`.
+  if (rule.wheels?.columns) parts.push(dateWheels(rule.wheels, values, locale));
+  else if (rule.wheels && !rule.timer) parts.push(wheelsOf(rule.wheels, values, locale));
+  if (rule.timer && values.seconds !== undefined) parts.push(rule.wheels ? timerWheels(rule, values, locale) : timerOf(rule.timer, values.seconds, values.columns));
   for (const { slots, numbers, variant } of parts) {
     Object.assign(found.slots, slots);
     Object.assign(found.numbers, numbers);
@@ -201,20 +223,34 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : undefined);
 const whole = (value) => (Number.isInteger(value) ? value : undefined);
+const wholeOrNone = (value) => (value === null ? null : whole(value));
+const step = (value) => (whole(value) > 0 ? value : undefined);
 const dates = (value, zone) => (value === null ? null : dateOf(value, zone));
 const allDates = (values, zone) => {
   const read = values.map((value) => dateOf(value, zone));
   return read.includes(undefined) ? undefined : read;
 };
 const localeOf = (value) => (typeof value === "string" ? value.replaceAll("_", "-") : undefined);
+/** A week of the year, by its number and the year it counts in. */
+function weekFields(value) {
+  if (value === null) return null;
+  const { weekOfYear, yearForWeekOfYear } = value?.arguments ?? value ?? {};
+  return [weekOfYear, yearForWeekOfYear].every(Number.isInteger) ? { weekOfYear, yearForWeekOfYear } : undefined;
+}
 // How the arguments of a date control read. A value that reads as `undefined` is not known.
 const READ = {
   selected: dates, others: allDates, end: dates, shown: dates, today: dates, first: dates, last: dates,
   year: whole, month: whole, day: whole, hour: whole, minute: whole,
+  firstYear: whole, lastYear: wholeOrNone, minuteStep: step, secondStep: step,
   // 1 is Sunday, as the calendars of Java and Foundation count.
   weekStart: (value) => (Number.isInteger(value) && value >= 1 && value <= 7 ? value - 1 : undefined),
   is24Hour: (value) => (typeof value === "boolean" ? value : undefined),
   seconds: secondsOf,
+  week: weekFields,
+  decorations: (list, zone) => {
+    const read = Array.isArray(list) ? list.map(({ date, decoration }) => ({ date: dateOf(date, zone), decoration })) : [{}];
+    return read.every(({ date, decoration }) => date && decoration) ? read : undefined;
+  },
   selectedFormat: skeletonFields,
   shownFormat: skeletonFields,
   mode: (value) => (Array.isArray(value) ? (value.length && value.every(lastName) ? value.map(lastName) : undefined) : lastName(value)),

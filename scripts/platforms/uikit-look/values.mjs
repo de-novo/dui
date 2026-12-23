@@ -1,7 +1,8 @@
 // Controls that show a value: the switch, the slider and the progress view. Their sizes are
 // UIKit's answers (the frame, `trackRect`, `thumbRect`); their colors and the knob come from
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
-import { opacity, seen, text, unmeasured } from "./shared.mjs";
+import { round } from "../look-facts.mjs";
+import { opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// A switch: a capsule track with a capsule knob at the start, or at the end when it is on.
 /// A disabled switch is the same switch at the opacity its pictures show.
@@ -59,23 +60,37 @@ export function toggle(facts) {
   };
 }
 
-/// A progress view: a capsule track filled up to the value.
+/// A progress view: a capsule track filled up to the value. SwiftUI puts a label over it and
+/// the value in words under it.
 export function progress(facts) {
   const { height } = facts.frame("progress-bar");
   const bar = { height, borderRadius: height / 2 };
+  const labelled = "progress-bar.value";
+  const track = facts.case(labelled).parts.pictures[0];
+  const [label, value] = ["label", "value"].map((name) => facts.probe(labelled, `words.${name}`));
+  const word = (slot, one, style) => text(slot, slot, { fontSize: one.fontSize, fontWeight: WEIGHTS[one.weight], lineHeight: one.lineHeight, ...style });
+  const top = (one) => one.y - one.top;
   return {
     source: "progress",
     open: [unmeasured("A progress view without a value", "indeterminate")],
     root: {
-      name: "track",
+      name: "progress",
       source: "measured",
-      style: { width: "fill", ...bar, overflow: "hidden", background: facts.color("progressTrack", "progress-bar", "track") },
+      style: { direction: "column", width: "fill" },
       parts: [
+        word("label", label, { marginTop: round(top(label)), marginBottom: round(track.y - top(label) - label.lineHeight), color: "$label" }),
         {
-          name: "fill",
-          only: ["has:value"],
-          style: { ...bar, width: { times: "value", percent: 100 }, background: facts.color("progressFill", "progress-bar", "progress") },
+          name: "track",
+          style: { width: "fill", ...bar, shrink: 0, overflow: "hidden", background: facts.color("progressTrack", "progress-bar", "track") },
+          parts: [
+            {
+              name: "fill",
+              only: ["has:value"],
+              style: { ...bar, width: { times: "value", percent: 100 }, background: facts.color("progressFill", "progress-bar", "progress") },
+            },
+          ],
         },
+        word("value-label", value, { marginTop: round(top(value) - track.y - track.height), color: "$secondaryLabel" }),
       ],
     },
   };

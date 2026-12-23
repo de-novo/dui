@@ -28,6 +28,7 @@
           "arguments": {"summary": {"slot": "supporting-text"}}
         },
         "android.widget.ActionMenuView": {"kind": "toolbar"},
+        "android.inputmethodservice.KeyboardView": {"kind": "keyboard"},
         "android.widget.AnalogClock": {"kind": "clock"},
         "android.widget.AutoCompleteTextView": {"kind": "autocomplete-field"},
         "android.widget.Button": {"kind": "button", "arguments": {"text": {"slot": "content"}}},
@@ -70,7 +71,7 @@
         "android.widget.ToggleButton": {"kind": "toggle-button", "arguments": {"text": {"slot": "content"}}},
         "android.widget.Toolbar": {"kind": "navigation-bar", "variant": "toolbar"},
         "android.widget.TwoLineListItem": {"kind": "list-row"},
-        "android.widget.ZoomButton": {"kind": "zoom-controls"},
+        "android.widget.ZoomButton": {"kind": "zoom-button"},
         "android.widget.ZoomButtonsController": {"kind": "zoom-controls"},
         "android.widget.ZoomControls": {"kind": "zoom-controls"}
       },
@@ -550,6 +551,8 @@
         "TabRow": {"kind": "tab-strip"},
         "Text": {"kind": "text-label", "arguments": {"text": {"slot": "content"}}},
         "TextButton": {"kind": "button", "variant": "text"},
+        "TextContextMenuBuilderScope.item": {"kind": "menu-item", "variant": "text"},
+        "TextContextMenuBuilderScope.separator": {"kind": "menu-separator", "variant": "text"},
         "TextField": {
           "kind": "text-field",
           "arguments": {
@@ -1007,7 +1010,12 @@
         "GtkCalendar": {"kind": "calendar"},
         "GtkCellRendererProgress": {
           "kind": "progress-bar",
-          "arguments": {"value": {"number": "value"}},
+          "variant": "cell",
+          "arguments": {
+            "value": {"number": "value"},
+            "text-xalign": {"number": "textX"},
+            "text-yalign": {"number": "textY"}
+          },
           "numbers": {"maximum": 100}
         },
         "GtkCellRendererSpinner": {"kind": "progress-ring"},
@@ -1053,7 +1061,7 @@
         "GtkInscription": {"kind": "text-label"},
         "GtkLabel": {"kind": "text-label"},
         "GtkLevelBar": {"kind": "gauge"},
-        "GtkLinkButton": {"kind": "link"},
+        "GtkLinkButton": {"kind": "link", "arguments": {"visited": {"numberWhen": ["visited", true]}}},
         "GtkListBox": {"kind": "list"},
         "GtkListBoxRow": {"kind": "list-row"},
         "GtkListView": {"kind": "list"},
@@ -1344,7 +1352,7 @@
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
           "absent": {"datePickerStyle": {"variant": "compact"}},
-          "arguments": {"datePickerStyle": {"variant": {"compact": "compact", "graphical": "graphical"}}}
+          "arguments": {"datePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "graphical": "inline", "wheel": "wheels"}}}
         },
         "SwiftUI.DefaultToolbarItem": {"kind": "toolbar-button"},
         "SwiftUI.DisclosureGroup": {"kind": "expander", "arguments": {"label": {"slot": "title"}}},
@@ -1429,7 +1437,7 @@
           "kind": "date-picker",
           "absent": {"preferredDatePickerStyle": {"variant": "compact"}},
           "arguments": {
-            "preferredDatePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "inline": "inline"}}
+            "preferredDatePickerStyle": {"variant": {"compact": "compact", "automatic": "compact", "inline": "inline", "wheels": "wheels"}}
           }
         },
         "UIKit.UIDocumentBrowserViewController": {"kind": "file-picker"},
@@ -1535,7 +1543,12 @@
             "boxType": {"kindWhen": {"separator": "divider", "custom": "custom-box", "oldStyle": "old-style-box"}}
           }
         },
-        "AppKit.NSBrowser": {"kind": "column-browser"},
+        "AppKit.NSBrowser": {
+          "kind": "column-browser",
+          "absent": {"isTitled": {"number": "titled"}},
+          "arguments": {"isTitled": {"numberWhen": ["titled", true]}}
+        },
+        "AppKit.NSBrowserCell": {"kind": "browser-row", "arguments": {"isLeaf": {"numberWhen": ["children", false]}}},
         "AppKit.NSButton": {
           "kind": "button",
           "arguments": {
@@ -1697,14 +1710,29 @@
         },
         "AppKit.NSSplitViewController": {"kind": "split-view"},
         "AppKit.NSStatusItem": {"kind": "status-item"},
+        "AppKit.NSSplitView": {
+          "kind": "split-view",
+          "absent": {"dividerStyle": {"variant": "thick"}, "isVertical": {"number": "stacked"}},
+          "arguments": {
+            "dividerStyle": {"variant": {"thick": "thick", "thin": "thin", "paneSplitter": "pane-splitter"}},
+            "isVertical": {"numberWhen": ["stacked", false]}
+          }
+        },
         "AppKit.NSStepper": {"kind": "stepper", "arguments": {"valueWraps": {"numberWhen": ["bounded", false]}}},
         "AppKit.NSStepperCell": {"kind": "stepper", "arguments": {"valueWraps": {"numberWhen": ["bounded", false]}}},
         "AppKit.NSSwitch": {"kind": "switch"},
-        "AppKit.NSTabView": {"kind": "page"},
+        "AppKit.NSTabView": {"kind": "page", "arguments": {"tabViewType": {"variant": {"bottomTabsBezelBorder": "bottom", "leftTabsBezelBorder": "left", "rightTabsBezelBorder": "right", "noTabsBezelBorder": "bezel", "noTabsLineBorder": "line"}}}},
         "AppKit.NSTabViewController": {"kind": "page"},
         "AppKit.NSTabViewItem": {"kind": "tab-bar-item"},
-        "AppKit.NSTableRowView": {"kind": "list-row"},
-        "AppKit.NSTableView": {"kind": "table"},
+        "AppKit.NSTableColumn": {"kind": "table-column"},
+        "AppKit.NSTableRowView": {"kind": "table-row", "arguments": {"rowSizeStyle": {"size": {"small": "small", "large": "large"}}}},
+        "AppKit.NSTableView": {
+          "kind": "table",
+          "arguments": {
+            "style": {"variant": {"plain": "plain", "fullWidth": "full-width", "sourceList": "source-list"}},
+            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]}
+          }
+        },
         "AppKit.NSTextField": {
           "kind": "text-field",
           "arguments": {
@@ -1722,6 +1750,7 @@
           }
         },
         "AppKit.NSTextView": {"kind": "text-area"},
+        "AppKit.NSTextFinder": {"kind": "find-bar"},
         "AppKit.NSTokenField": {"kind": "token-field"},
         "AppKit.NSToolbar": {"kind": "toolbar"},
         "AppKit.NSSearchToolbarItem": {"kind": "search-field", "variant": "toolbar"},
@@ -1774,6 +1803,10 @@
         },
         "SwiftUI.GroupBox": {"kind": "group-box"},
         "SwiftUI.Menu": {"kind": "menu-button"},
+        "SwiftUI.Tab": {"kind": "tab-bar-item"},
+        "SwiftUI.TabView": {"kind": "page"},
+        "SwiftUI.NavigationSplitView": {"kind": "split-view"},
+        "SwiftUI.Sheet": {"kind": "bottom-sheet"},
         "SwiftUI.DatePicker": {
           "kind": "date-picker",
           "arguments": {"datePickerStyle": {"kindWhen": {"graphical": "calendar"}, "variant": {"field": "field", "compact": "compact"}}}

@@ -15,13 +15,14 @@
 //! becomes [`CardModel::Unrenderable`] with a reason. What the renderer reports it could not
 //! resolve or draw is listed in [`PaintedCard::unverified`].
 
+use crate::i18n::UiLang;
 use dui_core::source_model::SourceModel;
 use dui_render_gpui::{Card, card_env, screen_model};
 use gpui_kit::WindowTextSystem;
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
-    fs,
+    fmt, fs,
     path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
@@ -228,7 +229,25 @@ pub struct PaintedCard {
 #[derive(Clone)]
 pub enum CardModel {
     Painted(Rc<PaintedCard>),
-    Unrenderable(String),
+    Unrenderable(Unpainted),
+}
+
+/// Why a screen has no card. It is shown in the viewer's language and reported in English.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Unpainted {
+    NoModel,
+    /// The path the source model has no screen for.
+    NoScreen(String),
+    NoComponent(ModelOrigin, String),
+    InvalidExpanded(String),
+    InvalidSource(String),
+    LayoutFailed(String),
+}
+
+impl fmt::Display for Unpainted {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&UiLang::En.unpainted(self))
+    }
 }
 
 /// The model screen a desktop screen row stands for: same id, or the route the run
@@ -263,7 +282,7 @@ pub fn choose_screen(
     run_model: &RunModel,
     screen_id: &str,
     path: &str,
-) -> Result<ChosenScreen, String> {
+) -> Result<ChosenScreen, Unpainted> {
     let chosen = |document: &Arc<RunDocument>, screen: &ScreenRef, origin, notes| ChosenScreen {
         document: document.clone(),
         component: screen.component.clone(),
@@ -285,15 +304,15 @@ pub fn choose_screen(
         ModelLoad::Loaded(model) => model,
         ModelLoad::Missing => {
             return Err(match &run_model.expanded {
-                ModelLoad::Missing => "no source model archived for this run".to_owned(),
-                ModelLoad::Invalid(reason) => format!("invalid expanded model: {reason}"),
-                ModelLoad::Loaded(_) => format!("source model has no screen for {path}"),
+                ModelLoad::Missing => Unpainted::NoModel,
+                ModelLoad::Invalid(reason) => Unpainted::InvalidExpanded(reason.clone()),
+                ModelLoad::Loaded(_) => Unpainted::NoScreen(path.to_owned()),
             });
         }
-        ModelLoad::Invalid(reason) => return Err(format!("invalid source model: {reason}")),
+        ModelLoad::Invalid(reason) => return Err(Unpainted::InvalidSource(reason.clone())),
     };
     let screen = find_model_screen(model, screen_id, path)
-        .ok_or_else(|| format!("source model has no screen for {path}"))?;
+        .ok_or_else(|| Unpainted::NoScreen(path.to_owned()))?;
     Ok(chosen(model, screen, ModelOrigin::Source, notes))
 }
 
@@ -310,11 +329,7 @@ pub fn card_for_screen(
         Err(reason) => return CardModel::Unrenderable(reason),
     };
     let Some(model) = chosen.document.screen_model(&chosen.component) else {
-        return CardModel::Unrenderable(format!(
-            "the {} model has no component {}",
-            chosen.origin.label(),
-            chosen.component
-        ));
+        return CardModel::Unrenderable(Unpainted::NoComponent(chosen.origin, chosen.component));
     };
     let env = card_env(&model, width as f32, height as f32, run_model.dir.clone());
     match Card::lay_out(&model, &env, None, text) {
@@ -337,7 +352,7 @@ pub fn card_for_screen(
                 unverified,
             }))
         }
-        Err(reason) => CardModel::Unrenderable(format!("layout failed: {reason}")),
+        Err(reason) => CardModel::Unrenderable(Unpainted::LayoutFailed(reason)),
     }
 }
 
@@ -656,7 +671,10 @@ mod tests {
         let without_source = run(loaded.expanded, ModelLoad::Missing);
         let reason = choose_screen(&without_source, "s", "/")
             .expect_err("an invalid expanded model must not paint");
-        assert!(reason.starts_with("invalid expanded model"), "{reason}");
+        assert!(
+            reason.to_string().starts_with("invalid expanded model"),
+            "{reason}"
+        );
     }
 
     #[test]
@@ -690,7 +708,10 @@ mod tests {
         let run = load_run_model(Some(dir.path()));
         assert!(matches!(run.source, ModelLoad::Invalid(_)), "{run:?}");
         let reason = choose_screen(&run, "s", "/").expect_err("invalid model must not paint");
-        assert!(reason.starts_with("invalid source model"), "{reason}");
+        assert!(
+            reason.to_string().starts_with("invalid source model"),
+            "{reason}"
+        );
     }
 
     #[test]
@@ -717,7 +738,7 @@ mod tests {
         assert!(matches!(run.expanded, ModelLoad::Missing));
         assert_eq!(
             choose_screen(&run, "s", "/").map(|screen| screen.component),
-            Err("no source model archived for this run".to_owned())
+            Err(Unpainted::NoModel)
         );
         let none = load_run_model(None);
         assert!(matches!(none.source, ModelLoad::Missing));
@@ -732,7 +753,10 @@ mod tests {
         );
         let reason =
             choose_screen(&run, "x", "/settings").expect_err("no matching screen must not paint");
-        assert_eq!(reason, "source model has no screen for /settings");
+        assert_eq!(
+            reason.to_string(),
+            "source model has no screen for /settings"
+        );
     }
 
     /// The card is drawn by the GPUI renderer's card, at the asked viewport, and what it

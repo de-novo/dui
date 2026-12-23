@@ -5,8 +5,8 @@
 //   cargo build --example expand_controls -p dui-core
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
-//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter- or compose-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose] [--filter a,b]
+//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose- or gtk-controls.mjs)
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk|gtk-default] [--filter a,b]
 //     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -15,6 +15,9 @@
 // near with at most --near percent (2) of the control's area, and different otherwise. A case
 // whose host picture has a capture limit is reported as limited, with the reason. A text whose
 // strongest ink differs by more than N is reported per kind as a text color difference.
+// A text must be there on both sides (picture-texts.mjs): a picture without one of its texts,
+// or with a text the model has no place for, is `textMissing`, and one whose text shows in
+// another color is `textColor`, whatever the pixels around it say.
 // The color limit hides an edge fainter than it, such as a field's border. So every color
 // the host measured at a point and that differs from the window by less than the limit is
 // checked apart: our picture must have it at that point within 3. A point where the host's
@@ -23,8 +26,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
-import { contentNodes, declare, location, px, textNode } from "./picture-content.mjs";
+import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
 import { marks } from "./picture-diff.mjs";
+import { colorAt, compareTexts, spread, textFrames } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
 import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
@@ -88,6 +92,27 @@ const HOSTS = {
     // The Roboto faces the host loaded.
     fonts: () => composeFonts(),
   },
+  // GTK 4 with libadwaita, drawn by scripts/platforms/gtk-host on Linux; its output folder is
+  // copied here with the fonts it drew with.
+  gtk: {
+    measured: "rules/controls/measured/gtk.v1.json",
+    pictures: "target/gtk-host/pictures",
+    margin: 8,
+    windowColor: "window",
+    look: () => "adwaita",
+    compared: () => true,
+    fonts: () => path.join(repoRoot, "target/gtk-host/fonts"),
+  },
+  // The same host with GTK's own theme (DUI_GTK_THEME=gtk).
+  "gtk-default": {
+    measured: "rules/controls/measured/gtk-default.v1.json",
+    pictures: "target/gtk-default-host/pictures",
+    margin: 8,
+    windowColor: "window",
+    look: () => "gtk",
+    compared: () => true,
+    fonts: () => path.join(repoRoot, "target/gtk-default-host/fonts"),
+  },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
@@ -96,6 +121,11 @@ const SLOTS = {
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },
+  heading: { default: "title" },
+  detail: { default: "text" },
+  month: { default: "month" },
+  year: { default: "year" },
+  value: { default: "value" },
 };
 
 /// Texts the host records as items, each one a control of its own in the content, selected
@@ -126,7 +156,6 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "ut
 const measured = read(host.measured);
 const tables = lookTables();
 const drawn = (one) => Boolean(controlOf(tables, lookOf(one), one.kind));
-const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /// A model of one case in one scene: the window background with the control at the margin.
 function model(id, one, scene, width, height) {
@@ -141,7 +170,7 @@ function model(id, one, scene, width, height) {
   const slots = {};
   for (const [name, value] of Object.entries(one.texts ?? {})) {
     if (ITEMS[name]) {
-      children.push(...value.map((text, at) => item(ITEMS[name], text, at === one.numbers?.index, { ...control, state })));
+      children.push(...value.map((text, at) => item(ITEMS[name], text, at, one.numbers ?? {}, { ...control, state })));
       continue;
     }
     const slot = SLOTS[name]?.[one.kind] ?? SLOTS[name]?.default;
@@ -152,9 +181,9 @@ function model(id, one, scene, width, height) {
       if (slot !== "content") (slots[slot] ??= []).push(child);
     }
   }
-  addGiven(one.given?.slots, { control, state }, slots, children);
   if (Object.keys(slots).length) control.slots = slots;
-  children.push(...contentNodes(one, "piece", control, measured.colors?.onSurface));
+  // The content of the case, and what a staged case was given by slot.
+  children.push(...contentNodes(one, "piece", control, measured.colors?.onSurface), ...contentNodes({ slots: one.given?.slots }, "given", control, measured.colors?.onSurface));
   // Content the host's own layout placed inside the control, such as the label of a table
   // row, stands where the host put it: the app's layout, not the look.
   const placed = one.parts?.contentFrame;
@@ -178,9 +207,14 @@ function model(id, one, scene, width, height) {
   const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (!host.framesRoom?.(one)) element.style = sized;
   // A size the app gave the control, as a container gives one, stays the app's layout.
-  else if (one.given) element.style = ["width", "height"].filter((side) => one.given[side]).map((side) => declare(side, px(one.given[side])));
+  else if (one.given) element.style = givenStyle(one.given);
   // The color the application chose in the control, and the one it put behind it.
   for (const property of ["accentColor", "background"]) if (one.given?.[property]) element.style = [...(element.style ?? []), declare(property, { kind: "color", value: one.given[property] })];
+  // What the app's own arguments of the control say as style.
+  const own = Object.entries(one.style ?? {}).map(([property, value]) => declare(property, { kind: "keyword", value }));
+  // The color a chooser holds is the app's own accent color of it.
+  if (one.texts?.color) own.push(declare("accentColor", { kind: "color", value: one.texts.color }));
+  if (own.length) element.style = [...(element.style ?? []), ...own];
   if (children.length) element.children = children;
   const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)
@@ -220,83 +254,30 @@ function model(id, one, scene, width, height) {
   };
 }
 
-/// The content a staged case was given, by slot: a text, a plain block that stands for a view
-/// or an image, or another control with its label.
-function addGiven(given = {}, parent, slots, children, around = "") {
-  for (const [slot, items] of Object.entries(given)) {
-    for (const value of items) {
-      const node = givenNode(value, `${around}${slot}.${children.length}`, parent);
-      children.push(node);
-      if (slot !== "content") (slots[slot] ??= []).push(node.id);
-    }
-  }
-}
-
-function givenNode(value, id, { control: outer, state }) {
-  if (typeof value === "string") return { kind: "text", id, location, parts: [{ kind: "literal", value }] };
-  if (value.block) {
-    const { width, height, color } = value.block;
-    if (color === "ink") return inkSquare(id, width, height);
-    // A block without a size fills the place it is in, as an image does that the toolkit scales.
-    const side = (length) => (length === undefined ? { kind: "length", value: 100, unit: "percent" } : px(length));
-    const style = [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })];
-    return { kind: "element", id, tag: "div", location, style };
-  }
-  const control = { kind: value.kind, look: outer.look, scheme: outer.scheme };
-  if (value.variant) control.variant = value.variant;
-  if (value.size) control.size = sizeName(value.size);
-  const own = [...(value.state ?? []), ...(state.includes("inactive") ? ["inactive"] : [])];
-  if (own.length) control.state = own;
-  const [slots, children] = [{}, []];
-  addGiven(value.slots ?? { label: [value.label] }, { control, state }, slots, children, `${id}/`);
-  if (Object.keys(slots).length) control.slots = slots;
-  return { kind: "element", id, tag: "Control", location, control, children };
-}
-
-/// A square in the color of the text around it, as an icon is.
-function inkSquare(id, width, height) {
-  const node = (own, tag, props, style, children) => ({
-    kind: "element", id: own, tag, location, style, ...(children ? { children } : {}),
-    props: Object.fromEntries(Object.entries(props).map(([name, value]) => [name, { kind: "literal", value }])),
-  });
-  const shape = node(`${id}/shape`, "path", { d: "M0 0H1V1H0Z" }, [declare("fillPaint", { kind: "keyword", value: "currentcolor" })]);
-  return node(id, "svg", { viewBox: "0 0 1 1" }, [declare("width", px(width)), declare("height", px(height))], [shape]);
-}
-
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
-/// state of its parent, and selected when `selected` holds.
-function item(kind, text, selected, parent) {
+/// state of its parent. The parent's numbers name the item that is selected (`index`), pointed
+/// at (`hovered`) or asks for attention (`attention`).
+function item(kind, text, at, numbers, parent) {
   const id = `${kind}.${text}`;
-  const state = [...parent.state.filter((one) => one !== "selected"), ...(selected ? ["selected"] : [])];
+  const own = [["selected", "index"], ["hovered", "hovered"]].filter(([, name]) => numbers[name] === at).map(([state]) => state);
+  const state = [...parent.state.filter((one) => one !== "selected"), ...own];
   const control = { kind, look: parent.look, scheme: parent.scheme, slots: { label: [`${id}/label`] } };
   if (state.length) control.state = state;
+  if (numbers.attention === at) control.numbers = { attention: 1 };
   const label = { kind: "text", id: `${id}/label`, location, parts: [{ kind: "literal", value: text }] };
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }
 
-/// The rects where the toolkit draws the title or the labels, one pixel wider on each side. A
-/// host that names every label answers for the whole control.
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
 function textRects(one) {
-  const title = one.parts?.labels ? undefined : one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
-  // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
-  const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
-  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame), ...words.map(([, mark]) => mark)].filter(Boolean);
   if (!one.texts && !one.content && !one.slots && !one.given) return [];
-  const inset = one.geometry?.alignmentRectInsets ?? {};
-  return rects.map((rect) => {
-    const left = Math.floor(marginOf(one) + rect.x - (inset.left ?? 0)) - 1;
-    const top = Math.floor(marginOf(one) + rect.y - (inset.top ?? 0)) - 1;
-    return { left, top, right: Math.ceil(left + rect.width) + 2, bottom: Math.ceil(top + rect.height) + 2 };
+  return textFrames(one, marginOf(one)).map(({ x, y, width, height }) => {
+    const [left, top] = [Math.floor(x) - 1, Math.floor(y) - 1];
+    return { left, top, right: Math.ceil(left + width) + 2, bottom: Math.ceil(top + height) + 2 };
   });
 }
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-const spread = (a, b) => Math.max(...a.map((value, at) => Math.abs(value - b[at])));
-const at = (picture, x, y) => {
-  const offset = (y * picture.width + x) * picture.channels;
-  return [0, 1, 2].map((channel) => picture.pixels[offset + channel]);
-};
-
 /// The faint colors of one case and scene that our picture lacks, of those checked.
 function faintEdges(job, dui, platform, limit) {
   const measuredHere = job.case.scenes[job.scene]?.measured ?? {};
@@ -306,9 +287,9 @@ function faintEdges(job, dui, platform, limit) {
     const value = measuredHere[name];
     if (typeof value !== "string" || value.length !== 7 || spread(rgb(value), window) >= limit) continue;
     const [x, y] = [Math.floor(marginOf(job.case) + point.x), Math.floor(marginOf(job.case) + point.y)];
-    if (spread(at(platform, x, y), rgb(value)) > 3) continue;
+    if (spread(colorAt(platform, x, y), rgb(value)) > 3) continue;
     found.checked += 1;
-    if (spread(at(dui, x, y), rgb(value)) > 3) found.missing.push(name);
+    if (spread(colorAt(dui, x, y), rgb(value)) > 3) found.missing.push(name);
   }
   return found;
 }
@@ -318,7 +299,7 @@ function ink(picture, rect, window) {
   let best = { spread: -1, color: window };
   for (let y = Math.max(rect.top, 0); y < Math.min(rect.bottom, picture.height); y += 1) {
     for (let x = Math.max(rect.left, 0); x < Math.min(rect.right, picture.width); x += 1) {
-      const color = at(picture, x, y);
+      const color = colorAt(picture, x, y);
       const away = spread(color, window);
       if (away > best.spread) best = { spread: away, color };
     }
@@ -351,6 +332,20 @@ function raise(node, factor) {
   for (const child of node.children ?? []) raise(child, factor);
 }
 
+const rootOf = (job) => JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root;
+
+/// What the comparison of one case says. A text that is missing or has another color decides
+/// before the pixels around it do.
+function verdictOf(job, { pixels, texts }, { most, near }) {
+  const { width, height } = job.case.geometry.frame;
+  if (job.case.captureLimit) return "limited";
+  if (pixels < 0) return "error";
+  if (texts.missing.length) return "textMissing";
+  if (texts.recolored.length) return "textColor";
+  if (pixels <= most) return "equal";
+  return pixels <= near * width * height ? "near" : "different";
+}
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
@@ -367,7 +362,8 @@ function compare(job, limit) {
   });
   const faint = faintEdges(job, dui, platform, limit);
   const textColor = textColorDiffers(job, dui, platform, rects, limit);
-  return { pixels, text, textColor, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  const texts = compareTexts(job.case, rootOf(job), [dui, platform], { margin: marginOf(job.case) });
+  return { pixels, text, textColor, texts, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -410,26 +406,26 @@ const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));
 const near = Number(option("--near", "2")) / 100;
 const rows = jobs.map((job) => {
-  const shown = JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root.children[0];
+  const shown = rootOf(job).children[0];
   const open = (shown.control ?? shown.children[0].control).open ?? [];
   const found = compare(job, limit);
-  const frame = job.case.geometry.frame;
-  const verdict = job.case.captureLimit ? "limited" : found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height ? "near" : "different";
-  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict, ...found, open, captureLimit: job.case.captureLimit };
+  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict: verdictOf(job, found, { most, near }), ...found, open, captureLimit: job.case.captureLimit };
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, limited: 0, error: 0, text: 0, textColor: 0, faint: 0, faintMissing: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, textMissing: 0, textColor: 0, limited: 0, error: 0, unchecked: 0, text: 0, inkDiffers: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
-  entry.textColor += row.textColor && row.verdict !== "limited" ? 1 : 0;
+  entry.unchecked += row.texts?.unchecked ?? 0;
+  entry.inkDiffers += row.textColor && row.verdict !== "limited" ? 1 : 0;
   entry.faint += row.faint?.checked ?? 0;
   entry.faintMissing += row.faint?.missing.length ?? 0;
 }
 for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
-  const more = [count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
+  const more = [count.textMissing && `${count.textMissing} with a missing text`, count.textColor && `${count.textColor} with a text in another color`, count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
   const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
-  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.textColor}${faint}`);
+  const unchecked = count.unchecked ? `; ${count.unchecked} texts without a recorded place` : "";
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}, its color in ${count.inkDiffers}${faint}${unchecked}`);
 }
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);

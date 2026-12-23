@@ -8667,6 +8667,16 @@
       ]
     },
     {
+      "input": "Flutter/cupertino.CupertinoPicker.offAxisFraction",
+      "property": "wheelOffAxis",
+      "kind": "number"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.squeeze",
+      "property": "wheelCompactness",
+      "kind": "positive"
+    },
+    {
       "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
       "writes": [
         {
@@ -11043,6 +11053,21 @@
       ]
     },
     {
+      "input": "Flutter/rendering.RenderListWheelViewport.offAxisFraction",
+      "property": "wheelOffAxis",
+      "kind": "number"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.perspective",
+      "property": "wheelPerspective",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.squeeze",
+      "property": "wheelCompactness",
+      "kind": "positive"
+    },
+    {
       "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
       "writes": [
         {
@@ -12202,6 +12227,21 @@
       ]
     },
     {
+      "input": "Flutter/widgets.ListWheelScrollView.offAxisFraction",
+      "property": "wheelOffAxis",
+      "kind": "number"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.perspective",
+      "property": "wheelPerspective",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.squeeze",
+      "property": "wheelCompactness",
+      "kind": "positive"
+    },
+    {
       "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
       "writes": [
         {
@@ -12243,6 +12283,21 @@
           "reason": "The wheel magnifies its center row only with useMagnifier"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.offAxisFraction",
+      "property": "wheelOffAxis",
+      "kind": "number"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.perspective",
+      "property": "wheelPerspective",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.squeeze",
+      "property": "wheelCompactness",
+      "kind": "positive"
     },
     {
       "input": "Flutter/widgets.ListWheelViewport.useMagnifier",

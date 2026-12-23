@@ -1074,8 +1074,6 @@
             "AppChooserWidget.show-recommended",
             "CellRendererCombo.has-entry",
             "ColorButton.show-editor",
-            "ColorChooserDialog.show-editor",
-            "ColorChooserWidget.show-editor",
             "ComboBox.has-entry",
             "FontChooser.level",
             "FontDialogButton.level",

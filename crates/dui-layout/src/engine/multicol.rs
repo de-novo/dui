@@ -6,7 +6,8 @@
 //! - Break opportunities are between sibling boxes, between the line boxes of a block
 //!   container (CSS Fragmentation 3 §4.1 classes A and B), and anywhere inside an empty
 //!   block box with a height, which Chrome splits like a sheet. Replaced elements, scroll
-//!   containers and boxes with `break-inside: avoid` are monolithic.
+//!   containers and boxes with `break-inside: avoid` are monolithic. A `break-inside: avoid`
+//!   box taller than a column starts a new column and is split after all.
 //! - `break-before`/`break-after: column` force a break. Chrome 159 forces no column break
 //!   for `page`, `left`, `right`, `recto`, `verso`, `always` or `all` (measured), so they
 //!   are ordinary break opportunities here too.
@@ -130,12 +131,16 @@ impl NodeFacts {
         avoids_break(self.break_inside.as_deref())
     }
 
-    /// Why a box inside columns cannot be laid out in them.
-    fn check_in_columns(&self, node: &BoxNode, replaced: bool) -> Result<(), String> {
-        let flow_display = matches!(
+    /// Whether the box is a block container or holds blocks, which columns can split.
+    fn flows(&self) -> bool {
+        matches!(
             self.display.as_deref(),
             None | Some("block" | "flow-root" | "list-item")
-        );
+        )
+    }
+
+    /// Why a box inside columns cannot be laid out in them.
+    fn check_in_columns(&self, node: &BoxNode, replaced: bool) -> Result<(), String> {
         let reason = if self.float || self.positioned {
             POSITIONED
         } else if self.nested_columns {
@@ -144,7 +149,7 @@ impl NodeFacts {
             "multicol unresolved: only a child of the multi-column container can span all columns"
         } else if node.block_ellipsis.is_some() || !node.inline_ellipses.is_empty() {
             "multicol unresolved: text overflow ellipses inside columns"
-        } else if !flow_display && !self.avoids_break_inside() && !replaced {
+        } else if !self.flows() && !self.avoids_break_inside() && !replaced {
             "multicol unresolved: fragmenting a flex, grid, table or inline-level box is not laid out yet"
         } else {
             return Ok(());
@@ -410,6 +415,11 @@ struct Flow {
     segments: Vec<Segment>,
     pending_forced: bool,
     pending_avoid: bool,
+    /// The height of a column when it is given.
+    column: Option<f64>,
+    /// The first and last atom of each `breakInside: avoid` box taller than a column: no
+    /// break comes inside it while one before it is possible.
+    kept: Vec<(usize, usize)>,
 }
 
 const POSITIONED: &str =
@@ -432,6 +442,26 @@ fn content_origin(node: &BoxNode) -> (f64, f64) {
 }
 
 impl Flow {
+    /// The first atom of a kept box that a column starting with atom `first` would cut by a
+    /// break just before `at` or, with `inside`, in the middle of it.
+    fn cut_box(&self, first: usize, at: usize, inside: bool) -> Option<usize> {
+        self.kept
+            .iter()
+            .filter(|(start, end)| first < *start && *start <= at && at <= *end)
+            .map(|(start, _)| *start)
+            .filter(|start| inside || *start < at)
+            .min()
+    }
+
+    /// Whether a box that is split only because it is taller than a column starts in the
+    /// atoms `first..end` from flow position `start`. The columns are as tall as they can be
+    /// then; one that is already split does not count (Chrome 161).
+    fn starts_kept(&self, (first, end): (usize, usize), start: f64) -> bool {
+        self.kept
+            .iter()
+            .any(|&(at, _)| first <= at && at < end && self.atoms[at].start >= start - EPS)
+    }
+
     fn push(&mut self, mut atom: Atom) {
         atom.forced |= std::mem::take(&mut self.pending_forced);
         atom.avoid |= std::mem::take(&mut self.pending_avoid);
@@ -542,7 +572,8 @@ impl Flow {
         } else {
             outer_clone
         };
-        let avoid_inside = own.avoids_break_inside();
+        let split = own.flows() && self.column.is_some_and(|column| node.height > column + EPS);
+        let avoid_inside = own.avoids_break_inside() && !split;
         let kind = if avoid_inside || replaced || own.scrolls {
             let mut atom = Atom::new(top, bottom, false, None);
             atom.avoid_only = avoid_inside && !replaced && !own.scrolls;
@@ -573,6 +604,9 @@ impl Flow {
         }
         let atoms = (self.atoms.len() > first).then(|| (first, self.atoms.len() - 1));
         if let Some(atoms) = atoms {
+            if split && own.avoids_break_inside() && kind == SpanKind::Block {
+                self.kept.push(atoms);
+            }
             self.add_box_edges(atoms, (top, bottom), &own.margin);
             if own.style.clone && kind == SpanKind::Block {
                 self.add_cloned_edges(atoms, edges);
@@ -599,9 +633,12 @@ impl Flow {
 }
 
 /// Collect the flow of a container's content: its atoms and column sets.
-fn collect(container: &BoxNode, facts: &Facts) -> Result<Flow, String> {
+fn collect(container: &BoxNode, facts: &Facts, column: Option<f64>) -> Result<Flow, String> {
     let (_, origin_y) = content_origin(container);
-    let mut flow = Flow::default();
+    let mut flow = Flow {
+        column,
+        ..Flow::default()
+    };
     let mut set_first = 0;
     let mut base = 0.0;
     if !container.text_lines.is_empty() {
@@ -749,7 +786,11 @@ fn fragment_from(
                 fit = next;
             }
         }
-        if fit < end && flow.atoms[fit].slice && !forced(fit) {
+        if fit < end
+            && flow.atoms[fit].slice
+            && !forced(fit)
+            && flow.cut_box(index, fit, true).is_none()
+        {
             let atom = &flow.atoms[fit];
             let split = bottom - atom.clone_bottom_all;
             if atom.top.max(start) < split - EPS && split < atom.bottom - EPS {
@@ -777,6 +818,8 @@ fn fragment_from(
         if overflow {
             // Nothing fits: the atom overflows its column.
             fit = index + 1;
+        } else if let Some(before) = flow.cut_box(index, fit, false).filter(|_| !forced(fit)) {
+            fit = before;
         } else if fit < end && !forced(fit) && !allowed_break(flow, index, fit) {
             match (index + 1..fit)
                 .rev()
@@ -814,6 +857,9 @@ fn balanced_height(
     let (first, end) = range;
     if first >= end {
         return 0.0;
+    }
+    if flow.starts_kept(range, base) {
+        return f64::INFINITY;
     }
     // The runs of content between forced breaks.
     let mut runs: Vec<(f64, usize)> = Vec::new();
@@ -899,15 +945,16 @@ pub(super) struct Plan {
 }
 
 /// Chrome 160 splits a box kept whole by `breakInside: avoid` when it does not fit in an
-/// empty column; that split is not laid out yet.
-fn refuse_overflowing_avoid(flow: &Flow, rows: &[(f64, Vec<Column>)]) -> Result<(), String> {
+/// empty column. That is laid out for boxes of blocks taller than the whole container, not
+/// for the shorter columns after a spanner or for other boxes.
+fn refuse_overflowing_avoid(flow: &Flow, rows: &[(f64, f64, Vec<Column>)]) -> Result<(), String> {
     let overflowing = rows
         .iter()
-        .flat_map(|(_, columns)| columns)
+        .flat_map(|(_, _, columns)| columns)
         .any(|column| column.overflow && flow.atoms[column.first].avoid_only);
     if overflowing {
         return Err(
-            "multicol unresolved: a breakInside: avoid box taller than its column is split by Chrome, which is not laid out yet"
+            "multicol unresolved: this breakInside: avoid box is taller than its column and split by Chrome, which is not laid out yet"
                 .to_owned(),
         );
     }
@@ -929,7 +976,8 @@ fn place_set(
     let row_limit = spec
         .column_height
         .or(spec.height.map(|height| (height - top).max(0.0)));
-    let mut rows: Vec<(f64, Vec<Column>)> = Vec::new();
+    // The height of each row, the height its columns are filled to, and its columns.
+    let mut rows: Vec<(f64, f64, Vec<Column>)> = Vec::new();
     if spec.wrap {
         let height = row_limit.unwrap_or(f64::INFINITY);
         let mut index = range.0;
@@ -942,13 +990,13 @@ fn place_set(
             }
             let (rest, _) = fragment_from(flow, (index, range.1), start, height, None);
             if rest.len() <= spec.count {
-                let row_height = if spec.balance {
+                let filled = if spec.balance {
                     balanced_height(flow, (index, range.1), start, spec.count).min(height)
                 } else {
                     height
                 };
-                let (row, _) = fragment_from(flow, (index, range.1), start, row_height, None);
-                rows.push((height, row));
+                let (row, _) = fragment_from(flow, (index, range.1), start, filled, None);
+                rows.push((height, filled, row));
                 break;
             }
             let (row, (next, next_start, next_offset)) =
@@ -958,7 +1006,7 @@ fn place_set(
             }
             index = next;
             start = (next_start, next_offset);
-            rows.push((height, row));
+            rows.push((height, height, row));
         }
     } else {
         let height = match (spec.balance, row_limit) {
@@ -974,12 +1022,12 @@ fn place_set(
         };
         let row_height = spec.column_height.unwrap_or(height);
         let (columns, _) = fragment(flow, range, base, height, None);
-        rows.push((row_height, columns));
+        rows.push((row_height, row_height, columns));
     }
     refuse_overflowing_avoid(flow, &rows)?;
     let mut y = top;
     let mut total = 0.0;
-    for (row_index, (row_height, columns)) in rows.into_iter().enumerate() {
+    for (row_index, (row_height, filled, columns)) in rows.into_iter().enumerate() {
         if row_index > 0 {
             y += spec.row_gap;
             total += spec.row_gap;
@@ -994,7 +1042,7 @@ fn place_set(
                 offset: column.offset,
                 x: index_in_row as f64 * (spec.width + spec.gap),
                 y,
-                height: row_height,
+                height: filled,
                 index_in_row,
             });
         }
@@ -1008,7 +1056,7 @@ fn place_set(
 /// Lay out the columns of `container`, a laid-out box whose children were laid out in one
 /// column of `spec.width`.
 pub(super) fn plan(container: &BoxNode, facts: &Facts, spec: Spec) -> Result<Plan, String> {
-    let flow = collect(container, facts)?;
+    let flow = collect(container, facts, spec.column_height.or(spec.height))?;
     let mut plan = Plan {
         flow_atoms: Vec::new(),
         spans: BTreeMap::new(),

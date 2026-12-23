@@ -77,6 +77,7 @@ private val popup = Spec(
     source = "DropdownMenuPopup",
     states = listOf(emptyList()),
     opened = "popup",
+    described = true,
     content = { List(2) { inner("menu-group", content = listOf(inner("menu-item", content = listOf(words("Copy").at("label"))))) } },
     build = { _, _ ->
         FullScreen {

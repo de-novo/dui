@@ -57,11 +57,30 @@ const INDICATOR = [56, 32];
 /// does not have (navigation-rail-item.wide-compose-expanded-selected-light@2x, row 60).
 const indicatorStart = (_, id) => (id.startsWith("navigation-rail-item") ? 20 : 0);
 
+/// An item of a floating bar: its icon and label share one round indicator. Desktop Compose
+/// 1.13 does not have it, so the sizes are the published ones of FloatingNavigationBarItem
+/// (`floatingBar` of the look's sources) and the colors those of the short bar's item, which
+/// it names too.
+const FLOATING = {
+  "variant:floating": { direction: "column", paddingX: 16, gap: 0 },
+  "variant:floating-start": { direction: "row", paddingX: 20, gap: 4 },
+};
+function floatingItem(base, facts, tokens) {
+  const id = "tab-bar-item.short-start-compose";
+  const { parts: [{ when, parts }] } = item(base, facts, tokens, { id, name: "floating", beside: true });
+  return Object.entries(FLOATING).map(([variant, along]) => ({
+    name: variant.split(":")[1], source: "floatingBar", only: [variant],
+    style: { ...along, alignItems: "center", justifyContent: "center", minWidth: 72, minHeight: 56, paddingY: 4, borderRadius: 9999 },
+    when: clone(when), parts: clone(parts),
+  }));
+}
+
 const NO_ROOM = { padding: 0, paddingTop: 0, paddingBottom: 0, gap: 0 };
 
 export function tabBarItem(entry, facts, tokens, base) {
   const one = (variant, name, isBeside) => item(base, facts, tokens, { id: `tab-bar-item.${variant}-compose`, name, only: [`variant:${variant}`], beside: isBeside });
-  return withVariants(entry, "short|short-start", { ...NO_ROOM, minWidth: 0 }, [one("short", "above", false), one("short-start", "beside", true)]);
+  const drawn = [one("short", "above", false), one("short-start", "beside", true), ...floatingItem(base, facts, tokens)];
+  return withVariants(entry, "short|short-start|floating|floating-start", { ...NO_ROOM, minWidth: 0 }, drawn);
 }
 
 export function tabBar(entry, facts, tokens) {

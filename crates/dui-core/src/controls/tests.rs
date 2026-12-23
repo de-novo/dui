@@ -6,11 +6,14 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const LOOKS: [&str; 10] = [
+mod app_values;
+
+const LOOKS: [&str; 11] = [
     "material3",
     "android-views",
     "winui",
     "adwaita",
+    "gtk",
     "cupertino",
     "qt-quick",
     "appkit",
@@ -241,13 +244,35 @@ fn switches_have_the_published_sizes_and_colors() {
     assert_eq!(size(part(root(&on), "track")), (51.0, 31.0));
     assert_eq!(size(part(root(&on), "thumb")), (28.0, 28.0));
     assert_eq!(paint(part(root(&on), "track")), "#34c759");
-    // The GTK documentation picture of GtkSwitch: 50 x 26.
-    assert_eq!(size(root(&switch("adwaita", true))), (50.0, 26.0));
+    // The GTK reference host, libadwaita 1.10: 46 x 26.
+    assert_eq!(size(root(&switch("adwaita", true))), (46.0, 26.0));
     // AOSP switch drawables: the thumb is 20 wide on a track 14 high.
     assert_eq!(
         size(part(root(&switch("android-views", true)), "thumb")),
         (20.0, 20.0)
     );
+}
+
+#[test]
+fn a_color_chooser_marks_the_color_the_app_chose() {
+    let marks = |style: Value| {
+        let chooser = json!({ "kind": "color-picker", "look": "adwaita" });
+        let mut model = model(chooser, &[], style);
+        expand(&mut model, ColorScheme::Light).expect("the chooser is drawn");
+        let mut found = Vec::new();
+        named(root(&model), "chosen", &mut found);
+        let mut own = Vec::new();
+        named(root(&model), "picked", &mut own);
+        (found.len(), own.len())
+    };
+    let accent = |color: &str| {
+        json!([{ "property": "accentColor", "value": { "kind": "color", "value": color },
+                 "from": { "syntax": "inline", "text": "app", "location": location() } }])
+    };
+    assert_eq!(marks(json!([])), (0, 0));
+    // A color of the palette is marked in its place, another one beside the palette.
+    assert_eq!(marks(accent("#3584e4")), (1, 0));
+    assert_eq!(marks(accent("#123456")), (1, 1));
 }
 
 #[test]
@@ -811,19 +836,20 @@ fn a_level_counts_whole_units_from_its_minimum() {
 }
 
 #[test]
-fn a_repeated_part_knows_its_row_and_the_days_that_bound_it() {
+fn a_repeated_part_knows_its_row_and_how_far_it_is_from_a_number() {
     let table = json!({ "schemaVersion": 1, "look": "a", "sources": { "page": "https://a" },
         "controls": { "calendar": { "source": "page", "root": { "parts": [{
             "name": "day", "repeat": "days", "text": "{n}", "when": [
                 { "if": ["before:first-enabled"], "style": { "opacity": 0.25 } },
                 { "if": ["after:last-enabled"], "style": { "opacity": 0.5 } },
-                { "if": ["column:firstWeekday/7=0"], "style": { "width": 10 } }
+                { "if": ["column:firstWeekday/7=0"], "style": { "width": 10 } },
+                { "if": ["from:index=-2"], "style": { "height": 4 } }
             ] }] } } } });
     let looks = Looks::parse(&[&table.to_string()]).expect("a table");
     let mut element: Element = serde_json::from_value(json!({
         "id": "month", "tag": "Month", "location": location(),
         "control": { "kind": "calendar", "look": "a", "numbers":
-            { "days": 9, "firstWeekday": 5, "first-enabled": 1, "last-enabled": 6 } }
+            { "days": 9, "firstWeekday": 5, "index": 3, "first-enabled": 1, "last-enabled": 6 } }
     }))
     .expect("an element");
     let missing = super::draw::control(&mut element, &looks, ColorScheme::Light);
@@ -840,4 +866,5 @@ fn a_repeated_part_knows_its_row_and_the_days_that_bound_it() {
     };
     assert_eq!(with(P::Opacity), [0, 7, 8]);
     assert_eq!(with(P::Width), [2]);
+    assert_eq!(with(P::Height), [1]);
 }

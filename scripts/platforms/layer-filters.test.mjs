@@ -26,8 +26,32 @@ test("effects become filters, the inner one of a chain first", () => {
       { kind: "offset", dx: 2, dy: 3 },
     ],
   );
-  assert.match(effectFilters({ kind: "blur", radiusX: 4 }), /radius/);
   assert.match(effectFilters({ kind: "blur", sigmaX: 4 }), /edge mode/);
+});
+
+test("a blur radius is measured, and its layer goes on past the edges by default", () => {
+  const blur = { kind: "blur", radiusX: 8, radiusY: 0 };
+  const layer = (filters) => ({
+    op: "beginLayer",
+    opacity: 1,
+    blend: "source-over",
+    localFilters: filters,
+  });
+  const size = { width: 40, height: 20 };
+  const place = (area) => placeFilters([layer(effectFilters(blur, area))], size);
+  const [whole] = place(size);
+  assert.equal(whole.filters[0].past, "pad");
+  assert.ok(Math.abs(whole.filters[0].stdDeviationX - 5.1188) < 1e-9);
+  assert.equal(whole.filters[0].stdDeviationY, 0);
+  assert.deepEqual(Object.keys(whole.filters[0]).sort(), [
+    "kind",
+    "past",
+    "stdDeviationX",
+    "stdDeviationY",
+  ]);
+  assert.match(place({ width: 20, height: 20 })[0].reason, /edges/);
+  const decal = effectFilters({ ...blur, tileMode: "decal" });
+  assert.equal(decal[0].past, undefined);
 });
 
 test("a color matrix's offsets move from 0..255 into 0..1", () => {

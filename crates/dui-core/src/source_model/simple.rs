@@ -1017,11 +1017,17 @@ simple_styles! {
     OpticalInsetEnd, "opticalInsetEnd", false, true, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     PixelSnapping, "pixelSnapping", true, true, SimpleInitial::Keyword("auto"),
-        SimpleValue::Keywords(&["auto", "round", "none"]);
+        SimpleValue::Keywords(&["auto", "round", "half-down", "none"]);
     PopoverArrowEdge, "popoverArrowEdge", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none", "top", "bottom", "left", "right", "start", "end"]);
     WheelCurvature, "wheelCurvature", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &["none"] };
+    WheelOffAxis, "wheelOffAxis", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    WheelCompactness, "wheelCompactness", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
+    WheelPerspective, "wheelPerspective", false, false, SimpleInitial::Number(0.003),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
     MasonryTolerance, "masonryTolerance", false, true, SimpleInitial::Keyword("normal"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["normal", "infinite"] };
     RepeatedCopies, "repeatedCopies", false, false, SimpleInitial::Number(1.0),

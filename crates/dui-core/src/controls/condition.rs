@@ -2,8 +2,8 @@
 //! the control, the others where the repetition being drawn stands.
 use super::draw::{Scene, Slots};
 use super::repetition::Repetition;
-use super::value::{Context, rounded};
-use crate::source_model::{ColorScheme, ControlState};
+use super::value::{Context, color, rounded};
+use crate::source_model::{ColorScheme, ControlState, StyleProperty as P, StyleValue as V};
 use std::str::FromStr;
 
 /// The two sides of a test such as `hour=7`.
@@ -47,8 +47,9 @@ impl Scene<'_> {
         Ok(match condition {
             "first" => self.place().is_some_and(Repetition::is_first),
             "last" => self.place().is_some_and(Repetition::is_last),
+            "odd" => self.item.is_some_and(Repetition::is_odd),
             // A repetition the control's `index` names, and those below its `value`.
-            "current" => self.is_chosen(),
+            "current" => self.is_named("index"),
             "filled" => {
                 let value = self.control.numbers.get("value").copied().unwrap_or(0.0);
                 self.item.is_some_and(|item| item.place() < value)
@@ -66,15 +67,36 @@ impl Scene<'_> {
         Ok(Some(match field {
             "variant" => one_of(self.control.variant.as_ref(), test),
             "size" => one_of(self.control.size.as_ref(), test),
-            "slot" => test.split('|').any(|name| slots.present.contains_key(name)),
+            // `slot:each:mark-after`: one of the slots `mark-after-1`, `mark-after-2` and so on.
+            "slot" => test
+                .split('|')
+                .any(|name| match name.strip_prefix("each:") {
+                    Some(family) => slots.present.keys().any(|slot| {
+                        slot.strip_prefix(family)
+                            .is_some_and(|rest| rest.starts_with('-'))
+                    }),
+                    None => slots.present.contains_key(name),
+                }),
             // `more:actions=2`: the slot holds more nodes than this.
             "more" => {
                 let (name, most) = sides::<usize>(test)?;
                 slots.present.get(name).is_some_and(|count| *count > most)
             }
+            "odd" => slots.present.get(test).is_some_and(|count| count % 2 == 1),
             // The app states the number, so a default of the look does not count.
-            "has" => self.control.numbers.contains_key(test),
+            "has" => test
+                .split('|')
+                .any(|name| self.control.numbers.contains_key(name)),
             "scheme" if test == "dark" => self.scheme == ColorScheme::Dark,
+            // `accent:#3584e4|#1c71d8`: the accent color the app gives the control is one of
+            // these. `accent:any` holds for every color.
+            "accent" => match self.author(P::AccentColor) {
+                Some(V::Color { value, .. }) => {
+                    let value = color(&value, self)?;
+                    test.split('|').any(|one| one == "any" || one == value)
+                }
+                Some(_) | None => false,
+            },
             // The value lies above a fraction of the range, or above another number of it.
             "above" => {
                 let limit = test.parse().or_else(|_| self.number(test));
@@ -102,18 +124,25 @@ impl Scene<'_> {
             let both = self.item.zip(self.number(test).ok());
             both.is_some_and(|(item, number)| holds(item, number))
         };
-        let is_selected = |index: Option<usize>| {
-            let selected = index.and_then(|index| self.selected.get(index));
-            selected.is_some_and(|selected| *selected)
+        let is = |index: Option<usize>| {
+            let node = index.and_then(|index| self.items.get(index));
+            node.is_some_and(|node| node.is(test))
         };
         Ok(Some(match (field, test) {
             // `below:value`: the step this repetition stands for lies below that number.
             ("below", _) => against(&|item, number| item.step() < number),
             ("at", _) => against(&|item, number| item.step() == rounded(number)),
             // The repetition a number names, and those on both sides of it.
-            ("current", _) => against(&|item, number| item.place() == number),
+            ("current", _) => self.is_named(test),
             ("before", _) => against(&|item, number| item.place() < number),
             ("after", _) => against(&|item, number| item.place() > number),
+            // `from:index=-2`: this repetition is the second before the one the number names.
+            ("from", _) => {
+                let (name, wanted) = sides::<f64>(test)?;
+                let number = self.number(name)?;
+                self.item
+                    .is_some_and(|item| item.place() - number == wanted)
+            }
             // `reaches:level=0.5`: the number covers this share of the repetition.
             ("reaches", _) => {
                 let (name, share) = sides::<f64>(test)?;
@@ -133,11 +162,11 @@ impl Scene<'_> {
                 self.item
                     .is_some_and(|item| item.column(from, columns) == wanted)
             }
-            // The node of a repeated slot, or the one before it, is a selected control.
-            ("item", "selected") => is_selected(self.item.map(|item| item.index)),
-            ("previous", "selected") => {
-                is_selected(self.item.and_then(|item| item.index.checked_sub(1)))
-            }
+            // `item:selected`, `next:row`: the node of a repeated slot, or the one before or
+            // after it, is a selected control or a control of this kind.
+            ("item", _) => is(self.item.map(|item| item.index)),
+            ("previous", _) => is(self.item.and_then(|item| item.index.checked_sub(1))),
+            ("next", _) => is(self.item.map(|item| item.index + 1)),
             _ => return Ok(None),
         }))
     }
@@ -154,10 +183,10 @@ impl Scene<'_> {
 
     /// Whether `index` names this repetition, or `index-2`, `index-3` and so on, which a
     /// control has when several are chosen.
-    fn is_chosen(&self) -> bool {
+    fn is_named(&self, number: &str) -> bool {
         let names = (1_usize..).map(|at| match at {
-            1 => "index".to_owned(),
-            _ => format!("index-{at}"),
+            1 => number.to_owned(),
+            _ => format!("{number}-{at}"),
         });
         names
             .map_while(|name| self.number(&name).ok())

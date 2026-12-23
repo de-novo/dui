@@ -70,7 +70,7 @@ fn draw(
             );
             let painted = match card {
                 CardModel::Painted(painted) => painted,
-                CardModel::Unrenderable(reason) => return Err(reason),
+                CardModel::Unrenderable(reason) => return Err(reason.to_string()),
             };
             let report = serde_json::to_value(&painted.card.report).map_err(|e| e.to_string());
             let view = view

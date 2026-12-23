@@ -35,9 +35,18 @@ pub(super) fn paint_node(node: &Value) -> Value {
         return node.clone();
     }
     // The marker carries the image of a `list-style-image` marker.
+    // A drawing around its element's content is painted by the element's id.
+    let drawn: &[&str] = match node.get("drawing") {
+        Some(_) => &["id", "drawing"],
+        None => &[],
+    };
     let mut kept: serde_json::Map<_, _> = ["tag", "location", "marker", "particles"]
-        .into_iter()
-        .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
+        .iter()
+        .chain(drawn)
+        .filter_map(|key| {
+            node.get(*key)
+                .map(|value| ((*key).to_owned(), value.clone()))
+        })
         .collect();
     if tag == "fieldset" {
         // A disabled fieldset disables its controls, but not those of its first legend.

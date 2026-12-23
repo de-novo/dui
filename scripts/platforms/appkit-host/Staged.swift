@@ -3,11 +3,11 @@
 import AppKit
 
 /// What one case shows in one scene: the window that holds it, the view whose bounds are the
-/// control's frame, and the views to draw with Core Animation, or none for `draw(_:)`.
+/// control's frame, and the views whose layers make the picture.
 struct Staged {
   let window: NSWindow
   let frame: NSView
-  var layers: [NSView] = []
+  let layers: [NSView]
 }
 
 /// A plain square, for content that the app gives, such as an icon: a flat color that both
@@ -59,6 +59,11 @@ func laidOut(_ frame: NSView) -> Facts {
           let title = button.convert(cell.titleRect(forBounds: button.bounds), to: frame)
           let top = frame.isFlipped ? title.minY : frame.bounds.height - title.maxY
           labels.append(["text": button.title, "frame": rect(NSRect(x: title.minX, y: top, width: title.width, height: title.height))])
+        }
+      case let header as NSTableHeaderView:
+        for (at, column) in (header.tableView?.tableColumns ?? []).enumerated() {
+          let title = header.convert(column.headerCell.titleRect(forBounds: header.headerRect(ofColumn: at)).insetBy(dx: 6, dy: 5), to: frame)
+          labels.append(["text": column.title, "frame": rect(title)])
         }
       case is NSImageView:
         images.append(["frame": rect(place(child, in: frame))])

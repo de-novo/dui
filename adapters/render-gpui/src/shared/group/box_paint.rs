@@ -379,7 +379,7 @@ impl Drawer<'_, '_> {
 
 /// Paints every pixel of the rounded `outer` area outside the rounded `inner` one with
 /// its share of the ring, antialiased as Chrome draws a rounded ring.
-pub(super) fn fill_ring(
+pub(in crate::shared) fn fill_ring(
     raster: &mut Raster,
     (outer, radii): (Rect, EllipticalRadii),
     inner: Option<(Rect, EllipticalRadii)>,

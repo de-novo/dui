@@ -17,7 +17,11 @@ func parts(_ view: NSView) -> Facts {
   case let tabs as NSTabView:
     return ["contentRect": rect(tabs.contentRect), "minimumSize": size(tabs.minimumSize)]
   case let box as NSBox:
-    return ["borderRect": rect(box.borderRect), "titleRect": rect(box.titleRect),
+    // The title from the top left, where a picture has it; the other rects are AppKit's own.
+    let title = box.titleRect
+    let top = box.isFlipped ? title.minY : box.bounds.height - title.maxY
+    return ["borderRect": rect(box.borderRect), "titleRect": rect(title),
+            "titleFrame": rect(NSRect(x: title.minX, y: top, width: title.width, height: title.height)),
             "contentViewMargins": size(box.contentViewMargins),
             "titleFont": describe(box.titleFont)]
   case let row as NSTableRowView:
@@ -25,6 +29,7 @@ func parts(_ view: NSView) -> Facts {
     // where its text is drawn, so that a comparison places the row's content there.
     guard let label = row.subviews.compactMap({ $0 as? NSTextField }).first else { return [:] }
     return ["contentFrame": rect(label.alignmentRect(forFrame: label.frame))]
+  case let scroll as NSScrollView: return tableParts(scroll)
   case let gauge as NSLevelIndicator:
     guard let cell = gauge.cell as? NSLevelIndicatorCell, gauge.numberOfTickMarks > 0 else {
       return [:]

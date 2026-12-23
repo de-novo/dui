@@ -2,7 +2,7 @@
 // places are UIKit's answers for the capsules, pictures and labels; the colors come from the
 // host's pictures.
 import { round } from "../look-facts.mjs";
-import { chevron } from "../shapes.mjs";
+import { chevron, sideChevron } from "../shapes.mjs";
 import { font, pair, placed, type, unmeasured } from "./shared.mjs";
 
 const NAV = "navigation-bar";
@@ -42,6 +42,38 @@ function titleMenu(facts) {
     only: ["has:menu"],
     style: { position: "relative", width: disc.width, height: disc.height, marginStart: round(disc.x - end(title)), borderRadius: disc.height / 2, background: facts.color("barMenu", id, "menu", "color") },
     parts: [{ ...placed(facts, "bar-menu-arrow", arrow, chevron(arrow, "down", "drawn"), disc) }].map((part) => ({ ...part, style: { ...part.style, color: facts.color("barMenuArrow", id, "arrow", "color") } })),
+  };
+}
+
+/// The number that tells a button it stands in a navigation bar.
+export const IN_BAR = "navigation";
+
+/// The words of a button of a navigation bar, which an inactive window dims more than its
+/// picture. A toolbar leaves both as they are.
+const wordColor = (facts) => facts.color("barWord", NAV, "words.0", "color", pair(facts, NAV, "fill.0"));
+
+/// The button that goes back: an arrow on glass and, when it names the page, the name.
+export function backButton(facts) {
+  const { height } = room(facts);
+  const [text, [alone], [wide]] = [words(facts, "back-text", "Home"), parts(facts, "back").glass, parts(facts, "back-text").glass];
+  const [arrow, beside] = [facts.probe(`${NAV}.back`, "words.0"), facts.probe(`${NAV}.back-text`, "words.0")];
+  const mark = placed(facts, "bar-back", arrow, sideChevron(arrow, "left", "drawn"), alone);
+  const { left, ...style } = mark.style;
+  const [before, after] = [round(beside.x - wide.x), round(end(wide) - end(text.frame))];
+  return {
+    source: "navigation",
+    open: [GLASS, { if: ["slot:icon"], what: "A picture of the application in place of the arrow, which the UIKit host has not measured" }],
+    root: {
+      name: "capsule",
+      source: "measured",
+      style: { position: "relative", height, minWidth: height, borderRadius: height / 2, alignItems: "start", shrink: 0, paddingStart: left, ...glass(facts, "bar", NAV, 0), ...font(text), color: facts.color("barButton", NAV, "words.1", "color", pair(facts, NAV, "fill.1")) },
+      when: [{ if: ["slot:label"], style: { paddingStart: before, paddingEnd: after } }],
+      parts: [
+        { ...mark, only: ["!slot:icon"], style: { width: style.width, height: style.height, marginTop: style.top } },
+        { name: "icon", style: { alignSelf: "center" }, slot: "icon" },
+        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height, marginTop: text.frame.y, marginStart: round(text.frame.x - beside.x - arrow.width), color: wordColor(facts) }, slot: "label" },
+      ],
+    },
   };
 }
 
@@ -107,11 +139,12 @@ export function navigationBar(facts) {
   const bare = ["slot:title|subtitle|leading|trailing|center|prompt"];
   return {
     source: "navigation",
+    hands: [`number:${IN_BAR}=1`],
     open: [
       GLASS,
       unmeasured("Where the title goes when the buttons leave it no room in the middle"),
       { if: ["slot:subtitle", "!variant:large"], what: "The font of the subtitle, which UIKit draws narrower than the system font of its size" },
-      { if: ["slot:center", "!has:titleFirst"], what: "The items for the middle of the bar are behind its button with three dots, as in the navigator style" },
+      { if: ["slot:center", "!has:titleFirst", "!variant:large"], what: "The items for the middle of the bar are behind its button with three dots, as in the navigator style" },
     ],
     root: {
       name: "bar",
@@ -126,6 +159,7 @@ export function navigationBar(facts) {
           parts: [
             titles(facts, "titles", ["!has:titleFirst"], { ...center, alignItems: "center" }),
             { name: "center", only: ["has:titleFirst"], style: { ...center, justifyContent: "center", height }, slot: "center" },
+            { name: "center-large", only: ["variant:large"], style: { ...center, justifyContent: "center", alignItems: "center", height }, slot: "center" },
             { name: "leading", style: { gap: between, height }, slot: "leading" },
             titles(facts, "titles-first", ["has:titleFirst"], { alignItems: "start" }, after),
             { name: "space", style: { grow: 1 } },
@@ -135,7 +169,7 @@ export function navigationBar(facts) {
               parts: [
                 { name: "items", style: { gap: between, height }, slot: "trailing" },
                 overflow(facts, "overflow", ["has:overflow"]),
-                overflow(facts, "more", ["!has:overflow", "slot:center", "!has:titleFirst"]),
+                overflow(facts, "more", ["!has:overflow", "slot:center", "!has:titleFirst", "!variant:large"]),
               ],
             },
           ],
@@ -193,7 +227,6 @@ export function toolbarButton(facts) {
     open: [
       GLASS,
       { if: ["slot:badge"], what: "UIKit moves a badge by up to a point with the width of its text" },
-      { if: ["variant:prominent", "inactive"], what: "The color of what stands on the button in an inactive window, too close to the fill for the host's marks; the active color is drawn" },
       { if: ["slot:content"], what: "A view of the application on the glass, which gives it its own size" },
     ],
     root: {
@@ -202,8 +235,9 @@ export function toolbarButton(facts) {
       style: { position: "relative", height, minWidth: height, paddingX: round(picture.x - wide.x), borderRadius: height / 2, alignItems: "center", justifyContent: "center", shrink: 0, ...glass(facts, "bar", NAV, 0), fontSize: weight.fontSize, fontWeight: weight.fontWeight },
       when: [
         { if: ["slot:label"], style: { paddingX: round(text.frame.x - frame.x) } },
+        { if: ["slot:label", `has:${IN_BAR}`], style: { color: wordColor(facts) } },
         { if: ["disabled"], style: { color: color("barDisabled", ".disabled", "words.0", 0) } },
-        { if: ["variant:prominent"], style: { ...glass(facts, "barProminent", `${NAV}.prominent`, 2), color: color("barProminentText", ".prominent", "words.2", 2, { inactive: false }), fontWeight: font(words(facts, "prominent", "Done")).fontWeight } },
+        { if: ["variant:prominent"], style: { ...glass(facts, "barProminent", `${NAV}.prominent`, 2), color: facts.color("barProminentText", "toolbar.mixed", "icon.2"), fontWeight: font(words(facts, "prominent", "Done")).fontWeight } },
         { if: ["variant:shared|bare"], style: { background: "#00000000", boxShadow: "none" } },
         { if: ["variant:bare"], style: { color: facts.color("barBare", `${NAV}.bare`, "icon.0") } },
         { if: ["variant:shared", "slot:label"], style: { paddingX: round(words(facts, "center", "Center").frame.x - group.x) } },

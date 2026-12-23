@@ -55,6 +55,15 @@ fn mixed_percentage_calc_evaluates_against_a_definite_basis() {
         ])),
         Some(140.0)
     );
+    // round(down, 100% / 3, 1px)
+    assert_eq!(
+        eval(N::Round {
+            strategy: sm::RoundStrategy::Down,
+            value: Box::new(dim(100.0 / 3.0, sm::LengthUnit::Percent)),
+            step: Box::new(dim(1.0, sm::LengthUnit::Px)),
+        }),
+        Some(66.0)
+    );
     // calc(-3em + 100vh), resolved against the viewport rather than a basis.
     assert_eq!(
         length_expression_px(
@@ -69,6 +78,46 @@ fn mixed_percentage_calc_evaluates_against_a_definite_basis() {
         ),
         Some(452.0)
     );
+}
+
+/// CSS Flexbox 1 §9.8: an item that stretches across a column has the width of the column, so
+/// a calculation in it has a basis. An item along a row has none.
+#[test]
+fn percentage_calc_resolves_in_a_row_that_stretches_across_a_column() {
+    use sm::StyleProperty as P;
+    let blocks = |direction: &str| {
+        let mut block = element("block", "div", Vec::new());
+        let share = |value, unit| sm::LengthExpressionNode::Dimension { value, unit };
+        let expression = sm::LengthExpressionNode::Round {
+            strategy: sm::RoundStrategy::Down,
+            value: Box::new(sm::LengthExpressionNode::Sum {
+                terms: vec![
+                    share(20.0, sm::LengthUnit::Percent),
+                    share(-1.6, sm::LengthUnit::Px),
+                ],
+            }),
+            step: Box::new(share(1.0, sm::LengthUnit::Px)),
+        };
+        block.style.push(declaration(
+            P::Width,
+            sm::StyleValue::LengthExpression { expression },
+        ));
+        let flex = |id: &str, direction: &str, child| {
+            let mut one = element(id, "div", vec![sm::Node::Element(child)]);
+            one.style.extend([
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword(direction)),
+                declaration(P::Position, keyword("relative")),
+            ]);
+            one
+        };
+        let mut outer = flex("outer", direction, flex("row", "row", block));
+        outer.style.push(declaration(P::Width, px(200.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(outer)]));
+        box_by_id(&tree, "block").width
+    };
+    assert_eq!(blocks("column"), 38.0);
+    assert_eq!(blocks("row"), 0.0);
 }
 
 #[test]

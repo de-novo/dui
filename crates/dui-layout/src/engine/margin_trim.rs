@@ -43,7 +43,10 @@ impl Trim {
 pub(super) fn apply(builder: &mut Builder<'_>) -> Result<bool, LayoutError> {
     let mut changed = false;
     for (node, trim) in builder.margin_trims.clone() {
-        if builder.tree.style(node)?.display != Display::Block {
+        if !matches!(
+            builder.tree.style(node)?.display,
+            Display::Block | Display::FlowRoot
+        ) {
             continue;
         }
         for (top, applies) in [(true, trim.start), (false, trim.end)] {

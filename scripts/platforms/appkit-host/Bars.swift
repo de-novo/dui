@@ -88,6 +88,25 @@ func settle(_ window: NSWindow) {
   window.layoutIfNeeded()
 }
 
+/// Waits until nothing under `view` moves: a slider lets its knob glide to its place.
+func settle(_ window: NSWindow, _ view: NSView) {
+  let places = { () -> [NSRect] in
+    var all: [NSRect] = []
+    func visit(_ view: NSView) {
+      all.append(view.frame)
+      view.subviews.forEach(visit)
+    }
+    visit(view)
+    return all
+  }
+  settle(window)
+  for _ in 0..<40 {
+    let before = places()
+    settle(window)
+    if places() == before { return }
+  }
+}
+
 /// The bar of a window and the views that stand on it: the buttons, and what holds the title.
 func stagedBar(_ window: NSWindow) -> Staged {
   let buttons: [NSView] = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }

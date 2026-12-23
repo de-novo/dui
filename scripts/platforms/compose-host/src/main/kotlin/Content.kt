@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 
@@ -21,6 +23,12 @@ fun Modifier.part(name: String): Modifier {
 @Composable
 fun Block(size: Int, name: String = "block") {
     Box(Modifier.part(name).size(size.dp).background(LocalContentColor.current))
+}
+
+/** The square where the composable hands its icon the color to take. */
+@Composable
+fun Tinted(size: Int, color: Color, name: String) {
+    CompositionLocalProvider(LocalContentColor provides color) { Block(size, name) }
 }
 
 /** A piece of a composable's content; `slot` is the control's slot when it has a name. */

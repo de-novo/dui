@@ -1,9 +1,10 @@
 # 共享布局引擎
+> 2026-12-23：英文版 §5 的 `pixelSnapping` 说明改为按取值标记盒子。本译文尚未同步。
 > 2026-12-23：英文版 §5 的竖排说明新增了字体的竖排字形（`vert`、`vhal`）、竖排子树中另有书写模式的盒子、替换元素的自然尺寸与百分比尺寸，以及行内盒的 `cutTop`、`cutBottom`。本译文尚未同步。
 > 2026-12-23：英文版新增了文字宽度向上取整到 1/64 px 的规则，以及按 `contentLanguage` 处理大小写的规则。本译文尚未同步。
 > 2026-12-23：英文版竖排说明中，行内框按中央基线对齐的规则，以及竖排子树可包含已声明宽高的图像、`svg`、`canvas`、`video` 的规则已更改。本译文尚未同步。
 > 2026-12-23：英文版 §5 的 `edgeConstraint` 说明中，约束求解器改为 dui-layout 自带的 Cassowary 单纯形求解器，并新增了平局规则（Bland 规则，按模型顺序取第一个顶点）。本译文尚未同步。
-> 2026-12-23：英文版 §5 新增了 `wheelCurvature`、`lensMagnification`（滚轮圆柱投影与放大镜）、`depthAlignment`（深度对齐）和 `repeatedCopies`（重复副本及其步进）的说明。本译文尚未同步。
+> 2026-12-23：英文版 §5 新增了 `wheelCurvature`、`lensMagnification`（滚轮圆柱投影与放大镜，含 `wheelOffAxis`、`wheelCompactness`、`wheelPerspective` 以及行转角的规则）、`depthAlignment`（深度对齐）和 `repeatedCopies`（重复副本及其步进）的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了 `initialLetterSize`、`initialLetterSink` 首字下沉的布局规则，以及相对定位的浮动按其原位置缩短旁边各行的规则。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `scrollbarPlacement` 与 `scrollbarInset*`（滚动条位置及轨道、滑块的绘制）的说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `slotPlacement`（栏位槽）的布局说明。本译文尚未同步。
@@ -55,6 +56,7 @@
 > 2026-12-20：英文版新增 document ancestry projection 的布局输入规则：已证明的惰性外部组件边界不产生盒、选择器祖先或定位依赖；`omittedComponentAncestors` 只是来源证据，绝不能具体化为盒（#1035）。本译文尚未同步。
 > 2026-12-20：英文版新增文本装饰的 paint-only 几何规则（装饰墨迹不影响尺寸、位置、换行、baseline 或 scrollable overflow；propagation 不是普通继承）（#1580）。本译文尚未同步。
 > 2026-12-20：英文版 §5 新增滚动条空间规则：保留空间遵循经证明的环境事实（overlay/classic 及厚度），gutter 仅作用于 inline 边缘，依赖内容 overflow 的 presence 不作猜测而以精确原因保持 unknown（#1585）。本译文尚未同步。
+> 2026-12-23：英文版新增 `tableLayout: grow` 的列宽规则。本译文尚未同步。
 > 2026-12-19：英文版新增 `TextFont::features`/`TextFont::variation_axes` 测量输入（CSS Fonts 4 §6–7 的解析并集映射）、归档测量器的整形应用规则，以及外部 JSON-lines 测量协议携带这两个字段的规则（#1583）。本译文尚未同步。
 > 2026-12-19：英文版更新：CSS 数学函数 `calc()`/`min()`/`max()`/`clamp()`（任意嵌套）以源码模型的类型化 `lengthExpression` 树到达布局，不再重新解析文本，按视口、字体度量、容器查询与百分比基求值（#1565）。本译文尚未同步。
 > 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。

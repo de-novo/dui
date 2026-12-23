@@ -6,6 +6,8 @@ import { bindingFor, controlTree, readControl } from "../../adapters/native-map/
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
+import { table as adwaitaTable } from "./adwaita-look.mjs";
+import { table as gtkTable } from "./gtk-look.mjs";
 import { table as composeTable } from "./compose-look.mjs";
 import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
 
@@ -77,6 +79,34 @@ test("the compose look is what its generator writes from the Compose host's meas
   assert.deepEqual(outlined.style, { background: "#00000000", color: "$onSurfaceVariant", borderColor: "$outlineVariant" });
   // The slider pads to the 48 dp minimum interactive size the host measured.
   assert.equal(generated.controls.slider.root.style.minInteractiveSize, 48);
+});
+
+test("the adwaita look is what its generator writes from the GTK host's measurements", () => {
+  const known = read("rules/controls/adwaita.v1.json");
+  const generated = adwaitaTable(read("rules/controls/measured/gtk.v1.json"), known);
+  assert.deepEqual(known, generated);
+  assert.deepEqual([generated.colors.view.light, generated.colors.view.dark], ["#ffffff", "#1d1d20"]);
+  const { width, height } = generated.controls.switch.root.style;
+  assert.deepEqual([width, height], [46, 26]);
+});
+
+test("a look value that the GTK pictures do not show is refused", () => {
+  const measured = structuredClone(read("rules/controls/measured/gtk.v1.json"));
+  measured.cases["switch-checked"].scenes.dark.measured.track = "#112233";
+  assert.throws(() => adwaitaTable(measured, read("rules/controls/adwaita.v1.json")), /switch-checked shows #112233 at track in dark/);
+});
+
+test("the gtk look is what its generator writes from the pictures of GTK's own theme", () => {
+  const measured = read("rules/controls/measured/gtk-default.v1.json");
+  const generated = gtkTable(measured);
+  assert.deepEqual(read("rules/controls/gtk.v1.json"), generated);
+  // Its colors are opaque and its boxes have an edge, unlike those of libadwaita.
+  assert.equal(generated.extends, undefined);
+  assert.deepEqual([generated.colors.view.light, generated.colors.view.dark], ["#ffffff", "#2d2d2d"]);
+  assert.equal(generated.controls.button.root.style.border, 1);
+  const changed = structuredClone(measured);
+  changed.cases["button-hovered"].scenes.dark.measured.column.edge[0] = "#112233";
+  assert.throws(() => gtkTable(changed), /button-hovered shows #112233 at column.edge.0 in dark/);
 });
 
 test("macOS controls take the look that the AppKit host measured", () => {

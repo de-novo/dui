@@ -58,17 +58,39 @@ export function weekdayNames(start, locale, { letters = {}, weekday = "narrow", 
   return upper ? names.map((name) => name.toLocaleUpperCase(locale)) : names;
 }
 
+function weekInfoOf(locale) {
+  const region = new Intl.Locale(locale);
+  return region.getWeekInfo?.() ?? region.weekInfo ?? {};
+}
+
 /** The weekday a language's region begins its weeks on; 0 is Sunday. */
 export function weekStartOf(locale) {
-  const region = new Intl.Locale(locale);
-  const { firstDay } = region.getWeekInfo?.() ?? region.weekInfo ?? {};
+  const { firstDay } = weekInfoOf(locale);
   return firstDay === undefined ? undefined : firstDay % 7;
 }
 
-/** The days of the month before and of the month after that fill `weeks` rows. */
-export function daysAround(shown, { days, firstWeekday }, weeks) {
+/** The first and the last day of a week of the year, as the calendar of a region counts them: the
+ * first week has at least as many days of the year as the region asks for. */
+export function weekOf({ weekOfYear, yearForWeekOfYear }, locale, weekStart = weekStartOf(locale)) {
+  const { minimalDays } = weekInfoOf(locale);
+  if (minimalDays === undefined) return {};
+  const newYear = Date.UTC(yearForWeekOfYear, 0, 1);
+  const before = (new Date(newYear).getUTCDay() - weekStart + 7) % 7;
+  const first = newYear - before * DAY + (7 - before < minimalDays ? 7 * DAY : 0);
+  const selected = first + (weekOfYear - 1) * 7 * DAY;
+  return { selected: new Date(selected), end: new Date(selected + 6 * DAY) };
+}
+
+/** The days of the month before and of the month after that fill `weeks` rows. With `leads` a
+ * month that begins on the first day of a week still comes after a week of the month before. */
+export function daysAround(shown, { days, firstWeekday }, { weeks, leads }) {
   const start = monthStart(shown);
-  const before = Array.from({ length: firstWeekday }, (_, at) => String(new Date(start - (firstWeekday - at) * DAY).getUTCDate()));
-  const after = Array.from({ length: weeks * 7 - firstWeekday - days }, (_, at) => String(at + 1));
+  const lead = leads && firstWeekday === 0 ? 7 : firstWeekday;
+  const before = Array.from({ length: lead }, (_, at) => String(new Date(start - (lead - at) * DAY).getUTCDate()));
+  const after = Array.from({ length: weeks * 7 - lead - days }, (_, at) => String(at + 1));
   return Object.fromEntries(Object.entries({ before, after }).filter(([, list]) => list.length));
 }
+
+/** The slot of each day of the month on show that the application decorates. */
+export const decorationsOf = (shown, decorations) =>
+  Object.fromEntries(decorations.filter(({ date }) => date >= monthStart(shown) && date < nextMonth(shown)).map(({ date, decoration }) => [`decoration-${date.getUTCDate()}`, [decoration]]));

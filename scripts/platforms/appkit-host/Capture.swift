@@ -51,34 +51,6 @@ func host(_ view: NSView, in scene: Scene, size: (NSView) -> NSSize) -> Offscree
   return window
 }
 
-/// The window's content on the window background, `scale` pixels per point.
-func picture(of window: NSWindow, scale: CGFloat) -> NSBitmapImageRep {
-  let content = window.contentView!
-  // A view that has not drawn yet, such as a table row, draws nothing into the first capture.
-  content.layoutSubtreeIfNeeded()
-  window.displayIfNeeded()
-  let rep = NSBitmapImageRep(
-    bitmapDataPlanes: nil, pixelsWide: Int((content.bounds.width * scale).rounded()),
-    pixelsHigh: Int((content.bounds.height * scale).rounded()), bitsPerSample: 8,
-    samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
-    bytesPerRow: 0, bitsPerPixel: 0)!
-  rep.size = content.bounds.size
-  window.appearance!.performAsCurrentDrawingAppearance {
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    NSColor.windowBackgroundColor.setFill()
-    content.bounds.fill()
-    NSGraphicsContext.restoreGraphicsState()
-    content.cacheDisplay(in: content.bounds, to: rep)
-  }
-  return sRGB(rep)
-}
-
-/// The picture in sRGB, so its bytes compare with other renderers.
-func sRGB(_ rep: NSBitmapImageRep) -> NSBitmapImageRep {
-  rep.converting(to: .sRGB, renderingIntent: .relativeColorimetric) ?? rep
-}
-
 func write(_ rep: NSBitmapImageRep, to url: URL) throws {
   guard let data = rep.representation(using: .png, properties: [:]) else {
     throw HostError("cannot encode \(url.lastPathComponent)")

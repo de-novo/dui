@@ -12,6 +12,9 @@ declare const nativeBox: typeof import("./native-box.js").nativeBox;
 declare const edgeCutout: typeof import("./edge-cutout.js").edgeCutout;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
+declare const drawsChildren: typeof import("./drawing-host.js").drawsChildren;
+declare const drawingAssets: typeof import("./drawing-host.js").drawingAssets;
+declare const hostDrawing: typeof import("./drawing-host.js").hostDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
 declare const pseudoRule: typeof import("./pseudo-rules.js").pseudoRule;
@@ -3500,6 +3503,8 @@ function applyResolvedStyle(
     if (css) style.setProperty(cssProperty, css);
   }
   setKeyword("flex-wrap", "wrap");
+  // CSS Flexbox 2 writes the direction and the balancing as two words.
+  if (keywordCss(values.wrap) === "balance-reverse") style.flexWrap = "wrap-reverse balance";
   setNumber("flex-grow", "grow");
   setNumber("flex-shrink", "shrink");
   const basis = flexBasisCss(values.flexBasis, input);
@@ -3584,7 +3589,7 @@ function applyResolvedStyle(
   setKeyword("text-underline-position", "textUnderlinePosition");
   setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
-  setKeyword("table-layout", "tableLayout");
+  applyTableLayout(style, values, unresolved);
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   setKeyword("vertical-align", "verticalAlign");
@@ -3926,6 +3931,25 @@ function applyResolvedStyle(
   applyPathTrim(element, values, unresolved);
   applyLineClamp(element, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
+}
+
+/** CSS has no table whose columns grow by a share of the room left over, so that is reported. */
+function applyTableLayout(
+  style: CSSStyleDeclaration,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
+  const layout = keywordCss(values.tableLayout);
+  if (layout === undefined) return;
+  if (layout !== "grow") {
+    style.setProperty("table-layout", layout);
+    return;
+  }
+  unresolved.push({
+    property: "tableLayout",
+    text: "tableLayout: grow",
+    reason: "render-web cannot share the room left over among table columns yet",
+  });
 }
 
 /**
@@ -4901,6 +4925,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   const canvasBudget = { remaining: 8 };
   const targets = new Map<string, HTMLElement>();
   const motions: MotionRecord[] = [];
+  // Drawings that paint among the children of their element, which are drawn once those are.
+  const hostedDrawings: { element: HTMLElement; drawing: Json }[] = [];
   let pendingImageLoads = 0;
   let resolveImagesSettled: () => void = () => undefined;
   const imagesSettled = new Promise<void>((resolve) => {
@@ -5181,14 +5207,24 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const recorded =
       node.tag === "canvas" && node.props?.["data-dui-canvas-status"]?.value === "recorded";
     // A drawing in the model is drawn from the model; the recorded frame is the fallback.
-    const drawn = node.drawing ? paintDrawing(document, node.drawing) : undefined;
+    const hosted = node.drawing && drawsChildren(node.drawing);
+    const drawn = node.drawing && !hosted ? paintDrawing(document, node.drawing) : undefined;
+    if (drawn) {
+      const base = scope.input.assetBaseUrl;
+      resourceLoads.push(
+        drawingAssets(document, node.drawing, base).then((pictures) => {
+          if (pictures.size) paintDrawing(document, node.drawing, pictures, drawn);
+        }),
+      );
+    }
     const frame =
       drawn ?? (recorded ? replayCanvasFrame(document, node.props, canvasBudget) : undefined);
-    const canvasReason = drawn
-      ? undefined
-      : recorded && !frame
-        ? CANVAS_UNRENDERABLE_REASON
-        : unrenderableCanvasReason(node, scope);
+    const canvasReason =
+      drawn || hosted
+        ? undefined
+        : recorded && !frame
+          ? CANVAS_UNRENDERABLE_REASON
+          : unrenderableCanvasReason(node, scope);
     const childlessPackageBoundary =
       typeof node.module === "string" &&
       node.module.length > 0 &&
@@ -5216,7 +5252,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
                 typeof node.tag === "string" && node.tag ? node.tag : "component",
               )
             : createElementForTag(
-                node.kind === "layer" ? "div" : roleTag(node, parentNamespace),
+                node.kind === "layer" || hosted ? "div" : roleTag(node, parentNamespace),
                 parentNamespace,
               ));
     element.dataset.duiNode = node.id;
@@ -5224,6 +5260,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     if (missingImageBytes && typeof node.tag === "string")
       element.dataset.duiReplacedTag = node.tag.toUpperCase();
     if (node.id) targets.set(node.id, element);
+    if (hosted && element instanceof HTMLElement)
+      hostedDrawings.push({ element, drawing: node.drawing });
     applyProps(element, node, scope);
     // Generated strings are data. Never interpolate them into a style sheet.
     for (const side of ["before", "after"] as const) {
@@ -5459,8 +5497,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     fontsSettled,
     symbolFontsSettled,
     ...resourceLoads,
-  ]).then(() => {
+  ]).then(async () => {
     reapply();
+    for (const { element, drawing } of hostedDrawings)
+      await hostDrawing(element, drawing, targets, input.assetBaseUrl);
     // Restore once, after resources settle. Reapplying on scroll would fight the user.
     if (!(executedDocument instanceof URL)) return;
     let moved = false;
