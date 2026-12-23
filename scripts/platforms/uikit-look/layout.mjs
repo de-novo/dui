@@ -1,9 +1,9 @@
 // SwiftUI containers of a few parts: the labeled value, the icon label, the menu picker, the
 // control group and the split view. Their gaps and sizes come from where the host's pictures
 // show ink: `segments` are the runs of ink along one row.
-import { IN_BAR, sharedGlass } from "./bars.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
+import { IN_BAR, sharedGlass } from "./bars.mjs";
 import { placed, text, unmeasured } from "./shared.mjs";
 
 const segments = (facts, id) => facts.probe(id, "segments");
@@ -20,12 +20,14 @@ export function labeledValue(facts) {
     root: {
       name: "row",
       source: "measured",
-      style: { alignItems: "center", gap: gapOf(facts, "labeled-value"), color: "$label" },
-      when: [{ if: ["has:inRow"], style: { width: "fill" } }],
-      parts: [{ ...text("label", "label"), when: [{ if: ["has:inRow"], style: { grow: 1 } }] }, text("content", "content", { color: "$secondaryLabel" })],
+      style: { alignItems: "center", gap: gapOf(facts, "labeled-value"), width: "fill", color: "$label" },
+      parts: [text("label", "label", { grow: 1 }), text("content", "content", { color: "$secondaryLabel" })],
     },
   };
 }
+
+/// The column of the icons in the rows of a list, and the space after it.
+export const LABEL_COLUMN = { width: 24, gap: 16 };
 
 export function iconLabel(facts) {
   return {
@@ -35,7 +37,8 @@ export function iconLabel(facts) {
       name: "row",
       source: "measured",
       style: { alignItems: "center", gap: gapOf(facts, "icon-label"), color: "$label" },
-      parts: [{ name: "icon", slot: "icon" }, text("label", "label"), text("content", "content")],
+      when: [{ if: ["has:inRow", "slot:icon"], style: { gap: LABEL_COLUMN.gap } }],
+      parts: [{ name: "icon", when: [{ if: ["has:inRow"], style: { width: LABEL_COLUMN.width, shrink: 0, justifyContent: "center", color: "$tint" } }], slot: "icon" }, text("label", "label"), text("content", "content")],
     },
   };
 }

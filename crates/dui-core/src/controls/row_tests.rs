@@ -124,3 +124,21 @@ fn each_repetition_takes_the_slot_of_its_own_number() {
     let found: Vec<_> = element.children.iter().map(holds).collect();
     assert_eq!(found, [false, true, false]);
 }
+
+#[test]
+fn a_place_knows_the_numbers_of_the_control_in_it() {
+    let mut labelled = row("one", json!([]));
+    labelled["control"]["numbers"] = json!({ "labelled": 1 });
+    let root = json!({ "parts": [{ "name": "row", "repeat": "slot:content", "when": [
+        { "if": ["item:has:labelled"], "style": { "width": 10 } }
+    ], "parts": [{ "name": "item", "slot": "item" }] }] });
+    let (mut element, looks) = table(&[labelled, row("two", json!([]))], root, json!([]));
+    let missing = super::draw::control(&mut element, &looks, ColorScheme::Light, &mut Vec::new());
+    assert_eq!(missing, Ok(None));
+    let found: Vec<_> = element
+        .children
+        .iter()
+        .map(|place| has(place, P::Width))
+        .collect();
+    assert_eq!(found, [true, false]);
+}

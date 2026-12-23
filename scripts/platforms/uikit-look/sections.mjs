@@ -2,6 +2,7 @@
 // and its footer. The places come from the layout of the collection view that SwiftUI makes, the
 // texts and colors from the pictures. A row places its own content (list.mjs).
 import { round } from "../look-facts.mjs";
+import { LABEL_COLUMN } from "./layout.mjs";
 import { cornerAt, font, label, pair, unmeasured, WEIGHTS } from "./shared.mjs";
 
 const caseOf = (variant, example = "") => `list.${variant}.swiftui${example}`;
@@ -62,6 +63,8 @@ function line(facts, name, id, token, only) {
     name,
     only,
     style: { position: "absolute", left: round(x - row.x), right: round(row.x + row.width - x - width), bottom: 0, height, background: facts.color(token, id, "line", "color") },
+    // It begins under the text of a label, not under its icon.
+    when: [{ if: ["item:has:labelled"], style: { left: round(x - row.x + LABEL_COLUMN.width + LABEL_COLUMN.gap) } }],
   };
 }
 

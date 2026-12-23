@@ -7326,9 +7326,42 @@
           "gap": 8,
           "color": "$label"
         },
+        "when": [
+          {
+            "if": [
+              "has:inRow",
+              "slot:icon"
+            ],
+            "style": {
+              "gap": 16
+            }
+          }
+        ],
         "parts": [
           {
             "name": "icon",
+            "when": [
+              {
+                "if": [
+                  "has:inRow"
+                ],
+                "style": {
+                  "width": 24,
+                  "shrink": 0,
+                  "justifyContent": "center",
+                  "color": "$tint"
+                }
+              },
+              {
+                "if": [
+                  "has:inRow",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$tintInactive"
+                }
+              }
+            ],
             "slot": "icon"
           },
           {
@@ -7356,35 +7389,17 @@
         "style": {
           "alignItems": "center",
           "gap": 8,
+          "width": "fill",
           "color": "$label"
         },
-        "when": [
-          {
-            "if": [
-              "has:inRow"
-            ],
-            "style": {
-              "width": "fill"
-            }
-          }
-        ],
         "parts": [
           {
             "name": "label",
             "style": {
-              "whiteSpace": "nowrap"
+              "whiteSpace": "nowrap",
+              "grow": 1
             },
-            "slot": "label",
-            "when": [
-              {
-                "if": [
-                  "has:inRow"
-                ],
-                "style": {
-                  "grow": 1
-                }
-              }
-            ]
+            "slot": "label"
           },
           {
             "name": "content",
@@ -7977,6 +7992,14 @@
                     "style": {
                       "right": 8
                     }
+                  },
+                  {
+                    "if": [
+                      "has:labelled"
+                    ],
+                    "style": {
+                      "left": 40
+                    }
                   }
                 ]
               }
@@ -8138,7 +8161,17 @@
                       "bottom": 0,
                       "height": 1,
                       "background": "$groupedTableLine"
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": 56
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "line",
@@ -8155,7 +8188,17 @@
                       "bottom": 0,
                       "height": 1,
                       "background": "$separator"
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": 56
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "line",
@@ -8171,7 +8214,17 @@
                       "bottom": 0,
                       "height": 1,
                       "background": "$separator"
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": 56
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "line",
@@ -8188,7 +8241,17 @@
                       "bottom": 0,
                       "height": 1,
                       "background": "$separator"
-                    }
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:has:labelled"
+                        ],
+                        "style": {
+                          "left": 56
+                        }
+                      }
+                    ]
                   },
                   {
                     "name": "edge",
@@ -8278,7 +8341,17 @@
                   "bottom": 0,
                   "height": 1,
                   "background": "$separator"
-                }
+                },
+                "when": [
+                  {
+                    "if": [
+                      "item:has:labelled"
+                    ],
+                    "style": {
+                      "left": 56
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -10765,6 +10838,14 @@
             ],
             "style": {
               "opacity": 0.5
+            }
+          },
+          {
+            "if": [
+              "has:inRow"
+            ],
+            "style": {
+              "height": 20
             }
           }
         ],

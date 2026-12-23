@@ -5,6 +5,7 @@
 // are any views makes the rows itself (`$rows`).
 import { partOf } from "./content-actions.mjs";
 import { contentRules } from "./content-rules.mjs";
+import { rowLabel } from "./row-labels.mjs";
 import { holds } from "./rule-conditions.mjs";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
@@ -122,9 +123,11 @@ function rowed(list, rule, kindOf) {
     const isRow = isEntry(one) && kindOf(one) === "list-row";
     const gives = { ...one.gives, states, ...(numbers ? { numbers } : {}) };
     if (isRow) return { ...rest, ...(badge ? { arguments: { ...rest.arguments, badge } } : {}), gives };
-    const label = rule.links?.[one.type];
-    const row = { ...partOf(rest, "list-row", states), ...(label ? { content: takenOut(rest, label)[0] } : {}) };
-    return badge ? { ...row, control: { ...row.control, ...(numbers.prominentBadge ? { numbers } : {}) }, slots: { badge: [badge] } } : row;
+    const link = rule.links?.[one.type];
+    const { label, hasIcon } = rule.labels && isEntry(one) && kindOf(one) === "icon-label" ? rowLabel(rest, rule.labels) : { label: rest };
+    const row = { ...partOf(label, "list-row", states), ...(link ? { content: takenOut(rest, link)[0] } : {}) };
+    const facts = { ...numbers, ...(hasIcon ? { labelled: 1 } : {}) };
+    return { ...row, control: { ...row.control, ...(Object.keys(facts).length ? { numbers: facts } : {}) }, ...(badge ? { slots: { badge: [badge] } } : {}) };
   };
   const rowsOf = (usual) => (one) => {
     if (rule.groups.includes(one.type) && isBare(one)) return childrenOf(one)[1].flatMap(rowsOf(usual));

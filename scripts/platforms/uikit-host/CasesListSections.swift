@@ -152,6 +152,14 @@ private let formed: [Spec] = {
     row("drop-down-list", ["label": ["Cup"], "text": ["One"]], [:]), row("stepper", ["label": ["Count"]], ["numbers": ["value": 1, "minimum": 0, "maximum": 9]]),
     row("text-field", ["placeholder": ["Name"]], ["variant": "borderless"]),
   ]
+  let labelled = { (text: String, width: CGFloat, height: CGFloat) in
+    inner("list-row", ["content": [inner("icon-label", ["label": [text], "icon": [box(width, height)]])]]).merging(["numbers": ["labelled": 1]]) { $1 }
+  }
+  let fields = [
+    row("button", ["label": ["Go"]], ["variant": "borderless"]), row("slider", [:], ["numbers": ["value": 1, "minimum": 0, "maximum": 2]]),
+    row("progress-bar", [:], ["numbers": ["value": 0.5]]), row("color-button", ["label": ["Color"]], [:]),
+    labelled("Star", 20, 20), labelled("Wide", 32, 12), row("button", ["label": ["Drop"]], ["variant": "borderless", "numbers": ["destructive": 1]]),
+  ]
   return [
     list("inset-grouped", "form", [section("inset-grouped", ["content": rows])]) {
       NavigationStack {
@@ -164,7 +172,20 @@ private let formed: [Spec] = {
           TextField("Name", text: .constant(""))
         }.toolbar(.hidden)
       }
-    }
+    },
+    list("inset-grouped", "form-fields", [section("inset-grouped", ["content": fields])]) {
+      NavigationStack {
+        List {
+          Button("Go") {}
+          Slider(value: .constant(1), in: 0...2)
+          ProgressView(value: 0.5)
+          ColorPicker("Color", selection: .constant(Color(red: 1, green: 0, blue: 0)))
+          Label { Text("Star") } icon: { Image(uiImage: blockImage(20, 20)) }
+          Label { Text("Wide") } icon: { Image(uiImage: blockImage(32, 12)) }
+          Button("Drop", role: .destructive) {}
+        }.toolbar(.hidden)
+      }
+    },
   ]
 }()
 
