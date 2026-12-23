@@ -309,12 +309,12 @@
     {
       "widget": {"type":"AppKit.NSMenu","arguments":{"itemArray":[{"type":"AppKit.NSMenuItem","arguments":{"title":"Close","keyEquivalent":"w"}},{"type":"AppKit.NSMenuItem","arguments":{"title":"Close all","keyEquivalent":"w","keyEquivalentModifierMask":["command","option"],"isAlternate":true}}]}},
       "proves": {"arguments/itemArray/0/arguments/keyEquivalent":[],"arguments/itemArray/1/arguments/keyEquivalentModifierMask":[],"arguments/itemArray/1/arguments/isAlternate":["AppKit.NSMenuItem.alternate"]},
-      "gives": {"tag":"AppKit.NSMenu","control":{"kind":"menu","look":"appkit"},"content":[{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit"},"slots":{"label":["Close"],"shortcut":["⌘W"]}},{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit"},"slots":{"label":["Close all"],"shortcut":["⌥⌘W"]},"style":{"display":"none"}}]}
+      "gives": {"tag":"AppKit.NSMenu","control":{"kind":"menu","look":"appkit"},"content":[{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit"},"slots":{"label":["Close"],"shortcut":["W"],"shortcut-modifiers":["⌘"]}},{"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit"},"slots":{"label":["Close all"],"shortcut":["W"],"shortcut-modifiers":["⌥⌘"]},"style":{"display":"none"}}]}
     },
     {
       "widget": {"type":"AppKit.NSMenuItem","arguments":{"title":"Copy","isHighlighted":true,"indentationLevel":1,"keyEquivalent":"C"}},
       "proves": {"arguments/isHighlighted":["AppKit.NSMenuItem.highlighted"],"arguments/indentationLevel":[]},
-      "gives": {"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","state":["hovered"],"numbers":{"indentation":1}},"slots":{"label":["Copy"],"shortcut":["⇧⌘C"]}}
+      "gives": {"tag":"AppKit.NSMenuItem","control":{"kind":"menu-item","look":"appkit","state":["hovered"],"numbers":{"indentation":1}},"slots":{"label":["Copy"],"shortcut":["C"],"shortcut-modifiers":["⇧⌘"]}}
     },
     {
       "widget": {"type":"AppKit.NSMenuItem","arguments":{"title":"Mail","badge":{"type":"AppKit.NSMenuItemBadge","arguments":{"itemCount":3}}}},

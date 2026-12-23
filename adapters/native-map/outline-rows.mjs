@@ -1,22 +1,26 @@
-// The rows of an outline: an item that is not expanded hides the items in it. The producer runs
-// the application's code that makes a cell and gives it with its item.
-const isRow = (value) => !!value && typeof value === "object" && value.cell !== undefined;
+// Rows of a list that hold other rows. `$rows` in rules/input/content.v1.json names the classes
+// that are such a row (`outline`): the arguments with its title, the one that says that it is open
+// and the one with the rows it holds. The rows in it follow it, each with how deep it lies.
+const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
-/** The cells that show, from top to bottom. `undefined` for an entry that is no item with a cell. */
-export function outlineRows(items, expanded) {
-  if (!Array.isArray(items) || !items.every(isRow)) return;
-  const rows = [];
-  for (const { item, cell, items: inside = [] } of items) {
-    const below = outlineRows(inside, expanded);
-    if (!below) return;
-    rows.push(cell, ...(expanded.includes(item) ? below : []));
-  }
-  return rows;
+/** What a row that holds others shows, or `undefined` for any other widget. */
+export function outlineOf(one, { outline }) {
+  if (!outline?.classes.includes(one?.type)) return;
+  const label = outline.label.map((name) => own(one.arguments, name)).find((value) => value !== undefined);
+  const open = own(one.arguments, outline.open) === true;
+  const inner = [own(one.arguments, outline.holds) ?? one.children ?? one.content ?? []].flat();
+  return { label, open, inner: open ? inner : [] };
 }
 
-/** `outline`: the items of a section snapshot, or of one for each section. */
-export function outline(found, value, { rule }) {
-  const sections = [value].flat().map((one) => outlineRows(one?.arguments?.[rule.outline], one?.arguments?.[rule.expanded] ?? []));
-  if (sections.includes(undefined)) return false;
-  found.children.push(...sections.flat());
+/** A row with its place among those that hold others. */
+export function placedRow(row, { depth, open }) {
+  const facts = { ...(depth ? { depth } : {}), ...(open === undefined ? {} : { children: 1 }) };
+  if (!Object.keys(facts).length) return row;
+  const say = (said = {}) => {
+    const states = open ? ["expanded"] : [];
+    return { ...said, numbers: { ...said.numbers, ...facts }, states: [...(said.states ?? []), ...states] };
+  };
+  if (!row.control) return { ...row, gives: say(row.gives) };
+  const { states, ...control } = say({ ...row.control, states: row.control.state });
+  return { ...row, control: { ...control, ...(states.length ? { state: states } : {}) } };
 }

@@ -1988,7 +1988,7 @@
         "SwiftUI.Stepper": {"kind": "stepper"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
         "SwiftUI.TabView": {"kind": "page"},
-        "SwiftUI.Table": {"kind": "table"},
+        "SwiftUI.Table": {"kind": "table", "arguments": {"tableStyle": {"variant": {"automatic": null, "inset": null}}}},
         "SwiftUI.TextEditor": {"kind": "text-area", "variant": "borderless"},
         "SwiftUI.TextField": {
           "kind": "text-field",
@@ -2488,6 +2488,8 @@
         "SwiftUI.SecureField": {"kind": "password-field"},
         "SwiftUI.Slider": {"kind": "slider"},
         "SwiftUI.Stepper": {"kind": "stepper"},
+        "SwiftUI.Table": {"kind": "table"},
+        "SwiftUI.TextEditor": {"kind": "text-area", "variant": "borderless"},
         "SwiftUI.TextField": {
           "kind": "text-field",
           "arguments": {

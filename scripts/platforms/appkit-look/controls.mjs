@@ -33,6 +33,7 @@ import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
 import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
 import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
+import { textArea } from "./text-area.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
@@ -101,6 +102,7 @@ export const CONTROLS = {
   table,
   "table-column": tableColumn,
   "table-row": (facts) => withSwipeActions(tableRow(facts), facts),
+  "text-area": textArea,
   "text-field": (facts) => withSuggestions(formEntry(conditionField(textField(facts)), facts), facts),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,

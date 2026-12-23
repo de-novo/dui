@@ -13,7 +13,7 @@ import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
 import { ungrouped } from "./entry-groups.mjs";
-import { outline } from "./outline-rows.mjs";
+import { outline } from "./snapshot-rows.mjs";
 import { evenTicks, stepTicks } from "./slider-ticks.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
@@ -233,8 +233,10 @@ export const ACTIONS = {
   // The same for a menu of macOS, which writes the modifiers as signs.
   signs(found, value, { rule, given }) {
     const keys = keySigns(value, given[rule.signs]);
-    if (keys === undefined) return false;
-    if (keys) put(found, "shortcut", [keys]);
+    if (!keys) return false;
+    const [key, signs] = keys;
+    if (key) put(found, "shortcut", [key]);
+    if (signs) put(found, "shortcut-modifiers", [signs]);
   },
   // A text in the markup of Pango, or a plain one while the argument `by` is not true.
   markup(found, value, { rule, given }) {

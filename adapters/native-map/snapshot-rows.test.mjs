@@ -1,7 +1,7 @@
 // Which cells of an outline show.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { outlineRows } from "./outline-rows.mjs";
+import { outlineRows } from "./snapshot-rows.mjs";
 
 const item = (name, ...items) => ({ item: name, cell: name, items });
 const fruit = [item("Fruit", item("Citrus", item("Lemon"))), item("Bread")];
