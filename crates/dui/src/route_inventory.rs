@@ -88,6 +88,86 @@ fn package_declares_framework(project: &Path) -> bool {
     crate::stacks::package_declares_any(&package, crate::stacks::route_inventory_packages(), true)
 }
 
+/// Writes the adapter and the facts it reads; the answer is the program to run.
+fn write_adapter(work: &Path) -> Result<PathBuf, (u8, Value)> {
+    for (name, text) in [
+        (
+            "inventory.mjs",
+            include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
+        ),
+        (
+            "navigation.mjs",
+            include_str!(concat!(env!("OUT_DIR"), "/route-inventory/navigation.mjs")),
+        ),
+        (
+            "server-contracts.json",
+            include_str!("../../../rules/server-render.json"),
+        ),
+        ("stacks-metadata.json", crate::stacks::METADATA_JSON),
+        (
+            "build-configs.json",
+            include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
+        ),
+        (
+            "route-records.json",
+            include_str!(concat!(env!("OUT_DIR"), "/stacks-route-records.json")),
+        ),
+    ] {
+        fs::write(work.join(name), text).map_err(io)?;
+    }
+    Ok(work.join("inventory.mjs"))
+}
+
+/// Executes the prepared module and leaves what it told for the adapter.
+fn probe_routes(
+    project: &Path,
+    work: &Path,
+    artifact_root: PathBuf,
+    html: PathBuf,
+    module: String,
+) -> Result<(), (u8, Value)> {
+    let execution = execute_browserless_probe(
+        artifact_root,
+        html,
+        Some(module),
+        Some(project.to_path_buf()),
+        Some(PROBE_GLOBAL.into()),
+        Duration::from_secs(10),
+    )
+    .map_err(|error| step_failure("framework route inventory execution failed", &error))?;
+    let probe = execution
+        .output
+        .get("probe")
+        .cloned()
+        .unwrap_or(Value::Null);
+    write_json(&work.join("probe.json"), &probe)?;
+    let execution_evidence = json!({
+        "errors": execution.output.get("errors").cloned().unwrap_or(Value::Null),
+        "moduleError": execution.output.get("moduleError").cloned().unwrap_or(Value::Null),
+        "modules": execution.output.get("modules").cloned().unwrap_or(Value::Null),
+        "network": execution.output.get("network").cloned().unwrap_or(Value::Null),
+    });
+    write_json(&work.join("execution-evidence.json"), &execution_evidence)
+}
+
+fn inventory_model(model: &Value) -> Result<SourceModel, (u8, Value)> {
+    let text = serde_json::to_string(model).map_err(|e| failure(3, &e.to_string()))?;
+    SourceModel::from_json(&text).map_err(|errors| {
+        failure(
+            3,
+            &format!(
+                "framework route inventory produced an invalid model: {}",
+                errors
+                    .iter()
+                    .take(8)
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            ),
+        )
+    })
+}
+
 fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
     // Unrelated projects must not need a Node installation merely to answer `unsupported`.
     // Framework projects repeat the exact detection in the adapter; this static prefilter only
@@ -96,37 +176,7 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         return Ok(None);
     }
     let work = tempfile::tempdir().map_err(io)?;
-    let script = work.path().join("inventory.mjs");
-    fs::write(
-        &script,
-        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("navigation.mjs"),
-        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/navigation.mjs")),
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("server-contracts.json"),
-        include_str!("../../../rules/server-render.json"),
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("stacks-metadata.json"),
-        crate::stacks::METADATA_JSON,
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("build-configs.json"),
-        include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
-    )
-    .map_err(io)?;
-    fs::write(
-        work.path().join("route-records.json"),
-        include_str!(concat!(env!("OUT_DIR"), "/stacks-route-records.json")),
-    )
-    .map_err(io)?;
+    let script = write_adapter(work.path())?;
 
     let prepared = run_inventory_step(&script, project, work.path(), "prepare")?;
     if prepared["status"] == "unsupported" {
@@ -152,31 +202,7 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
     let html = work.path().join("index.html");
     fs::write(&html, "<!doctype html><html><body></body></html>").map_err(io)?;
 
-    let execution = execute_browserless_probe(
-        artifact_root,
-        html,
-        Some(module),
-        Some(project.to_path_buf()),
-        Some(PROBE_GLOBAL.into()),
-        Duration::from_secs(10),
-    )
-    .map_err(|error| step_failure("framework route inventory execution failed", &error))?;
-    let probe = execution
-        .output
-        .get("probe")
-        .cloned()
-        .unwrap_or(Value::Null);
-    write_json(&work.path().join("probe.json"), &probe)?;
-    let execution_evidence = json!({
-        "errors": execution.output.get("errors").cloned().unwrap_or(Value::Null),
-        "moduleError": execution.output.get("moduleError").cloned().unwrap_or(Value::Null),
-        "modules": execution.output.get("modules").cloned().unwrap_or(Value::Null),
-        "network": execution.output.get("network").cloned().unwrap_or(Value::Null),
-    });
-    write_json(
-        &work.path().join("execution-evidence.json"),
-        &execution_evidence,
-    )?;
+    probe_routes(project, work.path(), artifact_root, html, module)?;
 
     let body = checked_body(run_inventory_step(
         &script,
@@ -184,21 +210,7 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
         work.path(),
         "finalize",
     )?)?;
-    let text = serde_json::to_string(&body["model"]).map_err(|e| failure(3, &e.to_string()))?;
-    let model = SourceModel::from_json(&text).map_err(|errors| {
-        failure(
-            3,
-            &format!(
-                "framework route inventory produced an invalid model: {}",
-                errors
-                    .iter()
-                    .take(8)
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            ),
-        )
-    })?;
+    let model = inventory_model(&body["model"])?;
     Ok(Some((model, body["discovery"].clone())))
 }
 
