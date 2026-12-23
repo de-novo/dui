@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
+//
+// Importing `host/sandbox.mjs` creates the document. Every other module only defines what
+// the steps below install. Their order is part of the behavior: a later step can wrap what
+// an earlier one installed, and mutation observers are notified in the order of creation.
 import { state } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint } from './host/memory.mjs';
@@ -63,9 +67,7 @@ captureInitialStyles();
 installDeterministicGlobals();
 installTimers();
 installDialogClose();
-
 const mappedDialog = mappedDialogActivation(state._duiDialog);
-
 installPopovers();
 installMessaging();
 installIdleCallbacks();
@@ -114,9 +116,10 @@ indexInitialChildren();
 installDocumentMutationObserver();
 installShadowRootObservation();
 installMountObserver();
-
+// The probes answer only for what no step above installed.
 installMissingAccessorProbes();
 installMissingBrowserApiProbes();
+
 await runDocument(mappedDialog);
 await settleDocument(progress);
 await memoryCheckpoint('settled');
