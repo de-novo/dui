@@ -78,7 +78,8 @@ const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasO
 function presented(rule, given) {
   const content = own(given, "content");
   const made = rule.makes && !(isNode(content) && rule.ready) ? { type: rule.makes, arguments: taken(rule.gives, given) } : content;
-  return made === undefined ? undefined : overlay(rule.over, [made].flat());
+  const place = own(rule.places?.of, nameOf(given[rule.places?.by])) ?? rule.over;
+  return made === undefined ? undefined : overlay(place, [made].flat());
 }
 
 /** The view with a bar at one of its edges. The platform has its own space between them when

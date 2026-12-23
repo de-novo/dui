@@ -56,7 +56,7 @@ export function withSelected(items, select) {
     if (rule.item && !item.control) return partOf(item, rule.item, is(item, index) ? ["selected"] : []);
     if (!is(item, index)) return item;
     if (item.control) return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), "selected"] } };
-    return isNode(item) ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: true } } : item;
+    return isNode(item) ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: rule.to ?? true } } : item;
   });
 }
 

@@ -1935,12 +1935,16 @@
           }
         },
         "AppKit.NSMenu": {"kind": "menu"},
-        "AppKit.NSMenuItem": {"kind": "menu-item"},
+        "AppKit.NSMenuItem": {"kind": "menu-item", "arguments": {"isHighlighted": {"state": "hovered"}, "indentationLevel": {"number": "indentation"}}},
         "AppKit.NSPathCell": {"kind": "path-control", "arguments": {"pathStyle": {"variant": {"popUp": "pop-up"}}}},
         "AppKit.NSPathControl": {"kind": "path-control", "arguments": {"pathStyle": {"variant": {"popUp": "pop-up"}}}},
         "AppKit.NSPopUpButton": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
         "AppKit.NSPopUpButtonCell": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
-        "AppKit.NSPopover": {"kind": "popover"},
+        "AppKit.NSPopover": {
+          "kind": "popover",
+          "absent": {"arrowEdge": {"variant": "below"}},
+          "arguments": {"arrowEdge": {"variant": {"top": "above", "bottom": "below", "leading": "left", "trailing": "right"}}}
+        },
         "AppKit.NSProgressIndicator": {
           "kind": "progress-bar",
           "arguments": {
