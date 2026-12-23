@@ -834,6 +834,8 @@ function differentValue(
   // `keep-all` breaks Latin words as `normal` does; `break-all` splits the unbroken label.
   if (property === "wordBreak" && test.kind === "keyword" && test.value === "keep-all")
     return keyword("break-all");
+  if (property === "wordBreak" && test.kind === "keyword" && test.value === "auto-phrase")
+    return keyword("normal");
   // A token cell renders its resolved value, so the control must contrast with that
   // resolution instead of vacuously repeating the representative value.
   if (test.kind === "token") return differentValue(property, test.resolved, accepted);
@@ -1047,7 +1049,7 @@ const TABLE_CELL = new Set(["verticalAlign"]);
 const MULTICOL_CONTAINER = new Set(["columnCount", "columnWidth", "columnFill"]);
 const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
 
-function sceneFor(property: string): SceneNode {
+function sceneFor(property: string, test?: Json): SceneNode {
   const row = cellRow(property);
   if (row) return row.scene();
   if (FLEX_CONTAINER.has(property)) return flexContainerScene();
@@ -1185,6 +1187,10 @@ function sceneFor(property: string): SceneNode {
     // Tab characters only move under preserved whitespace, so the scene needs both.
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
+  // Japanese phrases: six characters fill a line, so `normal` breaks inside 中野 while
+  // `auto-phrase` breaks before it (CSS Text 4 §5.2).
+  if (property === "wordBreak" && test?.kind === "keyword" && test.value === "auto-phrase")
+    return textScene([decl("contentLanguage", keyword('"ja"'))], "私の名前は中野です");
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
   if (property === "inlineTruncation") {
     return textScene(
@@ -1365,7 +1371,7 @@ function buildStyleCell(
   if (!cell.property || !cell.value || cell.value.kind === "unresolved") return undefined;
   const property = cell.property;
   const test = valueForCell(cell);
-  const scene = sceneFor(property);
+  const scene = sceneFor(property, test);
   const target = findTarget(scene);
   if (!target) throw new Error(`no target for ${cell.id}`);
   if (property === "clipShape" && cell.value.kind === "clipShape") {
@@ -1555,8 +1561,6 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
     "style.gridAutoFlow=row-lanes",
     "style.gridAutoFlow=column-lanes",
   ]);
-  // Drawn, but in the scene of their row they look like the value they are compared with.
-  const cellsWithoutProof = new Set(["style.wordBreak=auto-phrase", "style.subtreeFit=fit-height"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     unimplementedCells.has(cell.id) ||
     (cell.group === "style" &&
@@ -1565,10 +1569,9 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   // Properties without a CSS counterpart or a visible drawing (src/cell-rows/without-proof.ts).
   const isWithoutProof = (cell: Cell): boolean =>
-    cellsWithoutProof.has(cell.id) ||
-    (cell.group === "style" &&
-      cell.value?.kind !== "unresolved" &&
-      withoutProofReason(cell.property ?? "") !== undefined);
+    cell.group === "style" &&
+    cell.value?.kind !== "unresolved" &&
+    withoutProofReason(cell.property ?? "") !== undefined;
   // Properties whose tables are still to be written (src/cell-rows/pending.ts).
   const isPending = (cell: Cell): boolean =>
     cell.group === "style" &&

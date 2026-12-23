@@ -8418,8 +8418,10 @@
     },
     {
       "cell": "style.wordBreak=auto-phrase",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wordBreak",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.word.json#style.wordBreak=auto-phrase",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=auto-phrase"
     },
     {
       "cell": "style.wordBreak=inherit",
@@ -8579,7 +8581,8 @@
     },
     {
       "cell": "style.backdropBlur=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for backdropBlur",
       "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=length:percent"
@@ -13039,7 +13042,8 @@
     },
     {
       "cell": "style.borderTopWidth=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=length:percent"
@@ -13420,7 +13424,8 @@
     },
     {
       "cell": "style.borderRightWidth=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=length:percent"
@@ -13801,7 +13806,8 @@
     },
     {
       "cell": "style.borderBottomWidth=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=length:percent"
@@ -14182,7 +14188,8 @@
     },
     {
       "cell": "style.borderLeftWidth=length:percent",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "assertion-failed",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--length@percent.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=length:percent"
@@ -39515,8 +39522,10 @@
     },
     {
       "cell": "style.subtreeFit=fit-height",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter scales the one child into the box with a transform from the declared pixel sizes",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.subtree.json#style.subtreeFit=fit-height",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.subtreeFit=fit-height"
     },
     {
       "cell": "style.subtreeFit=inherit",

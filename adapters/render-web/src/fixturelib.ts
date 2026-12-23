@@ -1322,6 +1322,26 @@ function referenceAttributes(node: SceneNode, own: Record<string, string> = {}):
   return attributes.length ? ` ${attributes.join(" ")}` : "";
 }
 
+/**
+ * Flutter `BoxFit.fitWidth` and `fitHeight` scale the content uniformly until one side meets
+ * the box's, centred. That scale is CSS's `contain` where it is the smaller of the two side
+ * ratios and `cover` where it is the larger (CSS Images 3 §5.5), from the box's pixel size
+ * and the image's natural size. Any other value stays as it is.
+ */
+function fitByAxis(node: SceneNode, values: Record<string, Json>, value: Json): Json {
+  if (value.kind !== "keyword" || !["fit-width", "fit-height"].includes(String(value.value)))
+    return value;
+  const box = (property: string) =>
+    values[property]?.kind === "length" && values[property].unit === "px"
+      ? Number(values[property].value)
+      : Number.NaN;
+  const across = box("width") / Number(node.props?.intrinsicWidth);
+  const down = box("height") / Number(node.props?.intrinsicHeight);
+  if (!(across > 0 && down > 0)) return value;
+  const own = value.value === "fit-width" ? across : down;
+  return { kind: "keyword", value: own <= Math.min(across, down) ? "contain" : "cover" };
+}
+
 /** The reference CSS of an element and the markup attributes its rows draw with. */
 function referenceNodeCss(
   node: SceneNode,
@@ -1345,7 +1365,9 @@ function referenceNodeCss(
     if (!resolved) continue;
     declared.add(declaration.property);
     if (cellRow(declaration.property)?.ownTextOnly && node.text === undefined) continue;
-    css.push(...referenceCssFor(declaration.property, resolved, view, values, tag));
+    const fitted =
+      declaration.property === "replacedContentFit" ? fitByAxis(node, values, resolved) : resolved;
+    css.push(...referenceCssFor(declaration.property, fitted, view, values, tag));
     const own = cellRow(declaration.property)?.attributes?.(
       values[declaration.property] ?? resolved,
     );
