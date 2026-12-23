@@ -45,8 +45,8 @@ test("each spec has the timing the sampler is checked with", () => {
 });
 
 test("each fact has the animations the sampler is checked with", () => {
-  for (const { name, platform, facts, animations: expected, parts: added = [] } of read("fixtures/native-motion/frames.json")) {
-    const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card" });
+  for (const { name, platform, facts, animations: expected, parts: added = [], options } of read("fixtures/native-motion/frames.json")) {
+    const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card", ...options });
     assert.deepEqual(unresolved, [], name);
     close(actual, expected, name);
     close(parts, added, name);
@@ -412,6 +412,22 @@ test("Android layouts and transitions have the framework's defaults", () => {
   assert.deepEqual(widget("Android", "fade.fade_in", { duration: 120 }).map(({ trigger, timing }) => [trigger.phase, timing.durationMs]), [["enter", 120]]);
   assert.deepEqual(widget("Android", "changeBounds.resizeClip")[0].geometry, { changes: "both", anchor: { x: 0, y: 0 }, clip: true });
   assert.equal(widget("Android", "exitFadeDuration", { duration: 80 })[0].timing.easing, undefined);
+});
+
+test("a marquee runs its content and a copy past the box", () => {
+  const marquee = (platform, given, sizes, options) => widget(platform, platform === "Compose" ? "basicMarquee" : "marquee", given, { sizes }, options);
+  const shape = ([{ timing, tracks }]) => [timing, tracks[0].keyframes.map(({ offset, value }) => [offset, value.operations[0].translate.x.value]), tracks[2].keyframes[0].value.value];
+  const sizes = { content: 150, box: 90 };
+  // 150 and a third of 90 at 30 a second.
+  assert.deepEqual(shape(marquee("Compose", {}, sizes)), [{ durationMs: 7200, iterations: 3 }, [[0, 0], [1 / 6, 0], [1, -180]], 180]);
+  assert.deepEqual(shape(marquee("Android", {}, sizes)), [{ durationMs: 7200, iterations: 3 }, [[0, 0], [5 / 6, -180], [1, -180]], 180]);
+  const [focused, , space] = shape(marquee("Compose", { animationMode: "MarqueeAnimationMode.WhileFocused", iterations: "Int.MAX_VALUE", spacing: call("MarqueeSpacing", { spacing: 50 }) }, sizes));
+  assert.deepEqual([focused.delayMs, focused.iterations, space], [-1200, "infinite", 200]);
+  assert.equal(shape(marquee("Android", { marqueeRepeatLimit: -1 }, sizes))[0].iterations, "infinite");
+  assert.equal(shape(marquee("Compose", {}, sizes, { direction: "rtl" }))[2], -180);
+  assert.deepEqual(marquee("Compose", {}, { content: 90, box: 90 }), []);
+  assert.deepEqual(marquee("Compose", { iterations: 0 }, sizes), []);
+  assert.match(reason({ platform: "Compose", motion: "widget", type: "basicMarquee", arguments: {} }), /widths of the content/);
 });
 
 test("a smooth curve needs numbers and points that go forwards", () => {

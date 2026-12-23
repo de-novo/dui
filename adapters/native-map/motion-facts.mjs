@@ -13,6 +13,7 @@ import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, rule
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
+import { marqueeMotion } from "./motion-marquee.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
@@ -132,6 +133,7 @@ function widget(fact, options) {
     return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
   }
   if (rule.mark) return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger }))];
+  if (rule.marquee) return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
   const values = { ...argumentsOf(rule, given), ...(rule.among ? turns(rule.among, given) : {}) };
   const way = fact.backwards && rule.back ? rule.back : rule;

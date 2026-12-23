@@ -21,7 +21,6 @@
     "notMotion": "Matched by its name only; it has nothing to do with the picture in motion",
     "input": "A value of a gesture or a sensor, not of the picture",
     "sparkle": "`InkRipple`, `InkSplash` and `NoSplash` convert; `InkSparkle`, the default on Android, is a shader with moving noise that the model has no item for",
-    "marquee": "The second copy of the content that follows the first is no node of the model",
     "overscroll": "The reference does not give the shape of the stretch or glow",
     "interrupt": "It decides how a new animation takes over a running one, which playback gives as the start value",
     "velocity": "It carries the speed of an interrupted animation, which only playback has",
@@ -82,7 +81,7 @@
       {"inputs": ["androidx.compose.animation.SharedTransitionScopeKt.*"], "verdict": "converted", "where": "the scope of the shared elements", "note": "the container adds no motion"},
       {"inputs": ["androidx.compose.animation.AnimatedVisibilityScope.*"], "verdict": "converted", "where": "`presence` animations of a child"},
       {"inputs": ["androidx.compose.animation.AnimatedContentTransitionScope*"], "verdict": "open", "note": "custom"},
-      {"inputs": ["androidx.compose.foundation.*Marquee*"], "verdict": "open", "note": "marquee"},
+      {"inputs": ["androidx.compose.foundation.*Marquee*"], "verdict": "converted", "where": "`transform`, `repeatedCopies` and `repeatedCopyOffsetX` of the content", "note": "the widths of the content and its box come with the fact"},
       {"inputs": ["androidx.compose.foundation.*verscroll*", "androidx.compose.foundation.*Overscroll*"], "verdict": "open", "note": "overscroll"},
       {"inputs": ["androidx.compose.foundation.*animateScroll*", "androidx.compose.foundation.gestures.BringIntoViewSpec.*", "androidx.compose.material3.*.animateScrollTo*"], "verdict": "needs-context", "note": "scroll"},
       {"inputs": ["androidx.compose.foundation.gestures.AnchoredDraggableDefaults.DecayAnimationSpec", "androidx.compose.foundation.gestures.AnchoredDraggableState.decayAnimationSpec"], "verdict": "converted", "where": "`decay` easing and the last keyframe", "note": "the application gives the speed at the start"},
@@ -388,7 +387,7 @@
       {"inputs": ["R.attr.oneshot"], "verdict": "open", "note": "The pictures of a sequence are contents of the node, and the model blends no list of pictures"},
       {"inputs": ["R.attr.reversible", "R.attr.animationCache"], "verdict": "not-visual", "note": "It makes one drawing for both directions of a switch or lets the drawing be reused"},
       {"inputs": ["R.attr.animateOnClick", "R.attr.animationDuration"], "verdict": "needs-context", "note": "The application says when it starts"},
-      {"inputs": ["R.attr.marqueeRepeatLimit"], "verdict": "open", "note": "marquee"},
+      {"inputs": ["R.attr.marqueeRepeatLimit"], "verdict": "converted", "where": "`transform`, `repeatedCopies` and `repeatedCopyOffsetX` of the content", "note": "the widths of the content and its box come with the fact"},
       {"inputs": ["R.attr.colorEdgeEffect", "R.attr.overScroll*"], "verdict": "open", "note": "overscroll"}
     ],
     "GTK": [
