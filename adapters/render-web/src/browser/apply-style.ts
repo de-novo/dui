@@ -712,6 +712,18 @@ export function applyResolvedStyle(
   lineStrut(element, values, (value) => ownLengthPx(value, input, element), unresolved);
   nativeBox(element, values, unresolved);
   edgeCutout(element, values, unresolved, (value) => ownLengthPx(value, input, element));
+  // Read by the pass of src/interactive-frame.ts.
+  const interactive = values.minInteractiveSize;
+  const interactivePx = interactive ? ownLengthPx(interactive, input, element) : undefined;
+  if (interactivePx && interactivePx > 0)
+    element.dataset.duiMinInteractiveSize = String(interactivePx);
+  else delete element.dataset.duiMinInteractiveSize;
+  if (interactive && interactivePx === undefined)
+    unresolved.push({
+      property: "minInteractiveSize",
+      text: "minInteractiveSize",
+      reason: "the length is not resolved on the element",
+    });
   markDecorationArea(
     element,
     values.decorationArea,

@@ -2,15 +2,7 @@
 // does not belong in `without-proof.ts`; until its table exists its cells report
 // `not-implemented` and get no fixture. A property leaves this list when its table lands.
 
-const PENDING: { group: string; properties: string[] }[] = [
-  {
-    group: "Layout: the frame a control takes part in layout with",
-    properties: [
-      // CSS writes it as the margins that grow a control's frame; the adapter does not yet.
-      "minInteractiveSize",
-    ],
-  },
-];
+const PENDING: { group: string; properties: string[] }[] = [];
 
 const pending = new Set(PENDING.flatMap((entry) => entry.properties));
 

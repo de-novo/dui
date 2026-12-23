@@ -10,14 +10,14 @@ private func hideNew() {
   }
 }
 
-private func stop(_ reason: String) -> Never {
+func stop(_ reason: String) -> Never {
   FileHandle.standardError.write("\(reason)\n".data(using: .utf8)!)
   exit(1)
 }
 
 /// Reads a window at once, because AppKit empties it when it closes it. It stops the host if the
 /// window can be seen.
-private func unseen(_ window: NSWindow, in scene: Scene) -> Staged {
+func unseen(_ window: NSWindow, in scene: Scene) -> Staged {
   guard window.alphaValue == 0, let frame = window.contentView?.superview else { stop("a window opened that the host has not hidden") }
   frame.layoutSubtreeIfNeeded()
   window.displayIfNeeded()
@@ -30,6 +30,37 @@ private func unseen(_ window: NSWindow, in scene: Scene) -> Staged {
   staged.taken = Taken(parts: parts, pictures: pictures)
   return staged
 }
+
+extension NSWindow {
+  @objc fileprivate func unseenOrder(_ mode: OrderingMode, relativeTo other: Int) {
+    alphaValue = 0
+    ignoresMouseEvents = true
+    unseenOrder(mode, relativeTo: other)
+  }
+
+  @objc fileprivate func unseenAlpha(_: CGFloat) { unseenAlpha(0) }
+
+  /// SwiftUI orders its windows in by a way of its own, so they are transparent from their making.
+  @objc fileprivate func unseenWindow(contentRect: NSRect, styleMask: StyleMask, backing: BackingStoreType, defer flag: Bool) -> NSWindow {
+    let window = unseenWindow(contentRect: contentRect, styleMask: styleMask, backing: backing, defer: flag)
+    window.alphaValue = 0
+    return window
+  }
+}
+
+/// From now on every window stays transparent, also one that AppKit makes and orders in at once.
+func keepWindowsUnseen() { _ = allUnseen }
+private let allUnseen: Void = {
+  let pairs = [
+    (#selector(setter: NSWindow.alphaValue), #selector(NSWindow.unseenAlpha(_:))),
+    (#selector(NSWindow.order(_:relativeTo:)), #selector(NSWindow.unseenOrder(_:relativeTo:))),
+    (#selector(NSWindow.init(contentRect:styleMask:backing:defer:)), #selector(NSWindow.unseenWindow(contentRect:styleMask:backing:defer:))),
+  ]
+  for (own, ours) in pairs {
+    guard let own = class_getInstanceMethod(NSWindow.self, own), let ours = class_getInstanceMethod(NSWindow.self, ours) else { stop("NSWindow has no \(own)") }
+    method_exchangeImplementations(own, ours)
+  }
+}()
 
 /// Ends the host when a menu stays open, which would take the clicks of whoever uses the machine.
 private func limited<T>(_ body: () -> T) -> T {

@@ -132,7 +132,8 @@ pub enum FillMeshCurve {
     Linear,
     /// The points at the ends stand in for the neighbours they lack.
     Smooth,
-    /// Level at the ends and where a component turns, so it never runs past its points. In
+    /// Level at the ends and where a component turns, and no steeper than three times the
+    /// smaller step beside a point, so it never runs past its points. In
     /// Oklab the components are the cube roots of the cone responses that its axes mix.
     SmoothLevel,
 }

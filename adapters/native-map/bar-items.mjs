@@ -61,10 +61,13 @@ function page({ trailing = [], leading = [], scopes = [], ...slots }, { tools, s
   return { slots: Object.fromEntries(Object.entries(filled).filter(([, items]) => items.length)) };
 }
 
-/** Views in the title bar of a window: at its end, or under it, which is the default. */
-function window({ accessory = [], ...slots }) {
+/** Views in the title bar of a window: at its end, or under it, which is the default. The view that
+ * a toolbar keeps for a window that fills the screen stands there too, as the SDK says of the title
+ * bar accessory that took its place. */
+function window({ accessory = [], ...slots }, { styleMask }) {
   const isBeside = (item) => ["trailing", "right"].includes(lastName(given(item).layoutAttribute));
   const [beside, below] = [accessory.filter(isBeside), accessory.filter((item) => !isBeside(item))];
+  if (listOf(styleMask).some((one) => lastName(one) === "fullScreen")) below.unshift(...listOf(slots.toolbar).flatMap((bar) => listOf(given(bar).fullScreenAccessoryView)));
   return { slots: { ...slots, ...(beside.length ? { accessory: beside } : {}), ...(below.length ? { below } : {}) } };
 }
 

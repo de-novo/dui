@@ -230,7 +230,14 @@ pub enum FillPaint {
     Ripple(Box<Ripple>),
     /// An image resource. Project assets remain source references; materialized archive
     /// bytes use the content-addressed `asset` form.
-    Image { reference: FillImageReference },
+    Image {
+        reference: FillImageReference,
+        /// Fill, mask and foreground layers only: the part of the picture that is the tile, as
+        /// `x y width height` in shares of the picture. Its natural size is that share of the
+        /// picture's, and past the picture its edge pixels go on.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        part: Option<[f64; 4]>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]

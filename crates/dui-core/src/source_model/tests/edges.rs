@@ -1,0 +1,244 @@
+//! Edges: the screens they start on and declared redirects.
+
+use super::super::*;
+use super::{REFERENCE, reference, rust_errors};
+use serde_json::{Value, json};
+
+#[test]
+fn screen_edges_start_on_the_screens_that_draw_the_trigger() {
+    let model = SourceModel::from_json(REFERENCE).expect("valid");
+    let edges = model.screen_edges();
+    let pairs: Vec<(&str, &str)> = edges
+        .iter()
+        .map(|edge| (edge.from.as_str(), edge.edge.as_str()))
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            ("route:/", "src/Orders.tsx#Orders@0.3:link"),
+            ("route:/settings", "src/Settings.tsx#Settings@0.3:link"),
+        ]
+    );
+}
+
+#[test]
+fn shared_component_edges_start_on_every_screen_that_uses_it() {
+    let mut document = reference();
+    // Move the Settings link into Toggle, which only the Settings screen draws, then
+    // also draw Toggle on the Orders screen.
+    let toggle_link = json!({
+        "kind": "element", "id": "src/Settings.tsx#Toggle@0.2", "tag": "Link",
+        "location": document["edges"][1]["location"].clone()
+    });
+    document["components"][2]["root"]["children"]
+        .as_array_mut()
+        .expect("children")
+        .push(toggle_link);
+    document["edges"][1]["from"] = json!("src/Settings.tsx#Toggle@0.2");
+    let location = document["edges"][0]["location"].clone();
+    document["components"][0]["root"]["children"]
+        .as_array_mut()
+        .expect("children")
+        .push(json!({
+            "kind": "instance", "id": "src/Orders.tsx#Orders@0.4",
+            "component": "src/Settings.tsx#Toggle",
+            "location": location
+        }));
+    let model = SourceModel::from_json(&document.to_string()).expect("valid");
+    let pairs: Vec<(String, String)> = model
+        .screen_edges()
+        .into_iter()
+        .map(|edge| (edge.from, edge.edge))
+        .collect();
+    let shared = "src/Settings.tsx#Settings@0.3:link".to_owned();
+    assert!(pairs.contains(&("route:/".to_owned(), shared.clone())));
+    assert!(pairs.contains(&("route:/settings".to_owned(), shared)));
+}
+
+#[test]
+fn layout_chain_edges_start_on_every_wrapped_screen() {
+    let mut document = reference();
+    let location = document["edges"][0]["location"].clone();
+    document["components"]
+        .as_array_mut()
+        .expect("components")
+        .push(json!({
+            "id": "src/Settings.tsx#ZShell",
+            "name": "ZShell",
+            "location": location,
+            "slots": [],
+            "root": {
+                "kind": "placeholder",
+                "id": "src/Settings.tsx#ZShell@0",
+                "reason": "layout placeholder",
+                "subject": "unexpanded component",
+                "location": location
+            }
+        }));
+    document["screens"][0]["layoutChain"] = json!(["src/Settings.tsx#ZShell"]);
+    document["screens"][1]["layoutChain"] = json!(["src/Settings.tsx#ZShell"]);
+    document["edges"]
+        .as_array_mut()
+        .expect("edges")
+        .push(json!({
+            "id": "src/Settings.tsx#ZShell@0:link.1",
+            "from": "src/Settings.tsx#ZShell@0",
+            "kind": "link",
+            "to": { "kind": "screen", "screen": "route:/settings" },
+            "origin": "syntax",
+            "location": location
+        }));
+    let model = SourceModel::from_json(&document.to_string()).expect("valid");
+    let pairs: Vec<(String, String)> = model
+        .screen_edges()
+        .into_iter()
+        .map(|edge| (edge.from, edge.edge))
+        .collect();
+    let shared = "src/Settings.tsx#ZShell@0:link.1".to_owned();
+    assert!(pairs.contains(&("route:/".to_owned(), shared.clone())));
+    assert!(pairs.contains(&("route:/settings".to_owned(), shared)));
+}
+
+fn redirect_edge(from: &str, to: Value) -> Value {
+    json!({
+        "id": format!("redirect:{from}"),
+        "from": from,
+        "to": to,
+        "origin": "syntax",
+        "evidence": "executed route record field declared by a stack rule",
+        "location": {"file": "src/App.tsx", "line": 10, "column": 9, "start": 236, "end": 275},
+    })
+}
+
+fn with_redirects(edges: Vec<Value>) -> Value {
+    let mut document = reference();
+    document["redirectEdges"] = Value::Array(edges);
+    document
+}
+
+pub(super) fn parsed(document: &Value) -> SourceModel {
+    SourceModel::from_json(&document.to_string()).expect("redirect document is valid")
+}
+
+#[test]
+fn declared_redirect_is_an_edge_that_resolves_to_its_target_screen() {
+    let document = with_redirects(vec![redirect_edge(
+        "/home",
+        json!({"kind": "route", "route": "/settings/"}),
+    )]);
+    let model = parsed(&document);
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::RedirectEdge)
+    );
+    assert!(
+        model
+            .screens
+            .iter()
+            .all(|screen| screen.route.as_deref() != Some("/home")),
+        "a redirect route is not a screen"
+    );
+    assert_eq!(
+        resolve_redirect(&model, "/home/"),
+        RedirectResolution::Screen {
+            chain: vec!["/home".into(), "/settings".into()],
+            screen: "route:/settings".into(),
+        }
+    );
+    assert_eq!(
+        resolve_redirect(&model, "/settings"),
+        RedirectResolution::NotRedirect
+    );
+    assert_eq!(
+        model
+            .to_json()
+            .map(|text| serde_json::from_str::<Value>(&text).ok())
+            .ok()
+            .flatten()
+            .map(|v| v["redirectEdges"].clone()),
+        Some(document["redirectEdges"].clone())
+    );
+}
+
+#[test]
+fn chain_of_two_declared_redirects_resolves_to_the_final_screen() {
+    let model = parsed(&with_redirects(vec![
+        redirect_edge("/a", json!({"kind": "route", "route": "/b"})),
+        redirect_edge("/b", json!({"kind": "route", "route": "/settings"})),
+    ]));
+    assert_eq!(
+        resolve_redirect(&model, "/a"),
+        RedirectResolution::Screen {
+            chain: vec!["/a".into(), "/b".into(), "/settings".into()],
+            screen: "route:/settings".into(),
+        }
+    );
+}
+
+#[test]
+fn redirect_cycle_unknown_or_unresolved_target_stays_unknown_with_a_reason() {
+    let model = parsed(&with_redirects(vec![
+        redirect_edge("/a", json!({"kind": "route", "route": "/b"})),
+        redirect_edge("/b", json!({"kind": "route", "route": "/a"})),
+        redirect_edge("/c", json!({"kind": "route", "route": "/missing"})),
+        redirect_edge(
+            "/d",
+            json!({"kind": "unresolved", "reason": "target is computed at run time"}),
+        ),
+    ]));
+    let reason = |route: &str| match resolve_redirect(&model, route) {
+        RedirectResolution::Unknown { reason, .. } => reason,
+        other => panic!("{route} must stay unknown, got {other:?}"),
+    };
+    assert_eq!(
+        reason("/a"),
+        "declared redirects form a cycle: /a → /b → /a"
+    );
+    assert_eq!(
+        reason("/c"),
+        "redirect target /missing is not a concrete screen route"
+    );
+    assert_eq!(
+        reason("/d"),
+        "redirect target of /d is unresolved: target is computed at run time"
+    );
+}
+
+#[test]
+fn redirect_edges_reject_screens_templates_and_old_readers() {
+    let errors = rust_errors(&with_redirects(vec![redirect_edge(
+        "/settings",
+        json!({"kind": "route", "route": "/"}),
+    )]));
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.contains("is also a screen")),
+        "{errors:?}"
+    );
+    let errors = rust_errors(&with_redirects(vec![redirect_edge(
+        "/orders/:id",
+        json!({"kind": "route", "route": "/"}),
+    )]));
+    assert!(
+        errors.iter().any(|error| error.contains("concrete route")),
+        "{errors:?}"
+    );
+    let document = with_redirects(vec![redirect_edge(
+        "/home",
+        json!({"kind": "route", "route": "/"}),
+    )]);
+    let Err(errors) = SourceModel::from_json_with_capabilities(
+        &document.to_string(),
+        &ReaderCapabilities::base(),
+    ) else {
+        panic!("a base reader must reject redirect edges");
+    };
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.to_string().contains("RedirectEdge")),
+        "{errors:?}"
+    );
+}

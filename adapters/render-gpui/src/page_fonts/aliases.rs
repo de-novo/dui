@@ -41,7 +41,10 @@ const GENERIC: [&str; 14] = [
     "generic",
 ];
 
-/// Name the page's families by their aliases in every `fontFamily` declaration of `model`.
+/// The properties that name families.
+const FAMILY_PROPERTIES: [&str; 2] = ["fontFamily", "lineStrutFontFamily"];
+
+/// Name the page's families by their aliases in every declaration of `model` that names some.
 /// An icon glyph (`symbol`) keeps its names: it is drawn from its own font file.
 pub(crate) fn rewrite(model: &mut Value, page: &Page) {
     match model {
@@ -49,7 +52,10 @@ pub(crate) fn rewrite(model: &mut Value, page: &Page) {
             if object.contains_key("symbol") {
                 return;
             }
-            if object.get("property").and_then(Value::as_str) == Some("fontFamily")
+            if object
+                .get("property")
+                .and_then(Value::as_str)
+                .is_some_and(|property| FAMILY_PROPERTIES.contains(&property))
                 && let Some(value) = object.get_mut("value")
             {
                 rename_stack(value, page);
@@ -184,11 +190,13 @@ mod tests {
             {"property": "content", "value": {"kind": "keyword", "value": "Brand Sans"}},
             {"property": "fontFamily", "value": {"kind": "token", "token": "t",
                 "resolved": {"kind": "keyword", "value": "'Brand Sans'"}}},
+            {"property": "lineStrutFontFamily", "value": {"kind": "keyword", "value": "\"Brand Sans\""}},
         ]}}]});
         rewrite(&mut model, &page(&["Brand Sans"]));
         let style = &model["components"][0]["root"]["style"];
         assert_eq!(style[0]["value"]["value"], "dui-page-abc-0, serif");
         assert_eq!(style[1]["value"]["value"], "Brand Sans");
         assert_eq!(style[2]["value"]["resolved"]["value"], "dui-page-abc-0");
+        assert_eq!(style[3]["value"]["value"], "dui-page-abc-0");
     }
 }

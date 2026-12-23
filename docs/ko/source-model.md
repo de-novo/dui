@@ -1,13 +1,19 @@
 # dui 소스 모델
+> 2026-12-24: 영어판의 격자 그라데이션 `smoothLevel`에 점 옆의 작은 걸음의 세 배를 넘지 않는 기울기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`), 시스템 재질 `surfaceMaterial`과 `materialActivity`의 측정값, 유리 재질(`glass`, `glass-clear`)과 그 색조·이어짐의 측정값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 배경 그림 층의 `resolution`·`filter`와 크기 `scaleDown`, 격자 그라데이션 `meshGradient`, `boxShape`의 상자 경로, 늘어나는 글리프 `stretch`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에 가까운 유리 조각이 이어지는 규칙(`materialUnionDistance`)과 `materialUnion`이 그리는 모양이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 이미지 채움에 그림의 일부만 타일로 쓰는 `part`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판의 파티클(`particles`)에 그림, 더해지는 빛, 깊이, 그리는 순서, 파티클이 내보내는 파티클이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 룩의 수 `start-rest`와 `whole-이름`, 호의 네모난 끝 `square`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-24: 영어판에 일본어·한국어 글의 구 단위 줄바꿈 `wordBreak: auto-phrase`와, `opacity`가 있는 상자의 그림자가 상자 묶음 뒤에 놓이는 규칙(`elevationUnderBox`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 > 2026-12-24: 영어판의 `executedDocument.determinism`에 `unseeded`가 추가되었다. 시드가 닿지 않아 결과가 무작위로 남는 작업(페이지와 서버 렌더)의 이름이며, 있으면 `random-values-unseeded` 진단이 붙고 화면은 미검증으로 남는다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-24: 영어판에 수식 안의 단계를 나타내는 `mathDepth`와, `fontSize`의 `math`, `textTransform`의 `math-auto`, `display`의 `math`와 `block math`가 추가되고, 수식을 배치하지 않는다는 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `opacityCompositing`에 그림자만 따로 옅어지는 `shadow-apart`가, §6 표에 내용이 잘리는 가장자리의 모서리를 정하는 `overflowClipRadius`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에 눌린 곳에서 퍼지는 빛과 그 가장자리의 반짝임을 그리는 채우기 `ripple`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 `topLayerScope`에 웹 렌더러가 그 상자를 격리하고 안의 `painted` 상자를 맨 위로 올려 그린다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판의 변환 `perspective`에 상자의 긴 변에 대한 배수로 거리를 적는 `longerSides`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-24: 영어판에서 룩의 부분이 스스로 움직이는 `moves`(끝을 모르는 진행 막대 등)와 그러데이션·그림자가 있는 그림 `drawing`을 가질 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 줄 양 끝의 자간을 빼는 `letterSpacingEdges`와, `pathTrimOffset`이 윤곽의 끝을 지나 처음으로 이어지는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `backdropBlur`가 길이 하나뿐 아니라 `filters` 목록도 받을 수 있게 되었다(`backdrop-filter: saturate(180%) blur(20px)`). 이 번역은 아직 동기화되지 않았다.
 > 2026-12-24: 영어판에서 룩의 부분이 스스로 움직이는 `moves`(끝을 모르는 진행 막대 등)를 가질 수 있게 되었다. 이 번역은 아직 동기화되지 않았다.
@@ -399,6 +405,10 @@ SVG에서 `getComputedStyle(element).fontSize`와 `getPropertyValue("font-size")
 브라우저 없는 실행기는 유한한 `Element.animate()` 호출의 수명 주기를 추적합니다. 가상 시계가 `finished`, 종료 및 취소 이벤트를 처리하고 `getAnimations()`가 진행 중인 스크립트 효과를 반환합니다. 한 번 실행할 때 최대 512개, 생성 후 10,000 ms 이내에 끝나는 효과를 허용합니다. 종료 후에도 유지되는 효과는 취소할 때까지 목록에 남습니다. 사용자 지정 타임라인과 가상 요소는 지원하지 않습니다. 키프레임 보간이나 CSS 애니메이션 재생은 수행하지 않습니다. `scriptAnimationCount`가 양수이면 `script-animation-unverified` 진단을 추가합니다. 뷰어는 실행된 문서를 유지하고 두 비교 도구는 해당 화면의 행을 제외합니다.
 
 브라우저 없는 실행에서 `matchMedia`는 뷰포트 확장과 같은 `hover`, `pointer`, `prefers-reduced-motion` 설정을 사용합니다. 기본값은 각각 `hover`, `fine`, `no-preference`입니다. CLI에서 `--media-env`로 값을 바꿀 수 있습니다. 값 없이 기능만 질의하면 `none` 또는 `no-preference`일 때 거짓입니다. 한 번 실행하는 동안 설정은 유지됩니다.
+
+브라우저 없는 실행에서 프레임의 크기는 그 요소의 크기입니다. 프레임 창의 `innerWidth`, `innerHeight`, `matchMedia`는 이 상자를 읽고, 프레임으로 보낸 메시지는 가상 시계에 따라 도착합니다. 프레임 안쪽의 레이아웃은 계산하지 않습니다. 애플리케이션이 그 안의 크기, 위치, 렌더링된 텍스트를 읽으면 알 수 없음으로 답하고 화면은 미검증이 됩니다.
+
+서버 진입점은 핸들러가 반환된 뒤에도 응답을 쓸 수 있으며, 문서는 응답이 끝날 때까지 읽습니다. 진입점이 응답을 끝내지 않은 채 할 일이 없어지면 그때까지 쓴 HTML을 유지하고 실행 보고서에 `serverResponseUnfinished`를 기록합니다.
 
 선택 필드 `prefersContrast`는 컴파일된 `prefers-contrast` 조건을 기록합니다. 뷰포트 확장과 브라우저리스 `matchMedia`는 `--media-env prefers-contrast=no-preference|more|less|custom`에서 선택한 값을 함께 사용합니다. 기본값은 `no-preference`이며, 값 없이 조건만 쓴 경우 이 값에서만 거짓입니다. 이 설정은 강제 색상 모드를 켜거나 색 구성표를 바꾸지 않습니다. 컴파일된 조건에서 알 수 없거나 서로 충돌하는 값은 미지원 상태로 유지합니다.
 

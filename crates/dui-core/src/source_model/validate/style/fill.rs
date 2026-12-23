@@ -226,8 +226,18 @@ impl<'a> Check<'a> {
                 }
             }
             FillPaint::Ripple(ripple) => self.ripple(paint_pointer, ripple),
-            FillPaint::Image { reference } => {
-                self.image_reference(&format!("{paint_pointer}/reference"), reference)
+            FillPaint::Image { reference, part } => {
+                self.image_reference(&format!("{paint_pointer}/reference"), reference);
+                if let Some(part) = part
+                    && !(part.iter().all(|share| share.is_finite())
+                        && part[2] > 0.0
+                        && part[3] > 0.0)
+                {
+                    self.error(
+                        format!("{paint_pointer}/part"),
+                        "the part of a picture has a positive width and height",
+                    );
+                }
             }
         }
     }

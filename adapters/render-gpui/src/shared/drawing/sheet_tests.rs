@@ -47,13 +47,17 @@ fn drawn(commands: Value, color_space: &str) -> Raster {
         "commands": commands, "colorSpace": color_space
     }))
     .expect("drawing");
+    raster(&drawing)
+}
+
+fn raster(drawing: &sm::Drawing) -> Raster {
     let tools = Tools {
         fonts: &|font: &sm::DrawFont| (font.families.join(", "), None),
         letters: None,
         boxes: &NO_BOXES,
         pictures: &Fakes,
     };
-    draw(&drawing, 1.0, tools).expect("raster")
+    draw(drawing, 1.0, tools).expect("raster")
 }
 
 /// The straight color at `x`, `y` in 8 bits: red, green, blue, alpha.
@@ -280,4 +284,31 @@ fn content_and_children_are_pictures_among_the_commands() {
         [10, 17, 18].map(|x| at(&raster, x, 7)),
         [GREEN, GREEN, NOTHING]
     );
+}
+
+/// Core Animation on macOS 26.5: particles 100 in front of a plane that is seen from 500 are
+/// a quarter larger, and the light of additive ones adds up.
+#[test]
+fn near_particles_are_larger_and_additive_ones_add_their_light() {
+    let cell = |color: [f64; 4]| json!({"rate": 1, "lifetime": 1, "width": 8, "height": 8, "color": color});
+    let particles: sm::Particles = serde_json::from_value(json!({
+        "x": 10, "y": 10, "z": 100, "shape": "point", "additive": true,
+        "cells": [cell([1.0, 0.0, 0.0, 1.0]), cell([0.0, 0.0, 1.0, 1.0])]
+    }))
+    .expect("particles");
+    let view = sm::ParticleView {
+        // The viewer stands over the middle of the particles.
+        page: [
+            [1.0, 0.0, -0.02, 0.0],
+            [0.0, 1.0, -0.02, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, -0.002, 1.0],
+        ],
+        area: [0.0, 0.0, 20.0, 20.0],
+        density: 1.0,
+    };
+    let (corner, drawing) = particles.drawn(&view).expect("in view");
+    assert_eq!(corner, [5.0, 5.0]);
+    assert_eq!((drawing.width, drawing.height), (10.0, 10.0));
+    assert_eq!(at(&raster(&drawing), 5, 5), [255, 0, 255, 255]);
 }

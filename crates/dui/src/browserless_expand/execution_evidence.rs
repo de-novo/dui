@@ -185,8 +185,12 @@ fn unseeded_operations(names: Option<&Value>) -> BTreeSet<String> {
         .collect()
 }
 
-/// Adds what stayed random when the server rendered the document this execution started from.
-pub(super) fn add_server_randomness(execution: &mut Value, server_output: &Value) {
+/// Adds what the server render of the document this execution started from left open: what stayed
+/// random, and a response that never ended.
+pub(super) fn add_server_evidence(execution: &mut Value, server_output: &Value) {
+    if server_output.pointer("/diagnostics/unfinishedResponse") == Some(&json!(true)) {
+        execution["serverResponseUnfinished"] = json!(true);
+    }
     let mut names = unseeded_operations(server_output.pointer("/diagnostics/unseeded"));
     if names.is_empty() {
         return;
@@ -202,7 +206,7 @@ pub(super) fn add_server_randomness(execution: &mut Value, server_output: &Value
 
 #[cfg(test)]
 mod tests {
-    use super::{add_server_randomness, executed_document, execution_time_evidence};
+    use super::{add_server_evidence, executed_document, execution_time_evidence};
     use dui_core::source_model::{self as sm};
     use serde_json::{Value, json};
 
@@ -233,14 +237,19 @@ mod tests {
     fn what_a_server_left_random_joins_the_evidence_of_the_execution() {
         let server = json!({"diagnostics": {"unseeded": ["sign", "generateKeys"]}});
         let mut execution = json!({"determinism": {"unseeded": ["sign", "publicEncrypt"]}});
-        add_server_randomness(&mut execution, &server);
+        add_server_evidence(&mut execution, &server);
         assert_eq!(
             execution["determinism"]["unseeded"],
             json!(["generateKeys", "publicEncrypt", "sign"])
         );
         let mut seeded = json!({"determinism": {"seed": 1}});
-        add_server_randomness(&mut seeded, &json!({"diagnostics": {}}));
+        add_server_evidence(&mut seeded, &json!({"diagnostics": {}}));
         assert_eq!(seeded, json!({"determinism": {"seed": 1}}));
+        add_server_evidence(
+            &mut seeded,
+            &json!({"diagnostics": {"unfinishedResponse": true}}),
+        );
+        assert_eq!(seeded["serverResponseUnfinished"], true);
     }
 
     #[test]

@@ -2,6 +2,7 @@
 
 use super::{
     super::{
+        atomic_baseline::is_line_mark,
         box_tree::absolute_root_box,
         content_box::layout_content_height,
         output::{BoxNode, LayoutError},
@@ -445,7 +446,8 @@ fn first_baseline(node: &BoxNode, outside: &BTreeSet<&str>) -> Option<f64> {
     if outside.contains(node.id.as_str()) {
         return None;
     }
-    if let Some(line) = node.text_lines.first() {
+    let mut lines = node.text_lines.iter();
+    if let Some(line) = lines.find(|line| is_line_mark(line)) {
         return Some(node.y + line.baseline);
     }
     node.children

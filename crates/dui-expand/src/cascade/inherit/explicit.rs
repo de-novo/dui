@@ -2,7 +2,9 @@
 
 use super::initial::ComputedValueProjection;
 use super::length::{is_box_length, value_compounds_on_inheritance};
+use super::properties::is_inherited_property;
 use crate::cascade::evidence::Tri;
+use crate::cascade::font_size::computed_by_layout;
 use crate::cascade::line_widths::{border_width_property, computed_border_width_value};
 use crate::cascade::media::style_condition_state;
 use crate::cascade::property_names::style_css_property;
@@ -63,6 +65,19 @@ fn proven_parent_style_value(
     Some(winner_value)
 }
 
+/// Whether only layout knows what the parent computed for an inherited property. It reads
+/// `inherit` itself then: the parent's declared value would count again from this element.
+fn left_to_layout(
+    parent_style: &[sm::StyleDeclaration],
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    is_inherited_property(property)
+        && proven_parent_style_value(parent_style, property, viewport, color_scheme)
+            .is_some_and(|value| computed_by_layout(property, &value))
+}
+
 pub(in crate::cascade) fn resolve_explicit_inherit_node(
     node: &mut sm::Node,
     parent: Option<(&str, &[sm::StyleDeclaration])>,
@@ -88,7 +103,9 @@ pub(in crate::cascade) fn resolve_explicit_inherit_node(
                     &declaration.value,
                     sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
                 );
-                if !is_explicit_inherit {
+                if !is_explicit_inherit
+                    || left_to_layout(parent_style, declaration.property, viewport, color_scheme)
+                {
                     continue;
                 }
                 // The parent's declared value is its computed value only when it does

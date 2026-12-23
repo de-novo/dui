@@ -58,7 +58,7 @@ fn content_image(text: &str) -> Option<sm::FillImageReference> {
             .get(4..)
             .is_some_and(|rest| !rest.to_ascii_lowercase().contains("url("));
     match dui_css::fill::parse_image_paint(text) {
-        Some(sm::FillPaint::Image { reference }) if single => Some(reference),
+        Some(sm::FillPaint::Image { reference, .. }) if single => Some(reference),
         _ => None,
     }
 }
@@ -157,7 +157,10 @@ pub(super) fn list_content(
         Ok(ContentOverride::Image(reference)) => {
             return sm::ListMarkerContent::Image {
                 image: Box::new(sm::StyleValue::Image {
-                    paint: sm::FillPaint::Image { reference },
+                    paint: sm::FillPaint::Image {
+                        reference,
+                        part: None,
+                    },
                     intrinsic_width: None,
                     intrinsic_height: None,
                     intrinsic_ratio: None,

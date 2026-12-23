@@ -1207,6 +1207,12 @@
      ]
     },
     {
+     "make": "imagePaint",
+     "inputs": [
+      "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
+     ]
+    },
+    {
      "make": "shape",
      "shape": "capsule",
      "inputs": [

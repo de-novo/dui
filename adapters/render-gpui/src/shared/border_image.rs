@@ -53,6 +53,7 @@ fn value(values: &Values) -> Option<&Value> {
         Some(RValue::NineSlice(value)) => Some(value),
         Some(
             RValue::Length(_)
+            | RValue::Calculation(_)
             | RValue::Number(_)
             | RValue::Color(_)
             | RValue::Keyword(_)

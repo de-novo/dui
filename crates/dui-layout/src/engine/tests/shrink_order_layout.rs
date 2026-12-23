@@ -169,3 +169,32 @@ fn a_box_that_gives_way_leaves_less_room_for_its_own_items() {
     let expected = [[0.0, 60.0], [60.0, 30.0], [90.0, 10.0]];
     assert_eq!(along(&tree, false, 3), expected);
 }
+
+#[test]
+fn the_order_is_read_from_the_parent_and_from_a_token() {
+    let bars = || {
+        let bar = |index| item(format!("item-{index}"), &Along::Size(70.0), P::Width);
+        vec![bar(0), bar(1)]
+    };
+    let token = |value: &str| sm::StyleValue::Token {
+        token: "order".to_owned(),
+        resolved: Some(Box::new(keyword(value))),
+    };
+    let placed = |outer: sm::StyleValue, own: sm::StyleValue| {
+        let styles = vec![(P::Width, px(100.0)), (P::ShrinkOrder, own)];
+        let row = sm::Node::Element(line("row", styles, bars()));
+        let tree = laid_out(styled("outer", vec![(P::ShrinkOrder, outer)], vec![row]));
+        along(&tree, true, 2)
+    };
+    let in_order = [[0.0, 70.0], [70.0, 30.0]];
+    let together = [[0.0, 50.0], [50.0, 50.0]];
+    for (outer, own, expected) in [
+        (keyword("together"), token("last-first"), in_order),
+        (keyword("last-first"), keyword("inherit"), in_order),
+        (token("last-first"), token("inherit"), in_order),
+        (keyword("together"), keyword("inherit"), together),
+        (keyword("last-first"), keyword("together"), together),
+    ] {
+        assert_eq!(placed(outer, own), expected);
+    }
+}

@@ -1,3 +1,4 @@
+use crate::math_font::{MathConstants, MathInk};
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 
@@ -344,6 +345,18 @@ pub trait TextMeasurer {
             Some(inner) => inner.upright_advance(ch, style),
             None => None,
         }
+    }
+
+    /// The formula constants of the first available font at the style's size, from its `MATH`
+    /// table or made up from its other tables. Measurers that cannot read a font keep the
+    /// default `None`.
+    fn math_constants(&mut self, style: &TextStyle) -> Option<MathConstants> {
+        self.inner()?.math_constants(style)
+    }
+
+    /// The ink of `text` set on one line. Measurers without outlines keep the default `None`.
+    fn math_ink(&mut self, text: &str, style: &TextStyle) -> Option<MathInk> {
+        self.inner()?.math_ink(text, style)
     }
 
     /// How the vertical form of `ch` stands in its cell, when the face that draws it is known.

@@ -63,7 +63,7 @@ pub(super) fn resolve_stop_color(
     settled: bool,
 ) {
     let record = ctx.tree.element(ctx.element);
-    if !record.svg_namespace
+    if !record.namespace.is_svg()
         || record.tag != "stop"
         || record.opaque_component
         || !element.prop_sources.is_empty()

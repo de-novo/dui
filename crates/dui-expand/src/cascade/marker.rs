@@ -130,7 +130,7 @@ pub(in crate::cascade) fn apply(
             continue;
         };
         let record = tree.element(*index);
-        if record.svg_namespace || record.opaque_component {
+        if record.namespace.is_svg() || record.opaque_component {
             continue;
         }
         let display = display_state(Some(snapshot), &snapshot.tag);

@@ -19,6 +19,8 @@ import {
   collectModelElements,
   literalValue,
   modelAlignmentElements,
+  unverifiedCounts,
+  unverifiedCountsText,
   unverifiedExecutionScreen,
 } from "./oracle-alignment.mts";
 import {
@@ -1398,10 +1400,7 @@ function main(): void {
     notComparable: 0,
     missing: 0,
     dropped: 0,
-    unverifiedLayoutReadUnknown: 0,
-    unverifiedNeverSettledTimeDependent: 0,
-    unverifiedScriptAnimation: 0,
-    unverifiedRandomValues: 0,
+    ...unverifiedCounts(() => 0),
     unverifiedLegacyUnseededReference: 0,
   };
   const targetScreens = new Set(
@@ -1917,7 +1916,7 @@ ${dom.computed.backgroundSize}`
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; unverified (layout read unknown) ${counts.unverifiedLayoutReadUnknown}; unverified (never-settled time-dependent) ${counts.unverifiedNeverSettledTimeDependent}; unverified (script animation) ${counts.unverifiedScriptAnimation}; unverified (random values) ${counts.unverifiedRandomValues}; unverified (legacy unseeded reference) ${counts.unverifiedLegacyUnseededReference}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; ${unverifiedCountsText(counts)}; unverified (legacy unseeded reference) ${counts.unverifiedLegacyUnseededReference}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(

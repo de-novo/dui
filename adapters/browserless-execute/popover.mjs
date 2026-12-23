@@ -19,13 +19,18 @@ function installRemovingSteps(host) {
   Object.defineProperty(prototype, '__duiPopoverRemovingPatched', { value: true });
 }
 
-export function installPopoverSupport(window, { enqueueTask, cancelTask, markVisibilityChanged, defineGlobal }) {
+/** Gives the elements of one window the popover methods and properties, and returns what they work with. */
+export function installPopoverInterfaces(window, { enqueueTask, cancelTask, markVisibilityChanged, defineGlobal }) {
   const host = { window, enqueueTask, cancelTask, markVisibilityChanged };
-  installPopoverSelectors();
   installToggleEvent(window, defineGlobal);
   installPopoverMethods(host);
   installTargetProperties(window, window.HTMLButtonElement.prototype);
   installTargetProperties(window, window.HTMLInputElement.prototype);
+  return host;
+}
+export function installPopoverSupport(window, hooks) {
+  const host = installPopoverInterfaces(window, hooks);
+  installPopoverSelectors();
   installActivationBehavior(host);
   installRemovingSteps(host);
   return {

@@ -25,7 +25,6 @@ use super::{
     text_runs::{styled_runs, tracked_layout},
 };
 use crate::{
-    RValue,
     paint_order::{Chain, Painted, Step},
     raster::{self, Raster},
     transform::Upright,
@@ -39,8 +38,11 @@ mod blending;
 mod box_paint;
 mod description;
 mod filter_passes;
+mod glass;
+mod glass_shapes;
 mod isolation;
 mod masks;
+mod material;
 mod plan;
 mod raised_shadow;
 mod ramp;
@@ -52,7 +54,9 @@ use blending::{blend_into, clip_into, over_into, sub_raster, work};
 pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
 use filter_passes::backdrop;
+pub(super) use glass::is_drawn as draws_glass;
 use masks::reflection;
+pub(crate) use material::is_drawn as draws_material;
 use plan::effect;
 pub(super) use plan::{Memo, clip_areas, layer, own_effect, pending_effect};
 use plan::{
@@ -373,6 +377,13 @@ impl Drawer<'_, '_> {
             Ok(Some(Behind::Filtered(filter))) if !root => {
                 backdrop(&mut layer, out, place, &values, &filter);
             }
+            Ok(Some(Behind::Material(material))) if !root => {
+                let steps = material.steps(painter.dark(&node.id));
+                backdrop(&mut layer, out, place, &values, &steps);
+            }
+            Ok(Some(Behind::Glass(glass))) if !root => {
+                self.glass(&mut layer, out, node, glass);
+            }
             Ok(Some(Behind::Lens(lens))) if !root => {
                 behind::magnify(&mut layer, out, place, &values, lens);
             }
@@ -456,9 +467,7 @@ impl SharedPainter<'_> {
         }
         let mut scaled = values.clone();
         for value in scaled.values_mut() {
-            if let RValue::Length(crate::LengthValue::Px(length)) = value {
-                *length *= self.scale;
-            }
+            value.scale_pixels(self.scale);
         }
         std::borrow::Cow::Owned(scaled)
     }
@@ -533,6 +542,7 @@ impl SharedPainter<'_> {
                     | "surfaceLightingBlend"
                     | "backdropBlur"
                     | "lensMagnification"
+                    | "surfaceMaterial"
             ) {
                 // A coarser group would blur crisp content; the GPU path keeps it sharp.
                 raster::report(property, TOO_LARGE);

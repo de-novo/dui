@@ -1,5 +1,6 @@
 //! The client worker: executes the built client graph of one document.
 
+use crate::budget::ProcessBudget;
 use crate::process::{
     old_space_mebibytes, resolve_program, rss_safety_cap_bytes, run_bounded_process, worker_output,
 };
@@ -128,8 +129,9 @@ pub(crate) fn execute(
     let child = command.spawn()?;
     let (output, cpu) = run_bounded_process(
         child,
-        job.timeout,
-        rss_safety_cap_bytes(job.memory_cap_bytes),
+        ProcessBudget::cpu(job.timeout)
+            .with_wall_backstop(job.wall_backstop)
+            .with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),
         job.cancellation.as_ref(),
         measure,
     )?;

@@ -1,0 +1,242 @@
+//! Formulas of MathML laid out as a whole: in a line, on lines of their own and in tables.
+
+use super::{
+    box_by_id, declaration, displayed, element, keyword, layout_test_tree_facts_with,
+    layout_test_tree_with_measurer, length, px, text,
+};
+use crate::{
+    engine::{BoxNode, BoxTree},
+    math_font::{MathConstants, MathInk},
+    measure::{TextMeasure, TextMeasurer, TextStyle},
+};
+use dui_core::source_model::{self as sm, StyleProperty as P};
+
+/// Every character is half as wide as the font size and its ink 0.6 of it high; `g` also
+/// reaches 0.2 of it below the baseline.
+struct Inked;
+
+impl TextMeasurer for Inked {
+    fn measure(&mut self, text: &str, style: &TextStyle, _: Option<f64>) -> TextMeasure {
+        let size = style.font.size;
+        let height = style.line_height.unwrap_or(size);
+        TextMeasure {
+            width: text.chars().count() as f64 * size / 2.0,
+            height,
+            ascent: (height - size) / 2.0 + size * 0.8,
+        }
+    }
+
+    fn math_constants(&mut self, style: &TextStyle) -> Option<MathConstants> {
+        let part = |of_size: f64| style.font.size * of_size;
+        Some(MathConstants {
+            from_table: true,
+            script_scale: 0.5,
+            script_script_scale: 0.25,
+            axis_height: part(0.25),
+            subscript_shift_down: part(0.2),
+            subscript_top_max: part(0.5),
+            superscript_shift_up: part(0.4),
+            superscript_shift_up_cramped: part(0.3),
+            superscript_baseline_drop_max: part(0.3),
+            space_after_script: part(0.05),
+            fraction_numerator_shift_up: part(0.5),
+            fraction_denominator_shift_down: part(0.4),
+            fraction_rule_thickness: part(0.05),
+            ..MathConstants::NONE
+        })
+    }
+
+    fn math_ink(&mut self, text: &str, style: &TextStyle) -> Option<MathInk> {
+        Some(MathInk {
+            ascent: style.font.size * 0.6,
+            descent: style.font.size * if text.contains('g') { 0.2 } else { 0.0 },
+        })
+    }
+}
+
+fn token(tag: &str, value: &str) -> sm::Element {
+    element(value, tag, vec![text(&format!("{value}-text"), value)])
+}
+
+fn holding(id: &str, tag: &str, children: Vec<sm::Element>) -> sm::Element {
+    let children = children.into_iter().map(sm::Node::Element).collect();
+    element(id, tag, children)
+}
+
+fn with(mut element: sm::Element, styles: Vec<(P, sm::StyleValue)>) -> sm::Element {
+    let styles = styles.into_iter();
+    (element.style).extend(styles.map(|(property, value)| declaration(property, value)));
+    element
+}
+
+/// A token one level deeper than what it is in, as the user agent sheet makes scripts.
+fn script(tag: &str, value: &str) -> sm::Element {
+    let styles = vec![
+        (P::FontSize, keyword("math")),
+        (P::MathDepth, keyword("add(1)")),
+        (P::MathStyle, keyword("compact")),
+    ];
+    with(token(tag, value), styles)
+}
+
+fn fraction() -> sm::Element {
+    let parts = vec![script("mn", "1"), script("mn", "2")];
+    holding("fraction", "mfrac", parts)
+}
+
+/// `a` and the formula in a line of 30px, with a font size of 20px.
+fn page(formula: sm::Element) -> sm::Element {
+    let content = vec![text("a", "a"), sm::Node::Element(formula)];
+    with(
+        element("root", "div", content),
+        vec![(P::FontSize, px(20.0)), (P::LineHeight, px(30.0))],
+    )
+}
+
+fn math(children: Vec<sm::Element>) -> sm::Element {
+    with(
+        holding("math", "math", children),
+        vec![(P::MathStyle, keyword("compact"))],
+    )
+}
+
+fn place(tree: &BoxTree, id: &str) -> [f64; 4] {
+    let BoxNode {
+        x,
+        y,
+        width,
+        height,
+        ..
+    } = box_by_id(tree, id);
+    [*x, *y, *width, *height]
+}
+
+#[test]
+fn a_formula_stands_on_the_baseline_of_its_line_and_is_as_high_as_its_ink() {
+    let row = vec![token("mi", "x"), token("mo", "+"), token("mi", "g")];
+    let tree = layout_test_tree_with_measurer(page(math(row)), &mut Inked);
+    // The baseline of the line is 21px down. `+` has 4/18em around it, in steps of 1/64px.
+    assert_eq!(place(&tree, "math"), [10.0, 9.0, 38.875, 16.0]);
+    assert_eq!(place(&tree, "x"), [10.0, 9.0, 10.0, 12.0]);
+    assert_eq!(place(&tree, "+"), [24.4375, 9.0, 10.0, 12.0]);
+    assert_eq!(place(&tree, "g"), [38.875, 9.0, 10.0, 16.0]);
+    for id in ["x", "+", "g"] {
+        assert_eq!(box_by_id(&tree, id).text_lines[0].baseline, 12.0, "{id}");
+    }
+    assert!(tree.root.unresolved.is_empty());
+}
+
+#[test]
+fn a_fraction_has_its_bar_on_the_axis_and_smaller_parts() {
+    let tree = layout_test_tree_with_measurer(page(math(vec![fraction()])), &mut Inked);
+    let [x, y, width, height] = place(&tree, "fraction");
+    assert_eq!([x, width, height], [10.0, 5.0, 24.0]);
+    assert_eq!(place(&tree, "1"), [x, y, 5.0, 6.0]);
+    assert_eq!(place(&tree, "2"), [x, y + 18.0, 5.0, 6.0]);
+    let bar = &box_by_id(&tree, "fraction").formula_lines[0];
+    assert_eq!([bar.x, bar.y, bar.width, bar.height], [0.0, 10.5, 5.0, 1.0]);
+}
+
+#[test]
+fn scripts_are_raised_and_lowered_by_the_font() {
+    let parts = vec![token("mi", "x"), script("mn", "1"), script("mn", "2")];
+    let tree = layout_test_tree_with_measurer(
+        page(math(vec![holding("scripts", "msubsup", parts)])),
+        &mut Inked,
+    );
+    let [x, y, width, height] = place(&tree, "scripts");
+    // Raised by 8px and lowered by 4px, with 1px after the scripts.
+    assert_eq!([width, height], [16.0, 18.0]);
+    assert_eq!(place(&tree, "x"), [x, y + 2.0, 10.0, 12.0]);
+    assert_eq!(place(&tree, "1"), [x + 10.0, y + 12.0, 5.0, 6.0]);
+    assert_eq!(place(&tree, "2"), [x + 10.0, y, 5.0, 6.0]);
+}
+
+#[test]
+fn a_formula_on_its_own_lines_is_in_the_middle_of_its_border_box() {
+    let formula = |width: f64| {
+        with(
+            math(vec![token("mi", "xyz")]),
+            vec![
+                (P::Display, keyword("block math")),
+                (P::Width, px(width)),
+                (P::PaddingStart, px(2.0)),
+                (P::PaddingEnd, px(8.0)),
+            ],
+        )
+    };
+    for (width, start) in [(90.0, 2.0 + (100.0 - 30.0) / 2.0), (12.0, 2.0)] {
+        let tree = layout_test_tree_with_measurer(page(formula(width)), &mut Inked);
+        assert_eq!(place(&tree, "xyz")[0], start, "{width}");
+    }
+}
+
+#[test]
+fn the_cells_of_a_row_share_the_baseline_of_their_formulas() {
+    let cell = |id: &str, content| displayed(holding(id, "mtd", vec![content]), "table-cell");
+    let cells = vec![
+        cell("letter-cell", token("mi", "x")),
+        cell("fraction-cell", fraction()),
+    ];
+    let row = displayed(holding("row", "mtr", cells), "table-row");
+    let table = displayed(holding("table", "mtable", vec![row]), "inline-table");
+    let table = with(table, vec![(P::BorderSpacing, px(0.0))]);
+    let tree = layout_test_tree_with_measurer(page(math(vec![table])), &mut Inked);
+    let top = place(&tree, "row")[1];
+    // No line of text makes the row higher than its fraction.
+    assert_eq!(place(&tree, "row")[3], 24.0);
+    assert_eq!(place(&tree, "1")[1], top);
+    assert_eq!(place(&tree, "x")[1], top + 4.0);
+}
+
+/// Measured in Chrome 161: the row is a block in its cell, which `center` does not move.
+#[test]
+fn only_the_legacy_alignments_move_the_row_of_a_cell() {
+    for (align, start) in [
+        ("center", 0.0),
+        ("-webkit-center", 45.0),
+        ("-webkit-right", 90.0),
+    ] {
+        let cell = with(
+            displayed(holding("cell", "mtd", vec![token("mi", "x")]), "table-cell"),
+            vec![(P::TextAlign, keyword(align)), (P::Width, px(100.0))],
+        );
+        let row = displayed(holding("row", "mtr", vec![cell]), "table-row");
+        let table = displayed(holding("table", "mtable", vec![row]), "inline-table");
+        let table = with(table, vec![(P::BorderSpacing, px(0.0))]);
+        let tree = layout_test_tree_with_measurer(page(math(vec![table])), &mut Inked);
+        let inside = place(&tree, "x")[0] - place(&tree, "cell")[0];
+        assert_eq!(inside, start, "{align}");
+    }
+}
+
+#[test]
+fn a_display_of_formulas_is_an_ordinary_one_on_other_elements() {
+    for (display, used) in [("math", "inline"), ("block math", "block")] {
+        let other = displayed(
+            element("other", "section", vec![text("words", "b")]),
+            display,
+        );
+        let (_, facts) = layout_test_tree_facts_with(page(other), &mut Inked);
+        assert_eq!(facts["other"].display.as_deref(), Some(used), "{display}");
+    }
+}
+
+#[test]
+fn only_the_elements_of_a_formula_are_in_its_boxes() {
+    let mut row = holding("inner", "mrow", vec![token("mi", "x")]);
+    row.children.push(text("stray", "between"));
+    let row = with(row, vec![(P::Width, length(50.0, sm::LengthUnit::Percent))]);
+    let (tree, facts) = layout_test_tree_facts_with(page(math(vec![row])), &mut Inked);
+    let math = box_by_id(&tree, "math");
+    assert_eq!(math.children.len(), 1);
+    assert_eq!(math.children[0].id, "inner");
+    assert!(math.children[0].text_lines.is_empty());
+    assert_eq!(facts["math"].display.as_deref(), Some("math"));
+    assert_eq!(facts["inner"].display.as_deref(), Some("block math"));
+    assert!(facts.keys().all(|id| !id.contains('\u{1e}')));
+    assert_eq!(
+        math.children[0].unresolved,
+        ["a percentage inside a formula counts as zero or as not declared"]
+    );
+}

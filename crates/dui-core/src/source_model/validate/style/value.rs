@@ -6,6 +6,7 @@ use crate::source_model::text_shadow::TextShadowLayer;
 use crate::source_model::validate::check::Check;
 use crate::source_model::validate::text::{is_hex_color, is_opentype_tag};
 use crate::source_model::value::StyleValue;
+use crate::source_model::{Length, LengthExpressionNode, NineSliceEdges};
 
 impl<'a> Check<'a> {
     pub(in crate::source_model::validate) fn style_value(
@@ -23,31 +24,14 @@ impl<'a> Check<'a> {
                 min,
                 preferred,
                 max,
-            } => {
-                for (name, length) in [("min", min), ("preferred", preferred), ("max", max)] {
-                    if !length.value.is_finite() {
-                        self.error(format!("{pointer}/{name}/value"), "must be a finite number");
-                    }
-                }
-            }
+            } => self.clamp(pointer, [min, preferred, max]),
             StyleValue::LengthExpression { expression } => {
                 self.length_expression(&format!("{pointer}/expression"), expression);
             }
             StyleValue::BorderSpacing {
                 horizontal,
                 vertical,
-            } => {
-                self.length_expression(&format!("{pointer}/horizontal"), horizontal);
-                self.length_expression(&format!("{pointer}/vertical"), vertical);
-                for (axis, expression) in [("horizontal", horizontal), ("vertical", vertical)] {
-                    if expression.contains_percentage() {
-                        self.error(
-                            format!("{pointer}/{axis}"),
-                            "border-spacing lengths cannot be percentages",
-                        );
-                    }
-                }
-            }
+            } => self.border_spacing(pointer, horizontal, vertical),
             StyleValue::TextShadows { layers } => {
                 self.text_shadows(pointer, layers);
             }
@@ -61,12 +45,12 @@ impl<'a> Check<'a> {
             }
             StyleValue::Keyword { value } => self.non_empty(format!("{pointer}/value"), value),
             StyleValue::Tracks { tracks } => {
-                if tracks.is_empty() {
-                    self.error(format!("{pointer}/tracks"), "must list at least one track");
-                }
-                for (index, track) in tracks.iter().enumerate() {
-                    self.grid_track(&format!("{pointer}/tracks/{index}"), track);
-                }
+                self.each(
+                    &format!("{pointer}/tracks"),
+                    tracks,
+                    Some("must list at least one track"),
+                    Self::grid_track,
+                );
             }
             StyleValue::GridAreas { rows } => {
                 if let Err(reason) = crate::source_model::grid_template_area_rects(rows) {
@@ -77,25 +61,23 @@ impl<'a> Check<'a> {
                 self.grid_line(pointer, name, *index, *span);
             }
             StyleValue::Transforms { operations } => {
-                if operations.is_empty() {
-                    self.error(
-                        format!("{pointer}/operations"),
-                        "must list at least one operation",
-                    );
-                }
-                for (index, operation) in operations.iter().enumerate() {
-                    self.transform_operation(&format!("{pointer}/operations/{index}"), operation);
-                }
+                self.each(
+                    &format!("{pointer}/operations"),
+                    operations,
+                    Some("must list at least one operation"),
+                    Self::transform_operation,
+                );
             }
             StyleValue::FillLayers { layers } => {
-                for (index, layer) in layers.iter().enumerate() {
-                    self.fill_layer(&format!("{pointer}/layers/{index}"), layer);
-                }
+                self.each(&format!("{pointer}/layers"), layers, None, Self::fill_layer);
             }
             StyleValue::Filters { operations } => {
-                for (index, operation) in operations.iter().enumerate() {
-                    self.filter_operation(&format!("{pointer}/operations/{index}"), operation);
-                }
+                self.each(
+                    &format!("{pointer}/operations"),
+                    operations,
+                    None,
+                    Self::filter_operation,
+                );
             }
             StyleValue::Image {
                 paint,
@@ -115,28 +97,18 @@ impl<'a> Check<'a> {
                 thumb_css,
                 track,
                 track_css,
-            } => {
-                for (name, value) in [("thumb", thumb), ("track", track)] {
-                    if !is_hex_color(value) {
-                        self.error(format!("{pointer}/{name}"), "must be #rrggbb or #rrggbbaa");
-                    }
-                }
-                for (name, value) in [("thumbCss", thumb_css), ("trackCss", track_css)] {
-                    if let Some(value) = value {
-                        self.non_empty(format!("{pointer}/{name}"), value);
-                    }
-                }
-            }
+            } => self.scrollbar_color(
+                pointer,
+                [("thumb", thumb), ("track", track)],
+                [("thumbCss", thumb_css), ("trackCss", track_css)],
+            ),
             StyleValue::ClipShape { clips } => {
-                if clips.is_empty() {
-                    self.error(
-                        format!("{pointer}/clips"),
-                        "must list at least one clip shape",
-                    );
-                }
-                for (index, clip) in clips.iter().enumerate() {
-                    self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
-                }
+                self.each(
+                    &format!("{pointer}/clips"),
+                    clips,
+                    Some("must list at least one clip shape"),
+                    Self::clip_shape_clip,
+                );
             }
             StyleValue::FontFeatures { settings } => {
                 self.font_features(pointer, settings);
@@ -145,26 +117,15 @@ impl<'a> Check<'a> {
                 self.font_variation_axes(pointer, axes);
             }
             StyleValue::DashPattern { dashes } => {
-                if dashes.is_empty() {
-                    self.error(
-                        format!("{pointer}/dashes"),
-                        "must list at least one dash length",
-                    );
-                }
-                for (index, dash) in dashes.iter().enumerate() {
-                    self.length_sum(&format!("{pointer}/dashes/{index}"), dash, true);
-                }
+                self.each(
+                    &format!("{pointer}/dashes"),
+                    dashes,
+                    Some("must list at least one dash length"),
+                    |check, at, dash| check.length_sum(at, dash, true),
+                );
             }
             StyleValue::Reflection { offset, mask, .. } => {
-                if !offset.value.is_finite() {
-                    self.error(format!("{pointer}/offset/value"), "must be a finite number");
-                }
-                if let Some(mask) = mask {
-                    if !matches!(**mask, StyleValue::NineSlice { .. }) {
-                        self.error(format!("{pointer}/mask"), "must be a nine-slice value");
-                    }
-                    self.style_value(&format!("{pointer}/mask"), mask);
-                }
+                self.reflection(pointer, offset, mask.as_deref());
             }
             StyleValue::NineSlice {
                 source,
@@ -172,20 +133,7 @@ impl<'a> Check<'a> {
                 width,
                 outset,
                 ..
-            } => {
-                self.image_paint(&format!("{pointer}/source"), source);
-                // CSS Backgrounds 3 §5.2-§5.4: no amount is negative; slices are numbers or
-                // percentages, outsets are numbers or absolute lengths, and only a width may
-                // be `auto`.
-                for (name, edges, percent, auto) in [
-                    ("slice", slice, true, false),
-                    ("width", width, true, true),
-                    ("outset", outset, false, false),
-                ] {
-                    let at = format!("{pointer}/{name}");
-                    self.nine_slice_edges(&at, edges, percent, auto, name == "slice");
-                }
-            }
+            } => self.nine_slice(pointer, source, [slice, width, outset]),
             StyleValue::ImageSlice { slice, .. } => {
                 self.nine_slice_edges(&format!("{pointer}/slice"), slice, true, false, true);
             }
@@ -210,22 +158,124 @@ impl<'a> Check<'a> {
                 text,
                 reason,
                 refinement,
-            } => {
-                self.non_empty(format!("{pointer}/text"), text);
-                self.non_empty(format!("{pointer}/reason"), reason);
-                if let Some(refinement) = refinement {
-                    if matches!(
-                        refinement.as_ref(),
-                        StyleValue::Token { .. } | StyleValue::Unresolved { .. }
-                    ) {
-                        self.error(
-                            format!("{pointer}/refinement"),
-                            "must be a final typed value",
-                        );
-                    } else {
-                        self.style_value(&format!("{pointer}/refinement"), refinement);
-                    }
-                }
+            } => self.unresolved(pointer, text, reason, refinement.as_deref()),
+        }
+    }
+
+    /// Checks every entry of a list; `empty` is the error of a list without one.
+    fn each<T>(
+        &mut self,
+        pointer: &str,
+        items: &[T],
+        empty: Option<&str>,
+        check: impl Fn(&mut Self, &str, &T),
+    ) {
+        if let Some(empty) = empty
+            && items.is_empty()
+        {
+            self.error(pointer, empty);
+        }
+        for (index, item) in items.iter().enumerate() {
+            check(self, &format!("{pointer}/{index}"), item);
+        }
+    }
+
+    fn clamp(&mut self, pointer: &str, [min, preferred, max]: [&Length; 3]) {
+        for (name, length) in [("min", min), ("preferred", preferred), ("max", max)] {
+            if !length.value.is_finite() {
+                self.error(format!("{pointer}/{name}/value"), "must be a finite number");
+            }
+        }
+    }
+
+    fn border_spacing(
+        &mut self,
+        pointer: &str,
+        horizontal: &LengthExpressionNode,
+        vertical: &LengthExpressionNode,
+    ) {
+        self.length_expression(&format!("{pointer}/horizontal"), horizontal);
+        self.length_expression(&format!("{pointer}/vertical"), vertical);
+        for (axis, expression) in [("horizontal", horizontal), ("vertical", vertical)] {
+            if expression.contains_percentage() {
+                self.error(
+                    format!("{pointer}/{axis}"),
+                    "border-spacing lengths cannot be percentages",
+                );
+            }
+        }
+    }
+
+    fn scrollbar_color(
+        &mut self,
+        pointer: &str,
+        colors: [(&str, &String); 2],
+        sources: [(&str, &Option<String>); 2],
+    ) {
+        for (name, value) in colors {
+            if !is_hex_color(value) {
+                self.error(format!("{pointer}/{name}"), "must be #rrggbb or #rrggbbaa");
+            }
+        }
+        for (name, value) in sources {
+            if let Some(value) = value {
+                self.non_empty(format!("{pointer}/{name}"), value);
+            }
+        }
+    }
+
+    fn reflection(&mut self, pointer: &str, offset: &Length, mask: Option<&StyleValue>) {
+        if !offset.value.is_finite() {
+            self.error(format!("{pointer}/offset/value"), "must be a finite number");
+        }
+        if let Some(mask) = mask {
+            if !matches!(mask, StyleValue::NineSlice { .. }) {
+                self.error(format!("{pointer}/mask"), "must be a nine-slice value");
+            }
+            self.style_value(&format!("{pointer}/mask"), mask);
+        }
+    }
+
+    fn nine_slice(
+        &mut self,
+        pointer: &str,
+        source: &FillPaint,
+        [slice, width, outset]: [&NineSliceEdges; 3],
+    ) {
+        self.image_paint(&format!("{pointer}/source"), source);
+        // CSS Backgrounds 3 §5.2-§5.4: no amount is negative; slices are numbers or
+        // percentages, outsets are numbers or absolute lengths, and only a width may
+        // be `auto`.
+        for (name, edges, percent, auto) in [
+            ("slice", slice, true, false),
+            ("width", width, true, true),
+            ("outset", outset, false, false),
+        ] {
+            let at = format!("{pointer}/{name}");
+            self.nine_slice_edges(&at, edges, percent, auto, name == "slice");
+        }
+    }
+
+    fn unresolved(
+        &mut self,
+        pointer: &str,
+        text: &str,
+        reason: &str,
+        refinement: Option<&StyleValue>,
+    ) {
+        self.non_empty(format!("{pointer}/text"), text);
+        self.non_empty(format!("{pointer}/reason"), reason);
+        if let Some(refinement) = refinement {
+            if matches!(
+                refinement,
+                StyleValue::Token { .. } | StyleValue::Unresolved { .. }
+            ) {
+                self.error(
+                    format!("{pointer}/refinement"),
+                    "must be a final typed value",
+                );
+            } else {
+                self.style_value(&format!("{pointer}/refinement"), refinement);
             }
         }
     }
@@ -350,6 +400,12 @@ impl<'a> Check<'a> {
     fn image_paint(&mut self, pointer: &str, paint: &FillPaint) {
         if matches!(paint, FillPaint::Solid { .. } | FillPaint::Ripple(_)) {
             self.error(pointer, "must be an image paint");
+        }
+        if matches!(paint, FillPaint::Image { part: Some(_), .. }) {
+            self.error(
+                format!("{pointer}/part"),
+                "only a layer shows a part of a picture",
+            );
         }
         self.fill_layer(
             pointer,

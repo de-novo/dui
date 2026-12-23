@@ -125,7 +125,10 @@ export function deriveAcceptance(): {
   // most newer properties stand alone. The validator decides below which of them each
   // property takes.
   const sourceModel = resolve(repoRoot, "crates/dui-core/src/source_model");
-  const simple = readFileSync(resolve(sourceModel, "simple.rs"), "utf8");
+  // The shared word lists of the table stand in files of their own beside it.
+  const simple = ["simple.rs", "simple/shapes.rs"]
+    .map((file) => readFileSync(resolve(sourceModel, file), "utf8"))
+    .join("\n");
   const accepts = [
     ...["accepts.rs", "value_type.rs"].map((file) =>
       readFileSync(resolve(sourceModel, "validate", file), "utf8"),

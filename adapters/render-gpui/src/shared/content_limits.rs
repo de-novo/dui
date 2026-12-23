@@ -1,14 +1,11 @@
 //! Element content the shared layout cannot place yet, and the properties it follows although
 //! GPUI has no API of its own for them.
 //!
-//! `dui-layout` has no MathML layout (MathML Core §3). Its content is still laid out as
-//! ordinary inline text, so the report names the element once instead of hiding that the
-//! boxes differ.
+//! What a formula still misses (MathML Core §3) is named by `dui-layout` on the part itself.
 
 use crate::RenderIssue;
 use serde_json::Value;
 
-pub(crate) const MATH_REASON: &str = "MathML layout is not implemented (MathML Core §3); the parts of a <math> formula are stacked like blocks";
 const DOCUMENT_REASON: &str =
     "the document inside the element is not drawn; only its box, background and border are";
 const MARQUEE_REASON: &str = "the text moves; it is drawn where it stands without motion";
@@ -24,7 +21,6 @@ pub(crate) fn issue(node: &Value) -> Option<RenderIssue> {
             .is_some_and(|text| !text.trim().is_empty() && text.trim() != "about:blank")
     };
     let (property, reason) = match tag.as_str() {
-        "math" => ("display", MATH_REASON),
         "iframe" if names_document("srcdoc") || names_document("src") => {
             ("embeddedDocument", DOCUMENT_REASON)
         }
@@ -77,6 +73,8 @@ pub(crate) fn follows(values: &super::style_values::Values, property: &str) -> b
                     | "table-column-group"
                     | "ruby"
                     | "ruby-text"
+                    | "math"
+                    | "block math"
             )
         }),
         "appearance" => word.is_some_and(|word| matches!(word, "auto" | "none")),
@@ -91,12 +89,10 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn math_is_reported_once_per_element() {
-        let math = issue(&json!({"kind": "element", "tag": "MATH"})).expect("math issue");
-        assert_eq!(math.text, "math");
-        assert!(math.unrenderable);
-        assert!(issue(&json!({"kind": "element", "tag": "ruby"})).is_none());
-        assert!(issue(&json!({"kind": "element", "tag": "span"})).is_none());
+    fn a_formula_is_not_reported_as_a_whole() {
+        for tag in ["math", "ruby", "span"] {
+            assert!(issue(&json!({"kind": "element", "tag": tag})).is_none());
+        }
     }
 
     #[test]
@@ -125,7 +121,8 @@ mod tests {
             )])
         };
         assert!(follows(&values("display", "inline-block"), "display"));
-        assert!(!follows(&values("display", "math"), "display"));
+        assert!(follows(&values("display", "block math"), "display"));
+        assert!(!follows(&values("display", "run-in"), "display"));
         assert!(follows(&values("appearance", "none"), "appearance"));
         assert!(!follows(
             &values("appearance", "menulist-button"),
