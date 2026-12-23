@@ -1,48 +1,52 @@
 #!/usr/bin/env node
 // Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
-import { checkIntegrity, classicScriptUrl, executableClassicScript, recordedScripts } from './document-scripts.mjs';
-import { JSDOM, requestInterceptor } from 'jsdom';
-import parseDataUrl from 'data-urls';
-import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes, remoteStylesheetDecision } from './remote-rules.mjs';
-import { parseUrangeList } from './font-urange.mjs';
-import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
+import { createHash } from 'node:crypto';
+import {
+  existsSync, lstatSync, mkdirSync, readFileSync, readSync, readdirSync, realpathSync, statSync,
+  writeFileSync, writeSync,
+} from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promiseHooks } from 'node:v8';
 import vm from 'node:vm';
 import { brotliDecompressSync, deflateSync, inflateSync } from 'node:zlib';
-import { createHash } from 'node:crypto';
-import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
-import {
-  createDeterministicCrypto,
-  createSeededPrng,
-  defaultLocale,
-  defaultNow,
-  defaultSeed,
-  defaultTimezone,
-  determinismSchemaVersion,
-  fixedDate,
-} from './determinism.mjs';
-import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
-import { installPopoverSupport } from './popover.mjs';
-import { promiseHooks, setFlagsFromString } from 'node:v8';
-import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync, statSync, lstatSync } from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
-// jsdom keeps the parser's document mode (no-quirks, limited-quirks or quirks) on the
-// document implementation; its public `compatMode` collapses it to doctype presence.
+import parseDataUrl from 'data-urls';
+import { JSDOM, requestInterceptor } from 'jsdom';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
-import cssResolver from 'jsdom/lib/jsdom/living/css/resolve.js';
-import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
 import cssParseContext from 'jsdom/lib/jsdom/living/css/parse/context.js';
 import cssParser from 'jsdom/lib/jsdom/living/css/parse/parser.js';
+import cssResolver from 'jsdom/lib/jsdom/living/css/resolve.js';
 import cssSerialize from 'jsdom/lib/jsdom/living/css/serialize.js';
-import cssValues from 'jsdom/lib/jsdom/living/css/values/value.js';
 import { getDocumentStyleState } from 'jsdom/lib/jsdom/living/css/utils/style.js';
-// The executor's resource loader assigns content types from data, never from code branches.
-import servedContentTypeTable from '../../rules/served-content-types.v1.json' with { type: 'json' };
-// Reference-browser global interface facts used for runtime feature-detection evidence.
+import cssValues from 'jsdom/lib/jsdom/living/css/values/value.js';
+import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
 import browserWindowApiCatalog from '../../rules/browser-window-apis.v1.json' with { type: 'json' };
-// Standard WebIDL interface attribute facts used to record assignments to
-// accessors the runtime does not implement, so the gap is evidence.
 import webidlAccessorCatalog from '../../rules/webidl-accessors.v1.json' with { type: 'json' };
+import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
+import {
+  createDeterministicCrypto, createSeededPrng, defaultLocale, defaultTimezone,
+  determinismSchemaVersion, fixedDate,
+} from './determinism.mjs';
+import {
+  checkIntegrity, classicScriptUrl, executableClassicScript, recordedScripts,
+} from './document-scripts.mjs';
+import { parseUrangeList } from './font-urange.mjs';
+import { installPopoverSupport } from './popover.mjs';
+import {
+  corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes, remoteStylesheetDecision,
+} from './remote-rules.mjs';
+import { keyframesOf, keyframesRule, timingOf } from './script-effects.mjs';
+import {
+  baseUrl, bootstrapPath, documentScriptsMode, entryOverride, fixedNow, height, htmlPath,
+  liveResizeEnabled, measurementsPath, out, probeGlobalName, projectRoot, root, seed,
+  shellClassicScriptsMode, started, width,
+} from './host/options.mjs';
+import {
+  artifactConflict, artifactReads, assetPrefix, html, insideRoot, moduleFileError, moduleLoadError,
+  moduleLoadErrors, mountedAsset, readArtifact, remoteResources, rootReal, servedContentType, state,
+} from './host/artifacts.mjs';
+import { hostTaskBoundary } from './host/task-boundary.mjs';
+import { memoryCheckpoint, memoryEvidence } from './host/memory.mjs';
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -89,102 +93,6 @@ function installSvgFontSizes() {
 }
 installSvgFontSizes();
 
-function opt(name) {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
-function num(name, fallback) {
-  const n = Number(opt(name));
-  return Number.isFinite(n) && n > 0 ? n : fallback;
-}
-const htmlPath = opt('--html');
-const root = path.resolve(opt('--root') ?? (htmlPath ? path.dirname(htmlPath) : process.cwd()));
-const out = path.resolve(opt('--out') ?? 'browserless-dom.json');
-const baseUrl = opt('--base-url') ?? 'https://dui.local/';
-const width = num('--width', 1440);
-const height = num('--height', 920);
-const fixedNow = Number(opt('--fixed-now') ?? defaultNow);
-const seed = Number(opt('--seed') ?? defaultSeed);
-const statePath = opt('--state-json');
-const entryOverride = opt('--module');
-const bootstrapPath = opt('--bootstrap-js');
-const measurementsPath = opt('--measurements');
-const probeGlobalName = opt('--probe-global');
-const heapCapBytes = num('--heap-cap-bytes', 0);
-const documentScriptsMode = process.argv.includes('--document-scripts');
-const shellClassicScriptsMode = process.argv.includes('--shell-classic-scripts');
-const projectRoot = opt('--project-root') ? path.resolve(opt('--project-root')) : null;
-if (!htmlPath) {
-  console.error('usage: execute-browserless.mjs --html index.html --root DIR [--module assets/x.js] [--state-json state.json] [--bootstrap-js bootstrap.js] --out dom.json');
-  process.exit(2);
-}
-const started = performance.now();
-// Hash the actual bytes passed to the runtime, including lazy imports. A
-// post-run stat cannot identify the bytes consumed during a concurrent build.
-// Paths travel only to the host, which checks containment and strips this
-// private field before returning application evidence.
-const artifactReads = new Map();
-let artifactConflict = false;
-function readArtifact(file, encoding, kind = 'asset') {
-  const bytes = readFileSync(file);
-  // Local resource resolution can return a canonical path even when the
-  // CLI's temporary directory has a platform alias (for example /var).
-  let relative = '';
-  if (kind === 'asset') {
-    const base = file.startsWith(rootReal + path.sep) ? rootReal : root;
-    relative = path.relative(base, file).split(path.sep).join('/');
-  }
-  const key = kind + ':' + relative;
-  const digest = createHash('sha256').update(bytes).digest('hex');
-  const prior = artifactReads.get(key);
-  if ((prior && prior.sha256 !== digest) || (!prior && artifactReads.size >= 8192) ||
-      Buffer.byteLength(relative) > 4096) {
-    artifactConflict = true;
-  } else if (!prior) {
-    artifactReads.set(key, { kind, relative, sha256: digest });
-  }
-  return encoding ? bytes.toString(encoding) : bytes;
-}
-const html = readArtifact(htmlPath, 'utf8', 'html');
-const state = statePath ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
-// Remote stylesheets the shell read before execution (#935), keyed by absolute URL. This
-// process never uses the network: a remote URL is answered only from this input.
-const remoteResources = state.environment?.remoteResources ?? {};
-const rootReal = realpathSync(root);
-const assetPrefix = state._duiAssetPrefix;
-if (assetPrefix !== undefined && (typeof assetPrefix !== 'string' || assetPrefix.length > 1024 ||
-    !/^\/(?:[a-zA-Z0-9._~-]+\/)+$/.test(assetPrefix) ||
-    assetPrefix.split('/').some(part => part === '.' || part === '..'))) {
-  throw new Error('invalid artifact asset prefix');
-}
-
-// The public asset directory is independent of the selected page URL. A missing
-// binding must never retry against dist, a suffix match, or a different origin.
-function mountedAsset(url, moduleRole) {
-  if (url.origin !== new URL(baseUrl).origin || !['http:', 'https:'].includes(url.protocol) ||
-      url.username || url.password || !url.pathname.startsWith(assetPrefix)) return null;
-  const relative = url.pathname.slice(assetPrefix.length);
-  if (relative.includes('%') || relative.split('/').some(part => !part || part === '.' || part === '..')) return null;
-  const file = path.join(rootReal, relative);
-  try {
-    if (!insideRoot(file) || realpathSync(file) !== file || !statSync(file).isFile()) return null;
-    return file;
-  } catch (error) {
-    if (moduleRole && error.code === 'ENOENT') throw moduleFileError(file, moduleRole);
-    return null;
-  }
-}
-
-function insideRoot(file, base = rootReal) {
-  let real;
-  try {
-    real = realpathSync(file);
-  } catch {
-    real = path.normalize(file);
-  }
-  return real === base || real.startsWith(base + path.sep);
-}
-
 // jsdom can ask for a subresource while the JSDOM constructor is still returning, before
 // this module's `window` binding is initialized. Resource resolution therefore uses this
 // earlier var binding, assigned right after construction, and falls back to the input base URL.
@@ -228,13 +136,6 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   return new Response(null, { status: 404 });
 });
 
-// V8 exposes its GC hook only to contexts created while the flag is on. Capture the hook
-// in a host-only context, then turn the flag back off before the document context exists.
-setFlagsFromString('--expose-gc');
-const gcHookContext = vm.createContext({});
-const collectGarbageNow = vm.runInContext('gc', gcHookContext);
-setFlagsFromString('--no-expose-gc');
-
 const dom = new JSDOM(html, {
   url: baseUrl,
   runScripts: 'outside-only',
@@ -246,83 +147,6 @@ const { window } = dom;
 bindWindowForResources(window);
 const context = dom.getInternalVMContext();
 const errors = [];
-
-const memoryCheckpoints = [];
-function memoryEvidence() {
-  if (!heapCapBytes) return undefined;
-  const peak = memoryCheckpoints.reduce(
-    (largest, entry) => (entry.measuredBytes > largest.measuredBytes ? entry : largest),
-    { measuredBytes: 0, checkpoint: 'none' },
-  );
-  return {
-    measured: 'v8-heap-used-plus-external-after-forced-gc',
-    capBytes: heapCapBytes,
-    peak,
-    checkpoints: memoryCheckpoints,
-  };
-}
-function writeMemoryCapFailure(entry) {
-  mkdirSync(path.dirname(out), { recursive: true });
-  const report = {
-    completedWithoutFatalError: false,
-    failure: {
-      code: 'memory-cap-exceeded',
-      error: {
-        name: 'MemoryCapExceeded',
-        message: `heap+external ${entry.measuredBytes} bytes exceeds ${entry.capBytes} bytes at checkpoint ${entry.checkpoint}`,
-        measuredBytes: entry.measuredBytes,
-        capBytes: entry.capBytes,
-        checkpoint: entry.checkpoint,
-      },
-    },
-    memory: memoryEvidence(),
-    metrics: {
-      wallMs: Math.round((performance.now() - started) * 100) / 100,
-      rssBytes: process.memoryUsage().rss,
-      maxRssBytes: process.resourceUsage().maxRSS * 1024,
-    },
-  };
-  writeFileSync(out, `${JSON.stringify(report)}\n`);
-  process.exit(0);
-}
-const memoryCheckpoint = createMemoryCheckpoint(
-  heapCapBytes, collectGarbageNow, hostTaskBoundary,
-  memoryCheckpoints, writeMemoryCapFailure,
-);
-
-// Errors the module loader raises itself because a requested module file cannot be
-// loaded (missing, or outside the artifact root). They carry a structured phase so the
-// host never classifies failures by message text.
-const moduleLoadErrors = new WeakMap();
-function moduleLoadError(message, missing = null) {
-  const error = new Error(message);
-  moduleLoadErrors.set(error, missing);
-  return error;
-}
-// A nonexistent leaf cannot be canonicalized. The selected root itself
-// may have an alias (e.g. macOS temporary directories). Check from its real
-// directory, without following links or changing what the loader can read.
-function missingArtifactFile(file) {
-  const base = [root, rootReal].find(dir => file.startsWith(dir + path.sep));
-  if (!base) return false;
-  let current = rootReal;
-  try {
-    for (const part of path.relative(base, file).split(path.sep)) {
-      current = path.join(current, part);
-      const info = lstatSync(current, { throwIfNoEntry: false });
-      if (!info) return true;
-      if (!info.isDirectory()) return false;
-    }
-  } catch { /* Unreadable paths do not establish absence. */ }
-  return false;
-}
-function moduleFileError(file, role) {
-  if (!missingArtifactFile(file)) return moduleLoadError('module unavailable under the artifact root');
-  const message = role === 'entry'
-    ? 'Client entry file missing. Select the matching compiled output directory.'
-    : 'Imported module missing. Check that the compiled output includes all dependencies.';
-  return moduleLoadError(message, { role, message });
-}
 
 // Event handler content attributes are input JavaScript, so the confined worker compiles
 // and runs them instead of treating their effects as unknown. jsdom parses the attributes
@@ -1067,13 +891,6 @@ async function captureRequestedTimeSnapshot(kind, timeMs) {
   captureExecutionTimeSnapshot(kind, timeMs);
 }
 
-// A browser performs a microtask checkpoint after each task and empties that
-// queue before choosing the next task. Yielding to a host task boundary is the
-// executor's deterministic way to observe that the host microtask queue has
-// emptied; the application never receives access to the host task source itself.
-function hostTaskBoundary() {
-  return new Promise((resolve) => setImmediate(resolve));
-}
 const TASK_KIND_TIMER = 'timer';
 const TASK_KIND_ANIMATION_FRAME = 'animation-frame';
 const TASK_KIND_MESSAGE = 'message';
@@ -3918,7 +3735,7 @@ function setResizeCallbackBox(measure) {
   resizeCallbackBox = measure;
 }
 let resizeDelivered = false;
-const liveResizeEnabled = process.argv.includes('--resize-measurement');
+
 function requestLayoutSnapshot(serialized, delivery) {
   const lengthInBytes = Buffer.byteLength(serialized);
   const reject = () => {
@@ -7844,14 +7661,6 @@ function provenanceFor(element) {
   return { label: 'unmapped-runtime', confidence: 'none' };
 }
 
-// The content type this executor's resource loader serves a local file with, from the
-// data table. `null` means the loader has no type for it: the response carries no
-// content type, and decisions that depend on one stay unknown.
-function servedContentType(file) {
-  const extension = path.extname(file).toLowerCase();
-  const table = servedContentTypeTable.extensions ?? {};
-  return extension && Object.prototype.hasOwnProperty.call(table, extension) ? table[extension] : null;
-}
 // The HTML parser's document mode for a document, or null when jsdom does not expose it.
 function documentParsingMode(document) {
   try {
