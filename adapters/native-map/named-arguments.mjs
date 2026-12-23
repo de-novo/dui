@@ -9,6 +9,9 @@ const isNode = (value) => !!value && typeof value === "object" && isText(value.t
 // A rule that only gives an argument another name or form (`namedArguments`).
 export const isNaming = (rule) => Boolean(rule?.as || rule?.wrap || rule?.spread || rule?.joins);
 
+// The arguments of an object that means something else by a name than the widget does.
+const renamed = (given, names) => Object.fromEntries(Object.entries(given).map(([name, value]) => [own(names, name) ?? name, value]));
+
 /** The arguments under the names the control table reads: the unlabelled title of a SwiftUI
  * control is its label, and the name of an icon becomes the widget that draws it. */
 export function namedArguments({ platform, type, arguments: given = {}, kind }) {
@@ -20,7 +23,7 @@ export function namedArguments({ platform, type, arguments: given = {}, kind }) 
     // An object that holds arguments of the widget itself, such as an input decoration. The
     // class of the object may have names of its own for them.
     if (rule?.spread && isNode(value)) {
-      const inner = namedArguments({ platform, type: value.type, arguments: value.arguments });
+      const inner = renamed(namedArguments({ platform, type: value.type, arguments: value.arguments }), rule.spread);
       Object.assign(output, namedArguments({ platform, type, kind, arguments: inner }), output);
       continue;
     }

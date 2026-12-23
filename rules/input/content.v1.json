@@ -355,7 +355,7 @@
         "SwiftUI.LabeledContent": {"_":{"as":"label"},"value":{"slot":"content"}},
         "SwiftUI.Link": {"_":{"as":"label"},"destination":null},
         "SwiftUI.Menu": {"_":{"as":"label"}},
-        "SwiftUI.MultiDatePicker": {"_":{"as":"label"},"selection":{"calendar":"selected"}},
+        "SwiftUI.MultiDatePicker": {"_":null,"label":null,"selection":{"calendar":"selected"},"in":{"calendar":"limits"}},
         "SwiftUI.NavigationLink": {"_":{"as":"label"}},
         "SwiftUI.Picker": {"_":{"as":"label"},"content":{"as":"options"},"currentValueLabel":{"as":"text"},"systemImage":{"joins":"label","type":"SwiftUI.Label"},"image":{"joins":"label","type":"SwiftUI.Label"}},
         "SwiftUI.ProgressView": {"_":{"as":"label"}},
@@ -437,6 +437,9 @@
         "UIKit.UISearchTextField": {"tokens":{"slot":"tokens"},"searchSuggestions":{"slot":"suggestions"}},
         "UIKit.UISearchToken": {"icon":{"slot":"icon"},"text":{"slot":"label"}},
         "UIKit.UIDatePicker": {"date":{"calendar":"selected"},"minimumDate":{"calendar":"first"},"maximumDate":{"calendar":"last"},"datePickerMode":{"as":"mode"},"timeZone":{"calendar":"zone"},"countDownDuration":{"calendar":"seconds"},"locale":{"calendar":"locale"},"calendar":{"spread":true},"identifier":null},
+        "UIKit.UICalendarView": {"visibleDateComponents":{"calendar":"shown"},"availableDateRange":{"calendar":"limits"},"calendar":{"spread":{"locale":"weekLocale"}},"timeZone":{"calendar":"zone"},"locale":{"calendar":"locale"},"weekLocale":{"calendar":"weekLocale"},"firstWeekday":{"calendar":"weekStart"},"selectionBehavior":{"spread":true},"selectedDate":{"calendar":"selected"},"selectedDates":{"calendar":"selected"},"delegate":null,"identifier":null},
+        "UIKit.UICalendarSelectionSingleDate": {"isSelected":{"as":"selectedDate"},"delegate":null},
+        "UIKit.UICalendarSelectionMultiDate": {"delegate":null},
         "Foundation.Calendar": {"timeZone":{"calendar":"zone"},"locale":{"calendar":"locale"}}
       },
       "kinds": {
@@ -490,6 +493,8 @@
         "addButton(withTitle:)": {"list":"otherButtonTitles","value":"withTitle"},
         "addTextField(configurationHandler:)": {"list":"textFields","value":"configurationHandler"},
         "setSelected(_:animated:)": {"gives":{"_":"isSelected"}},
+        "setSelectedDates(_:animated:)": {"gives":{"_":"selectedDates"}},
+        "setVisibleDateComponents(_:animated:)": {"gives":{"_":"visibleDateComponents"}},
         "setHighlighted(_:animated:)": {"gives":{"_":"isHighlighted"}},
         "setEditing(_:animated:)": {"gives":{"_":"isEditing"}},
         "beginRefreshing()": {"sets":{"isRefreshing":true}},

@@ -56,13 +56,18 @@ const monthStart = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUT
 const nextMonth = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
 
 /** The numbers of the grid of days. A day outside the month on show has none. */
-function gridOf({ shown, selected, end, today, first, last, weekStart = 0 }) {
+function gridOf({ shown, selected, others = [], end, today, first, last, weekStart = 0 }, hasRows) {
   const [start, next] = [monthStart(shown), nextMonth(shown)];
+  const firstWeekday = (start.getUTCDay() - weekStart + 7) % 7;
+  const days = (next - start) / DAY;
   const place = (date) => (date && date >= start && date < next ? date.getUTCDate() - 1 : undefined);
+  const chosen = [selected, ...others].map(place).filter((number) => number !== undefined);
   const numbers = {
-    days: (next - start) / DAY,
-    firstWeekday: (start.getUTCDay() - weekStart + 7) % 7,
-    index: place(selected),
+    days,
+    firstWeekday,
+    rows: hasRows ? Math.ceil((firstWeekday + days) / 7) : undefined,
+    // `index`, `index-2` and so on when several days are chosen.
+    ...Object.fromEntries(chosen.map((number, at) => [at ? `index-${at + 1}` : "index", number])),
     "range-end": place(end),
     today: place(today),
     // The first and last day that can be chosen, when the month has others.
@@ -73,11 +78,18 @@ function gridOf({ shown, selected, end, today, first, last, weekStart = 0 }) {
   return Object.fromEntries(Object.entries(numbers).filter(([, number]) => number !== undefined));
 }
 
-// The letters above the days when the week starts on a day the application chose. 1970 began
-// on a Thursday, so its fourth day is a Sunday.
-function weekdays(start, locale) {
-  const writer = new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" });
-  return Array.from({ length: 7 }, (_, day) => writer.format(new Date((3 + start + day) * DAY)));
+// The words above the days when the application chose the day a week starts on or the
+// language. 1970 began on a Thursday, so its fourth day is a Sunday.
+function weekdays(start, locale, { weekday = "narrow", upper } = {}) {
+  const writer = new Intl.DateTimeFormat(locale, { weekday, timeZone: "UTC" });
+  const words = Array.from({ length: 7 }, (_, day) => writer.format(new Date((3 + start + day) * DAY)));
+  return upper ? words.map((word) => word.toLocaleUpperCase(locale)) : words;
+}
+
+/** The day a week starts on in a region, from 0 for Sunday. */
+function weekStartOf(locale) {
+  const region = new Intl.Locale(locale);
+  return (region.getWeekInfo?.() ?? region.weekInfo).firstDay % 7;
 }
 
 // The fields of a Unicode date skeleton such as `yMMMd`, with which an application asks for
@@ -95,7 +107,7 @@ function skeletonFields(skeleton) {
   return Object.assign({}, ...runs.map((run) => FIELDS[run[0]](run.length)));
 }
 
-function textOf({ of, format: usual, join }, values, locale) {
+function textOf({ of, format: usual, join, capital }, values, locale) {
   const date = own(values, of);
   const format = own(values, `${of}Format`) ?? usual;
   if (!date) return;
@@ -104,7 +116,8 @@ function textOf({ of, format: usual, join }, values, locale) {
   // A platform that writes the fields one after another, without what a sentence has.
   if (join !== undefined) return writer.formatToParts(date).filter(({ type }) => type !== "literal").map(({ value }) => value).join(join);
   const text = of === "selected" && values.end ? writer.formatRange(date, values.end) : writer.format(date);
-  return text.replaceAll("\u202f", " ");
+  const spaced = text.replaceAll("\u202f", " ");
+  return capital ? spaced.charAt(0).toLocaleUpperCase(locale) + spaced.slice(1) : spaced;
 }
 
 function clockOf({ digits, period }, { hour, minute, is24Hour }) {
@@ -128,7 +141,8 @@ function timerOf(names, seconds, columns = "hms") {
 /** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
  * `undefined` when the control has no such format or a needed value is missing. */
-export function calendarFacts({ platform, look, kind, locale = LOCALE }, values) {
+export function calendarFacts({ platform, look, kind, locale = LOCALE }, given) {
+  const values = { ...given, weekStart: given.weekStart ?? (given.weekLocale && weekStartOf(given.weekLocale)) };
   const control = own(own(controls, `${platform}/${look}`), kind);
   const rule = control?.modes ? own(control.modes, values.mode ?? control.mode) : control;
   if (!rule) return;
@@ -139,8 +153,9 @@ export function calendarFacts({ platform, look, kind, locale = LOCALE }, values)
     const written = textOf(text, { ...values, shown }, locale);
     if (written !== undefined) found.slots[slot] = [written];
   }
-  if (rule.grid && shown) Object.assign(found.numbers, gridOf({ ...values, shown }));
-  if (rule.grid && values.weekStart !== undefined) found.slots.weekdays = weekdays(values.weekStart, locale);
+  if (rule.grid && shown) Object.assign(found.numbers, gridOf({ ...values, shown }, rule.rows));
+  const named = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
+  if (rule.grid && named) found.slots.weekdays = weekdays(values.weekStart ?? 0, locale, rule.weekdays);
   const time = values.hour === undefined && selected ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() } : values;
   const parts = [];
   if (rule.clock && time.hour !== undefined) parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
@@ -156,9 +171,14 @@ export function calendarFacts({ platform, look, kind, locale = LOCALE }, values)
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : undefined);
 const whole = (value) => (Number.isInteger(value) ? value : undefined);
 const dates = (value, zone) => (value === null ? null : dateOf(value, zone));
+const allDates = (values, zone) => {
+  const read = values.map((value) => dateOf(value, zone));
+  return read.includes(undefined) ? undefined : read;
+};
+const localeOf = (value) => (typeof value === "string" ? value.replaceAll("_", "-") : undefined);
 // How the arguments of a date control read. A value that reads as `undefined` is not known.
 const READ = {
-  selected: dates, end: dates, shown: dates, today: dates, first: dates, last: dates,
+  selected: dates, others: allDates, end: dates, shown: dates, today: dates, first: dates, last: dates,
   year: whole, month: whole, day: whole, hour: whole, minute: whole,
   // 1 is Sunday, as the calendars of Java and Foundation count.
   weekStart: (value) => (Number.isInteger(value) && value >= 1 && value <= 7 ? value - 1 : undefined),
@@ -168,7 +188,8 @@ const READ = {
   shownFormat: skeletonFields,
   mode: lastName,
   columns: (value) => lastName(value),
-  locale: (value) => (typeof value === "string" ? value.replaceAll("_", "-") : undefined),
+  locale: localeOf,
+  weekLocale: localeOf,
   zone: (value) => (typeof value === "string" ? value : undefined),
 };
 
@@ -178,6 +199,9 @@ export function calendarParts(name, value) {
     const [selected, end] = Array.isArray(value) ? value : [value?.arguments?.start, value?.arguments?.end];
     return { selected, end };
   }
+  // Several chosen days, such as the set a calendar with many choices holds.
+  if (name === "selected" && Array.isArray(value)) return { selected: value[0] ?? null, others: value.slice(1) };
+  if (name === "limits" && value?.arguments) return { first: value.arguments.start, last: value.arguments.end };
   if (name === "limits") return Array.isArray(value) ? { first: value[0], last: value[1] } : { first: null };
   if (name === "time") return { hour: value?.arguments?.hour, minute: value?.arguments?.minute ?? 0 };
   return { [name]: value };

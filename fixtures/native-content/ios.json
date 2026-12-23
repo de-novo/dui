@@ -1170,6 +1170,81 @@
       "widget": {"type":"SwiftUI.ToolbarTitleMenu","arguments":{"content":[{"type":"SwiftUI.Button","arguments":{"_":"Name"}}]}},
       "proves": {"":["SwiftUI.ToolbarTitleMenu"]},
       "gives": {"tag":"SwiftUI.ToolbarTitleMenu","control":{"kind":"menu-button","look":"uikit"},"content":[{"tag":"SwiftUI.Button","control":{"kind":"button","look":"uikit"},"slots":{"label":["Name"]}}]}
+    },
+    {
+      "widget": {"type":"SwiftUI.MultiDatePicker","arguments":{"_":"Days","selection":["2026-01-09","2026-01-10"]}},
+      "proves": {"":["SwiftUI.MultiDatePicker.init(_:selection:)"]},
+      "gives": {"tag":"SwiftUI.MultiDatePicker","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":8,"index-2":9}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.MultiDatePicker","arguments":{"_":"Days","selection":["2026-01-09","2026-01-10"],"in":["2026-01-05","2026-01-25"]}},
+      "proves": {"":["SwiftUI.MultiDatePicker.init(_:selection:in:)"]},
+      "gives": {"tag":"SwiftUI.MultiDatePicker","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":8,"index-2":9,"first-enabled":4,"last-enabled":24}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.MultiDatePicker","arguments":{"label":{"type":"SwiftUICore.Text","arguments":{"_":"Days"}},"selection":["2026-01-09","2026-01-10"]}},
+      "proves": {"":["SwiftUI.MultiDatePicker.init(selection:label:)"]},
+      "gives": {"tag":"SwiftUI.MultiDatePicker","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":8,"index-2":9}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"SwiftUI.MultiDatePicker","arguments":{"label":{"type":"SwiftUICore.Text","arguments":{"_":"Days"}},"selection":["2026-01-09","2026-01-10"],"in":["2026-01-05","2026-01-25"]}},
+      "proves": {"":["SwiftUI.MultiDatePicker.init(selection:in:label:)"]},
+      "gives": {"tag":"SwiftUI.MultiDatePicker","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":8,"index-2":9,"first-enabled":4,"last-enabled":24}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01"}},
+      "proves": {"":["UIKit.UICalendarView"],"arguments/visibleDateComponents":["UIKit.UICalendarView.visibleDateComponents"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{},"calls":[{"name":"setVisibleDateComponents(_:animated:)","arguments":{"_":"2026-01-01","animated":false}}]},
+      "proves": {"calls/0":["UIKit.UICalendarView.setVisibleDateComponents(_:animated:)"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","availableDateRange":{"type":"Foundation.DateInterval","arguments":{"start":"2026-01-05","end":"2026-01-25"}}}},
+      "proves": {"arguments/availableDateRange":["UIKit.UICalendarView.availableDateRange"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"first-enabled":4,"last-enabled":24}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","calendar":{"type":"Foundation.Calendar","arguments":{"identifier":"gregorian","locale":"de_DE"}}}},
+      "proves": {"arguments/calendar":["UIKit.UICalendarView.calendar"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":3,"rows":5,"week-start":1}},"slots":{"month":["January 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","calendar":{"type":"Foundation.Calendar","arguments":{"identifier":"gregorian","firstWeekday":2}}}},
+      "proves": {"arguments/calendar":["UIKit.UICalendarView.calendar"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":3,"rows":5,"week-start":1}},"slots":{"month":["January 2026"],"weekdays":["MON","TUE","WED","THU","FRI","SAT","SUN"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","locale":"fr_FR"}},
+      "proves": {"arguments/locale":["UIKit.UICalendarView.locale"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5}},"slots":{"month":["Janvier 2026"],"weekdays":["DIM.","LUN.","MAR.","MER.","JEU.","VEN.","SAM."]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-31T20:00:00Z","timeZone":"Asia/Seoul"}},
+      "proves": {"arguments/timeZone":["UIKit.UICalendarView.timeZone"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":28,"firstWeekday":0,"rows":4}},"slots":{"month":["February 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","selectionBehavior":{"type":"UIKit.UICalendarSelectionSingleDate","arguments":{"selectedDate":"2026-01-15"}}}},
+      "proves": {"arguments/selectionBehavior/arguments/selectedDate":["UIKit.UICalendarSelectionSingleDate.selectedDate"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":14}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","selectionBehavior":{"type":"UIKit.UICalendarSelectionSingleDate","arguments":{},"calls":[{"name":"setSelected(_:animated:)","arguments":{"_":"2026-01-15","animated":false}}]}}},
+      "proves": {"arguments/selectionBehavior/calls/0":["UIKit.UICalendarSelectionSingleDate.setSelected(_:animated:)"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":14}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","selectionBehavior":{"type":"UIKit.UICalendarSelectionMultiDate","arguments":{"selectedDates":["2026-01-15","2026-01-16"]}}}},
+      "proves": {"arguments/selectionBehavior/arguments/selectedDates":["UIKit.UICalendarSelectionMultiDate.selectedDates"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":14,"index-2":15}},"slots":{"month":["January 2026"]}}
+    },
+    {
+      "widget": {"type":"UIKit.UICalendarView","arguments":{"visibleDateComponents":"2026-01-01","selectionBehavior":{"type":"UIKit.UICalendarSelectionMultiDate","arguments":{},"calls":[{"name":"setSelectedDates(_:animated:)","arguments":{"_":["2026-01-15","2026-01-16"],"animated":false}}]}}},
+      "proves": {"arguments/selectionBehavior/calls/0":["UIKit.UICalendarSelectionMultiDate.setSelectedDates(_:animated:)"]},
+      "gives": {"tag":"UIKit.UICalendarView","control":{"kind":"calendar","look":"uikit","numbers":{"days":31,"firstWeekday":4,"rows":5,"index":14,"index-2":15}},"slots":{"month":["January 2026"]}}
     }
   ]
 }

@@ -112,7 +112,12 @@
           "countDownTimer": {"timer": {"hour": "hour", "hours": "hours", "minute": "min", "second": "sec"}}
         }
       },
-      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}}
+      "calendar": {
+        "grid": true,
+        "rows": true,
+        "weekdays": {"weekday": "short", "upper": true},
+        "texts": {"month": {"of": "shown", "capital": true, "format": {"year": "numeric", "month": "long"}}}
+      }
     },
     "macos/appkit": {
       "date-picker": {
