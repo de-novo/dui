@@ -356,11 +356,13 @@ Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, th
 
 On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame.
 
-AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,925 of 3,944 are equal, 17 near and 2 different. At 1x 3,911 are equal, 31 near and 2 different.
+AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,969 of 3,988 are equal, 17 near and 2 different. At 1x 3,955 are equal, 31 near and 2 different.
 
 A date field gives each part of a date a room as wide as the widest text the part may have (a day that of 1 to 31, a year that of four equal digits) and sets the part at its end; a mark between two is as wide as it is. So [`calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json) turns the date into one `date-field` for each part and mark. SwiftUI asks for digits of one width, which the number `equal-digits` says.
 
 The suggestions under a text field are a window that AppKit opens in the program that owns the field, so the host reads them like any other view ([`SuggestionCases.swift`](../../scripts/platforms/appkit-host/SuggestionCases.swift)). The host makes each window transparent from its making ([`Unseen.swift`](../../scripts/platforms/appkit-host/Unseen.swift)), also those that AppKit makes itself.
+
+A swipe over a table row uncovers its actions. The host sends the table a scroll event of its own process, so AppKit asks for the actions and makes their buttons, and reads them once each has stopped growing ([`SwipeCases.swift`](../../scripts/platforms/appkit-host/SwipeCases.swift)). A hidden window does not carry the swipe on, so the host gives the buttons the width they ask for. The row's cells move aside by that width, as they do while the buttons open. Whether the fill of a selected row moves with them is not measured.
 
 | Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
 |---|---|---|---|---|---|---|---|
@@ -408,6 +410,7 @@ The suggestions under a text field are a window that AppKit opens in the program
 | `status-item` | 16 | 0 | 0 | 16 | 0 | 0 | |
 | `stepper` | 88 | 0 | 0 | 88 | 0 | 0 | |
 | `suggestion-list` | 64 | 0 | 0 | 64 | 0 | 0 | 16 pictures more are not compared: SwiftUI draws the list under a search field in a bar on a material, which mixes with what is behind the window |
+| `swipe-actions` | 44 | 0 | 0 | 44 | 0 | 0 | |
 | `switch` | 80 | 0 | 0 | 80 | 0 | 0 | |
 | `tab-bar` | 20 | 0 | 0 | 20 | 0 | 0 | |
 | `table` | 172 | 0 | 0 | 172 | 0 | 0 | |

@@ -32,6 +32,7 @@ import { formEntry } from "./forms.mjs";
 import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
 import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
+import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
@@ -88,6 +89,8 @@ export const CONTROLS = {
   "split-view": splitView,
   stepper,
   suggestion,
+  "swipe-action": swipeAction,
+  "swipe-actions": swipeActions,
   "suggestion-list": suggestionList,
   "suggestion-section": suggestionSection,
   switch: toggle,
@@ -97,7 +100,7 @@ export const CONTROLS = {
   "tab-sidebar-item": tabSidebarItem,
   table,
   "table-column": tableColumn,
-  "table-row": tableRow,
+  "table-row": (facts) => withSwipeActions(tableRow(facts), facts),
   "text-field": (facts) => withSuggestions(formEntry(conditionField(textField(facts)), facts), facts),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,

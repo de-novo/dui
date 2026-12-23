@@ -46,6 +46,7 @@
     "rules": "https://developer.apple.com/documentation/appkit/nsruleeditor",
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
     "ruler": "https://developer.apple.com/documentation/appkit/nsrulerview",
+    "swipe": "https://developer.apple.com/documentation/appkit/nstableviewrowaction",
     "suggestions": "https://developer.apple.com/documentation/appkit/nstextsuggestionsdelegate",
     "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
     "colorWell": "https://developer.apple.com/documentation/appkit/nscolorwell",
@@ -1956,6 +1957,16 @@
     "suggestionText": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "swipeAction": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured"
+    },
+    "swipeActionDestructive": {
+      "light": "#ff383c",
+      "dark": "#ff4245",
       "source": "measured"
     },
     "switchKnob": {
@@ -23602,6 +23613,319 @@
         ]
       }
     },
+    "swipe-action": {
+      "source": "swipe",
+      "defaults": {
+        "row-height": 24
+      },
+      "root": {
+        "name": "action",
+        "source": "measured",
+        "style": {
+          "width": "fill",
+          "height": "fill",
+          "direction": "column",
+          "alignItems": "stretch",
+          "justifyContent": "center",
+          "paddingX": 8,
+          "paddingY": 3,
+          "color": "#ffffff"
+        },
+        "when": [
+          {
+            "if": [
+              "slot:icon",
+              "!less:row-height=51"
+            ],
+            "style": {
+              "paddingY": 0
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "pill",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "grow": 1,
+              "shrink": 0,
+              "flexBasis": 0,
+              "minHeight": 18,
+              "maxHeight": 32,
+              "minWidth": 18,
+              "alignItems": "stretch",
+              "justifyContent": "center",
+              "borderRadius": 16,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous",
+              "background": {
+                "author": "accentColor",
+                "else": "$swipeAction"
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:destructive"
+                ],
+                "style": {
+                  "background": {
+                    "author": "accentColor",
+                    "else": "$swipeActionDestructive"
+                  }
+                }
+              },
+              {
+                "if": [
+                  "slot:icon",
+                  "!less:row-height=51"
+                ],
+                "style": {
+                  "grow": 0,
+                  "shrink": 0,
+                  "flexBasis": "auto",
+                  "height": 32,
+                  "minWidth": 32,
+                  "alignItems": "center"
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "room",
+                "only": [
+                  "slot:icon",
+                  "less:row-height=51"
+                ],
+                "style": {
+                  "height": "fill",
+                  "aspectRatio": 1,
+                  "shrink": 0
+                }
+              },
+              {
+                "name": "beside",
+                "source": "measured",
+                "only": [
+                  "less:row-height=51"
+                ],
+                "style": {
+                  "display": "grid",
+                  "gridTemplateColumns": {
+                    "kind": "tracks",
+                    "tracks": [
+                      {
+                        "fr": 1
+                      },
+                      {
+                        "fr": 1
+                      }
+                    ]
+                  },
+                  "shrink": 0,
+                  "height": "fill"
+                },
+                "parts": [
+                  {
+                    "name": "beside-label",
+                    "style": {
+                      "position": "relative",
+                      "left": "50%",
+                      "height": "fill",
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "whiteSpace": "nowrap",
+                      "paddingX": 4,
+                      "fontSize": 10,
+                      "lineHeight": 13
+                    },
+                    "parts": [
+                      {
+                        "name": "picture",
+                        "only": [
+                          "slot:icon"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "right": "100%",
+                          "top": 0,
+                          "bottom": 0,
+                          "aspectRatio": 1,
+                          "alignItems": "center",
+                          "justifyContent": "center"
+                        },
+                        "parts": [
+                          {
+                            "name": "icon",
+                            "source": "measured",
+                            "style": {
+                              "height": "56.25%",
+                              "aspectRatio": 1
+                            },
+                            "slot": "icon"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "beside-text",
+                        "slot": "label"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "alone",
+                "source": "measured",
+                "only": [
+                  "!slot:icon",
+                  "!less:row-height=51"
+                ],
+                "style": {
+                  "display": "grid",
+                  "gridTemplateColumns": {
+                    "kind": "tracks",
+                    "tracks": [
+                      {
+                        "fr": 1
+                      },
+                      {
+                        "fr": 1
+                      }
+                    ]
+                  },
+                  "shrink": 0,
+                  "height": "fill"
+                },
+                "parts": [
+                  {
+                    "name": "alone-label",
+                    "style": {
+                      "position": "relative",
+                      "left": "50%",
+                      "height": "fill",
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "whiteSpace": "nowrap",
+                      "paddingX": 4,
+                      "fontSize": 10,
+                      "lineHeight": 13
+                    },
+                    "parts": [
+                      {
+                        "name": "alone-text",
+                        "slot": "label"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "icon",
+                "source": "measured",
+                "style": {
+                  "height": "56.25%",
+                  "aspectRatio": 1
+                },
+                "slot": "icon",
+                "only": [
+                  "slot:icon",
+                  "!less:row-height=51"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "under",
+            "source": "measured",
+            "only": [
+              "slot:icon",
+              "!less:row-height=51"
+            ],
+            "style": {
+              "display": "grid",
+              "gridTemplateColumns": {
+                "kind": "tracks",
+                "tracks": [
+                  {
+                    "fr": 1
+                  },
+                  {
+                    "fr": 1
+                  }
+                ]
+              },
+              "shrink": 0,
+              "height": 13,
+              "alignSelf": "center",
+              "marginTop": 2
+            },
+            "parts": [
+              {
+                "name": "under-label",
+                "style": {
+                  "position": "relative",
+                  "left": "50%",
+                  "height": "fill",
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "whiteSpace": "nowrap",
+                  "paddingX": 4,
+                  "fontSize": 10,
+                  "lineHeight": 13,
+                  "color": "$secondaryLabel"
+                },
+                "parts": [
+                  {
+                    "name": "under-text",
+                    "slot": "label"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "swipe-actions": {
+      "source": "swipe",
+      "hands": [
+        "number:row-height"
+      ],
+      "root": {
+        "name": "actions",
+        "source": "measured",
+        "style": {
+          "height": "fill",
+          "overflow": "hidden"
+        },
+        "parts": [
+          {
+            "name": "action",
+            "repeat": "slot:content",
+            "style": {
+              "width": "100%",
+              "minWidth": 0,
+              "shrink": 1,
+              "height": "fill"
+            },
+            "parts": [
+              {
+                "name": "content",
+                "style": {
+                  "width": "fill",
+                  "height": "fill"
+                },
+                "slot": "item"
+              }
+            ]
+          }
+        ]
+      }
+    },
     "suggestion-list": {
       "source": "suggestions",
       "hands": [
@@ -24850,12 +25174,16 @@
     },
     "table": {
       "source": "table",
+      "defaults": {
+        "row-height": 24
+      },
       "hands": [
         "variant",
         "size",
         "focused",
         "inactive",
-        "number:column-lines"
+        "number:column-lines",
+        "number:row-height"
       ],
       "plain": [
         "inset",
@@ -25502,6 +25830,18 @@
                   "position": "relative",
                   "height": 24
                 },
+                "when": [
+                  {
+                    "if": [
+                      "has:row-height"
+                    ],
+                    "style": {
+                      "height": {
+                        "times": "row-height"
+                      }
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "band",
@@ -25630,6 +25970,18 @@
                   "position": "relative",
                   "height": 24
                 },
+                "when": [
+                  {
+                    "if": [
+                      "has:row-height"
+                    ],
+                    "style": {
+                      "height": {
+                        "times": "row-height"
+                      }
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "band",
@@ -25823,6 +26175,9 @@
     },
     "table-row": {
       "source": "row",
+      "defaults": {
+        "row-height": 24
+      },
       "plain": [
         "inset",
         "medium"
@@ -25845,6 +26200,16 @@
             ],
             "style": {
               "paddingStart": 10
+            }
+          },
+          {
+            "if": [
+              "has:row-height"
+            ],
+            "style": {
+              "minHeight": {
+                "times": "row-height"
+              }
             }
           },
           {
@@ -26001,6 +26366,298 @@
         ],
         "parts": [
           {
+            "name": "swiped-leading-actions",
+            "source": "measured",
+            "only": [
+              "slot:leading-actions"
+            ],
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "direction": "row",
+              "overflow": "hidden"
+            },
+            "parts": [
+              {
+                "name": "leading-actions",
+                "style": {
+                  "position": "relative",
+                  "left": 10,
+                  "height": "fill",
+                  "shrink": 0
+                },
+                "use": {
+                  "kind": "swipe-actions",
+                  "shared": [
+                    "row-height"
+                  ],
+                  "slots": {
+                    "content": "leading-actions"
+                  }
+                }
+              },
+              {
+                "name": "held",
+                "style": {
+                  "width": "100%",
+                  "shrink": 0,
+                  "height": "fill",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "only": [
+                      "has:group"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "content"
+                  },
+                  {
+                    "name": "cell",
+                    "repeat": "slot:content",
+                    "style": {
+                      "position": "relative",
+                      "alignItems": "center",
+                      "alignSelf": "stretch",
+                      "whiteSpace": "nowrap",
+                      "paddingStart": 10,
+                      "paddingEnd": 7
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "first"
+                        ],
+                        "style": {
+                          "paddingStart": 8
+                        }
+                      },
+                      {
+                        "if": [
+                          "last"
+                        ],
+                        "style": {
+                          "paddingEnd": 4
+                        }
+                      },
+                      {
+                        "if": [
+                          "first",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "paddingStart": 10
+                        }
+                      },
+                      {
+                        "if": [
+                          "last",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "paddingEnd": 7
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "content",
+                        "style": {
+                          "alignItems": "center"
+                        },
+                        "slot": "item"
+                      },
+                      {
+                        "name": "line",
+                        "source": "measured",
+                        "only": [
+                          "has:column-lines",
+                          "!last"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "right": 0,
+                          "top": 0,
+                          "bottom": 0,
+                          "width": 1,
+                          "background": "$tableGrid"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "variant:source-list"
+                            ],
+                            "style": {
+                              "background": "$sidebarGrid"
+                            }
+                          },
+                          {
+                            "if": [
+                              "variant:source-list",
+                              "inactive"
+                            ],
+                            "style": {
+                              "background": "$sidebarGridInactive"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "swiped-trailing-actions",
+            "source": "measured",
+            "only": [
+              "slot:trailing-actions"
+            ],
+            "style": {
+              "position": "absolute",
+              "inset": 0,
+              "direction": "row-reverse",
+              "overflow": "hidden"
+            },
+            "parts": [
+              {
+                "name": "trailing-actions",
+                "style": {
+                  "position": "relative",
+                  "right": 10,
+                  "height": "fill",
+                  "shrink": 0
+                },
+                "use": {
+                  "kind": "swipe-actions",
+                  "shared": [
+                    "row-height"
+                  ],
+                  "slots": {
+                    "content": "trailing-actions"
+                  }
+                }
+              },
+              {
+                "name": "held",
+                "style": {
+                  "width": "100%",
+                  "shrink": 0,
+                  "height": "fill",
+                  "alignItems": "center"
+                },
+                "parts": [
+                  {
+                    "name": "title",
+                    "only": [
+                      "has:group"
+                    ],
+                    "style": {
+                      "whiteSpace": "nowrap"
+                    },
+                    "slot": "content"
+                  },
+                  {
+                    "name": "cell",
+                    "repeat": "slot:content",
+                    "style": {
+                      "position": "relative",
+                      "alignItems": "center",
+                      "alignSelf": "stretch",
+                      "whiteSpace": "nowrap",
+                      "paddingStart": 10,
+                      "paddingEnd": 7
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "first"
+                        ],
+                        "style": {
+                          "paddingStart": 8
+                        }
+                      },
+                      {
+                        "if": [
+                          "last"
+                        ],
+                        "style": {
+                          "paddingEnd": 4
+                        }
+                      },
+                      {
+                        "if": [
+                          "first",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "paddingStart": 10
+                        }
+                      },
+                      {
+                        "if": [
+                          "last",
+                          "variant:plain"
+                        ],
+                        "style": {
+                          "paddingEnd": 7
+                        }
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "content",
+                        "style": {
+                          "alignItems": "center"
+                        },
+                        "slot": "item"
+                      },
+                      {
+                        "name": "line",
+                        "source": "measured",
+                        "only": [
+                          "has:column-lines",
+                          "!last"
+                        ],
+                        "style": {
+                          "position": "absolute",
+                          "right": 0,
+                          "top": 0,
+                          "bottom": 0,
+                          "width": 1,
+                          "background": "$tableGrid"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "variant:source-list"
+                            ],
+                            "style": {
+                              "background": "$sidebarGrid"
+                            }
+                          },
+                          {
+                            "if": [
+                              "variant:source-list",
+                              "inactive"
+                            ],
+                            "style": {
+                              "background": "$sidebarGridInactive"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "name": "title",
             "only": [
               "has:group"
@@ -26103,7 +26760,16 @@
             ]
           }
         ]
-      }
+      },
+      "open": [
+        {
+          "if": [
+            "selected",
+            "slot:leading-actions|trailing-actions"
+          ],
+          "what": "How the fill of a selected row moves with its cells"
+        }
+      ]
     },
     "text-field": {
       "source": "field",

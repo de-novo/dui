@@ -2153,11 +2153,13 @@
         "AppKit.NSTabViewItem": {"kind": "tab-bar-item"},
         "AppKit.NSTableColumn": {"kind": "table-column"},
         "AppKit.NSTableRowView": {"kind": "table-row", "arguments": {"rowSizeStyle": {"size": {"small": "small", "large": "large"}}}},
+        "AppKit.NSTableViewRowAction": {"kind": "swipe-action", "arguments": {"style": {"variant": {"destructive": "destructive"}}}},
         "AppKit.NSTableView": {
           "kind": "table",
           "arguments": {
             "style": {"variant": {"plain": "plain", "fullWidth": "full-width", "sourceList": "source-list"}},
-            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]}
+            "usesAlternatingRowBackgroundColors": {"numberWhen": ["striped", true]},
+            "rowHeight": {"number": "row-height"}
           }
         },
         "AppKit.NSTextField": {
