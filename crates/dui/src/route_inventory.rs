@@ -816,35 +816,10 @@ pub(crate) fn enrich_web_manifest(profile: &mut Value, inventory: &RouteInventor
     profile["screenDiscovery"] = discovery;
 }
 
-/// Attach the framework route-inventory source model, navigation edges, redirects, and template
-/// screens to a runtime capture/plan archive before atomic publication.
-pub(crate) fn attach_to_runtime_archive(
-    out: &Path,
-    inventory: &RouteInventory,
-    report: &mut Value,
-) -> Result<(), (u8, Value)> {
-    let graph_path = out.join("graph.json");
-    if !graph_path.is_file() {
-        return Ok(());
-    }
-    analysis::store_serialized(&out.join("source-model.json"), &inventory.model)?;
-    let mut inputs = crate::source_inputs::configured(&inventory.app, &inventory.model)?;
-    if let Some(inputs) = inputs.as_mut() {
-        attach_server_execution_inputs(
-            &inventory.app,
-            out,
-            &inventory.model,
-            inputs,
-            &inventory.discovery,
-        )?;
-        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
-    }
-
-    let mut graph: Value = serde_json::from_slice(&fs::read(&graph_path).map_err(io)?)
-        .map_err(|e| failure(3, &e.to_string()))?;
-
-    let by_id: BTreeMap<&str, &dui_core::source_model::Screen> = inventory
-        .model
+/// Puts what the source model says about each screen on its node, and adds the screens the
+/// capture did not reach.
+fn attach_model_screens(graph: &mut Value, model: &SourceModel) -> Result<(), (u8, Value)> {
+    let by_id: BTreeMap<&str, &dui_core::source_model::Screen> = model
         .screens
         .iter()
         .map(|screen| (screen.id.as_str(), screen))
@@ -870,15 +845,18 @@ pub(crate) fn attach_to_runtime_archive(
                 }
             }
         }
-        for screen in &inventory.model.screens {
+        for screen in &model.screens {
             if !seen_nodes.contains(&screen.id) {
                 nodes.push(screen_node(screen));
             }
         }
     }
+    Ok(())
+}
 
-    let (nav_edges, unresolved) = navigation_graph_edges(&inventory.model);
-    let redirect_edges = redirect_graph_edges(&inventory.model);
+/// Adds the navigation the source declares. An edge the capture observed keeps its evidence
+/// and receives the declaration.
+fn attach_model_edges(graph: &mut Value, nav_edges: &[Value], redirect_edges: Vec<Value>) {
     if graph.get("edges").and_then(Value::as_array).is_none() {
         graph["edges"] = json!([]);
     }
@@ -895,7 +873,7 @@ pub(crate) fn attach_to_runtime_archive(
                 ));
             }
         }
-        for nav in &nav_edges {
+        for nav in nav_edges {
             let source = nav["source"].as_str().unwrap_or_default();
             let target = nav["target"].as_str().unwrap_or_default();
             let model_edge = nav["modelEdge"].as_str().unwrap_or_default();
@@ -932,7 +910,17 @@ pub(crate) fn attach_to_runtime_archive(
             }
         }
     }
+}
 
+/// Names the source model, its screens and its relations in the graph and the report.
+fn describe_inventory(
+    graph: &mut Value,
+    report: &mut Value,
+    inventory: &RouteInventory,
+    resolved: usize,
+    unresolved: &[ScreenEdge],
+    has_inputs: bool,
+) {
     let source_entries: serde_json::Map<String, Value> = inventory
         .model
         .screens
@@ -958,7 +946,7 @@ pub(crate) fn attach_to_runtime_archive(
     if let Some(discovery) = report["screenDiscovery"].as_object_mut() {
         discovery.insert("kind".into(), json!("framework-route-inventory"));
         discovery.insert("declared".into(), json!(inventory.model.screens.len()));
-        discovery.insert("resolvedRelations".into(), json!(nav_edges.len()));
+        discovery.insert("resolvedRelations".into(), json!(resolved));
         discovery.insert("unresolvedRelations".into(), json!(unresolved));
         discovery.insert(
             "redirectEdges".into(),
@@ -972,15 +960,60 @@ pub(crate) fn attach_to_runtime_archive(
     graph["screenDiscovery"] = report["screenDiscovery"].clone();
     graph["sourceModel"] = json!("source-model.json");
     graph["sourceEntries"] = json!(source_entries);
-    if inputs.is_some() {
+    if has_inputs {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntries"] = json!(source_entries);
     report["sourceFiles"] = json!(source_files.into_iter().collect::<Vec<_>>());
-    if inputs.is_some() {
+    if has_inputs {
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
+}
+
+/// Attach the framework route-inventory source model, navigation edges, redirects, and template
+/// screens to a runtime capture/plan archive before atomic publication.
+pub(crate) fn attach_to_runtime_archive(
+    out: &Path,
+    inventory: &RouteInventory,
+    report: &mut Value,
+) -> Result<(), (u8, Value)> {
+    let graph_path = out.join("graph.json");
+    if !graph_path.is_file() {
+        return Ok(());
+    }
+    analysis::store_serialized(&out.join("source-model.json"), &inventory.model)?;
+    let mut inputs = crate::source_inputs::configured(&inventory.app, &inventory.model)?;
+    if let Some(inputs) = inputs.as_mut() {
+        attach_server_execution_inputs(
+            &inventory.app,
+            out,
+            &inventory.model,
+            inputs,
+            &inventory.discovery,
+        )?;
+        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
+    }
+
+    let mut graph: Value = serde_json::from_slice(&fs::read(&graph_path).map_err(io)?)
+        .map_err(|e| failure(3, &e.to_string()))?;
+
+    attach_model_screens(&mut graph, &inventory.model)?;
+    let (nav_edges, unresolved) = navigation_graph_edges(&inventory.model);
+    attach_model_edges(
+        &mut graph,
+        &nav_edges,
+        redirect_graph_edges(&inventory.model),
+    );
+
+    describe_inventory(
+        &mut graph,
+        report,
+        inventory,
+        nav_edges.len(),
+        &unresolved,
+        inputs.is_some(),
+    );
     crate::expanded_archive::attach_to_archive(
         out,
         &inventory.model,
