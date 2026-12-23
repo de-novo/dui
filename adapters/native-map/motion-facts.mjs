@@ -6,7 +6,8 @@
 //   `spec` when the application changes them; the box may take a `path`;
 // - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`;
 // - `group`: several `animations`, each an `animate` fact, run by the clock of `spec`;
-// - `transition`: `transition` says how the element appears and goes away;
+// - `transition`: `transition` says how the element appears and goes away; a piece of `glass` has
+//   the other pieces around it (motion-glass.mjs);
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
 //   nearest shared element around it with a cut of its own;
@@ -134,7 +135,7 @@ function group({ animations, spec, ...fact }, options) {
   });
 }
 
-const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, yAxis, colorScheme, arguments: given }, options) => ({
+const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, yAxis, colorScheme, glass, arguments: given }, options) => ({
   platform,
   yAxis,
   colorScheme,
@@ -143,6 +144,7 @@ const contextOf = ({ platform, spec, unit, size, source, cornerRadius, backgroun
   source,
   cornerRadius,
   background,
+  glass,
   timing: spec,
   sizes,
   // Where the container of a widget places its content.

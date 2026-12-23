@@ -9,7 +9,7 @@ NSApplication.shared.setActivationPolicy(.prohibited)
 
 let recorders: [String: (Facts) throws -> Facts] = [
   "layers": layers, "tracks": tracks, "transitions": transitions, "contents": contents, "scrolls": scrolls,
-  "customs": customs,
+  "customs": customs, "glass": glass,
   "symbols": symbols, "views": views, "clocks": clocks, "popovers": popovers,
 ]
 let paths = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) }

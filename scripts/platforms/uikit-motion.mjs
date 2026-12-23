@@ -40,6 +40,7 @@ const FIXTURES = {
   screens: { file: "fixtures/native-motion/uikit-screens.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   contents: { file: "fixtures/native-motion/swiftui-contents.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   customs: { file: "fixtures/native-motion/swiftui-customs.json", cases: (row) => row, row: withSamples },
+  glass: { file: "fixtures/native-motion/swiftui-glass.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   scrolls: { file: "fixtures/native-motion/swiftui-scrolls.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   symbols: { file: "fixtures/native-motion/uikit-symbols.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
