@@ -498,3 +498,43 @@ fn an_expression_reads_the_height_of_a_box_outside_the_flow() {
     assert_eq!(height(floor(), share(), "flex", false), 40.0);
     assert_eq!(height(floor(), edges(), "block", true), 20.0);
 }
+
+/// The width of a box outside the flow can be the room between its left and right edges. The
+/// widths are the ones of Chrome 161 in a box of 200px.
+#[test]
+fn an_expression_reads_the_width_between_two_edges() {
+    use sm::StyleProperty as P;
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let sum = |share, more| {
+        math_expression(math_sum(vec![
+            math_dimension(share, sm::LengthUnit::Percent),
+            math_dimension(more, sm::LengthUnit::Px),
+        ]))
+    };
+    let width = |left, bar, display: &str| {
+        let mut inner = element("bar", "div", vec![]);
+        inner.style = vec![declaration(P::Width, bar)];
+        let mut outer = element("outer", "div", vec![sm::Node::Element(inner)]);
+        outer.style = vec![
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Left, left),
+            declaration(P::Right, px(0.0)),
+            declaration(P::Height, px(40.0)),
+            declaration(P::Display, keyword(display)),
+        ];
+        let mut root = element("root", "div", vec![sm::Node::Element(outer)]);
+        root.style = vec![
+            declaration(P::Position, keyword("relative")),
+            declaration(P::Width, px(200.0)),
+            declaration(P::Height, px(120.0)),
+        ];
+        box_by_id(&layout_test_tree(root), "bar").width
+    };
+    let near = |width: f64, wanted: f64| assert!((width - wanted).abs() < 1e-4, "{width}");
+    for display in ["block", "flex"] {
+        near(width(percent(60.0), percent(50.0), display), 40.0);
+        near(width(sum(60.0, 6.0), percent(50.0), display), 37.0);
+        near(width(percent(60.0), sum(50.0, -2.0), display), 38.0);
+        near(width(sum(60.0, 6.0), sum(50.0, -2.0), display), 35.0);
+    }
+}

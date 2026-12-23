@@ -140,6 +140,24 @@ fn is_settled_across_column(
     Ok(column && (style.size.width.into_option().is_some() || stretches))
 }
 
+/// Whether an automatic size of a box outside the flow is the room between its two edges (CSS
+/// 2.2 §10.3.7 and §10.6.4). An edge that is not resolved yet leaves no known room.
+fn is_between_edges(record: &Record, style: &Style, horizontal: bool) -> bool {
+    let inset = &style.inset;
+    let (edges, names, along) = if horizontal {
+        let edges = [inset.left, inset.right];
+        (edges, ["left:", "right:"], style.justify_self)
+    } else {
+        let edges = [inset.top, inset.bottom];
+        (edges, ["top:", "bottom:"], style.align_self)
+    };
+    let pending = |entry: &String| names.iter().any(|name| entry.starts_with(name));
+    edges.iter().all(|edge| !edge.is_auto())
+        && !record.unresolved.iter().any(pending)
+        && style.aspect_ratio.is_none()
+        && matches!(along, None | Some(AlignItems::NORMAL | AlignItems::STRETCH))
+}
+
 /// Whether an in-flow containing block's used inline size is independent of the
 /// descendant being resolved. An explicitly sized box qualifies; an ordinary block
 /// chain rooted outside any shrink-to-fit or item-negotiated context also qualifies.
@@ -154,8 +172,10 @@ fn normal_width_basis_is_proven(builder: &Builder<'_>, index: usize) -> Result<b
             .style(record.taffy)
             .map_err(|error| LayoutError(error.to_string()))?;
         let leaves_flow = matches!(record.position.as_deref(), Some("absolute" | "fixed"));
-        // Nothing negotiates the width of a box outside the flow that has a length of its own.
-        let own_length = style.size.width.into_option().is_some();
+        // Nothing negotiates the width of a box that has a length of its own, or of one
+        // outside the flow between two edges.
+        let own_length = style.size.width.into_option().is_some()
+            || (leaves_flow && style.size.width.is_auto() && is_between_edges(record, style, true));
         if (leaves_flow || record.float.is_some())
             && own_length
             && dimension_resolution_is_proven(record, true)
@@ -232,14 +252,7 @@ fn settled_content_height(builder: &Builder<'_>, index: usize) -> Result<Option<
             return Ok(None);
         }
         if matches!(record.position.as_deref(), Some("absolute" | "fixed")) {
-            let between_edges = !style.inset.top.is_auto()
-                && !style.inset.bottom.is_auto()
-                && style.aspect_ratio.is_none()
-                && matches!(
-                    style.align_self,
-                    None | Some(AlignItems::NORMAL | AlignItems::STRETCH)
-                );
-            if auto && !between_edges {
+            if auto && !is_between_edges(record, style, false) {
                 return Ok(None);
             }
             break;
