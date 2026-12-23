@@ -6271,9 +6271,15 @@
             "material.ToggleButtons.renderBorder",
             "material.VisualDensity.horizontal",
             "material.VisualDensity.vertical",
+            "widgets.Banner.location",
+            "widgets.FadeInImage.image",
+            "widgets.FlutterLogo.style",
             "widgets.GridPaper.divisions",
             "widgets.GridPaper.interval",
-            "widgets.GridPaper.subdivisions"
+            "widgets.GridPaper.subdivisions",
+            "widgets.Image.image",
+            "widgets.ImageIcon.image",
+            "widgets.RawImage.image"
           ]
         },
         {
@@ -7051,7 +7057,6 @@
           "reason": "context",
           "needs": "the ribbon geometry of the painter",
           "inputs": [
-            "widgets.Banner.location",
             "widgets.BannerPainter.location"
           ]
         },
@@ -7905,11 +7910,7 @@
           "reason": "resource",
           "needs": "the image bytes; the model stores them as an asset",
           "inputs": [
-            "rendering.RenderImage.image",
-            "widgets.FadeInImage.image",
-            "widgets.Image.image",
-            "widgets.ImageIcon.image",
-            "widgets.RawImage.image"
+            "rendering.RenderImage.image"
           ]
         },
         {
@@ -8022,8 +8023,7 @@
           "needs": "the control `brand-logo` of rules/controls/bindings.v1.json, which reads it",
           "inputs": [
             "painting.FlutterLogoDecoration.style",
-            "widgets.FlutterLogo.size",
-            "widgets.FlutterLogo.style"
+            "widgets.FlutterLogo.size"
           ]
         }
       ]

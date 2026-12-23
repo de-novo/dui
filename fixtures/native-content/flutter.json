@@ -650,6 +650,41 @@
       "widget": {"type":"widgets.GridPaper","arguments":{"interval":60,"divisions":3,"subdivisions":2,"child":"A"}},
       "proves": {"arguments/interval":["widgets.GridPaper.interval"],"arguments/divisions":["widgets.GridPaper.divisions"],"arguments/subdivisions":["widgets.GridPaper.subdivisions"]},
       "gives": {"tag":"widgets.GridPaper","control":{"kind":"grid-paper","look":"flutter","numbers":{"divisions":3,"interval":60,"subdivisions":2}},"content":["A"]}
+    },
+    {
+      "widget": {"type":"widgets.Image","arguments":{"image":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}}}},
+      "proves": {"arguments/image":["widgets.Image.image"]},
+      "gives": {"tag":"widgets.Image","image":"a.png"}
+    },
+    {
+      "widget": {"type":"widgets.RawImage","arguments":{"image":"a.png"}},
+      "proves": {"arguments/image":["widgets.RawImage.image"]},
+      "gives": {"tag":"widgets.RawImage","image":"a.png"}
+    },
+    {
+      "widget": {"type":"widgets.ImageIcon","arguments":{"image":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}}}},
+      "proves": {"arguments/image":["widgets.ImageIcon.image"]},
+      "gives": {"tag":"widgets.ImageIcon","image":"a.png","style":{"width":24,"height":24}}
+    },
+    {
+      "widget": {"type":"widgets.FadeInImage","arguments":{"image":{"type":"painting.AssetImage","arguments":{"assetName":"a.png"}},"placeholder":{"type":"painting.AssetImage","arguments":{"assetName":"b.png"}}}},
+      "proves": {"arguments/image":["widgets.FadeInImage.image"]},
+      "gives": {"tag":"widgets.FadeInImage","image":"a.png"}
+    },
+    {
+      "widget": {"type":"material.FlutterLogo","arguments":{"size":48,"style":"FlutterLogoStyle.horizontal"}},
+      "proves": {"arguments/style":["widgets.FlutterLogo.style"]},
+      "gives": {"tag":"material.FlutterLogo","open":["The argument size of material.FlutterLogo is not converted","The argument style of material.FlutterLogo is not converted"]}
+    },
+    {
+      "widget": {"type":"widgets.FlutterLogo","arguments":{"size":48,"style":"FlutterLogoStyle.horizontal"}},
+      "proves": {"arguments/style":["widgets.FlutterLogo.style"]},
+      "gives": {"tag":"widgets.FlutterLogo","control":{"kind":"brand-logo","look":"flutter","variant":"horizontal","numbers":{"size":48}}}
+    },
+    {
+      "widget": {"type":"widgets.Banner","arguments":{"message":"NEW","location":"BannerLocation.topStart","child":"A"}},
+      "proves": {"arguments/location":["widgets.Banner.location"]},
+      "gives": {"tag":"widgets.Banner","control":{"kind":"corner-ribbon","look":"flutter","variant":"top-start"},"slots":{"label":["NEW"]},"content":["A"]}
     }
   ]
 }

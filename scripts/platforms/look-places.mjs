@@ -37,7 +37,8 @@ function placeOf(field, name) {
 
 // The numbers of the control that a computed number of a look comes from.
 const NUMBERS = { rest: ["value"], span: ["start"], secondaryShare: ["secondary"], whole: ["value"], each: [], hue: [], saturation: [], brightness: [], level: ["value"], units: ["minimum", "maximum"] };
-const numberPlaces = (name) => (NUMBERS[name] ?? [name]).map((one) => `number ${one}`);
+// `interval/divisions` divides one number by another, so both of them decide it.
+const numberPlaces = (name) => name.split("/").flatMap((one) => NUMBERS[one] ?? [one]).map((one) => `number ${one}`);
 // A number of the control inside a length, wherever a style, an arc or a use has one.
 function* numbersIn(value) {
   if (!value || typeof value !== "object") return;
