@@ -21,6 +21,7 @@ import { stepper } from "./steppers.mjs";
 import { table, tableColumn, tableRow } from "./tables.mjs";
 import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
+import { colorPanel } from "./color-panel.mjs";
 import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
@@ -83,6 +84,7 @@ export const CONTROLS = {
   toolbar,
   "status-item": statusItem,
   "color-button": colorWell,
+  "color-picker": colorPanel,
   "touch-bar": touchBar,
   "touch-bar-item": touchBarItem,
   "toolbar-button": toolbarButton,

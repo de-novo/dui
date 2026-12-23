@@ -41,6 +41,7 @@
     "ruler": "https://developer.apple.com/documentation/appkit/nsrulerview",
     "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
     "colorWell": "https://developer.apple.com/documentation/appkit/nscolorwell",
+    "colorPanel": "https://developer.apple.com/documentation/appkit/nscolorpanel",
     "statusItem": "https://developer.apple.com/documentation/appkit/nsstatusitem",
     "find": "https://developer.apple.com/documentation/appkit/nstextview/usesfindbar",
     "sheet": "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",
@@ -390,6 +391,31 @@
     "closedFill": {
       "light": "#ffffff",
       "dark": "#565656",
+      "source": "measured"
+    },
+    "closeTool": {
+      "light": "#ff5c5f",
+      "dark": "#ff5c5f",
+      "source": "measured"
+    },
+    "closeToolInactive": {
+      "light": "#dcdcdc",
+      "dark": "#414141",
+      "source": "measured"
+    },
+    "closeToolRim": {
+      "light": "#ff2e31",
+      "dark": "#f22024",
+      "source": "measured"
+    },
+    "closeToolRimInactive": {
+      "light": "#d2d2d2",
+      "dark": "#4b4b4b",
+      "source": "measured"
+    },
+    "colorKnob": {
+      "light": "#ffffff",
+      "dark": "#8f8f8f",
       "source": "measured"
     },
     "comboArrow": {
@@ -942,12 +968,27 @@
       "dark": "#4c4c4c",
       "source": "measured"
     },
+    "minimizeTool": {
+      "light": "#dcdcdc",
+      "dark": "#414141",
+      "source": "measured"
+    },
+    "minimizeToolRim": {
+      "light": "#d2d2d2",
+      "dark": "#4b4b4b",
+      "source": "measured"
+    },
     "onAccent": {
       "light": "#ffffff",
       "dark": "#ffffff",
       "source": "colors"
     },
     "paneDivider": {
+      "light": "#e6e6e6",
+      "dark": "#000000",
+      "source": "measured"
+    },
+    "panelLine": {
       "light": "#e6e6e6",
       "dark": "#000000",
       "source": "measured"
@@ -1882,6 +1923,16 @@
       "dark": "#ebebeb",
       "source": "measured"
     },
+    "toolTitle": {
+      "light": "#595959",
+      "dark": "#7c7c7c",
+      "source": "measured"
+    },
+    "toolTitleInactive": {
+      "light": "#b8b8b8",
+      "dark": "#414141",
+      "source": "measured"
+    },
     "touchButton": {
       "light": "#ececec",
       "dark": "#2f2f2f",
@@ -2200,6 +2251,26 @@
     "zoomButtonRimInactive": {
       "light": "#d2d2d2",
       "dark": "#4c4c4c",
+      "source": "measured"
+    },
+    "zoomTool": {
+      "light": "#34c759",
+      "dark": "#34c759",
+      "source": "measured"
+    },
+    "zoomToolInactive": {
+      "light": "#dcdcdc",
+      "dark": "#414141",
+      "source": "measured"
+    },
+    "zoomToolRim": {
+      "light": "#00b72a",
+      "dark": "#00aa1d",
+      "source": "measured"
+    },
+    "zoomToolRimInactive": {
+      "light": "#d2d2d2",
+      "dark": "#4b4b4b",
       "source": "measured"
     }
   },
@@ -2791,6 +2862,17 @@
       "d": "M0.67 0.67L3.5 3.33L6.33 0.67",
       "source": "drawn",
       "stroke": 1.35
+    },
+    "color-cross": {
+      "viewBox": "0 0 15 15",
+      "d": "M7.5 0V15M0 7.5H15M7.5 2.5A5 5 0 0 1 7.5 12.5A5 5 0 0 1 7.5 2.5",
+      "source": "drawn",
+      "stroke": 1
+    },
+    "color-pipette": {
+      "viewBox": "0 0 14 15",
+      "d": "M6.4 5.1L6.9 4.7L8.4 4.6L9.2 3A2.15 2.15 0 1 1 12.3 5.7L10.7 6.9L10.5 8.3L9.9 8.8L9.3 8.7L6.4 5.8ZM6.7 6.7L.7 12.7L0 14.2L.3 14.7L2 14.3L2.8 14L8.4 8.4L7.9 7.9L2.6 13.2L1.5 12.9L7.2 7.2Z",
+      "source": "drawn"
     },
     "touch-left": {
       "viewBox": "0 -0.5 9 17",
@@ -20813,6 +20895,1673 @@
                     ]
                   }
                 ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "color-picker": {
+      "source": "colorPanel",
+      "defaults": {
+        "saturation": 0,
+        "brightness": 1,
+        "wheel-left": 0.5,
+        "wheel-right": 0.5,
+        "wheel-top": 0.5,
+        "wheel-bottom": 0.5,
+        "opacity": 1
+      },
+      "open": [
+        {
+          "if": [
+            "!accent:any"
+          ],
+          "what": "The chosen color unless the app gives one: a new panel starts with white"
+        },
+        {
+          "if": [
+            "!has:single"
+          ],
+          "what": "The pictures on the buttons of the pickers are Apple's own artwork, and no public API names them"
+        },
+        {
+          "what": "The colors that the user keeps in the panel, and a picker other than the wheel"
+        },
+        {
+          "what": "The pipette is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        }
+      ],
+      "root": {
+        "name": "panel",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "direction": "column",
+          "alignItems": "stretch",
+          "width": 250,
+          "height": 397,
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "has:single"
+            ],
+            "style": {
+              "height": 364
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "bar",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "height": 57,
+              "shrink": 0
+            },
+            "when": [
+              {
+                "if": [
+                  "has:single"
+                ],
+                "style": {
+                  "height": 24
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "close",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 8,
+                  "top": 8,
+                  "square": 10,
+                  "borderRadius": 5,
+                  "background": "$closeTool",
+                  "border": 0.5,
+                  "borderColor": "$closeToolRim"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$closeToolInactive",
+                      "borderColor": "$closeToolRimInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "minimize",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 25,
+                  "top": 8,
+                  "square": 10,
+                  "borderRadius": 5,
+                  "background": "$minimizeTool",
+                  "border": 0.5,
+                  "borderColor": "$minimizeToolRim"
+                }
+              },
+              {
+                "name": "zoom",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 42,
+                  "top": 8,
+                  "square": 10,
+                  "borderRadius": 5,
+                  "background": "$zoomTool",
+                  "border": 0.5,
+                  "borderColor": "$zoomToolRim"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$zoomToolInactive",
+                      "borderColor": "$zoomToolRimInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "title",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "right": 0,
+                  "top": 5,
+                  "justifyContent": "center",
+                  "fontSize": 11,
+                  "lineHeight": 14,
+                  "whiteSpace": "nowrap",
+                  "color": "$toolTitle"
+                },
+                "text": "Colors",
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$toolTitleInactive"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "content",
+            "style": {
+              "direction": "column",
+              "alignItems": "stretch",
+              "grow": 1,
+              "height": 0,
+              "paddingX": 10
+            },
+            "parts": [
+              {
+                "name": "space",
+                "style": {
+                  "grow": 1,
+                  "height": 0,
+                  "marginTop": 10,
+                  "marginEnd": 1,
+                  "justifyContent": "center",
+                  "alignItems": "start"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:opaque"
+                    ],
+                    "style": {
+                      "marginEnd": 0
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "wheel",
+                    "source": "measured",
+                    "style": {
+                      "position": "relative",
+                      "height": "fill",
+                      "aspectRatio": 1
+                    },
+                    "parts": [
+                      {
+                        "name": "hues",
+                        "source": "measured",
+                        "style": {
+                          "position": "absolute",
+                          "left": 1,
+                          "top": 1,
+                          "right": 1,
+                          "bottom": 1,
+                          "borderRadius": 999,
+                          "fillLayers": {
+                            "kind": "fillLayers",
+                            "layers": [
+                              {
+                                "paint": {
+                                  "kind": "conicGradient",
+                                  "fromAngle": 0,
+                                  "center": {
+                                    "x": {
+                                      "alignment": 0.5
+                                    },
+                                    "y": {
+                                      "alignment": 0.5
+                                    }
+                                  },
+                                  "stops": [
+                                    {
+                                      "color": "#80ff00",
+                                      "start": {
+                                        "value": 0,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#9fff00",
+                                      "start": {
+                                        "value": 1.39,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#bdff00",
+                                      "start": {
+                                        "value": 2.78,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#d7ff00",
+                                      "start": {
+                                        "value": 4.17,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ecff00",
+                                      "start": {
+                                        "value": 5.56,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#faff00",
+                                      "start": {
+                                        "value": 6.94,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ffff00",
+                                      "start": {
+                                        "value": 8.33,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#fffa00",
+                                      "start": {
+                                        "value": 9.72,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ffec00",
+                                      "start": {
+                                        "value": 11.11,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ffd700",
+                                      "start": {
+                                        "value": 12.5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ffbd00",
+                                      "start": {
+                                        "value": 13.89,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff9f00",
+                                      "start": {
+                                        "value": 15.28,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff8000",
+                                      "start": {
+                                        "value": 16.67,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff6000",
+                                      "start": {
+                                        "value": 18.06,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff4200",
+                                      "start": {
+                                        "value": 19.44,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff2800",
+                                      "start": {
+                                        "value": 20.83,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff1300",
+                                      "start": {
+                                        "value": 22.22,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff0500",
+                                      "start": {
+                                        "value": 23.61,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff0000",
+                                      "start": {
+                                        "value": 25,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff0005",
+                                      "start": {
+                                        "value": 26.39,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff0013",
+                                      "start": {
+                                        "value": 27.78,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff0028",
+                                      "start": {
+                                        "value": 29.17,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff0042",
+                                      "start": {
+                                        "value": 30.56,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff0060",
+                                      "start": {
+                                        "value": 31.94,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff0080",
+                                      "start": {
+                                        "value": 33.33,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff009f",
+                                      "start": {
+                                        "value": 34.72,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff00bd",
+                                      "start": {
+                                        "value": 36.11,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff00d7",
+                                      "start": {
+                                        "value": 37.5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff00ec",
+                                      "start": {
+                                        "value": 38.89,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff00fa",
+                                      "start": {
+                                        "value": 40.28,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ff00ff",
+                                      "start": {
+                                        "value": 41.67,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#fa00ff",
+                                      "start": {
+                                        "value": 43.06,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ec00ff",
+                                      "start": {
+                                        "value": 44.44,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#d700ff",
+                                      "start": {
+                                        "value": 45.83,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#bd00ff",
+                                      "start": {
+                                        "value": 47.22,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#9f00ff",
+                                      "start": {
+                                        "value": 48.61,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#8000ff",
+                                      "start": {
+                                        "value": 50,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#6000ff",
+                                      "start": {
+                                        "value": 51.39,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#4200ff",
+                                      "start": {
+                                        "value": 52.78,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#2800ff",
+                                      "start": {
+                                        "value": 54.17,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#1300ff",
+                                      "start": {
+                                        "value": 55.56,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#0500ff",
+                                      "start": {
+                                        "value": 56.94,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#0000ff",
+                                      "start": {
+                                        "value": 58.33,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#0005ff",
+                                      "start": {
+                                        "value": 59.72,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#0013ff",
+                                      "start": {
+                                        "value": 61.11,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#0028ff",
+                                      "start": {
+                                        "value": 62.5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#0042ff",
+                                      "start": {
+                                        "value": 63.89,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#0060ff",
+                                      "start": {
+                                        "value": 65.28,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#0080ff",
+                                      "start": {
+                                        "value": 66.67,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#009fff",
+                                      "start": {
+                                        "value": 68.06,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00bdff",
+                                      "start": {
+                                        "value": 69.44,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00d7ff",
+                                      "start": {
+                                        "value": 70.83,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ecff",
+                                      "start": {
+                                        "value": 72.22,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00faff",
+                                      "start": {
+                                        "value": 73.61,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ffff",
+                                      "start": {
+                                        "value": 75,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00fffa",
+                                      "start": {
+                                        "value": 76.39,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ffec",
+                                      "start": {
+                                        "value": 77.78,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ffd7",
+                                      "start": {
+                                        "value": 79.17,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ffbd",
+                                      "start": {
+                                        "value": 80.56,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ff9f",
+                                      "start": {
+                                        "value": 81.94,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ff80",
+                                      "start": {
+                                        "value": 83.33,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ff60",
+                                      "start": {
+                                        "value": 84.72,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ff42",
+                                      "start": {
+                                        "value": 86.11,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ff28",
+                                      "start": {
+                                        "value": 87.5,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ff13",
+                                      "start": {
+                                        "value": 88.89,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ff05",
+                                      "start": {
+                                        "value": 90.28,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#00ff00",
+                                      "start": {
+                                        "value": 91.67,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#05ff00",
+                                      "start": {
+                                        "value": 93.06,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#13ff00",
+                                      "start": {
+                                        "value": 94.44,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#28ff00",
+                                      "start": {
+                                        "value": 95.83,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#42ff00",
+                                      "start": {
+                                        "value": 97.22,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#60ff00",
+                                      "start": {
+                                        "value": 98.61,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#80ff00",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "paint": {
+                                  "kind": "radialGradient",
+                                  "shape": "circle",
+                                  "extent": "closestSide",
+                                  "center": {
+                                    "x": {
+                                      "alignment": 0.5
+                                    },
+                                    "y": {
+                                      "alignment": 0.5
+                                    }
+                                  },
+                                  "stops": [
+                                    {
+                                      "color": "#ffffff",
+                                      "start": {
+                                        "value": 0,
+                                        "unit": "percent"
+                                      }
+                                    },
+                                    {
+                                      "color": "#ffffff00",
+                                      "start": {
+                                        "value": 100,
+                                        "unit": "percent"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "shade",
+                        "style": {
+                          "position": "absolute",
+                          "left": 1,
+                          "top": 1,
+                          "right": 1,
+                          "bottom": 1,
+                          "borderRadius": 999,
+                          "background": "#000000",
+                          "opacity": {
+                            "times": "brightness",
+                            "by": -1,
+                            "plus": 1
+                          }
+                        }
+                      },
+                      {
+                        "name": "edge",
+                        "style": {
+                          "position": "absolute",
+                          "left": 1,
+                          "top": 1,
+                          "right": 1,
+                          "bottom": 1,
+                          "borderRadius": 999,
+                          "border": 1,
+                          "borderColor": "$tertiaryLabel"
+                        }
+                      },
+                      {
+                        "name": "cross",
+                        "source": "measured",
+                        "glyph": "color-cross",
+                        "style": {
+                          "position": "absolute",
+                          "width": 15,
+                          "height": 15,
+                          "color": "#7b7b7b",
+                          "blendMode": "plus-darker"
+                        },
+                        "when": [
+                          {
+                            "if": [
+                              "less:wheel-left=0.5"
+                            ],
+                            "style": {
+                              "right": {
+                                "times": "wheel-right",
+                                "percent": 100,
+                                "dp": -2,
+                                "plus": -6.5,
+                                "floor": true
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "!less:wheel-left=0.5"
+                            ],
+                            "style": {
+                              "left": {
+                                "times": "wheel-left",
+                                "percent": 100,
+                                "dp": -2,
+                                "plus": -6.5,
+                                "floor": true
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "less:wheel-top=0.5"
+                            ],
+                            "style": {
+                              "bottom": {
+                                "times": "wheel-bottom",
+                                "percent": 100,
+                                "dp": -2,
+                                "plus": -6.5,
+                                "floor": true
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "!less:wheel-top=0.5"
+                            ],
+                            "style": {
+                              "top": {
+                                "times": "wheel-top",
+                                "percent": 100,
+                                "dp": -2,
+                                "plus": -6.5,
+                                "floor": true
+                              }
+                            }
+                          },
+                          {
+                            "if": [
+                              "less:brightness=0.5"
+                            ],
+                            "style": {
+                              "blendMode": "plus-lighter"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "brightness",
+                "source": "measured",
+                "style": {
+                  "position": "relative",
+                  "width": 208,
+                  "height": 13,
+                  "borderRadius": 4,
+                  "marginStart": 11,
+                  "marginTop": 13,
+                  "marginBottom": 9,
+                  "shrink": 0
+                },
+                "when": [
+                  {
+                    "if": [
+                      "has:opaque"
+                    ],
+                    "style": {
+                      "marginBottom": 16
+                    }
+                  }
+                ],
+                "parts": [
+                  {
+                    "name": "hue",
+                    "style": {
+                      "position": "absolute",
+                      "left": 1,
+                      "top": 1,
+                      "right": 1,
+                      "bottom": 1,
+                      "borderRadius": 3,
+                      "background": {
+                        "author": "accentColor",
+                        "as": "hue",
+                        "else": "#ffffff"
+                      }
+                    }
+                  },
+                  {
+                    "name": "white",
+                    "style": {
+                      "position": "absolute",
+                      "left": 1,
+                      "top": 1,
+                      "right": 1,
+                      "bottom": 1,
+                      "borderRadius": 3,
+                      "background": "#ffffff",
+                      "opacity": {
+                        "times": "saturation",
+                        "by": -1,
+                        "plus": 1
+                      }
+                    }
+                  },
+                  {
+                    "name": "black",
+                    "style": {
+                      "position": "absolute",
+                      "left": 1,
+                      "top": 1,
+                      "right": 1,
+                      "bottom": 1,
+                      "borderRadius": 3,
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 90,
+                              "stops": [
+                                {
+                                  "color": "#00000000",
+                                  "start": {
+                                    "value": 0,
+                                    "unit": "percent"
+                                  }
+                                },
+                                {
+                                  "color": "#000000",
+                                  "start": {
+                                    "value": 100,
+                                    "unit": "percent"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "edge",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": 4,
+                      "border": 1,
+                      "borderColor": "$tertiaryLabel"
+                    }
+                  },
+                  {
+                    "name": "middle",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 103,
+                      "top": 0,
+                      "width": 2,
+                      "height": 3,
+                      "background": "$label"
+                    }
+                  },
+                  {
+                    "name": "knob",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": {
+                        "times": "brightness",
+                        "by": -200,
+                        "plus": 200
+                      },
+                      "top": -2,
+                      "width": 8,
+                      "height": 16,
+                      "borderRadius": 4,
+                      "background": "$colorKnob",
+                      "boxShadow": "0px 0.5px 1px 0px #0000004d"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "opacity",
+                "source": "measured",
+                "only": [
+                  "!has:opaque"
+                ],
+                "style": {
+                  "position": "relative",
+                  "height": 48,
+                  "shrink": 0
+                },
+                "parts": [
+                  {
+                    "name": "label",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 10,
+                      "top": 0.5,
+                      "fontSize": 11,
+                      "lineHeight": 14,
+                      "whiteSpace": "nowrap",
+                      "color": "$label"
+                    },
+                    "text": "Opacity"
+                  },
+                  {
+                    "name": "slider",
+                    "style": {
+                      "position": "absolute",
+                      "left": 10,
+                      "top": 18,
+                      "width": 152
+                    },
+                    "use": {
+                      "kind": "slider",
+                      "variant": "ticks",
+                      "size": "small",
+                      "numbers": {
+                        "minimum": 0,
+                        "maximum": 1,
+                        "value": {
+                          "times": "opacity"
+                        },
+                        "tickMarks": 3
+                      },
+                      "inherit": [
+                        "inactive"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "field",
+                    "style": {
+                      "position": "absolute",
+                      "left": 170,
+                      "top": 16,
+                      "width": 50
+                    },
+                    "use": {
+                      "kind": "text-field",
+                      "size": "small",
+                      "inherit": [
+                        "inactive"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "share",
+                    "source": "measured",
+                    "style": {
+                      "position": "absolute",
+                      "left": 170,
+                      "top": 16,
+                      "width": 50,
+                      "height": 22,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "fontSize": 11,
+                      "color": "$label",
+                      "whiteSpace": "nowrap"
+                    },
+                    "text": "{opacity}%"
+                  }
+                ]
+              },
+              {
+                "name": "accessory",
+                "only": [
+                  "slot:accessory"
+                ],
+                "style": {
+                  "shrink": 0,
+                  "justifyContent": "center"
+                },
+                "slot": "accessory"
+              },
+              {
+                "name": "line",
+                "source": "measured",
+                "style": {
+                  "height": 1,
+                  "shrink": 0,
+                  "background": "$panelLine"
+                }
+              }
+            ]
+          },
+          {
+            "name": "kept",
+            "source": "measured",
+            "style": {
+              "position": "relative",
+              "height": 77,
+              "shrink": 0
+            },
+            "parts": [
+              {
+                "name": "well",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 17,
+                  "top": 6,
+                  "width": 33,
+                  "height": 31,
+                  "borderRadius": 6
+                },
+                "parts": [
+                  {
+                    "name": "under",
+                    "source": "measured",
+                    "only": [
+                      "accent:clear"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": 6,
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 136.79,
+                              "stops": [
+                                {
+                                  "color": "#000000",
+                                  "start": {
+                                    "value": 0,
+                                    "unit": "percent"
+                                  },
+                                  "end": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  }
+                                },
+                                {
+                                  "color": "#ffffff",
+                                  "start": {
+                                    "value": 50,
+                                    "unit": "percent"
+                                  },
+                                  "end": {
+                                    "value": 100,
+                                    "unit": "percent"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "color",
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0,
+                      "borderRadius": 6,
+                      "background": {
+                        "author": "accentColor",
+                        "else": "#ffffff"
+                      },
+                      "border": 1,
+                      "borderColor": "$tertiaryLabel"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "pipette",
+                "source": "measured",
+                "glyph": "color-pipette",
+                "style": {
+                  "position": "absolute",
+                  "left": 57,
+                  "top": 13,
+                  "width": 14,
+                  "height": 15,
+                  "color": "$secondaryLabel"
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 80,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 94,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 108,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 122,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 136,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 150,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 164,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 178,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 192,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 206,
+                  "top": 8
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 80,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 94,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 108,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 122,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 136,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 150,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 164,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 178,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 192,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 206,
+                  "top": 22
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 80,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 94,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 108,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 122,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 136,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 150,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 164,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 178,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 192,
+                  "top": 36
+                }
+              },
+              {
+                "name": "place",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "width": 13,
+                  "height": 13,
+                  "border": 1,
+                  "borderColor": "$tertiaryLabel",
+                  "borderRadius": 2.5,
+                  "left": 206,
+                  "top": 36
+                }
               }
             ]
           }

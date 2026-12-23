@@ -49,6 +49,7 @@ export const SOURCES = {
   ruler: `${DOCS}nsrulerview`,
   touchBar: `${DOCS}nstouchbar`,
   colorWell: `${DOCS}nscolorwell`,
+  colorPanel: `${DOCS}nscolorpanel`,
   statusItem: `${DOCS}nsstatusitem`,
   find: `${DOCS}nstextview/usesfindbar`,
   sheet: "https://developer.apple.com/documentation/swiftui/view/sheet(ispresented:ondismiss:content:)",

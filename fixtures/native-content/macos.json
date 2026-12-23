@@ -297,6 +297,11 @@
       "gives": {"tag":"AppKit.NSComboButton","control":{"kind":"split-button","look":"appkit"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"paperplane"}],"label":["Send"]}}
     },
     {
+      "widget": {"type":"AppKit.NSColorPanel","arguments":{"color":"#ff0000","showsAlpha":false,"accessoryView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Fill"}}}},
+      "proves": {"arguments/accessoryView":["AppKit.NSColorPanel.accessoryView"]},
+      "gives": {"tag":"AppKit.NSColorPanel","control":{"kind":"color-picker","look":"appkit","numbers":{"opaque":1}},"slots":{"accessory":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Fill"]}]},"style":{"accentColor":"#ff0000"}}
+    },
+    {
       "widget": {"type":"AppKit.NSColorWell","arguments":{"color":"#ff0000","colorWellStyle":"expanded","isEnabled":false}},
       "proves": {},
       "gives": {"tag":"AppKit.NSColorWell","control":{"kind":"color-button","look":"appkit","variant":"expanded","state":["disabled"]},"style":{"accentColor":"#ff0000"}}

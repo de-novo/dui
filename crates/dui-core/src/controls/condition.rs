@@ -106,10 +106,15 @@ impl Scene<'_> {
                 let value = self.number("value");
                 limit.is_ok_and(|limit| value.is_ok_and(|value| value > limit))
             }
-            // `less:value=warning`: one number of the control is less than another.
+            // `less:value=warning`, `less:brightness=0.5`: one number of the control is less than
+            // another, or than this one.
             "less" => {
                 let (name, other) = sides::<String>(test)?;
-                let numbers = self.raw(name).zip(self.raw(&other));
+                let other = match other.parse() {
+                    Ok(number) => Some(number),
+                    Err(_) => self.stated(&other)?,
+                };
+                let numbers = self.stated(name)?.zip(other);
                 numbers.is_some_and(|(value, other)| value < other)
             }
             // `is:hour=7`: a number of the control has this value.

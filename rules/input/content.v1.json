@@ -730,7 +730,8 @@
         "AppKit.NSPathComponentCell": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"image":{"slot":"icon"},"url":null},
         "AppKit.NSPathControlItem": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"attributedTitle":{"slot":"label","over":true},"image":{"slot":"icon"}},
         "SwiftUI.ColorPicker": {"_":{"as":"label"},"selection":{"color":"accentColor"},"supportsOpacity":null},
-        "AppKit.NSColorWell": {"color":{"color":"accentColor"},"supportsAlpha":null,"image":null}
+        "AppKit.NSColorWell": {"color":{"color":"accentColor"},"supportsAlpha":null,"image":null},
+        "AppKit.NSColorPanel": {"color":{"color":"accentColor"},"accessoryView":{"slot":"accessory"},"showsAlpha":{"marks":{"true":null,"false":"number opaque"}}}
       },
       "calls": {
         "addButton(withTitle:)": {"list":"buttons","value":"withTitle"}

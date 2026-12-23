@@ -31,15 +31,20 @@ function perSize(style, ...only) {
   return { style: regular, when: entries.map((one) => ({ ...one, if: [...only, ...one.if] })) };
 }
 
-/// The color that the application chose. One that lets something through lies on black and white,
-/// which meet in a line through the middle that goes `across` points to the side for each up.
-function swatch(variant, conditions, across, place) {
-  const { style, when } = perSize(place);
-  const under = [
+/// What a color that lets something through lies on: black and white, which meet in a line through
+/// the middle that goes `across` points to the side for each up.
+export function seeThrough(across) {
+  const stops = [
     { color: "#000000", start: percent(0), end: percent(50) },
     { color: "#ffffff", start: percent(50), end: percent(100) },
   ];
   const angle = round(180 - (Math.atan(1 / across) * 180) / Math.PI);
+  return { name: "under", source: "measured", only: ["accent:clear"], style: { ...FILL, borderRadius: "inherit", fillLayers: { kind: "fillLayers", layers: [{ paint: { kind: "linearGradient", angle, stops } }] } } };
+}
+
+/// The color that the application chose.
+function swatch(variant, conditions, across, place) {
+  const { style, when } = perSize(place);
   return {
     name: `${variant}-color`,
     source: "measured",
@@ -47,7 +52,7 @@ function swatch(variant, conditions, across, place) {
     style: { position: "absolute", ...style },
     when: [...when, ...FADED],
     parts: [
-      { name: "under", source: "measured", only: ["accent:clear"], style: { ...FILL, borderRadius: "inherit", fillLayers: { kind: "fillLayers", layers: [{ paint: { kind: "linearGradient", angle, stops: under } }] } } },
+      seeThrough(across),
       { name: "color", source: "measured", style: { ...FILL, borderRadius: "inherit", background: { author: "accentColor", else: "#000000" }, border: 1, borderColor: "#0000001a" } },
     ],
   };
