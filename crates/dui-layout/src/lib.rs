@@ -18,6 +18,7 @@ mod length_sum;
 pub mod letter_case;
 pub mod math_font;
 mod math_italic;
+pub mod math_sign;
 mod measure;
 mod motion;
 mod pixel_snapping;

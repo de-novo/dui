@@ -228,12 +228,16 @@ The same inline-line layout that measures the leaf also emits the additive `text
 
 - **Rows** put their parts on one baseline. The spaces around operators come from the operator dictionary of the specification (appendix B), or from `lspace` and `rspace`. Text directly in an element that is not a token is not drawn.
 - **Fractions, scripts and limits** follow §3.3.2 and §3.4 with the constants of the font's `MATH` table. For a font without one Chrome 161 takes these: superscripts are raised by the x-height and subscripts lowered by half of it, the space after scripts and the gap between two of them are a fifth of the font size in whole pixels, and lines are as thick as the font's underline.
+- **Operators that stretch** take the smallest form of the font that reaches the size asked for, or are put together from its pieces. Whether an operator is a prefix, an infix or a postfix one follows from its place among the children of its own parent. In a row, brackets reach over the parts that do not stretch, around the axis when `symmetric`, within `minsize` and `maxsize`; a row of nothing but such operators takes the size of its largest. Under or over a base, arrows and braces reach across its width. As in Chrome 161, the target goes on into rows and the base of limits, but not into the base of scripts, a fraction or `mpadded`; a bracket takes the width of its widest form and stands in the middle of it; an arrow keeps the width of its text and is drawn over it.
+- **Large operators** such as `∑` take a form of at least `DisplayOperatorMinHeight` in display style, in the middle of the axis. The italic correction of a large operator moves its subscript to the left.
+- **Roots** have the root sign of the font before their content, a line over it, and the index of `mroot` over the start of the sign (§3.3.3). Chrome 161 hangs the sign and the line one line thickness lower than the specification, reserves the width of the widest root sign, and measures how far the index is raised by the sign alone. A font without `√` draws none, which is reported.
+- **Lines** of fractions and roots are at least one device pixel thick and start on a whole one.
 - **Script levels** scale `fontSize: math` by `mathDepth`. An accent keeps the size of its base.
 - **Tables** are CSS tables; each cell holds one row, and the cells of a table row share its baseline. The row is a block, so only the `-webkit-` values of `textAlign` move it, as in Chrome.
 - **Other elements** treat `math` as `inline` and `block math` as `block` (§4.1).
 - **Lengths and positions** are rounded down to 1/64px and text widths up, as in Chrome.
 
-The bar of a fraction is in `formulaLines` of its box. Reported and not drawn as asked: operators that stretch or are drawn large, the signs of `msqrt` and `mroot`, and percentages inside a formula. Every distance above was measured in Chrome 161.
+The bar of a fraction and the line of a root are in `formulaLines` of their box, and the root sign is a text line of it. A sign that is not drawn as its plain text has `glyphs` in its `textLines` entry: the glyph numbers of the font and where each stands from the start of the text on the baseline, x to the right and y downward. A renderer draws these in place of the text. Reported and not drawn as asked: percentages inside a formula. Every distance above was measured in Chrome 161.
 
 ## 7. Determinism
 

@@ -103,6 +103,7 @@ impl Glyphs for WindowGlyphs<'_> {
             None,
         );
         super::vertical_forms::apply(&mut line, (text, &runs), &fragment.style);
+        super::formula_text::apply(&mut line, fragment);
         let spacing = fragment.style.font.letter_spacing;
         let word_spacing = fragment.style.font.word_spacing;
         if spacing != 0.0 || word_spacing != 0.0 {

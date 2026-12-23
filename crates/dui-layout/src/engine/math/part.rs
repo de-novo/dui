@@ -2,6 +2,7 @@
 
 use super::{
     edges::Styled,
+    enlarge::Sign,
     metrics::{Arrangement, Metrics},
     operator::Core,
     prepare::{Notes, PlacedBar},
@@ -15,6 +16,8 @@ pub(super) struct Part {
     pub(super) metrics: Metrics,
     /// The operator the part stands for (§3.2.4.1).
     pub(super) core: Option<Core>,
+    /// How far a large operator leans over the script below it.
+    pub(super) italic: f64,
     /// The part is only space (§3.2.5.1).
     pub(super) space: bool,
     pub(super) zoom: f64,
@@ -31,7 +34,10 @@ pub(super) struct Content {
     pub(super) others: Vec<sm::Node>,
     /// The baseline of the text of a token below the top of the content.
     pub(super) baseline: Option<f64>,
+    /// The glyphs drawn for the part itself.
+    pub(super) sign: Option<Sign>,
     pub(super) core: Option<Core>,
+    pub(super) italic: f64,
     pub(super) space: bool,
 }
 
@@ -97,22 +103,28 @@ impl Content {
     }
 
     /// Notes what the layout itself does not know of this content.
-    pub(super) fn note(&self, id: &str, notes: &mut Notes) {
+    pub(super) fn note(&self, id: &str, rtl: bool, notes: &mut Notes) {
         if let Some(baseline) = self.baseline {
             notes.baselines.insert(id.to_owned(), baseline);
         }
         if let Some(bar) = self.arrangement.bar {
             let top = self.arrangement.size.ascent - bar.up - bar.thickness / 2.0;
-            let thickness = bar.thickness;
-            notes
-                .bars
-                .insert(id.to_owned(), PlacedBar { top, thickness });
+            let bar = PlacedBar {
+                top,
+                thickness: bar.thickness,
+                span: bar.span,
+                rtl,
+            };
+            notes.bars.insert(id.to_owned(), bar);
+        }
+        if let Some(sign) = &self.sign {
+            notes.signs.insert(id.to_owned(), (sign.clone(), rtl));
         }
     }
 
     /// The box of a part with this content.
     pub(super) fn boxed(self, element: &sm::Element, own: Styled<'_>, notes: &mut Notes) -> Part {
-        self.note(&element.id, notes);
+        self.note(&element.id, own.rtl(), notes);
         let frame = self.frame(own);
         let edges = own.edges();
         let metrics = Metrics {
@@ -133,13 +145,14 @@ impl Content {
         if self.baseline.is_some() {
             one_line(&mut out, own);
         }
-        let (core, space) = (self.core.clone(), self.space);
+        let (core, italic, space) = (self.core.clone(), self.italic, self.space);
         let corner = (edges.padding.left, edges.padding.top);
         out.children = self.placed(frame, corner, own.rtl());
         Part {
             element: out,
             metrics,
             core,
+            italic,
             space,
             zoom,
             nudge: own.nudge(),

@@ -1,8 +1,11 @@
 //! The tables of a face that say how formulas are set in it, kept apart from the font file.
 
 use super::sfnt;
-use dui_layout::math_font::{MathConstants, PlainFont};
-use ttf_parser::{Face, RawFaceTables, math};
+use dui_layout::{
+    math_font::{MathConstants, PlainFont},
+    math_sign::{Sign, SignAxis, SignGlyph, SignPart, SignVariant},
+};
+use ttf_parser::{Face, GlyphId, RawFaceTables, math};
 
 /// What setting a formula reads of one face.
 #[derive(Debug)]
@@ -58,6 +61,73 @@ impl FormulaFace {
                 .map_or(0.0, |line| px(line.thickness)),
             x_height,
         }))
+    }
+
+    /// The forms the face has for a glyph along an axis at a font size. `ink` tells a glyph's
+    /// advance and the edges of its ink in px.
+    pub(crate) fn sign(
+        &self,
+        glyph: u16,
+        axis: SignAxis,
+        size: f64,
+        ink: &dyn Fn(u16) -> Option<SignGlyph>,
+    ) -> Option<Sign> {
+        let face = self.face()?;
+        let px = |units: f64| units * size / f64::from(face.units_per_em());
+        let table = face.tables().math;
+        let leans = table
+            .and_then(|math| math.glyph_info)
+            .and_then(|info| info.italic_corrections);
+        let drawn = |id: GlyphId| {
+            let lean = leans.and_then(|leans| leans.get(id));
+            Some(SignGlyph {
+                italic: lean.map_or(0.0, |lean| px(f64::from(lean.value))),
+                ..ink(id.0)?
+            })
+        };
+        let base = drawn(GlyphId(glyph))?;
+        let forms = table.and_then(|math| math.variants).and_then(|variants| {
+            let along = match axis {
+                SignAxis::Block => variants.vertical_constructions,
+                SignAxis::Inline => variants.horizontal_constructions,
+            };
+            Some((along.get(GlyphId(glyph))?, variants.min_connector_overlap))
+        });
+        let Some((forms, overlap)) = forms else {
+            return Some(Sign {
+                base,
+                ..Sign::default()
+            });
+        };
+        let variants = forms.variants.into_iter().map(|variant| {
+            Some(SignVariant {
+                glyph: drawn(variant.variant_glyph)?,
+                reach: px(f64::from(variant.advance_measurement)),
+            })
+        });
+        let parts = forms
+            .assembly
+            .into_iter()
+            .flat_map(|assembly| assembly.parts);
+        let parts = parts.map(|part| {
+            Some(SignPart {
+                glyph: drawn(part.glyph_id)?,
+                start: px(f64::from(part.start_connector_length)),
+                end: px(f64::from(part.end_connector_length)),
+                reach: px(f64::from(part.full_advance)),
+                extender: part.part_flags.extender(),
+            })
+        });
+        Some(Sign {
+            base,
+            grows: true,
+            variants: variants.collect::<Option<_>>()?,
+            parts: parts.collect::<Option<_>>()?,
+            overlap: px(f64::from(overlap)),
+            italic: forms.assembly.map_or(0.0, |assembly| {
+                px(f64::from(assembly.italics_correction.value))
+            }),
+        })
     }
 }
 
@@ -121,6 +191,13 @@ fn from_table(
         fraction_rule_thickness: px(table.fraction_rule_thickness()),
         fraction_denominator_gap_min: px(table.fraction_denominator_gap_min()),
         fraction_denom_display_style_gap_min: px(table.fraction_denom_display_style_gap_min()),
+        radical_vertical_gap: px(table.radical_vertical_gap()),
+        radical_display_style_vertical_gap: px(table.radical_display_style_vertical_gap()),
+        radical_rule_thickness: px(table.radical_rule_thickness()),
+        radical_extra_ascender: px(table.radical_extra_ascender()),
+        radical_kern_before_degree: px(table.radical_kern_before_degree()),
+        radical_kern_after_degree: px(table.radical_kern_after_degree()),
+        radical_degree_bottom_raise: f64::from(table.radical_degree_bottom_raise_percent()) / 100.0,
     }
 }
 
