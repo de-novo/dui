@@ -27555,6 +27555,194 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowClipMargin=unresolved"
     },
     {
+      "cell": "style.overflowClipRadius=length:px",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rlh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:rcap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:ric",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.overflowClipRadius=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.overflow.json#style.overflowClipRadius=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.overflowClipRadius=unresolved"
+    },
+    {
       "cell": "style.resizeHandle=none",
       "status": "supported",
       "mapping": "adapter writes the model value as the CSS resize of the same meaning",
@@ -39678,6 +39866,13 @@
       "mapping": "adapter fades each color the element paints instead of the element as one group",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=per-draw",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=per-draw"
+    },
+    {
+      "cell": "style.opacityCompositing=shadow-apart",
+      "status": "supported",
+      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=shadow-apart",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=shadow-apart"
     },
     {
       "cell": "style.opacityCompositing=inherit",

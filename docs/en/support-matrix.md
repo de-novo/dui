@@ -20,10 +20,11 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 536
+- Model properties: 537
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 135
 - Model properties with zero supported renderer cells anywhere: 175
+- Model properties with zero supported renderer cells anywhere: 180
 - Native input converter registry entries: 6
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -35,10 +36,11 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
 | `web` | 5636/8634 |
+| `web` | 5618/8672 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 295
+- Consumed by dui-layout: 296
 - Paint only: 34
 - Unsupported gpui style cells and no geometry consumption: 98
 - Recorded by neither source: 109
@@ -276,6 +278,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `emptyCells` | `all`, `empty-cells` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `overflowClipBox` | — | — | yes | no | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 3/6 |
 | `overflowClipMargin` | — | — | yes | no | 0/0 | 1/32 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 1/32 |
+| `overflowClipRadius` | — | — | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout |
 | `resizeHandle` | `all`, `resize` | conservative | yes | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 0/7 |
 | `perspectiveDistance` | `-webkit-perspective`, `all`, `perspective` | conservative | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
 | `perspectiveOriginX` | — | — | yes | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 0/33 |
@@ -401,7 +404,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `glyphSkewX` | — | — | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
 | `truncationTightening` | — | — | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `subtreeFit` | — | — | yes | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | layout 0/11 |
-| `opacityCompositing` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
+| `opacityCompositing` | — | — | no | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/5 |
 | `scrollEdgeEffect` | — | — | no | no | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `scrollEdgeEffectLength` | — | — | no | no | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 0/33 |
 | `symbolRenderingMode` | — | — | no | yes | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 0/8 |

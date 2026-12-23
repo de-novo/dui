@@ -8,6 +8,8 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod raised_shadow;
+
 pub(in crate::shared) type Spec<'a> = (&'a str, Option<&'a str>, [f64; 5], Value);
 
 /// Text-free glyphs: every fragment is a solid block, so tests need no window.
@@ -175,9 +177,6 @@ fn draw_scene(
             drawer
                 .group(&mut out, of, inner, true, &mut Blocks)
                 .expect("drawn");
-            for pixel in &mut out.pixels {
-                *pixel = pixel.map(|value| value * of.opacity);
-            }
         }
         (None, steps) | (Some(_), steps) => {
             assert_eq!(check(&painter, steps, 0, None), None);
@@ -1324,8 +1323,8 @@ fn moved_and_equally_scaled_boxes_are_drawn_inside_a_group() {
         .expect("drawn");
     // The red box now covers 10..30 in both axes.
     assert!(near(at(&out, 5, 5), [0.0; 4]));
-    assert!(near(at(&out, 20, 20), [1.0, 0.0, 0.0, 1.0]));
-    assert!(near(at(&out, 28, 12), [1.0, 0.0, 0.0, 1.0]));
+    assert!(near(at(&out, 20, 20), [0.5, 0.0, 0.0, 0.5]));
+    assert!(near(at(&out, 28, 12), [0.5, 0.0, 0.0, 0.5]));
     assert!(near(at(&out, 32, 20), [0.0; 4]));
     let moved = inner
         .iter()

@@ -348,7 +348,7 @@ impl<'a> Check<'a> {
     }
 
     fn image_paint(&mut self, pointer: &str, paint: &FillPaint) {
-        if matches!(paint, FillPaint::Solid { .. }) {
+        if matches!(paint, FillPaint::Solid { .. } | FillPaint::Ripple(_)) {
             self.error(pointer, "must be an image paint");
         }
         self.fill_layer(

@@ -53,7 +53,7 @@ export function outlined(element, converted, bare) {
     const keyword = (property, value) =>
       style.push({ property, value: { kind: "keyword", value }, from: faint.from });
     keyword("elevationUnderBox", "whole");
-    if (bare) keyword("opacityCompositing", "per-draw");
+    keyword("opacityCompositing", bare ? "per-draw" : "shadow-apart");
   }
   if (outline.alpha < OPAQUE) {
     for (const property of SHADOWS) {

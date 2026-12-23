@@ -496,7 +496,7 @@ export function applyResolvedStyle(
   setKeyword("outline-color", "outlineColor");
   setLength("outline-offset", "outlineOffset");
 
-  if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
+  if (values.fillLayers) applyFillLayers(style, "fillLayers", values.fillLayers, input, unresolved);
   setKeyword("background-clip", "backgroundClip");
 
   const dotRadius = values.dotRadius ?? {
