@@ -33,7 +33,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, givenStyle, location, px, sizeName, textNode } from "./picture-content.mjs";
-import { marks } from "./picture-diff.mjs";
+import { marks, windowEnd } from "./picture-diff.mjs";
 import { movedTexts, reportMoved } from "./picture-shifts.mjs";
 import { colorAt, compareTexts, spread, textFrames, textPlaces } from "./picture-texts.mjs";
 import { readPng } from "./png.mjs";
@@ -401,10 +401,12 @@ function compare(job, limit) {
   const platform = readPng(job.host);
   const mark = marks(dui, platform, limit);
   const rects = textRects(job.case);
+  const pastWindow = windowEnd(platform, job.case.geometry.frame, scale);
   let [pixels, text] = [0, 0];
   mark.forEach((set, at) => {
     if (!set) return;
     const [x, y] = [at % dui.width, Math.floor(at / dui.width)];
+    if (pastWindow(x, y)) return;
     if (rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
     else pixels += 1;
   });
