@@ -359,7 +359,7 @@ impl HeightProof<'_, '_> {
 /// or grid area has been established, contents are laid out again with that
 /// size treated as definite. The used size is read only after that proof; a
 /// content-dependent box instead proves the CSS2 `auto` outcome.
-pub(super) fn atomic_containing_block_height_basis(
+pub(in crate::engine) fn atomic_containing_block_height_basis(
     builder: &Builder<'_>,
     indices: &BTreeMap<u64, usize>,
     record_index: usize,

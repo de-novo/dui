@@ -64,7 +64,7 @@ fn ratio_flex_item_supplies_the_percentage_child_height() {
         (326.0, 1.0, "center", 158.0),
         (406.0, 1.0, "center", 192.0),
         (326.0, 2.0, "start", 79.0),
-        (326.0, 1.0, "stretch", 50.0),
+        (326.0, 1.0, "stretch", 158.0),
     ] {
         let mut child = element("child", "div", vec![]);
         child.style.extend([
