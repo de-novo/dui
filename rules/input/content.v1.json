@@ -556,7 +556,10 @@
         "AppKit.NSDatePicker": {"dateValue":{"calendar":"selected"},"minDate":{"calendar":"first"},"maxDate":{"calendar":"last"},"datePickerElements":{"as":"mode"},"timeZone":{"calendar":"zone"},"calendar":{"spread":true},"locale":{"calendar":"locale"},"cell":{"spread":true}},
         "AppKit.NSDatePickerCell": {"dateValue":{"calendar":"selected"},"minDate":{"calendar":"first"},"maxDate":{"calendar":"last"},"datePickerElements":{"as":"mode"},"timeZone":{"calendar":"zone"},"calendar":{"spread":true},"locale":{"calendar":"locale"}},
         "AppKit.NSSegmentedControl": {"labels":{"slot":"content","item":"segment"},"selectedSegment":{"select":"isSelected","item":"segment"},"indexOfSelectedItem":null,"segmentCount":null,"trackingMode":null},
-        "AppKit.NSAlert": {"messageText":{"slot":"title"},"informativeText":{"slot":"text"},"icon":{"slot":"icon"},"accessoryView":{"slot":"content"},"buttons":{"slot":"actions"},"suppressionButton":{"slot":"suppression"},"alertStyle":{"marks":{"warning":null,"informational":null,"critical":"variant critical"}}},
+        "AppKit.NSAlert": {"messageText":{"slot":"title"},"informativeText":{"slot":"text"},"icon":{"slot":"icon"},"accessoryView":{"slot":"content"},"buttons":{"slot":"actions"},"suppressionButton":{"slot":"suppression"},"alertStyle":{"marks":{"warning":null,"informational":null,"critical":"variant critical"}},"$dialog":{"type":"AppKit.NSButton","size":"large","ok":"OK","cancelTitle":"Cancel"}},
+        "SwiftUI.Alert": {"title":{"slot":"title"},"error":{"slot":"title"},"$dialog":{"type":"AppKit.NSButton","size":"large","ok":"OK","cancel":{"title":"Cancel","when":"destructive"}}},
+        "SwiftUI.ActionSheet": {"title":{"slot":"title"},"error":{"slot":"title"},"$dialog":{"type":"AppKit.NSButton","size":"large","ok":"OK","cancel":{"title":"Cancel","when":"always"}}},
+        "SwiftUI.AlertScene": {"_":{"slot":"title"},"$dialog":{"type":"AppKit.NSButton","size":"large","ok":"OK","cancel":{"title":"Cancel","when":"destructive"}}},
         "AppKit.NSMenu": {"itemArray":{"slot":"content"},"items":{"slot":"content"},"title":null},
         "AppKit.NSMenuItem": {"state":{"marks":{"on":"state checked","mixed":"state mixed","off":null}},"attributedTitle":{"slot":"label","over":true},"badge":{"slot":"badge"},"subtitle":{"slot":"subtitle"},"view":{"slot":"content"},"submenu":null,"action":null,"keyEquivalent":null,"onStateImage":null},
         "AppKit.NSMenuItem.sectionHeader": {"$control":{"kind":"menu-item","variant":"section-header"},"title":{"slot":"label"},"withTitle":{"slot":"label"}},
@@ -578,7 +581,18 @@
         "AppKit.NSPathControlItem": {"$control":{"kind":"path-item"},"title":{"slot":"label"},"attributedTitle":{"slot":"label","over":true},"image":{"slot":"icon"}},
         "AppKit.NSColorWell": {"color":{"color":"color"},"image":{"slot":"icon"}}
       },
+      "calls": {
+        "addButton(withTitle:)": {"list":"buttons","value":"withTitle"}
+      },
+      "modifiers": {
+        "confirmationDialog": {"over":"center","makes":"SwiftUI.ActionSheet","gives":{"_":"title","error":"title","actions":"actions","message":"message"},"shown":["isPresented"],"silent":["titleVisibility","presenting"]},
+        "dialogIcon": {"within":["SwiftUI.Alert","SwiftUI.ActionSheet","SwiftUI.AlertScene"],"gives":{"_":"icon"}},
+        "dialogSeverity": {"within":["SwiftUI.Alert","SwiftUI.ActionSheet","SwiftUI.AlertScene"],"gives":{"_":"severity"}},
+        "dialogSuppressionToggle": {"within":["SwiftUI.Alert","SwiftUI.ActionSheet","SwiftUI.AlertScene"],"as":"suppression","makes":"AppKit.NSButton","with":{"checkboxWithTitle":"Don’t ask again"},"gives":{"_":"checkboxWithTitle","isSuppressed":"isOn"}},
+        "keyboardShortcut": {"gives":{"_":"keyboardShortcut"}}
+      },
       "kinds": {
+        "alert-dialog": {"dismissButton":{"slot":"actions"},"primaryButton":{"slot":"actions"},"secondaryButton":{"slot":"actions"},"actions":{"slot":"actions"},"icon":{"slot":"icon"},"severity":{"marks":{"automatic":null,"standard":null,"critical":"variant critical"}},"suppression":{"slot":"suppression"}},
         "drop-down-list": {"options":{"chosen":"selection","among":"sources","by":"tag","into":"label"},"selection":null,"sources":null}
       }
     },
@@ -932,7 +946,7 @@
       {"verdict":"needs-control","where":"control window","note":"the appkit look of a window has no title bar","inputs":["*NSWindow.title","*NSWindow.subtitle","*NSWindow.titlebarAccessoryViewControllers"]},
       {"verdict":"needs-context","where":"control path-control","note":"the file system gives the name and the icon of each part","inputs":["*NSPath*.URL"]},
       {"verdict":"needs-control","where":"control path-control","inputs":["*NSPathComponentCell.*"]},
-      {"verdict":"needs-control","where":"control file-picker","inputs":["*NSSavePanel*"]},
+      {"verdict":"needs-control","where":"control file-picker","note":"macOS draws the open and save panels in a process of its own, so no public API draws one offscreen","inputs":["*NSSavePanel*","*.fileDialog*","*.fileExporter*","*.fileImporter*","*.fileMover*"]},
       {"verdict":"needs-control","where":"control list","inputs":["*NSCollectionView.*","*NSCollectionViewCompositional*"]},
       {"verdict":"needs-control","where":"control table","inputs":["*NSTableColumn*"]},
       {"verdict":"needs-control","where":"control swipe-action","inputs":["*NSTableViewRowAction*"]},
@@ -975,7 +989,7 @@
       {"verdict":"needs-context","where":"state of the element","note":"the producer names the state in which it is drawn","inputs":["*ConfigurationState*","*UIControl*","*BarButtonItemAppearance*","*TabBarItemAppearance*","*NSScrubberArranged*","*NSTableRowView*","*NSCollectionViewItem*","*focused(*","*UIView.isFocused"]},
       {"verdict":"needs-context","where":"scroll offset","note":"(milestone 6)","inputs":["*ScrollPosition*","*scrollPosition*","*ScrollGeometry*","*ScrollViewProxy*","*ScrollLayout*","*ScrollTransition*","*ScrollViewConfig*","*contentOffset*","*NSScroller*","*firstVisible*","*ContentOffset*"]},
       {"verdict":"not-visual","note":"the name of a setting; the control reads the value","inputs":["*ToolbarItemPlacement*","*ToolbarDefaultItemKind*","*SearchSuggestionsPlacement*","*TabBarPlacement*","*PresentationAdaptation*","*DialogSeverity*","*NavigationSplitView*","*DatePickerComponents*","*AlternatingRow*","*Identifier*","*UIWindow.Level*","*UIColor.label","*Font.title","*Font.value","*Font.Width*","*_EnabledScrollClip*","*_FlipForRTL*","*ConcentricRectangle*"]},
-      {"verdict":"needs-control","where":"control alert-dialog","note":"shown only while it is presented","inputs":["*lert*","*confirmationDialog*","*dialog*","*fileDialog*","*fileExporter*"]},
+      {"verdict":"needs-control","where":"control alert-dialog","note":"shown only while it is presented","inputs":["*lert*","*confirmationDialog*","*dialog*"]},
       {"verdict":"needs-control","where":"control action-sheet","note":"shown only while it is presented","inputs":["*ctionSheet*"]},
       {"verdict":"needs-control","where":"control bottom-sheet","note":"shown only while it is presented","inputs":["*.sheet(*","*SheetPresentation*","*fullScreenCover*","*NSWindow.sheet"]},
       {"verdict":"needs-control","where":"control popover","note":"shown only while it is presented","inputs":["*opover*"]},

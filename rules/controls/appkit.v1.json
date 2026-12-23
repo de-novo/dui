@@ -10,6 +10,7 @@
   "sources": {
     "measured": "rules/controls/measured/appkit.v1.json (scripts/platforms/appkit-host)",
     "colors": "https://developer.apple.com/documentation/appkit/nscolor/ui_element_colors",
+    "alert": "https://developer.apple.com/documentation/appkit/nsalert",
     "font": "https://developer.apple.com/documentation/appkit/nsfont/systemfontsize(for:)",
     "button": "https://developer.apple.com/documentation/appkit/nsbutton",
     "checkbox": "https://developer.apple.com/documentation/appkit/nsbutton/init(checkboxwithtitle:target:action:)",
@@ -28,6 +29,26 @@
     "window": "https://developer.apple.com/documentation/appkit/nswindow"
   },
   "colors": {
+    "alertFill": {
+      "light": "#fafafa",
+      "dark": "#1b1b1b",
+      "source": "measured"
+    },
+    "alertFillInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "alertRim": {
+      "light": "#ffffff",
+      "dark": "#424242",
+      "source": "measured"
+    },
+    "alertRimInactive": {
+      "light": "#f7f7f7",
+      "dark": "#292929",
+      "source": "measured"
+    },
     "arrow": {
       "light": "#242424",
       "dark": "#dfdfdf",
@@ -211,6 +232,21 @@
     "defaultPressedInactive": {
       "light": "#d4d4d4",
       "dark": "#444444",
+      "source": "measured"
+    },
+    "destructiveFill": {
+      "light": "#fccacb",
+      "dark": "#592a2b",
+      "source": "measured"
+    },
+    "destructiveFillInactive": {
+      "light": "#f9c7c8",
+      "dark": "#5f2f30",
+      "source": "measured"
+    },
+    "destructiveText": {
+      "light": "#ff383c",
+      "dark": "#f01e14",
       "source": "measured"
     },
     "disabledControlText": {
@@ -897,6 +933,285 @@
     }
   },
   "controls": {
+    "alert-dialog": {
+      "source": "alert",
+      "plain": [
+        "regular"
+      ],
+      "open": [
+        {
+          "what": "The glass of the panel: the blurred window behind it, the light that fades over its rim, and the shadow of the window"
+        },
+        {
+          "what": "The continuous (superellipse) corner; a round corner is drawn"
+        },
+        {
+          "if": [
+            "slot:actions"
+          ],
+          "what": "A button on the glass is a shade darker than on a window"
+        },
+        {
+          "what": "The icon and the title stand at the leading side when a text is longer than one line, and long button titles stand above each other"
+        },
+        {
+          "if": [
+            "variant:critical"
+          ],
+          "what": "The caution sign, a picture of the system"
+        },
+        {
+          "if": [
+            "has:app-icon",
+            "!slot:icon"
+          ],
+          "what": "The icon of the application, which the app's bundle holds"
+        },
+        {
+          "if": [
+            "variant:critical",
+            "!slot:icon",
+            "!has:app-icon"
+          ],
+          "what": "The icon of the application, which the app's bundle holds"
+        }
+      ],
+      "root": {
+        "name": "panel",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "alignItems": "center",
+          "minWidth": 260,
+          "maxWidth": 260,
+          "paddingTop": 20,
+          "paddingX": 16,
+          "paddingBottom": 16,
+          "color": "$controlText",
+          "background": "$alertFill",
+          "borderRadius": 26
+        },
+        "when": [
+          {
+            "if": [
+              "inactive"
+            ],
+            "style": {
+              "background": "$alertFillInactive"
+            }
+          },
+          {
+            "if": [
+              "slot:content"
+            ],
+            "style": {
+              "maxWidth": "none"
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "rim",
+            "source": "measured",
+            "style": {
+              "inset": 0,
+              "border": 0.5,
+              "borderColor": "$alertRim",
+              "borderRadius": 26
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "borderColor": "$alertRimInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "icon",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "square": 64,
+              "marginBottom": 16
+            },
+            "parts": [
+              {
+                "name": "image",
+                "source": "measured",
+                "style": {
+                  "position": "absolute",
+                  "left": 0,
+                  "top": 0,
+                  "square": 64,
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "variant:critical"
+                    ],
+                    "style": {
+                      "left": 32,
+                      "top": 32,
+                      "square": 32
+                    }
+                  }
+                ],
+                "slot": "icon"
+              }
+            ],
+            "when": [
+              {
+                "if": [
+                  "slot:suppression"
+                ],
+                "style": {
+                  "alignSelf": "start",
+                  "marginStart": 4
+                }
+              }
+            ]
+          },
+          {
+            "name": "app-icon",
+            "only": [
+              "!slot:icon",
+              "has:app-icon"
+            ],
+            "style": {
+              "square": 64,
+              "marginBottom": 16
+            }
+          },
+          {
+            "name": "caution",
+            "only": [
+              "!slot:icon",
+              "!has:app-icon",
+              "variant:critical"
+            ],
+            "style": {
+              "square": 64,
+              "marginBottom": 16
+            }
+          },
+          {
+            "name": "title",
+            "style": {
+              "whiteSpace": "normal",
+              "maxWidth": 216,
+              "lineHeight": 16,
+              "fontWeight": 700,
+              "fontSize": 13
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:suppression"
+                ],
+                "style": {
+                  "alignSelf": "start",
+                  "marginStart": 6
+                }
+              }
+            ],
+            "slot": "title"
+          },
+          {
+            "name": "text",
+            "style": {
+              "whiteSpace": "normal",
+              "maxWidth": 216,
+              "lineHeight": 16,
+              "marginTop": 10
+            },
+            "when": [
+              {
+                "if": [
+                  "slot:suppression"
+                ],
+                "style": {
+                  "alignSelf": "start",
+                  "marginStart": 6
+                }
+              }
+            ],
+            "slot": "text"
+          },
+          {
+            "name": "content",
+            "style": {
+              "direction": "column",
+              "marginTop": 16
+            },
+            "slot": "content"
+          },
+          {
+            "name": "suppression",
+            "style": {
+              "alignSelf": "start",
+              "marginStart": 6,
+              "marginTop": 16
+            },
+            "slot": "suppression"
+          },
+          {
+            "name": "actions",
+            "only": [
+              "slot:actions"
+            ],
+            "style": {
+              "direction": "row-reverse",
+              "alignSelf": "stretch",
+              "gap": 8,
+              "marginTop": 16
+            },
+            "when": [
+              {
+                "if": [
+                  "more:actions=2"
+                ],
+                "style": {
+                  "direction": "column",
+                  "gap": 6
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "action",
+                "style": {
+                  "direction": "column",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "when": [
+                  {
+                    "if": [
+                      "more:actions=2"
+                    ],
+                    "style": {
+                      "grow": 0,
+                      "flexBasis": "auto"
+                    }
+                  }
+                ],
+                "repeat": "slot:actions",
+                "slot": "item",
+                "stretch": true
+              }
+            ]
+          }
+        ]
+      }
+    },
     "autocomplete-field": {
       "source": "combo",
       "plain": [
@@ -1281,10 +1596,17 @@
       "open": [
         {
           "if": [
-            "variant:default",
-            "inactive"
+            "variant:destructive",
+            "pressed"
           ],
-          "what": "The title color in an inactive window, which the host does not measure"
+          "what": "The pressed look of a destructive button of an alert"
+        },
+        {
+          "if": [
+            "variant:destructive",
+            "disabled"
+          ],
+          "what": "The disabled look of a destructive button of an alert"
         },
         {
           "what": "The help button's question mark is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
@@ -1388,6 +1710,24 @@
           },
           {
             "if": [
+              "variant:destructive"
+            ],
+            "style": {
+              "background": "$destructiveFill",
+              "color": "$destructiveText"
+            }
+          },
+          {
+            "if": [
+              "variant:destructive",
+              "inactive"
+            ],
+            "style": {
+              "background": "$destructiveFillInactive"
+            }
+          },
+          {
+            "if": [
               "variant:default",
               "size:mini"
             ],
@@ -1428,7 +1768,8 @@
               "inactive"
             ],
             "style": {
-              "borderRadius": 6.14
+              "borderRadius": 6.14,
+              "color": "$controlText"
             }
           },
           {
@@ -6072,13 +6413,6 @@
         {
           "if": [
             "checked",
-            "inactive"
-          ],
-          "what": "The title color in an inactive window, which the host does not measure"
-        },
-        {
-          "if": [
-            "checked",
             "disabled"
           ],
           "what": "The color of the title, which AppKit dims on the accent"
@@ -6156,6 +6490,15 @@
             ],
             "style": {
               "background": "$toggleOnInactive"
+            }
+          },
+          {
+            "if": [
+              "checked",
+              "inactive"
+            ],
+            "style": {
+              "color": "$controlText"
             }
           },
           {

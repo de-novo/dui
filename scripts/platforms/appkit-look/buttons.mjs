@@ -1,6 +1,6 @@
 // Buttons: a flat bezel around a title.
 import { round, sized } from "./facts.mjs";
-import { inactiveTitle, plain, text, without } from "./shared.mjs";
+import { plain, text, without } from "./shared.mjs";
 import { DRAWN, markParts } from "./marks.mjs";
 import { chevron, question } from "../shapes.mjs";
 
@@ -192,7 +192,7 @@ export function button(facts) {
     source: "button",
     plain: plain(entries),
     open: [
-      inactiveTitle("variant:default"),
+      ...["pressed", "disabled"].map((state) => ({ if: ["variant:destructive", state], what: `The ${state} look of a destructive button of an alert` })),
       DRAWN("The help button's question mark"),
       DRAWN("The push-disclosure chevron"),
     ],
@@ -222,11 +222,19 @@ export function button(facts) {
             borderRadius: facts.probe("button.default-regular", "corner"),
           },
         },
+        // Only an alert tints it: in a window AppKit draws it like any other button.
+        {
+          if: ["variant:destructive"],
+          style: {
+            background: fill("destructiveFill", "alert-dialog-swiftui-destructive", "action"),
+            color: facts.color("destructiveText", "alert-dialog-swiftui-destructive", "actionInk", "color"),
+          },
+        },
         ...defaultCorners.entries.map((entry) => ({ if: ["variant:default", ...entry.if], style: entry.style })),
-        // An inactive window draws the default button with the push button's bezel.
+        // An inactive window draws the default button with the push button's bezel and title.
         {
           if: ["variant:default", "inactive"],
-          style: { borderRadius: facts.probe("button.default-regular", "corner", "light-inactive") },
+          style: { borderRadius: facts.probe("button.default-regular", "corner", "light-inactive"), color: "$controlText" },
         },
         ...inactiveCorners.entries.map((entry) => ({
           if: ["variant:default", "inactive", ...entry.if],
@@ -316,7 +324,7 @@ export function toggleButton(facts) {
   return {
     source: "button",
     plain: plain(entries),
-    open: [inactiveTitle("checked"), { if: ["checked", "disabled"], what: "The color of the title, which AppKit dims on the accent" }],
+    open: [{ if: ["checked", "disabled"], what: "The color of the title, which AppKit dims on the accent" }],
     root: {
       name: "bezel",
       source: "measured",
@@ -327,6 +335,7 @@ export function toggleButton(facts) {
           if: ["checked"],
           style: { background: facts.color("toggleOn", id("regular", "checked"), "fill"), color: "$onAccent" },
         },
+        { if: ["checked", "inactive"], style: { color: "$controlText" } },
         { if: ["disabled"], style: { background: "$buttonDisabled", color: "$disabledControlText" } },
         // A checked button stays on the accent when disabled, paler.
         {

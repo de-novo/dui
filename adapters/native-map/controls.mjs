@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import { calendarOf } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
-import { changeRules } from "./content-rules.mjs";
+import { changeRules, contentRules } from "./content-rules.mjs";
+import { dialogSlots } from "./dialog-buttons.mjs";
 import { declarations, defaultContent, readContent, withBetween, withSelected } from "./content-facts.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 
@@ -135,13 +136,15 @@ function withCalendar(control, platform, filled, ...found) {
 
 /** The control of a widget with all its facts, and what goes into each of its slots. */
 function filledControl(node, read, own, rest) {
-  const filled = {};
+  let filled = {};
   for (const { slots, replaced = new Set() } of [read, own, rest]) {
     for (const slot of replaced) delete filled[slot];
     for (const [slot, items] of Object.entries(slots)) (filled[slot] ??= []).push(...items);
   }
   for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
   for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
+  const dialog = contentRules(node.platform, node.type).exact?.$dialog;
+  if (dialog) filled = dialogSlots(filled, dialog, ({ type }) => bindingFor(node.platform, type)?.kind === "button");
   const facts = withFacts(read.control, own, rest);
   const control = withCalendar(facts, node.platform, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));

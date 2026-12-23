@@ -48,7 +48,8 @@ async function measurePart(binary, index) {
 /// The parts of one run as the host writes them alone: its cases in the order of its list.
 export function joined(parts) {
   const cases = parts.flatMap((part) => part.cases).sort((a, b) => a.at - b.at);
-  return { ...parts[0], cases: cases.map(({ at: _, ...one }) => one) };
+  for (const one of cases) delete one.at;
+  return { ...parts[0], cases };
 }
 
 /// Drops what a reader finds elsewhere: picture names, empty rects, and a scene's ink box

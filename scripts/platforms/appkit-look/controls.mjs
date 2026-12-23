@@ -3,10 +3,12 @@
 import { button, popup, pullDown, stepper, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox, row, window } from "./containers.mjs";
+import { alert } from "./dialogs.mjs";
 import { combo, label, search, textField } from "./fields.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {
+  "alert-dialog": alert,
   "autocomplete-field": combo,
   button,
   checkbox,

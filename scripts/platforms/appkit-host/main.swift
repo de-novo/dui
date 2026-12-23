@@ -87,7 +87,7 @@ func answers(_ spec: Spec, _ view: NSView) -> Facts {
   if spec.stage != nil {
     facts["parts"] = laidOut(view)
     facts["texts"] = nil
-    facts["given"] = spec.given
+    facts["given"] = ["slots": spec.given]
   }
   return facts
 }

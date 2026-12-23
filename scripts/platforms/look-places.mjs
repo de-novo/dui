@@ -8,6 +8,7 @@ function ofCondition(condition) {
   const [field, names] = condition.replace(/^!/, "").split(/:(.*)/);
   if (names === undefined) return STATES_OF_REPEATS[field] ?? [`state ${field}`];
   if (field === "has") return [`number ${names}`];
+  if (field === "more") return [`slot ${names.split("=")[0]}`];
   if (field === "is") return [`number ${names.split("=")[0]}`];
   if (field === "above") return ["number value"];
   return names.split("|").map((name) => `${field} ${name}`);

@@ -133,6 +133,7 @@ function model(id, one, scene, width, height) {
       if (slot !== "content") (slots[slot] ??= []).push(child);
     }
   }
+  addGiven(one.given?.slots, { control, state }, slots, children);
   if (Object.keys(slots).length) control.slots = slots;
   // Content the host's own layout placed inside the control, such as the label of a table
   // row, stands where the host put it: the app's layout, not the look.
@@ -195,6 +196,35 @@ function model(id, one, scene, width, height) {
   };
 }
 
+/// The content a staged case was given, by slot: a text, a plain block that stands for a view
+/// or an image, or another control with its label.
+function addGiven(given = {}, parent, slots, children) {
+  for (const [slot, items] of Object.entries(given)) {
+    for (const value of items) {
+      const node = givenNode(value, `${slot}.${children.length}`, parent);
+      children.push(node);
+      if (slot !== "content") (slots[slot] ??= []).push(node.id);
+    }
+  }
+}
+
+function givenNode(value, id, { control: outer, state }) {
+  if (typeof value === "string") return { kind: "text", id, location, parts: [{ kind: "literal", value }] };
+  if (value.block) {
+    const { width, height, color } = value.block;
+    // A block without a size fills the place it is in, as an image does that the toolkit scales.
+    const side = (length) => (length === undefined ? { kind: "length", value: 100, unit: "percent" } : px(length));
+    const style = [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })];
+    return { kind: "element", id, tag: "div", location, style };
+  }
+  const control = { kind: value.kind, look: outer.look, scheme: outer.scheme, slots: { label: [`${id}/label`] } };
+  if (value.variant) control.variant = value.variant;
+  if (value.size) control.size = sizeName(value.size);
+  if (state.includes("inactive")) control.state = ["inactive"];
+  const label = { kind: "text", id: `${id}/label`, location, parts: [{ kind: "literal", value: value.label }] };
+  return { kind: "element", id, tag: "Control", location, control, children: [label] };
+}
+
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
 /// state of its parent, and selected when `selected` holds.
 function item(kind, text, selected, parent) {
@@ -210,7 +240,7 @@ function item(kind, text, selected, parent) {
 function textRects(one) {
   const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
   const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
-  if (!one.texts) return [];
+  if (!one.texts && !one.given) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
   return rects.map((rect) => {
     const left = Math.floor(host.margin + rect.x - (inset.left ?? 0)) - 1;

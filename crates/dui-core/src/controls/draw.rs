@@ -109,8 +109,8 @@ fn undrawn(element: &Element, kind: &str, reason: String) -> Node {
 /// The app's content, taken out as the parts that hold it are built.
 struct Slots {
     nodes: BTreeMap<String, Vec<Node>>,
-    /// Slots that had content at the start, for the conditions.
-    present: BTreeSet<String>,
+    /// How many nodes each slot had at the start, for the conditions.
+    present: BTreeMap<String, usize>,
 }
 
 impl Slots {
@@ -118,7 +118,7 @@ impl Slots {
         let present = nodes
             .iter()
             .filter(|(_, nodes)| !nodes.is_empty())
-            .map(|(name, _)| name.clone())
+            .map(|(name, nodes)| (name.clone(), nodes.len()))
             .collect();
         Self { nodes, present }
     }
@@ -271,7 +271,17 @@ impl Scene<'_> {
         Ok(match condition.split_once(':') {
             Some(("variant", names)) => one_of(&self.control.variant, names),
             Some(("size", names)) => one_of(&self.control.size, names),
-            Some(("slot", names)) => names.split('|').any(|name| slots.present.contains(name)),
+            Some(("slot", names)) => names
+                .split('|')
+                .any(|name| slots.present.contains_key(name)),
+            // `more:actions=2`: the slot holds more nodes than this.
+            Some(("more", test)) => {
+                let (name, most) = test
+                    .split_once('=')
+                    .and_then(|(name, most)| Some((name, most.parse::<usize>().ok()?)))
+                    .ok_or_else(|| format!("bad condition {condition}"))?;
+                slots.present.get(name).is_some_and(|count| *count > most)
+            }
             // The app states the number, so a default of the look does not count.
             Some(("has", name)) => self.control.numbers.contains_key(name),
             Some(("scheme", "dark")) => self.scheme == ColorScheme::Dark,

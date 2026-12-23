@@ -463,3 +463,30 @@ fn a_look_extends_one_look_and_names_what_it_takes_from_it() {
         Some("own: extends base, which extends another look".to_owned())
     );
 }
+
+fn keyword(value: &str) -> V {
+    V::Keyword {
+        value: value.to_owned(),
+    }
+}
+
+#[test]
+fn a_condition_counts_what_a_slot_holds() {
+    let direction = |ids: &[&str]| {
+        let mut model = model(
+            json!({ "kind": "alert-dialog", "look": "appkit" }),
+            ids,
+            json!([]),
+        );
+        let Node::Element(element) = &mut model.components[0].root else {
+            panic!("the control is an element");
+        };
+        let control = element.control.as_mut().expect("a control");
+        let actions = ids.iter().map(|id| (*id).to_owned()).collect();
+        control.slots = BTreeMap::from([("actions".to_owned(), actions)]);
+        expand(&mut model, ColorScheme::Light).expect("the control is drawn");
+        value(part(root(&model), "actions"), P::Direction).clone()
+    };
+    assert_eq!(direction(&["a", "b"]), keyword("row-reverse"));
+    assert_eq!(direction(&["a", "b", "c"]), keyword("column"));
+}

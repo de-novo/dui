@@ -1525,7 +1525,7 @@
       "look": "appkit",
       "prefixes": ["AppKit.", "SwiftUI."],
       "classes": {
-        "AppKit.NSAlert": {"kind": "alert-dialog"},
+        "AppKit.NSAlert": {"kind": "alert-dialog", "numbers": {"app-icon": 1}},
         "AppKit.NSBox": {
           "kind": "group-box",
           "arguments": {
@@ -1701,6 +1701,9 @@
         "AppKit.NSToolbarItemGroup": {"kind": "button-group"},
         "AppKit.NSTouchBar": {"kind": "touch-bar"},
         "AppKit.NSWindow": {"kind": "window"},
+        "SwiftUI.ActionSheet": {"kind": "alert-dialog", "arguments": {"message": {"slot": "text"}}},
+        "SwiftUI.Alert": {"kind": "alert-dialog", "arguments": {"message": {"slot": "text"}}},
+        "SwiftUI.AlertScene": {"kind": "alert-dialog", "arguments": {"message": {"slot": "text"}}},
         "SwiftUI.Alert.Button.cancel": {"kind": "button"},
         "SwiftUI.Alert.Button.default": {"kind": "button"},
         "SwiftUI.Alert.Button.destructive": {"kind": "button"},
@@ -1802,6 +1805,7 @@
         "integerValue": {"number": "value"},
         "minValue": {"number": "minimum"},
         "maxValue": {"number": "maximum"},
+        "dialogRole": {"variant": {"default": "default", "destructive": "destructive"}},
         "label": {"slot": "label"},
         "title": {"by": "kind", "default": {"slot": "label"}, "group-box": {"slot": "title"}, "window": null},
         "attributedTitle": {"by": "kind", "default": {"slot": "label"}, "group-box": {"slot": "title"}},

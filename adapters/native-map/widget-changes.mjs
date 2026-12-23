@@ -43,6 +43,20 @@ function withCalls(node, rules) {
   return output;
 }
 
+/** What a rule makes of the arguments: a widget of its own, or the arguments under new names. */
+const made = (rule, given) => (rule.makes ? { [rule.as]: { type: rule.makes, arguments: { ...rule.with, ...taken(rule.gives, given) } } } : taken(rule.gives, given));
+
+/** The tree with arguments for each widget of these types in it, such as the icon of every
+ * dialog that a view presents. What the widget says itself is stronger. */
+function givenWithin(node, types, given) {
+  if (types.includes(node.type)) return { ...node, arguments: { ...given, ...node.arguments } };
+  const inside = { ...node };
+  const change = (value) => givenWithin(value, types, given);
+  if (node.arguments) inside.arguments = mapArguments(node.arguments, change);
+  for (const key of ["children", "content"]) if (node[key]) inside[key] = mapValue(node[key], change);
+  return inside;
+}
+
 const isShown = (rule, given) => (rule.shown ?? []).every((name) => !Object.hasOwn(given, name) || (given[name] !== false && given[name] !== null));
 
 /** What a modifier shows over the view: what it is given, or a widget made from its arguments.
@@ -67,9 +81,10 @@ function withModifiers(node, rules) {
     else if (over) {
       if (isShown(rule, given)) output = { type: "modified", arguments: {}, unread: [], children: [output, over] };
     } else {
-      const made = rule.makes ? { [rule.as]: { type: rule.makes, arguments: taken(rule.gives, given) } } : taken(rule.gives, given);
-      if (rule.on) up.push({ on: rule.on, name, arguments: { ...rule.sets, ...made } });
-      else Object.assign(output.arguments, rule.sets, made);
+      const facts = { ...rule.sets, ...made(rule, given) };
+      if (rule.on) up.push({ on: rule.on, name, arguments: facts });
+      else if (rule.within) output = givenWithin(output, rule.within, facts);
+      else Object.assign(output.arguments, facts);
     }
   }
   return { node: output, up };

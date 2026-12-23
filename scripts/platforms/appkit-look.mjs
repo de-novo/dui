@@ -19,6 +19,7 @@ const DOCS = "https://developer.apple.com/documentation/appkit/";
 export const SOURCES = {
   measured: "rules/controls/measured/appkit.v1.json (scripts/platforms/appkit-host)",
   colors: `${DOCS}nscolor/ui_element_colors`,
+  alert: `${DOCS}nsalert`,
   font: `${DOCS}nsfont/systemfontsize(for:)`,
   button: `${DOCS}nsbutton`,
   checkbox: `${DOCS}nsbutton/init(checkboxwithtitle:target:action:)`,
