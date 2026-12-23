@@ -25,42 +25,100 @@ function captureFontFaceProvenance() {
   return { generated, ...(original ? { original } : {}) };
 }
 
+function fontFaceRecord(face, parts, provenance) {
+  return {
+    object: face,
+    sequence: fontFaceSequence += 1,
+    family: '',
+    sourceKind: 'css',
+    sourceText: null,
+    bytes: null,
+    sources: null,
+    status: 'unloaded',
+    promise: parts.promise,
+    resolve: parts.resolve,
+    reject: parts.reject,
+    sets: new Set(),
+    everAdded: false,
+    loadCalled: false,
+    loadEvidence: { state: 'not-called', attempts: [] },
+    provenance,
+    style: '',
+    weight: '',
+    width: '',
+    unicodeRange: '',
+    variant: '',
+    featureSettings: '',
+    variationSettings: '',
+    display: '',
+    ascentOverride: '',
+    descentOverride: '',
+    lineGapOverride: '',
+    sizeAdjust: '',
+    matchUnicodeRanges: [[0, 0x10ffff]],
+  };
+}
+function readFontFaceDescriptors(internal, values, syntax) {
+  const widthInput = values.stretch !== undefined ? values.stretch : values.width;
+  const initial = {
+    style: values.style ?? 'normal',
+    weight: values.weight ?? 'normal',
+    width: widthInput ?? 'normal',
+    unicodeRange: values.unicodeRange ?? 'U+0-10FFFF',
+    variant: values.variant ?? 'normal',
+    featureSettings: values.featureSettings ?? 'normal',
+    variationSettings: values.variationSettings ?? 'normal',
+    display: values.display ?? 'auto',
+    ascentOverride: values.ascentOverride ?? 'normal',
+    descentOverride: values.descentOverride ?? 'normal',
+    lineGapOverride: values.lineGapOverride ?? 'normal',
+    sizeAdjust: values.sizeAdjust ?? '100%',
+  };
+  for (const [name, value] of Object.entries(initial)) {
+    if (name === 'unicodeRange') {
+      const parsed = syntax(() => cssParseUnicodeRanges(value));
+      if (parsed) {
+        internal.unicodeRange = parsed.serialized;
+        internal.matchUnicodeRanges = parsed.ranges;
+      }
+    } else {
+      internal[name] = syntax(() => parseFontDescriptorValue(name, value));
+    }
+  }
+}
+function rejectFontFaceSyntax(internal, syntaxFailure) {
+  internal.status = 'error';
+  internal.loadEvidence.state = 'error';
+  internal.loadEvidence.errorName = 'SyntaxError';
+  internal.loadEvidence.reason = syntaxFailure instanceof Error ? syntaxFailure.message : String(syntaxFailure);
+  const rejection = syntaxFailure && syntaxFailure.name === 'SyntaxError'
+    ? syntaxFailure
+    : fontSyntaxError(internal.loadEvidence.reason);
+  internal.reject(rejection);
+}
+function loadBinaryFontFace(internal) {
+  enqueueFontLoadingTask(() => {
+    markFontFaceLoading(internal);
+    enqueueFontLoadingTask(() => {
+      const parsed = parseFontData(internal.bytes);
+      if (parsed.ok) {
+        completeFontFace(internal, {
+          ok: true,
+          source: { sourceKind: 'binary', bytes: internal.bytes, format: parsed.format },
+        });
+      } else {
+        completeFontFace(internal, { ok: false, errorName: 'SyntaxError', reason: parsed.reason });
+      }
+    });
+  });
+}
+
 class SandboxFontFace {
   constructor(family, source, descriptors = {}) {
     if (arguments.length < 2) throw new TypeError('FontFace requires family and source arguments');
     if (descriptors !== null && (typeof descriptors !== 'object')) throw new TypeError('FontFace descriptors must be an object');
     const parts = makeFontFacePromiseParts();
-    const internal = {
-      object: this,
-      sequence: fontFaceSequence += 1,
-      family: '',
-      sourceKind: 'css',
-      sourceText: null,
-      bytes: null,
-      sources: null,
-      status: 'unloaded',
-      promise: parts.promise,
-      resolve: parts.resolve,
-      reject: parts.reject,
-      sets: new Set(),
-      everAdded: false,
-      loadCalled: false,
-      loadEvidence: { state: 'not-called', attempts: [] },
-      provenance: captureFontFaceProvenance(),
-      style: '',
-      weight: '',
-      width: '',
-      unicodeRange: '',
-      variant: '',
-      featureSettings: '',
-      variationSettings: '',
-      display: '',
-      ascentOverride: '',
-      descentOverride: '',
-      lineGapOverride: '',
-      sizeAdjust: '',
-      matchUnicodeRanges: [[0, 0x10ffff]],
-    };
+    const internal = fontFaceRecord(this, parts, captureFontFaceProvenance());
     fontFaceInternals.set(this, internal);
     let syntaxFailure = null;
     const syntax = (parse) => {
@@ -81,62 +139,14 @@ class SandboxFontFace {
       internal.sourceText = String(source);
       internal.sources = syntax(() => parseFontSrcList(internal.sourceText)) || null;
     }
-    const values = descriptors ?? {};
-    const widthInput = values.stretch !== undefined ? values.stretch : values.width;
-    const initial = {
-      style: values.style ?? 'normal',
-      weight: values.weight ?? 'normal',
-      width: widthInput ?? 'normal',
-      unicodeRange: values.unicodeRange ?? 'U+0-10FFFF',
-      variant: values.variant ?? 'normal',
-      featureSettings: values.featureSettings ?? 'normal',
-      variationSettings: values.variationSettings ?? 'normal',
-      display: values.display ?? 'auto',
-      ascentOverride: values.ascentOverride ?? 'normal',
-      descentOverride: values.descentOverride ?? 'normal',
-      lineGapOverride: values.lineGapOverride ?? 'normal',
-      sizeAdjust: values.sizeAdjust ?? '100%',
-    };
-    for (const [name, value] of Object.entries(initial)) {
-      if (name === 'unicodeRange') {
-        const parsed = syntax(() => cssParseUnicodeRanges(value));
-        if (parsed) {
-          internal.unicodeRange = parsed.serialized;
-          internal.matchUnicodeRanges = parsed.ranges;
-        }
-      } else {
-        internal[name] = syntax(() => parseFontDescriptorValue(name, value));
-      }
-    }
+    readFontFaceDescriptors(internal, descriptors ?? {}, syntax);
     runtimeFontFaces.push(internal);
     if (syntaxFailure) {
-      internal.status = 'error';
-      internal.loadEvidence.state = 'error';
-      internal.loadEvidence.errorName = 'SyntaxError';
-      internal.loadEvidence.reason = syntaxFailure instanceof Error ? syntaxFailure.message : String(syntaxFailure);
-      const rejection = syntaxFailure && syntaxFailure.name === 'SyntaxError'
-        ? syntaxFailure
-        : fontSyntaxError(internal.loadEvidence.reason);
-      parts.reject(rejection);
+      rejectFontFaceSyntax(internal, syntaxFailure);
       return;
     }
     recomputeFontFaceMatching(internal);
-    if (internal.sourceKind === 'binary') {
-      enqueueFontLoadingTask(() => {
-        markFontFaceLoading(internal);
-        enqueueFontLoadingTask(() => {
-          const parsed = parseFontData(internal.bytes);
-          if (parsed.ok) {
-            completeFontFace(internal, {
-              ok: true,
-              source: { sourceKind: 'binary', bytes: internal.bytes, format: parsed.format },
-            });
-          } else {
-            completeFontFace(internal, { ok: false, errorName: 'SyntaxError', reason: parsed.reason });
-          }
-        });
-      });
-    }
+    if (internal.sourceKind === 'binary') loadBinaryFontFace(internal);
   }
   get family() { return fontFaceInternals.get(this).family; }
   set family(value) {
