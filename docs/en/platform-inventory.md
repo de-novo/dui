@@ -356,7 +356,7 @@ Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, th
 
 On macOS 26.5 the comparison gives these counts over all sizes, states and the four scenes (light, dark, and both in an inactive window). Equal means at most 8 differing pixels and near at most 2% of the frame.
 
-AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,969 of 3,988 are equal, 17 near and 2 different. At 1x 3,955 are equal, 31 near and 2 different.
+AppKit lays a view out for the screen of the Mac, which has two pixels for a point, also when the picture has one. A label takes a width of whole screen pixels, a button one of whole points with its title in the middle, and a cell draws its text as wide as it is ([`rounding.mjs`](../../scripts/platforms/appkit-look/rounding.mjs), `textWidthRounding`). `--scale 2` compares the 2x pictures, which show what a Mac shows: 3,979 of 3,988 are equal, 9 near and 0 different. At 1x 3,964 are equal, 24 near and 0 different.
 
 A date field gives each part of a date a room as wide as the widest text the part may have (a day that of 1 to 31, a year that of four equal digits) and sets the part at its end; a mark between two is as wide as it is. So [`calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json) turns the date into one `date-field` for each part and mark. SwiftUI asks for digits of one width, which the number `equal-digits` says.
 
@@ -366,7 +366,7 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 
 | Kind | Equal | Near | Different | Equal at 1x | Near at 1x | Different at 1x | What differs |
 |---|---|---|---|---|---|---|---|
-| `alert-dialog` | 38 | 4 | 2 | 38 | 4 | 2 | the caution sign of a critical alert, a picture of the system; in dark mode the SwiftUI alert, whose fill and light are not those of an `NSAlert` |
+| `alert-dialog` | 44 | 0 | 0 | 44 | 0 | 0 | |
 | `autocomplete-field` | 48 | 0 | 0 | 48 | 0 | 0 | |
 | `bottom-sheet` | 4 | 0 | 0 | 4 | 0 | 0 | |
 | `button` | 876 | 0 | 0 | 876 | 0 | 0 | |
@@ -389,7 +389,7 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `list-row` | 8 | 0 | 0 | 8 | 0 | 0 | |
 | `menu` (with `menu-item`, `menu-separator`) | 60 | 0 | 0 | 60 | 0 | 0 | |
 | `menu-button` | 68 | 0 | 0 | 68 | 0 | 0 | |
-| `navigation-bar` | 136 | 4 | 0 | 124 | 16 | 0 | the text of a search field, which AppKit draws paler in the bar; at 1x also the light along the edge of the glass and titles between whole pixels |
+| `navigation-bar` | 140 | 0 | 0 | 127 | 13 | 0 | at 1x the light along the edge of the glass and titles between whole pixels |
 | `page` | 58 | 2 | 0 | 60 | 0 | 0 | in dark inactive windows the line of the box, which AppKit covers with some of the tabs at its side |
 | `password-field` | 20 | 0 | 0 | 20 | 0 | 0 | |
 | `path-control` | 80 | 0 | 0 | 80 | 0 | 0 | |
@@ -418,6 +418,10 @@ A swipe over a table row uncovers its actions. The host sends the table a scroll
 | `text-label` | 40 | 0 | 0 | 40 | 0 | 0 | |
 | `toggle-button` | 80 | 0 | 0 | 80 | 0 | 0 | |
 | `touch-bar-item` | 52 | 0 | 0 | 52 | 0 | 0 | |
+
+The caution sign of a critical alert is dui's own drawing from plain geometry, with the size and the colors of the measured picture ([`signs.mjs`](../../scripts/platforms/appkit-look/signs.mjs)). The glass of an alert depends on its height: in the dark a panel below about 180 points is lighter, `#222222` at 96 points and `#1f1f1f` at 122 instead of `#1b1b1b`, and lit from two corners instead of alike all round.
+
+How the light along the edge of a pane mixes with content under it was measured with blocks of 17 colors. For a color `c` in sRGB from 0 to 255 and its luminance `L = 0.2126 r + 0.7152 g + 0.0722 b`, each channel of the light is `38.5 + 2.97 c - 1.62 L` in the dark and `229.4 + 1.51 c - 1.41 L` in the light, cut to the range. It covers 57% of the outer half point and 33% of the inner one on a straight side. 204 measured channels differ from this by 0.25 on average and by 3.5 at most. The look does not draw this yet.
 
 `scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. Besides UIKit's own answers, the host reads each kind's insides from the 2x picture: the track, knob and thumb of the switch and slider, a button's fill, title and glass edge, a field's fill and border, the search magnifier, the stepper's symbols and divider, and the segmented control's selected capsule and title weight. `node scripts/platforms/uikit-look.mjs --write` turns them into the `uikit` look, [`rules/controls/uikit.v1.json`](../../rules/controls/uikit.v1.json), which the `ios` bindings give UIKit and SwiftUI. Its `system` is iOS 26; an older iOS would be another table. A color read from a picture becomes a system color token when that token, painted over the window, gives the measured color in both schemes. Otherwise it is a token of its own, marked `measured`.
 

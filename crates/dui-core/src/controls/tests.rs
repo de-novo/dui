@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 mod app_values;
+mod drawings;
 mod moves;
 
 const LOOKS: [&str; 13] = [

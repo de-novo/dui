@@ -127,6 +127,8 @@ pub(super) struct Part {
     pub glyph: Option<String>,
     pub arc: Option<Arc>,
     pub morph: Option<Morph>,
+    /// Paths with gradients and shadows, as the model writes a drawing.
+    pub drawing: Option<serde_json::Value>,
     #[serde(rename = "use")]
     pub control: Option<Use>,
     /// What moves by itself for as long as the control shows the part.

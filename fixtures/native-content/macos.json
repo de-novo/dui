@@ -604,7 +604,7 @@
     {
       "widget": {"type":"AppKit.NSSearchToolbarItem","arguments":{"view":{"type":"AppKit.NSSearchField","arguments":{"stringValue":"tea","placeholderString":"Find"}}}},
       "proves": {"arguments/view":["AppKit.NSSearchToolbarItem.view"]},
-      "gives": {"tag":"AppKit.NSSearchToolbarItem","control":{"kind":"search-field","look":"appkit","variant":"toolbar"},"slots":{"placeholder":["Find"],"text":["tea"]}}
+      "gives": {"tag":"AppKit.NSSearchToolbarItem","control":{"kind":"search-field","look":"appkit","variant":"toolbar","numbers":{"pale-text":1}},"slots":{"placeholder":["Find"],"text":["tea"]}}
     },
     {
       "widget": {"type":"AppKit.NSWindow","arguments":{"title":"Notes","subtitle":"3 notes","contentView":{"type":"SwiftUICore.Text","arguments":{"_":"Page"}},"titlebarAccessoryViewControllers":[{"type":"AppKit.NSTitlebarAccessoryViewController","arguments":{"view":{"type":"AppKit.NSImageView","arguments":{"image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star"}}}},"layoutAttribute":"trailing"}},{"type":"AppKit.NSTitlebarAccessoryViewController","arguments":{"view":{"type":"AppKit.NSImageView","arguments":{"image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star"}}}}}}]}},
