@@ -1232,6 +1232,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `heightStep` | nonnegative length without `%` | The step whose multiple the height of a content-sized box is rounded up to (Flutter `IntrinsicWidth.stepHeight`). `0` does not round. |
 | `textWidthMeasure` | keyword: `advance`, `ink`, `ink-shifted` | Whether the width of a text holds the advances of its glyphs or also their ink; `ink-shifted` also moves the text so that its start ink fits (Android `useBoundsForWidth`, `shiftDrawingOffsetForStartOverhang`). |
 | `textWidthRounding` | keyword: `none`, `device-pixel`, `whole` | Inherited. What the width that a text takes is rounded up to: nothing, a pixel of the screen (an AppKit label) or a whole px (an AppKit button). |
+| `letterSpacingEdges` | keyword: `keep`, `trim` | Inherited. Whether the letter spacing at the two ends of a line counts. `keep` leaves it after the last letter, as CSS does. `trim` leaves it out, so a line of n letters has n - 1 of them, and lines break and align by that width (Android). |
 | `textBackgroundSpreadTop` | signed length without `%` | How far the background of a run of text reaches above it without moving the text (Compose `BackgroundAnnotation.spread`). |
 | `textBackgroundSpreadBottom` | signed length without `%` | How far the background of a run of text reaches below it (Compose `BackgroundAnnotation.spread`). |
 | `textBackgroundSpreadStart` | signed length without `%` | How far the background of a run of text reaches before its start (Compose `BackgroundAnnotation.spread`). |

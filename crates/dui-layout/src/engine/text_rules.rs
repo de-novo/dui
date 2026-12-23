@@ -49,6 +49,8 @@ pub(super) struct TextRules {
     /// The text has emphasis marks: `Some(true)` under it, `Some(false)` over it.
     pub emphasis: Option<bool>,
     pub autospace: glyph_space::Autospace,
+    /// No letter spacing at the two ends of a line.
+    pub trim_letter_edges: bool,
     pub trim: glyph_space::SpacingTrim,
     /// The text has a word that automatic hyphenation has no rules for.
     pub unhyphenated: bool,
@@ -69,6 +71,7 @@ impl Default for TextRules {
             paragraph_spacing: 0.0,
             emphasis: None,
             autospace: glyph_space::Autospace::default(),
+            trim_letter_edges: false,
             trim: glyph_space::SpacingTrim::default(),
             unhyphenated: false,
             ruby: ruby::Rules::default(),
@@ -142,6 +145,8 @@ impl TextRules {
                         .is_some_and(|position| position.starts_with("under"))
                 }),
             autospace: glyph_space::Autospace::of(style),
+            trim_letter_edges: keyword(&style.values, sm::StyleProperty::LetterSpacingEdges)
+                == Some("trim"),
             trim: glyph_space::SpacingTrim::of(style),
             unhyphenated: false,
             ruby: ruby::Rules::of(style),
@@ -528,7 +533,7 @@ pub(super) fn end_line_at_hyphen(
                     .is_none_or(|index| !tokens[index].joined && !tokens[index].stays())
             })
             .unwrap_or(0);
-        if *line_width + hyphen <= limit + 0.01 || start == 0 {
+        if *line_width + hyphen - glyph_space::trailing(token) <= limit + 0.01 || start == 0 {
             entries[at].hyphen = *hyphen;
             entries[at].width += hyphen;
             *line_width += hyphen;

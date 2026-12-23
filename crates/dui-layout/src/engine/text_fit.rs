@@ -9,6 +9,7 @@
 //! two limits at which the text fits its box. There lines break at the size that is tried.
 
 use super::{
+    glyph_space,
     inline::{
         items::{InlineItem, InlineLineEntry, InlineSegment, InlineToken},
         line_box::{InlineLine, InlineStrut},
@@ -274,7 +275,8 @@ fn text_width(line: &InlineLine, tokens: &[InlineToken]) -> f64 {
             continue;
         };
         for segment in token.segments.iter().filter(|part| scales(token, part)) {
-            width += token.segment_width(segment, entry) - spacing(segment);
+            width += token.segment_width(segment, entry) - spacing(segment)
+                + glyph_space::left_out(token, segment, entry);
         }
     }
     width
@@ -428,8 +430,13 @@ pub(super) fn fit(
             continue;
         };
         for entry in &mut line.entries {
+            let before = entry.clone();
+            // The letter spacing keeps its size, and so does the part that the end leaves out.
+            let kept = entry
+                .token
+                .map_or(0.0, |token| glyph_space::end_spacing(&tokens[token], entry));
             entry.start_change *= scale;
-            entry.end_change *= scale;
+            entry.end_change = (entry.end_change + kept) * scale - kept;
             entry.hyphen *= scale;
             let Some(token) = entry.token else {
                 continue;
@@ -438,10 +445,6 @@ pub(super) fn fit(
                 let widths = token.segments.iter();
                 widths.map(|part| token.segment_width(part, entry)).sum()
             };
-            let mut before = entry.clone();
-            before.start_change /= scale;
-            before.end_change /= scale;
-            before.hyphen /= scale;
             let change = sum(&fitted[token], entry) - sum(&tokens[token], &before);
             entry.width += change;
             line.width += change;
