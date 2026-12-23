@@ -43978,17 +43978,15 @@
   "input": "iOS/SwiftUICore.GlassEffectContainer.init(spacing:content:)",
   "value": {
    "spacing": {
-    "value": 2,
-    "unit": "dp"
+    "value": null
    }
   },
   "style": [
    [
     "materialUnionDistance",
     {
-     "kind": "length",
-     "value": 2,
-     "unit": "dp"
+     "kind": "keyword",
+     "value": "8dp"
     }
    ]
   ],
@@ -45805,6 +45803,91 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+  "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+     "args": {
+      "image": {
+       "value": {
+        "path": "images/tile.png",
+        "width": 24,
+        "height": 16,
+        "scale": 2
+       }
+      },
+      "sourceRect": {
+       "value": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 1
+       }
+      },
+      "scale": {
+       "value": 1
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "images/tile.png"
+        },
+        "part": [
+         0.25,
+         0,
+         0.5,
+         1
+        ]
+       },
+       "size": {
+        "kind": "explicit",
+        "width": {
+         "value": 6,
+         "unit": "dp"
+        },
+        "height": {
+         "value": 8,
+         "unit": "dp"
+        }
+       },
+       "position": {
+        "x": {
+         "alignment": 0,
+         "offset": {
+          "value": 2.875,
+          "unit": "dp"
+         }
+        },
+        "y": {
+         "alignment": 0
+        }
+       },
+       "repeat": {
+        "x": "repeat",
+        "y": "repeat"
+       },
+       "origin": "borderBox"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.background(_:in:fillStyle:)",
   "value": {
    "style.color": {
@@ -46380,6 +46463,91 @@
      "kind": "length",
      "value": 4,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.background(_:in:fillStyle:)",
+  "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+     "args": {
+      "image": {
+       "value": {
+        "path": "images/tile.png",
+        "width": 24,
+        "height": 16,
+        "scale": 2
+       }
+      },
+      "sourceRect": {
+       "value": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 1
+       }
+      },
+      "scale": {
+       "value": 1
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "images/tile.png"
+        },
+        "part": [
+         0.25,
+         0,
+         0.5,
+         1
+        ]
+       },
+       "size": {
+        "kind": "explicit",
+        "width": {
+         "value": 6,
+         "unit": "dp"
+        },
+        "height": {
+         "value": 8,
+         "unit": "dp"
+        }
+       },
+       "position": {
+        "x": {
+         "alignment": 0,
+         "offset": {
+          "value": 2.875,
+          "unit": "dp"
+         }
+        },
+        "y": {
+         "alignment": 0
+        }
+       },
+       "repeat": {
+        "x": "repeat",
+        "y": "repeat"
+       },
+       "origin": "borderBox"
+      }
+     ]
     }
    ]
   ],
@@ -58698,6 +58866,91 @@
     {
      "kind": "keyword",
      "value": "ultra-thin"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.background(_:ignoresSafeAreaEdges:)",
+  "value": {
+   "style": {
+    "value": {
+     "api": "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)",
+     "args": {
+      "image": {
+       "value": {
+        "path": "images/tile.png",
+        "width": 24,
+        "height": 16,
+        "scale": 2
+       }
+      },
+      "sourceRect": {
+       "value": {
+        "x": 0.25,
+        "y": 0,
+        "width": 0.5,
+        "height": 1
+       }
+      },
+      "scale": {
+       "value": 1
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "image",
+        "reference": {
+         "kind": "project",
+         "path": "images/tile.png"
+        },
+        "part": [
+         0.25,
+         0,
+         0.5,
+         1
+        ]
+       },
+       "size": {
+        "kind": "explicit",
+        "width": {
+         "value": 6,
+         "unit": "dp"
+        },
+        "height": {
+         "value": 8,
+         "unit": "dp"
+        }
+       },
+       "position": {
+        "x": {
+         "alignment": 0,
+         "offset": {
+          "value": 2.875,
+          "unit": "dp"
+         }
+        },
+        "y": {
+         "alignment": 0
+        }
+       },
+       "repeat": {
+        "x": "repeat",
+        "y": "repeat"
+       },
+       "origin": "borderBox"
+      }
+     ]
     }
    ]
   ],

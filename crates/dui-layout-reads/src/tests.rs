@@ -238,6 +238,7 @@ pub(super) fn test_box(
         scroll_indicators: None,
         scroll_edge_lines: Vec::new(),
         placed_transform: None,
+        particle_view: None,
         copy_tint: None,
         gaps: Vec::new(),
         text_lines: Vec::new(),
@@ -331,6 +332,7 @@ pub(super) fn measured_line_box() -> BoxNode {
         scroll_indicators: None,
         scroll_edge_lines: Vec::new(),
         placed_transform: None,
+        particle_view: None,
         copy_tint: None,
         gaps: Vec::new(),
         text_lines: vec![dui_layout::TextLineFragment {

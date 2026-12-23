@@ -157,7 +157,10 @@ pub use mesh_gradient::{
 pub use model::{Diagnostic, SourceModel, resolve_redirect};
 pub use motion::{Motion, MotionEasing, MotionTrigger, PresencePhase, ReducedMotion};
 pub use page_styles::{PageStyleGroup, PageStyleOffset, PageStyleSource, PageStyles};
-pub use particles::{Particle, ParticleCell, ParticleOrigin, Particles};
+pub use particles::{
+    Particle, ParticleCell, ParticleOrder, ParticleOrigin, ParticlePicture, ParticlePlace,
+    ParticleView, Particles,
+};
 pub use property::StyleProperty;
 pub use reader::{ReaderCapabilities, ReaderFeature};
 pub use ripple::{Ripple, RippleGlitter};

@@ -24661,7 +24661,9 @@
           "property": "materialUnionDistance",
           "kind": "dp",
           "field": "spacing",
-          "automatic": "The value names the platform's own spacing, which the SDK does not state"
+          "values": {
+            "null": "8dp"
+          }
         }
       ],
       "ignore": [
@@ -25394,6 +25396,11 @@
           "field": "style.meshGradient"
         },
         {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.imagePaint"
+        },
+        {
           "property": "surfaceMaterial",
           "kind": "keyword",
           "values": {
@@ -25445,6 +25452,11 @@
           "property": "fillLayers",
           "kind": "gradientFill",
           "field": "style.meshGradient"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.imagePaint"
         },
         {
           "property": "surfaceMaterial",
@@ -32526,6 +32538,11 @@
           "property": "fillLayers",
           "kind": "gradientFill",
           "field": "style.meshGradient"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.imagePaint"
         },
         {
           "property": "surfaceMaterial",

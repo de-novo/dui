@@ -81,6 +81,7 @@ mod outline_shadow;
 mod paint_tree;
 pub(crate) mod paint_units;
 mod painter;
+mod particles;
 mod pixel_snapping;
 mod placed;
 mod platform_effects;

@@ -501,7 +501,7 @@ fn content_pieces(
         let part = match item {
             dui_css::content::Item::Text(part) => part,
             dui_css::content::Item::Url(component) => {
-                let Some(sm::FillPaint::Image { reference }) =
+                let Some(sm::FillPaint::Image { reference, .. }) =
                     dui_css::fill::parse_image_paint(&component)
                 else {
                     return Err(format!("{component} is not a proven image"));

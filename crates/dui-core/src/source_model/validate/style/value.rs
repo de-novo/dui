@@ -351,6 +351,12 @@ impl<'a> Check<'a> {
         if matches!(paint, FillPaint::Solid { .. } | FillPaint::Ripple(_)) {
             self.error(pointer, "must be an image paint");
         }
+        if matches!(paint, FillPaint::Image { part: Some(_), .. }) {
+            self.error(
+                format!("{pointer}/part"),
+                "only a layer shows a part of a picture",
+            );
+        }
         self.fill_layer(
             pointer,
             &FillLayer {

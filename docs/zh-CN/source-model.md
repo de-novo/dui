@@ -2,6 +2,10 @@
 > 2026-12-24：英文版的网格渐变 `smoothLevel` 新增了斜率不超过该点旁较小步长三倍的规则。本译文尚未同步。
 > 2026-12-24：英文版新增了日文和韩文按短语换行的 `wordBreak: auto-phrase`，以及带 `opacity` 的盒子的阴影位于整个组后面的规则（`elevationUnderBox`），以及系统材质 `surfaceMaterial` 与 `materialActivity` 的测量值，还有玻璃材质（`glass`、`glass-clear`）及其色调与合并的测量值。本译文尚未同步。
 > 2026-12-24：英文版新增了背景图片层的 `resolution`、`filter` 和尺寸 `scaleDown`，网格渐变 `meshGradient`、`boxShape` 的盒子路径，以及可拉伸的字形 `stretch`。本译文尚未同步。
+> 2026-12-24：英文版新增相邻玻璃相连的规则（`materialUnionDistance`）以及 `materialUnion` 所绘形状的说明。本译文尚未同步。
+
+> 2026-12-24：英文版的图片填充新增了只用图片一部分作为图块的 `part`。本译文尚未同步。
+> 2026-12-24：英文版的粒子（`particles`）新增了图片、叠加的光、深度、绘制顺序以及粒子放出的粒子。本译文尚未同步。
 > 2026-12-24：英文版新增了外观的数值 `start-rest` 和 `whole-名称`，以及弧线的方形端点 `square`。本译文尚未同步。
 
 > 2026-12-24：英文版的 `executedDocument.determinism` 新增 `unseeded`：列出种子无法覆盖、结果仍为随机的操作（页面与服务器渲染）。存在该字段时会附加 `random-values-unseeded` 诊断，界面保持未验证。本译文尚未同步。

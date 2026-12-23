@@ -830,6 +830,27 @@ test("a permitted popover arrow direction names the arrow edge and the side of t
   assert.equal(reasons([permitted, ["up", "down"]]).length, 1);
 });
 
+test("an image paint repeats a part of its image from where SwiftUI begins", () => {
+  // Measured with ImageRenderer on macOS 26.5: a quarter into an image of 24 by 16 pixels at
+  // two pixels a point, a tile begins 5.75 and 3.75 pixels from the corner of the shape.
+  const image = { path: "tile.png", width: 24, height: 16, scale: 2 };
+  const paint = (args) => ({
+    style: v({ api: "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)", args }),
+  });
+  const background = V + "background(_:ignoresSafeAreaEdges:)";
+  const part = { x: 0.25, y: 0.25, width: 0.5, height: 0.5 };
+  const given = { image: v(image), sourceRect: v(part), scale: v(1) };
+  const [layer] = drawn([[background, paint(given)]]).fillLayers.layers;
+  assert.deepEqual(layer.paint.part, [0.25, 0.25, 0.5, 0.5]);
+  assert.deepEqual([layer.size.width.value, layer.size.height.value], [6, 4]);
+  const { x, y } = layer.position;
+  assert.deepEqual([x.offset.value, y.offset.value], [2.875, 1.875]);
+  const [whole] = drawn([[background, paint({ image: v(image) })]]).fillLayers.layers;
+  assert.deepEqual([whole.paint.part, whole.position.x.offset], [undefined, undefined]);
+  // Without its pixels an image has no size.
+  assert.equal(reasons([background, paint({ image: v({ path: "tile.png" }) })]).length, 1);
+});
+
 test("contentsRect and contentsCenter are unit rectangles of the contents image", () => {
   // CALayer.h: contentsRect is "a rectangle, in the unit coordinate space, that defines the
   // portion of the layer's contents that should be used"; contentsCenter "defines how the

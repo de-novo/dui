@@ -412,8 +412,8 @@ export const ACTIONS = {
     if (layers) found.style.push(["fillLayers", layers]);
     return Boolean(layers);
   },
-  particles(found, value, { given }) {
-    const read = particles(given);
+  particles(found, value, { given, platform }) {
+    const read = particles(given, platform);
     if (!read) return false;
     found.particles = read.particles;
     found.unresolved.push(...read.unresolved);

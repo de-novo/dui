@@ -667,7 +667,7 @@ fn annotate_image_style_value(value: &mut sm::StyleValue, materializer: &mut Mat
             mut intrinsic_height,
             mut intrinsic_ratio,
         } => {
-            if let sm::FillPaint::Image { reference } = &paint
+            if let sm::FillPaint::Image { reference, .. } = &paint
                 && let Some(evidence) = materializer.css_image_evidence(reference)
             {
                 intrinsic_width = evidence.width;

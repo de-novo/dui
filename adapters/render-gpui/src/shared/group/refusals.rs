@@ -103,6 +103,14 @@ fn decoration_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'s
     if hidden(values) {
         return None;
     }
+    if painter
+        .context
+        .nodes
+        .get(&node.id)
+        .is_some_and(|entry| entry.get("particles").is_some())
+    {
+        return Some("particles inside an effect group are not drawn on the CPU");
+    }
     if matches!(values.get("borderImage"), Some(RValue::NineSlice(_))) {
         return Some("border images inside an effect group are not drawn on the CPU");
     }

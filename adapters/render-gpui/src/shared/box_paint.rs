@@ -12,7 +12,7 @@ use super::{
     drawing::Part,
     fragment_parts, gap_rule,
     image_paint::{paint_image_node, paint_missing},
-    light_shadow, line_style, native_paint,
+    light_shadow, line_style,
     painter::{SharedPainter, hidden},
     popover_arrow,
     radii::{EllipticalRadii, elliptical_radii, inset},
@@ -346,9 +346,6 @@ impl<'a> SharedPainter<'a> {
         }
         // Gap decorations are painted just above the border (CSS Gaps 1).
         gap_rule::paint(node, values, (opacity, self.scale), window);
-        if let Some(entry) = self.context.nodes.get(&node.id) {
-            native_paint::paint_particles(node, entry, self.scale, opacity, window);
-        }
     }
 
     pub(super) fn paint_scroll_indicators(&self, of: &Painted<'a>, window: &mut Window) {

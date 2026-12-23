@@ -36,6 +36,8 @@ export function fillPaintCss(paint: Json, input: Required<RenderInput>): string 
         (value) => fillPositionCss(value, input),
       );
     case "image": {
+      // CSS has no background that shows a part of its picture.
+      if (paint.part) return undefined;
       const reference = paint.reference;
       if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;
       if (reference?.kind === "asset" && input.assetBaseUrl)
@@ -106,6 +108,8 @@ function reportLayerPictures(property: string, value: Json, unresolved: Unresolv
   // It computes the color of each pixel.
   if (layers.some((layer) => layer.paint?.kind === "ripple"))
     unresolved.push({ property, text: "ripple", reason: "CSS has no image like a ripple" });
+  if (layers.some((layer) => layer.paint?.part))
+    unresolved.push({ property, text: "part", reason: "CSS has no part of a background picture" });
 }
 
 /** One CSS list per part of the layers, all of the same length. */

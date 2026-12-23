@@ -105,6 +105,7 @@ fn content_marker(inside: bool, size: Option<(f64, f64)>, from_content: bool) ->
                 reference: sm::FillImageReference::Project {
                     path: "images/dot.png".to_owned(),
                 },
+                part: None,
             },
             intrinsic_width: size.map(|(width, _)| width),
             intrinsic_height: size.map(|(_, height)| height),

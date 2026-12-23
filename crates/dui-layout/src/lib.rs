@@ -18,6 +18,7 @@ mod length_sum;
 pub mod letter_case;
 mod measure;
 mod motion;
+mod particle_view;
 mod pixel_snapping;
 mod popover_arrow;
 mod repeated_copies;

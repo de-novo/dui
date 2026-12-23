@@ -394,10 +394,11 @@ pub(crate) fn paint(
         };
         // GPUI draws sprites on whole device pixels, which moves and resizes tiles that do
         // not fit them.
-        if is_computed(paint)
+        let uneven = is_computed(paint)
             && xs.len() * ys.len() > 1
+            && crate::raster::fractional((width, height), window.scale_factor());
+        if (uneven || crate::image_part::of(paint).is_some())
             && !crate::transform::active()
-            && crate::raster::fractional((width, height), window.scale_factor())
             && paint_exact(opacity, bounds, clip_area, layer, values, env, window).is_some()
         {
             continue;
