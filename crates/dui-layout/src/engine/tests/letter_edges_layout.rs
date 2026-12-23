@@ -205,3 +205,20 @@ fn a_right_to_left_line_leaves_the_letter_spacing_out_on_its_right() {
     let right = |edges| pieces(edges, 200.0, words, &[(P::WritingDirection, "rtl")])[0].1;
     assert_eq!((right("keep"), right("trim")), (130.0, 134.0));
 }
+
+/// The spacing after the last letter of an inline block is left out in the block's own line,
+/// and not a second time in the line the block is in.
+#[test]
+fn a_line_that_ends_with_an_inline_block_ends_with_the_whole_block() {
+    let mut label = element("label", "div", vec![text("t", "aaa")]);
+    label.style = vec![declaration(P::Display, keyword("inline-block"))];
+    let styles = vec![
+        (P::Width, px(200.0)),
+        (P::TextAlign, keyword("right")),
+        (P::LetterSpacing, px(4.0)),
+        (P::LetterSpacingEdges, keyword("trim")),
+    ];
+    let node = block(styles, vec![sm::Node::Element(label)]);
+    let label = &node.children[0];
+    assert_eq!((label.x, label.width), (162.0, 38.0));
+}

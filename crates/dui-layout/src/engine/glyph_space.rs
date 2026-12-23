@@ -362,7 +362,11 @@ pub(super) fn prepare(chars: &mut [InlineChar], measurer: &mut dyn TextMeasurer)
     }
 }
 
+/// The first or last text of a token. The text of an atomic box is on lines of its own.
 fn text_segment(token: &InlineToken, last: bool) -> Option<&super::inline::items::InlineSegment> {
+    if token.atomic.is_some() {
+        return None;
+    }
     let mut text = token.segments.iter().filter(|part| !part.text.is_empty());
     if last { text.next_back() } else { text.next() }
 }
