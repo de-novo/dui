@@ -45,10 +45,11 @@ test("each spec has the timing the sampler is checked with", () => {
 });
 
 test("each fact has the animations the sampler is checked with", () => {
-  for (const { name, platform, facts, animations: expected } of read("fixtures/native-motion/frames.json")) {
-    const { animations: actual, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card" });
+  for (const { name, platform, facts, animations: expected, parts: added = [] } of read("fixtures/native-motion/frames.json")) {
+    const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card" });
     assert.deepEqual(unresolved, [], name);
     close(actual, expected, name);
+    close(parts, added, name);
   }
 });
 
@@ -67,7 +68,7 @@ test("the verdict of an input follows the table, and the rest is listed with a r
   assert.equal(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.fadeIn").verdict, "converted");
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.scaleIn-L8ZKh-E$default"), { verdict: "same-as", where: "androidx.compose.animation.EnterExitTransitionKt.scaleIn", note: "the same function under its compiled name" });
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "converted", where: "`easing`", note: "" });
-  assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").note, table.gaps.veil);
+  assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").verdict, "converted");
   assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "open");
   assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
@@ -188,7 +189,9 @@ test("UIKit fits a spring to a duration, or keeps the length of its own", () => 
 test("shared elements and moved items change their box", () => {
   const shared = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more })[0];
   const hero = shared("Flutter", "Hero", { tag: "a" });
-  assert.deepEqual(hero.geometry, { changes: "both", matched: "other" });
+  // An application with Material heroes bends their way; a linear one says so.
+  assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" } });
+  assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other" });
   assert.deepEqual([hero.timing.durationMs, hero.timing.easing.points], [300, [0.4, 0, 0.2, 1]]);
   assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1, properties: ".position" }, { spec: "smooth" }).geometry, { changes: "position", matched: "other" });
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
@@ -197,6 +200,120 @@ test("shared elements and moved items change their box", () => {
   assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
   const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });
   assert.deepEqual([tile.geometry, tile.timing.durationMs], [{ changes: "size" }, 200]);
+});
+
+test("the mark under a tab stretches on its way, unless it is as wide as the tab", () => {
+  const mark = (type, given) => animations({ platform: "Flutter", motion: "widget", type, arguments: given })[0];
+  const stretched = { changes: "both", path: { curve: { kind: "stretch" } } };
+  const one = mark("TabBar", {});
+  assert.deepEqual([one.trigger, one.geometry, one.timing.durationMs, one.timing.easing], [{ kind: "change" }, stretched, 300, { kind: "cubicBezier", points: [0.25, 0.1, 0.25, 1] }]);
+  assert.deepEqual(mark("TabBar.secondary", {}).geometry, { changes: "both" });
+  assert.deepEqual(mark("TabBar", { indicatorSize: "TabBarIndicatorSize.tab" }).geometry, { changes: "both" });
+  assert.deepEqual(mark("TabBar.secondary", { indicatorAnimation: "TabIndicatorAnimation.elastic", animationDuration: 500 }).geometry, stretched);
+  assert.deepEqual(mark("TabBar", { indicatorAnimation: "TabIndicatorAnimation.linear" }).geometry, { changes: "both" });
+});
+
+test("a veil is a node that covers the content or its parent", () => {
+  const veil = (type, given) => motion({ platform: "Compose", motion: "transition", transition: call(type, given) });
+  const { animations: found, parts } = veil("unveilIn", {});
+  assert.deepEqual([found[0].target, parts.map(({ id, place }) => [id, place])], ["card/veil-inside", [["card/veil-inside", "inside"]]]);
+  assert.deepEqual(parts[0].style.map(({ property }) => property), ["position", "top", "right", "bottom", "left"]);
+  const both = veil("plus", { transitions: [call("veilOut", { targetColor: "#ff0000", matchParentSize: true }), call("fadeOut")] });
+  assert.deepEqual([both.animations.map(({ target }) => target), both.parts[0].place], [["card/veil-after", "card"], "after"]);
+  assert.deepEqual(values(both.animations[0].tracks[0]), [[0, "#ff000000"], [1, "#ff0000"]]);
+  assert.deepEqual(motion({ platform: "Compose", motion: "transition", transition: call("fadeIn") }).parts, []);
+});
+
+test("a press grows a circle of ink under the content of a control", () => {
+  const press = (type, given, more) => ({ platform: "Flutter", motion: "widget", type, arguments: { color: "#0000ff", ...given }, ...more });
+  const { animations: found, parts } = motion(press("InkRipple", { containedInkWell: true, borderRadius: 8 }, { press: { at: [0, 0] } }));
+  assert.deepEqual(found.map(({ trigger, target, timing }) => [trigger.kind, target, timing.durationMs]), [["gesture", "card/splash", 225], ["gesture", "card/splash", 375]]);
+  const style = Object.fromEntries(parts[0].style.map(({ property, value }) => [property, value.value]));
+  assert.deepEqual([parts.length, parts[0].place, style.borderRadius, style.opacity, style.background], [1, "under", 8, 0, "#0000ff"]);
+  assert.deepEqual(animations(press("NoSplash", {})), []);
+  assert.match(reason(press("InkRipple", { radius: 20 })), /known only in playback/);
+  assert.match(reason(press("InkRipple", {}, { press: { at: [0, 0] } })), /follows from the size of the control/);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "Checkbox", arguments: { reactionColor: "#0000ff" } }), /which one runs/);
+});
+
+test("the items of a menu have their turns one after the other", () => {
+  const turn = (index, count) => {
+    const [enter, exit] = animations({ platform: "Flutter", motion: "widget", type: "SubmenuButton.item", arguments: { index, count } });
+    return [enter.timing.easing.start, enter.timing.easing.end, exit.timing.easing.easing.start].map((share) => Math.round(share * 1000) / 1000);
+  };
+  assert.deepEqual([turn(0, 1), turn(1, 3), turn(2, 3)], [[0, 0.5, 0], [0.25, 0.75, 0.167], [0.5, 1, 0.333]]);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "MenuAnchor.item", arguments: { index: 1 } }), /not known: count/);
+});
+
+test("a box takes the way its spec or its change names", () => {
+  const path = (platform, more) => animations({ platform, motion: "change", box: "both", ...more })[0].geometry.path;
+  const arc = (given) => call("ArcAnimationSpec", given);
+  assert.deepEqual(path("Compose", { spec: arc({ mode: "ArcMode.ArcAbove" }) }), { curve: { kind: "quarterEllipse", bend: "above" } });
+  assert.deepEqual(path("Compose", { spec: arc({}) }), { curve: { kind: "quarterEllipse", bend: "below" } });
+  assert.equal(path("Compose", { spec: arc({ mode: "ArcMode.ArcLinear" }) }), undefined);
+  const [size] = animations({ platform: "Compose", motion: "change", box: "size", spec: arc({ durationMillis: 500, delayMillis: 20, easing: "LinearEasing" }) });
+  assert.deepEqual([size.geometry, size.timing.durationMs, size.timing.delayMs], [{ changes: "size" }, 500, 20]);
+  assert.match(reason({ platform: "Compose", motion: "change", inputs: ["Modifier.alpha"], spec: arc({}) }), /moves along an arc/);
+  const flutter = (type) => path("Flutter", { path: call(type), spec: call("ImplicitlyAnimatedWidget", { duration: 100 }) });
+  assert.deepEqual(flutter("MaterialRectCenterArcTween"), { curve: { kind: "circleArc" }, points: "center" });
+  const android = (way) => ({ platform: "Android", motion: "change", box: "both", path: way, spec: call("animation", { duration: 300 }) });
+  assert.deepEqual(path("Android", android(call("arcMotion", { minimumHorizontalAngle: 15 }))), { curve: { kind: "limitedArc", minAcross: 15, minDown: 0, max: 70 } });
+  close(path("Android", android(call("patternPathMotion", { patternPathData: "M10 10 L10 30 Q20 30 30 10" }))), {
+    curve: { kind: "pattern", segments: [[0, 1 / 3, 0, 2 / 3, 0, 1], [1 / 3, 1, 2 / 3, 2 / 3, 1, 0]] },
+  });
+  for (const [data, why] of [["M0 0 L10 0 L0 0", /end where it starts/], ["M0 0 A5 5 0 0 1 10 0", /no form in the model/], ["L", /./]])
+    assert.match(reason(android(call("patternPathMotion", { patternPathData: data }))), why);
+  assert.match(reason(android("pathMotion")), /builds the transition itself/);
+});
+
+test("a simulation is where Flutter's own class is at each tenth of a second", () => {
+  const { bouncing, clamped } = read("fixtures/native-motion/samples.json").flutter;
+  const spring = call("SpringDescription", { mass: 0.5, stiffness: 100, ratio: 1.1 });
+  const places = (type, given) => {
+    const [{ timing, tracks }] = animations({ platform: "Flutter", motion: "animate", input: "widgets.Positioned.top", unit: "dp", spec: call(type, given) });
+    const frames = tracks[0].keyframes.map(({ offset, value }) => [offset * timing.durationMs, value.value]);
+    return (time) => {
+      const next = frames.findIndex(([at]) => at > time);
+      if (next < 0) return frames.at(-1)[1];
+      const [[t0, from], [t1, to]] = [frames[next - 1], frames[next]];
+      return from + ((to - from) * (time - t0)) / (t1 - t0);
+    };
+  };
+  const same = (at, samples) => samples.forEach(([place], tenth) => assert.ok(Math.abs(at(tenth * 100) - place) < 0.06, `${at(tenth * 100)}, not ${place}`));
+  for (const { position, velocity, samples } of bouncing) same(places("BouncingScrollSimulation", { position, velocity, leadingExtent: 0, trailingExtent: 1000, spring }), samples);
+  for (const { friction, xMin, xMax, dxMin, dxMax, samples } of clamped) same(places("ClampedSimulation", { simulation: call("FrictionSimulation", friction), xMin, xMax, dxMin, dxMax }), samples);
+  const steady = { position: 0, velocity: 9, leadingExtent: 0, trailingExtent: 10, spring, constantDeceleration: 5 };
+  assert.match(reason({ platform: "Flutter", motion: "animate", input: "widgets.Positioned.top", unit: "dp", spec: call("BouncingScrollSimulation", steady) }), /steady loss/);
+});
+
+test("a scroll indicator fades and a cursor blinks as their platform lets them", () => {
+  const mark = (platform, type, given, more) => animations({ platform, motion: "widget", type, arguments: given, ...more })[0];
+  const bar = mark("Flutter", "CupertinoScrollbar", { thumbColor: "#00000080", trackColor: "#ff0000" });
+  assert.deepEqual([bar.trigger, bar.timing.delayMs, bar.timing.durationMs], [{ kind: "gesture" }, 1200, 250]);
+  assert.deepEqual(bar.tracks, [{ property: "scrollbarColor", keyframes: [
+    { offset: 0, value: { kind: "scrollbarColor", thumb: "#00000080", track: "#ff0000" } },
+    { offset: 1, value: { kind: "scrollbarColor", thumb: "#00000000", track: "#ff000000" } },
+  ] }]);
+  const compose = mark("Compose", "nonInteractiveScrollbar", { thumbColor: "#123456", fadeDelayMillis: 700 });
+  assert.deepEqual([compose.timing.delayMs, compose.timing.durationMs, compose.timing.fill], [700, 250, "both"]);
+  const android = mark("Android", "scrollbars", { scrollbarThumbVertical: "#123456" });
+  assert.deepEqual([android.timing.delayMs, android.timing.durationMs, android.timing.easing, android.timing.fill], [300, 250, undefined, "both"]);
+
+  // The share of the cursor's opacity just after each change that Flutter's own cursor made.
+  const { jumps, fades } = read("fixtures/native-motion/samples.json").flutter.blinking;
+  for (const [cursorOpacityAnimates, changes] of [[false, jumps], [true, fades]]) {
+    const cursor = mark("Flutter", "EditableText", { cursorColor: "#0088ff", cursorOpacityAnimates });
+    assert.deepEqual([cursor.trigger, cursor.timing.durationMs, cursor.timing.iterations], [undefined, 1000, "infinite"]);
+    const frames = cursor.tracks[0].keyframes;
+    for (const [time, opacity] of changes) {
+      // The second round of the measurement starts a frame of it late.
+      const within = ((time + 0.5) % 1000) / 1000;
+      const { value } = frames.findLast(({ offset }) => offset <= within);
+      assert.ok(Math.abs(parseInt(value.value.slice(7) || "ff", 16) / 255 - opacity) < 0.005, `${time} ms: ${value.value}, not ${opacity}`);
+    }
+  }
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "TextField", arguments: { cursorColor: "#0088ff" } }), /platform decides/);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "Scrollbar", arguments: {} }), /not known: thumbColor/);
 });
 
 test("the way back has its own length and reads its curve from the end", () => {
@@ -284,7 +401,9 @@ test("Flutter pages come and go along the published curves", () => {
   // The card slides away, and then its place closes from 40% of the second part on.
   const [away, close_] = widget("Flutter", "Dismissible");
   assert.deepEqual([x(away), away.timing.durationMs, close_.timing.delayMs, close_.timing.easing.start], [100, 200, 200, 0.4]);
-  assert.match(reason({ platform: "Flutter", motion: "widget", type: "ZoomPageTransitionsBuilder", arguments: {} }), /veil/);
+  assert.match(reason({ platform: "Flutter", motion: "widget", type: "ZoomPageTransitionsBuilder", arguments: {} }), /not known: color/);
+  const under = widget("Flutter", "PredictiveBackFullscreenPageTransitionsBuilder", { fallbackColor: "#112233" }).find(({ target }) => target !== "card");
+  assert.deepEqual([under.target, values(under.tracks[0]), under.timing.fill], ["card/veil-before", [[0, "#11223300"], [1, "#11223399"]], undefined]);
 });
 
 test("Android layouts and transitions have the framework's defaults", () => {

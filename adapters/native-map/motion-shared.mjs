@@ -1,11 +1,22 @@
 // Elements whose laid-out box moves or resizes: shared elements of two screens, items that
 // take another place, and containers that take the size of their new content.
 import { argumentsOf, gap, own, ruleOf } from "./motion-table.mjs";
+import { pathOf } from "./motion-path.mjs";
 import { changeTiming } from "./motion-timing.mjs";
 import { pointOf } from "./motion-transitions.mjs";
 
+/** The timing and the box change along the way that the spec or the change itself names. A
+ * box that only changes its size stays where it is. */
+export function bent(platform, geometry, { timing, path: along }, named, options) {
+  const path = geometry.changes === "size" ? undefined : pathOf(platform, named ?? along, options);
+  return { timing, geometry: path ? { ...geometry, path } : geometry };
+}
+
+/** The way of the first argument that names one. */
+const wayOf = ({ path = [] }, values) => [path].flat().map((name) => values[name]).find((way) => way !== undefined && way !== null);
+
 /** The box change of a rule with a `timing`, `changes` and maybe an `anchor`. */
-export function boxChange(platform, rule, values, spec, { rtl, matched, backwards = false } = {}) {
+export function boxChange(platform, rule, values, spec, { rtl, matched, backwards = false, ...options } = {}) {
   const named = String(values[rule.changes] ?? rule.changes).replace(/^.*\./, "");
   const changes = rule.names ? own(rule.names, named) ?? gap("The part of the box that moves is not known", named) : named;
   const geometry = { changes, ...(matched ? { matched } : {}) };
@@ -15,17 +26,17 @@ export function boxChange(platform, rule, values, spec, { rtl, matched, backward
     geometry.anchor = { x, y };
   }
   if (rule.clip === true || values[rule.clip] === true) geometry.clip = true;
-  return { trigger: { kind: "change" }, timing: changeTiming(platform, spec, backwards).timing, geometry };
+  return { trigger: { kind: "change" }, ...bent(platform, geometry, changeTiming(platform, spec, backwards), wayOf(rule, values), options) };
 }
 
 /** An element that comes from the box of `matched`, the node with its key on the screen
  * before. Its anchor matters only when one side of the box alone is shared. */
-export function sharedElement({ platform, type, arguments: given, matched, spec, backwards }, rtl, filled) {
+export function sharedElement({ platform, type, arguments: given, matched, spec, backwards }, rtl, filled, options) {
   const rule = ruleOf(platform, "shared", type) ?? gap("The shared element has no motion rule", type);
   if (!matched) gap("The element with the same key on the other screen is not known");
   const values = { ...argumentsOf(rule, given), $spec: spec };
   if (rule.anchor && String(values[rule.changes]).endsWith("position") && pointOf(values[rule.anchor], rtl).some((share) => share !== 0.5))
     gap("The model matches positions by the centre only");
   const timing = filled(typeof rule.timing === "string" ? "$" + rule.timing.replace(/^\$/, "") : rule.timing, { ...values, spec });
-  return { values, rule, change: boxChange(platform, rule, values, timing, { rtl, matched, backwards }) };
+  return { values, rule, change: boxChange(platform, rule, values, timing, { ...options, rtl, matched, backwards }) };
 }

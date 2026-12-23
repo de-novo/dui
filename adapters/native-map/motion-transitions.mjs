@@ -1,6 +1,8 @@
 // Transitions of content that appears or goes away: where each one starts or ends.
-// The result is a list of effects `{ phase, tracks?, geometry?, timing }`.
+// The result is a list of effects `{ phase, tracks?, geometry?, timing }`; one of a node that the
+// platform adds has that node as `part`.
 import { partTrack, transform } from "./motion-tracks.mjs";
+import { veilEffect } from "./motion-veils.mjs";
 import { argumentsOf, gap, isNode, isRecord, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const CENTER = [0.5, 0.5];
@@ -88,6 +90,7 @@ function endOf(rule, values, phase) {
 /** What one phase of a transition does to the node. */
 function effectOf(rule, values, phase, context) {
   const { platform, rtl } = context;
+  if (rule.veil) return veilEffect(rule, values, phase);
   const end = endOf(rule, values, phase);
   if (rule.holds) return { tracks: [constant("opacity", 1)] };
   if (rule.size) return sizeEffect(rule, values, phase, end, context);

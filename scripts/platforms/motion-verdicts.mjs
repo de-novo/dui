@@ -20,6 +20,8 @@ const WHERE = {
   widgets: "the animations of the widget",
   effects: "tracks of the animation",
   shared: "`geometry` with `matched`",
+  paths: "the `path` of `geometry`",
+  simulations: "the keyframes of `transform`",
 };
 
 const pattern = (glob) => new RegExp("^" + glob.split("*").map((part) => part.replace(/[.\\+?^${}()|[\]]/g, "\\$&")).join(".*") + "$");
