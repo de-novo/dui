@@ -6,8 +6,6 @@
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
-use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
-use unicode_script::{Script, UnicodeScript};
 
 /// The letters around a place that one part of the model looks at: the first one, counted
 /// from the letter after the place, and how many.
@@ -67,13 +65,53 @@ impl Model {
     }
 }
 
+/// Kinds of characters, each as ranges in order.
+#[derive(Default)]
+struct Kinds {
+    /// Han, hiragana and katakana.
+    japanese: Vec<(u32, u32)>,
+    /// Punctuation other than opening brackets and quotes.
+    closing: Vec<(u32, u32)>,
+    /// Decimal digits, opening brackets and opening quotes.
+    opening: Vec<(u32, u32)>,
+}
+
+/// The kinds of characters in the Unicode data, from a file with a line for each kind: its
+/// name and its ranges in hexadecimal. A test compares it with the Unicode data.
+fn kinds() -> &'static Kinds {
+    static KINDS: OnceLock<Kinds> = OnceLock::new();
+    KINDS.get_or_init(|| {
+        let mut kinds = Kinds::default();
+        for line in include_str!("../../../../rules/text/phrases/characters.txt").lines() {
+            let mut words = line.split(' ');
+            let ranges = match words.next() {
+                Some("japanese") => &mut kinds.japanese,
+                Some("closing") => &mut kinds.closing,
+                Some("opening") => &mut kinds.opening,
+                _ => continue,
+            };
+            ranges.extend(words.filter_map(|word| {
+                let (first, last) = word.split_once('-').unwrap_or((word, word));
+                let code = |text| u32::from_str_radix(text, 16).ok();
+                Some((code(first)?, code(last)?))
+            }));
+        }
+        kinds
+    })
+}
+
+fn within(ranges: &[(u32, u32)], ch: char) -> bool {
+    let code = u32::from(ch);
+    let after = ranges.partition_point(|(first, _)| *first <= code);
+    after
+        .checked_sub(1)
+        .and_then(|at| ranges.get(at))
+        .is_some_and(|(_, last)| code <= *last)
+}
+
 /// A letter the model reads.
 fn japanese(ch: char) -> bool {
-    matches!(ch, '\u{30fc}' | '\u{ff70}' | '\u{ff9e}' | '\u{ff9f}')
-        || matches!(
-            ch.script(),
-            Script::Han | Script::Hiragana | Script::Katakana
-        )
+    matches!(ch, '\u{30fc}' | '\u{ff70}' | '\u{ff9e}' | '\u{ff9f}') || within(&kinds().japanese, ch)
 }
 
 /// The half-width length mark and voicing marks. The model reads them as part of a word, but a
@@ -143,25 +181,12 @@ fn normalized(run: &[(usize, char)]) -> (Vec<char>, Vec<usize>) {
 
 /// Punctuation before a phrase that a line may end after.
 fn closes(ch: char) -> bool {
-    matches!(
-        ch.general_category(),
-        GeneralCategory::ConnectorPunctuation
-            | GeneralCategory::DashPunctuation
-            | GeneralCategory::ClosePunctuation
-            | GeneralCategory::FinalPunctuation
-            | GeneralCategory::OtherPunctuation
-    )
+    within(&kinds().closing, ch)
 }
 
 /// A letter, a digit or an opening bracket, before which a phrase always ends.
 fn opens(ch: char) -> bool {
-    ch.is_alphabetic()
-        || matches!(
-            ch.general_category(),
-            GeneralCategory::DecimalNumber
-                | GeneralCategory::InitialPunctuation
-                | GeneralCategory::OpenPunctuation
-        )
+    ch.is_alphabetic() || within(&kinds().opening, ch)
 }
 
 /// Where the phrases of the Japanese text in `text` start, as offsets into it, and where
@@ -193,4 +218,43 @@ pub(super) fn starts(text: &str) -> Vec<usize> {
         at = end;
     }
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::within;
+    use unicode_properties::{GeneralCategory as Category, UnicodeGeneralCategory};
+    use unicode_script::{Script, UnicodeScript};
+
+    #[test]
+    fn the_kinds_of_characters_are_those_of_unicode() {
+        let japanese = |ch: char| {
+            matches!(
+                ch.script(),
+                Script::Han | Script::Hiragana | Script::Katakana
+            )
+        };
+        let closing = |ch: char| {
+            matches!(
+                ch.general_category(),
+                Category::ConnectorPunctuation
+                    | Category::DashPunctuation
+                    | Category::ClosePunctuation
+                    | Category::FinalPunctuation
+                    | Category::OtherPunctuation
+            )
+        };
+        let opening = |ch: char| {
+            matches!(
+                ch.general_category(),
+                Category::DecimalNumber | Category::InitialPunctuation | Category::OpenPunctuation
+            )
+        };
+        let kinds = super::kinds();
+        for ch in '\0'..=char::MAX {
+            assert_eq!(within(&kinds.japanese, ch), japanese(ch), "{ch:?}");
+            assert_eq!(within(&kinds.closing, ch), closing(ch), "{ch:?}");
+            assert_eq!(within(&kinds.opening, ch), opening(ch), "{ch:?}");
+        }
+    }
 }
