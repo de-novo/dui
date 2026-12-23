@@ -393,6 +393,11 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::EdgeConstraint
                 | P::AnchorPlacement
                 | P::MaxItemsPerLine
+                | P::WidthStep
+                | P::HeightStep
+                | P::LayoutQuarterTurns
+                | P::BaselineChild
+                | P::BaselineGroupPosition
                 | P::FittingAlternative
                 | P::SlotPlacement
                 | P::ScrollbarPlacement
@@ -406,6 +411,10 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LineBreakStrictness
                 | P::LeadingDistribution
                 | P::ParagraphSpacing
+                | P::ParagraphSpacingBefore
+                | P::FontLeading
+                | P::FallbackFontSpacing
+                | P::TextScale
                 | P::TextBoxTrim
                 | P::TextSpacingTrim
                 | P::ImageOrientation

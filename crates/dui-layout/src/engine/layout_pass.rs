@@ -5,6 +5,7 @@ use super::{
     atomic_inline::replay::{
         replay_inline_atomic_contexts, resolve_inline_atomic_percentage_heights,
     },
+    baseline_group,
     box_tree::absolute_root_box,
     column_constraints::{
         apply_multicol_postprocess, constrain_multicol_heights, constrain_multicol_widths,
@@ -24,12 +25,12 @@ use super::{
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
     percentage_tracks,
     percentages::resolution::{resolve_flow_heights, resolve_percentage_length_expressions},
-    placement,
+    placement, quarter_turns,
     reflow::{
         fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps, reflow_ratio_items,
     },
     root_sizing::{RootSizing, RootWidthSpace, root_stretch_fit_width},
-    ruby, scroll, slot_placement, split_inline,
+    ruby, scroll, size_steps, slot_placement, split_inline,
     style_values::keyword,
     svg_geometry::apply_svg_geometry,
     table,
@@ -418,6 +419,9 @@ fn settle_placement(
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
     optical_insets::report(builder);
+    size_steps::apply(builder, root, available)?;
+    quarter_turns::apply(builder, root, available)?;
+    baseline_group::apply(builder, root, available)?;
     fitting_alternative::apply(builder, root, available)?;
     max_items_per_line::apply(builder, root, available)?;
     lane_grid::apply(builder, root, available)?;
