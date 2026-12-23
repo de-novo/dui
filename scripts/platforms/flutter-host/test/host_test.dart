@@ -1,0 +1,141 @@
+// Draws every case of cases.dart in light and dark at 1x and 2x, headless, and writes the
+// pictures and what Flutter answers to the directory in DUI_FLUTTER_OUT: the frame of each
+// widget, the window colors, and a button's style as Flutter resolves it in its states.
+// The fonts come from the SDK's material_fonts in DUI_FLUTTER_FONTS: Roboto and the Material
+// icons. No San Francisco font ships with Flutter, so Cupertino text falls back to the
+// test font; the comparison counts text pixels apart.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'cases.dart';
+import 'facts.dart';
+
+/// Points of window around the widget in each picture.
+const margin = 8.0;
+const scales = [1.0, 2.0];
+
+Future<void> loadFont(String family, List<String> files, String directory) async {
+  final loader = FontLoader(family);
+  for (final file in files) {
+    loader.addFont(File('$directory/$file').readAsBytes().then(ByteData.sublistView));
+  }
+  await loader.load();
+}
+
+String caseId(Spec spec, List<String> states) =>
+    [spec.variant == null ? spec.kind : '${spec.kind}.${spec.variant}', spec.look.name, ...states].join('-');
+
+Widget scene(Spec spec, Set<String> states, bool dark, GlobalKey picture, GlobalKey control) {
+  final brightness = dark ? Brightness.dark : Brightness.light;
+  final window = windowColor(spec.look, dark);
+  final content = Align(
+    alignment: Alignment.topLeft,
+    child: RepaintBoundary(
+      key: picture,
+      child: ColoredBox(
+        color: window,
+        child: Padding(
+          padding: const EdgeInsets.all(margin),
+          // A column leaves the widget its own height, as a list of controls would.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [KeyedSubtree(key: control, child: spec.build(states))],
+          ),
+        ),
+      ),
+    ),
+  );
+  return switch (spec.look) {
+    Look.material3 => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(brightness: brightness),
+        home: Material(type: MaterialType.transparency, child: content),
+      ),
+    Look.cupertino => CupertinoApp(
+        debugShowCheckedModeBanner: false,
+        theme: CupertinoThemeData(brightness: brightness),
+        home: content,
+      ),
+  };
+}
+
+void main() {
+  final out = Platform.environment['DUI_FLUTTER_OUT']!;
+  final fonts = Platform.environment['DUI_FLUTTER_FONTS']!;
+
+  setUpAll(() async {
+    await loadFont('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf'], fonts);
+    await loadFont('MaterialIcons', ['MaterialIcons-Regular.otf'], fonts);
+    Directory('$out/pictures').createSync(recursive: true);
+  });
+
+  testWidgets('draws every case', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 600);
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+    final cases = <String, Object>{};
+    for (final spec in specs) {
+      for (final states in spec.states) {
+        final id = caseId(spec, states);
+        final scenes = <String, Object>{};
+        Map<String, Object>? frame;
+        List<Object>? labels;
+        for (final dark in [false, true]) {
+          final picture = GlobalKey();
+          final control = GlobalKey();
+          await tester.pumpWidget(scene(spec, states.toSet(), dark, picture, control));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(const Duration(seconds: 1));
+          final box = control.currentContext!.findRenderObject()! as RenderBox;
+          frame = {'width': number(box.size.width), 'height': number(box.size.height)};
+          labels = texts(box).map((rect) => {'frame': rect}).toList();
+          final boundary = picture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final name = '$id-${dark ? 'dark' : 'light'}';
+          for (final scale in scales) {
+            await tester.runAsync(() async {
+              final image = await boundary.toImage(pixelRatio: scale);
+              final png = await image.toByteData(format: ui.ImageByteFormat.png);
+              File('$out/pictures/$name@${scale.toInt()}x.png').writeAsBytesSync(png!.buffer.asUint8List());
+              image.dispose();
+            });
+          }
+          scenes[dark ? 'dark' : 'light'] = {'measured': measured(tester, control, states.toSet())};
+        }
+        cases[id] = {
+          'kind': spec.kind,
+          if (spec.variant != null) 'variant': spec.variant!,
+          'look': spec.look.name,
+          'source': spec.source,
+          'states': states,
+          'geometry': {'frame': frame!},
+          if (labels!.isNotEmpty) 'parts': {'labels': labels},
+          if (spec.texts.isNotEmpty) 'texts': spec.texts,
+          if (spec.numbers.isNotEmpty) 'numbers': spec.numbers,
+          'scenes': scenes,
+        };
+      }
+    }
+    final facts = {
+      'system': {'platform': defaultTargetPlatform.name, 'scales': scales},
+      'colors': {
+        for (final look in Look.values)
+          windowName(look): {
+            'light': hex(windowColor(look, false)),
+            'dark': hex(windowColor(look, true)),
+          },
+      },
+      'cases': cases,
+    };
+    File('$out/facts.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(facts));
+  });
+}
