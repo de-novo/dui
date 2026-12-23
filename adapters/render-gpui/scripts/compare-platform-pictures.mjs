@@ -5,8 +5,8 @@
 //   cargo build --example expand_controls -p dui-core
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
-//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter- or compose-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose] [--filter a,b]
+//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose- or gtk-controls.mjs)
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose|gtk] [--filter a,b]
 //     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -77,6 +77,17 @@ const HOSTS = {
     // The Roboto faces the host loaded.
     fonts: () => composeFonts(),
   },
+  // GTK 4 with libadwaita, drawn by scripts/platforms/gtk-host on Linux; its output folder is
+  // copied here with the fonts it drew with.
+  gtk: {
+    measured: "rules/controls/measured/gtk.v1.json",
+    pictures: "target/gtk-host/pictures",
+    margin: 8,
+    windowColor: "window",
+    look: () => "adwaita",
+    compared: () => true,
+    fonts: () => path.join(repoRoot, "target/gtk-host/fonts"),
+  },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
@@ -85,6 +96,11 @@ const SLOTS = {
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },
+  heading: { default: "title" },
+  detail: { default: "text" },
+  month: { default: "month" },
+  year: { default: "year" },
+  value: { default: "value" },
 };
 
 /// Texts the host records as items, each one a control of its own in the content, selected
@@ -133,7 +149,7 @@ function model(id, one, scene, width, height) {
   const slots = {};
   for (const [name, value] of Object.entries(one.texts ?? {})) {
     if (ITEMS[name]) {
-      children.push(...value.map((text, at) => item(ITEMS[name], text, at === one.numbers?.index, { ...control, state })));
+      children.push(...value.map((text, at) => item(ITEMS[name], text, at, one.numbers ?? {}, { ...control, state })));
       continue;
     }
     const slot = SLOTS[name]?.[one.kind] ?? SLOTS[name]?.default;
@@ -237,7 +253,8 @@ function pieceOf(piece, id, parent) {
   if (piece.cover) return coverOf(id, parent);
   const control = { kind: piece.kind, look: parent.look, scheme: parent.scheme };
   if (piece.variant) control.variant = piece.variant;
-  if (piece.states) control.state = piece.states;
+  if (piece.states?.length) control.state = piece.states;
+  if (piece.numbers) control.numbers = piece.numbers;
   const children = piece.content.map((inner, at) => pieceOf(inner, `${id}.${at}`, parent));
   const slots = {};
   piece.content.forEach(({ slot }, at) => slot && (slots[slot] ??= []).push(children[at].id));
@@ -246,12 +263,15 @@ function pieceOf(piece, id, parent) {
 }
 
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
-/// state of its parent, and selected when `selected` holds.
-function item(kind, text, selected, parent) {
+/// state of its parent. The parent's numbers name the item that is selected (`index`), pointed
+/// at (`hovered`) or asks for attention (`attention`).
+function item(kind, text, at, numbers, parent) {
   const id = `${kind}.${text}`;
-  const state = [...parent.state.filter((one) => one !== "selected"), ...(selected ? ["selected"] : [])];
+  const own = [["selected", "index"], ["hovered", "hovered"]].filter(([, name]) => numbers[name] === at).map(([state]) => state);
+  const state = [...parent.state.filter((one) => one !== "selected"), ...own];
   const control = { kind, look: parent.look, scheme: parent.scheme, slots: { label: [`${id}/label`] } };
   if (state.length) control.state = state;
+  if (numbers.attention === at) control.numbers = { attention: 1 };
   const label = { kind: "text", id: `${id}/label`, location, parts: [{ kind: "literal", value: text }] };
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }

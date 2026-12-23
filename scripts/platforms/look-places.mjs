@@ -21,7 +21,7 @@ function ofCondition(condition, repeated = true) {
 }
 
 // A number of the control inside a length, wherever a style, an arc or a use has one.
-const NUMBERS = { rest: "value", span: "start" };
+const NUMBERS = { rest: "value", span: "start", secondaryShare: "secondary" };
 function* numbersIn(value) {
   if (!value || typeof value !== "object") return;
   if (typeof value.times === "string") yield `number ${NUMBERS[value.times] ?? value.times}`;

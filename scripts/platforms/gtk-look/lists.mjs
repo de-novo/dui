@@ -1,0 +1,119 @@
+// Rows in lists, tables and trees.
+import { DISABLED, look, mark, text } from "./shared.mjs";
+
+const rowColors = (facts) => [
+  { if: ["hovered"], style: { background: facts.paint("list-row-hovered", "fill", "$text/0.04", { ground: "$view" }) } },
+  { if: ["selected"], style: { background: facts.paint("list-row-selected", "fill", "$accent/0.25", { ground: "$view" }) } },
+  { if: ["selected", "hovered"], style: { background: facts.paint("list-row-selected-hovered", "fill", "$accent/0.32", { ground: "$view" }) } },
+];
+
+export const list = (facts) =>
+  look({
+    name: "list",
+    style: { direction: "column", width: "fill", background: facts.paint("list", "view", "$view"), color: facts.ink("list", "label", "$text") },
+    parts: [{ name: "items", style: { direction: "column" }, slot: "content" }],
+  });
+
+export const listRow = (facts) =>
+  look({
+    name: "row",
+    type: "body",
+    style: { alignItems: "center", width: "fill", padding: facts.label("list-row").frame.x, gap: 6, color: "$text" },
+    when: rowColors(facts),
+    parts: [
+      { name: "leading", slot: "leading" },
+      {
+        name: "texts",
+        style: { direction: "column", grow: 1, shrink: 1 },
+        when: [{ if: ["disabled"], style: { opacity: DISABLED } }],
+        parts: [
+          { name: "title", slot: "title" },
+          { name: "content", style: { direction: "column" }, slot: "content" },
+          { name: "supporting-text", style: { opacity: 0.55 }, slot: "supporting-text" },
+        ],
+      },
+      { name: "trailing", slot: "trailing" },
+    ],
+  });
+
+export const table = (facts, id = "table") =>
+  look({
+    name: "table",
+    style: { direction: "column", width: "fill", background: facts.paint(id, "view", "$view"), color: "$text" },
+    parts: [{ name: "content", style: { direction: "column" }, slot: "content" }],
+  });
+
+/// The mark of the column a table is sorted by, at the right end of its header.
+const sorted = (name, glyph, direction) => ({ ...mark(name, glyph, { color: "$text/0.15" }), only: ["current:sorted", ...direction] });
+
+/// A column view's row. Between two cells lies one point that shows no line.
+export function tableRow(facts) {
+  const [head, row] = [facts.node("table", "header"), facts.node("table", "row")];
+  const [first, second, edge] = [facts.label("table").frame, facts.label("table", 1).frame, facts.node("table", "button", 1)];
+  return look(
+    {
+      name: "row",
+      type: "body",
+      style: { width: "fill", minHeight: row.height, color: facts.ink("table", "label", "$text", 2) },
+      when: [{ if: ["variant:header"], type: "head", style: { minHeight: head.height, color: facts.ink("table", "label", "$text/0.4") } }, ...rowColors(facts)],
+      parts: [
+        {
+          name: "cell",
+          style: { alignItems: "center", paddingX: first.x, grow: 1, flexBasis: 0 },
+          when: [{ if: ["!first"], style: { paddingStart: second.x - edge.x } }],
+          repeat: "slot:content",
+          parts: [{ name: "item", style: { grow: 1 }, slot: "item" }, sorted("ascending", "down", ["!is:descending=1"]), sorted("descending", "up", ["is:descending=1"])],
+        },
+      ],
+    },
+    ["GTK gives each column the width its content asks for; equal columns are drawn"],
+  );
+}
+
+/// The text style, padding and height of a tree's header, whose cells have a line below them.
+export function treeHeader(facts) {
+  const { button, label } = { button: facts.node("tree", "button", 1), label: facts.label("tree", 1).frame };
+  facts.paint("tree", "headerLine", "$border over $view");
+  return { minHeight: button.height, padding: label.x - button.x };
+}
+
+/// The arrow of a row and the place it takes before the cell of the expander column. The same
+/// two numbers stand in both columns of two pictures, so the distances come from equal glyphs.
+function expanderPlace(facts) {
+  const [plain, moved] = ["tree", "tree-expander-second"].map((id) => facts.probe(id, "numbers"));
+  const { padding } = treeHeader(facts);
+  const [arrow, size] = [facts.probe("tree", "arrow"), 16];
+  const height = plain[1].y - plain[0].y;
+  const [centre, middle] = [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2 - facts.node("tree", "button").height];
+  const width = Math.round(moved[0].x + moved[0].width - plain[0].x - plain[0].width);
+  const indent = Math.round(moved[1].x - plain[1].x) - width;
+  return { height, padding, width, indent, start: centre - size / 2 - padding, top: middle - size / 2 };
+}
+
+export function treeItem(facts) {
+  const { height, padding, width, indent, start, top } = expanderPlace(facts);
+  const chevron = (name, glyph, conditions) => ({ ...mark(name, glyph, { position: "absolute", left: start, top, opacity: DISABLED }), only: conditions });
+  const arrows = [chevron("open", "down", ["expanded"]), chevron("closed", "right", ["!expanded", "has:children"])];
+  const cell = { alignItems: "center", minWidth: 0, paddingX: padding };
+  const place = { name: "place", style: { width, height, marginStart: { times: "level", by: indent } }, parts: arrows };
+  return {
+    ...look({
+      name: "item",
+      style: { direction: "column", width: "fill" },
+      parts: [
+        {
+          name: "row",
+          type: "body",
+          style: { height, width: "fill" },
+          when: rowColors(facts),
+          parts: [
+            { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "nowrap" }, slot: "item" }] },
+            { name: "alone", only: ["!slot:cells"], style: cell, parts: [place, { name: "icon", style: { square: 16, marginEnd: 4 }, slot: "icon" }, text("label"), text("title")] },
+          ],
+        },
+        { name: "content", type: "body", style: { direction: "column" }, when: [{ if: ["!expanded"], style: { display: "none" } }, { if: ["!slot:cells"], style: { paddingStart: indent } }], slot: "content" },
+      ],
+    }),
+    defaults: { expander: 0, level: 0 },
+  };
+}
