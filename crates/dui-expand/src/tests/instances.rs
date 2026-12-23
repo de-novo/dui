@@ -62,6 +62,41 @@ fn incomplete_table_facade_does_not_invent_missing_runtime_state() {
 }
 
 #[test]
+fn a_page_size_below_one_row_shows_every_row_like_a_page_size_of_zero() {
+    let shown = |page_size: f64| {
+        let mut table_slot = slot("root", "table", "external");
+        table_slot["initial"] = json!({"kind":"object","properties":{
+            "$duiTable":{"kind":"literal","value":1},
+            "data":{"kind":"slot","slot":"root.data"},
+            "columns":{"kind":"literal","value":[]},
+            "state":{"kind":"object","properties":{
+                "pagination":{"kind":"object","properties":{
+                    "pageSize":{"kind":"literal","value":page_size}
+                }}
+            }}
+        }});
+        let count = json!({"kind":"slot","slot":"root.table","path":["rowModel","rows","length"]});
+        let source = model(vec![component(
+            "root",
+            element("root@0", "div", vec![text("root@1", vec![count])]),
+            vec![slot("root", "data", "prop"), table_slot],
+        )]);
+        let rows = Value::Array((0..3).map(|_| json!({})).collect());
+        let expanded =
+            expand(&source, BTreeMap::from([("root.data".to_owned(), rows)])).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let [sm::Node::Text(text)] = root.children.as_slice() else {
+            panic!("the row count must stay a text")
+        };
+        text.parts.clone()
+    };
+    assert_eq!(shown(0.5), shown(0.0));
+    assert_eq!(shown(2.0), vec![sm::Expr::Literal { value: json!("2") }]);
+}
+
+#[test]
 fn unproven_element_props_remain_attribute_evidence() {
     let mut root_element = element("root@0", "button", vec![]);
     root_element["props"] = json!({
