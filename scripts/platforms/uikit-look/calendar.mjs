@@ -2,6 +2,7 @@
 // answers; the discs and the chevrons come from the host's pictures.
 import { round } from "../look-facts.mjs";
 import { sideChevron } from "../shapes.mjs";
+import { around, decorated, decorationOf, weekGround, weekNumber } from "./calendar-marks.mjs";
 import { font, ink, label, placed, text, type, unmeasured } from "./shared.mjs";
 
 const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -74,30 +75,38 @@ export function day(facts, { id, limited, chosen: name, plain }, size) {
     when: [
       { if: ["before:first-enabled"], style: off },
       { if: ["after:last-enabled"], style: off },
-      { if: ["current"], style: { ...font(chosen), color: ink(facts, "calendarChosen", chosen, { own: true, author: "accentColor" }), background: facts.color("calendarDisc", id, "selected", "color") } },
+      { if: ["current", "!has:range-end"], style: { ...font(chosen), color: ink(facts, "calendarChosen", chosen, { own: true, author: "accentColor" }), background: facts.color("calendarDisc", id, "selected", "color") } },
     ],
     text: "{n}",
   };
 }
 
+/// The height of a row by how many the month has, and of one with room for decorations.
+const heights = (facts) => [
+  [["is:rows=4"], "calendar.four-rows"],
+  [["is:rows=6"], "calendar.six-rows"],
+  [["has:decorated"], "calendar.dots"],
+  [["has:decorated", "is:rows=6"], "calendar.dots-six"],
+].map(([conditions, id]) => ({ if: conditions, style: { height: rowHeight(facts, id) } }));
+
 function days(facts, month) {
   const { id } = month;
   const { width } = facts.probe(id, "selected");
+  const cell = { style: { position: "relative", ...centered, width: `${COLUMN}%`, height: rowHeight(facts, id) }, when: heights(facts) };
+  const disc = day(facts, month, { position: "relative", width, height: width, borderRadius: width / 2 });
   return {
     name: "days",
     style: { wrap: "wrap" },
     parts: [
+      around(facts, cell, "before"),
       {
         name: "day",
-        style: { ...centered, width: `${COLUMN}%`, height: rowHeight(facts, id) },
-        when: [
-          { if: ["is:rows=4"], style: { height: rowHeight(facts, "calendar.four-rows") } },
-          { if: ["is:rows=6"], style: { height: rowHeight(facts, "calendar.six-rows") } },
-          { if: ["first"], style: { marginStart: { times: "firstWeekday", percent: COLUMN } } },
-        ],
+        ...cell,
+        when: [...cell.when, { if: ["first", "!slot:before"], style: { marginStart: { times: "firstWeekday", percent: COLUMN } } }],
         repeat: "days",
-        parts: [day(facts, month, { width, height: width, borderRadius: width / 2 })],
+        parts: [weekGround(facts), { ...disc, when: [...disc.when, weekNumber(facts), decorated(facts)] }, decorationOf(facts)],
       },
+      around(facts, cell, "after"),
     ],
   };
 }
@@ -115,11 +124,15 @@ export function calendar(facts) {
       { what: "The chevrons are our own drawing from plain geometry at the measured box and stroke" },
       { what: "Today's number, which UIKit draws in the tint color: the model does not say which day it is" },
       unmeasured("The rows of a calendar whose height the app sets"),
+      unmeasured("The ground of a chosen week in rows of another height", "has:range-end", "has:decorated"),
+      unmeasured("The ground of a chosen week in rows of another height", "has:range-end", "is:rows=4"),
+      unmeasured("The ground of a chosen week in rows of another height", "has:range-end", "is:rows=6"),
     ],
     root: {
       name: "calendar",
       source: "measured",
       style: { direction: "column", width: "fill", height: facts.frame(id).height },
+      when: [{ if: ["has:decorated"], style: { height: facts.frame("calendar.dots").height } }],
       parts: [header(facts, month, weekday), weekdays(facts, id, round(grid - weekday)), days(facts, month)],
     },
   };

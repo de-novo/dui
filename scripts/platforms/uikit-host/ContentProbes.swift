@@ -53,6 +53,16 @@ func calendarProbes(_ view: UIView) -> [String: Probe] {
     let cell = CGRect(x: day.midX - 23, y: day.midY - 23, width: 46, height: 46)
     probes["selected"] = .fill(cell, background: cell.origin)
   }
+  if view is UICalendarView, let day = labelFrame("11", in: view), day.midX < 50 {
+    probes["week"] = .extent(CGPoint(x: 5, y: day.midY))
+    probes["week.corner"] = .extent(CGPoint(x: day.midX, y: day.midY - 18.75))
+    for (at, size) in ["small", "medium", "large"].enumerated() {
+      let room = CGRect(x: day.midX + 40 + CGFloat(at) * 50, y: day.midY - 48, width: 20, height: 18)
+      probes["dot.\(size)"] = .fill(room, background: room.origin)
+    }
+    // The view of the application under day 20 is larger than its room.
+    probes["room"] = .extent(CGPoint(x: day.midX + 100, y: day.midY + 118))
+  }
   return probes
 }
 

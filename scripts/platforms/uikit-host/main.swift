@@ -50,7 +50,8 @@ func record(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String], 
     if scenes.isEmpty {
       facts["geometry"] = geometry(view)
       facts["parts"] = spec.slots.isEmpty ? parts(view) : parts(view).merging(contentFacts(view)) { $1 }
-      facts["texts"] = texts(view)
+      // The content of a case says each text of the control.
+      facts["texts"] = spec.slots["content"] == nil ? texts(view) : [:]
       facts["numbers"] = numbers(view).merging(spec.numbers) { _, given in given }
       if !spec.slots.isEmpty { facts["slots"] = spec.slots }
       let given: Facts = ["inset": spec.inset.map(number), "accentColor": spec.accent, "background": spec.background].compactMapValues { $0 }

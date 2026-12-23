@@ -1,7 +1,7 @@
 // The segmented control: a capsule track of equal segments, with a capsule behind the selected
 // one. The labels' font is UIKit's answer; the track, the capsule and the disabled opacity come
 // from the host's pictures.
-import { opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
+import { ink, label, opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// The selected capsule from its extent on the row the host read it at: the run there is
 /// narrower than the capsule by what its corner leaves out.
@@ -49,6 +49,8 @@ export function segmentedControl(facts) {
 /// One segment: its label centered, in the font UIKit answers for the segment labels. The
 /// selected title is drawn heavier than its label's font says; its weight is the one the host
 /// matched in the light picture, where the candidates are drawn the same way, dark on light.
+/// A segment that alone cannot be chosen (`off`) shows no selection either; in a disabled control
+/// the whole control fades instead.
 export function segment(facts) {
   const { radius, start, inset } = selection(facts);
   const fonts = facts.case("segmented-control").parts.labels.map((label) => label.font.pointSize);
@@ -63,12 +65,13 @@ export function segment(facts) {
       style: { alignItems: "center", justifyContent: "center", width: "fill", height: "fill", borderRadius: radius, fontSize: fonts[0] },
       when: [
         {
-          if: ["selected"],
+          if: ["selected", "!has:off"],
           style: {
             background: facts.color("segmentSelected", "segmented-control", "selected", "color"),
             fontWeight: WEIGHTS[facts.probe("segmented-control", "selectedWeight").weight],
           },
         },
+        { if: ["has:off"], style: { color: ink(facts, "segmentOff", label(facts, "segmented-control.part-disabled", "Two")) } },
       ],
       parts: [{ name: "icon", slot: "icon" }, text("label", "label"), text("content", "content")],
     },

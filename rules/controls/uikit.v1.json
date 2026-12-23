@@ -287,10 +287,22 @@
       "source": "measured",
       "author": "accentColor"
     },
+    "calendarDecoration": {
+      "light": "#e4e4e6",
+      "dark": "#3e3e41",
+      "source": "measured",
+      "author": "color"
+    },
     "calendarDisc": {
       "light": "#e0f1ff",
       "dark": "#1a2c39",
       "source": "measured"
+    },
+    "calendarWeek": {
+      "dark": "#0091ff",
+      "light": "#0088ff",
+      "source": "measured",
+      "author": "accentColor"
     },
     "colorWellRim": {
       "light": "#00000019",
@@ -720,6 +732,11 @@
       "light": "#78788029",
       "dark": "#78788052",
       "source": "elementColors"
+    },
+    "segmentOff": {
+      "dark": "#8c8c8c59",
+      "light": "#86868673",
+      "source": "measured"
     },
     "segmentSelected": {
       "light": "#ffffff",
@@ -2153,6 +2170,27 @@
         },
         {
           "what": "The rows of a calendar whose height the app sets, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "has:range-end",
+            "has:decorated"
+          ],
+          "what": "The ground of a chosen week in rows of another height, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "has:range-end",
+            "is:rows=4"
+          ],
+          "what": "The ground of a chosen week in rows of another height, which the UIKit host has not measured"
+        },
+        {
+          "if": [
+            "has:range-end",
+            "is:rows=6"
+          ],
+          "what": "The ground of a chosen week in rows of another height, which the UIKit host has not measured"
         }
       ],
       "root": {
@@ -2163,6 +2201,16 @@
           "width": "fill",
           "height": 383
         },
+        "when": [
+          {
+            "if": [
+              "has:decorated"
+            ],
+            "style": {
+              "height": 498
+            }
+          }
+        ],
         "parts": [
           {
             "name": "header",
@@ -2337,8 +2385,8 @@
             },
             "parts": [
               {
-                "name": "day",
                 "style": {
+                  "position": "relative",
                   "alignItems": "center",
                   "justifyContent": "center",
                   "width": "14.28%",
@@ -2363,7 +2411,131 @@
                   },
                   {
                     "if": [
-                      "first"
+                      "has:decorated"
+                    ],
+                    "style": {
+                      "height": 78.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:decorated",
+                      "is:rows=6"
+                    ],
+                    "style": {
+                      "height": 65.5
+                    }
+                  }
+                ],
+                "name": "before",
+                "repeat": "slot:before",
+                "parts": [
+                  {
+                    "name": "week",
+                    "only": [
+                      "has:range-end",
+                      "is:index=-1"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": "50%",
+                      "marginTop": -21.75,
+                      "height": 43.5,
+                      "borderRadius": 9.78,
+                      "background": "$tint/0.12"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$tintInactive/0.12"
+                        }
+                      },
+                      {
+                        "if": [
+                          "first"
+                        ],
+                        "style": {
+                          "left": 3
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "number",
+                    "style": {
+                      "letterSpacing": 0,
+                      "position": "relative",
+                      "fontSize": 20,
+                      "fontWeight": 400,
+                      "color": "$tertiaryLabel"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:range-end",
+                          "is:index=-1"
+                        ],
+                        "style": {
+                          "fontWeight": 600
+                        }
+                      }
+                    ],
+                    "slot": "item"
+                  }
+                ]
+              },
+              {
+                "name": "day",
+                "style": {
+                  "position": "relative",
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": "14.28%",
+                  "height": 55.5
+                },
+                "when": [
+                  {
+                    "if": [
+                      "is:rows=4"
+                    ],
+                    "style": {
+                      "height": 55.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "is:rows=6"
+                    ],
+                    "style": {
+                      "height": 46.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:decorated"
+                    ],
+                    "style": {
+                      "height": 78.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:decorated",
+                      "is:rows=6"
+                    ],
+                    "style": {
+                      "height": 65.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "first",
+                      "!slot:before"
                     ],
                     "style": {
                       "marginStart": {
@@ -2376,11 +2548,56 @@
                 "repeat": "days",
                 "parts": [
                   {
+                    "name": "week",
+                    "only": [
+                      "has:range-end",
+                      "!before:index",
+                      "!after:range-end"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": "50%",
+                      "marginTop": -21.75,
+                      "height": 43.5,
+                      "borderRadius": 9.78,
+                      "background": "$tint/0.12"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$tintInactive/0.12"
+                        }
+                      },
+                      {
+                        "if": [
+                          "column:firstWeekday/7=0"
+                        ],
+                        "style": {
+                          "left": 3
+                        }
+                      },
+                      {
+                        "if": [
+                          "column:firstWeekday/7=6"
+                        ],
+                        "style": {
+                          "right": 3
+                        }
+                      }
+                    ]
+                  },
+                  {
                     "name": "disc",
                     "style": {
                       "letterSpacing": 0,
                       "alignItems": "center",
                       "justifyContent": "center",
+                      "position": "relative",
                       "width": 44,
                       "height": 44,
                       "borderRadius": 22,
@@ -2407,7 +2624,8 @@
                       },
                       {
                         "if": [
-                          "current"
+                          "current",
+                          "!has:range-end"
                         ],
                         "style": {
                           "letterSpacing": 0,
@@ -2416,13 +2634,225 @@
                           "color": "$calendarChosen",
                           "background": "$calendarDisc"
                         }
+                      },
+                      {
+                        "if": [
+                          "has:range-end",
+                          "!before:index",
+                          "!after:range-end"
+                        ],
+                        "style": {
+                          "letterSpacing": 0,
+                          "fontSize": 20,
+                          "fontWeight": 600,
+                          "color": "$calendarWeek"
+                        }
+                      },
+                      {
+                        "if": [
+                          "has:decorated"
+                        ],
+                        "style": {
+                          "marginBottom": 17
+                        }
                       }
                     ],
                     "text": "{n}"
+                  },
+                  {
+                    "name": "decoration",
+                    "style": {
+                      "position": "absolute",
+                      "left": "50%",
+                      "marginStart": -23,
+                      "bottom": 0
+                    },
+                    "slot": "decoration-{n}"
+                  }
+                ]
+              },
+              {
+                "style": {
+                  "position": "relative",
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": "14.28%",
+                  "height": 55.5
+                },
+                "when": [
+                  {
+                    "if": [
+                      "is:rows=4"
+                    ],
+                    "style": {
+                      "height": 55.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "is:rows=6"
+                    ],
+                    "style": {
+                      "height": 46.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:decorated"
+                    ],
+                    "style": {
+                      "height": 78.5
+                    }
+                  },
+                  {
+                    "if": [
+                      "has:decorated",
+                      "is:rows=6"
+                    ],
+                    "style": {
+                      "height": 65.5
+                    }
+                  }
+                ],
+                "name": "after",
+                "repeat": "slot:after",
+                "parts": [
+                  {
+                    "name": "week",
+                    "only": [
+                      "has:range-end",
+                      "!less:range-end=days"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": 0,
+                      "right": 0,
+                      "top": "50%",
+                      "marginTop": -21.75,
+                      "height": 43.5,
+                      "borderRadius": 9.78,
+                      "background": "$tint/0.12"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "inactive"
+                        ],
+                        "style": {
+                          "background": "$tintInactive/0.12"
+                        }
+                      },
+                      {
+                        "if": [
+                          "last"
+                        ],
+                        "style": {
+                          "right": 3
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "number",
+                    "style": {
+                      "letterSpacing": 0,
+                      "position": "relative",
+                      "fontSize": 20,
+                      "fontWeight": 400,
+                      "color": "$tertiaryLabel"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "has:range-end",
+                          "!less:range-end=days"
+                        ],
+                        "style": {
+                          "fontWeight": 600
+                        }
+                      }
+                    ],
+                    "slot": "item"
                   }
                 ]
               }
             ]
+          }
+        ]
+      }
+    },
+    "calendar-decoration": {
+      "source": "calendar",
+      "open": [
+        {
+          "if": [
+            "slot:icon",
+            "variant:small|medium|large"
+          ],
+          "what": "A system image as a decoration, whose size UIKit takes from the size of the decoration, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "decoration",
+        "source": "measured",
+        "style": {
+          "width": 46,
+          "height": 17,
+          "overflow": "hidden",
+          "alignItems": "center",
+          "justifyContent": "center",
+          "color": "$calendarDecoration"
+        },
+        "parts": [
+          {
+            "name": "dot",
+            "only": [
+              "!slot:icon|content"
+            ],
+            "style": {
+              "shrink": 0,
+              "background": "$calendarDecoration",
+              "width": 8,
+              "height": 8,
+              "borderRadius": 4
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:small"
+                ],
+                "style": {
+                  "width": 6,
+                  "height": 6,
+                  "borderRadius": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:large"
+                ],
+                "style": {
+                  "width": 10.5,
+                  "height": 10.5,
+                  "borderRadius": 5.25
+                }
+              }
+            ]
+          },
+          {
+            "name": "icon",
+            "style": {
+              "shrink": 0
+            },
+            "slot": "icon"
+          },
+          {
+            "name": "content",
+            "style": {
+              "shrink": 0,
+              "color": "$label"
+            },
+            "slot": "content"
           }
         ]
       }
@@ -2909,7 +3339,8 @@
                           },
                           {
                             "if": [
-                              "current"
+                              "current",
+                              "!has:range-end"
                             ],
                             "style": {
                               "letterSpacing": 0,
@@ -2957,7 +3388,8 @@
                           },
                           {
                             "if": [
-                              "current"
+                              "current",
+                              "!has:range-end"
                             ],
                             "style": {
                               "letterSpacing": 0,
@@ -6676,11 +7108,20 @@
         "when": [
           {
             "if": [
-              "selected"
+              "selected",
+              "!has:off"
             ],
             "style": {
               "background": "$segmentSelected",
               "fontWeight": 600
+            }
+          },
+          {
+            "if": [
+              "has:off"
+            ],
+            "style": {
+              "color": "$segmentOff"
             }
           }
         ],

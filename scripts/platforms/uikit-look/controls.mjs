@@ -5,6 +5,7 @@ import { alertAction, alertDialog } from "./alert.mjs";
 import { backButton, navigationBar, toolbar, toolbarButton } from "./bars.mjs";
 import { button } from "./buttons.mjs";
 import { calendar } from "./calendar.mjs";
+import { decoration } from "./calendar-marks.mjs";
 import { datePicker } from "./dates.mjs";
 import { emptyState } from "./empty.mjs";
 import { field } from "./fields.mjs";
@@ -31,6 +32,7 @@ export const CONTROLS = {
   button,
   "button-group": controlGroup,
   calendar,
+  "calendar-decoration": decoration,
   chip: token,
   "color-button": colorButton,
   "date-picker": datePicker,

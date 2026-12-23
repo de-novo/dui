@@ -30,6 +30,19 @@ private func ring(_ style: UIActivityIndicatorView.Style) -> UIView {
   return view
 }
 
+private func segment(_ title: String, _ state: [String] = [], _ numbers: Facts = [:]) -> Facts {
+  inner("segment", state: state, ["label": [title]]).merging(["numbers": numbers]) { $1 }
+}
+/// A segment that alone cannot be chosen.
+private let off: Facts = ["off": 1]
+
+private func segments(disabled index: Int) -> UIView {
+  let control = UISegmentedControl(items: ["One", "Two", "Three"])
+  control.selectedSegmentIndex = 0
+  control.setEnabled(false, forSegmentAt: index)
+  return control
+}
+
 let controlSpecs: [Spec] = [
   Spec(kind: "switch", variant: nil, source: "UISwitch()",
        states: [[], ["checked"], ["disabled"], ["checked", "disabled"]], make: { UISwitch() }),
@@ -43,6 +56,12 @@ let controlSpecs: [Spec] = [
          control.selectedSegmentIndex = 0
          return control
        }),
+  Spec(kind: "segmented-control", variant: nil, example: "part-disabled", source: "UISegmentedControl.setEnabled(_:forSegmentAt:)",
+       slots: ["content": [segment("One", ["selected"]), segment("Two", [], off), segment("Three")]],
+       make: { segments(disabled: 1) }),
+  Spec(kind: "segmented-control", variant: nil, example: "selected-disabled", source: "UISegmentedControl.setEnabled(_:forSegmentAt:)",
+       slots: ["content": [segment("One", ["selected"], off), segment("Two"), segment("Three")]],
+       make: { segments(disabled: 0) }),
   Spec(kind: "stepper", variant: nil, source: "UIStepper()", states: [[], ["disabled"]],
        make: { UIStepper() }),
   Spec(kind: "progress-bar", variant: nil, source: "UIProgressView(progressViewStyle: .default)",
@@ -109,7 +128,7 @@ let spacingSpecs: [Spec] = [
        }),
 ]
 
-let newSpecs = listSpecs + listTableSpecs + calendarSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs
+let newSpecs = listSpecs + listTableSpecs + calendarSpecs + calendarMarkSpecs + dateSpecs + labelledDateSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tabScreenSpecs + tableSpecs
   + navigationSpecs + toolbarSpecs + valueSpecs + fieldSpecs + boxSpecs + buttonPartSpecs
 
 let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
