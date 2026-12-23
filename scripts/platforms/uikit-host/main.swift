@@ -3,7 +3,7 @@
 // and what UIKit answers about each one. It runs as a background-only app: no window is
 // attached to a scene, nothing takes focus, and it asks for no permission.
 //
-//   uikit-host.app/Contents/MacOS/uikit-host OUTPUT [--scales 1,2]
+//   uikit-host.app/Contents/MacOS/uikit-host OUTPUT [--scales 1,2] [--kinds a,b]
 import UIKit
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -12,6 +12,12 @@ let scales: [CGFloat] = {
     return [1, 2]
   }
   return arguments[index + 1].split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
+}()
+
+/// The kinds to draw; all of them without `--kinds`.
+let only: [String] = {
+  guard let index = arguments.firstIndex(of: "--kinds"), index + 1 < arguments.count else { return [] }
+  return arguments[index + 1].split(separator: ",").map(String.init)
 }()
 
 func build(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String]) -> UIView? {
@@ -35,16 +41,18 @@ func record(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String], 
   let name = ([spec.name] + [size.map(sizeName)].compactMap { $0 } + states).joined(separator: "-")
   var facts: Facts = ["kind": spec.kind, "source": spec.source, "states": states]
   facts["variant"] = spec.variant
-  facts["size"] = size.map(sizeName)
+  facts["size"] = size.map(sizeName) ?? spec.size
   var scenes: Facts = [:]
   for scene in Scene.all {
     guard let view = build(spec, size: size, states: states) else { return nil }
     let window = host(view, in: scene) { frameSize($0, spec) }
     if scenes.isEmpty {
       facts["geometry"] = geometry(view)
-      facts["parts"] = parts(view)
+      facts["parts"] = spec.slots.isEmpty ? parts(view) : parts(view).merging(contentFacts(view)) { $1 }
       facts["texts"] = texts(view)
-      facts["numbers"] = numbers(view)
+      facts["numbers"] = numbers(view).merging(spec.numbers) { _, given in given }
+      if !spec.slots.isEmpty { facts["slots"] = spec.slots }
+      facts["given"] = spec.inset.map { ["inset": number($0)] }
     }
     var drawn: Facts = [:]
     for scale in scales {
@@ -84,7 +92,7 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     let pictures = output.appendingPathComponent("pictures")
     try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
     var cases: Facts = [:]
-    for spec in specs {
+    for spec in specs where only.isEmpty || only.contains(spec.kind) {
       for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {
         for states in spec.states {
           if let found = try record(spec, size: size, states: states, into: pictures) {

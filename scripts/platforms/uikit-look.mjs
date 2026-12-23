@@ -29,6 +29,7 @@ export const SOURCES = {
   switch: `${DOCS}uikit/uiswitch`,
   slider: `${DOCS}uikit/uislider`,
   progress: `${DOCS}uikit/uiprogressview`,
+  ring: `${DOCS}uikit/uiactivityindicatorview`,
   field: `${DOCS}uikit/uitextfield`,
   search: `${DOCS}uikit/uisearchtextfield`,
   segmented: `${DOCS}uikit/uisegmentedcontrol`,
@@ -38,6 +39,12 @@ export const SOURCES = {
   picker: `${DOCS}swiftui/picker`,
   group: `${DOCS}swiftui/controlgroup`,
   split: `${DOCS}uikit/uisplitviewcontroller`,
+  alert: `${DOCS}uikit/uialertcontroller`,
+  calendar: `${DOCS}uikit/uicalendarview`,
+  empty: `${DOCS}uikit/uicontentunavailableview`,
+  listCell: `${DOCS}uikit/uilistcontentconfiguration`,
+  tabs: `${DOCS}uikit/uitabbar`,
+  table: `${DOCS}swiftui/table`,
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
 };
 
@@ -81,12 +88,24 @@ function systemColors(measured) {
   return colors;
 }
 
+/// The part with the spacing between letters that belongs to every font size it names: UIKit
+/// sets the system font wider than its default below 20 points.
+function spaced(part, spacing) {
+  const add = (style) => (typeof style?.fontSize === "number" ? { letterSpacing: spacing[style.fontSize] ?? 0, ...style } : style);
+  const out = { ...part };
+  if (part.style) out.style = add(part.style);
+  if (part.when) out.when = part.when.map((one) => ({ ...one, style: add(one.style) }));
+  if (part.parts) out.parts = part.parts.map((child) => spaced(child, spacing));
+  return out;
+}
+
 export function table(measured) {
   const colors = systemColors(measured);
   const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
   const controls = {};
   for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = build(facts);
-  for (const look of Object.values(controls)) look.root = withInactive(look.root, facts.inactive);
+  const { spacing } = measured.system;
+  for (const look of Object.values(controls)) look.root = spaced(withInactive(look.root, facts.inactive), spacing);
   // Only a Mac window is ever inactive.
   for (const [token, entry] of Object.entries(facts.tokens)) {
     colors[token] = { ...entry, source: token.endsWith("Inactive") ? "catalyst" : entry.source };
@@ -96,7 +115,7 @@ export function table(measured) {
     look: "uikit",
     system: "iOS 26",
     extends: "cupertino",
-    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400 },
+    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400, letterSpacing: spacing[17] },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
     glyphs: facts.glyphs,

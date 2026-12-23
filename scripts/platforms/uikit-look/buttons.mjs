@@ -19,6 +19,7 @@ function geometry(facts, size) {
   const inset = one.parts.contentInsets;
   return {
     box: {
+      minHeight: one.geometry.frame.height,
       paddingTop: inset.top,
       paddingBottom: inset.bottom,
       paddingStart: inset.leading,

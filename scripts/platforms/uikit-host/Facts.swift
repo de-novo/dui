@@ -54,11 +54,30 @@ func parts(_ view: UIView) -> Facts {
   case let field as UITextField:
     return ["textRect": rect(field.textRect(forBounds: field.bounds)),
             "font": field.font.map(describe) ?? [:]]
+  case let bar as UISearchBar:
+    let field = bar.searchTextField
+    var facts: Facts = ["fieldFrame": rect(field.convert(field.bounds, to: bar))]
+    if let scopes = firstView(UISegmentedControl.self, in: bar), bar.showsScopeBar {
+      facts["scopesFrame"] = rect(scopes.convert(scopes.bounds, to: bar))
+    }
+    return facts
+  case let bar as UITabBar:
+    return ["platter": platterFrame(bar).map(rect) ?? [:]]
+  case let ring as UIActivityIndicatorView:
+    return ["color": schemes(ring.color)]
   case let control as UISegmentedControl:
     return ["labels": labels(in: control)]
   default:
     return [:]
   }
+}
+
+/// The first view of a type inside a view.
+func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+  for child in view.subviews {
+    if let found = child as? T ?? firstView(type, in: child) { return found }
+  }
+  return nil
 }
 
 /// The labels with text inside a view, left to right, with their frames in the view.
@@ -94,22 +113,7 @@ let colorNames: [(String, UIColor)] = [
 ]
 
 func colors() -> Facts {
-  var output: Facts = [:]
-  for (name, color) in colorNames {
-    var values: Facts = [:]
-    for dark in [false, true] {
-      let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-      let resolved = color.resolvedColor(with: traits).cgColor
-      if let converted = resolved.converted(
-        to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .relativeColorimetric, options: nil),
-        let components = converted.components, components.count == 4
-      {
-        values[dark ? "dark" : "light"] = hex(components.map { Int(($0 * 255).rounded()) })
-      }
-    }
-    output[name] = values
-  }
-  return output
+  Dictionary(uniqueKeysWithValues: colorNames.map { ($0.0, schemes($0.1)) })
 }
 
 /// The texts the control shows, as its public properties hold them.
@@ -122,6 +126,8 @@ func texts(_ view: UIView) -> Facts {
     if let text = field.text, !text.isEmpty { texts["string"] = text }
     if let placeholder = field.placeholder, !placeholder.isEmpty { texts["placeholder"] = placeholder }
     return texts
+  case let bar as UISearchBar:
+    return texts(bar.searchTextField)
   case let segments as UISegmentedControl:
     return ["segments": (0..<segments.numberOfSegments).map { segments.titleForSegment(at: $0) ?? "" }]
   default:

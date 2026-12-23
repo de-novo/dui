@@ -1,19 +1,34 @@
 // One builder per control kind the UIKit host measured. Each reads its measured cases and
 // returns the control's entry of rules/controls/uikit.v1.json. Every other kind comes from the
 // `cupertino` look, which the table extends.
+import { alertAction, alertDialog } from "./alert.mjs";
 import { button } from "./buttons.mjs";
-import { field, search } from "./fields.mjs";
+import { calendar } from "./calendar.mjs";
+import { emptyState } from "./empty.mjs";
+import { field } from "./fields.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker, splitView } from "./layout.mjs";
+import { listRow } from "./list.mjs";
+import { progressRing } from "./ring.mjs";
+import { search, token } from "./search.mjs";
 import { segment, segmentedControl } from "./segments.mjs";
+import { tabBar, tabBarItem } from "./tabs.mjs";
+import { table, tableRow } from "./table.mjs";
 import { progress, slider, stepper, toggle } from "./values.mjs";
 
 export const CONTROLS = {
+  "alert-dialog": alertDialog,
   button,
   "button-group": controlGroup,
+  calendar,
+  chip: token,
+  "dialog-action": alertAction,
   "drop-down-list": menuPicker,
+  "empty-state": emptyState,
   "icon-label": iconLabel,
   "labeled-value": labeledValue,
+  "list-row": listRow,
   "progress-bar": progress,
+  "progress-ring": progressRing,
   "search-field": search,
   segment,
   "segmented-control": segmentedControl,
@@ -21,5 +36,9 @@ export const CONTROLS = {
   "split-view": splitView,
   stepper,
   switch: toggle,
+  "tab-bar": tabBar,
+  "tab-bar-item": tabBarItem,
+  table,
+  "table-row": tableRow,
   "text-field": field,
 };

@@ -1,7 +1,6 @@
 // Text fields. The words start where UIKit's `textRect(forBounds:)` puts them; the fill, the
-// border, the corner and the magnifier come from the host's pictures.
-import { magnifier } from "../shapes.mjs";
-import { cornerAt, text, unmeasured } from "./shared.mjs";
+// border and the corner come from the host's pictures.
+import { cornerAt, text } from "./shared.mjs";
 
 /// The padding at each end that puts the words in UIKit's text rect, inside a border of
 /// `border` points.
@@ -41,57 +40,6 @@ export function field(facts) {
       },
       when: [{ if: ["disabled"], style: { background: facts.color("fieldFillDisabled", "text-field-disabled", "fill") } }],
       parts: words,
-    },
-  };
-}
-
-/// A search field: a glass capsule with a 1-point edge, the magnifier where it was measured,
-/// and the words where the text rect starts.
-export function search(facts) {
-  const id = "search-field";
-  const { height } = facts.frame(id);
-  const mark = facts.probe(id, "magnifier");
-  facts.glyph("magnifier", magnifier(mark, "drawn"));
-  return {
-    source: "search",
-    open: [
-      { what: "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn" },
-      {
-        what: "The magnifier is our own drawing from plain geometry at the measured box and stroke; the symbol UIKit draws has its own curves",
-      },
-      unmeasured("The clear button"),
-    ],
-    root: {
-      name: "field",
-      source: "measured",
-      style: {
-        position: "relative",
-        alignItems: "center",
-        width: "fill",
-        height,
-        ...padding(facts, id, 1),
-        borderRadius: height / 2,
-        borderWidth: 1,
-        borderStyle: "solid",
-        borderColor: facts.color("searchEdge", id, "edge"),
-        background: facts.color("searchFill", id, "fill"),
-        color: "$label",
-      },
-      parts: [
-        {
-          name: "magnifier",
-          glyph: "magnifier",
-          style: {
-            position: "absolute",
-            left: mark.x - 1,
-            top: mark.y - 1,
-            width: mark.width,
-            height: mark.height,
-            color: facts.color("magnifier", id, "magnifier", "color", { light: facts.probe(id, "fill"), dark: facts.probe(id, "fill", "dark") }),
-          },
-        },
-        ...words,
-      ],
     },
   };
 }

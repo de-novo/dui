@@ -41,9 +41,11 @@ const HOSTS = {
     pictures: "target/uikit-host/pictures",
     margin: 8,
     windowColor: "systemBackground",
-    // The hosted SwiftUI cases hold plain blocks and symbols, to measure where the parts go;
-    // a model holds no such content.
-    compared: (one) => !one.source.startsWith("SwiftUI."),
+    // A hosted SwiftUI case without `slots` holds plain blocks and symbols, to measure where
+    // the parts go; a model holds no such content.
+    compared: (one) => Boolean(one.slots) || !one.source.startsWith("SwiftUI."),
+    // A control with more than its own box, such as the list under a search bar, sizes itself.
+    framesRoom: (one) => Boolean(one.given),
   },
   // One host draws two looks: each case names its own, and stands on that look's window.
   flutter: {
@@ -133,6 +135,11 @@ function model(id, one, scene, width, height) {
       if (slot !== "content") (slots[slot] ??= []).push(child);
     }
   }
+  for (const [slot, items] of Object.entries(one.slots ?? {})) {
+    const nodes = items.map((entry, at) => contentNode(entry, `${slot}.${at}`, { ...control, state }));
+    children.push(...nodes);
+    if (slot !== "content") (slots[slot] ??= []).push(...nodes.map(({ id }) => id));
+  }
   if (Object.keys(slots).length) control.slots = slots;
   // Content the host's own layout placed inside the control, such as the label of a table
   // row, stands where the host put it: the app's layout, not the look.
@@ -159,13 +166,14 @@ function model(id, one, scene, width, height) {
   // A width the app gave the control, as a container gives one, stays the app's layout.
   else if (one.given?.width) element.style = [declare("width", px(one.given.width))];
   if (children.length) element.children = children;
+  const inset = px(one.given?.inset ?? 0);
   const room = host.framesRoom?.(one)
     ? {
         kind: "element",
         id: "room",
         tag: "div",
         location,
-        style: [...sized, declare("direction", { kind: "keyword", value: "column" }), declare("alignItems", { kind: "keyword", value: "start" })],
+        style: [...sized, declare("boxSizing", { kind: "keyword", value: "border-box" }), declare("paddingStart", inset), declare("paddingEnd", inset), declare("direction", { kind: "keyword", value: "column" }), declare("alignItems", { kind: "keyword", value: "start" })],
         children: [element],
       }
     : element;
@@ -195,6 +203,33 @@ function model(id, one, scene, width, height) {
   };
 }
 
+/// What the application gives a control, as the host records it in `slots`: a text, a plain
+/// block in the text color that stands for a picture (`{box: [width, height]}`), or a control
+/// (`{kind, variant, size, state, numbers, slots}`) in the look, scheme and window of its parent.
+function contentNode(entry, id, parent) {
+  if (typeof entry === "string") return { kind: "text", id, location, parts: [{ kind: "literal", value: entry }] };
+  if (entry.box) {
+    const [width, height] = entry.box;
+    const literal = (value) => ({ kind: "literal", value });
+    const fill = [declare("fillPaint", { kind: "keyword", value: "currentcolor" })];
+    const shape = { kind: "element", id: `${id}/shape`, tag: "path", location, props: { d: literal(`M0 0H${width}V${height}H0Z`) }, style: fill };
+    const style = [declare("display", { kind: "keyword", value: "block" }), declare("width", px(width)), declare("height", px(height)), declare("shrink", { kind: "number", value: 0 })];
+    const props = { viewBox: literal(`0 0 ${width} ${height}`), width: literal(`${width}`), height: literal(`${height}`) };
+    return { kind: "element", id, tag: "svg", location, props, style, children: [shape] };
+  }
+  const { slots = {}, state = [], ...own } = entry;
+  const control = { look: parent.look, scheme: parent.scheme, ...own };
+  const all = [...state, ...parent.state.filter((one) => one === "inactive")];
+  if (all.length) control.state = all;
+  const children = [];
+  for (const [slot, items] of Object.entries(slots)) {
+    const nodes = items.map((inner, at) => contentNode(inner, `${id}/${slot}.${at}`, { ...control, state: all }));
+    children.push(...nodes);
+    if (slot !== "content") (control.slots ??= {})[slot] = nodes.map((node) => node.id);
+  }
+  return { kind: "element", id, tag: "Control", location, control, ...(children.length ? { children } : {}) };
+}
+
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
 /// state of its parent, and selected when `selected` holds.
 function item(kind, text, selected, parent) {
@@ -209,8 +244,10 @@ function item(kind, text, selected, parent) {
 /// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
 function textRects(one) {
   const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
-  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
-  if (!one.texts) return [];
+  // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
+  const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
+  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame), ...words.map(([, mark]) => mark)].filter(Boolean);
+  if (!one.texts && !one.slots) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
   return rects.map((rect) => {
     const left = Math.floor(host.margin + rect.x - (inset.left ?? 0)) - 1;
@@ -299,7 +336,9 @@ for (const [id, one] of Object.entries(measured.cases)) {
   }
 }
 if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
-await run(path.join(repoRoot, "target/debug/examples/expand_controls"), jobs.flatMap((job) => [job.model, job.expanded]));
+// The tables as they are on disk, so that a changed look needs no build.
+const looks = ["--looks", path.join(repoRoot, "rules/controls")];
+await run(path.join(repoRoot, "target/debug/examples/expand_controls"), looks.concat(jobs.flatMap((job) => [job.model, job.expanded])));
 const list = path.join(out, "dui.tsv");
 fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, job.width, job.height].join("\t")).join("\n"));
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).

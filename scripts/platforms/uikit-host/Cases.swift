@@ -24,6 +24,12 @@ let buttonSpecs: [Spec] = configurations.map { name, configuration in
     states: pressable, make: { button(configuration) })
 }
 
+private func ring(_ style: UIActivityIndicatorView.Style) -> UIView {
+  let view = UIActivityIndicatorView(style: style)
+  view.hidesWhenStopped = false
+  return view
+}
+
 let controlSpecs: [Spec] = [
   Spec(kind: "switch", variant: nil, source: "UISwitch()",
        states: [[], ["checked"], ["disabled"], ["checked", "disabled"]], make: { UISwitch() }),
@@ -42,6 +48,11 @@ let controlSpecs: [Spec] = [
   Spec(kind: "progress-bar", variant: nil, source: "UIProgressView(progressViewStyle: .default)",
        frame: CGSize(width: 160, height: 0),
        make: { let bar = UIProgressView(progressViewStyle: .default); bar.progress = 0.4; return bar }),
+  Spec(kind: "progress-ring", variant: nil, source: "UIActivityIndicatorView.Style.medium",
+       make: { ring(.medium) }),
+  Spec(kind: "progress-ring", variant: nil, example: "large",
+       source: "UIActivityIndicatorView.Style.large", size: "large",
+       make: { ring(.large) }),
   Spec(kind: "page-indicator", variant: nil, source: "UIPageControl()",
        make: { let pages = UIPageControl(); pages.numberOfPages = 3; return pages }),
   Spec(kind: "text-field", variant: nil, source: "UITextField.BorderStyle.roundedRect",
@@ -110,18 +121,9 @@ let spacingSpecs: [Spec] = [
        }),
 ]
 
-/// Ink runs across the middle of a view. A split view's two panes are flat colors, so
-/// their extents give the sidebar's width.
-func rowProbes(_ view: UIView) -> [String: Probe] {
-  let size = view.frame.size
-  if size.width >= 1000 {
-    return ["sidebar": .extent(CGPoint(x: 24, y: size.height * 0.6)),
-            "detail": .extent(CGPoint(x: size.width - 4, y: size.height / 2))]
-  }
-  return ["segments": .segments(size.height / 2)]
-}
+let newSpecs = listSpecs + calendarSpecs + emptySpecs + alertSpecs + searchSpecs + tabSpecs + tableSpecs
 
-let specs = (buttonSpecs + controlSpecs + spacingSpecs).map { spec in
+let specs = (buttonSpecs + controlSpecs + spacingSpecs + newSpecs).map { spec in
   var spec = spec
   spec.probes = probes(spec)
   return spec
