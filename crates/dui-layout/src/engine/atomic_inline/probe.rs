@@ -10,7 +10,7 @@ use crate::{
         },
         inline_align,
         layout_pass::{Layout, layout_impl},
-        output::{BoxNode, LayoutError, LayoutFacts, LayoutInput},
+        output::{BoxNode, LayoutError, LayoutFacts, LayoutInput, NodeLayoutFacts},
         percentages::length_evidence::pending_percentage_length_expression,
         reasons::push_unresolved_once,
         root_sizing::{RootPercentageBases, RootSizing, RootWidthSpace},
@@ -363,6 +363,7 @@ impl Probe<'_> {
                     height: None,
                     atomic_probe: true,
                 },
+                line_marks: true,
             },
         )
     }
@@ -485,6 +486,15 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
     // The nested root is the same source element as the outer atomic inline item. The
     // outer item fact carries its inline participation; descendant facts carry the
     // formatting context inside the independent atomic box.
-    facts.remove(&element.id);
+    let own = facts.remove(&element.id);
+    // A horizontal box in a vertical line has its finished boxes there.
+    if let Some(upright) = own.and_then(|fact| fact.upright) {
+        let fact = NodeLayoutFacts {
+            inline_item: Some(true),
+            upright: Some(upright),
+            ..NodeLayoutFacts::default()
+        };
+        facts.insert(element.id.clone(), fact);
+    }
     Ok((root, facts, transforms))
 }

@@ -1661,7 +1661,7 @@
     },
     "windowTabRimInnerInactive": {
       "light": "#f8f8f8",
-      "dark": "#4c4d4d",
+      "dark": "#4d4d4d",
       "source": "measured"
     },
     "windowTabTrack": {
@@ -1681,7 +1681,7 @@
     },
     "zoomButtonRim": {
       "light": "#00b626",
-      "dark": "#00ac1d",
+      "dark": "#00ad1d",
       "source": "measured"
     },
     "zoomButtonRimInactive": {

@@ -37,7 +37,7 @@ test("published fonts keep their address and drop the bytes the archive does not
   assert.deepEqual(model, once);
   assert.deepEqual(model.documentStyle.fontFaces[0]?.sources, [
     local,
-    { kind: "external", url: "fonts/inter.woff2", format: "woff2" },
+    { kind: "unavailable", path: "fonts/inter.woff2", format: "woff2" },
     { kind: "external", url: "https://fonts.example/inter.woff2", license: "OFL-1.1" },
   ]);
   assert.deepEqual(model.documentStyle.fontFaces[1]?.sources, [linked]);

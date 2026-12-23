@@ -707,6 +707,8 @@ mod tests {
                 height: 1.0,
                 cut_left: false,
                 cut_right: false,
+                cut_top: false,
+                cut_bottom: false,
             }];
         }
         if out.id == "table" {

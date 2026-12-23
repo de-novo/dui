@@ -32,6 +32,11 @@ function interactiveSize(controls, measured, base) {
   }
 }
 
+/// Compose measures and places everything in whole pixels.
+function wholePixels(controls) {
+  for (const { root } of Object.values(controls)) root.style = { ...root.style, pixelSnapping: "round" };
+}
+
 export function table(measured, base) {
   const tokens = new Tokens(base.colors);
   const own = texts(measured);
@@ -40,6 +45,7 @@ export function table(measured, base) {
     Object.entries(CONTROLS).map(([kind, build]) => [kind, build(base.controls[kind], measured, tokens, known)]),
   );
   interactiveSize(controls, measured, base);
+  wholePixels(controls);
   return {
     schemaVersion: 1,
     look: "compose",

@@ -36,12 +36,27 @@ pub(super) fn planar(m: &Matrix4) -> bool {
     m[2] == [0.0, 0.0, 1.0, 0.0] && (0..4).all(|row| row == 2 || m[row][2] == 0.0)
 }
 
+const TOLERANCE: f64 = 1e-9;
+
+/// `(horizontal scale, vertical scale, x, y)` when the homography is a translation with a
+/// positive scale along each axis.
+pub(super) fn along_axes(h: &Homography) -> Option<(f64, f64, f64, f64)> {
+    let [a, b, c, d, e, f] = t::affine(h)?;
+    (b.abs() <= TOLERANCE && c.abs() <= TOLERANCE && a > 0.0 && d > 0.0).then_some((a, d, e, f))
+}
+
+/// `(b, f)` of `y' = b · x + f`, when the homography turns `x` a quarter so that lines along
+/// it run straight down or up.
+pub(super) fn quarter_turn(h: &Homography) -> Option<(f64, f64)> {
+    let [a, b, c, d, _, f] = t::affine(h)?;
+    (a.abs() <= TOLERANCE && d.abs() <= TOLERANCE && b.abs() > TOLERANCE && c.abs() > TOLERANCE)
+        .then_some((b, f))
+}
+
 /// `(scale, x, y)` when the homography is a translation with one positive scale.
 pub(super) fn similarity(h: &Homography) -> Option<(f64, f64, f64)> {
-    let [a, b, c, d, e, f] = t::affine(h)?;
-    let tolerance = 1e-9;
-    (b.abs() <= tolerance && c.abs() <= tolerance && (a - d).abs() <= tolerance && a > 0.0)
-        .then_some((a, e, f))
+    let (across, down, x, y) = along_axes(h)?;
+    ((across - down).abs() <= TOLERANCE).then_some((across, x, y))
 }
 
 /// `(scale, x, y)` when the box's transform, painted at painter `scale` with no transform

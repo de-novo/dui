@@ -4,6 +4,10 @@
 
 const PENDING: { group: string; properties: string[] }[] = [
   {
+    group: "Shadows: the light that casts an elevation",
+    properties: ["elevationLight"],
+  },
+  {
     group: "Layout: containment, fragmentation, multi-column, margin trim, embedded content",
     properties: [
       "embeddedContentSizing",
@@ -15,76 +19,10 @@ const PENDING: { group: string; properties: string[] }[] = [
     ],
   },
   {
-    group: "Scrolling and scroll markers",
-    properties: [
-      "scrollSnapType",
-      "scrollSnapAlign",
-      "scrollPaddingTop",
-      "scrollPaddingRight",
-      "scrollPaddingBottom",
-      "scrollPaddingLeft",
-      "scrollMarginTop",
-      "scrollMarginRight",
-      "scrollMarginBottom",
-      "scrollMarginLeft",
-      "initialScrollTarget",
-      "scrollMarkerGroup",
-      "scrollMarkers",
-      "scrollEdgeEffect",
-      "scrollEdgeEffectLength",
-    ],
-  },
-  {
-    group: "Anchor positioning",
-    properties: [
-      "anchorName",
-      "anchorScope",
-      "placementAnchor",
-      "placementArea",
-      "placementFallbacks",
-      "placementFallbackOrder",
-      "placementVisibility",
-    ],
-  },
-  {
-    group: "Text: native line boxes, glyph transforms, fitting, initial letters, math, ruby",
-    properties: [
-      "leadingDistribution",
-      "minLineBoxHeight",
-      "maxLineBoxHeight",
-      "textWidthBasis",
-      "paragraphSpacing",
-      "glyphScaleX",
-      "glyphSkewX",
-      "firstBaselineOffset",
-      "lastBaselineOffset",
-      "lineThroughColor",
-      "lineThroughStyle",
-      "minLines",
-      "textFit",
-      "textFitMinimumSize",
-      "textFitMaximumSize",
-      "initialLetterSize",
-      "initialLetterSink",
-      "mathStyle",
-      "mathShift",
-      "rubyPosition",
-      "rubyAlign",
-      "rubyOverhang",
-    ],
-  },
-  {
-    group: "Line strut (the adapter writes it as the block's font and line height)",
-    properties: [
-      "lineStrutFontFamily",
-      "lineStrutFontSize",
-      "lineStrutFontWeight",
-      "lineStrutFontStyle",
-      "lineStrutLineHeight",
-      "lineStrutLeading",
-      "lineStrutLeadingDistribution",
-      "lineStrutMode",
-    ],
+    // A family shows only through its line metrics, which differ too little between the
+    // families every machine has; it waits for a fixture font of metrics of its own.
+    group: "Line strut font family",
+    properties: ["lineStrutFontFamily"],
   },
   {
     group: "Strokes and edge cutouts",

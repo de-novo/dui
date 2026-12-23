@@ -6,7 +6,6 @@ import { shadowOf } from "../soft-shadow.mjs";
 const id = (name) => `split-view-${name}`;
 const divider = (style) => `split-view.${style}`;
 const STACKED = "has:stacked";
-const PLAIN = ["!variant:thick|pane-splitter"];
 
 /// The shadow under a sheet of glass, from the darkness above and below that of a sidebar.
 export function glassShadow(facts) {

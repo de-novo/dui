@@ -27,6 +27,11 @@ smallvec = "1"
 [dev-dependencies]
 tempfile = "3"
 
+# The text system of the window, which tests can make away from the main thread. It is in the
+# build already, through gpui-kit.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_platform_apple = { version = "0.3.0", features = ["font-kit"] }
+
 [profile.dev]
 debug = 0
 incremental = false

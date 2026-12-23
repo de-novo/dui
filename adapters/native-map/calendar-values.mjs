@@ -2,7 +2,7 @@
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { readFileSync } from "node:fs";
-import { daysAround, daysOf, weekdayNames, weekStartOf } from "./calendar-weeks.mjs";
+import { daysAround, daysOf, following, weekdayNames, weekStartOf } from "./calendar-weeks.mjs";
 import { yearsOf } from "./year-list.mjs";
 
 const { controls } = JSON.parse(
@@ -177,6 +177,12 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     if (written !== undefined) found.slots[slot] = [written];
   }
   if (rule.grid && shown) Object.assign(found.numbers, daysOf({ ...values, shown, hasRows: rule.rows, isFilled: rule.weeks }));
+  // A calendar that goes on with the next month under this one.
+  if (rule.following?.includes(variant) && shown) {
+    const next = following({ ...values, shown });
+    Object.assign(found.numbers, next.numbers);
+    found.slots["next-month"] = [textOf(rule.texts.month, { ...values, shown: next.shown }, locale)];
+  }
   const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
   if (rule.grid && isNamed) found.slots.weekdays = weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
   if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule.weeks));

@@ -18,13 +18,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { adapterRoot, option, repoRoot, run, preferCachedChrome } from "./chrome-models.mjs";
+import { adapterRoot, drawInDui, option, repoRoot, run, preferCachedChrome } from "./chrome-models.mjs";
 import { difference } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
 
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/html-defaults")));
 const dui = path.resolve(option("--dui", path.join(repoRoot, "target/debug/dui")));
-const tool = path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models")));
 const source = path.resolve(option("--pages", path.join(adapterRoot, "fixtures/html-defaults/pages.tsv")));
 const [width, height] = [option("--width", "390"), option("--height", "260")];
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -54,7 +53,7 @@ for (const [name, body, attributes = ""] of pages) {
     `<!DOCTYPE html>\n<html ${attributes}><head><title>${name}</title></head><body>${plain(body)}</body></html>\n`);
 }
 
-async function drawInDui() {
+async function drawPages() {
   const env = { ...process.env, HOME: folder("home") };
   const map = spawnSync(dui, ["map", folder("project"), "--html-dir", "pages"], { env, encoding: "utf8", maxBuffer: 1 << 28 });
   const file = path.join(JSON.parse(map.stdout).output ?? "", "source-model.json");
@@ -70,7 +69,7 @@ async function drawInDui() {
   });
   fs.writeFileSync(folder("dui.tsv"), pages
     .map(([name]) => [folder(`models/${name}.json`), folder(`dui/${name}.png`), width, height].join("\t")).join("\n"));
-  await run(tool, [folder("dui.tsv")]);
+  await drawInDui(folder("dui.tsv"));
 }
 
 async function drawInChrome() {
@@ -93,7 +92,7 @@ async function drawInChrome() {
 
 const build = spawnSync("npm", ["--prefix", "adapters/render-web", "run", "build"], { cwd: repoRoot, encoding: "utf8" });
 if (build.status !== 0) throw new Error(build.stdout + build.stderr);
-await Promise.all([drawInDui(), drawInChrome()]);
+await Promise.all([drawPages(), drawInChrome()]);
 
 const [limit, most] = [Number(option("--color", "24")), Number(option("--pixels", "8"))];
 const rows = pages.map(([name]) => {

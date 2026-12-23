@@ -355,6 +355,18 @@ pub(super) fn snap(rect: Rect, device: f32) -> Rect {
     )
 }
 
+/// How far the corners reach from the left, top, right and bottom side of the box.
+pub(crate) fn corner_reach(radii: EllipticalRadii) -> [f32; 4] {
+    let across = |corner: EllipticalRadius| corner.horizontal + corner.beyond.0.max(0.0);
+    let down = |corner: EllipticalRadius| corner.vertical + corner.beyond.1.max(0.0);
+    [
+        across(radii.top_left).max(across(radii.bottom_left)),
+        down(radii.top_left).max(down(radii.top_right)),
+        across(radii.top_right).max(across(radii.bottom_right)),
+        down(radii.bottom_left).max(down(radii.bottom_right)),
+    ]
+}
+
 pub(super) fn corner_inset(radius: EllipticalRadius, distance: f32) -> f32 {
     corner_shape::inset_at(radius, distance)
 }

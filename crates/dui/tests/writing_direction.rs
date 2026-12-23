@@ -12,6 +12,9 @@ use dui_layout::{
 };
 use std::fs;
 
+#[path = "writing_direction/vertical_boxes.rs"]
+mod vertical_boxes;
+
 struct Page {
     model: sm::SourceModel,
     boxes: BoxNode,
@@ -743,9 +746,9 @@ fn outside_symbolic_markers_hang_off_the_start_edge_in_rtl() {
 #[test]
 fn boxes_an_unsupported_vertical_writing_mode_resizes_or_moves_are_reported() {
     // A vertical block is laid out: Chrome v 20x33.81 (the length of its line) and n below
-    // it. An inline vertical span makes q 65 high in Chrome (dui 20); a and b sit at x 250
-    // and 200 in the vertical container (dui 0, 0). `fixed` has a declared size on both
-    // axes, so nothing outside it changes.
+    // it, and a and b at x 250 and 200 in the vertical container c. An inline vertical span
+    // makes q 65 high in Chrome (dui 20). `fixed` has a declared size on both axes, so nothing
+    // outside it changes.
     let main = page(
         r#"<div id=p style="width:300px"><div id=v style="writing-mode:vertical-rl">hello</div><div id=n style="height:10px"></div></div>
 <div id=q>ab<span style="writing-mode:vertical-rl">hello</span>cd</div><div id=r>x</div>
@@ -762,12 +765,13 @@ fn boxes_an_unsupported_vertical_writing_mode_resizes_or_moves_are_reported() {
             .iter()
             .any(|reason| reason.starts_with("writingMode:"))
     };
-    for id in ["q", "r", "a", "b"] {
+    for id in ["q", "r"] {
         assert!(reported(id), "{id}: {:?}", main.layout_unresolved(id));
     }
-    for id in ["v", "p", "n"] {
+    for id in ["v", "p", "n", "a", "b"] {
         assert!(!reported(id), "{id}: {:?}", main.layout_unresolved(id));
     }
+    assert_eq!((main.rect("a").0, main.rect("b").0), (250.0, 200.0));
     let (_, _, width, height) = main.rect("v");
     assert_eq!(width, 20.0);
     assert_eq!(main.rect("n").1, height);

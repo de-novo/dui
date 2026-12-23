@@ -82,7 +82,7 @@ impl ListDelegate for Routes {
 impl DuiDesktopView {
     pub(super) fn open_screen_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(run) = self.active_run() else { return };
-        let strings = super::i18n::strings(self.lang);
+        let strings = crate::i18n::strings(self.lang);
         let title = strings.find_screen;
         let routes = Routes {
             paths: run.screens.iter().map(|s| s.path.clone()).collect(),
@@ -122,7 +122,8 @@ impl DuiDesktopView {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{DuiDesktopView, LaunchOptions, UiLang, ViewMode, route_short_name};
+    use super::super::{DuiDesktopView, route_short_name};
+    use crate::options::{LaunchOptions, ViewMode};
     use gpui_kit::{AppContext, TestAppContext, WindowOptions, test::TestWindowExt};
     use std::{env, path::PathBuf};
 
@@ -135,18 +136,8 @@ mod tests {
             cx.set_reduce_motion(true);
             let opts = LaunchOptions {
                 dui_home,
-                project: None,
-                run_id: None,
-                screen_path: None,
-                view: ViewMode::Overview,
-                canvas_diff: false,
-                capture_evidence: false,
-                full_1x: false,
-                card_width: None,
-                dark: true,
-                lang: UiLang::En,
-                viewport_width: 1440,
                 viewport_height: 920,
+                ..LaunchOptions::default()
             };
             gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
                 cx.new(|cx| DuiDesktopView::new(opts, window, cx))

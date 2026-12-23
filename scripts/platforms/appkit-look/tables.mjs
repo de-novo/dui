@@ -10,7 +10,6 @@ import { chevron } from "../shapes.mjs";
 const STYLES = { inset: "table", plain: "table.plain", "full-width": "table.full-width", "source-list": "table.source-list" };
 const EDGE = ["!variant:plain|full-width"];
 const SIDEBAR = ["variant:source-list"];
-const NONE = "#00000000";
 
 const bottom = ({ y, height }) => y + height;
 const parts = (facts, id) => facts.case(id).parts;

@@ -32,10 +32,21 @@ pub(super) fn color_value(values: &BTreeMap<String, crate::RValue>, name: &str) 
     }
 }
 
+/// The border box of a laid-out box. Chrome keeps lengths in whole 1/64 px, rounded down,
+/// and an edge halfway between two device pixels goes to the farther one; GPUI rounds such
+/// an edge toward zero. A box between pixels lies a hair further along, so that both choose
+/// the same.
 pub(super) fn frame(node: &BoxNode) -> Bounds<Pixels> {
+    const HAIR: f64 = 1.0 / 1024.0;
+    // The noise of sums and of `f32` lengths must not take a whole unit away.
+    let units = |length: f64| ((length + HAIR / 4.0) * 64.0).floor() / 64.0;
+    let start = |at: f64| {
+        let at = units(at);
+        px((if at == at.floor() { at } else { at + HAIR }) as f32)
+    };
     Bounds {
-        origin: point(px(node.x as f32), px(node.y as f32)),
-        size: size(px(node.width as f32), px(node.height as f32)),
+        origin: point(start(node.x), start(node.y)),
+        size: size(px(units(node.width) as f32), px(units(node.height) as f32)),
     }
 }
 
@@ -56,5 +67,29 @@ pub(super) fn edges(e: EdgeSizes) -> Edges<Pixels> {
         right: px(e.right as f32),
         bottom: px(e.bottom as f32),
         left: px(e.left as f32),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::frame;
+    use dui_layout::BoxNode;
+
+    #[test]
+    fn an_edge_between_two_pixels_goes_where_chrome_puts_it() {
+        let edges = |x: f64, width: f64| {
+            let node: BoxNode = serde_json::from_value(serde_json::json!({
+                "id": "b", "kind": "element", "x": x, "y": 0.0, "width": width, "height": 1.0,
+            }))
+            .expect("box");
+            let frame = frame(&node);
+            // As GPUI rounds: halves toward zero.
+            [frame.left(), frame.right()].map(|edge| (f32::from(edge) - 0.5).ceil())
+        };
+        assert_eq!(edges(5.0, 10.0), [5.0, 15.0]);
+        // Chrome draws a box at 5.5 from the pixel 6 on.
+        assert_eq!(edges(5.5, 10.0), [6.0, 16.0]);
+        // 5.2 and 20.3 are 5.1875 and 20.296875 in units of 1/64 px: together under 25.5.
+        assert_eq!(edges(5.2, 20.3), [5.0, 25.0]);
     }
 }

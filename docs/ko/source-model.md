@@ -1,4 +1,6 @@
 # dui 소스 모델
+> 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `weekday:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 높이 그림자를 드리우는 빛 `elevationLight`(`levels`, `window`, `overhead`)와 그 정의·공식 출처·측정 결과를 다루는 "Elevation shadows" 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 룩 표에 안쪽 컨트롤이 바깥 컨트롤의 상태와 숫자를 이어받는 `use`의 `inherit`와 `shared` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `column:`이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 룩 표의 `above:` 조건에 다른 숫자의 이름을 쓸 수 있게 되고, 길이의 `times`에 `neutral`, `rest`, `neutral-rest`가 추가되었다. 이 번역은 아직 반영하지 않았다.
@@ -85,6 +87,8 @@
 > 2026-12-22: 영어판에 `anchorName`, `anchorScope`, `placementAnchor`, `placementArea`, `placementFallbacks`, `placementFallbackOrder` 속성과 `anchor` 계산 노드, `alignSelf`·`justifySelf`의 `anchorCenter` 값이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `initialScrollTarget`, `initialScrollPosition`, `scrollSnapType`, `scrollSnapAlign`, `scrollPadding*`, `scrollMargin*`, `scrollMarkerGroup` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `willChange` 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 글꼴 소스 `unavailable`(아카이브에 싣지 않은 프로젝트 글꼴 파일)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+
 > 2026-12-23: 영어판에 스타일 속성 `shadowBlurStyle`, `grainTexture`, `materialUnion`, `surfaceLighting`, `shaderEffect`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 문서 루트 `html`의 필터 예외, `backdrop-filter`와 읽지 못한 필터의 포함 블록 규칙, 변환·필터 조상 안 fixed 상자의 미해결 기록, `-webkit-box-reflect` 무효 값 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 마스크 테두리 `maskBorder`(`-webkit-mask-box-image`)와 반사 `reflection`(`-webkit-box-reflect`) 속성 및 `reflection` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.

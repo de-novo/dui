@@ -71,6 +71,7 @@ pub(super) fn backdrop(
         width: width + 2 * pad,
         height: height + 2 * pad,
         scale: inside.scale,
+        place: inside.place,
         pixels: Vec::new(),
     };
     padded.pixels = (0..padded.height)

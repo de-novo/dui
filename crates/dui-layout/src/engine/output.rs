@@ -1,7 +1,7 @@
 //! The input, result and error types of the layout.
 
 use super::{
-    orthogonal::GlyphTurn,
+    orthogonal::{GlyphTurn, Upright},
     scroll::{EdgeFade, ScrollIndicators, ScrollPosition},
     table::{BoxArea, CollapsedBorder},
 };
@@ -106,6 +106,12 @@ pub struct InlineBoxFragment {
     /// The same for the right end.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cut_right: bool,
+    /// In a vertical line the box goes on past the top of this part instead.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cut_top: bool,
+    /// The same for the bottom.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cut_bottom: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -361,6 +367,13 @@ pub struct NodeLayoutFacts {
     /// it is a query container whose size is proven.
     #[serde(skip)]
     pub query_container: Option<QueryContainers>,
+    /// The margins across the line of an atomic box in it, top and bottom, which `margin`
+    /// leaves out.
+    #[serde(skip)]
+    pub(crate) line_margins: (f64, f64),
+    /// The boxes of a horizontal box in a vertical subtree, until the subtree is turned.
+    #[serde(skip)]
+    pub(crate) upright: Option<Box<Upright>>,
 }
 
 /// Facts for every laid-out node of one layout, keyed by model node id.

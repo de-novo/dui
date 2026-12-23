@@ -259,6 +259,10 @@ fun caseFacts(spec: Spec, states: List<String>, drawn: Drawn, own: Drawn, scenes
     spec.content(states.toSet()).takeIf { it.isNotEmpty() }?.let { pieces -> put("content", pieces.map { it.facts() }) }
     if (spec.numbers.isNotEmpty()) put("numbers", spec.numbers)
     if (spec.screen.margin != MARGIN) put("margin", spec.screen.margin)
+    // The light of a shadow stands above the middle of the screen's top edge.
+    if (spec.screen.width != Screen().width || spec.screen.height != Screen().height) {
+        put("screen", mapOf("width" to spec.screen.width, "height" to spec.screen.height))
+    }
     listOf("width" to spec.width, "height" to spec.height).mapNotNull { (name, given) -> given?.let { name to it } }.takeIf { it.isNotEmpty() }?.let { put("given", it.toMap()) }
     put("scenes", scenes)
 }

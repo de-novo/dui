@@ -97,7 +97,8 @@ pub fn lay_out(
     Some(block.lay_out(text, &style, measurer))
 }
 
-fn text_style(font: &sm::DrawFont, line_height: Option<f64>) -> TextStyle {
+/// The style of a line of a drawing's text.
+pub fn text_style(font: &sm::DrawFont, line_height: Option<f64>) -> TextStyle {
     TextStyle {
         font: TextFont {
             family: font.families.join(", "),

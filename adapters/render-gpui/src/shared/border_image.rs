@@ -36,6 +36,9 @@ type Area = [f32; 4];
 /// Edges in `[top, right, bottom, left]` order.
 type Sides = [f32; 4];
 
+/// The start and length of every tile along both axes: columns and rows.
+type Tiles<'a> = (&'a [(f32, f32)], &'a [(f32, f32)]);
+
 const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
 
 /// Why a border image is not drawn.
@@ -404,6 +407,46 @@ fn bounds([x, y, width, height]: Area) -> Rect {
     }
 }
 
+/// For each of `count` pixels along one axis, the pixels of the source it is mixed from and
+/// their weights. The source part `(start, length)` is drawn into every tile.
+fn axis(
+    (start, length): (f32, f32),
+    tiles: &[(f32, f32)],
+    count: u32,
+    limit: u32,
+) -> Vec<Vec<(u32, f32)>> {
+    // A slice that ends on a whole pixel ends there despite float noise.
+    let first = (start + 1e-3).floor().clamp(0.0, limit as f32 - 1.0);
+    let last = ((start + length - 1e-3).ceil() - 1.0).clamp(first, limit as f32 - 1.0);
+    let mut pixels = vec![Vec::new(); count as usize];
+    for &(tile, tile_length) in tiles {
+        let step = length / tile_length;
+        // Shrunk slices average all the pixels they skip over.
+        let taps = step.ceil().clamp(1.0, 16.0) as u32;
+        let from = tile.floor().max(0.0) as usize;
+        let to = ((tile + tile_length).ceil().max(0.0) as usize).min(pixels.len());
+        for (index, weights) in pixels.iter_mut().enumerate().take(to).skip(from) {
+            let pixel = index as f32;
+            let covered = (tile + tile_length).min(pixel + 1.0) - tile.max(pixel);
+            let share = covered.clamp(0.0, 1.0) / taps as f32;
+            if share <= 0.0 {
+                continue;
+            }
+            for tap in 0..taps {
+                let within = (tap as f32 + 0.5) / taps as f32;
+                let at = (start + (pixel + within - tile) * step - 0.5).clamp(first, last);
+                let low = at.floor();
+                let part = at - low;
+                weights.push((low as u32, (1.0 - part) * share));
+                if part > 0.0 {
+                    weights.push(((low + 1.0).min(last) as u32, part * share));
+                }
+            }
+        }
+    }
+    pixels
+}
+
 /// The straight-alpha BGRA pixels of an image.
 struct Pixels<'a> {
     bytes: &'a [u8],
@@ -428,34 +471,29 @@ impl Pixels<'_> {
 
     /// The part `[x, y, width, height]` of the image as `columns` × `rows` pixels. Sampling
     /// is smooth but never reads a pixel the part does not touch.
+    #[cfg(test)]
     fn slice(&self, part: Area, (columns, rows): (u32, u32), opacity: f32) -> Vec<u8> {
-        let axis = |start: f32, length: f32, count: u32, limit: u32| -> Vec<Vec<(u32, f32)>> {
-            // A slice that ends on a whole pixel ends there despite float noise.
-            let first = (start + 1e-3).floor().clamp(0.0, limit as f32 - 1.0);
-            let last = ((start + length - 1e-3).ceil() - 1.0).clamp(first, limit as f32 - 1.0);
-            let step = length / count as f32;
-            // Shrunk slices average all the pixels they skip over.
-            let taps = step.ceil().clamp(1.0, 16.0) as u32;
-            (0..count)
-                .map(|index| {
-                    let mut weights = Vec::new();
-                    for tap in 0..taps {
-                        let within = (tap as f32 + 0.5) / taps as f32;
-                        let at = (start + (index as f32 + within) * step - 0.5).clamp(first, last);
-                        let low = at.floor();
-                        let part = at - low;
-                        let share = 1.0 / taps as f32;
-                        weights.push((low as u32, (1.0 - part) * share));
-                        if part > 0.0 {
-                            weights.push(((low + 1.0).min(last) as u32, part * share));
-                        }
-                    }
-                    weights
-                })
-                .collect()
-        };
-        let across = axis(part[0], part[2], columns, self.width);
-        let down = axis(part[1], part[3], rows, self.height);
+        let whole = |count: u32| [(0.0, count as f32)];
+        self.tiled(
+            part,
+            (columns, rows),
+            (&whole(columns), &whole(rows)),
+            opacity,
+        )
+    }
+
+    /// `columns` × `rows` pixels with a copy of the part `[x, y, width, height]` of the image
+    /// in every tile, each a start and a length along its axis. A tile that covers a pixel
+    /// partly counts for that share of it.
+    fn tiled(
+        &self,
+        part: Area,
+        (columns, rows): (u32, u32),
+        (tile_columns, tile_rows): Tiles<'_>,
+        opacity: f32,
+    ) -> Vec<u8> {
+        let across = axis((part[0], part[2]), tile_columns, columns, self.width);
+        let down = axis((part[1], part[3]), tile_rows, rows, self.height);
         let mut out = Vec::with_capacity(columns as usize * rows as usize * 4);
         for lines in &down {
             for places in &across {
@@ -483,12 +521,13 @@ impl Pixels<'_> {
     }
 }
 
-/// The source image and what is cut out of it.
-#[derive(Clone, Copy, Hash, PartialEq, Eq)]
+/// The source image, what is cut out of it and the tiles it is drawn into.
+#[derive(Clone, Hash, PartialEq, Eq)]
 struct Cut {
     source: usize,
     part: [u32; 4],
     size: (u32, u32),
+    tiles: [Vec<(u32, u32)>; 2],
     opacity: u32,
 }
 
@@ -514,10 +553,30 @@ fn slice_image(
 ) -> Option<Arc<RenderImage>> {
     let shrink = (MAX_PIXELS / (width * height)).sqrt().min(1.0);
     let side = |length: f32| (length * shrink).ceil().clamp(1.0, MAX_SIDE) as u32;
+    let size = (side(width), side(height));
+    let whole = ([(0.0, size.0 as f32)], [(0.0, size.1 as f32)]);
+    tiled_image(source, part, size, (&whole.0, &whole.1), opacity, window)
+}
+
+/// The image of `size` device pixels that shows one slice in each of its tiles.
+fn tiled_image(
+    source: &Arc<RenderImage>,
+    part: Area,
+    size: (u32, u32),
+    tiles: Tiles<'_>,
+    opacity: f32,
+    window: &mut Window,
+) -> Option<Arc<RenderImage>> {
     let cut = Cut {
         source: Arc::as_ptr(source) as usize,
         part: part.map(f32::to_bits),
-        size: (side(width), side(height)),
+        size,
+        tiles: [tiles.0, tiles.1].map(|tiles| {
+            tiles
+                .iter()
+                .map(|&(start, length)| (start.to_bits(), length.to_bits()))
+                .collect()
+        }),
         opacity: opacity.to_bits(),
     };
     let cached = SLICES.with(|slices| slices.borrow().get(&cut).map(|slice| slice.1.clone()));
@@ -530,7 +589,7 @@ fn slice_image(
         width: u32::try_from(size.width.0).ok()?,
         height: u32::try_from(size.height.0).ok()?,
     };
-    let data = pixels.slice(part, cut.size, opacity);
+    let data = pixels.tiled(part, cut.size, tiles, opacity);
     let image = crate::render_image(image::RgbaImage::from_raw(cut.size.0, cut.size.1, data)?);
     let dropped = SLICES.with(|slices| {
         let mut slices = slices.borrow_mut();
@@ -713,14 +772,19 @@ pub(super) fn draw(window: &mut Window, sprite: &Arc<RenderImage>, nine: &Nine, 
             continue;
         };
         let [x, y, source_width, source_height] = piece.source;
+        let part = [
+            x * dense_x,
+            y * dense_y,
+            source_width * dense_x,
+            source_height * dense_y,
+        ];
+        let spaced = nine.repeat.0 == Tiling::Space || nine.repeat.1 == Tiling::Space;
+        if spaced && draw_spaced(window, sprite, (part, &piece), opacity) {
+            continue;
+        }
         let Some(slice) = slice_image(
             sprite,
-            [
-                x * dense_x,
-                y * dense_y,
-                source_width * dense_x,
-                source_height * dense_y,
-            ],
+            part,
             (width * device, height * device),
             opacity,
             window,
@@ -737,6 +801,54 @@ pub(super) fn draw(window: &mut Window, sprite: &Arc<RenderImage>, nine: &Nine, 
             }
         });
     }
+}
+
+/// Draws the tiles of a piece as one image. The gaps of `space` put tiles at fractions of a
+/// pixel, where Chrome keeps them: a pixel at the edge of a tile shows the part of the tile
+/// that covers it. Reports whether it drew them; a warped or very large piece is left.
+fn draw_spaced(
+    window: &mut Window,
+    sprite: &Arc<RenderImage>,
+    (part, piece): (Area, &Piece),
+    opacity: f32,
+) -> bool {
+    if crate::transform::active() {
+        return false;
+    }
+    let device = window.scale_factor();
+    // The first device pixel the tiles touch, how many they reach over, and the tiles from it.
+    let along = |tiles: &[(f32, f32)]| {
+        let start = (tiles.first()?.0 * device + 1e-3).floor();
+        let end = tiles
+            .last()
+            .map(|tile| ((tile.0 + tile.1) * device - 1e-3).ceil())?;
+        let tiles: Vec<_> = tiles
+            .iter()
+            .map(|&(at, length)| (at * device - start, length * device))
+            .collect();
+        (end - start <= MAX_SIDE).then_some((start, (end - start).max(1.0), tiles))
+    };
+    let (Some((left, width, columns)), Some((top, height, rows))) =
+        (along(&piece.columns), along(&piece.rows))
+    else {
+        return false;
+    };
+    if width * height > MAX_PIXELS {
+        return false;
+    }
+    let size = (width as u32, height as u32);
+    let Some(image) = tiled_image(sprite, part, size, (&columns, &rows), opacity, window) else {
+        return false;
+    };
+    let area = bounds([left, top, width, height].map(|value| value / device));
+    crate::transform::image(
+        window,
+        area,
+        area,
+        Corners::default(),
+        crate::color_filter::image(image),
+    );
+    true
 }
 
 #[cfg(test)]
@@ -792,6 +904,24 @@ mod tests {
         // A shrunk slice is the average of its pixels.
         let shrunk = image.slice([0.0, 0.0, 3.0, 1.0], (1, 1), 1.0);
         assert_eq!(shrunk, [85, 0, 170, 255]);
+    }
+
+    #[test]
+    fn a_tile_covers_the_pixels_at_its_ends_partly() {
+        // Two tiles of three pixels, the second at 4.25.
+        let bytes = [[0, 0, 255, 255], [0, 0, 255, 255]].concat();
+        let image = Pixels {
+            bytes: &bytes,
+            width: 2,
+            height: 1,
+        };
+        let part = [0.0, 0.0, 2.0, 1.0];
+        let columns = [(0.0, 3.0), (4.25, 3.0)];
+        let row = image.tiled(part, (8, 1), (&columns, &[(0.0, 1.0)]), 1.0);
+        let alphas: Vec<u8> = row.chunks(4).map(|pixel| pixel[3]).collect();
+        assert_eq!(alphas, [255, 255, 255, 0, 191, 255, 255, 64]);
+        // The color of a pixel does not fade with its share.
+        assert_eq!(row[4 * 4..4 * 4 + 3], [0, 0, 255]);
     }
 
     #[test]

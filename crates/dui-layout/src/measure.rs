@@ -183,6 +183,12 @@ pub trait TextMeasurer {
         None
     }
 
+    /// The measurer of horizontal text inside the vertical lines this one sets, when it sets
+    /// vertical lines.
+    fn horizontal(&mut self) -> Option<&mut dyn TextMeasurer> {
+        self.inner()?.horizontal()
+    }
+
     /// Whether the lines this measurer sets are vertical lines whose boxes align on the
     /// central baseline: in a vertical writing mode whose glyphs are not all sideways the
     /// dominant baseline is `central` (CSS Inline 3 §4.1, `dominant-baseline: auto`).
@@ -318,6 +324,22 @@ pub trait TextMeasurer {
             None => None,
         }
     }
+
+    /// How the vertical form of `ch` stands in its cell, when the face that draws it is known.
+    fn upright_form(&mut self, ch: char, style: &TextStyle) -> Option<UprightForm> {
+        self.inner()?.upright_form(ch, style)
+    }
+}
+
+/// How a character stands in its cell of a vertical line, in px.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct UprightForm {
+    /// The horizontal advance of the form, which is centered on the line. It can differ from
+    /// that of the form the character has in horizontal text.
+    pub across: f64,
+    /// How far it moves up in the form of half its length (`halt`): an opening bracket stands
+    /// in the second half of its cell.
+    pub rise: f64,
 }
 
 #[derive(Clone, Debug)]

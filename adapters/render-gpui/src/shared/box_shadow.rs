@@ -324,6 +324,16 @@ fn outside(
     }
 }
 
+/// Paint `paint` around the rounded `area`, and under its partly covered edge pixels.
+pub(super) fn around(
+    window: &mut Window,
+    area: Rect,
+    radii: EllipticalRadii,
+    paint: impl FnMut(&mut Window),
+) {
+    outside(window, (area, radii, Cut::Covered), paint);
+}
+
 /// Paint `paint` only in the pixels the rounded `area` touches.
 fn inside(
     window: &mut Window,

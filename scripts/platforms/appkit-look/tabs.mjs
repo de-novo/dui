@@ -1,5 +1,5 @@
 // Tab views: a page in a box, with the segments that choose it over one side of the box.
-import { round, sized } from "./facts.mjs";
+import { round } from "./facts.mjs";
 import { corner, glassShadow, rings } from "./splits.mjs";
 import { besideSidebar } from "./tab-sidebar.mjs";
 import { segment, segmentedControl, segmentHeight } from "./segments.mjs";
@@ -151,27 +151,27 @@ function tabsStyle(facts) {
   const bottom = facts.probe("page.bottom", "track");
   const middle = bottom.y + bottom.height / 2;
   const below = Math.round(facts.frame("page.bottom").height - middle - segmentHeight(facts, "regular") / 2);
-  const turned = (side, degrees) => {
+  const turned = (side) => {
     const track = facts.probe(`page.${side}`, "track");
     const from = Math.round(track.x + track.width / 2 - segmentHeight(facts, "regular") / 2);
     const width = segmentHeight(facts, "regular");
     // The segments stand in the middle of the view's frame, which reaches further down than its box.
     const length = facts.frame("page").width - 2 * facts.probe("page", "trackStart").x;
     const top = Math.round(2 * track.y + length - facts.frame(`page.${side}`).height);
-    return { if: [`variant:${side}`], style: { top, bottom: 0, width, ...(side === "left" ? { left: from, right: "auto" } : { left: "auto", right: facts.frame("page.right").width - from - width }) }, degrees };
+    return { if: [`variant:${side}`], style: { top, bottom: 0, width, ...(side === "left" ? { left: from, right: "auto" } : { left: "auto", right: facts.frame("page.right").width - from - width }) } };
   };
-  const [left, right] = [turned("left", -90), turned("right", 90)];
+  const sides = SIDES.map(turned);
   return {
     name: "tabs",
     source: "measured",
     only: ["slot:tab-bar"],
     style: { position: "absolute", left: 0, right: 0, justifyContent: "center", alignItems: "center", ...regular },
-    when: [...entries, { if: ["variant:bottom"], style: { top: "auto", bottom: below } }, ...[left, right].map(({ degrees, ...one }) => one)],
+    when: [...entries, { if: ["variant:bottom"], style: { top: "auto", bottom: below } }, ...sides],
     parts: [
       {
         name: "bar",
         style: { shrink: 0 },
-        when: [left, right].map(({ if: conditions, degrees }) => ({ if: conditions, style: { transform: { rotate: degrees } } })),
+        when: SIDES.map((side) => ({ if: [`variant:${side}`], style: { transform: { rotate: side === "left" ? -90 : 90 } } })),
         slot: "tab-bar",
       },
     ],

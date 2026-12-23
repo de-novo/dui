@@ -2,12 +2,24 @@
 //! rasterized at the resolution the warp shows them at, composed into rasters that each
 //! fit the limits, and resampled through the warp.
 
-use super::{Key, Warp, current, local_mask, local_rect, paint_warped};
+use super::{
+    Key, Upright, Warp, current, local_mask, local_rect, paint_warped, upright,
+    warp_maths::quarter_turn,
+};
+use crate::glyph_outline::{Form, paint_coverage};
+use crate::glyph_paint::{self, Edges};
+use crate::glyph_tone::Tone;
+use crate::raster;
 use crate::warp_raster::{self, Extent, Region, Sampling};
 use gpui::{
-    App, Bounds, Hsla, Pixels, Point, RenderGlyphParams, ShapedLine, TextAlign, Window, point,
+    App, Bounds, Hsla, Pixels, Point, RenderGlyphParams, ShapedLine, TextAlign, Window, point, px,
+    size,
 };
-use std::borrow::Cow;
+use std::{borrow::Cow, fmt::Write, sync::Arc};
+
+/// Far less than the steps glyphs are placed in, and more than the error of a position, in
+/// device pixels.
+const TIE: f32 = 1.0 / 1024.0;
 
 /// One glyph of a line: how to rasterize it and where its raster goes, in raster pixels
 /// from the start of the baseline.
@@ -28,6 +40,15 @@ struct Placed {
 }
 
 impl Placed {
+    /// The extent as local bounds.
+    fn area(&self) -> Bounds<Pixels> {
+        let (left, top, width, height) = self.extent;
+        Bounds {
+            origin: point(px(left as f32), px(top as f32)),
+            size: size(px(width as f32), px(height as f32)),
+        }
+    }
+
     fn of(line: &ShapedLine, origin: Point<Pixels>, line_height: Pixels) -> Self {
         let ascent = f64::from(f32::from(line.ascent));
         let descent = f64::from(f32::from(line.descent));
@@ -49,6 +70,31 @@ impl Placed {
     }
 }
 
+/// The quarters of a device pixel that glyphs of a line turned a quarter stand at on the
+/// screen, as those of an upright line do: `y' = b · x + f` in device pixels.
+#[derive(Clone, Copy)]
+struct Steps {
+    b: f64,
+    f: f64,
+}
+
+impl Steps {
+    fn of(warp: &Warp, device: f32) -> Option<Self> {
+        let device = f64::from(device);
+        quarter_turn(&warp.plane).map(|(b, f)| Self {
+            b: b * device,
+            f: f * device,
+        })
+    }
+
+    /// The local `x` of the step nearest to `x`; halfway between two it is the lower one on
+    /// the screen, whichever way the line reads.
+    fn nearest(self, x: f64) -> f64 {
+        let quarters = (self.b * x + self.f) * 4.0;
+        ((quarters + 0.5 + f64::from(TIE)).floor() / 4.0 - self.f) / self.b
+    }
+}
+
 /// Paint a shaped line of one color with its top-left at `origin`, as
 /// [`ShapedLine::paint`] does with left alignment.
 pub(crate) fn line(
@@ -60,16 +106,34 @@ pub(crate) fn line(
     cx: &mut App,
 ) {
     let Some(warp) = current() else {
+        let device = window.scale_factor();
+        if glyph_paint::starts_outside(line, origin, device) {
+            let above = (line_height - line.ascent - line.descent) / 2.0;
+            let place = point(origin.x, origin.y + above);
+            let ink = u32::from(color.to_rgb());
+            if glyph_paint::paint_glyphs(line, Edges::Toned, place, ink, window, cx) {
+                return;
+            }
+        }
+        // Glyphs stand at quarters of a pixel. Halfway between two of them GPUI takes the left
+        // one and Chrome the right one.
+        let origin = point(origin.x + px(TIE / device), origin.y);
         let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
         return;
     };
     let Some(fonts) = crate::text_shadow::platform_fonts(cx) else {
         return;
     };
-    let placed = Placed::of(line, origin, line_height);
+    let mut placed = Placed::of(line, origin, line_height);
+    if let Some(moved) = upright(placed.area()) {
+        upright_line(line, &placed, moved, color, window, cx);
+        return;
+    }
     let raster = raster_scale(line, &warp, &placed, window);
+    let steps = Steps::of(&warp, window.scale_factor());
+    placed.left = steps.map_or(placed.left, |steps| steps.nearest(placed.left));
     let glyphs = visible_glyphs(
-        line,
+        (line, steps),
         &*fonts,
         &placed,
         raster,
@@ -108,6 +172,126 @@ pub(crate) fn line(
     }
 }
 
+/// Paint a line that a transform only moves and scales. Chrome puts its baseline on a whole
+/// device row (measured with `translate()` in steps of an eighth of a pixel). A scaled line
+/// has the glyphs of its own font size, enlarged: macOS draws them otherwise than those of
+/// the size they have on the screen (measured with a 20px line under `scale(0.7)`).
+fn upright_line(
+    line: &ShapedLine,
+    placed: &Placed,
+    moved: Upright,
+    color: Hsla,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let device = window.scale_factor();
+    let Upright { k, stretch, .. } = moved;
+    let across = |value: f64| (moved.x + k * stretch * value) as f32;
+    let down = |value: f64| (moved.y + k * value) as f32;
+    let baseline = crate::shared::on_device_row(down(placed.baseline), device);
+    let left = across(placed.left);
+    let mut paint = |window: &mut Window| {
+        let drawn =
+            stretch == 1.0 && coverage_line(line, (left, baseline), k as f32, color, window, cx);
+        if !drawn {
+            let line = scaled(line, (k * stretch) as f32, k as f32);
+            let origin = point(px(left), px(baseline) - line.ascent);
+            if stretch != 1.0 {
+                let form = Form {
+                    scale_x: stretch as f32,
+                    ..Form::default()
+                };
+                let rgba = color.to_rgb();
+                let ink = u32::from_be_bytes(
+                    [rgba.r, rgba.g, rgba.b, rgba.a].map(|part| (part * 255.0).round() as u8),
+                );
+                super::on_screen(|| paint_coverage(&line, form, origin, ink, window, cx));
+                return;
+            }
+            let height = line.ascent + line.descent;
+            let _ = line.paint(origin, height, TextAlign::Left, None, window, cx);
+        }
+    };
+    let Some(clip) = moved.clip else {
+        return paint(window);
+    };
+    let length = |value: Pixels| f64::from(f32::from(value));
+    let edge = |at: f32| px(crate::shared::on_device_row(at, device));
+    let corner = |x: Pixels, y: Pixels| point(edge(across(length(x))), edge(down(length(y))));
+    let bounds = Bounds::from_corners(
+        corner(clip.left(), clip.top()),
+        corner(clip.right(), clip.bottom()),
+    );
+    window.with_content_mask(Some(gpui::ContentMask { bounds }), paint);
+}
+
+/// Paints a line of plain glyphs at `k` times its size from their coverage, with the start of
+/// its baseline at `(left, baseline)` on the screen. `false` when the line has none.
+fn coverage_line(
+    line: &ShapedLine,
+    (left, baseline): (f32, f32),
+    k: f32,
+    color: Hsla,
+    window: &mut Window,
+    cx: &App,
+) -> bool {
+    let device = window.scale_factor();
+    let colored = |run: &gpui::ShapedRun| run.glyphs.iter().any(|glyph| glyph.is_emoji);
+    if line.runs.iter().any(colored) {
+        return false;
+    }
+    let start = left * device;
+    let (column, phase) = (start.floor(), start - start.floor());
+    let mut key = format!("scaled:{color:?}|{:?}*{k}*{device}+{phase}", line.font_size);
+    for run in &line.runs {
+        for glyph in &run.glyphs {
+            let (font, id) = (run.font_id, glyph.id);
+            let _ = write!(key, "|{font:?},{id:?},{:?}", glyph.position);
+        }
+    }
+    let offset = point(px(column / device), px(baseline));
+    let rgba = color.to_rgb();
+    let ink = raster::premultiply([rgba.r, rgba.g, rgba.b, rgba.a]);
+    let tone = Tone::of([rgba.r, rgba.g, rgba.b]);
+    let painted = super::on_screen(|| {
+        raster::paint_cached(key, offset, window, || {
+            let (mask, left, top) = crate::text_shadow::coverage_from(line, device * k, phase, cx)?;
+            let top = top - (f32::from(line.ascent) * device * k).round() as i32;
+            let mut out = raster::Raster::over_mask(&mask, (left, top), device);
+            for (pixel, share) in out.pixels.iter_mut().zip(mask.pixels()) {
+                *pixel = ink.map(|value| value * tone.share(share.0[0]));
+            }
+            Some(out)
+        })
+    });
+    painted.is_some()
+}
+
+/// `line` with every width times `across` and its glyphs and heights times `k`.
+fn scaled(line: &ShapedLine, across: f32, k: f32) -> ShapedLine {
+    let mut out = line.clone();
+    if k == 1.0 && across == 1.0 {
+        return out;
+    }
+    let mut runs = line.runs.clone();
+    for run in &mut runs {
+        let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
+        for glyph in &mut glyphs {
+            glyph.position = point(glyph.position.x * across, glyph.position.y * k);
+        }
+        run.glyphs = gpui::ShapedGlyphs::from_vec(glyphs);
+    }
+    *out = Arc::new(gpui::LineLayout {
+        font_size: line.font_size * k,
+        width: line.width * across,
+        ascent: line.ascent * k,
+        descent: line.descent * k,
+        runs,
+        len: line.len,
+    });
+    out
+}
+
 /// The pixels per local px the line's glyphs are rasterized at.
 fn raster_scale(line: &ShapedLine, warp: &Warp, placed: &Placed, window: &Window) -> f32 {
     let device = f64::from(window.scale_factor());
@@ -132,7 +316,7 @@ fn raster_scale(line: &ShapedLine, warp: &Warp, placed: &Placed, window: &Window
 
 /// The line's glyphs at `raster` pixels per px that reach `shown`, the visible local area.
 fn visible_glyphs(
-    line: &ShapedLine,
+    (line, steps): (&ShapedLine, Option<Steps>),
     fonts: &dyn gpui::PlatformTextSystem,
     placed: &Placed,
     raster: f32,
@@ -159,8 +343,11 @@ fn visible_glyphs(
             if w <= 0 || h <= 0 {
                 continue;
             }
-            let x = (f64::from(f32::from(glyph.position.x)) * k).round() as i64
-                + i64::from(rect.origin.x.0);
+            let along = f64::from(f32::from(glyph.position.x));
+            let along = steps.map_or(along, |steps| {
+                steps.nearest(placed.left + along) - placed.left
+            });
+            let x = (along * k).round() as i64 + i64::from(rect.origin.x.0);
             let y = (f64::from(f32::from(glyph.position.y)) * k).round() as i64
                 + i64::from(rect.origin.y.0);
             let at = [x, y, x + w, y + h];
@@ -277,6 +464,23 @@ fn glyph_groups(glyphs: Vec<Glyph>) -> Vec<(Extent, Vec<Glyph>)> {
 mod tests {
     use super::*;
     use gpui::px;
+
+    #[test]
+    fn glyphs_of_a_turned_line_stand_at_the_nearest_quarter_down_the_screen() {
+        let near = |steps: Steps, x: f64, want: f64| {
+            let found = steps.nearest(x);
+            assert!((found - want).abs() < 1e-9, "{x}: {found}, not {want}");
+        };
+        let down = Steps { b: 1.0, f: 10.0 };
+        near(down, 0.1, 0.0);
+        near(down, 0.125, 0.25);
+        // Upwards the same halves go down the screen, back along the line.
+        let up = Steps { b: -1.0, f: 10.0 };
+        near(up, 0.125, 0.0);
+        near(up, 0.13, 0.25);
+        let twice = Steps { b: 2.0, f: 0.5 };
+        near(twice, 0.1, 0.125);
+    }
 
     #[test]
     fn a_long_line_is_split_into_rasters_that_fit() {

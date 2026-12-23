@@ -2571,3 +2571,37 @@ fn a_highlight_condition_and_a_selection_need_an_aware_reader() {
             .is_ok()
     );
 }
+
+#[test]
+fn a_font_file_the_archive_does_not_ship_keeps_its_path() {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    let face = |source: Value| {
+        json!({"fontFaces": [{
+            "id": "font:a", "family": "Inter", "sources": [source],
+            "origin": "syntax", "location": location,
+        }]})
+    };
+    document["documentStyle"] =
+        face(json!({"kind": "unavailable", "path": "fonts/inter.woff2", "format": "woff2"}));
+    let model = SourceModel::from_json(&document.to_string()).expect("a withheld font is valid");
+    let again = SourceModel::from_json(&model.to_json().expect("serialize")).expect("roundtrip");
+    assert_eq!(again, model);
+    for (source, wanted) in [
+        (
+            json!({"kind": "unavailable", "path": "../inter.woff2"}),
+            "must be a project-relative path",
+        ),
+        (
+            json!({"kind": "external", "url": "fonts/inter.woff2"}),
+            "must be an external HTTP URL",
+        ),
+    ] {
+        document["documentStyle"] = face(source);
+        let errors = rust_errors(&document);
+        assert!(
+            errors.iter().any(|error| error.contains(wanted)),
+            "{errors:#?}"
+        );
+    }
+}
