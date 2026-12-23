@@ -4,22 +4,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { CanvasFrame, observeCanvasCalls } from './canvas-frame.mjs';
 import { defaultLocale, defaultTimezone, determinismSchemaVersion } from './determinism.mjs';
-import { imageResponseDecision } from './remote-rules.mjs';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, liveResizeEnabled, out, probeGlobalName,
   projectRoot, root, seed, shellClassicScriptsMode, started, width,
 } from './host/options.mjs';
-import {
-  artifactConflict, artifactReads, assetPrefix, readArtifact, rootReal, servedContentType, state,
-} from './host/artifacts.mjs';
+import { artifactConflict, artifactReads, assetPrefix, state } from './host/artifacts.mjs';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint, memoryEvidence } from './host/memory.mjs';
-import {
-  absoluteRequestUrl, executedOrigin, remoteResourceEntry, resolveLocal, resourceEntry,
-} from './network/served-resources.mjs';
 import { network } from './network/ledger.mjs';
-import { elementRequestFacts, ineligibleRemoteRequestReason } from './network/request-facts.mjs';
-import { answerDeclaredResource } from './network/responses.mjs';
 import { define, missingBrowserApis, reportAbsentWindowApi, window } from './host/sandbox.mjs';
 import {
   errors, installHostErrorHandlers, installWindowErrorHandlers, moduleError, recordUncaughtError,
@@ -29,8 +21,8 @@ import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './
 import { installPlatformGlobals, installRequestGlobals } from './host/platform-globals.mjs';
 import { installNavigatorState } from './host/navigator.mjs';
 import {
-  advanceVirtualTime, clockReads, installDeterministicGlobals, lastMutationTime,
-  noteStyleInputChange, randomReads, virtualNow,
+  advanceVirtualTime, clockReads, installDeterministicGlobals, lastMutationTime, randomReads,
+  virtualNow,
 } from './time/clock.mjs';
 import {
   SETTLE_QUIET_MS, TIME_STATE_HORIZON_MS, TIME_STATE_MAX_COUNT, executionTimeProvenance,
@@ -55,8 +47,6 @@ import { installConnections } from './network/connections.mjs';
 import { fontFaceEvidence } from './fonts/font-evidence.mjs';
 import { installStorageReads, runtimeStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
-import { selectImageSource } from './images/image-sources.mjs';
-import { imageDimensions } from './images/image-headers.mjs';
 import { installExternalResources } from './images/svg-image-resources.mjs';
 import {
   deterministicTextWidth, measurementFontSize, parseCanvasFontSize, parseCanvasLetterSpacing,
@@ -125,13 +115,14 @@ import { probeTexts, probeWords, repeatedProbePaths } from './layout/text-probes
 import { installMeasuredGeometry, rectObject } from './layout/measured-geometry.mjs';
 import { installResizeObserver } from './layout/resize-observer.mjs';
 import {
-  computeIntersection, installIntersectionObserver, intersectionEvidence, intersectionObservers,
+  installIntersectionObserver, intersectionEvidence, intersectionObservers,
 } from './layout/intersection-observer.mjs';
 import {
   installElementScrolling, installViewportScrolling, pageScrollExtent, sweepViewportTo,
   unresolvedScrolls,
 } from './layout/scrolling.mjs';
 import { installInnerOuterText } from './dom/inner-text.mjs';
+import { installImages, serializedImageEvidence, trackedImages } from './images/image-loading.mjs';
 
 installEventHandlerAttributes();
 installRoutingEvidence();
@@ -292,376 +283,6 @@ installResizeObserver();
 installInnerOuterText();
 installIntersectionObserver();
 reportAbsentWindowApi('MutationObserver');
-
-const imageStates = new WeakMap();
-const trackedImages = new Set();
-const imageNetworkLedger = new Set();
-function imageEvidenceState(element) {
-  return imageStates.get(element) ?? { status: 'pending', intersection: 'unknown', reason: 'not-requested' };
-}
-function resolvedImageUrl(src) {
-  if (!src) return undefined;
-  const documentBase = window.document?.baseURI || baseUrl;
-  try { return new URL(src, documentBase).href; } catch { return undefined; }
-}
-// The URL a loaded image was fetched from, resolved against the document base URL (which
-// honours `<base href>`) as a browser resolves `src`.
-function loadedImageUrl(state) {
-  if (state.status !== 'loaded') return undefined;
-  return state.currentSrc || resolvedImageUrl(state.src);
-}
-function imageComplete(state) {
-  return (!state.src && !state.srcset) || state.status === 'loaded' || state.status === 'failed';
-}
-function serializedImageEvidence(element) {
-  const state = imageEvidenceState(element);
-  return {
-    src: state.src,
-    url: loadedImageUrl(state),
-    ...(assetPrefix ? { assetPrefix, servedPath: state.servedPath } : {}),
-    srcset: state.srcset,
-    loading: state.loading,
-    status: state.status,
-    intersection: state.intersection,
-    reason: state.reason,
-    connected: element.isConnected,
-    complete: imageComplete(state),
-    currentSrc: state.currentSrc ?? '',
-    naturalWidth: state.status === 'loaded' ? state.width : 0,
-    naturalHeight: state.status === 'loaded' ? state.height : 0,
-    ...(state.status === 'loaded' && state.orientation ? { orientation: state.orientation } : {}),
-  };
-}
-function noteImageNetwork(status, url, extra = {}) {
-  const key = `${status}\0${url}\0${extra.source ?? ''}`;
-  if (imageNetworkLedger.has(key)) return;
-  imageNetworkLedger.add(key);
-  network[status].push({ url, type: 'img', ...extra });
-}
-
-function imageBytesFromDataUrl(src) {
-  if (!src.startsWith('data:image/')) return null;
-  const comma = src.indexOf(',');
-  if (comma < 0) return null;
-  const metadata = src.slice(5, comma);
-  const body = src.slice(comma + 1);
-  try {
-    return {
-      bytes: metadata.includes(';base64') ? Buffer.from(body, 'base64') : Buffer.from(decodeURIComponent(body), 'utf8'),
-      contentType: metadata.split(';')[0] || 'application/octet-stream',
-    };
-  } catch {
-    return null;
-  }
-}
-function imageEncodingError() {
-  try {
-    return new window.DOMException('The image could not be decoded.', 'EncodingError');
-  } catch {
-    const error = new Error('The image could not be decoded.');
-    error.name = 'EncodingError';
-    return error;
-  }
-}
-function rejectImageDecodeWaiters(state) {
-  const waiters = state?.decodeWaiters?.splice(0) ?? [];
-  for (const waiter of waiters) {
-    scheduleVirtual(() => waiter.reject(imageEncodingError()), 0, [], false);
-  }
-}
-function settleImageDecodeWaiters(state, loaded) {
-  const waiters = state.decodeWaiters?.splice(0) ?? [];
-  for (const waiter of waiters) {
-    scheduleVirtual(() => {
-      if (loaded) waiter.resolve();
-      else waiter.reject(imageEncodingError());
-    }, 0, [], false);
-  }
-}
-function decodeImage() {
-  const element = this;
-  return new window.Promise((resolve, reject) => {
-    queueMicrotask(() => {
-      const state = imageStates.get(element);
-      if (!state || (!state.src && !state.srcset) || state.status === 'failed') {
-        scheduleVirtual(() => reject(imageEncodingError()), 0, [], false);
-        return;
-      }
-      if (state.status === 'loaded') {
-        scheduleVirtual(() => resolve(), 0, [], false);
-        return;
-      }
-      state.decodeWaiters.push({ resolve, reject });
-    });
-  });
-}
-function settleImage(element, token, outcome) {
-  const state = imageStates.get(element);
-  if (!state || state.token !== token) return;
-  if (outcome.loaded) {
-    const density = state.density ?? 1;
-    state.status = 'loaded';
-    state.servedPath = outcome.servedPath;
-    state.width = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.width / density) : 0;
-    state.height = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.height / density) : 0;
-    state.orientation = outcome.dimensions?.orientation;
-    state.reason = outcome.dimensions && density > 0 ? 'loaded' : 'loaded-dimensions-unknown';
-    element.dispatchEvent(new window.Event('load'));
-    settleImageDecodeWaiters(state, true);
-  } else if (outcome.failed) {
-    state.status = 'failed';
-    state.reason = outcome.reason ?? 'failed';
-    element.dispatchEvent(new window.Event('error'));
-    settleImageDecodeWaiters(state, false);
-  }
-}
-function requestImage(element, src, token) {
-  const declaredExact = resourceEntry(src);
-  const declared = answerDeclaredResource(src);
-  const local = resolveLocal(src);
-  const data = imageBytesFromDataUrl(src);
-  let outcome = null;
-  if (declared.failed) {
-    noteImageNetwork('failed', src, { source: 'declared' });
-    outcome = { failed: true, reason: 'declared-failure' };
-  } else if (data) {
-    noteImageNetwork('answered', src.slice(0, 128), { source: 'data-url' });
-    outcome = { loaded: true, dimensions: imageDimensions(data.bytes, data.contentType) };
-  } else if (declared.response) {
-    noteImageNetwork('answered', src, { source: 'declared' });
-    outcome = { loaded: true, dimensions: null };
-  } else if (local) {
-    try {
-      const bytes = readArtifact(local);
-      noteImageNetwork('answered', src, { source: 'local-file', file: local });
-      outcome = { loaded: true, dimensions: imageDimensions(bytes, servedContentType(local)),
-        servedPath: assetPrefix ? '/' + path.relative(rootReal, local).split(path.sep).join('/') : undefined };
-    } catch {
-      outcome = { failed: true, reason: 'local-file-unreadable' };
-    }
-  } else if (declaredExact === 'loaded') {
-    noteImageNetwork('answered', src, { source: 'declared' });
-    outcome = { loaded: true, dimensions: null };
-  } else {
-    const absolute = absoluteRequestUrl(src);
-    const fact = elementRequestFacts(element, 'img');
-    const ineligible = absolute ? ineligibleRemoteRequestReason(fact, absolute) : 'the request URL is invalid';
-    const remote = absolute && !ineligible ? remoteResourceEntry(absolute) : undefined;
-    if (remote) {
-      const decision = imageResponseDecision(remote, absolute, {
-        initiator: 'img',
-        mode: fact.mode,
-        credentialsMode: fact.credentials,
-        origin: executedOrigin(),
-      });
-      if (decision.outcome === 'accepted') {
-        noteImageNetwork('answered', absolute, { source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
-        outcome = { loaded: true, dimensions: imageDimensions(decision.bytes, decision.contentType) };
-      } else if (decision.outcome === 'refused') {
-        noteImageNetwork('failed', absolute, { source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
-        outcome = { failed: true, reason: decision.reason };
-      } else {
-        noteImageNetwork('pending', absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
-        const state = imageStates.get(element);
-        if (state?.token === token) state.reason = decision.reason;
-        return;
-      }
-    } else {
-      const reason = ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
-      noteImageNetwork('pending', absolute ?? src, {
-        source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
-        ...fact,
-        reason,
-      });
-      const state = imageStates.get(element);
-      if (state?.token === token) state.reason = reason;
-      return;
-    }
-  }
-  scheduleVirtual(() => settleImage(element, token, outcome), 0, [], false);
-}
-function startImageRequest(element, state) {
-  if (state.requestStarted) return;
-  const selection = selectImageSource(element, state);
-  if (selection.status === 'unknown') {
-    state.reason = 'srcset-selection-unknown';
-    return;
-  }
-  state.requestStarted = true;
-  state.lazyWaiting = false;
-  if (selection.status === 'missing') {
-    state.currentSrc = '';
-    scheduleVirtual(() => settleImage(element, state.token, { failed: true, reason: 'no-image-source' }), 0, [], false);
-    return;
-  }
-  state.density = selection.density;
-  state.currentSrc = resolvedImageUrl(selection.url) ?? '';
-  requestImage(element, selection.url, state.token);
-}
-function reconsiderLazyImage(element) {
-  const state = imageStates.get(element);
-  if (!state?.lazyWaiting) return;
-  if (!element.isConnected) {
-    state.intersection = 'not-intersecting';
-    state.reason = 'not-connected';
-    return;
-  }
-  const intersection = computeIntersection(element, null, '0px', 'lazy-image');
-  state.intersection = intersection.status;
-  if (intersection.status !== 'intersecting') {
-    state.reason = intersection.status === 'unknown' ? 'intersection-unknown' : 'outside-viewport';
-    return;
-  }
-  state.reason = 'pending';
-  startImageRequest(element, state);
-}
-function queueImageUpdate(element, state) {
-  queueMicrotask(() => {
-    const current = imageStates.get(element);
-    if (!current || current.token !== state.token) return;
-    if (state.lazyWaiting) reconsiderLazyImage(element);
-    else startImageRequest(element, state);
-  });
-}
-function imageUpdateInput(element) {
-  return {
-    src: element.getAttribute('src') ?? '',
-    srcset: element.getAttribute('srcset') ?? '',
-    sizes: element.getAttribute('sizes') ?? '',
-    crossorigin: element.getAttribute('crossorigin') ?? '',
-    referrerpolicy: element.getAttribute('referrerpolicy') ?? '',
-    loading: (element.getAttribute('loading') ?? '').toLowerCase(),
-  };
-}
-function sameImageUpdateInput(state, input) {
-  return state.src === input.src && state.srcset === input.srcset && state.sizes === input.sizes &&
-    state.crossorigin === input.crossorigin && state.referrerpolicy === input.referrerpolicy &&
-    state.loading === input.loading;
-}
-function processImage(element) {
-  if (!element || element.localName !== 'img') return;
-  const input = imageUpdateInput(element);
-  const prior = imageStates.get(element);
-  if (prior && sameImageUpdateInput(prior, input)) return;
-  const token = (prior?.token ?? 0) + 1;
-  rejectImageDecodeWaiters(prior);
-  const state = {
-    token,
-    ...input,
-    status: 'pending',
-    intersection: input.loading === 'lazy' ? 'unknown' : 'not-applicable',
-    reason: input.src || input.srcset ? 'pending' : 'no-src',
-    width: 0,
-    height: 0,
-    density: 1,
-    currentSrc: '',
-    requestStarted: false,
-    lazyWaiting: false,
-    decodeWaiters: [],
-  };
-  imageStates.set(element, state);
-  trackedImages.add(element);
-  if (!input.src && !input.srcset) return;
-  if (input.loading === 'lazy') {
-    state.lazyWaiting = true;
-    state.reason = 'lazy-load-pending';
-  }
-  queueImageUpdate(element, state);
-}
-function processInsertedImage(element) {
-  const prior = imageStates.get(element);
-  if (!prior) {
-    processImage(element);
-    return;
-  }
-  if (sameImageUpdateInput(prior, imageUpdateInput(element))) {
-    if (prior.lazyWaiting) reconsiderLazyImage(element);
-    return;
-  }
-  processImage(element);
-}
-function installImages() {
-  if (window.HTMLImageElement) {
-    for (const [name, pick] of Object.entries({
-      complete(element, state) { return imageComplete(state); },
-      naturalWidth(element, state) { return state.status === 'loaded' ? state.width : 0; },
-      naturalHeight(element, state) { return state.status === 'loaded' ? state.height : 0; },
-      currentSrc(element, state) { return state.currentSrc ?? ''; },
-    })) {
-      Object.defineProperty(window.HTMLImageElement.prototype, name, {
-        configurable: true,
-        get() { return pick(this, imageEvidenceState(this)); },
-      });
-    }
-    if (!Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'decode')) {
-      Object.defineProperty(window.HTMLImageElement.prototype, 'decode', {
-        configurable: true,
-        enumerable: true,
-        writable: true,
-        value: decodeImage,
-      });
-    }
-    try {
-      const imagePrototype = window.HTMLImageElement.prototype;
-      const patchImageSourceSetter = (name) => {
-        const descriptor = Object.getOwnPropertyDescriptor(imagePrototype, name);
-        if (!descriptor || typeof descriptor.set !== 'function') return;
-        const originalSet = descriptor.set;
-        Object.defineProperty(imagePrototype, name, {
-          ...descriptor,
-          set(value) {
-            const attributeName = name === 'crossOrigin' ? 'crossorigin' : name.toLowerCase();
-            const before = this.getAttribute(attributeName);
-            originalSet.call(this, value);
-            if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
-            processImage(this);
-          },
-        });
-      };
-      for (const name of ['src', 'srcset', 'sizes', 'crossOrigin']) patchImageSourceSetter(name);
-      const imageAttributeNames = new Set(['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading']);
-      const patchImageAttributeMethod = (name) => {
-        const descriptor = Object.getOwnPropertyDescriptor(window.Element.prototype, name);
-        if (!descriptor || typeof descriptor.value !== 'function') return;
-        const original = descriptor.value;
-        Object.defineProperty(window.Element.prototype, name, {
-          ...descriptor,
-          value(...args) {
-            const attributeName = String(args[0] ?? '').toLowerCase();
-            const tracked = this.localName === 'img' && imageAttributeNames.has(attributeName);
-            const before = tracked ? this.getAttribute(attributeName) : null;
-            const result = original.apply(this, args);
-            if (tracked) {
-              if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
-              processImage(this);
-            }
-            return result;
-          },
-        });
-      };
-      for (const name of ['setAttribute', 'removeAttribute', 'toggleAttribute']) patchImageAttributeMethod(name);
-    } catch (error) {
-      missingBrowserApis.push(`image write tracking: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    const imageObserver = new window.MutationObserver((records) => {
-      for (const record of records) {
-        if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
-        for (const node of record.addedNodes ?? []) {
-          if (node?.nodeType !== 1) continue;
-          if (node.localName === 'img') processInsertedImage(node);
-          if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
-        }
-      }
-    });
-    imageObserver.observe(window.document, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading'],
-    });
-    for (const image of window.document.querySelectorAll('img')) processImage(image);
-  }
-}
 installImages();
 installExternalResources();
 
