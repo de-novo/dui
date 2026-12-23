@@ -147,6 +147,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
         | "minLines"
         | "minLineBoxHeight"
         | "maxLineBoxHeight"
+        | "lineHeightMultiple"
         | "balancedLineCount"
         | "containedIntrinsicWidth"
         | "containedIntrinsicHeight"

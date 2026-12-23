@@ -42670,6 +42670,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.NSParagraphStyle.lineHeightMultiple",
+  "value": 1.5,
+  "style": [
+   [
+    "lineHeightMultiple",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.NSParagraphStyle.lineSpacing",
   "value": 2,
   "unit": "dp",

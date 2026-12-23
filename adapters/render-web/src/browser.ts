@@ -285,6 +285,7 @@ const INHERITED_PROPERTIES = new Set([
   "leadingDistribution",
   "minLineBoxHeight",
   "maxLineBoxHeight",
+  "lineHeightMultiple",
   "paragraphSpacing",
   "glyphScaleX",
   "glyphSkewX",

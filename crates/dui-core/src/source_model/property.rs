@@ -741,6 +741,9 @@ pub enum StyleProperty {
     MinLineBoxHeight,
     /// The greatest height of a line box (`NSParagraphStyle.maximumLineHeight`).
     MaxLineBoxHeight,
+    /// A line height that is a multiple of the font's own normal line height
+    /// (`NSParagraphStyle.lineHeightMultiple`).
+    LineHeightMultiple,
     /// Whether the first and last line keep room for the tallest glyphs of the font (Android
     /// `includeFontPadding`).
     FontExtentPadding,

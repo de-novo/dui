@@ -355,6 +355,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MinLines
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
+                | P::LineHeightMultiple
                 | P::BalancedLineCount
                 | P::WillChange
                 | P::InitialScrollTarget
@@ -870,6 +871,9 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
     MaxLineBoxHeight, "maxLineBoxHeight", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    LineHeightMultiple, "lineHeightMultiple", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false,
+        keywords: &["none"] };
     FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),

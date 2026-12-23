@@ -24487,6 +24487,11 @@
       ]
     },
     {
+      "input": "iOS/UIKit.NSParagraphStyle.lineHeightMultiple",
+      "property": "lineHeightMultiple",
+      "kind": "lineHeightFactor"
+    },
+    {
       "input": "iOS/UIKit.NSParagraphStyle.lineSpacing",
       "property": "lineSpacing",
       "kind": "dp"

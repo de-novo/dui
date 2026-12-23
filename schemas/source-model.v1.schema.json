@@ -3065,6 +3065,7 @@
         "leadingDistribution",
         "minLineBoxHeight",
         "maxLineBoxHeight",
+        "lineHeightMultiple",
         "fontExtentPadding",
         "truncationPosition",
         "textWidthBasis",
