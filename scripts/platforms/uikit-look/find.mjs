@@ -1,5 +1,6 @@
 // The bar of UIFindInteraction over a text: a button that ends the search, the field on glass
 // with its magnifier, and the arrows to the words before and after.
+import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron, cross, disc, magnifier } from "../shapes.mjs";
 import { font, ink, label, placed, tinted, type, unmeasured } from "./shared.mjs";
@@ -23,6 +24,9 @@ function mark(facts, name, draw, from, color, edge, found = facts.probe(BAR, nam
   return { ...part, style: { ...(edge === undefined ? { left } : { right: round(edge - found.x - found.width) }), ...style, color } };
 }
 
+/// The colors of one extent of the bar.
+const colors = (facts, name) => ({ light: facts.probe(BAR, name).color, dark: facts.probe(BAR, name, "dark").color });
+
 function field(facts) {
   const end = FIELD.x + FIELD.width;
   const place = label(facts, BAR, "Find");
@@ -33,7 +37,7 @@ function field(facts) {
     style: {
       position: "absolute", left: FIELD.x, right: round(facts.frame(BAR).width - end), top: FIELD.y, height: FIELD.height, borderRadius: FIELD.height / 2,
       alignItems: "center", paddingStart: round(place.frame.x - FIELD.x), background: facts.color("findField", BAR, "field", "color"),
-      boxShadow: `inset 0px 0px 0px 0.5px ${facts.color("findEdge", BAR, "top", "color")}`,
+      ...edgeLight(facts, "findLight", colors(facts, "top"), colors(facts, "field")),
     },
     parts: [
       mark(facts, "magnifier", (found) => magnifier(found, "drawn"), FIELD, dark, undefined, glass(facts)),
@@ -54,7 +58,7 @@ export function findBar(facts) {
   return {
     source: "find",
     open: [
-      { what: "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn" },
+      { what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
       { what: "The marks are our own drawing from plain geometry at the measured box and stroke" },
       { what: "How many words are found, which stands before the button that clears the field" },
       unmeasured("The second field, with the words to put in place of the found ones", "has:replaces"),

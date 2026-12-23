@@ -111,6 +111,7 @@
         "android.widget.ZoomControls": {"kind": "zoom-controls"},
         "com.google.android.material.appbar.MaterialToolbar": {"kind": "navigation-bar", "look": "android-material"},
         "com.google.android.material.badge.BadgeDrawable": {"kind": "badge", "look": "android-material"},
+        "com.google.android.material.bottomappbar.BottomAppBar": {"kind": "toolbar", "look": "android-material", "variant": "bottom"},
         "com.google.android.material.bottomnavigation.BottomNavigationView": {"kind": "tab-bar", "look": "android-material"},
         "com.google.android.material.button.MaterialButton": {
           "kind": "button",
@@ -153,7 +154,15 @@
             "DockedToolbar.IconButton": {"kind": "icon-button", "variant": "toolbar"},
             "DockedToolbar.IconButton.Vibrant": {"kind": "icon-button", "variant": "toolbar"},
             "FloatingToolbar.IconButton": {"kind": "icon-button", "variant": "toolbar"},
-            "FloatingToolbar.IconButton.Vibrant": {"kind": "icon-button", "variant": "toolbar"}
+            "FloatingToolbar.IconButton.Vibrant": {"kind": "icon-button", "variant": "toolbar"},
+            "DockedToolbar.Button": {"variant": "toolbar"},
+            "DockedToolbar.TextButton": {"variant": "toolbar"},
+            "DockedToolbar.Button.Vibrant": {"variant": "toolbar-vibrant"},
+            "DockedToolbar.TextButton.Vibrant": {"variant": "toolbar-vibrant"},
+            "FloatingToolbar.Button": {"variant": "toolbar"},
+            "FloatingToolbar.TextButton": {"variant": "toolbar"},
+            "FloatingToolbar.Button.Vibrant": {"variant": "toolbar-vibrant"},
+            "FloatingToolbar.TextButton.Vibrant": {"variant": "toolbar-vibrant"}
           }
         },
         "com.google.android.material.button.MaterialButtonToggleGroup": {"kind": "segmented-control", "look": "android-material"},
@@ -171,6 +180,7 @@
             "CardView.Filled": {"variant": "filled"}
           }
         },
+        "com.google.android.material.carousel.CarouselLayoutManager": {"kind": "carousel", "look": "android-material"},
         "com.google.android.material.checkbox.MaterialCheckBox": {
           "kind": "checkbox",
           "look": "android-material",
@@ -191,6 +201,7 @@
             "Chip.Suggestion": {"variant": "suggestion"}
           }
         },
+        "com.google.android.material.datepicker.MaterialDatePicker": {"kind": "date-picker", "look": "android-material"},
         "com.google.android.material.dialog.MaterialAlertDialogBuilder": {"kind": "alert-dialog", "look": "android-material"},
         "com.google.android.material.divider.MaterialDivider": {"kind": "divider", "look": "android-material"},
         "com.google.android.material.dockedtoolbar.DockedToolbarLayout": {
@@ -287,17 +298,19 @@
         "com.google.android.material.materialswitch.MaterialSwitch": {"kind": "switch", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
         "com.google.android.material.navigation.NavigationView": {"kind": "navigation-drawer", "look": "android-material", "variant": "permanent"},
         "com.google.android.material.navigationrail.NavigationRailView": {"kind": "navigation-rail", "look": "android-material"},
-        "com.google.android.material.progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "look": "android-material", "numbers": {"maximum": 100}},
-        "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}},
+        "com.google.android.material.progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "look": "android-material", "numbers": {"maximum": 100}, "styles": {"CircularProgressIndicator.Wavy": {"variant": "wavy"}}},
+        "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}, "styles": {"LinearProgressIndicator.Wavy": {"variant": "wavy"}}},
         "com.google.android.material.radiobutton.MaterialRadioButton": {"kind": "radio-button", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
         "com.google.android.material.search.SearchBar": {"kind": "search-field", "look": "android-material"},
+        "com.google.android.material.search.SearchView": {"kind": "search-view", "look": "android-material", "variant": "full-screen"},
         "com.google.android.material.slider.RangeSlider": {
           "kind": "range-slider",
           "look": "android-material",
           "arguments": {
             "valueFrom": {"number": "minimum"},
             "valueTo": {"number": "maximum"},
-            "values": {"range": ["start", "value"]}
+            "values": {"range": ["start", "value"]},
+            "steps": {"number": "steps"}
           }
         },
         "com.google.android.material.slider.Slider": {
@@ -306,7 +319,8 @@
           "arguments": {
             "value": {"number": "value"},
             "valueFrom": {"number": "minimum"},
-            "valueTo": {"number": "maximum"}
+            "valueTo": {"number": "maximum"},
+            "steps": {"number": "steps"}
           }
         },
         "com.google.android.material.snackbar.Snackbar": {"kind": "snack-bar", "look": "android-material"},
@@ -327,13 +341,19 @@
           "arguments": {
             "hint": {"slot": "label"},
             "placeholderText": {"slot": "placeholder"},
-            "helperText": {"slot": "supporting-text"}
+            "helperText": {"slot": "supporting-text"},
+            "endIconMode": {"kindWhen": {"dropdown_menu": "drop-down-list"}}
           },
           "styles": {
             "textInputFilledStyle": {"variant": "filled"},
-            "TextInputLayout.FilledBox": {"variant": "filled"}
+            "TextInputLayout.FilledBox": {"variant": "filled"},
+            "textInputFilledExposedDropdownMenuStyle": {"kind": "drop-down-list", "variant": "filled"},
+            "TextInputLayout.FilledBox.ExposedDropdownMenu": {"kind": "drop-down-list", "variant": "filled"},
+            "textInputOutlinedExposedDropdownMenuStyle": {"kind": "drop-down-list"},
+            "TextInputLayout.OutlinedBox.ExposedDropdownMenu": {"kind": "drop-down-list"}
           }
-        }
+        },
+        "com.google.android.material.timepicker.MaterialTimePicker": {"kind": "time-picker", "look": "android-material"}
       },
       "arguments": {
         "enabled": {"state": "disabled", "when": false},
@@ -353,6 +373,145 @@
         "title": {"slot": "title"},
         "subtitle": {"slot": "subtitle"},
         "queryHint": {"slot": "placeholder"}
+      }
+    },
+    "android-material2": {
+      "look": "android-material2",
+      "prefixes": ["com.google.android.material."],
+      "extends": "android",
+      "classes": {
+        "appbar.MaterialToolbar": {
+          "kind": "navigation-bar",
+          "styles": {
+            "Toolbar.Primary": {"variant": "primary"},
+            "Toolbar.PrimarySurface": {"variant": "primary-surface"},
+            "Toolbar.Surface": {"variant": "surface"}
+          }
+        },
+        "badge.BadgeDrawable": {"kind": "badge"},
+        "bottomappbar.BottomAppBar": {
+          "kind": "toolbar",
+          "variant": "bottom",
+          "styles": {
+            "BottomAppBar.Colored": {"variant": "bottom-primary"},
+            "BottomAppBar.PrimarySurface": {"variant": "bottom-primary-surface"}
+          }
+        },
+        "bottomnavigation.BottomNavigationView": {
+          "kind": "tab-bar",
+          "styles": {"BottomNavigationView.Colored": {"variant": "primary"}, "BottomNavigationView.PrimarySurface": {"variant": "primary-surface"}}
+        },
+        "bottomsheet.BottomSheetDialog": {"kind": "bottom-sheet", "variant": "plain"},
+        "bottomsheet.BottomSheetDialogFragment": {"kind": "bottom-sheet", "variant": "plain"},
+        "button.MaterialButton": {
+          "kind": "button",
+          "arguments": {"text": {"slot": "content"}, "checked": {"state": "selected"}},
+          "styles": {
+            "Button.UnelevatedButton": {"variant": "unelevated"},
+            "Button.UnelevatedButton.Icon": {"variant": "unelevated"},
+            "materialButtonOutlinedStyle": {"variant": "outlined"},
+            "Button.OutlinedButton": {"variant": "outlined"},
+            "Button.OutlinedButton.Icon": {"variant": "outlined"},
+            "borderlessButtonStyle": {"variant": "text"},
+            "Button.TextButton": {"variant": "text"},
+            "Button.TextButton.Icon": {"variant": "text"},
+            "buttonBarButtonStyle": {"variant": "button-bar"},
+            "buttonBarNegativeButtonStyle": {"variant": "button-bar"},
+            "buttonBarNeutralButtonStyle": {"variant": "button-bar"},
+            "buttonBarPositiveButtonStyle": {"variant": "button-bar"},
+            "Button.TextButton.Dialog": {"variant": "button-bar"},
+            "Button.TextButton.Dialog.Icon": {"variant": "button-bar"},
+            "Button.TextButton.Dialog.Flush": {"variant": "button-bar"}
+          }
+        },
+        "button.MaterialButtonToggleGroup": {"kind": "segmented-control"},
+        "card.MaterialCardView": {"kind": "card"},
+        "checkbox.MaterialCheckBox": {
+          "kind": "checkbox",
+          "arguments": {
+            "text": {"slot": "label"},
+            "checkedState": {"states": {"checked": "checked", "indeterminate": "mixed"}}
+          }
+        },
+        "chip.Chip": {
+          "kind": "chip",
+          "variant": "assist",
+          "arguments": {"text": {"slot": "label"}, "checked": {"state": "selected"}},
+          "styles": {
+            "Chip.Choice": {"variant": "choice"},
+            "Chip.Filter": {"variant": "filter"},
+            "chipStandaloneStyle": {"variant": "input"},
+            "Chip.Entry": {"variant": "input"}
+          }
+        },
+        "datepicker.MaterialDatePicker": {"kind": "date-picker"},
+        "dialog.MaterialAlertDialogBuilder": {"kind": "alert-dialog"},
+        "divider.MaterialDivider": {"kind": "divider"},
+        "floatingactionbutton.ExtendedFloatingActionButton": {
+          "kind": "floating-action-button",
+          "variant": "extended",
+          "arguments": {"text": {"slot": "label"}}
+        },
+        "floatingactionbutton.FloatingActionButton": {
+          "kind": "floating-action-button",
+          "arguments": {"fabSize": {"size": {"mini": "small"}}}
+        },
+        "navigation.NavigationView": {"kind": "navigation-drawer", "variant": "permanent"},
+        "navigationrail.NavigationRailView": {
+          "kind": "navigation-rail",
+          "styles": {"NavigationRailView.Colored": {"variant": "primary"}, "NavigationRailView.PrimarySurface": {"variant": "primary-surface"}}
+        },
+        "progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "numbers": {"maximum": 100}},
+        "progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "numbers": {"maximum": 100}},
+        "radiobutton.MaterialRadioButton": {"kind": "radio-button", "arguments": {"text": {"slot": "label"}}},
+        "slider.RangeSlider": {
+          "kind": "range-slider",
+          "arguments": {
+            "valueFrom": {"number": "minimum"},
+            "valueTo": {"number": "maximum"},
+            "values": {"range": ["start", "value"]},
+            "steps": {"number": "steps"}
+          }
+        },
+        "slider.Slider": {
+          "kind": "slider",
+          "arguments": {
+            "value": {"number": "value"},
+            "valueFrom": {"number": "minimum"},
+            "valueTo": {"number": "maximum"},
+            "steps": {"number": "steps"}
+          }
+        },
+        "snackbar.Snackbar": {"kind": "snack-bar"},
+        "switchmaterial.SwitchMaterial": {"kind": "switch", "arguments": {"text": {"slot": "label"}}},
+        "tabs.TabItem": {"kind": "tab", "arguments": {"text": {"slot": "label"}}},
+        "tabs.TabLayout": {"kind": "tab-strip", "styles": {"TabLayout.Colored": {"variant": "primary"}, "TabLayout.PrimarySurface": {"variant": "primary-surface"}}},
+        "textfield.TextInputEditText": {"kind": "text-field"},
+        "textfield.TextInputLayout": {
+          "kind": "text-field",
+          "variant": "filled",
+          "arguments": {
+            "hint": {"slot": "label"},
+            "placeholderText": {"slot": "placeholder"},
+            "helperText": {"slot": "supporting-text"},
+            "endIconMode": {"kindWhen": {"dropdown_menu": "drop-down-list"}}
+          },
+          "styles": {
+            "textInputFilledDenseStyle": {"size": "dense"},
+            "TextInputLayout.FilledBox.Dense": {"size": "dense"},
+            "textInputOutlinedStyle": {"variant": "outlined"},
+            "TextInputLayout.OutlinedBox": {"variant": "outlined"},
+            "textInputOutlinedDenseStyle": {"variant": "outlined", "size": "dense"},
+            "TextInputLayout.OutlinedBox.Dense": {"variant": "outlined", "size": "dense"},
+            "textInputFilledExposedDropdownMenuStyle": {"kind": "drop-down-list"},
+            "TextInputLayout.FilledBox.ExposedDropdownMenu": {"kind": "drop-down-list"},
+            "TextInputLayout.FilledBox.Dense.ExposedDropdownMenu": {"kind": "drop-down-list", "size": "dense"},
+            "textInputOutlinedExposedDropdownMenuStyle": {"kind": "drop-down-list", "variant": "outlined"},
+            "TextInputLayout.OutlinedBox.ExposedDropdownMenu": {"kind": "drop-down-list", "variant": "outlined"},
+            "TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu": {"kind": "drop-down-list", "variant": "outlined", "size": "dense"}
+          }
+        },
+        "timepicker.MaterialTimePicker": {"kind": "time-picker"}
       }
     },
     "compose": {
@@ -1627,7 +1786,7 @@
         "SwiftUI.Label": {"kind": "icon-label"},
         "SwiftUI.LabeledContent": {"kind": "labeled-value"},
         "SwiftUI.Link": {"kind": "link"},
-        "SwiftUI.List": {"kind": "list"},
+        "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"plain": "plain", "grouped": "grouped", "insetGrouped": "inset-grouped"}}}},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.MultiDatePicker": {"kind": "calendar"},
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},
@@ -1655,11 +1814,6 @@
           "arguments": {"value": {"number": "value", "kind": "progress-bar"}, "total": {"number": "maximum"}}
         },
         "SwiftUI.ScrollView": {"kind": "scrollbar"},
-        "SwiftUI.Section": {
-          "kind": "list-section",
-          "variant": "inset-grouped",
-          "arguments": {"header": {"slot": "title"}}
-        },
         "SwiftUI.SecureField": {"kind": "password-field", "variant": "borderless"},
         "SwiftUI.RenameButton": {"kind": "button"},
         "SwiftUI.DefaultShareLinkLabel": {"kind": "icon-label"},
@@ -1814,14 +1968,24 @@
           "arguments": {
             "checkboxWithTitle": {"kind": "checkbox", "slot": "label"},
             "radioButtonWithTitle": {"kind": "radio-button", "slot": "label"},
+            "keyEquivalent": {"variant": {"\r": "default"}},
+            "buttonType": {
+              "kindWhen": {
+                "switch": "checkbox",
+                "radio": "radio-button",
+                "pushOnPushOff": "toggle-button",
+                "toggle": "toggle-button",
+                "onOff": "toggle-button"
+              }
+            },
             "bezelStyle": {
+              "kindWhen": {"disclosure": "expander"},
               "variant": {
                 "push": "push",
                 "rounded": "push",
                 "automatic": "automatic",
                 "flexiblePush": "flexible-push",
                 "regularSquare": "flexible-push",
-                "disclosure": "disclosure",
                 "circular": "circular",
                 "helpButton": "help",
                 "smallSquare": "small-square",
@@ -1838,16 +2002,6 @@
                 "badge": "badge",
                 "inline": "badge",
                 "glass": "glass"
-              }
-            },
-            "keyEquivalent": {"variant": {"\r": "default"}},
-            "buttonType": {
-              "kindWhen": {
-                "switch": "checkbox",
-                "radio": "radio-button",
-                "pushOnPushOff": "toggle-button",
-                "toggle": "toggle-button",
-                "onOff": "toggle-button"
               }
             },
             "allowsMixedState": null,
@@ -1861,14 +2015,24 @@
           "arguments": {
             "checkboxWithTitle": {"kind": "checkbox", "slot": "label"},
             "radioButtonWithTitle": {"kind": "radio-button", "slot": "label"},
+            "keyEquivalent": {"variant": {"\r": "default"}},
+            "buttonType": {
+              "kindWhen": {
+                "switch": "checkbox",
+                "radio": "radio-button",
+                "pushOnPushOff": "toggle-button",
+                "toggle": "toggle-button",
+                "onOff": "toggle-button"
+              }
+            },
             "bezelStyle": {
+              "kindWhen": {"disclosure": "expander"},
               "variant": {
                 "push": "push",
                 "rounded": "push",
                 "automatic": "automatic",
                 "flexiblePush": "flexible-push",
                 "regularSquare": "flexible-push",
-                "disclosure": "disclosure",
                 "circular": "circular",
                 "helpButton": "help",
                 "smallSquare": "small-square",
@@ -1885,16 +2049,6 @@
                 "badge": "badge",
                 "inline": "badge",
                 "glass": "glass"
-              }
-            },
-            "keyEquivalent": {"variant": {"\r": "default"}},
-            "buttonType": {
-              "kindWhen": {
-                "switch": "checkbox",
-                "radio": "radio-button",
-                "pushOnPushOff": "toggle-button",
-                "toggle": "toggle-button",
-                "onOff": "toggle-button"
               }
             },
             "allowsMixedState": null,
@@ -1916,8 +2070,9 @@
           "kind": "date-picker",
           "arguments": {"datePickerStyle": {"kindWhen": {"clockAndCalendar": "calendar"}, "variant": {"textField": "field"}}}
         },
+        "AppKit.NSDrawer": {"kind": "drawer"},
         "AppKit.NSFontPanel": {"kind": "font-picker"},
-        "AppKit.NSFormCell": {"kind": "text-field"},
+        "AppKit.NSFormCell": {"kind": "text-field", "variant": "form"},
         "AppKit.NSLevelIndicator": {
           "kind": "gauge",
           "absent": {"levelIndicatorStyle": {"variant": "discrete"}},
@@ -1939,12 +2094,16 @@
           }
         },
         "AppKit.NSMenu": {"kind": "menu"},
-        "AppKit.NSMenuItem": {"kind": "menu-item"},
+        "AppKit.NSMenuItem": {"kind": "menu-item", "arguments": {"isHighlighted": {"state": "hovered"}, "indentationLevel": {"number": "indentation"}}},
         "AppKit.NSPathCell": {"kind": "path-control", "arguments": {"pathStyle": {"variant": {"popUp": "pop-up"}}}},
         "AppKit.NSPathControl": {"kind": "path-control", "arguments": {"pathStyle": {"variant": {"popUp": "pop-up"}}}},
         "AppKit.NSPopUpButton": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
         "AppKit.NSPopUpButtonCell": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
-        "AppKit.NSPopover": {"kind": "popover"},
+        "AppKit.NSPopover": {
+          "kind": "popover",
+          "absent": {"arrowEdge": {"variant": "below"}},
+          "arguments": {"arrowEdge": {"variant": {"top": "above", "bottom": "below", "leading": "left", "trailing": "right"}}}
+        },
         "AppKit.NSProgressIndicator": {
           "kind": "progress-bar",
           "arguments": {
@@ -1955,6 +2114,13 @@
         "AppKit.NSRuleEditor": {"kind": "rule-editor"},
         "AppKit.NSRulerView": {"kind": "ruler"},
         "AppKit.NSSavePanel": {"kind": "file-picker"},
+        "AppKit.NSScroller": {
+          "kind": "scrollbar",
+          "arguments": {
+            "knobProportion": {"number": "extent"},
+            "scrollerStyle": {"variant": {"legacy": "legacy", "overlay": "overlay"}}
+          }
+        },
         "AppKit.NSScrubber": {"kind": "carousel"},
         "AppKit.NSSearchField": {"kind": "search-field"},
         "AppKit.NSSecureTextField": {"kind": "password-field"},
@@ -2059,6 +2225,8 @@
             "role": {"variant": {}}
           }
         },
+        "SwiftUI.ColorPicker": {"kind": "color-button"},
+        "SwiftUI.DisclosureGroup": {"kind": "expander", "variant": "group", "arguments": {"label": {"slot": "title"}}},
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.Gauge": {
           "kind": "gauge",
@@ -2077,6 +2245,11 @@
           }
         },
         "SwiftUI.GroupBox": {"kind": "group-box"},
+        "SwiftUI.List": {
+          "kind": "list",
+          "arguments": {"listStyle": {"variant": {"inset": "inset", "plain": "plain", "sidebar": "sidebar", "bordered": "bordered"}}}
+        },
+        "SwiftUI.NavigationLink": {"kind": "button"},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
         "SwiftUI.TabView": {"kind": "page"},
@@ -2144,7 +2317,8 @@
         "isEnabled": {"state": "disabled", "when": false},
         "disabled": {"state": "disabled"},
         "isOn": {"state": "checked"},
-        "state": {"states": {"on": "checked", "mixed": "mixed"}},
+        "isExpanded": {"state": "expanded"},
+        "state": {"by": "kind", "default": {"states": {"on": "checked", "mixed": "mixed"}}, "expander": {"states": {"on": "expanded"}}},
         "isSelected": {"state": "selected"},
         "isHighlighted": {"state": "pressed"},
         "controlSize": {

@@ -26,115 +26,79 @@ fn parse_provenance(raw: Option<&str>) -> EdgeProvenance {
     }
 }
 
-fn collect_transition_specs(spec: &Value, run_dir: Option<&Path>) -> Vec<TransitionSpec> {
-    let mut specs = Vec::new();
-    let mut seen: BTreeSet<(String, String, String)> = BTreeSet::new();
-    let mut seen_pairs: BTreeSet<(String, String)> = BTreeSet::new();
+fn link_selector(selector: Option<&str>, to: &str) -> String {
+    selector.map_or_else(|| format!("a[href=\"{to}\"]"), str::to_owned)
+}
 
-    if let Some(items) = spec["transitions"].as_array() {
-        for item in items {
-            let Some(from) = item["from"].as_str() else {
-                continue;
-            };
-            let Some(to) = item["to"].as_str() else {
-                continue;
-            };
-            let selector = item["action"]["selector"]
-                .as_str()
-                .or_else(|| item["selector"].as_str())
-                .map(str::to_owned)
-                .unwrap_or_else(|| format!("a[href=\"{to}\"]"));
-            let kind = item["action"]["kind"]
-                .as_str()
-                .unwrap_or("click")
-                .to_owned();
-            let label = item["action"]["label"]
-                .as_str()
-                .or_else(|| item["label"].as_str())
-                .map(str::to_owned);
-            let origin =
-                parse_provenance(item["origin"].as_str().or_else(|| item["source"].as_str()));
-            let expect_selector = item["expectSelector"]
-                .as_str()
-                .or_else(|| item["expect"]["selector"].as_str())
-                .map(str::to_owned);
-            let expect_text = item["expectText"]
-                .as_str()
-                .or_else(|| item["expect"]["text"].as_str())
-                .map(str::to_owned);
+/// A transition the manifest declares.
+fn declared_transition(item: &Value) -> Option<TransitionSpec> {
+    let from = item["from"].as_str()?;
+    let to = item["to"].as_str()?;
+    let action = &item["action"];
+    let first = |a: &Value, b: &Value| a.as_str().or_else(|| b.as_str()).map(str::to_owned);
+    let selector = first(&action["selector"], &item["selector"]);
+    Some(TransitionSpec {
+        from: from.to_owned(),
+        to: to.to_owned(),
+        action: TransitionAction {
+            kind: action["kind"].as_str().unwrap_or("click").to_owned(),
+            selector: link_selector(selector.as_deref(), to),
+            label: first(&action["label"], &item["label"]),
+        },
+        origin: parse_provenance(first(&item["origin"], &item["source"]).as_deref()),
+        expect_selector: first(&item["expectSelector"], &item["expect"]["selector"]),
+        expect_text: first(&item["expectText"], &item["expect"]["text"]),
+    })
+}
 
-            let key = (from.to_owned(), to.to_owned(), selector.clone());
-            if seen.insert(key) {
-                seen_pairs.insert((from.to_owned(), to.to_owned()));
-                specs.push(TransitionSpec {
-                    from: from.to_owned(),
-                    to: to.to_owned(),
-                    action: TransitionAction {
-                        kind,
-                        selector,
-                        label,
-                    },
-                    origin,
-                    expect_selector,
-                    expect_text,
-                });
-            }
-        }
+/// A link between two routes of the archived graph.
+fn linked_transition(edge: &Value) -> Option<TransitionSpec> {
+    if edge["kind"] != "linksTo" {
+        return None;
     }
+    let from = edge["source"].as_str()?.strip_prefix("route:")?;
+    let to = edge["target"].as_str()?.strip_prefix("route:")?;
+    let action = &edge["action"];
+    Some(TransitionSpec {
+        from: from.to_owned(),
+        to: to.to_owned(),
+        action: TransitionAction {
+            kind: action["kind"].as_str().unwrap_or("click").to_owned(),
+            selector: link_selector(action["selector"].as_str(), to),
+            label: action["label"].as_str().map(str::to_owned),
+        },
+        origin: parse_provenance(edge["origin"].as_str()),
+        expect_selector: None,
+        expect_text: None,
+    })
+}
 
+/// The declared transitions, and the links of the graph between screens none of them joins.
+fn collect_transition_specs(spec: &Value, run_dir: Option<&Path>) -> Vec<TransitionSpec> {
+    let mut seen = BTreeSet::new();
+    let mut specs = spec["transitions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(declared_transition)
+        .filter(|s| seen.insert((s.from.clone(), s.to.clone(), s.action.selector.clone())))
+        .collect::<Vec<_>>();
+    let mut joined = specs
+        .iter()
+        .map(|s| (s.from.clone(), s.to.clone()))
+        .collect::<BTreeSet<_>>();
     if let Some(dir) = run_dir
         && let Ok(bytes) = fs::read(dir.join("graph.json"))
         && let Ok(graph) = serde_json::from_slice::<Value>(&bytes)
         && let Some(edges) = graph["edges"].as_array()
     {
-        for edge in edges {
-            if edge["kind"].as_str() != Some("linksTo") {
-                continue;
-            }
-            let Some(from) = edge["source"]
-                .as_str()
-                .and_then(|s| s.strip_prefix("route:"))
-            else {
-                continue;
-            };
-            let Some(to) = edge["target"]
-                .as_str()
-                .and_then(|s| s.strip_prefix("route:"))
-            else {
-                continue;
-            };
-            if seen_pairs.contains(&(from.to_owned(), to.to_owned())) {
-                continue;
-            }
-            let selector = edge["action"]["selector"]
-                .as_str()
-                .map(str::to_owned)
-                .unwrap_or_else(|| format!("a[href=\"{to}\"]"));
-            let kind = edge["action"]["kind"]
-                .as_str()
-                .unwrap_or("click")
-                .to_owned();
-            let label = edge["action"]["label"].as_str().map(str::to_owned);
-            let origin = parse_provenance(edge["origin"].as_str());
-            let key = (from.to_owned(), to.to_owned(), selector.clone());
-            if seen.insert(key) {
-                seen_pairs.insert((from.to_owned(), to.to_owned()));
-                specs.push(TransitionSpec {
-                    from: from.to_owned(),
-                    to: to.to_owned(),
-                    action: TransitionAction {
-                        kind,
-                        selector,
-                        label,
-                    },
-                    origin,
-                    expect_selector: None,
-                    expect_text: None,
-                });
-            }
-        }
+        specs.extend(
+            edges
+                .iter()
+                .filter_map(linked_transition)
+                .filter(|s| joined.insert((s.from.clone(), s.to.clone()))),
+        );
     }
-
     specs
 }
 

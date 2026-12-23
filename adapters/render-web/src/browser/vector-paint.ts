@@ -226,9 +226,10 @@ export function markStrokeApart(
  * `pathTrimStart`, `pathTrimEnd` and `pathTrimOffset` (Core Animation `strokeStart` and
  * `strokeEnd`, Android `trimPath*`): only the part of the outline between the two fractions
  * of its length, moved by the offset, is stroked. With a path length of 1 (SVG 2 §9.4) one
- * dash covers that part, and its gap is longer than the whole outline. Platforms agree only
- * where nothing fills the outline, the offset does not wrap the part past an end, no dash
- * pattern is set and the outline is one subpath; anything else is reported.
+ * dash covers that part, and its gap is longer than the whole outline. An offset moves the
+ * part around the outline, so it may go on from its start (Android `VectorDrawable`, Compose
+ * `PathComponent`). Platforms agree only where nothing fills the outline, no dash pattern is
+ * set and the outline is one subpath; anything else is reported.
  */
 export function applyPathTrim(
   element: HTMLElement,
@@ -250,7 +251,7 @@ export function applyPathTrim(
   const start = fraction("pathTrimStart", 0);
   const end = fraction("pathTrimEnd", 1);
   const offset = fraction("pathTrimOffset", 0);
-  if (start <= 0 && end >= 1 && offset === 0) return;
+  if (start <= 0 && end >= 1) return;
   const report = (reason: string) =>
     unresolved.push({
       property: declared,
@@ -261,8 +262,6 @@ export function applyPathTrim(
   const dashes = values.strokeDashArray;
   const data = element.style.getPropertyValue("d") || element.getAttribute("d") || "";
   if (![start, end, offset].every(Number.isFinite)) report("the outline trim is unresolved");
-  else if (start + offset < 0 || end + offset > 1)
-    report("platforms wrap an offset trim past an end of the outline differently");
   else if (!(fill?.kind === "keyword" && fill.value === "none"))
     report("platforms trim a filled outline differently");
   else if (dashes !== undefined && !(dashes.kind === "keyword" && dashes.value === "none"))
@@ -270,11 +269,35 @@ export function applyPathTrim(
   else if (element.hasAttribute("pathLength")) report("the outline has a path length of its own");
   else if ((data.match(/[Mm]/g)?.length ?? 0) > 1)
     report("a dash pattern restarts on every subpath");
-  else if (end <= start) element.style.setProperty("stroke", "none");
   else {
+    const parts = shownParts(start, end, offset);
+    if (parts.length === 0) {
+      element.style.setProperty("stroke", "none");
+      return;
+    }
+    const dashes = parts.map(([first, last], index) => {
+      const next = parts[index + 1];
+      return `${last - first} ${next ? next[0] - last : 2}`;
+    });
     element.setAttribute("pathLength", "1");
     element.dataset.duiTrim = "";
-    element.style.setProperty("stroke-dasharray", `${end - start} 2`);
-    element.style.setProperty("stroke-dashoffset", String(-(start + offset)));
+    element.style.setProperty("stroke-dasharray", dashes.join(" "));
+    element.style.setProperty("stroke-dashoffset", String(-parts[0][0]));
   }
+}
+
+/** The parts of an outline a trim leaves, as shares of its length from its start on. */
+function shownParts(start: number, end: number, offset: number): [number, number][] {
+  // The remainder keeps the sign, and what lies before the start is not drawn.
+  const [from, to] = offset === 0 ? [start, end] : [(start + offset) % 1, (end + offset) % 1];
+  const wraps = offset !== 0 && start !== end && from > to;
+  const parts: [number, number][] = wraps
+    ? [
+        [0, to],
+        [from, 1],
+      ]
+    : [[from, to]];
+  return parts
+    .map(([first, last]): [number, number] => [Math.max(first, 0), Math.min(last, 1)])
+    .filter(([first, last]) => first < last);
 }

@@ -1,0 +1,95 @@
+// What a layout says about the views of Material Components beyond their class and style.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { androidLayout } from "./android.mjs";
+
+const LIBRARY = "com.google.android.material.";
+const NAMES =
+  'xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"';
+const layout = (xml, options) =>
+  androidLayout("a.xml", `<FrameLayout ${NAMES}>${xml}</FrameLayout>`, options).slice(1);
+const controls = (xml, options) => layout(xml, options).map(({ control }) => control);
+const view = (type, attributes = "", inside = "") =>
+  `<${LIBRARY}${type} ${attributes}>${inside}</${LIBRARY}${type}>`;
+const look = "android-material";
+const older = "android-material2";
+
+test("the length of a step gives the stops of a slider between its ends", () => {
+  const slider = (attributes) => controls(view("slider.Slider", attributes))[0].numbers;
+  const ends = 'android:valueFrom="0" android:valueTo="100"';
+  assert.deepEqual(slider(`${ends} android:stepSize="20"`), { maximum: 100, minimum: 0, steps: 4 });
+  assert.deepEqual(slider('android:stepSize="0.1"'), { steps: 9 });
+  assert.deepEqual(slider(`${ends} android:stepSize="0"`), { maximum: 100, minimum: 0 });
+  // The library rejects a step that does not lead to the end.
+  assert.deepEqual(slider(`${ends} android:stepSize="30"`), { maximum: 100, minimum: 0 });
+});
+
+test("a field that opens a menu is a drop-down list with the text chosen in it", () => {
+  const style = 'style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"';
+  const chosen = '<AutoCompleteTextView android:text="Rome"/>';
+  const [field, text] = layout(
+    view("textfield.TextInputLayout", `${style} android:hint="City"`, chosen),
+  );
+  assert.deepEqual(
+    [field.control, field.controlTexts],
+    [
+      { kind: "drop-down-list", look, variant: "outlined" },
+      { label: "City", text: "Rome" },
+    ],
+  );
+  assert.equal(text.control, undefined);
+  const theme = "Theme.MaterialComponents.Light";
+  assert.deepEqual(
+    controls(view("textfield.TextInputLayout", 'app:endIconMode="dropdown_menu"'), { theme }),
+    [{ kind: "drop-down-list", look: older, variant: "filled" }],
+  );
+});
+
+test("the buttons in a toolbar take its colors", () => {
+  const text = view("button.MaterialButton", 'style="?attr/borderlessButtonStyle"');
+  const bar = (attributes) => controls(view("dockedtoolbar.DockedToolbarLayout", attributes, text))[1];
+  assert.deepEqual(bar(), { kind: "button", look, variant: "toolbar" });
+  assert.deepEqual(bar('style="@style/Widget.Material3.DockedToolbar.Vibrant"'), {
+    kind: "button",
+    look,
+    variant: "toolbar-vibrant",
+  });
+});
+
+test("the bar below a page and the styles that follow the mode have variants of their own", () => {
+  assert.deepEqual(controls(view("bottomappbar.BottomAppBar")), [
+    { kind: "toolbar", look, variant: "bottom" },
+  ]);
+  const styled = (type, style) =>
+    controls(view(type, `style="@style/Widget.MaterialComponents.${style}"`))[0];
+  for (const [type, style, kind, variant = "primary-surface"] of [
+    ["bottomappbar.BottomAppBar", "BottomAppBar.PrimarySurface", "toolbar", "bottom-primary-surface"],
+    ["appbar.MaterialToolbar", "Toolbar.PrimarySurface", "navigation-bar"],
+    ["appbar.MaterialToolbar", "Toolbar.Surface", "navigation-bar", "surface"],
+    ["bottomnavigation.BottomNavigationView", "BottomNavigationView.PrimarySurface", "tab-bar"],
+    ["navigationrail.NavigationRailView", "NavigationRailView.PrimarySurface", "navigation-rail"],
+    ["tabs.TabLayout", "TabLayout.PrimarySurface", "tab-strip"],
+  ])
+    assert.deepEqual(styled(type, style), { kind, look: older, variant });
+});
+
+test("a progress indicator can have the shape of a wave", () => {
+  const style = 'style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"';
+  assert.deepEqual(
+    controls(view("progressindicator.LinearProgressIndicator", `${style} android:progress="40"`)),
+    [{ kind: "progress-bar", look, variant: "wavy", numbers: { maximum: 100, value: 40 } }],
+  );
+});
+
+test("a drawer and the page of a search start closed", () => {
+  const over = "androidx.drawerlayout.widget.DrawerLayout";
+  const drawer = view("navigation.NavigationView", 'android:layout_gravity="start"');
+  const display = ({ style }) => style.find(({ property }) => property === "display");
+  const [, page, closed] = layout(`<${over}><LinearLayout/>${drawer}</${over}>`);
+  assert.equal(display(page), undefined);
+  assert.equal(display(closed).value.value, "none");
+  assert.equal(display(closed).from.text, `<${LIBRARY}navigation.NavigationView`);
+  // Beside a page a drawer has nowhere to go.
+  assert.equal(display(layout(drawer)[0]), undefined);
+  assert.equal(display(layout(view("search.SearchView"))[0]).value.value, "none");
+});

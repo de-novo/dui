@@ -56177,6 +56177,199 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.topLayerScope=unresolved"
     },
     {
+      "cell": "style.elevationUnderBox=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=band",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=whole",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.elevationUnderBox=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.elevation.json#style.elevationUnderBox=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.elevationUnderBox=unresolved"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=device-pixel",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.glyphAdvanceRounding=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.glyph.json#style.glyphAdvanceRounding=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.glyphAdvanceRounding=unresolved"
+    },
+    {
+      "cell": "style.textWidthRounding=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=whole",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=device-pixel",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.textWidthRounding=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textWidthRounding=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textWidthRounding=unresolved"
+    },
+    {
+      "cell": "style.decorationArea=clipShape",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.decorationArea=clipShape:inset",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.decorationArea=clipShape:xywh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.decorationArea=clipShape:rect",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.decorationArea=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.decorationArea=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.decorationArea=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.decorationArea=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.decoration.json#style.decorationArea=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.decorationArea=unresolved"
+    },
+    {
+      "cell": "style.shrinkOrder=together",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shrinkOrder=last-first",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shrinkOrder=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shrinkOrder=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.shrinkOrder=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.shrink.json#style.shrinkOrder=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.shrinkOrder=unresolved"
+    },
+    {
+      "cell": "style.letterSpacingEdges=keep",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.letterSpacingEdges=trim",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.letterSpacingEdges=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.letterSpacingEdges=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.letterSpacingEdges=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.letter.json#style.letterSpacingEdges=unresolved",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacingEdges=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",

@@ -351,13 +351,9 @@ pub(crate) fn publish(mut metadata: Value, write: impl FnOnce(&Path) -> Reply) -
     }
 }
 
-pub(crate) fn history() -> Reply {
-    use dui_core::storage::{RunFilter, RunRepository, WorkspaceRepository};
-
-    let home = root()?;
-    let archive = home.join("projects");
-    fs::create_dir_all(&archive).map_err(io)?;
-    for project in fs::read_dir(&archive).map_err(io)? {
+/// Records the name of each archived project whose directory is that of its root.
+fn name_projects(archive: &Path) -> Result<(), (u8, Value)> {
+    for project in fs::read_dir(archive).map_err(io)? {
         let directory = project.map_err(io)?.path();
         let path = directory.join("runs");
         if !path.is_dir() {
@@ -380,6 +376,16 @@ pub(crate) fn history() -> Reply {
             }
         }
     }
+    Ok(())
+}
+
+pub(crate) fn history() -> Reply {
+    use dui_core::storage::{RunFilter, RunRepository, WorkspaceRepository};
+
+    let home = root()?;
+    let archive = home.join("projects");
+    fs::create_dir_all(&archive).map_err(io)?;
+    name_projects(&archive)?;
 
     let (mut store, _) = crate::sqlite_store::SqliteStore::open(&home).map_err(io)?;
     store.import_disk_archive(&archive).map_err(io)?;
@@ -400,46 +406,10 @@ pub(crate) fn history() -> Reply {
             .join(run.project_id().as_str())
             .join("runs")
             .join(run.id().as_str());
-        let cells = if let Ok(report) = read(&out.join("report.json"))
-            && let Some(items) = report["cells"].as_array()
-        {
-            items
-                .iter()
-                .map(|c| {
-                    json!({
-                        "path": c["path"],
-                        "state": c["state"],
-                        "scenario": c["scenario"],
-                        "width": c["width"],
-                        "status": c["status"],
-                        "image": c["image"],
-                        "reason": c["reason"]
-                    })
-                })
-                .collect::<Vec<_>>()
-        } else if let Some(agg) = store.load_run(run.id()).map_err(io)? {
-            agg.cells()
-                .iter()
-                .map(|c| {
-                    let path = agg.screens().get(c.screen_id()).map_or("/", |s| s.path());
-                    let scenario = agg
-                        .states()
-                        .get(c.state_id())
-                        .map_or("default", |s| s.scenario());
-                    json!({
-                        "path": path,
-                        "state": c.state_id().as_str(),
-                        "scenario": scenario,
-                        "width": c.width().pixels(),
-                        "status": c.status().kind(),
-                        "image": c.image_blob().map(|b| format!("{}.png", b.as_str())),
-                        "reason": c.status().reason()
-                    })
-                })
-                .collect::<Vec<_>>()
-        } else {
-            Vec::new()
-        };
+        // A run whose report cannot be read must at least load from the store.
+        if !read(&out.join("report.json")).is_ok_and(|report| report["cells"].is_array()) {
+            store.load_run(run.id()).map_err(io)?;
+        }
         runs.push(json!({
             "projectId": run.project_id().as_str(),
             "projectName": project.display_name(),
@@ -452,14 +422,7 @@ pub(crate) fn history() -> Reply {
             "id": run.id().as_str(),
             "timestampMs": run.created_at_ms(),
             "output": out,
-            "cells": cells
         }));
-    }
-
-    for run in &mut runs {
-        if let Some(o) = run.as_object_mut() {
-            o.remove("cells");
-        }
     }
     Ok(json!({"snapshots": runs}))
 }

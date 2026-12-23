@@ -399,7 +399,9 @@ export function applyResolvedStyle(
   }
 
   const blur = scalarCss(values.backdropBlur, input);
-  if (blur) write("backdrop-filter", `blur(${blur})`, "backdropBlur");
+  const behind = filterCss(values.backdropBlur, input, unresolved, "backdropBlur");
+  if (behind) write("backdrop-filter", behind, "backdropBlur");
+  else if (blur) write("backdrop-filter", `blur(${blur})`, "backdropBlur");
   setKeyword("position", "position");
   for (const [cssProperty, property] of [
     ["top", "top"],
@@ -660,7 +662,7 @@ export function applyResolvedStyle(
   applyReflection(style, values.reflection, input, unresolved);
   applyOffsetPath(style, values, input, unresolved);
   applyVectorViewBox(element, values.vectorViewBox, unresolved);
-  const filter = filterCss(values.filter, input, unresolved);
+  const filter = filterCss(values.filter, input, unresolved, "filter");
   if (filter) style.filter = filter;
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);

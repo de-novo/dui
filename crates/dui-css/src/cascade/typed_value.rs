@@ -58,6 +58,11 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     if let Some(value) = declared_value(css_property, raw) {
         return value;
     }
+    if css_property == "backdrop-filter"
+        && let Some(operations) = crate::filter::backdrop(raw)
+    {
+        return m::StyleValue::Filters { operations };
+    }
     let lower = raw.to_ascii_lowercase();
     if ["calc(", "clamp(", "min(", "max("]
         .iter()

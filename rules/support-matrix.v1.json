@@ -38684,7 +38684,7 @@
       "viewerCssProperty": null
     },
     {
-      "affectsGeometry": true,
+      "affectsGeometry": false,
       "canonicalCssProperty": null,
       "cssInputNames": [],
       "directChromeCssInputNames": [],
@@ -40457,6 +40457,258 @@
       "effectiveChromeCssInputNames": [],
       "inherited": false,
       "property": "topLayerScope",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": false,
+      "property": "elevationUnderBox",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": true,
+      "property": "glyphAdvanceRounding",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": true,
+      "property": "textWidthRounding",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": false,
+      "property": "decorationArea",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 8
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": false,
+      "property": "shrinkOrder",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": null,
+      "cssInputNames": [],
+      "directChromeCssInputNames": [],
+      "effectClasses": [],
+      "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
+      "inherited": true,
+      "property": "letterSpacingEdges",
       "renderers": {
         "android": {
           "supported": 0,
@@ -42273,8 +42525,8 @@
   "summary": {
     "chromePropertiesMeasured": 733,
     "inputConverterRegistryEntries": 6,
-    "modelProperties": 530,
-    "modelPropertiesWithoutRendererSupport": 179,
+    "modelProperties": 536,
+    "modelPropertiesWithoutRendererSupport": 185,
     "renderers": {
       "android": {
         "supported": 211,
@@ -42302,7 +42554,7 @@
       },
       "web": {
         "supported": 5567,
-        "total": 8577
+        "total": 8612
       }
     },
     "unmappedChromeProperties": 135

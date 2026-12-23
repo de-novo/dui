@@ -18,6 +18,7 @@
 // - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
+import { withFadeCuts } from "./layer-cuts.mjs";
 import { grouped, piledUp } from "./motion-layers.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
@@ -25,6 +26,7 @@ import { markMotion } from "./motion-marks.mjs";
 import { extendTracks } from "./motion-extend.mjs";
 import { bent, boxChange, changedBox, heldMotion, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
+import { flyingBarMotion } from "./motion-flying-bars.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { alongPath } from "./motion-ways.mjs";
 import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
@@ -132,8 +134,10 @@ function group({ animations, spec, ...fact }, options) {
   });
 }
 
-const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, arguments: given }, options) => ({
+const contextOf = ({ platform, spec, unit, size, source, cornerRadius, background, sizes, yAxis, colorScheme, arguments: given }, options) => ({
   platform,
+  yAxis,
+  colorScheme,
   unit,
   size,
   source,
@@ -219,6 +223,7 @@ function widget(fact, options) {
   if (rule.glow || rule.stretch) return overscrollMotion(platform, rule, given, fact);
   if (rule.raises) return raisedMotion(platform, rule, given, fact);
   if (rule.holds) return heldMotion(platform, rule, given, fact);
+  if (rule.flies) return flyingBarMotion(platform, rule, given, fact, isRtl(options));
   if (rule.pulled) return pulledBarMotion(platform, rule, given, fact);
   if (rule.splash) return splashMotion(platform, rule, given, { ...fact, filled }).map((animation) => holding(platform, animation));
   if (rule.progress) return [progressMotion(platform, rule, argumentsOf(rule, given))];
@@ -315,7 +320,7 @@ export function nativeMotion(facts, options) {
   for (const fact of facts) {
     try {
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
-      for (const animation of kind(fact, settings)) {
+      for (const animation of withFadeCuts(fact.platform, kind(fact, settings))) {
         const { trigger, part, node, ...rest } = animation;
         const id = `${options.target}/motion-${animations.length + 1}`;
         const target = part ? `${options.target}/${part.id}` : (node ?? options.target);

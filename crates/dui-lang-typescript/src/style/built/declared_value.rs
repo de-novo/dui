@@ -235,10 +235,7 @@ impl<'a> Sheet<'a> {
             }
             (_, P::GridColumnMinimum) => None,
             ("flex-flow", _) => flex_flow_part(declared),
-            (_, P::BackdropBlur) => size_value(
-                P::BorderWidth,
-                raw.strip_prefix("blur(")?.strip_suffix(')')?,
-            ),
+            (_, P::BackdropBlur) => backdrop_filter(raw),
             (_, P::Background | P::Color) if raw.starts_with("color-mix(") => {
                 alpha_mix(raw, declared.vars)
             }
@@ -251,6 +248,17 @@ impl<'a> Sheet<'a> {
             _ => general_value(declared),
         }
     }
+}
+
+/// A blur alone is its radius, and more filters are a list.
+fn backdrop_filter(raw: &str) -> Option<V> {
+    if let Some(operations) = dui_css::filter::backdrop(raw) {
+        return Some(V::Filters { operations });
+    }
+    size_value(
+        P::BorderWidth,
+        raw.strip_prefix("blur(")?.strip_suffix(')')?,
+    )
 }
 
 fn font_part(declared: &Declared<'_>) -> Option<V> {

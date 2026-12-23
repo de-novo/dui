@@ -10,6 +10,7 @@
 //! and `inherit` becomes what the parent declares.
 
 use super::component::Component;
+use super::length::LengthUnit;
 use super::model::SourceModel;
 use super::property::StyleProperty;
 use super::role::ElementRole;
@@ -21,7 +22,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// Styles that are read from the declarations of an element, not from its computed style.
-const READ_AS_DECLARED: [StyleProperty; 8] = [
+const READ_AS_DECLARED: [StyleProperty; 31] = [
     StyleProperty::WritingMode,
     StyleProperty::VerticalGlyphOrientation,
     StyleProperty::CombinedUprightText,
@@ -30,6 +31,29 @@ const READ_AS_DECLARED: [StyleProperty; 8] = [
     StyleProperty::PathData,
     StyleProperty::VectorViewBox,
     StyleProperty::ContentLanguage,
+    StyleProperty::InitialLetterSize,
+    StyleProperty::InitialLetterSink,
+    StyleProperty::SpacePriority,
+    StyleProperty::SymbolVariant,
+    StyleProperty::SymbolScale,
+    StyleProperty::FontWeight,
+    StyleProperty::Display,
+    StyleProperty::Position,
+    StyleProperty::Float,
+    StyleProperty::BoxSizing,
+    StyleProperty::Appearance,
+    StyleProperty::ImageCrop,
+    StyleProperty::Width,
+    StyleProperty::Height,
+    StyleProperty::ShapeX,
+    StyleProperty::ShapeY,
+    StyleProperty::ShapeCenterX,
+    StyleProperty::ShapeCenterY,
+    StyleProperty::ShapeRadius,
+    StyleProperty::ShapeRadiusX,
+    StyleProperty::ShapeRadiusY,
+    StyleProperty::AspectRatio,
+    StyleProperty::BlendMode,
 ];
 
 /// Expressions deeper than this stay open.
@@ -227,10 +251,30 @@ fn points(own: &StyleDeclaration) -> bool {
             || matches!(own.value, StyleValue::Token { .. }) && behind(&own.value).is_some())
 }
 
+/// Whether the value means the same on a child. A length in a unit of the font does not, and
+/// a relative weight would count twice.
+fn same_on_child(property: StyleProperty, value: &StyleValue) -> bool {
+    if property == StyleProperty::FontWeight {
+        return matches!(value, StyleValue::Number { .. });
+    }
+    matches!(
+        value,
+        StyleValue::Keyword { .. }
+            | StyleValue::Number { .. }
+            | StyleValue::Length {
+                unit: LengthUnit::Px | LengthUnit::Rem | LengthUnit::Percent,
+                ..
+            }
+    )
+}
+
 /// What `inherit` takes: the value the parent declares, or else the initial value. An
 /// inherited style keeps the keyword, because the value can come from further up.
 fn from_parent(property: StyleProperty, parent: &Declared) -> Option<StyleValue> {
-    let row = property.simple()?;
+    let Some(row) = property.simple() else {
+        let value = parent.get(&property)?;
+        return same_on_child(property, value).then(|| value.clone());
+    };
     if let Some(value) = parent.get(&property) {
         return Some(value.clone());
     }
@@ -272,7 +316,31 @@ fn any(node: &Node, states: &States) -> bool {
     let own = matches!(node, Node::Element(element) if another_tag(element).is_some()
         || !silent_axes(element).is_empty()
         || element.style.iter().any(|own| points(own) || states.holds(own).is_some()));
-    own || node.children().into_iter().any(|child| any(child, states))
+    own || node
+        .children()
+        .into_iter()
+        .chain(generated(node))
+        .any(|child| any(child, states))
+}
+
+/// The boxes an element generates outside its child list, such as `::first-letter`. Their
+/// styles take `inherit` from the element, as those of a child do.
+fn generated(node: &Node) -> impl Iterator<Item = &Node> {
+    let boxes = if let Node::Element(element) = node {
+        element.generated_boxes.as_deref()
+    } else {
+        None
+    };
+    boxes.into_iter().flat_map(|boxes| {
+        [
+            &boxes.before,
+            &boxes.after,
+            &boxes.first_letter,
+            &boxes.first_line,
+        ]
+        .into_iter()
+        .flatten()
+    })
 }
 
 fn change(node: &mut Node, states: &States, parent: &Declared) {
@@ -311,6 +379,19 @@ fn change(node: &mut Node, states: &States, parent: &Declared) {
     let declared = declared.as_ref().unwrap_or(parent);
     for child in node.children_mut() {
         change(child, states, declared);
+    }
+    if let Node::Element(element) = node
+        && let Some(boxes) = element.generated_boxes.as_deref_mut()
+    {
+        let own = [
+            &mut boxes.before,
+            &mut boxes.after,
+            &mut boxes.first_letter,
+            &mut boxes.first_line,
+        ];
+        for child in own.into_iter().flatten() {
+            change(child, states, declared);
+        }
     }
 }
 
@@ -428,6 +509,32 @@ mod tests {
             of(json!([]), word("inherit"), "writingMode"),
             keyword("inherit")
         );
+        let number = |value: f64| json!({"kind":"number","value":value});
+        let three = json!({"kind":"token","token":"t#b","resolved":number(3.0)});
+        assert_eq!(
+            of(json!([]), three.clone(), "initialLetterSize"),
+            StyleValue::Number { value: 3.0 }
+        );
+        let paragraph = own("initialLetterSize", three);
+        assert_eq!(
+            of(paragraph, word("inherit"), "initialLetterSize"),
+            StyleValue::Number { value: 3.0 }
+        );
+        let fixed = own("position", word("fixed"));
+        assert_eq!(of(fixed, word("inherit"), "position"), keyword("fixed"));
+        let length = |unit: &str| own("width", json!({"kind":"length","value":2.0,"unit":unit}));
+        assert_eq!(
+            of(length("px"), word("inherit"), "width"),
+            StyleValue::Length {
+                value: 2.0,
+                unit: LengthUnit::Px,
+            }
+        );
+        // `2em` of the parent is not `2em` of a child with another font size.
+        assert_eq!(
+            of(length("em"), word("inherit"), "width"),
+            keyword("inherit")
+        );
     }
 
     #[test]
@@ -474,6 +581,38 @@ mod tests {
         assert_eq!(
             holds(json!([{"id":"a#on","name":"on"}]), &on, true.into()),
             None
+        );
+    }
+
+    #[test]
+    fn a_generated_box_follows_tokens_and_the_element_it_belongs_to() {
+        let size = |value: Value| {
+            let location = json!({"file":"a.tsx","line":1,"column":1,"start":0,"end":1});
+            let from = json!({"syntax":"inline","text":"","location":location});
+            let model = model(
+                json!([]),
+                json!({
+                    "tag":"p",
+                    "style":[{"property":"initialLetterSize","value":{"kind":"number","value":3}}],
+                    "generatedBoxes":{"firstLetter":{
+                        "kind":"element","id":"letter","tag":"dui:first-letter",
+                        "location":location,
+                        "style":[{"property":"initialLetterSize","value":value,"from":from}],
+                    }},
+                }),
+            );
+            let shown = settled(&model).expect("settled");
+            let boxes = target(&shown).generated_boxes.as_deref().expect("boxes");
+            let Some(Node::Element(letter)) = &boxes.first_letter else {
+                panic!("a letter");
+            };
+            letter.style[0].value.clone()
+        };
+        let three = StyleValue::Number { value: 3.0 };
+        assert_eq!(size(json!({"kind":"keyword","value":"inherit"})), three);
+        assert_eq!(
+            size(json!({"kind":"token","token":"t","resolved":{"kind":"number","value":3}})),
+            three
         );
     }
 }

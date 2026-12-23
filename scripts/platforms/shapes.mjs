@@ -182,6 +182,32 @@ export function triangle(mark, direction, source) {
   return { viewBox: `0 0 ${width} ${height}`, d: `M${tip} ${round(height / 2)}L${base} 0L${base} ${height}Z`, source };
 }
 
+/// The arrow of a speech bubble on one side of it, with its base on the bubble: two slopes of 45
+/// degrees that leave the bubble in a curve and meet in a round tip. Where width and height leave a
+/// sum of both radii, the measured area tells them apart.
+export function bubbleArrow(mark, side, source) {
+  const upright = side === "top" || side === "bottom";
+  const [half, height] = upright ? [mark.width / 2, mark.height] : [mark.height / 2, mark.width];
+  const [run, rise] = [Math.SQRT1_2, 1 - Math.SQRT1_2];
+  const both = (half - height) / (run - rise);
+  const slope = half - run * both;
+  const covered = (tip) => (height + (Math.SQRT2 - 1) * tip) ** 2 - tip ** 2 * (1 - Math.PI / 4) + 2 * (both - tip) ** 2 * (Math.SQRT2 - 1 - Math.PI / 8);
+  let [low, high] = [0, both];
+  for (let step = 0; step < 40; step += 1) {
+    const middle = (low + high) / 2;
+    if (covered(middle) < mark.area) low = middle;
+    else high = middle;
+  }
+  const [tip, foot] = [low, both - low];
+  // Along the side and away from the bubble, from one end of the base to the other.
+  const points = [[0, 0], [run * foot, rise * foot], [run * foot + slope, rise * foot + slope], [half + run * tip, height - rise * tip], [2 * half - run * foot, rise * foot], [2 * half, 0]];
+  const place = ([along, away]) => ({ bottom: [along, away], top: [along, height - away], right: [away, along], left: [height - away, along] })[side].map(round).join(" ");
+  const turn = side === "bottom" || side === "left" ? [1, 0] : [0, 1];
+  const [a, b, c, d, e, f] = points.map(place);
+  const arc = (radius, way) => `A${round(radius)} ${round(radius)} 0 0 ${way}`;
+  return { viewBox: `0 0 ${round(mark.width)} ${round(mark.height)}`, d: `M${a}${arc(foot, turn[0])} ${b}L${c}${arc(tip, turn[1])} ${d}L${e}${arc(foot, turn[0])} ${f}Z`, source };
+}
+
 /// A filled circle over the whole of its box.
 export function disc(mark, source) {
   const [side, radius] = [round(mark.width), round(mark.width / 2)];

@@ -11,6 +11,7 @@ use super::{
     painter::{SharedPainter, hidden, paints_own_style},
     repeated_copy,
     style_values::{Values, frame, keyword},
+    surface_light,
     text_runs::GlyphCoverage,
 };
 use crate::{
@@ -81,7 +82,7 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
     }
 
     fn draws_over(&self, node: &'a BoxNode) -> bool {
-        self.drawing_around(node).is_some()
+        self.drawing_around(node).is_some() || self.style(node).is_some_and(surface_light::lit)
     }
 
     fn effect(&self, node: &'a BoxNode) -> Effect {
@@ -128,6 +129,7 @@ impl SharedPainter<'_> {
 
 impl<'a> SharedPainter<'a> {
     pub(super) fn paint_tree(&self, root: &'a BoxNode, window: &mut Window, cx: &mut App) {
+        self.find_light_anchors(root);
         let steps = crate::paint_order::order(self, root);
         collect_raised(&steps, &mut self.raised.borrow_mut());
         self.paint_steps(&steps, window, cx);
@@ -214,6 +216,7 @@ impl<'a> SharedPainter<'a> {
                         self.within(clips, window, &mut |window| {
                             self.paint_foreground(of, window);
                             self.paint_drawing_side(of, Part::Over, window, cx);
+                            self.paint_light(of, window);
                         });
                     }
                 }

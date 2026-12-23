@@ -1,7 +1,7 @@
 //! Turns solver results into the tree of absolutely placed boxes.
 
 use super::{
-    html_boxes,
+    decoration_area, html_boxes,
     inline::placed_content::add_inline_content,
     leaf_context::LeafContext,
     list_marker_box::finish_list_marker_box,
@@ -196,6 +196,9 @@ fn absolute_box(
     placement::center_button_content(&mut out, record, tree, records, own_children);
     if style.display == Display::None {
         hide_box_content(&mut out);
+    }
+    if let Some(spec) = &record.decoration_area {
+        decoration_area::place(&mut out, spec);
     }
     if let Some(spec) = &record.edge_cutout {
         crate::edge_cutout::place(&mut out, spec);

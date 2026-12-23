@@ -11,7 +11,7 @@ fn canonical(mode: &str) -> &str {
         "color-burn" => "colorBurn",
         "hard-light" => "hardLight",
         "soft-light" => "softLight",
-        "plus-lighter" => "plusLighter",
+        "plus" | "plus-lighter" => "plusLighter",
         "plus-darker" => "plusDarker",
         other => other,
     }

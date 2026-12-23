@@ -88,9 +88,9 @@ private val narrowBox = DpSize(40.dp, 30.dp)
 private val wideBox = DpSize(120.dp, 100.dp)
 
 /** A shared box goes from one place and size to another, and lays its content out in the size
- * of the moment. In it are a box of 60 by 50 and, below, one without a size. A box
+ * of the moment. In it are a box of 60 by 50 and, below, one of the height `last`. A box
  * of the height `first` comes before them, with 4 between each two. */
-private fun inSharedBounds(kept: Kept, place: ContentPlace, grows: Boolean, first: Int = 0): List<Map<String, Any?>> {
+private fun inSharedBounds(kept: Kept, place: ContentPlace, grows: Boolean, first: Int = 0, last: Int = 0): List<Map<String, Any?>> {
     val shown = listOf(MutableTransitionState(true), MutableTransitionState(false))
     var parent: LayoutCoordinates? = null
     var content: LayoutCoordinates? = null
@@ -110,7 +110,7 @@ private fun inSharedBounds(kept: Kept, place: ContentPlace, grows: Boolean, firs
                     Column(box, verticalArrangement = if (first > 0) Arrangement.spacedBy(4.dp, place.down) else place.arrangement, horizontalAlignment = place.across) {
                         if (first > 0) Box(Modifier.size(10.dp, first.dp))
                         Box(kept.modifier(this@SharedTransitionLayout).onPlaced { if (index == 1) content = it }.size(60.dp, 50.dp))
-                        Box(Modifier.onPlaced { if (index == 1) below = it })
+                        Box(Modifier.onPlaced { if (index == 1) below = it }.size(last.dp))
                     }
                 }
             }
@@ -172,6 +172,9 @@ fun lookahead(): Map<String, Any?> = mapOf(
     // The boxes before a kept one take their part of the room first.
     "keptAfterAnother" to contentPlaces.map { place ->
         mapOf("place" to place.name, "first" to 12, "between" to 4, "samples" to inSharedBounds(keptWays.first { it.name == "size" }, place, true, 12))
+    },
+    "keptBeforeAnother" to contentPlaces.map { place ->
+        mapOf("place" to place.name, "first" to 12, "last" to 30, "between" to 4, "samples" to inSharedBounds(keptWays.first { it.name == "size" }, place, true, 12, 30))
     },
     "sizeInMovingBox" to sizeInMovingBox(),
     "inMovedParent" to listOf(false to false, true to false, true to true).map { (isFrame, animates) -> mapOf("isFrame" to isFrame, "animateMotionFrameOfReference" to animates, "samples" to inMovedParent(isFrame, animates)) },

@@ -83,6 +83,25 @@ fn a_popup_flips_when_its_side_has_no_room_and_shifts_back_in() {
     assert_eq!(at(&tree), (0.0, 140.0));
 }
 
+/// UIKit `popoverLayoutMargins`: the popup keeps that room, and flips when its side lacks it.
+#[test]
+fn a_popup_keeps_its_room_to_the_edges() {
+    let placed = |left: f64, top: f64, side: &str, room: P| {
+        at(&layout(
+            left,
+            top,
+            vec![(P::AnchorPlacement, keyword(side)), (room, px(12.0))],
+        ))
+    };
+    let left = P::PlacementMarginLeft;
+    assert_eq!(placed(0.0, 100.0, "bottom", left), (12.0, 140.0));
+    assert_eq!(placed(150.0, 100.0, "bottom", left), (140.0, 140.0));
+    // There are 40px over the anchor for a popup of 30px.
+    assert_eq!(placed(150.0, 40.0, "top", left), (140.0, 10.0));
+    let top = P::PlacementMarginTop;
+    assert_eq!(placed(150.0, 40.0, "top", top), (140.0, 80.0));
+}
+
 #[test]
 fn a_placement_area_wins_over_the_side() {
     let tree = layout(

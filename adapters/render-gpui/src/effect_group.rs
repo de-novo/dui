@@ -33,7 +33,10 @@ pub(crate) fn extent(steps: &[Step]) -> [f32; 4] {
                     *out += side;
                 }
             }
-            Step::Color(_) | Step::Opacity(_) | Step::EdgeStretch(_) => {}
+            Step::Color(_)
+            | Step::Opacity(_)
+            | Step::AlphaThreshold { .. }
+            | Step::EdgeStretch(_) => {}
         }
     }
     out
@@ -177,6 +180,14 @@ pub(crate) fn apply(
                     *pixel = pixel.map(|value| value * amount);
                 }
             }
+            Step::AlphaThreshold { least, most, color } => {
+                // The drawing filter of the same name, for the whole box.
+                let ink = crate::raster::color_pixel(color);
+                for pixel in &mut raster.pixels {
+                    let inside = (least..=most).contains(&pixel[3].min(1.0));
+                    *pixel = if inside { ink } else { Pixel::default() };
+                }
+            }
             Step::Blur(deviation) => blur(raster, [deviation * scale; 2]),
             Step::EdgeStretch(amounts) => crate::edge_stretch::apply(raster, frame, amounts),
             Step::EdgeExtend(sides) => {
@@ -251,6 +262,20 @@ mod tests {
             extent(&[Step::Blur(10.0), shadow(40.0, 0.0, 0.0)]),
             [30.0, 30.0, 70.0, 30.0]
         );
+    }
+
+    #[test]
+    fn a_threshold_colors_what_is_about_as_opaque_as_it_says() {
+        let mut raster = square(3.0);
+        for (index, alpha) in [0.2f32, 0.5, 0.8, 1.0].into_iter().enumerate() {
+            raster.pixels[index] = [alpha; 4];
+        }
+        let value = serde_json::json!({"operations":[
+            {"kind":"alphaThreshold","min":0.5,"max":0.9,"color":"#0000ff"}]});
+        let steps = crate::color_filter::steps(&value, |_| None).expect("steps");
+        apply(&mut raster, &steps, 1.0, 0x000000ff, Bounds::default());
+        let blue = [0.0, 0.0, 1.0, 1.0];
+        assert_eq!(raster.pixels[..4], [[0.0; 4], blue, blue, [0.0; 4]]);
     }
 
     #[test]

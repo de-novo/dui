@@ -2,7 +2,26 @@
 import { chosen } from "./panes.mjs";
 import { agrees, extend, part, rule } from "./shared.mjs";
 
-/// Leaves the app bar at the bottom of `material3` as it is and adds the two toolbars.
+/// A bar below a page has a button at its start and then its actions, each as wide as a finger.
+function bottomParts(root, facts) {
+  const id = "toolbar.bottom";
+  const button = facts.view(id, "AppCompatImageButton");
+  const actions = facts.view(id, "ActionMenuView");
+  agrees(root.style.paddingStart, button.x, "the start of the bar");
+  agrees(button.x + button.width, actions.x, "the actions follow the button");
+  const row = { alignItems: "center" };
+  root.parts.unshift(
+    {
+      name: "leading",
+      only: ["slot:leading"],
+      style: { ...row, justifyContent: "center", minWidth: button.width },
+      slot: "leading",
+    },
+    { name: "actions", only: ["slot:actions"], style: row, slot: "actions" },
+  );
+}
+
+/// The app bar at the bottom of `material3` with its parts, and the two toolbars.
 export function toolbar({ base, facts }) {
   return extend(base.toolbar, ({ root }) => {
     const [docked, floating] = ["toolbar.docked", "toolbar.floating"];
@@ -26,6 +45,7 @@ export function toolbar({ base, facts }) {
         color: "$onPrimaryContainer",
       }),
     ];
+    bottomParts(root, facts);
     (part(root, "items").when ??= []).push(
       rule(["variant:floating-vertical|floating-vertical-vibrant"], { direction: "column" }),
     );
@@ -38,7 +58,12 @@ export function navigationDrawer({ base, facts }) {
     const item = facts.view("navigation-drawer", "NavigationMenuItemView");
     const { padding, ...style } = root.style;
     const { start } = facts.run("navigation-drawer.permanent", "chosen", "$secondaryContainer");
-    root.style = { ...style, paddingX: padding, paddingY: agrees(item.y, start, "the first place"), elevation: facts.node("navigation-drawer", "NavigationView").elevation };
+    root.style = {
+      ...style,
+      paddingX: padding,
+      paddingY: agrees(item.y, start, "the first place"),
+      elevation: facts.node("navigation-drawer", "NavigationView").elevation,
+    };
     root.when.find((one) => one.if.includes("variant:permanent|standard")).style = {
       background: facts.paint("navigation-drawer.permanent", "fill", "$surfaceContainerLow"),
       borderRadius: 0,
@@ -61,12 +86,19 @@ export function bottomSheet({ base, facts }) {
       facts.drawable("bottom-sheet", "BottomSheetDragHandleView", "image"),
     ];
     const { paddingY: _, ...style } = part(root, "handle").style;
-    part(root, "handle").style = { ...style, alignItems: "start", height: handle.height, paddingTop: grip.y };
+    part(root, "handle").style = {
+      ...style,
+      alignItems: "start",
+      height: handle.height,
+      paddingTop: grip.y,
+    };
     part(root, "grip").style.background = "$onSurfaceVariant";
   });
 }
 
-const CORNERS = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((name) => `border${name}Radius`);
+const CORNERS = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map(
+  (name) => `border${name}Radius`,
+);
 const corners = (...radii) => Object.fromEntries(CORNERS.map((name, at) => [name, radii[at]]));
 
 /// A row is as high as its texts and 10dp around them. Rows apart from each other have small
@@ -74,18 +106,36 @@ const corners = (...radii) => Object.fromEntries(CORNERS.map((name, at) => [name
 export function listRow({ base, facts }) {
   return extend(base["list-row"], ({ root }) => {
     const words = facts.view("list-row", "LinearLayout");
-    const [small, large] = ["", "-selected"].map((state) => facts.corner(`list-row.segmented${state}`));
-    root.style = { ...root.style, minHeight: 0, paddingX: words.x, paddingY: words.y, borderRadius: large };
+    const [small, large] = ["", "-selected"].map((state) =>
+      facts.corner(`list-row.segmented${state}`),
+    );
+    root.style = {
+      ...root.style,
+      background: facts.paint("list-row", "fill", "#00000000"),
+      minHeight: 0,
+      paddingX: words.x,
+      paddingY: words.y,
+      borderRadius: large,
+    };
     root.when = [
-      rule(["variant:segmented"], { background: facts.paint("list-row.segmented", "fill", "$surface"), ...corners(small, small, small, small) }),
+      rule(["variant:segmented"], {
+        background: facts.paint("list-row.segmented", "fill", "$surface"),
+        ...corners(small, small, small, small),
+      }),
       rule(["variant:segmented", "first", "!last"], corners(large, large, small, small)),
       rule(["variant:segmented", "last", "!first"], corners(small, small, large, large)),
       ...[["first", "last"], ["selected"], ["pressed"], ["focused"], ["hovered"]].map((states) =>
         rule(["variant:segmented", ...states], corners(large, large, large, large)),
       ),
-      rule(["selected"], { background: facts.paint("list-row-selected", "fill", "$secondaryContainer") }),
+      rule(["selected"], {
+        background: facts.paint("list-row-selected", "fill", "$secondaryContainer"),
+      }),
       rule(["disabled"], { color: "$onSurface/0.38" }),
-      rule(["hovered"], { elevation: facts.node("list-row-hovered", "ListItemCardView").elevation }),
+      rule(["hovered"], {
+        elevation: facts.node("list-row-hovered", "ListItemCardView").elevation,
+        // The card is a `MaterialShapeDrawable`, whose outline is opaque even where it is clear.
+        elevationUnderBox: "band",
+      }),
     ];
     for (const name of ["hover", "press", "focus"]) part(root, name).style.borderRadius = "inherit";
     for (const name of ["overline", "supporting-text"])

@@ -4,16 +4,10 @@
 //
 //   node scripts/platforms/uikit-motion.mjs            all fixtures
 //   node scripts/platforms/uikit-motion.mjs layers     one of them
-import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { convertMotion } from "./convert-motion.mjs";
+import { path, read, shownBy, sourcesOf, writeRows } from "./motion-host.mjs";
 import { build, toolchain } from "./uikit-controls.mjs";
 
-const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));
-const read = (file) => JSON.parse(readFileSync(file, "utf8"));
-const SOURCES = ["uikit-motion-host", "motion-host-shared"].map((name) => path(`scripts/platforms/${name}/`));
-const FOUND = path("target/uikit-host/motion.json");
 const FROM = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
 /** One in so many frames of moving items is written down. */
 const KEPT = 5;
@@ -41,18 +35,16 @@ const FIXTURES = {
   scrolls: { file: "fixtures/native-motion/swiftui-scrolls.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   widgets: { file: "fixtures/native-motion/uikit-widgets.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
   symbols: { file: "fixtures/native-motion/uikit-symbols.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
-  zooms: { file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
+  // UIKit zooms by the time of the machine.
+  zooms: { alone: true, file: "fixtures/native-motion/uikit-zooms.json", cases: (row) => row, row: (row, { at }) => ({ ...row, at }) },
 };
 
-const host = build("uikit-motion-host", SOURCES.flatMap((dir) => readdirSync(dir).filter((name) => name.endsWith(".swift")).map((name) => dir + name)));
+const host = build("uikit-motion-host", sourcesOf("uikit-motion-host"));
 const source = `Measured by scripts/platforms/uikit-motion-host under Mac Catalyst with the iPad idiom, ${toolchain()}`;
 const names = process.argv.slice(2);
 for (const name of names.length ? names : Object.keys(FIXTURES)) {
-  const { file, cases, row } = FIXTURES[name];
+  const { file, cases, row, alone } = FIXTURES[name];
   const { rows } = read(path(file));
-  writeFileSync(FOUND, JSON.stringify({ [name]: rows.map(cases) }));
-  execFileSync(host, [FOUND, FOUND], { stdio: "inherit" });
-  const found = read(FOUND)[name];
-  const lines = rows.map((given, index) => JSON.stringify(row(given, found[index])));
-  writeFileSync(path(file), `{"source": ${JSON.stringify(source)},\n"rows": [\n${lines.join(",\n")}\n]}\n`);
+  const found = await shownBy(host, name, rows.map(cases), { folder: path("target/uikit-host/"), alone });
+  writeRows(path(file), source, { rows: rows.map((given, index) => row(given, found[index])) });
 }

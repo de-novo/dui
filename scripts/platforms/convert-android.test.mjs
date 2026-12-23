@@ -111,6 +111,8 @@ function sampleOf(input, more = {}) {
   }));
 }
 const pairs = (list) => list.map(({ property, value }) => ({ property, value }));
+// Without an order the converter takes each fact alone, and not what a whole layer adds.
+const alone = (facts) => convert(facts, { unordered: true });
 // The `selection` part is the element's highlight style ([`foldSelection`]).
 const partOf = (result, on, state) =>
   on === "selectedText"
@@ -128,13 +130,13 @@ test("every alias converts like the input that defines it", () => {
       // One field of a layer or a shadow only converts together with the others.
       if (rule.part) continue;
       const target = part ?? [rule.on, on].filter(Boolean).join("/");
-      const reference = convert(sampleOf(rule.input));
+      const reference = alone(sampleOf(rule.input));
       const wanted = pairs(partOf(reference, rule.on)?.style ?? []);
       assert(wanted.length || (rule.noEffect && !problems(reference).length), rule.input);
       for (const path of paths) {
         count += 1;
         const [own, ...others] = sampleOf(rule.input);
-        const result = convert([
+        const result = alone([
           { ...own, path },
           ...others.map((item) => ({ ...item, on, state })),
         ]);
@@ -291,8 +293,8 @@ test("Android views raise, turn and fit their text as the SDK documents", () => 
   assert.equal(winner(attributes([["elevation", 4, "dp"]]), "elevationLight").value, "window");
   // The default camera is 8 inches of 72 points away (Sk3DView).
   assert.deepEqual(winner(attributes([["rotationX", 30]]), "transform").operations, [
-    { perspective: { distance: { value: 576, unit: "px" } } },
     { rotate3d: { x: 1, y: 0, z: 0, degrees: 30 } },
+    { perspective: { distance: { value: 576, unit: "px" } } },
   ]);
   // TextView: autosize runs from 12sp to 112sp by default.
   const auto = attributes([
@@ -545,11 +547,12 @@ test("every field of a graphics layer converts together", () => {
     [LAYER + "translationX", 4, "px"],
   ]);
   assert.deepEqual(problems(layer), []);
-  // RenderProperties translates, then rotates, then scales.
+  // RenderProperties multiplies the translation, the rotation and the scale, so the content
+  // scales first.
   assert.deepEqual(winner(layer, "transform").operations, [
-    { translate: { x: { value: 4, unit: "px" }, y: { value: 0, unit: "px" } } },
-    { rotate: { degrees: 15 } },
     { scale: { x: 2, y: 1 } },
+    { rotate: { degrees: 15 } },
+    { translate: { x: { value: 4, unit: "px" }, y: { value: 0, unit: "px" } } },
   ]);
 });
 

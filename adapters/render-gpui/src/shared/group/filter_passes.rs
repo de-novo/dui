@@ -1,8 +1,9 @@
 //! Filter passes of an effect group: the filter of the group's own raster (Filter Effects 1
 //! §5), and the backdrop a backdrop filter reads (Filter Effects 2 §3).
 
-use super::{Drawer, clip_into, over_into, sub_raster, work};
+use super::{Drawer, Grain, Ramp, clip_into, over_into, ramp, sub_raster, work};
 use crate::{
+    color_filter::Step,
     effects,
     raster::Raster,
     shared::{
@@ -10,6 +11,8 @@ use crate::{
         style_values::{Rect, Values, color_value},
     },
 };
+use dui_layout::BoxNode;
+use gpui::px;
 
 impl Drawer<'_, '_> {
     /// `layer` with the group's filter applied. The filtered raster covers what the filter
@@ -18,43 +21,64 @@ impl Drawer<'_, '_> {
         &self,
         out: &Raster,
         layer: Raster,
-        raw: &Values,
-        values: &Values,
+        node: &BoxNode,
+        (raw, values): (&Values, &Values),
         (border_box, needed): (Rect, Rect),
     ) -> Option<Raster> {
         let painter = self.painter;
         let env = painter.env;
         let filter = effects::steps(raw, env)?;
-        if filter.is_empty() {
+        let ramp = Ramp::of(raw).ok()?.filter(|ramp| !ramp.backdrop);
+        if filter.is_empty() && ramp.is_none() {
             return Some(layer);
         }
+        let unit = painter.css_pixel(&node.id);
         let wide = effects::filter_reach(layer.bounds(), border_box, raw, env, painter.scale);
+        let wide = match &ramp {
+            Some(ramp) => wide.dilate(px(2.0 * ramp.deviation() * unit)),
+            None => wide,
+        };
         let mut filtered = work(out, wide.intersect(&needed))?;
         over_into(&mut filtered, &layer, 1.0);
         // Filter lengths are model pixels; the raster has `scale` per layout pixel.
         let scale = painter.scale * filtered.scale;
         let current = color_value(values, "color").unwrap_or(0x000000ff);
         crate::effect_group::apply(&mut filtered, &filter, scale, current, border_box);
+        let on = ramp::Placed {
+            frame: border_box,
+            unit,
+        };
+        if let Some(ramp) = &ramp {
+            ramp::blur(&mut filtered, ramp, on, true);
+        }
+        let grain = Grain::of(raw);
+        if ramp.is_some() || grain.shows(&filter) {
+            grain.lay(&mut filtered, on, ramp.as_ref());
+        }
         Some(filtered)
     }
 }
 
-/// Fills `layer` with the backdrop in `out` behind `border_box`, blurred by `deviation`
-/// pixels and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
+/// Fills `layer` with the backdrop in `out` behind `border_box`, filtered by the
+/// `steps` in their order and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
 /// inside the border box is read; its edges are mirrored outward for the blur, so no
 /// paint from beside the box bleeds in.
 pub(super) fn backdrop(
     layer: &mut Raster,
     out: &Raster,
-    border_box: Rect,
+    (border_box, unit): (Rect, f32),
     values: &Values,
-    deviation: f32,
+    steps: &[Step],
 ) {
     let Some(mut inside) = sub_raster(out, border_box) else {
         return;
     };
     over_into(&mut inside, out, 1.0);
-    let pad = (3.0 * deviation * out.scale).ceil().max(0.0) as i32;
+    let scale = unit * out.scale;
+    let reach = crate::effect_group::extent(steps)
+        .into_iter()
+        .fold(0.0, f32::max);
+    let pad = (reach * scale).ceil().max(0.0) as i32;
     let (width, height) = (inside.width, inside.height);
     let mirror = |index: i32, length: i32| -> i32 {
         let index = if index < 0 { -index - 1 } else { index };
@@ -84,7 +108,13 @@ pub(super) fn backdrop(
             })
         })
         .collect();
-    crate::effect_group::blur(&mut padded, [deviation * out.scale; 2]);
+    let current = color_value(values, "color").unwrap_or(0x000000ff);
+    crate::effect_group::apply(&mut padded, steps, scale, current, border_box);
+    let on = ramp::Placed {
+        frame: border_box,
+        unit,
+    };
+    Grain::of(values).lay(&mut padded, on, None);
     clip_into(
         layer,
         &padded,

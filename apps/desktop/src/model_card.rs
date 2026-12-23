@@ -17,7 +17,7 @@
 
 use crate::i18n::UiLang;
 use dui_core::source_model::SourceModel;
-use dui_render_gpui::{Card, card_env, screen_model};
+use dui_render_gpui::{Card, RenderEnv, card_env, screen_model};
 use gpui_kit::WindowTextSystem;
 use serde_json::Value;
 use std::{
@@ -316,12 +316,14 @@ pub fn choose_screen(
     Ok(chosen(model, screen, ModelOrigin::Source, notes))
 }
 
-/// Draw the card for one screen of a run at one viewport, with the window's text system.
+/// Draw the card for one screen of a run at one viewport, with the text system and the device
+/// pixels in a CSS pixel of its window.
 pub fn card_for_screen(
     run_model: &RunModel,
     screen_id: &str,
     path: &str,
     (width, height): (u32, u32),
+    device_scale: f32,
     text: Rc<WindowTextSystem>,
 ) -> CardModel {
     let chosen = match choose_screen(run_model, screen_id, path) {
@@ -331,7 +333,10 @@ pub fn card_for_screen(
     let Some(model) = chosen.document.screen_model(&chosen.component) else {
         return CardModel::Unrenderable(Unpainted::NoComponent(chosen.origin, chosen.component));
     };
-    let env = card_env(&model, width as f32, height as f32, run_model.dir.clone());
+    let env = RenderEnv {
+        device_scale,
+        ..card_env(&model, width as f32, height as f32, run_model.dir.clone())
+    };
     match Card::lay_out(&model, &env, None, text) {
         Ok(card) => {
             let report = &card.report;
@@ -774,20 +779,21 @@ mod tests {
         let window = cx.add_empty_window();
         let text = window.update(|window, _| window.text_system().clone());
         let CardModel::Painted(painted) =
-            card_for_screen(&run, "screen-home", "/", (390, 844), text.clone())
+            card_for_screen(&run, "screen-home", "/", (390, 844), 2.0, text.clone())
         else {
             panic!("a valid source model must paint");
         };
         assert_eq!(painted.origin, ModelOrigin::Source);
         assert_eq!(painted.card.env.width, 390.0);
         assert_eq!(painted.card.env.height, 844.0);
+        assert_eq!(painted.card.env.device_scale, 2.0);
         assert_eq!(painted.card.background, 0x112233ff);
         assert!(
             painted.unverified[0].starts_with("invalid expanded model"),
             "{:?}",
             painted.unverified
         );
-        let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), text);
+        let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), 1.0, text);
         assert!(matches!(wide, CardModel::Painted(card) if card.card.env.width == 1440.0));
     }
 }

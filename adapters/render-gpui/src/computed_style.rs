@@ -290,6 +290,7 @@ pub(crate) fn resolve_style_value(
                     | "clipShape"
                     | "wrapShape"
                     | "imageCrop"
+                    | "decorationArea"
                     | "boxShape"
                     | "shadowOutline"
             ) =>

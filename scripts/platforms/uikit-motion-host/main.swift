@@ -10,8 +10,9 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
-    // The animations need the application's own loop to run.
-    DispatchQueue.main.async {
+    // The animations need the application's own loop to run, and what UIKit puts into the main
+    // queue does not run inside another block of that queue.
+    RunLoop.main.perform {
       do {
         try record()
         exit(0)

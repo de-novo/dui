@@ -7,7 +7,6 @@
     "symbolWay": "The symbol itself says which way it moves, and the fact does not name one",
     "symbolLayers": "The effect goes through the layers of the symbol, and the fact does not name their nodes",
     "symbolCount": "The times of this effect were measured for symbols of 3, 4 and 6 layers",
-    "symbolContinuous": "The continuous form of the effect was measured for symbols that move as a whole",
     "symbolGroups": "The symbol says which of its layers turn together and around which point",
     "symbolDraw": "The symbol holds the lines along which it is drawn, which no public API gives",
     "symbolMagic": "The symbols say which of their parts stay and which are redrawn",
@@ -32,7 +31,7 @@
     "addedTexts": "The old and the new text add up where they overlap and what they share moves; the model has no group around the two contents",
     "movingGlyphs": "Every glyph that changes moves, blurs and scales on a spring of its own, and the glyphs of a text are no nodes of the model",
     "ownPicture": "The sequence takes the place of a picture that the element has of its own, which the model cannot leave out for a time",
-    "dimmingEffect": "The effect blurs and saturates the screen below as far as the way has gone, and the model has no saturation behind an element",
+    "dimmingMaterial": "Mac Catalyst draws the materials of the Mac here, so the blur and the colors of an iPhone are not measured",
     "keyframeSpeed": "SwiftUI gives no usable speed for the end of the curve that meets this keyframe",
     "trackValues": "A cubic or spring keyframe needs numbers in its whole track, with the value at its start",
     "pastSpeed": "UIKit's spring for a positive start speed did not follow one rule in the measurements",
@@ -1452,11 +1451,21 @@
           "over": 0.65,
           "shade": "dimmingColor",
           "aligned": "alignmentRectProvider",
-          "open": {"dimmingVisualEffect": "dimmingEffect"},
+          "effect": "dimmingVisualEffect",
+          "effects": {
+            "styles": {
+              "extraLight": {"blur": 20, "saturate": 1.8, "color": "#f7f7f7cc"},
+              "light": {"blur": 30, "saturate": 1.8, "color": "#ffffff4d"},
+              "dark": {"blur": 20, "saturate": 1.8, "color": "#1c1c1cba"},
+              "regular": {"light": {"blur": 30, "saturate": 1.8, "color": "#ffffff4d"}, "dark": {"blur": 20, "saturate": 1.8, "color": "#1c1c1cba"}},
+              "prominent": {"light": {"blur": 20, "saturate": 1.8, "color": "#f7f7f7cc"}, "dark": {"blur": 20, "saturate": 1.8, "color": "#1c1c1cba"}}
+            },
+            "unmeasured": ["systemUltraThinMaterial", "systemThinMaterial", "systemMaterial", "systemThickMaterial", "systemChromeMaterial", "systemUltraThinMaterialLight", "systemThinMaterialLight", "systemMaterialLight", "systemThickMaterialLight", "systemChromeMaterialLight", "systemUltraThinMaterialDark", "systemThinMaterialDark", "systemMaterialDark", "systemThickMaterialDark", "systemChromeMaterialDark"]
+          },
           "defaults": {"dimmingColor": "#00000026"}
         },
-        "UIViewController.Transition.zoom.source": {"timed": "$spec", "of": "$way", "ignore": ["dimmingColor", "alignmentRectProvider"], "defaults": {"$way": "$zoomHidden", "$spec": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 341.5088, "damping": 34.00312}}}},
-        "UIViewController.Transition.zoom.presenting": {"timed": "$spec", "of": "$way", "ignore": ["dimmingColor", "alignmentRectProvider"], "defaults": {"$way": "$zoomBelow", "$spec": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 341.5088, "damping": 34.00312}}}},
+        "UIViewController.Transition.zoom.source": {"timed": "$spec", "of": "$way", "ignore": ["dimmingColor", "dimmingVisualEffect", "alignmentRectProvider"], "defaults": {"$way": "$zoomHidden", "$spec": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 341.5088, "damping": 34.00312}}}},
+        "UIViewController.Transition.zoom.presenting": {"timed": "$spec", "of": "$way", "ignore": ["dimmingColor", "dimmingVisualEffect", "alignmentRectProvider"], "defaults": {"$way": "$zoomBelow", "$spec": {"type": "UISpringTimingParameters", "arguments": {"mass": 1, "stiffness": 341.5088, "damping": 34.00312}}}},
         "$zoomHidden": {"phase": "both", "holds": 0},
         "$zoomBelow": {"phase": "both", "holds": 1},
         "NavigationTransition.zoom": {"same": "UIViewController.Transition.zoom", "shrinks": 34.666667, "seconds": 0.7, "ignore": ["sourceID", "in"]},
@@ -1484,6 +1493,7 @@
           "open": "noNumber"
         }
       },
+      "symbolViews": {"repeats": {"pulse": "periodic", "variableColor": "periodic"}, "goesBack": true},
       "symbols": {
         "bounce": {
           "ways": ["up", "down"],
@@ -1554,11 +1564,10 @@
           }
         },
         "pulse": {
-          "repeats": true,
           "once": {"layers": "together", "tracks": [{"property": "opacity", "frames": [0, 60, 120], "values": [1, 0.3, 1], "curves": [[0.33, 0, 0.67, 1], [0.33, 0, 0.67, 1]]}]}
         },
         "variableColor": {
-          "ways": ["cumulative", "iterative"], "wave": {"dimInactiveLayers": 0.3, "hideInactiveLayers": 0}, "repeats": true, "fade": 20, "spread": 40, "pause": 20, "ending": 25,
+          "ways": ["cumulative", "iterative"], "wave": {"dimInactiveLayers": 0.3, "hideInactiveLayers": 0}, "fade": 20, "spread": 40, "pause": 20, "ending": 25,
           "iterative": {"share": 80, "trails": {"3": 1, "4": 4, "6": 5}},
           "reversing": {"halves": {"3": 40, "4": 75, "6": 75}, "trails": {"3": 1, "4": 4, "6": 5}}
         },
@@ -1615,6 +1624,7 @@
           "changes": "properties",
           "names": {"frame": "both", "position": "position", "size": "size"},
           "anchor": "anchor",
+          "keepsPlace": true,
           "ignore": ["id", "in", "isSource"],
           "defaults": {"properties": "frame", "anchor": "center"}
         }
@@ -1622,28 +1632,62 @@
     },
     "macos": {
       "extends": "ios",
-      "transitions": {
-        "CATransition.push": {
-          "phase": "both",
-          "flipped": true,
-          "part": "translate",
-          "enter": "subtype",
-          "exit": "subtype",
-          "oppositeExit": true
-        },
-        "CATransition.moveIn": {
-          "phase": "enter",
-          "flipped": true,
-          "part": "translate",
-          "end": "subtype"
-        },
-        "CATransition.reveal": {
-          "phase": "exit",
-          "flipped": true,
-          "part": "translate",
-          "end": "subtype",
-          "opposite": true
+      "timings": {
+        "NSScrubber.selection": {"same": "CAMediaTiming", "defaults": {"duration": 0.16667, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.easeOut"}}
+      },
+      "widgets": {
+        "scrollIndicatorsFlash": {"mark": "scrollIndicator", "thumb": "thumbColor", "track": "trackColor", "durationMs": 1250, "shares": [[0, 0, [0.42, 0, 0.58, 1]], [0.4, 1], [0.8, 1, [0.42, 0, 0.58, 1]], [1, 0]]},
+        "NSImageView.animates": {"shortest": 0.0333333},
+        "NSPopover.animates": {
+          "enter": {"type": "animation", "arguments": {"transition": {"type": "combined", "arguments": {"transitions": ["opacity", {"type": "scale", "arguments": {"anchor": "$anchor"}}]}}, "animation": {"type": "spring", "arguments": {"response": 0.32, "dampingFraction": 0.8}}}},
+          "exit": {"type": "animation", "arguments": {"transition": {"type": "combined", "arguments": {"transitions": ["opacity", {"type": "scale", "arguments": {"anchor": "$anchor"}}]}}, "animation": {"type": "spring", "arguments": {"response": 0.35, "dampingFraction": 0.85}}}}
         }
+      },
+      "symbolViews": {"repeats": {"pulse": 3}, "goesBack": false},
+      "transitions": {
+        "CATransition.push": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "flipped": true, "part": "translate", "enter": "subtype", "exit": "subtype", "oppositeExit": true, "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "CATransition.moveIn": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "flipped": true, "part": "translate", "end": "subtype", "still": "exit", "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "CATransition.reveal": {"phase": "both", "sides": {"top": "bottom", "bottom": "top"}, "flipped": true, "part": "translate", "end": "subtype", "opposite": true, "still": "enter", "fades": 0.5, "progress": ["startProgress", "endProgress"], "defaults": {"startProgress": 0, "endProgress": 1}},
+        "NSViewController.TransitionOptions.crossfade": {"same": "opacity"},
+        "NSViewController.TransitionOptions.slideUp": {"enter": "$in", "exit": "$out", "defaults": {"$in": {"type": "move", "arguments": {"edge": "bottom"}}, "$out": {"type": "move", "arguments": {"edge": "top"}}}},
+        "NSViewController.TransitionOptions.slideDown": {"same": "NSViewController.TransitionOptions.slideUp", "enter": "$out", "exit": "$in"},
+        "NSViewController.TransitionOptions.slideLeft": {"enter": "$in", "exit": "$out", "defaults": {"$in": {"type": "move", "arguments": {"edge": "right"}}, "$out": {"type": "move", "arguments": {"edge": "left"}}}},
+        "NSViewController.TransitionOptions.slideRight": {"same": "NSViewController.TransitionOptions.slideLeft", "enter": "$out", "exit": "$in"},
+        "NSViewController.TransitionOptions.slideForward": {"enter": "$in", "exit": "$out", "defaults": {"$in": {"type": "move", "arguments": {"edge": "trailing"}}, "$out": {"type": "move", "arguments": {"edge": "leading"}}}},
+        "NSViewController.TransitionOptions.slideBackward": {"same": "NSViewController.TransitionOptions.slideForward", "enter": "$out", "exit": "$in"},
+        "NSViewController.transition": {"optional": "options", "several": true, "prefix": "NSViewController.TransitionOptions.", "timing": {"type": "CAMediaTiming", "arguments": {"duration": 0.6, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.default"}}, "defaults": {"options": []}},
+        "$tab.crossfade": {"same": "opacity"},
+        "$tab.slideUp": {"phase": "exit", "part": "translate", "exit": {"edge": "top"}},
+        "$tab.slideDown": {"phase": "exit", "part": "translate", "exit": {"edge": "bottom"}},
+        "$tab.slideLeft": {"phase": "exit", "part": "translate", "exit": {"edge": "left"}},
+        "$tab.slideRight": {"phase": "exit", "part": "translate", "exit": {"edge": "right"}},
+        "$tab.slideForward": {"phase": "exit", "part": "translate", "exit": {"edge": "leading"}},
+        "$tab.slideBackward": {"phase": "exit", "part": "translate", "exit": {"edge": "trailing"}},
+        "NSTabViewController.transition": {"same": "NSViewController.transition", "prefix": "$tab."},
+        "NSTableView.AnimationOptions.effectFade": {"same": "opacity"},
+        "NSTableView.AnimationOptions.effectGap": {"enter": "$hidden", "exit": "$stay", "defaults": {"$hidden": "$gap", "$stay": "$stays"}},
+        "$gap": {"phase": "enter", "holds": 0, "fill": "none"},
+        "NSTableView.AnimationOptions.slideUp": {"phase": "both", "opens": true},
+        "NSTableView.AnimationOptions.slideDown": {"same": "NSTableView.AnimationOptions.slideUp"},
+        "NSTableView.AnimationOptions.slideLeft": {"phase": "both", "part": "translate", "end": "$side", "defaults": {"$side": {"edge": "left"}}},
+        "NSTableView.AnimationOptions.slideRight": {"phase": "both", "part": "translate", "end": "$side", "defaults": {"$side": {"edge": "right"}}},
+        "NSTableView.insertRows": {"optional": "withAnimation", "several": true, "prefix": "NSTableView.AnimationOptions.", "timing": {"type": "CAMediaTiming", "arguments": {"duration": 0.2, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.easeOut"}}, "defaults": {"withAnimation": []}},
+        "NSTableView.removeRows": {"same": "NSTableView.insertRows"},
+        "$above": {"phase": "both", "covers": {}},
+        "$aboveRight": {"phase": "both", "covers": {"shadow": {"light": {}, "dark": {"x": -2, "y": 0, "sigma": 3, "color": "#0000004d"}}}},
+        "$aboveLeft": {"phase": "both", "covers": {"shadow": {"light": {}, "dark": {"x": 2, "y": 0, "sigma": 3, "color": "#0000004d"}}}},
+        "$pageRight": {"all": ["$aboveRight", {"type": "move", "arguments": {"edge": "right"}}, {"type": "offset", "arguments": {"offset": [5, 0]}}]},
+        "$pageLeft": {"all": ["$aboveLeft", {"type": "move", "arguments": {"edge": "left"}}, {"type": "offset", "arguments": {"offset": [-5, 0]}}]},
+        "$pageBelow": {"phase": "both", "dims": 0.9602},
+        "$stripRight": {"all": ["$above", {"type": "move", "arguments": {"edge": "right"}}, {"type": "offset", "arguments": {"offset": [1, 0]}}]},
+        "$stripLeft": {"all": ["$above", {"type": "move", "arguments": {"edge": "left"}}]},
+        "NSPageController.TransitionStyle.stackHistory": {"timed": "$spec", "of": "$way", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$pageRight", "removal": "$pageBelow"}}, "$spec": {"type": "CAMediaTiming", "arguments": {"duration": 0.25, "fillMode": "both", "timingFunction": "CAMediaTimingFunctionName.default"}}}},
+        "NSPageController.TransitionStyle.stackHistory.back": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$pageBelow", "removal": "$pageRight"}}}},
+        "NSPageController.TransitionStyle.stackBook": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$pageBelow", "removal": "$pageLeft"}}}},
+        "NSPageController.TransitionStyle.stackBook.back": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$pageLeft", "removal": "$pageBelow"}}}},
+        "NSPageController.TransitionStyle.horizontalStrip": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$stripRight", "removal": {"type": "move", "arguments": {"edge": "left"}}}}}},
+        "NSPageController.TransitionStyle.horizontalStrip.back": {"same": "NSPageController.TransitionStyle.stackHistory", "defaults": {"$way": {"type": "asymmetric", "arguments": {"insertion": "$stripLeft", "removal": {"type": "move", "arguments": {"edge": "right"}}}}}},
+        "NSScrubber.selection": {"timed": "$spec", "of": "$way", "defaults": {"$way": "opacity", "$spec": {"type": "NSScrubber.selection"}}}
       }
     },
     "android": {
@@ -2519,6 +2563,28 @@
           "fill": "none",
           "timing": "timing"
         },
+        "$sheetShadeIn": {
+          "phase": "enter",
+          "veil": {"of": "brightness", "names": {"Brightness.light": "#000000", "Brightness.dark": "#c8c8c8"}},
+          "shares": [0.1, 0],
+          "timing": "timing"
+        },
+        "$sheetShadeOut": {
+          "phase": "exit",
+          "veil": {"of": "brightness", "names": {"Brightness.light": "#000000", "Brightness.dark": "#c8c8c8"}},
+          "shares": [0, 0.1],
+          "timing": "timing"
+        },
+        "$roundsIn": {
+          "phase": "enter",
+          "rounds": {"device": {"room": "topViewPadding", "share": 0.9, "over": 20}, "to": 12},
+          "timing": "timing"
+        },
+        "$roundsOut": {
+          "phase": "exit",
+          "rounds": {"device": {"room": "topViewPadding", "share": 0.9, "over": 20}, "to": 12},
+          "timing": "timing"
+        },
         "$scaleIn": {
           "phase": "enter",
           "part": "scale",
@@ -2639,6 +2705,16 @@
           "ignore": ["notificationPredicate", "child"],
           "defaults": {"showLeading": true, "showTrailing": true}
         },
+        "CupertinoNavigationBar.transitionBetweenRoutes": {
+          "flies": "transitionBetweenRoutes",
+          "duration": "duration",
+          "curves": {
+            "flight": "Curves.fastOutSlowIn", "screen": "Curves.fastEaseInToSlowEaseOut", "in": "Curves.easeIn", "out": "Curves.easeOut",
+            "headerBelow": [0.05, 0.9, 0.9, 0.95], "headerAbove": [0, 0.45, 0.45, 0.98]
+          },
+          "defaults": {"transitionBetweenRoutes": true, "duration": 500}
+        },
+        "CupertinoSliverNavigationBar.transitionBetweenRoutes": {"same": "CupertinoNavigationBar.transitionBetweenRoutes"},
         "SliverAppBar": {"pulled": {"bar": {"grow": true}}, "modes": "stretch", "defaults": {"stretch": false}},
         "CupertinoSliverNavigationBar": {"pulled": {"bar": {"grow": true}, "title": {"magnify": true}}, "modes": "stretch", "defaults": {"stretch": false}},
         "FlexibleSpaceBar": {
@@ -2868,6 +2944,26 @@
           "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$slideIn", "arguments": {"offset": [0, -0.005], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}}}}}, {"type": "$scaleIn", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}}}}}]}},
           "ignore": ["primaryRouteAnimation", "secondaryRouteAnimation", "child", "linearTransition", "topGap"],
           "defaults": {"duration": 500}
+        },
+        "CupertinoSheetRoute.delegatedTransition": {
+          "exit": {"type": "$all", "arguments": {"transitions": [
+            {"type": "$slideOut", "arguments": {"offset": [0, 0.07], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$scaleOut", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$sheetShadeOut", "arguments": {"brightness": "$brightness", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+            {"type": "$roundsOut", "arguments": {"topViewPadding": "$topViewPadding", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}}
+          ]}},
+          "enter": {"type": "$all", "arguments": {"transitions": [
+            {"type": "$slideIn", "arguments": {"offset": [0, 0.07], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$scaleIn", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$sheetShadeIn", "arguments": {"brightness": "$brightness", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+            {"type": "$roundsIn", "arguments": {"topViewPadding": "$topViewPadding", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}}
+          ]}},
+          "ignore": ["animation", "secondaryAnimation", "allowSnapshotting", "child"],
+          "defaults": {"duration": 500, "curve": "Curves.linearToEaseOut", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}},
+          "switches": {"linearTransition": {"curve": "Curves.linear", "reverseCurve": "Curves.linear"}}
+        },
+        "CupertinoSheetTransition.delegateTransition": {
+          "same": "CupertinoSheetRoute.delegatedTransition"
         },
         "CupertinoDialogRoute": {
           "builds": {"enter": {"builder": "transitionBuilder", "timing": "moves"}, "exit": {"builder": "transitionBuilder", "timing": "moves"}},

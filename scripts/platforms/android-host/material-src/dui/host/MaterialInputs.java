@@ -9,6 +9,7 @@ import android.widget.CompoundButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.slider.RangeSlider;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import java.util.Set;
@@ -22,7 +23,7 @@ final class MaterialInputs {
 
   private MaterialInputs() {}
 
-  private static Spec choice(String kind, String type, String text) {
+  static Spec choice(String kind, String type, String text) {
     Spec plain = Markup.spec(kind, PLACE + type, text == null ? "" : text(text));
     Spec spec = new Spec(kind, plain.source, (context, states) -> {
       CompoundButton view = (CompoundButton) plain.build.in(context, states);
@@ -33,7 +34,7 @@ final class MaterialInputs {
     return text == null ? spec : spec.form("label").text("title", text);
   }
 
-  private static Spec chip(String variant, String name, String... states) {
+  static Spec chip(String variant, String name, String... states) {
     Spec plain = Markup.spec("chip", PLACE + "chip.Chip", style("Chip." + name) + text("Chip"));
     return new Spec(plain.kind, plain.source, (context, all) -> {
       Chip chip = (Chip) plain.build.in(context, all);
@@ -42,11 +43,16 @@ final class MaterialInputs {
     }).variant(variant).slot("label", "Chip").states(states);
   }
 
-  private static Spec slider(String kind, String type, String values) {
+  static Spec slider(String kind, String type, String values) {
     return Markup.spec(kind, PLACE + "slider." + type, "android:valueFrom=\"0\" android:valueTo=\"100\" app:labelBehavior=\"gone\" " + values).number("minimum", 0).number("maximum", 100).given(WIDTH, null);
   }
 
-  private static Spec range() {
+  /** A slider that stops at five places between its ends. */
+  static Spec stepped() {
+    return slider("slider", "Slider", "android:value=\"60\" android:stepSize=\"20\"").form("steps").number("value", 60).number("steps", 4).states("", "disabled");
+  }
+
+  static Spec range() {
     Spec plain = slider("range-slider", "RangeSlider", "");
     return new Spec(plain.kind, plain.source, (context, states) -> {
       RangeSlider view = (RangeSlider) plain.build.in(context, states);
@@ -65,7 +71,7 @@ final class MaterialInputs {
     return box;
   }
 
-  private static Spec field(String variant, String name, String hint, String text) {
+  static Spec field(String variant, String name, String hint, String text) {
     Spec spec = new Spec("text-field", PLACE + "textfield.TextInputLayout " + style("TextInputLayout." + name).replace('"', '\''), (context, states) -> field(context, name, hint, text, states))
         .variant(variant).given(FIELD, null);
     if (hint != null) spec.slot("label", hint);
@@ -74,11 +80,39 @@ final class MaterialInputs {
   }
 
   /** A field with an error, whose text stands below it. */
-  private static Spec failed(String variant, String name, String text) {
+  static Spec failed(String variant, String name, String text) {
     return field(variant, name, "Label", text).slot("supporting-text", "Error").states("error");
   }
 
+  /** A field that opens a menu: the text is chosen there, and an arrow stands at the end. */
+  private static Spec dropDown(String variant, String name, String text) {
+    String style = "TextInputLayout." + name + ".ExposedDropdownMenu";
+    Spec spec = new Spec("drop-down-list", PLACE + "textfield.TextInputLayout " + style(style).replace('"', '\''), (context, states) -> {
+      TextInputLayout box = (TextInputLayout) Markup.view(context, PLACE + "textfield.TextInputLayout", style(style) + " app:hintAnimationEnabled=\"false\" android:hint=\"Label\"");
+      MaterialAutoCompleteTextView edit = new MaterialAutoCompleteTextView(box.getContext(), null);
+      edit.setInputType(android.text.InputType.TYPE_NULL);
+      box.addView(edit, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+      if (text != null) edit.setText(text, false);
+      edit.setCursorVisible(false);
+      return box;
+    }).variant(variant).form(text == null ? "label" : "label-text").given(FIELD, null).slot("label", "Label").states("", "disabled", "focused");
+    return text == null ? spec : spec.slot("text", text);
+  }
+
+  static Stream<Spec> dropDowns() {
+    return Stream.of(dropDown(null, "FilledBox", null), dropDown(null, "FilledBox", "Text"), dropDown("outlined", "OutlinedBox", null), dropDown("outlined", "OutlinedBox", "Text"));
+  }
+
+  /** The marks under a pointer. */
+  static Stream<Spec> hovered(String toggle) {
+    return Stream.of(choice("checkbox", "checkbox.MaterialCheckBox", null), choice("radio-button", "radiobutton.MaterialRadioButton", null), choice("switch", toggle, null)).map(one -> one.states("hovered", "checked,hovered"));
+  }
+
   static Stream<Spec> all() {
+    return Stream.of(rest(), dropDowns(), hovered("materialswitch.MaterialSwitch"), Stream.of(stepped())).flatMap(one -> one);
+  }
+
+  private static Stream<Spec> rest() {
     return Stream.of(
         choice("checkbox", "checkbox.MaterialCheckBox", null).states("", "checked", "mixed", "disabled", "checked,disabled", "pressed", "focused", "checked,pressed", "checked,focused"),
         choice("checkbox", "checkbox.MaterialCheckBox", "Check").states("", "checked"),

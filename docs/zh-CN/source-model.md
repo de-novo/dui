@@ -1,4 +1,7 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了去掉行首行尾字距的 `letterSpacingEdges`，以及 `pathTrimOffset` 越过轮廓终点后从起点继续的规则。本译文尚未同步。
+> 2026-12-23：英文版的 `backdropBlur` 除长度外还可以是 `filters` 列表（`backdrop-filter: saturate(180%) blur(20px)`）。本译文尚未同步。
+> 2026-12-23：英文版新增了半透明盒子下方的阴影 `elevationUnderBox`、把字形宽度取整到设备像素的 `glyphAdvanceRounding`、把整段文本宽度向上取整的 `textWidthRounding`，以及文本背景、`glyphPlacement` 和 `rowStripeColor` 的详细规则。本译文尚未同步。
 > 2026-12-23：英文版的 `geometry` 新增了以完整尺寸布局内容并按方框尺寸缩放绘制的 `scaled`，让周围方框始终看到最终尺寸的 `keepsPlace`，裁剪方框的圆角 `clipRadii`，在周围方框变化时保持最终位置或尺寸的 `holds`，立即带动方框的节点 `movesWith`，同时裁剪该方框的节点 `clipWithin`，以及内容始终按最终尺寸布局的 `keepsContent`；`topLayer` 新增了保留布局位置、只在屏幕上层绘制的 `painted`；并新增了在自身末尾绘制这类方框的 `topLayerScope`，以及在 `filter` 中把方框边缘像素向外重复的 `edgeExtend`。本译文尚未同步。
 > 2026-12-23：英文版补充了 `listMarkerFormat`、`symbolScale`、`symbolColorRenderingMode`、`shadowOutline`、`imageMinification`、`imageMinificationBias`、`edgeAntialiasing`、`rowStripeColor`、`borderDashLength` 与 `fontLeading` 的绘制说明。本译文尚未同步。
 > 2026-12-23：英文版中控件的 `hands` 现在也可以把固定的数字交给内部控件。本译文尚未同步。
@@ -148,6 +151,10 @@
 > 2026-12-19：英文版新增 `tableLayout`/`borderSpacing` 模型属性与 `borderSpacing` 复合值，并新增 fixed table layout 只读取类型化值的规则（#1565）。本译文尚未同步。
 > 2026-12-19：英文版新增一等模型值 `lengthExpression`：CSS Values and Units Level 4 §10 数学函数 `calc()`/`min()`/`max()`/`clamp()`（任意嵌套）经类型检查后表示为类型化表达式树（叶子为 `dimension`/`number`，运算符为 `sum`/`negate`/`product`/`invert`/`min`/`max`/`clamp`），在 `var()` 替换后由编译后 CSS 构建，下游永不重新解析文本；布局按属性的百分比基（CSS2 §10.1、§10.3.7、§10.5——绝对定位盒相对其包含块的 padding box）连同视口、字体度量与容器查询基求值；规范无法求值的输入（不支持的单位、`calc(10px + 5)` 或 `calc(1px * 1px)` 等类型不匹配、`attr()`、除以零）保持带精确原因的 unresolved；布局中不再有任何样式文本解析，`table-layout: fixed` 与 `border-spacing` 的布局行为随之移除，胜出声明作为受跟踪缺口保留在 `unmodeledStyle` 中（#1565）。本译文尚未同步。
 > 2026-12-20：英文版新增文本装饰颜色、线型、粗细、下划线偏移、下划线位置和 skip-ink 的模型属性、CSS 简写/长写映射、继承规则以及 paint-only 布局读取规则（#1580）。本译文尚未同步。
+
+> 2026-12-23：英文版新增动画 `composition` 的 `intersect` 值与样式属性 `decorationArea`。本译文尚未同步。
+
+> 2026-12-24：英文版新增样式属性 `shrinkOrder`。本译文尚未同步。
 > 2026-12-19：英文版新增规则：`:has()` 相对选择器在展开后的具体渲染树中求值；除后代默认与前置 child 外，前置 next-sibling/subsequent-sibling（包括其后的相对复杂选择器链）也得到支持，开放兄弟位置、opaque 属性和未证明 class 证据保持不确定（#1586）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：字体整形输入（`font-feature-settings`、`font-kerning`、`font-variant-*` 长写与简写、`font-variation-settings`、`font-optical-sizing`、`font-width`/`font-stretch`）按 CSS Fonts 4 §6–7 的两个并集概念 `fontFeatures`/`fontVariationAxes` 模型属性逐元素合成（#1583）。特性映射遵循 §7.2 优先级顺序（非零 `letter-spacing` 关闭连字，低级设置最后应用）；轴映射依次为 `font-weight`→`wght`（font-matching）、斜体→`ital`、`font-optical-sizing: auto`→按计算字体大小的 `opsz`（optical-sizing）、显式 `font-variation-settings`（explicit）最后应用。两个模型属性均可继承；无法解析的输入以精确原因和部分映射 refinement 保持 unresolved。归档测量器以解析后的特性与轴整形（`wght` 按 §7.4 钳制，未知轴与浏览器一致地忽略），并更新了针对无特性回退的守卫依据。本译文尚未同步。
 > 2026-12-19：英文版补充规则：容器查询与容器查询单位按未缩放 CSS 像素求值——单位基准与布局证明的查询宽度为缩放空间内容盒除以查询容器的有效 zoom，消费元素的有效 zoom 在其 used length 生成时恰好应用一次（#1575）。本译文尚未同步。

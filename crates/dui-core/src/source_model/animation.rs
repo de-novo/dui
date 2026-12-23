@@ -219,6 +219,8 @@ pub enum AnimationComposition {
     Add,
     /// The amounts of the value are added to those below: two translations become one.
     Accumulate,
+    /// A clip cuts what the clip below it leaves, as a layer around the element does.
+    Intersect,
 }
 
 /// The values of one property over one iteration.

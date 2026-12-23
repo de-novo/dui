@@ -482,16 +482,17 @@ function composeLayer(roles) {
   const operations = layerOperations({ x, y, rx, ry, rz, sx, sy, camera });
   return operations.length ? { kind: "transforms", operations } : NOTHING;
 }
+/** A layer scales first and moves last. */
 export function layerOperations({ x, y, rx, ry, rz, sx, sy, camera }) {
   const operations = [];
-  if (x.value || y.value) operations.push({ translate: { x: { ...x }, y: { ...y } } });
-  if (rx || ry) {
-    operations.push({ perspective: { distance: { value: camera * 72, unit: "px" } } });
-    if (rx) operations.push({ rotate3d: { x: 1, y: 0, z: 0, degrees: rx } });
-    if (ry) operations.push({ rotate3d: { x: 0, y: 1, z: 0, degrees: ry } });
-  }
-  if (rz) operations.push({ rotate: { degrees: rz } });
   if (sx !== 1 || sy !== 1) operations.push({ scale: { x: sx, y: sy } });
+  if (rz) operations.push({ rotate: { degrees: rz } });
+  if (rx || ry) {
+    if (ry) operations.push({ rotate3d: { x: 0, y: 1, z: 0, degrees: ry } });
+    if (rx) operations.push({ rotate3d: { x: 1, y: 0, z: 0, degrees: rx } });
+    operations.push({ perspective: { distance: { value: camera * 72, unit: "px" } } });
+  }
+  if (x.value || y.value) operations.push({ translate: { x: { ...x }, y: { ...y } } });
   return operations;
 }
 

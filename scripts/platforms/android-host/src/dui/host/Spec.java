@@ -29,6 +29,7 @@ final class Spec {
   final Map<String, Number> numbers = new LinkedHashMap<>();
   final Map<String, List<Object>> slots = new LinkedHashMap<>();
   boolean starting;
+  boolean followed;
   Integer width;
   Integer height;
 
@@ -74,6 +75,12 @@ final class Spec {
   /** Puts pieces into a slot: texts, or the pieces of {@link Piece}. */
   Spec slot(String name, Object... pieces) {
     slots.put(name, List.of(pieces));
+    return this;
+  }
+
+  /** The end of the view's movement starts another one, which the picture waits for. */
+  Spec followed() {
+    followed = true;
     return this;
   }
 

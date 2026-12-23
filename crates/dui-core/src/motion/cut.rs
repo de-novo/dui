@@ -25,6 +25,15 @@ impl Window<'_> {
         V::ClipShape { clips }
     }
 
+    /// What it leaves of the border box, as a rectangle.
+    pub fn area(&self) -> V {
+        let clips = vec![ClipShapeClip {
+            reference_box: None,
+            ..self.shape()
+        }];
+        V::ClipShape { clips }
+    }
+
     /// The declaration of the clip for a node, which has none of its own.
     pub fn of_node(&self, own: &impl Fn(P) -> Option<V>) -> Result<(P, V), &'static str> {
         let none = |value: &V| matches!(value, V::Keyword { value } if value == "none");

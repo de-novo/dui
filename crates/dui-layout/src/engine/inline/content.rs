@@ -68,6 +68,7 @@ pub(in crate::engine) fn inline_content_for_parts(
             |item| atomic_box_root(&items, item),
         );
     }
+    glyph_space::mark_trailing(&mut chars);
     glyph_space::prepare(&mut chars, measurer);
     ruby::place(&mut chars, &items, measurer);
 
