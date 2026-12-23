@@ -181,7 +181,7 @@ def grounds(camera, stage, pictured, subject, name):
 
 def describe(spec, states):
     case = {"id": spec.case_id(states), "kind": spec.kind, "source": spec.source, "states": list(states)}
-    for key in ("variant", "numbers", "texts", "content", "marks", "style"):
+    for key in ("variant", "numbers", "texts", "content", "style"):
         if getattr(spec, key) is not None:
             case[key] = getattr(spec, key)
     if spec.limit:

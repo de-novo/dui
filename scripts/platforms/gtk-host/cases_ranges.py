@@ -2,7 +2,7 @@
 from gi.repository import Gtk
 
 from cases_buttons import dress
-from spec import Spec
+from spec import Spec, text
 
 WIDTH = 200
 MOVABLE = [(), ("hovered",), ("pressed",), ("focused",), ("disabled",)]
@@ -27,18 +27,22 @@ def scale(states, fill=None, marks=(), digits=None, side=None):
 
 
 def with_value(side, digits=1):
-    text = f"{0.4:.{digits}f}"
+    shown = f"{0.4:.{digits}f}"
     name = side.value_nick
     return Spec("slider", "Gtk.Scale:value-pos, digits", lambda states: scale(states, digits=digits, side=side),
-                name=f"value-{name}-{digits}", numbers=HALF, texts={"value": text}, variant=f"value-{name}", width=WIDTH)
+                name=f"value-{name}-{digits}", numbers=HALF, texts={"value": shown}, variant=f"value-{name}", width=WIDTH)
 
 
-def with_marks(name, position, labels=(None, None, None)):
-    """Marks at both ends and in the middle, `before` the trough or `after` it."""
-    side = "before" if position == Gtk.PositionType.TOP else "after"
-    marks = [{"value": value, "side": side, **({"label": label} if label else {})} for value, label in zip((0, 0.5, 1), labels)]
-    return Spec("slider", "Gtk.Scale.add_mark", lambda states: scale(states, marks=[(one["value"], position, one.get("label")) for one in marks]),
-                name=name, numbers=HALF, marks=marks, width=WIDTH)
+def with_marks(name, position, labels=()):
+    """Marks at both ends and in the middle. In the model the numbers `mark-before-1`,
+    `mark-before-2` and so on lie above the trough, those of `mark-after` below it, and a slot
+    of the same name holds the text of a mark."""
+    side = "mark-before" if position == Gtk.PositionType.TOP else "mark-after"
+    places = (0, 0.5, 1)
+    marks = [(value, position, labels[at] if labels else None) for at, value in enumerate(places)]
+    return Spec("slider", "Gtk.Scale.add_mark", lambda states: scale(states, marks=marks), name=name, width=WIDTH,
+                numbers={**HALF, **{f"{side}-{at}": value for at, value in enumerate(places, 1)}},
+                content=[text(label, f"{side}-{at}") for at, label in enumerate(labels, 1)] or None)
 
 
 def vertical(states):
@@ -47,10 +51,10 @@ def vertical(states):
     return dress(widget, states)
 
 
-def bar(states, text=None):
-    widget = Gtk.ProgressBar(fraction=0.4, show_text=text is not None)
-    if text:
-        widget.set_text(text)
+def bar(states, label=None):
+    widget = Gtk.ProgressBar(fraction=0.4, show_text=label is not None)
+    if label:
+        widget.set_text(label)
     return dress(widget, states)
 
 
