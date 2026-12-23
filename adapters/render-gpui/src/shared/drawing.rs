@@ -22,6 +22,8 @@ mod pictures;
 mod projection;
 mod shade;
 mod sheet;
+#[cfg(test)]
+mod sheet_tests;
 mod sources;
 #[cfg(test)]
 mod tests;

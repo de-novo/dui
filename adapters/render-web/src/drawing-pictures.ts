@@ -3,37 +3,37 @@
 import type { Json } from "./cells.js";
 
 type Segment = Json;
-const move = (x: number, y: number): Segment => ({ kind: "move", x, y });
-const lineTo = (x: number, y: number): Segment => ({ kind: "line", x, y });
+export const move = (x: number, y: number): Segment => ({ kind: "move", x, y });
+export const lineTo = (x: number, y: number): Segment => ({ kind: "line", x, y });
 const close: Segment = { kind: "close" };
-const rect = (x: number, y: number, w: number, h: number): Json => ({
+export const rect = (x: number, y: number, w: number, h: number): Json => ({
   segments: [move(x, y), lineTo(x + w, y), lineTo(x + w, y + h), lineTo(x, y + h), close],
 });
-const color = (value: string, opacity = 1, blend = "source-over"): Json => ({
+export const color = (value: string, opacity = 1, blend = "source-over"): Json => ({
   source: { kind: "color", color: value },
   opacity,
   blend,
 });
-const fill = (path: Json, paint: Json, fillRule = "nonzero"): Json => ({
+export const fill = (path: Json, paint: Json, fillRule = "nonzero"): Json => ({
   op: "fill",
   path,
   paint,
   fillRule,
 });
-const line = (width: number, extra: Json = {}): Json => ({
+export const line = (width: number, extra: Json = {}): Json => ({
   width,
   cap: "butt",
   join: "miter",
   miterLimit: 10,
   ...extra,
 });
-const stroke = (path: Json, paint: Json, style: Json): Json => ({
+export const stroke = (path: Json, paint: Json, style: Json): Json => ({
   op: "stroke",
   path,
   paint,
   stroke: style,
 });
-const text = (value: string, x: number, y: number, extra: Json = {}): Json => ({
+export const text = (value: string, x: number, y: number, extra: Json = {}): Json => ({
   op: "text",
   text: value,
   x,
@@ -45,7 +45,14 @@ const text = (value: string, x: number, y: number, extra: Json = {}): Json => ({
   paint: color("#202060ff"),
   ...extra,
 });
-const arc = (cx: number, cy: number, r: number, start: number, end: number, ccw = false) => ({
+export const arc = (
+  cx: number,
+  cy: number,
+  r: number,
+  start: number,
+  end: number,
+  ccw = false,
+) => ({
   kind: "arc",
   cx,
   cy,
@@ -63,7 +70,7 @@ const layer = (opacity: number, commands: Json[]): Json[] => [
   { op: "endLayer" },
   { op: "restore" },
 ];
-const star = {
+export const star = {
   segments: [
     move(60, 10),
     lineTo(90, 100),

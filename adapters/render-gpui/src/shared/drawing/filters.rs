@@ -78,7 +78,7 @@ fn apply(raster: &mut Raster, filter: &sm::DrawFilter, density: f64, space: sm::
             let ink = premultiply(light::color(color, space));
             let within = (*min as f32)..=(*max as f32);
             for pixel in &mut raster.pixels {
-                *pixel = if within.contains(&pixel[3]) {
+                *pixel = if within.contains(&pixel[3].min(1.0)) {
                     ink
                 } else {
                     [0.0; 4]

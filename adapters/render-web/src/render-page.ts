@@ -1,5 +1,38 @@
 import { replayCanvasFrame } from "./canvas-frame.js";
 import { paintDrawing } from "./canvas-drawing.js";
+import { drawingGradient } from "./drawing-gradient.js";
+import { drawingFont, drawingLine, drawingLines, drawingTextBox } from "./drawing-text.js";
+import { drawingFilterPrimitives, drawingFilter } from "./drawing-filter.js";
+import {
+  drawingPictureKey,
+  eachDrawingPicture,
+  drawingPictureRect,
+  drawingPattern,
+  drawingSmoothing,
+} from "./drawing-picture.js";
+import {
+  projectPoint,
+  invertProjection,
+  projectionArea,
+  projectLayer,
+} from "./drawing-projection.js";
+import {
+  drawingPath,
+  drawingFlood,
+  drawingStyle,
+  drawingPen,
+  drawingShape,
+  drawingHardShape,
+  drawingPainted,
+} from "./drawing-paint.js";
+import {
+  drawsChildren,
+  drawingSides,
+  loadDrawingImage,
+  elementPicture,
+  drawingAssets,
+  hostDrawing,
+} from "./drawing-host.js";
 import { boxPathCss } from "./box-path-css.js";
 import { elevationCss } from "./elevation-css.js";
 import { gradientCss } from "./gradient-css.js";
@@ -28,6 +61,35 @@ const nativeBox = ${nativeBox.toString()};
 const edgeCutout = ${edgeCutout.toString()};
 const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const paintDrawing = ${paintDrawing.toString()};
+const drawingGradient = ${drawingGradient.toString()};
+const drawingFont = ${drawingFont.toString()};
+const drawingLine = ${drawingLine.toString()};
+const drawingLines = ${drawingLines.toString()};
+const drawingTextBox = ${drawingTextBox.toString()};
+const drawingFilterPrimitives = ${drawingFilterPrimitives.toString()};
+const drawingFilter = ${drawingFilter.toString()};
+const drawingPictureKey = ${drawingPictureKey.toString()};
+const eachDrawingPicture = ${eachDrawingPicture.toString()};
+const drawingPictureRect = ${drawingPictureRect.toString()};
+const drawingPattern = ${drawingPattern.toString()};
+const drawingSmoothing = ${drawingSmoothing.toString()};
+const projectPoint = ${projectPoint.toString()};
+const invertProjection = ${invertProjection.toString()};
+const projectionArea = ${projectionArea.toString()};
+const projectLayer = ${projectLayer.toString()};
+const drawingPath = ${drawingPath.toString()};
+const drawingFlood = ${drawingFlood.toString()};
+const drawingStyle = ${drawingStyle.toString()};
+const drawingPen = ${drawingPen.toString()};
+const drawingShape = ${drawingShape.toString()};
+const drawingHardShape = ${drawingHardShape.toString()};
+const drawingPainted = ${drawingPainted.toString()};
+const drawsChildren = ${drawsChildren.toString()};
+const drawingSides = ${drawingSides.toString()};
+const loadDrawingImage = ${loadDrawingImage.toString()};
+const elementPicture = ${elementPicture.toString()};
+const drawingAssets = ${drawingAssets.toString()};
+const hostDrawing = ${hostDrawing.toString()};
 const readElementScroll = ${readElementScroll.toString()};
 const restoreElementScroll = ${restoreElementScroll.toString()};
 const pseudoRule = ${pseudoRule.toString()};

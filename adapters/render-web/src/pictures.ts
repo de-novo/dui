@@ -10,6 +10,7 @@ import { deflateSync } from "node:zlib";
 import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
+import { drawnPictures } from "./drawn-pictures.js";
 import { boxPathPictures } from "./box-path-pictures.js";
 import { painterPictures } from "./painter-pictures.js";
 import { verticalPictures } from "./vertical-pictures.js";
@@ -3647,6 +3648,17 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ),
   ];
   pictures("overflowClipBox", ["padding-box", "content-box", "border-box"], clipped, false);
+  // `flow-root` keeps the margin of its first child inside.
+  pictures(
+    "display",
+    ["flow-root", "block"],
+    (style) => [
+      div({ width: "120px", background: "#40c0ff", ...style }, [
+        div({ width: "60px", height: "30px", marginTop: "20px", background: "#ff8000" }),
+      ]),
+    ],
+    false,
+  );
   pictures("overflowClipMargin", ["0px", "10px", "1em"], clipped, false);
   picture(
     "overflowClipMargin",
@@ -4397,6 +4409,12 @@ verticalPictures({
     intrinsicHeight: 4,
   },
 });
+{
+  const colors = png(12, 8, (x, y) => [x * 23, y * 36, (x + y) % 2 ? 255 : 40]);
+  const tile = `asset-${createHash("sha256").update(colors).digest("hex")}.png`;
+  files.set(tile, colors);
+  drawnPictures({ picture, div, tile });
+}
 painterPictures(
   { picture, div, span },
   {

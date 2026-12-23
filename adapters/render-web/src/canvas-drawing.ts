@@ -1,330 +1,186 @@
 // Also embedded as a standalone function in render-page's classic script.
-// Draws a model `drawing` (docs/en/source-model.md, Drawings) with the browser's own Canvas
-// 2D context, so the browser's picture of the model is what the comparison measures
-// against. `unsupported` commands draw nothing; renderers report them.
-export function paintDrawing(doc: Document, drawing: unknown): HTMLCanvasElement | undefined {
-  type Json = Record<string, any>;
+import { drawingFilter } from "./drawing-filter.js";
+import { drawingPainted, drawingPath, type DrawingTools } from "./drawing-paint.js";
+import {
+  drawingPictureKey,
+  drawingPictureRect,
+  drawingSmoothing,
+  type DrawingPicture,
+} from "./drawing-picture.js";
+import { projectLayer, projectionArea } from "./drawing-projection.js";
+
+type Json = Record<string, any>;
+
+/// Draws a model `drawing` (docs/en/source-model.md, Drawings) with the browser's own Canvas
+/// 2D context, so the browser's picture of the model is what the comparison measures
+/// against. `unsupported` commands draw nothing; renderers report them. A picture that is not
+/// among `pictures` draws nothing. `onto` is painted again when given.
+export function paintDrawing(
+  doc: Document,
+  drawing: unknown,
+  pictures?: Map<string, DrawingPicture>,
+  onto?: HTMLCanvasElement,
+): HTMLCanvasElement | undefined {
+  type Layer = {
+    ctx: CanvasRenderingContext2D;
+    look?: Json;
+    /// Drawing units to pixels, before any transform of the commands.
+    base: DOMMatrix;
+    density: number;
+    area: number[];
+  };
   const finite = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);
-  function path(data: Json): Path2D {
-    const out = new Path2D();
-    for (const s of data?.segments ?? []) {
-      if (s.kind === "move") out.moveTo(s.x, s.y);
-      else if (s.kind === "line") out.lineTo(s.x, s.y);
-      else if (s.kind === "quad") out.quadraticCurveTo(s.x1, s.y1, s.x, s.y);
-      else if (s.kind === "cubic") out.bezierCurveTo(s.x1, s.y1, s.x2, s.y2, s.x, s.y);
-      else if (s.kind === "arc")
-        out.ellipse(s.cx, s.cy, s.rx, s.ry, s.rotation, s.start, s.end, s.counterclockwise);
-      else if (s.kind === "close") out.closePath();
-    }
-    return out;
-  }
-  function source(ctx: CanvasRenderingContext2D, data: Json): string | CanvasGradient {
-    if (data.kind === "color") return data.color;
-    if (data.spread && data.spread !== "pad") return spreadGradient(ctx, data);
-    let gradient: CanvasGradient;
-    if (data.kind === "linearGradient")
-      gradient = ctx.createLinearGradient(data.x0, data.y0, data.x1, data.y1);
-    else if (data.kind === "radialGradient")
-      gradient = ctx.createRadialGradient(data.x0, data.y0, data.r0, data.x1, data.y1, data.r1);
-    else gradient = ctx.createConicGradient(data.angle, data.x, data.y);
-    for (const stop of data.stops ?? []) gradient.addColorStop(stop.offset, stop.color);
-    return gradient;
-  }
-  /// A gradient that repeats or reflects its stops past its ends, which Canvas 2D cannot
-  /// say, as a padded gradient whose line runs over every whole period the bitmap reaches,
-  /// each period written out with its end colors, backwards in every other period when it
-  /// reflects. A radial gradient is drawn so only from a point (`r0` 0).
-  function spreadGradient(ctx: CanvasRenderingContext2D, data: Json): CanvasGradient {
-    const inverse = ctx.getTransform().inverse();
-    const { width, height } = ctx.canvas;
-    const corners = [
-      [0, 0],
-      [width, 0],
-      [0, height],
-      [width, height],
-    ].map(([x, y]) => inverse.transformPoint({ x, y }));
-    const [dx, dy] = [data.x1 - data.x0, data.y1 - data.y0];
-    let [from, to] = [0, 1];
-    if (data.kind === "linearGradient") {
-      const along = corners.map(
-        (p) => ((p.x - data.x0) * dx + (p.y - data.y0) * dy) / (dx * dx + dy * dy),
-      );
-      [from, to] = [Math.floor(Math.min(...along)), Math.ceil(Math.max(...along))];
-    } else {
-      if (data.r0 !== 0) throw new Error("a repeated radial gradient needs a start radius of 0");
-      // On the cone from a point, a point at distance d from it lies at most at
-      // d / (r1 - |focal offset|).
-      const reach = data.r1 - Math.hypot(dx, dy);
-      if (reach <= 0) throw new Error("the start point is not inside the end circle");
-      to = Math.ceil(
-        Math.max(...corners.map((p) => Math.hypot(p.x - data.x0, p.y - data.y0))) / reach,
-      );
-    }
-    to = Math.max(to, from + 1);
-    if (to - from > 4096) throw new Error("too many periods");
-    const span = to - from;
-    const gradient =
-      data.kind === "linearGradient"
-        ? ctx.createLinearGradient(
-            data.x0 + from * dx,
-            data.y0 + from * dy,
-            data.x0 + to * dx,
-            data.y0 + to * dy,
-          )
-        : ctx.createRadialGradient(
-            data.x0,
-            data.y0,
-            0,
-            data.x0 + to * dx,
-            data.y0 + to * dy,
-            to * data.r1,
-          );
-    const stops = data.stops as Json[];
-    const once: Json[] = [
-      { offset: 0, color: stops[0].color },
-      ...stops,
-      { offset: 1, color: stops[stops.length - 1].color },
-    ];
-    for (let period = from; period < to; period += 1) {
-      const backwards = data.spread === "reflect" && Math.abs(period % 2) === 1;
-      const run = backwards
-        ? once.map((stop): Json => ({ ...stop, offset: 1 - stop.offset })).reverse()
-        : once;
-      for (const stop of run)
-        gradient.addColorStop((period - from + stop.offset) / span, stop.color);
-    }
-    return gradient;
-  }
-  function paint(ctx: CanvasRenderingContext2D, data: Json, stroke: boolean) {
-    const style = source(ctx, data.source);
-    if (stroke) ctx.strokeStyle = style;
-    else ctx.fillStyle = style;
-    ctx.globalAlpha = data.opacity;
-    ctx.globalCompositeOperation = data.blend as GlobalCompositeOperation;
-    const shadow = data.shadow;
-    ctx.shadowColor = shadow?.color ?? "transparent";
-    // The HTML Standard: the blur's standard deviation is half of `shadowBlur`.
-    ctx.shadowBlur = shadow ? shadow.blur * 2 : 0;
-    ctx.shadowOffsetX = shadow?.offsetX ?? 0;
-    ctx.shadowOffsetY = shadow?.offsetY ?? 0;
-  }
-  function line(ctx: CanvasRenderingContext2D, data: Json) {
-    ctx.lineWidth = data.width;
-    ctx.lineCap = data.cap;
-    ctx.lineJoin = data.join;
-    ctx.miterLimit = data.miterLimit;
-    ctx.setLineDash(data.dash ?? []);
-    ctx.lineDashOffset = data.dashOffset ?? 0;
-  }
-  function text(ctx: CanvasRenderingContext2D, c: Json) {
-    const families = (c.font.families as string[])
-      .map((name) =>
-        /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|math)$/.test(name)
-          ? name
-          : JSON.stringify(name),
-      )
-      .join(", ");
-    ctx.font = `${c.font.italic ? "italic " : ""}${c.font.weight} ${c.font.size}px ${families}`;
-    ctx.textAlign = c.align;
-    ctx.textBaseline = c.baseline;
-    ctx.direction = c.rightToLeft ? "rtl" : "ltr";
-    paint(ctx, c.paint, !!c.stroke);
-    if (c.stroke) line(ctx, c.stroke);
-    const draw = c.stroke ? ctx.strokeText.bind(ctx) : ctx.fillText.bind(ctx);
-    if (finite(c.maxWidth)) draw(c.text, c.x, c.y, c.maxWidth);
-    else draw(c.text, c.x, c.y);
-  }
-  // A text box is laid out by the browser itself: a hidden block with the box's font,
-  // width and `white-space: pre-wrap` gives the lines (from each character's rectangle)
-  // and the line height; each line is then drawn at the baseline the browser places in
-  // its line box.
-  function textBox(ctx: CanvasRenderingContext2D, c: Json) {
-    const families = (c.font.families as string[])
-      .map((name) =>
-        /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|math)$/.test(name)
-          ? name
-          : JSON.stringify(name),
-      )
-      .join(", ");
-    const font = `${c.font.italic ? "italic " : ""}${c.font.weight} ${c.font.size}px ${families}`;
-    const block = doc.createElement("div");
-    const side = { left: "left", right: "right", center: "center" } as Json;
-    block.style.cssText = [
-      "position:absolute;left:0;top:0;visibility:hidden;white-space:pre-wrap",
-      "overflow-wrap:normal;margin:0;padding:0;border:0",
-      `font:${font}`,
-      `line-height:${finite(c.lineHeight) ? `${c.lineHeight}px` : "normal"}`,
-      `width:${finite(c.width) ? `${c.width}px` : "max-content"}`,
-      `direction:${c.rightToLeft ? "rtl" : "ltr"}`,
-      `text-align:${side[c.align] ?? c.align}`,
-    ].join(";");
-    block.textContent = c.text;
-    // A zero-size inline block sits on the baseline: its top is the baseline's offset in
-    // the first line box, the same in every line of one font.
-    const probe = doc.createElement("span");
-    probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
-    doc.body.appendChild(block);
-    const origin = block.getBoundingClientRect();
-    const node = block.firstChild;
-    const range = doc.createRange();
-    const lines: { top: number; left: number; start: number; end: number }[] = [];
-    for (let at = 0; node && at < c.text.length;) {
-      const step = (c.text.codePointAt(at) ?? 0) > 0xffff ? 2 : 1;
-      range.setStart(node, at);
-      range.setEnd(node, at + step);
-      const rect = range.getClientRects()[0];
-      if (rect && rect.width > 0) {
-        const last = lines[lines.length - 1];
-        const top = rect.top - origin.top;
-        if (!last || Math.abs(top - last.top) > 0.5)
-          lines.push({
-            top,
-            left: rect.left - origin.left,
-            start: at,
-            end: at + step,
-          });
-        else {
-          last.end = at + step;
-          last.left = Math.min(last.left, rect.left - origin.left);
-        }
-      }
-      at += step;
-    }
-    const height = block.getBoundingClientRect().height;
-    const width = origin.width;
-    block.textContent = "";
-    block.style.width = "max-content";
-    block.append(c.text.slice(0, 1) || " ", probe);
-    const baselineOffset = probe.getBoundingClientRect().top - block.getBoundingClientRect().top;
-    block.remove();
-    const lineHeight = finite(c.lineHeight) ? c.lineHeight : height / Math.max(1, lines.length);
-    const shown = finite(c.maxLines) ? lines.slice(0, c.maxLines) : lines;
-    const boxWidth = finite(c.width) ? c.width : width;
-    const boxHeight = finite(c.height) ? c.height : lineHeight * shown.length;
-    const left = c.x - c.anchor[0] * boxWidth;
-    const top = c.y - c.anchor[1] * boxHeight;
-    ctx.save();
-    if (finite(c.height)) {
-      ctx.beginPath();
-      ctx.rect(left, top, boxWidth, c.height);
-      ctx.clip();
-    }
-    ctx.font = font;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    ctx.direction = c.rightToLeft ? "rtl" : "ltr";
-    paint(ctx, c.paint, false);
-    for (const [index, line] of shown.entries()) {
-      const text = c.text.slice(line.start, line.end).replace(/[ \t]+$/, "");
-      const baseline = top + index * lineHeight + baselineOffset;
-      ctx.fillText(text, left + line.left, baseline);
-    }
-    ctx.restore();
-  }
-  /// The canvas `filter` of a layer: an SVG filter in the document with the layer's filters
-  /// in order, over the whole bitmap, in sRGB, as the HTML Standard lets a canvas filter
-  /// name one. A bitmap pixel is one drawing unit, so lengths stay as they are.
-  function layerFilter(filters: Json[] | undefined, bitmap: HTMLCanvasElement): string {
-    if (!filters?.length) return "none";
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = doc.createElementNS(ns, "svg");
-    svg.setAttribute("width", "0");
-    svg.setAttribute("height", "0");
-    svg.setAttribute("style", "position:absolute");
-    const filter = doc.createElementNS(ns, "filter");
-    const id = `dui-layer-filter-${doc.querySelectorAll("filter").length + 1}`;
-    const attributes: Record<string, string> = {
-      id,
-      filterUnits: "userSpaceOnUse",
-      primitiveUnits: "userSpaceOnUse",
-      x: "0",
-      y: "0",
-      width: String(bitmap.width),
-      height: String(bitmap.height),
-      "color-interpolation-filters": "sRGB",
-    };
-    for (const [name, value] of Object.entries(attributes)) filter.setAttribute(name, value);
-    for (const f of filters) {
-      const [tag, values]: [string, Record<string, string>] =
-        f.kind === "blur"
-          ? ["feGaussianBlur", { stdDeviation: `${f.stdDeviationX} ${f.stdDeviationY}` }]
-          : f.kind === "offset"
-            ? ["feOffset", { dx: String(f.dx), dy: String(f.dy) }]
-            : ["feColorMatrix", { type: "matrix", values: f.values.join(" ") }];
-      const primitive = doc.createElementNS(ns, tag);
-      for (const [name, value] of Object.entries(values)) primitive.setAttribute(name, value);
-      filter.appendChild(primitive);
-    }
-    svg.appendChild(filter);
-    doc.body.appendChild(svg);
-    return `url(#${id})`;
-  }
-  function draw(data: Json, depth: number): HTMLCanvasElement | undefined {
+  function draw(
+    data: Json,
+    depth: number,
+    density: number,
+    target?: HTMLCanvasElement,
+  ): HTMLCanvasElement | undefined {
     if (!data || !finite(data.width) || !finite(data.height) || depth > 4) return;
-    const canvas = doc.createElement("canvas");
-    canvas.width = Math.round(data.width);
-    canvas.height = Math.round(data.height);
-    const layers: [CanvasRenderingContext2D, Json][] = [];
-    let ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    for (const c of data.commands ?? []) {
+    const linear = data.colorSpace === "srgb-linear";
+    const context = (width: number, height: number, canvas = doc.createElement("canvas")) => {
+      canvas.width = width;
+      canvas.height = height;
+      // Linear light needs more than 8 bits for the dark colors.
+      const settings = linear ? { colorSpace: "srgb-linear", colorType: "float16" } : {};
+      const ctx = canvas.getContext("2d", settings as CanvasRenderingContext2DSettings);
+      if (!ctx) throw new Error("no canvas");
+      return ctx;
+    };
+    const size = [data.width, data.height].map((side) =>
+      Math.max(1, Math.round(side * density)),
+    ) as [number, number];
+    const whole = new DOMMatrix([density, 0, 0, density, 0, 0]);
+    const area = [0, 0, data.width, data.height];
+    const layers: Layer[] = [
+      { ctx: context(...size, linear ? undefined : target), base: whole, density, area },
+    ];
+    const top = () => layers[layers.length - 1]!;
+    top().ctx.setTransform(whole);
+    const picture = (image: Json, scale: number): DrawingPicture | undefined => {
+      if (image.kind !== "drawing") return pictures?.get(drawingPictureKey(image));
+      // A canvas drawn into a canvas is its bitmap; other drawings are drawn at any size.
+      const nested = image.drawing as Json;
+      const sharp = nested.source === "canvas-2d" ? 1 : scale;
+      const bitmap = draw(nested, depth + 1, sharp);
+      return bitmap && { image: bitmap, width: nested.width, height: nested.height };
+    };
+    const tools: DrawingTools = {
+      doc,
+      space: linear ? "srgb-linear" : "srgb",
+      picture,
+      blank: () => context(top().ctx.canvas.width, top().ctx.canvas.height),
+      held() {
+        const out = tools.blank();
+        for (const layer of layers)
+          if (layer.density === top().density) out.drawImage(layer.ctx.canvas, 0, 0);
+        return out.canvas;
+      },
+    };
+    const endLayer = () => {
+      const { ctx: inner, look, density: from, area: part } = layers.pop()!;
+      const { ctx, density: to } = top();
+      let bitmap = inner.canvas;
+      if (look!.filters?.length) {
+        const filtered = context(bitmap.width, bitmap.height);
+        filtered.filter = drawingFilter(doc, look!, bitmap, from);
+        filtered.drawImage(bitmap, 0, 0);
+        bitmap = filtered.canvas;
+      }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = look!.opacity;
+      ctx.globalCompositeOperation = look!.blend;
+      ctx.shadowColor = "transparent";
+      if (look!.projection) {
+        // The matrix maps units; the pixels of the outer bitmap are `to` of them each.
+        const matrix = (look!.projection as number[]).map((value, at) =>
+          at < 6 ? value * to : value,
+        );
+        bitmap = projectLayer(bitmap, { area: part, density: from }, matrix, ctx.canvas);
+      }
+      ctx.drawImage(bitmap, 0, 0);
+      ctx.restore();
+    };
+    const beginLayer = (look: Json) => {
+      const outer = top();
+      const { canvas } = outer.ctx;
+      let next: Layer;
+      if (look.projection) {
+        const shown = projectionArea(look.projection, data.width, data.height);
+        const [left, up, width, height] = shown.area as [number, number, number, number];
+        next = {
+          ctx: context(Math.round(width * shown.density), Math.round(height * shown.density)),
+          base: new DOMMatrix().scale(shown.density).translate(-left, -up),
+          ...shown,
+        };
+      } else next = { ...outer, ctx: context(canvas.width, canvas.height) };
+      // The transform of the moment stays, over the pixels of the new bitmap.
+      const moved = outer.base.inverse().multiply(outer.ctx.getTransform());
+      next.ctx.setTransform(next.base.multiply(moved));
+      layers.push({ ...next, look });
+    };
+    for (const c of (data.commands ?? []) as Json[]) {
+      const { ctx, base } = top();
       if (c.op === "save") ctx.save();
       else if (c.op === "restore") ctx.restore();
-      else if (c.op === "transform")
-        ctx.transform(...(c.matrix as [number, number, number, number, number, number]));
-      else if (c.op === "setTransform")
-        ctx.setTransform(...(c.matrix as [number, number, number, number, number, number]));
-      else if (c.op === "clip") ctx.clip(path(c.path), c.fillRule);
-      else if (c.op === "fill") {
-        paint(ctx, c.paint, false);
-        ctx.fill(path(c.path), c.fillRule);
-      } else if (c.op === "stroke") {
-        paint(ctx, c.paint, true);
-        line(ctx, c.stroke);
-        ctx.stroke(path(c.path));
-      } else if (c.op === "clear") ctx.clearRect(c.x, c.y, c.width, c.height);
-      else if (c.op === "text") text(ctx, c);
-      else if (c.op === "textBox") textBox(ctx, c);
-      else if (c.op === "image") {
-        const image = c.image?.kind === "drawing" ? draw(c.image.drawing, depth + 1) : undefined;
-        if (!image) continue;
-        ctx.globalAlpha = c.opacity;
-        ctx.globalCompositeOperation = c.blend;
+      else if (c.op === "transform") ctx.transform(...(c.matrix as [1, 0, 0, 1, 0, 0]));
+      else if (c.op === "setTransform") ctx.setTransform(base.multiply(new DOMMatrix(c.matrix)));
+      else if (c.op === "clip") ctx.clip(drawingPath(c.path), c.fillRule);
+      else if (c.op === "clear") ctx.clearRect(c.x, c.y, c.width, c.height);
+      else if (/^(fill|stroke|text|textBox)$/.test(c.op))
+        drawingPainted(ctx, c, tools, top().density);
+      else if (c.op === "beginLayer") beginLayer(c);
+      else if (c.op === "endLayer") {
+        if (layers.length > 1) endLayer();
+      } else if (c.op === "image" || c.op === "content") {
+        const m = ctx.getTransform();
+        const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
+        const image = c.op === "image" ? c.image : { kind: "content" };
+        const from = picture(image, c.op === "image" ? drawnScale(c, image, scale) : scale);
+        if (!from) continue;
+        const place = c.op === "image" ? c : { x: 0, y: 0 };
+        const [x, y, width, height] = drawingPictureRect(place, from) as [0, 0, 0, 0];
+        ctx.globalAlpha = c.opacity ?? 1;
+        ctx.globalCompositeOperation = c.blend ?? "source-over";
         ctx.shadowColor = "transparent";
-        ctx.drawImage(image, c.x, c.y, c.width, c.height);
-      } else if (c.op === "beginLayer") {
-        // A layer is drawn on its own bitmap with the same transform and composited on
-        // `endLayer` under the clip of the moment.
-        const layer = doc.createElement("canvas");
-        layer.width = canvas.width;
-        layer.height = canvas.height;
-        const inner = layer.getContext("2d");
-        if (!inner) return;
-        inner.setTransform(ctx.getTransform());
-        layers.push([ctx, c]);
-        ctx = inner;
-      } else if (c.op === "endLayer") {
-        const open = layers.pop();
-        if (!open) continue;
-        const [outer, look] = open;
-        const bitmap = ctx.canvas;
-        ctx = outer;
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalAlpha = look.opacity;
-        ctx.globalCompositeOperation = look.blend;
-        ctx.shadowColor = "transparent";
-        ctx.filter = layerFilter(look.filters, bitmap);
-        ctx.drawImage(bitmap, 0, 0);
-        ctx.restore();
+        drawingSmoothing(ctx, c.interpolation);
+        // The source rectangle is in the bitmap's own pixels.
+        const pixels = (from.image as HTMLCanvasElement).width / from.width || 1;
+        if (c.sourceRect) {
+          const [sx, sy, sw, sh] = (c.sourceRect as number[]).map((side) => side * pixels) as [
+            number,
+            number,
+            number,
+            number,
+          ];
+          ctx.drawImage(from.image, sx, sy, sw, sh, x, y, width, height);
+        } else ctx.drawImage(from.image, x, y, width, height);
       }
     }
-    return canvas;
+    while (layers.length > 1) endLayer();
+    const drawn = layers[0]!.ctx.canvas;
+    if (!linear || depth) return drawn;
+    // Chrome shows the numbers of a canvas in linear light as if they were sRGB; drawing it
+    // on an sRGB canvas converts them.
+    const shown = onto ?? doc.createElement("canvas");
+    [shown.width, shown.height] = size;
+    shown.getContext("2d")?.drawImage(drawn, 0, 0);
+    return shown;
+  }
+  // The pixels a unit of a nested drawing takes when an image command draws it.
+  function drawnScale(c: Json, image: Json, scale: number): number {
+    if (image.kind !== "drawing") return scale;
+    const own = { image: undefined!, width: image.drawing.width, height: image.drawing.height };
+    const [, , width, height] = drawingPictureRect(c, own) as [0, 0, 0, 0];
+    const [, , w, h] = c.sourceRect ?? [0, 0, own.width, own.height];
+    return scale * Math.max(width / w, height / h);
   }
   try {
-    return draw(drawing as Json, 0);
-  } catch {
+    return draw(drawing as Json, 0, 1, onto);
+  } catch (error) {
+    console.warn("drawing", error);
     return;
   }
 }
