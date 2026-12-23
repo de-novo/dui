@@ -1,0 +1,95 @@
+// Draws one view as a SwiftUI app does, without and with shaders of shader-proof.metal, so
+// that shader-proof.mjs can compare the app's pictures with those of shader-run.mjs.
+//
+//   shader-proof LIBRARY.metallib FOLDER
+//   shader-proof compare A.png B.png      the largest difference and how many pixels differ
+import AppKit
+import SwiftUI
+
+/// Three things painted over each other, or only one of them.
+struct Card: View {
+  var only: Int?
+
+  func shows(_ item: Int) -> Bool { only == nil || only == item }
+
+  var body: some View {
+    ZStack(alignment: .topLeading) {
+      if shows(0) {
+      RoundedRectangle(cornerRadius: 12).fill(Color(.sRGB, red: 0.12, green: 0.45, blue: 0.85, opacity: 1))
+      }
+      if shows(1) {
+      Circle().fill(Color(.sRGB, red: 0.95, green: 0.7, blue: 0.1, opacity: 1))
+        .frame(width: 24, height: 24).offset(x: 10, y: 8)
+      }
+      if shows(2) {
+      Rectangle().fill(Color(.sRGB, red: 1, green: 1, blue: 1, opacity: 0.6))
+        .frame(width: 34, height: 6).offset(x: 40, y: 17)
+      }
+    }
+    .frame(width: 84, height: 40, alignment: .topLeading)
+  }
+}
+
+func pixels(_ image: CGImage) -> [UInt8] {
+  var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+  let context = CGContext(
+    data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8,
+    bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+  context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+  return bytes
+}
+
+func compare(_ paths: ArraySlice<String>) {
+  let images = paths.map { path -> CGImage in
+    let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil)!
+    return CGImageSourceCreateImageAtIndex(source, 0, nil)!
+  }
+  guard images[0].width == images[1].width, images[0].height == images[1].height else {
+    return print("{\"largest\": 255, \"pixels\": -1}")
+  }
+  let off = zip(pixels(images[0]), pixels(images[1])).map { abs(Int($0) - Int($1)) }
+  let places = stride(from: 0, to: off.count, by: 4).filter { off[$0..<$0 + 4].contains { $0 > 0 } }
+  print("{\"largest\": \(off.max() ?? 0), \"pixels\": \(places.count)}")
+}
+
+@main struct Proof {
+  @MainActor static func main() throws {
+    if CommandLine.arguments[1] == "compare" { return compare(CommandLine.arguments[2...]) }
+    let library = ShaderLibrary(url: URL(fileURLWithPath: CommandLine.arguments[1]))
+    let folder = URL(fileURLWithPath: CommandLine.arguments[2])
+    func save(_ name: String, _ view: some View) throws {
+      let renderer = ImageRenderer(content: view)
+      renderer.scale = 2
+      guard let image = renderer.cgImage,
+        let context = CGContext(
+          data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+          space: CGColorSpace(name: CGColorSpace.sRGB)!,
+          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { fatalError("no picture") }
+      context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+      let png = NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])
+      try png!.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+    let color = library.duotone(
+      .color(Color(.sRGB, red: 0.1, green: 0, blue: 0.3, opacity: 1)),
+      .color(Color(.sRGB, red: 1, green: 0.9, blue: 0.6, opacity: 1)))
+    let wave = library.wave(.float(0.25), .float2(6, 14))
+    let split = library.split(.float(3), .boundingRect)
+    try save("whole", Card())
+    for item in 0..<3 { try save("item-\(item)", Card(only: item)) }
+    try save("app-color", Card().colorEffect(color))
+    try save("app-grouped", Card().compositingGroup().colorEffect(color))
+    try save(
+      "app-distortion",
+      Card().distortionEffect(wave, maxSampleOffset: CGSize(width: 6, height: 0)).padding(.horizontal, 6))
+    try save(
+      "app-layer",
+      Card().layerEffect(split, maxSampleOffset: CGSize(width: 3, height: 0)).padding(.horizontal, 3))
+    try save(
+      "app-chain",
+      Card().colorEffect(color).distortionEffect(wave, maxSampleOffset: CGSize(width: 6, height: 0))
+        .padding(.horizontal, 6))
+    try save("app-paint", Rectangle().fill(library.checks(.float(7))).frame(width: 84, height: 40))
+  }
+}
