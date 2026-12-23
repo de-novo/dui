@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 
 # 平台清单
+> 2026-12-23：英文版新增了 Flutter 专用的 `flutter` 外观（扩展 `material3`）、最小可触摸尺寸、根据 Flutter 宿主测量值维护 `cupertino` 颜色与墨色的生成器、AppKit 非活动箭头的令牌规则与分组框标题位置，以及更新后的 AppKit 和 Flutter 对比表。本译文尚未同步。
 > 2026-12-23：英文版新增了无需设备、用 `flutter test` 绘制 Material 3 与 Cupertino 组件的 Flutter 测量宿主，以及 `material3`、`cupertino` 外观与 Flutter 图片的对比结果表。本译文尚未同步。
 > 2026-12-23：英文版新增了读取 AppKit 工具栏与小方形边框轮廓、带刻度滑块、步进器分隔线、帮助按钮问号以及列表行内容位置的探针，以及按种类列出的 AppKit 图片对比表。本译文尚未同步。
 > 2026-12-23：英文版新增 iOS 26 的 `uikit` 外观（由 UIKit 测量生成，扩展 `cupertino`）、Mac Catalyst 与 iPhone 绘制不同的值，以及 UIKit 图片比较结果。本译文尚未同步。

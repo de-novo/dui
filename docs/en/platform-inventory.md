@@ -265,9 +265,9 @@ A JSON object on standard input is a tree of widgets. A JSON list stays the fact
 
 ### Measured looks
 
-The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a Swift program that the installed Xcode builds. It uses public API only and needs no simulator. It draws each standard control offscreen: light and dark, in an active and an inactive window, in every state and size. The window is never shown, takes no focus and asks for no permission. For each case it writes pictures and the facts that AppKit answers: intrinsic size, alignment insets, baselines, cell rects, fonts and the system colors of each appearance. Numbers that no API gives are read from the 2x picture and marked `measured`: a fill color, a corner radius found by the area the corner leaves out, or a sub-pixel edge. `node scripts/platforms/appkit-controls.mjs --write` records the result, with the OS, build and scales, in [`rules/controls/measured/appkit.v1.json`](../../rules/controls/measured/appkit.v1.json). Without `--write` it compares. The pictures are build output and stay out of the repository, and so do SF Symbols, which are named and never stored. `node scripts/platforms/appkit-look.mjs --write` turns the measurements into [`rules/controls/appkit.v1.json`](../../rules/controls/appkit.v1.json). A color that changes in an inactive window gets a second token for the `inactive` state. What the host cannot capture stays in `open` with its reason: layers that Core Animation draws, such as glass bezels and indeterminate spinners.
+The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a Swift program that the installed Xcode builds. It uses public API only and needs no simulator. It draws each standard control offscreen: light and dark, in an active and an inactive window, in every state and size. The window is never shown, takes no focus and asks for no permission. For each case it writes pictures and the facts that AppKit answers: intrinsic size, alignment insets, baselines, cell rects, fonts and the system colors of each appearance. Numbers that no API gives are read from the 2x picture and marked `measured`: a fill color, a corner radius found by the area the corner leaves out, or a sub-pixel edge. `node scripts/platforms/appkit-controls.mjs --write` records the result, with the OS, build and scales, in [`rules/controls/measured/appkit.v1.json`](../../rules/controls/measured/appkit.v1.json). Without `--write` it compares. The pictures are build output and stay out of the repository, and so do SF Symbols, which are named and never stored. `node scripts/platforms/appkit-look.mjs --write` turns the measurements into [`rules/controls/appkit.v1.json`](../../rules/controls/appkit.v1.json). A color that changes in an inactive window gets a second token for the `inactive` state. One token has one inactive color: when two controls dim the same color differently, such as the stepper's arrows and a pop-up button's, each needs its own token, and the generator stops until it has one. What the host cannot capture stays in `open` with its reason: layers that Core Animation draws, such as glass bezels and indeterminate spinners.
 
-Two probes in [`scripts/platforms/host-shared`](../../scripts/platforms/host-shared) read the geometry that no API answers. `Edge.swift` walks inward from one side of the frame along one row or column. It gives the inset of the first pixel unlike the window, the width and color of that run, and the color inside it. The toolbar and small-square bezels draw a box inside their frame, and their four edges give its insets, outline and fill. An unpressed toolbar bezel shows the window inside its outline, so the look draws no fill there. `Runs.swift` reads the runs of ink down one column; down the middle of the help button these are the hook, stem and dot of its question mark. The host also reads the tick marks at both ends of a slider's bar and records how many marks the slider states. A row's label is the app's layout, not the row view's, so the comparison places a row's content at the label's alignment rect.
+Two probes in [`scripts/platforms/host-shared`](../../scripts/platforms/host-shared) read the geometry that no API answers. `Edge.swift` walks inward from one side of the frame along one row or column. It gives the inset of the first pixel unlike the window, the width and color of that run, and the color inside it. The toolbar and small-square bezels draw a box inside their frame, and their four edges give its insets, outline and fill. An unpressed toolbar bezel shows the window inside its outline, so the look draws no fill there. `Runs.swift` reads the runs of ink down one column; down the middle of the help button these are the hook, stem and dot of its question mark. The host also reads the tick marks at both ends of a slider's bar and records how many marks the slider states. A row's label is the app's layout, not the row view's, so the comparison places a row's content at the label's alignment rect. Where a field or a group box draws its text inside the title rect comes from the picture too: the same string is drawn alone, and the shift between the two inks is the text's origin.
 
 Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows, the help button's question mark) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
 
@@ -275,23 +275,23 @@ On macOS 26.5 the comparison gives these counts over all sizes, states and the f
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
-| `autocomplete-field` | 26 | 6 | 8 | 0 | in dark mode the field's border, and the whole frame of a mini or small field; a disabled field's text |
+| `autocomplete-field` | 26 | 6 | 8 | 0 | in dark mode the field's border, and the bright bands AppKit draws above and below a mini or small field, for which the host measures no geometry; a disabled field's text |
 | `button` | 720 | 0 | 0 | 60 | glass bezels are layers the host cannot capture |
 | `checkbox` | 120 | 0 | 0 | 0 | |
 | `divider` | 4 | 0 | 0 | 0 | |
-| `drop-down-list` | 30 | 30 | 0 | 0 | the chevrons in an inactive window |
-| `group-box` | 0 | 4 | 0 | 0 | the title and the top edge beside it |
+| `drop-down-list` | 60 | 0 | 0 | 0 | |
+| `group-box` | 0 | 4 | 0 | 0 | the top edge beside the title |
 | `list-row` | 8 | 0 | 0 | 0 | |
-| `menu-button` | 42 | 18 | 0 | 0 | the chevron in an inactive window |
-| `password-field` | 14 | 4 | 2 | 0 | the field's border in dark mode |
+| `menu-button` | 60 | 0 | 0 | 0 | |
+| `password-field` | 14 | 4 | 2 | 0 | in dark mode the border brightens at the corners; the model has no outline whose color changes along it |
 | `progress-bar` | 20 | 0 | 0 | 0 | |
-| `progress-ring` | 12 | 0 | 8 | 20 | the look does not describe the determinate ring yet; spinners are layers the host cannot capture |
-| `radio-button` | 80 | 16 | 4 | 0 | the dot of a checked, disabled button |
+| `progress-ring` | 20 | 0 | 0 | 20 | spinners are layers the host cannot capture |
+| `radio-button` | 100 | 0 | 0 | 0 | |
 | `search-field` | 24 | 16 | 0 | 0 | a disabled field's magnifier |
 | `slider` | 40 | 0 | 0 | 40 | a disabled slider's knob is drawn offscreen |
 | `stepper` | 40 | 0 | 0 | 0 | |
 | `switch` | 80 | 0 | 0 | 0 | |
-| `text-field` | 86 | 28 | 6 | 0 | the field's border in dark mode |
+| `text-field` | 86 | 28 | 6 | 0 | in dark mode the border brightens at the corners, most at the extra-large size; the model has no outline whose color changes along it |
 | `text-label` | 40 | 0 | 0 | 0 | |
 | `toggle-button` | 80 | 0 | 0 | 0 | |
 
@@ -326,22 +326,24 @@ Apple publishes no values for the element colors (`label`, `systemBackground`, t
 
 `scripts/platforms/flutter-host` does the same for Flutter's Material 3 and Cupertino widgets. Flutter draws without a device: `flutter test` renders widgets headlessly, and the host captures each one with `RenderRepaintBoundary.toImage` at 1x and 2x. `DUI_FLUTTER=<sdk>/bin/flutter node scripts/platforms/flutter-controls.mjs --write` copies the package into `target/flutter-host`, runs it there and records [`rules/controls/measured/flutter.v1.json`](../../rules/controls/measured/flutter.v1.json). The SDK is not part of the repository. The measurements were taken with Flutter 3.50.4 and Dart 3.14.4 on the test platform, which is Android. Each case is drawn in a light and a dark theme; Flutter has no inactive window. Besides the pictures the host records what Flutter answers: each widget's frame, the rect of each text it lays out, the window colors (Material's `colorScheme.surface` and Cupertino's `systemBackground`), and a Material button's style as Flutter resolves it in the case's states (fill, foreground, overlay, elevation, padding, minimum size, corner, side and text). Text uses Roboto from the SDK's `material_fonts`. No San Francisco font ships with Flutter, so Cupertino text falls back to the test font; the comparison counts text pixels apart. Each case names its look, and the comparison draws it in that look on that look's window: `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter`.
 
-The `material3` and `cupertino` tables are still the documented ones; neither is generated from this host yet. Compared with Flutter they give these counts (light and dark):
+Flutter's bindings give its Material widgets the `flutter` look, [`rules/controls/flutter.v1.json`](../../rules/controls/flutter.v1.json). It `extends` `material3` with what only Flutter draws: the 2023 slider, the underlined text field, the switch's padding and the progress ring's size. What Compose and Flutter both draw stays in `material3`. On a touch platform Flutter pads a button, chip, switch or segmented control to a 48 dp tap target. These looks give such a control a [`minInteractiveSize`](source-model.md#6-style) of 48, so layout grows its frame and centers the control in it. In the comparison a Material widget sizes itself inside a box of its measured frame, and text uses Roboto from the SDK's `material_fonts`.
+
+`node scripts/platforms/cupertino-look.mjs --write` keeps the measured part of the `cupertino` look in step with this host: the system colors from every `CupertinoColors` constant in both schemes, and the checkbox's fill and mark from the inks the host samples inside the box. It edits only those lines; the rest of the table is written from Flutter's documentation and checked by the comparison. Compared with Flutter, the looks give these counts (light and dark):
 
 | Kind | Look | Equal | Near | Different | What differs |
 |---|---|---|---|---|---|
-| `button` | `material3` | 12 | 0 | 38 | on a touch platform Flutter pads a button to a 48 dp tap target around the 40 dp container; the table draws the container across the frame. Text buttons, which draw no container, are equal |
+| `button` | `material3` | 43 | 5 | 2 | Flutter draws a focused outlined button with a primary outline, which Compose does not; elevated shadows |
 | `checkbox` | `material3` | 10 | 4 | 0 | the mixed dash; a checked, disabled box |
 | `radio-button` | `material3` | 8 | 0 | 0 | |
-| `switch` | `material3` | 0 | 0 | 8 | the same tap-target padding around the 52 × 32 dp track |
-| `slider` | `material3` | 0 | 0 | 4 | the track and handle inside the 48 dp frame |
-| `progress-bar` | `material3` | 1 | 0 | 1 | the track in dark mode |
-| `progress-ring` | `material3` | 0 | 0 | 2 | the ring's stroke and track |
-| `text-field` | `material3` | 0 | 6 | 6 | Flutter's default decoration is an underline without a fill; the table draws the filled field. The outlined field is near |
-| `segmented-control` | `material3` | 0 | 0 | 4 | the segments' widths are unresolved; Flutter gives each segment the same width inside the tap-target padding |
+| `switch` | `material3` | 8 | 0 | 0 | |
+| `slider` | `material3` | 3 | 1 | 0 | a disabled handle |
+| `progress-bar` | `material3` | 2 | 0 | 0 | |
+| `progress-ring` | `material3` | 2 | 0 | 0 | |
+| `text-field` | `material3` | 12 | 0 | 0 | |
+| `segmented-control` | `material3` | 0 | 0 | 4 | segments share the row in equal columns, but Flutter's are about 3.3 dp wider than check, label and padding explain; the fill of a selected, disabled segment |
 | `button` | `cupertino` | 12 | 0 | 0 | |
-| `checkbox` | `cupertino` | 8 | 1 | 1 | a checked, disabled box in dark mode is grey in Flutter and blue in the table |
-| `radio-button` | `cupertino` | 3 | 0 | 5 | the ring's color; a checked, disabled button in dark mode is grey in Flutter |
+| `checkbox` | `cupertino` | 9 | 1 | 0 | a disabled box in dark mode |
+| `radio-button` | `cupertino` | 5 | 0 | 3 | in light mode the 0.3 dp outline: layout widens a border to one device pixel, as CSS does, where Flutter strokes the fraction |
 | `switch` | `cupertino` | 6 | 2 | 0 | |
 | `slider` | `cupertino` | 4 | 0 | 0 | |
 | `text-field` | `cupertino` | 0 | 0 | 4 | the hairline border and its corner |
