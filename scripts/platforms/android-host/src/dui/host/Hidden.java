@@ -1,6 +1,7 @@
 package dui.host;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 /** The fields that a class keeps to itself, where it answers nothing in public. */
 final class Hidden {
@@ -28,6 +29,17 @@ final class Hidden {
       Field field = Class.forName(type).getDeclaredField(name);
       field.setAccessible(true);
       ((ThreadLocal<?>) field.get(null)).remove();
+    } catch (ReflectiveOperationException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+
+  /** Calls the method `name` that the object's own class keeps to itself. */
+  static void call(Object on, String name) {
+    try {
+      Method method = on.getClass().getDeclaredMethod(name);
+      method.setAccessible(true);
+      method.invoke(on);
     } catch (ReflectiveOperationException error) {
       throw new IllegalStateException(error);
     }

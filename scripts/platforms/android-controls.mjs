@@ -38,9 +38,11 @@ const OUTPUT = path(
   `rules/controls/measured/android${MATERIAL ? "-material" : ""}.v1.json`,
 );
 const SOURCES = path("scripts/platforms/android-host/src/dui/host");
-const LIBRARY_SOURCES = ["dui/host", "android/os"].map((name) =>
-  path(`scripts/platforms/android-host/material-src/${name}`),
-);
+const LIBRARY_SOURCES = [
+  "dui/host",
+  "android/os",
+  "com/google/android/material/resources",
+].map((name) => path(`scripts/platforms/android-host/material-src/${name}`));
 export const ROOT = process.env.DUI_ANDROID_HOST ?? path("target/android-host");
 const LIBRARY = join(ROOT, "material");
 /// The folder of the pictures and of what the host says about its views.
