@@ -3594,7 +3594,8 @@ function applyResolvedStyle(
   setKeyword("text-underline-position", "textUnderlinePosition");
   setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
-  applyTableLayout(style, values, unresolved);
+  setKeyword("table-layout", "tableLayout");
+  reportKeywordsBeyondCss(values, unresolved);
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   setKeyword("vertical-align", "verticalAlign");
@@ -3944,23 +3945,31 @@ function applyResolvedStyle(
   applyListMarker(element, marker, input, unresolved);
 }
 
-/** CSS has no table whose columns grow by a share of the room left over, so that is reported. */
-function applyTableLayout(
-  style: CSSStyleDeclaration,
-  values: StyleValues,
-  unresolved: UnresolvedIssue[],
-): void {
-  const layout = keywordCss(values.tableLayout);
-  if (layout === undefined) return;
-  if (layout !== "grow") {
-    style.setProperty("table-layout", layout);
-    return;
+/** Keywords of the model that CSS has no word for and that this renderer does not draw yet. */
+const KEYWORDS_BEYOND_CSS: Record<string, Record<string, string>> = {
+  tableLayout: { grow: "columns that share the room left over" },
+  verticalAlign: {
+    "text-middle": "a box in the middle of the text's own height",
+    "line-middle": "a box in the middle of its line",
+  },
+  gridAutoFlow: {
+    "row-lanes": "a grid whose items stack in columns without rows",
+    "column-lanes": "a grid whose items line up in rows without columns",
+  },
+};
+
+/** Reports each value that the browser would drop without a word. */
+function reportKeywordsBeyondCss(values: StyleValues, unresolved: UnresolvedIssue[]): void {
+  for (const [property, words] of Object.entries(KEYWORDS_BEYOND_CSS)) {
+    const word = keywordCss(values[property]);
+    const what = word === undefined ? undefined : words[word];
+    if (what === undefined) continue;
+    unresolved.push({
+      property,
+      text: `${property}: ${word}`,
+      reason: `render-web cannot draw ${what} yet`,
+    });
   }
-  unresolved.push({
-    property: "tableLayout",
-    text: "tableLayout: grow",
-    reason: "render-web cannot share the room left over among table columns yet",
-  });
 }
 
 /**
