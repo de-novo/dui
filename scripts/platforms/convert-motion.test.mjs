@@ -69,7 +69,8 @@ test("the verdict of an input follows the table, and the rest is listed with a r
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.EnterExitTransitionKt.scaleIn-L8ZKh-E$default"), { verdict: "same-as", where: "androidx.compose.animation.EnterExitTransitionKt.scaleIn", note: "the same function under its compiled name" });
   assert.deepEqual(verdictOf("Compose", "androidx.compose.animation.core.EasingFunctionsKt.EaseInBounce"), { verdict: "converted", where: "`easing`", note: "" });
   assert.equal(verdictOf("Compose", "androidx.compose.animation.unveilIn").verdict, "converted");
-  assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "open");
+  assert.equal(verdictOf("iOS", "UIKit.UIGravityBehavior.init(items:)").verdict, "converted");
+  assert.equal(verdictOf("iOS", "UIKit.UISnapBehavior.damping").verdict, "open");
   assert.equal(verdictOf("Android", "R.attr.windowEnterAnimation").verdict, "needs-context");
   assert.equal(verdictOf("Flutter", "material.Nothing.known"), undefined);
   const { platforms } = read("rules/input/motion-inputs.v1.json");

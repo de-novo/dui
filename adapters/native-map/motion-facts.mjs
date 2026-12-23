@@ -8,8 +8,10 @@
 // - `transition`: `transition` says how the element appears and goes away;
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen;
-// - `effect`: a view animation resource, such as `<alpha>` in a `<set>`.
+// - `effect`: a view animation resource, such as `<alpha>` in a `<set>`;
+// - `bodies`: physics move the element among other items (motion-bodies.mjs).
 import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { bodyMotion } from "./motion-bodies.mjs";
 import { smoothFrames } from "./motion-splines.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, sharedElement } from "./motion-shared.mjs";
@@ -202,7 +204,9 @@ function effect(fact, options) {
   return [{ trigger: fact.trigger, timing, tracks: effectTracks(platform, type, rule, given, contextOf(fact, options)) }];
 }
 
-const KINDS = { change, animate, transition, widget, shared, effect };
+const bodies = (fact) => bodyMotion(fact).map((animation) => holding(fact.platform, animation));
+
+const KINDS = { change, animate, transition, widget, shared, effect, bodies };
 
 /** The animations of one element and the nodes that the platform adds for them:
  * `{ animations, parts, unresolved }`. A part has a `place`: last `inside` the element,

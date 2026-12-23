@@ -26,7 +26,16 @@
     "direction": "The way back differs from the way there, and the fact does not say which one runs",
     "noUnit": "The length is given without a unit",
     "curvedPath": "A value of the node itself moves along an arc; the model has the arc for the place of a box",
-    "flingSpeed": "The length and distance of a fling follow from its speed at the start, which only the movement of the finger gives"
+    "flingSpeed": "The length and distance of a fling follow from its speed at the start, which only the movement of the finger gives",
+    "snap": "Under Mac Catalyst UIKit does not move an item that snaps, so its movement was not measured",
+    "noise": "The field pushes by a noise whose formula neither the reference nor a measurement gives",
+    "endlessMovement": "The item never comes to rest, and the fact does not say how long to show it",
+    "turnedContact": "An item that turns meets another item or a boundary, whose contact points are not converted",
+    "offCenterContact": "The item meets the other one or the boundary beside its middle, which turns it; that contact is not converted",
+    "stackedContact": "Items press on each other in a stack, which UIKit settles in several rounds that were not measured",
+    "stoppedSlide": "A rough item stops its slide in a bounce; the part of the slide that UIKit leaves was not measured",
+    "overlapAtStart": "The item starts across a boundary or another item, and how UIKit pushes it out was not measured",
+    "dynamicShape": "The item has a round or free shape; the contacts were measured for boxes"
   },
   "platforms": {
     "compose": {
@@ -1326,6 +1335,24 @@
         "symbolEffect": {
           "open": "noNumber"
         }
+      },
+      "behaviors": {
+        "UIGravityBehavior": {"law": "gravity", "reads": ["gravityDirection", "angle", "magnitude"]},
+        "UIPushBehavior": {"law": "push", "reads": ["mode", "pushDirection", "angle", "magnitude", "active", "targetOffsetFromCenter"]},
+        "UIDynamicItemBehavior": {"law": "matter", "reads": ["elasticity", "friction", "density", "resistance", "angularResistance", "charge", "isAnchored", "allowsRotation", "linearVelocity", "angularVelocity"]},
+        "UIAttachmentBehavior": {"law": "attachment", "reads": ["attachedTo", "attachedToAnchor", "offsetFromCenter", "length", "frequency", "damping"]},
+        "UICollisionBehavior": {"law": "collision", "reads": ["boundaries", "translatesReferenceBoundsIntoBoundary", "collisionMode"]},
+        "UISnapBehavior": {"open": "snap"},
+        "UIFieldBehavior.linearGravityField": {"law": "field", "field": "linearGravityField", "reads": ["direction", "strength"]},
+        "UIFieldBehavior.velocityField": {"law": "field", "field": "velocityField", "reads": ["direction"]},
+        "UIFieldBehavior.radialGravityField": {"law": "field", "field": "radialGravityField", "falloff": 2, "reads": ["position", "strength", "falloff", "minimumRadius"]},
+        "UIFieldBehavior.springField": {"law": "field", "field": "springField", "falloff": -1, "reads": ["position", "strength", "falloff", "minimumRadius"]},
+        "UIFieldBehavior.vortexField": {"law": "field", "field": "vortexField", "reads": ["position", "strength", "falloff", "minimumRadius"]},
+        "UIFieldBehavior.electricField": {"law": "field", "field": "electricField", "falloff": 1, "reads": ["position", "strength", "falloff", "minimumRadius"]},
+        "UIFieldBehavior.magneticField": {"law": "field", "field": "magneticField", "falloff": 1, "reads": ["position", "strength", "falloff", "minimumRadius"]},
+        "UIFieldBehavior.dragField": {"law": "field", "field": "dragField", "reads": ["strength"]},
+        "UIFieldBehavior.noiseField": {"open": "noise"},
+        "UIFieldBehavior.turbulenceField": {"open": "noise"}
       },
       "shared": {
         "matchedGeometryEffect": {
