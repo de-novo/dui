@@ -11,9 +11,11 @@ import { stack } from "./page-bars.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { meshView } from "./mesh-gradient.mjs";
 import { particles } from "./particle-facts.mjs";
+import { sharedItems } from "./shared-items.mjs";
 import { panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
+import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -94,6 +96,10 @@ export const ACTIONS = {
   windowTabs,
   hosted,
   browse,
+  formatRows,
+  formatFacts,
+  formatWord,
+  sharedItems,
   // Child widgets, or a text written as one.
   children(found, value, { rule }) {
     const items = list(value);

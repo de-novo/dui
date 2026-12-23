@@ -1856,7 +1856,6 @@
         "UIKit.UIBarButtonItem": {"kind": "toolbar-button"},
         "UIKit.UIButton": {"kind": "button"},
         "UIKit.UICalendarView": {"kind": "calendar"},
-        "UIKit.UICloudSharingController": {"kind": "share-sheet"},
         "UIKit.UICollectionViewListCell": {"kind": "list-row"},
         "UIKit.UIColorPickerViewController": {"kind": "color-picker"},
         "UIKit.UIColorWell": {"kind": "color-button"},
@@ -1918,6 +1917,17 @@
           "arguments": {"borderStyle": {"variant": {"none": null, "roundedRect": "rounded"}}}
         },
         "UIKit.UITextFormattingViewController": {"kind": "text-format-panel"},
+        "UIKit.UITextFormattingViewController.Component": {
+          "kind": "text-format-item",
+          "arguments": {
+            "componentKey": {
+              "variant": {"fontAttributes": "font-attributes", "fontPicker": "font-picker", "fontSize": "font-size", "fontPointSize": "font-point-size", "textAlignment": "text-alignment", "textAlignmentAndJustification": "alignment-and-justification", "textIndentation": "indentation", "lineHeight": "line-height", "listStyles": "list-styles", "textColor": "text-color", "highlight": "highlight", "highlightPicker": "highlight-picker"}
+            },
+            "preferredSize": {"size": {"mini": "mini", "small": "small", "regular": "regular", "large": "large", "extraLarge": "extra-large"}}
+          }
+        },
+        "UIKit.UITextFormattingViewController.ComponentGroup": {"kind": "text-format-row"},
+        "UIKit.UITextFormattingViewController.FormattingStyle": {"kind": "text-format-style"},
         "UIKit.UITextLoupeSession": {"kind": "text-magnifier"},
         "UIKit.UITextSelectionDisplayInteraction": {"kind": "text-cursor"},
         "UIKit.UITextView": {"kind": "text-area", "variant": "borderless"},
