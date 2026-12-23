@@ -21,6 +21,7 @@ import { stateScreens, verifyStateScreen, verifyStateBytes } from "./lib/pagesSt
 import { verifyApps } from "./lib/pagesApps.ts";
 import { selectKeepScreenIds, pruneGraphToScreens } from "./lib/pagesGraph.ts";
 import {
+  SCREEN_EXECUTION_MS,
   viewportTimeoutMs,
   pruneSourceModelDoc,
   type ModelScreen,
@@ -557,6 +558,8 @@ export async function expandViewports(
         "--scrollbar",
         "overlay",
         "--execute",
+        "--execute-timeout-ms",
+        String(SCREEN_EXECUTION_MS),
       ],
       { env: { ...process.env, HOME: home, DUI_OFFLINE: "1" }, timeoutMs },
     ).finally(() => {
@@ -628,6 +631,8 @@ export async function expandViewports(
             "--scrollbar",
             "overlay",
             "--execute",
+            "--execute-timeout-ms",
+            String(SCREEN_EXECUTION_MS),
           ],
           {
             env: { ...process.env, HOME: home, DUI_OFFLINE: "1" },
