@@ -94,6 +94,9 @@ func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws
         if let field = view as? NSTextField {
           drawn["text"] = textPlacement(field, in: rep, scale: scale)
         }
+        if let box = view as? NSBox {
+          drawn["text"] = titlePlacement(box, in: rep, scale: scale)
+        }
       }
     }
     window.close()

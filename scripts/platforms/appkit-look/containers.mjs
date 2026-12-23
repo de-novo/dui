@@ -86,7 +86,16 @@ export function groupBox(facts) {
       parts: [
         {
           name: "title",
-          style: { whiteSpace: "nowrap", fontSize: parts.titleFont.pointSize, paddingX: parts.titleRect.x, height: area.y },
+          // The title cell keeps an inset inside the title rect, which the host reads from the
+          // picture.
+          source: "measured",
+          style: {
+            whiteSpace: "nowrap",
+            fontSize: parts.titleFont.pointSize,
+            paddingStart: facts.text("group-box")?.x ?? parts.titleRect.x,
+            paddingEnd: parts.titleRect.x,
+            height: area.y,
+          },
           slot: "title",
         },
         // The area is there without content too; the content goes inside it.
