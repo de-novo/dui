@@ -1,4 +1,5 @@
 import type { Json } from "./cells.js";
+import { cellRow } from "./cell-rows/index.js";
 import { gradientCss } from "./gradient-css.js";
 
 export type SceneDecl = {
@@ -464,6 +465,19 @@ function fillLayersCss(value: Json | undefined, view: View): string[] {
   ];
 }
 
+/**
+ * The CSS side of a model start or end spacing. The model's start and end are the left and
+ * right sides, ordered by the direction, in every writing mode (source model, spacing
+ * sides); in a horizontal writing mode those are the CSS inline sides.
+ */
+function startEndSide(prefix: string, start: boolean, values: Record<string, Json>): string {
+  const mode = keywordOf(values.writingMode);
+  if (mode === undefined || mode === "horizontal-tb")
+    return `${prefix}-inline-${start ? "start" : "end"}`;
+  const rtl = keywordOf(values.writingDirection) === "rtl";
+  return `${prefix}-${start !== rtl ? "left" : "right"}`;
+}
+
 function push(css: string[], property: string, value: string | undefined): void {
   if (value !== undefined && value !== "") css.push(`${property}: ${value}`);
 }
@@ -502,6 +516,7 @@ export function referenceCssFor(
   value: Json,
   view: View,
   allValues: Record<string, Json> = {},
+  tag = "div",
 ): string[] {
   const css: string[] = [];
   const scalar = scalarCss(value, view);
@@ -667,24 +682,23 @@ export function referenceCssFor(
       pushLength(css, "padding-bottom", property, value, view);
       break;
     case "paddingStart":
-      pushLength(css, "padding-inline-start", property, value, view);
+      pushLength(css, startEndSide("padding", true, allValues), property, value, view);
       break;
     case "paddingEnd":
-      pushLength(css, "padding-inline-end", property, value, view);
+      pushLength(css, startEndSide("padding", false, allValues), property, value, view);
       break;
     case "marginTop":
     case "marginBottom":
-    case "marginStart":
-    case "marginEnd": {
-      const name = property
-        .replace("Start", "InlineStart")
-        .replace("End", "InlineEnd")
-        .replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
-        .replace("inline-start", "inline-start")
-        .replace("inline-end", "inline-end");
-      push(css, name, keywordValue ?? scalar);
+      push(css, property === "marginTop" ? "margin-top" : "margin-bottom", keywordValue ?? scalar);
       break;
-    }
+    case "marginStart":
+    case "marginEnd":
+      push(
+        css,
+        startEndSide("margin", property === "marginStart", allValues),
+        keywordValue ?? scalar,
+      );
+      break;
     case "width":
     case "height":
     case "minWidth":
@@ -1076,6 +1090,7 @@ export function referenceCssFor(
       css.push(...fillLayersCss(value, view));
       break;
     default:
+      css.push(...(cellRow(property)?.css(value, view, allValues, tag) ?? []));
       break;
   }
   return css;
@@ -1108,6 +1123,7 @@ const INHERITED_PROPERTIES = new Set([
   "whiteSpace",
   "wordBreak",
   "writingDirection",
+  "writingMode",
   // SVG 2 section 13 property tables: the vector paint family inherits.
   "fillPaint",
   "fillOpacity",
@@ -1266,10 +1282,13 @@ function referenceTag(node: SceneNode): string {
   return node.tag ?? "div";
 }
 
-function referenceAttributes(node: SceneNode): string {
-  const attributes: string[] = [];
+function referenceAttributes(node: SceneNode, own: Record<string, string> = {}): string {
+  const attributes: string[] = Object.entries(own).map(
+    ([name, value]) => `${name}="${attrEscape(value)}"`,
+  );
   for (const [name, value] of Object.entries(node.props ?? {})) {
     if (
+      name in own ||
       name.startsWith("on") ||
       name === "assetSrc" ||
       name === "intrinsicWidth" ||
@@ -1299,8 +1318,11 @@ function referenceHtmlNode(
   view: View,
 ): string {
   const values = nodeValues(node, parentValues, tokens);
+  const tag = referenceTag(node);
   const css: string[] = [];
   const declared = new Set<string>();
+  // Markup attributes some table rows draw with (an SVG view box), from the winning values.
+  const attributes: Record<string, string> = {};
   for (const declaration of node.style ?? []) {
     const resolved = resolveSceneValue(
       declaration.value,
@@ -1310,12 +1332,21 @@ function referenceHtmlNode(
     );
     if (!resolved) continue;
     declared.add(declaration.property);
-    css.push(...referenceCssFor(declaration.property, resolved, view, values));
+    css.push(...referenceCssFor(declaration.property, resolved, view, values, tag));
+    const own = cellRow(declaration.property)?.attributes?.(
+      values[declaration.property] ?? resolved,
+    );
+    if (own) Object.assign(attributes, own);
   }
   for (const property of INHERITED_PROPERTIES) {
     const resolved = values[property];
     if (resolved && !declared.has(property))
-      css.push(...referenceCssFor(property, resolved, view, values));
+      css.push(...referenceCssFor(property, resolved, view, values, tag));
+  }
+  // Table rows whose drawing places the children of the element that declares them.
+  for (const property of Object.keys(parentValues)) {
+    const childCss = cellRow(property)?.childCss;
+    if (childCss) css.push(...childCss(parentValues[property], parentValues, values));
   }
   const overlay = values.direction?.kind === "keyword" && values.direction.value === "overlay";
   const children: string[] = [];
@@ -1325,10 +1356,16 @@ function referenceHtmlNode(
     if (overlay) html = html.replace('style="', 'style="grid-area: 1/1; ');
     children.push(html);
   }
-  const tag = referenceTag(node);
+  // Table rows drawn with a box over the content (a foreground layer).
+  for (const property of new Set((node.style ?? []).map((entry) => entry.property))) {
+    const appendHtml = cellRow(property)?.appendHtml;
+    const own = values[property];
+    if (appendHtml && own) children.push(appendHtml(own, view));
+  }
   const style = css.length ? ` style="${attrEscape(css.join("; "))}"` : "";
-  if (["img", "input", "br"].includes(tag)) return `<${tag}${referenceAttributes(node)}${style}>`;
-  return `<${tag}${referenceAttributes(node)}${style}>${children.join("")}</${tag}>`;
+  const markup = referenceAttributes(node, attributes);
+  if (["img", "input", "br"].includes(tag)) return `<${tag}${markup}${style}>`;
+  return `<${tag}${markup}${style}>${children.join("")}</${tag}>`;
 }
 
 export function sceneHtml(scene: SceneNode, tokens: Json[], view: View): string {
@@ -1563,11 +1600,44 @@ export function sceneArtifacts(
 } {
   const tokens = new Map(prepared.tokens.map((token) => [token.id, token] as const));
   const model = baseModel(prepared.scene, prepared.tokens);
-  const referenceHtml = referenceHtmlNode(prepared.scene, {}, tokens, view);
+  const ids = collectElementIds(prepared.scene);
+  const referenceHtml = scopeIds(
+    referenceHtmlNode(prepared.scene, {}, tokens, view),
+    ids,
+    "reference",
+  );
   const baselineScene = clone(prepared.scene);
   for (const target of collectCellTargets(baselineScene)) target.style?.pop();
-  const baselineHtml = referenceHtmlNode(baselineScene, {}, tokens, view);
+  const baselineHtml = scopeIds(
+    referenceHtmlNode(baselineScene, {}, tokens, view),
+    ids,
+    "baseline",
+  );
   return { model, referenceHtml, baselineHtml };
+}
+
+function collectElementIds(node: SceneNode, out: Set<string> = new Set()): Set<string> {
+  const id = node.props?.id;
+  if (typeof id === "string") out.add(id);
+  for (const child of node.children ?? []) collectElementIds(child, out);
+  return out;
+}
+
+/**
+ * The target, the reference and the baseline share one page, where `url(#id)` and `#id`
+ * name the first element with that id. The reference and the baseline therefore get ids of
+ * their own, and so do their references to them.
+ */
+function scopeIds(html: string, ids: Set<string>, scope: string): string {
+  let out = html;
+  for (const id of ids) {
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out
+      .replace(new RegExp(`(id=")${escaped}(")`, "g"), `$1${id}-${scope}$2`)
+      .replace(new RegExp(`(url\\(#)${escaped}(\\))`, "g"), `$1${id}-${scope}$2`)
+      .replace(new RegExp(`(href=")#${escaped}(")`, "g"), `$1#${id}-${scope}$2`);
+  }
+  return out;
 }
 
 export function boxScene(

@@ -274,7 +274,7 @@
                 "property": "maxHeight",
                 "value": {
                   "kind": "keyword",
-                  "value": "fill"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

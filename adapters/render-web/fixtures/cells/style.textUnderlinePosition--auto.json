@@ -201,7 +201,7 @@
                 "property": "textUnderlinePosition",
                 "value": {
                   "kind": "keyword",
-                  "value": "left"
+                  "value": "from-font"
                 },
                 "from": {
                   "syntax": "inline",

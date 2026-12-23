@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { CLIP_SHAPE_FORMS, clipShapeCellValue } from "./clip-shape-values.js";
 
 export type Json = Record<string, any>;
 
@@ -50,6 +51,8 @@ export type PropertyAcceptance = {
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  /** The clip shape forms of `CLIP_SHAPE_FORMS` the property holds. */
+  clipShapeForms: string[];
   scrollbarColor: boolean;
   fontFeatures: boolean;
   fontVariationAxes: boolean;
@@ -97,11 +100,13 @@ export function deriveAcceptance(): {
   const properties = schema.$defs.styleProperty.enum as string[];
   const lengthUnits = schema.$defs.length.properties.unit.enum as string[];
   const roles = schema.$defs.elementRole.enum as string[];
-  const validate = readFileSync(
-    resolve(repoRoot, "crates/dui-core/src/source_model/validate.rs"),
-    "utf8",
-  );
-  const accepts = validate.slice(validate.indexOf("fn accepts"));
+  // Candidate keywords: every quoted word of the value acceptance code. The validator decides
+  // below which of them each property takes.
+  const accepts = ["accepts.rs", "value_type.rs"]
+    .map((file) =>
+      readFileSync(resolve(repoRoot, "crates/dui-core/src/source_model/validate", file), "utf8"),
+    )
+    .join("\n");
   const keywords = [
     ...new Set(
       [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*)"/g)]
@@ -111,12 +116,18 @@ export function deriveAcceptance(): {
   ];
 
   const cases: Json[] = [];
-  const keys: { property: string; probe: string; keyword?: string; unit?: string }[] = [];
+  const keys: {
+    property: string;
+    probe: string;
+    keyword?: string;
+    unit?: string;
+    form?: string;
+  }[] = [];
   const push = (
     property: string,
     probeName: string,
     value: Json,
-    extra: { keyword?: string; unit?: string } = {},
+    extra: { keyword?: string; unit?: string; form?: string } = {},
   ) => {
     keys.push({ property, probe: probeName, ...extra });
     cases.push({ property, value });
@@ -170,6 +181,8 @@ export function deriveAcceptance(): {
         },
       ],
     });
+    for (const form of ["insetRound", ...CLIP_SHAPE_FORMS])
+      push(property, "clipShapeForm", clipShapeCellValue(form), { form });
     push(property, "scrollbarColor", {
       kind: "scrollbarColor",
       thumb: "#112233",
@@ -223,6 +236,7 @@ export function deriveAcceptance(): {
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      clipShapeForms: [],
       scrollbarColor: false,
       fontFeatures: false,
       fontVariationAxes: false,
@@ -247,6 +261,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "clipShapeForm" && key.form) entry.clipShapeForms.push(key.form);
     else if (key.probe === "scrollbarColor") entry.scrollbarColor = true;
     else if (key.probe === "fontFeatures") entry.fontFeatures = true;
     else if (key.probe === "fontVariationAxes") entry.fontVariationAxes = true;
@@ -298,9 +313,13 @@ export function deriveCells(): {
     }
     if (accepted.fillLayers) style(property, { kind: "fillLayers" }, "fillLayers");
     if (accepted.clipShape) {
-      style(property, { kind: "clipShape", shape: "insetRound" }, "clipShape");
-      for (const shape of ["inset", "xywh", "rect", "circle", "ellipse", "polygon", "box"]) {
-        style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
+      // Only the forms the property holds: an image crop is a view box, a border shape no
+      // bare reference box.
+      if (accepted.clipShapeForms.includes("insetRound"))
+        style(property, { kind: "clipShape", shape: "insetRound" }, "clipShape");
+      for (const shape of CLIP_SHAPE_FORMS) {
+        if (accepted.clipShapeForms.includes(shape))
+          style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
     }
     if (accepted.scrollbarColor) style(property, { kind: "scrollbarColor" }, "scrollbarColor");

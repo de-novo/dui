@@ -1,0 +1,25 @@
+// Cells of the tables in this folder that Chrome paints differently from their reference,
+// each group with the reason. `generate` records them as `assertion-failed`; `check`
+// confirms that they still fail. A cell leaves this list when the adapter learns to draw it.
+
+type Finding = { why: string; cells: RegExp };
+
+export const FINDINGS: Finding[] = [
+  {
+    why: "the adapter draws only the published Material elevation levels in px or dp, and reports the rest",
+    cells: /^style\.elevation=(length:(?!px$|dp$)|clamp$)/,
+  },
+  {
+    why: "Chrome draws an outer end inset of 30% and 60% alike: the percentage is of the crossing gap, which an outer end does not have",
+    cells: /^style\.(column|row)DividerInsetCap(Start|End)=length:percent$/,
+  },
+  {
+    why: "Chrome does not parse text-autospace: auto (CSS Text 4), so the target keeps the initial normal",
+    cells: /^style\.textAutospace=auto$/,
+  },
+];
+
+/** Why a cell is a finding, or `undefined` when it is not one. */
+export function findingReason(cell: string): string | undefined {
+  return FINDINGS.find((finding) => finding.cells.test(cell))?.why;
+}

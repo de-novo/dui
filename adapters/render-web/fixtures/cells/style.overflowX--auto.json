@@ -164,7 +164,7 @@
                 "property": "overflowX",
                 "value": {
                   "kind": "keyword",
-                  "value": "scroll"
+                  "value": "hidden"
                 },
                 "from": {
                   "syntax": "inline",
