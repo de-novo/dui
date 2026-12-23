@@ -1,5 +1,5 @@
 //! The map's camera and the room the panels leave it.
-use super::{DuiDesktopView, NARROW_WINDOW_PX};
+use super::{DuiDesktopView, INSPECTOR_WIDTH, NARROW_WINDOW_PX};
 use crate::{
     layout::{MapLayout, compute_layout},
     options::ViewMode,
@@ -26,12 +26,12 @@ impl DuiDesktopView {
 
     /// Width the inspector takes beside the 1:1 preview.
     pub(super) fn full_1x_inspector_width(&self) -> f32 {
-        if self.narrow() { 0.0 } else { 332.0 }
+        if self.narrow() { 0.0 } else { INSPECTOR_WIDTH }
     }
 
     pub(super) fn inspector_width(&self) -> f32 {
         if self.view_mode == ViewMode::Detail && !self.full_1x_detail {
-            332.0
+            INSPECTOR_WIDTH
         } else {
             0.0
         }

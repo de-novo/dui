@@ -250,8 +250,8 @@ impl DuiDesktopView {
         }
     }
 
-    pub(super) fn toggle_comment(&mut self, comment_id: String, cx: &mut Context<Self>) {
-        match store::toggle_comment_status(&self.dui_home, &comment_id) {
+    pub(super) fn toggle_comment(&mut self, comment_id: &str, cx: &mut Context<Self>) {
+        match store::toggle_comment_status(&self.dui_home, comment_id) {
             Ok(_) => self.reload(cx),
             Err(err) => {
                 self.error_message = Some(err);
