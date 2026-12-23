@@ -230,6 +230,20 @@ export const ACTIONS = {
       found.numbers[name] = Number(number);
     }
   },
+  // The marks of a slider, each with its value, its side and perhaps a text in markup. The first
+  // on a side is the number `NAME-1` of the control, and its text the slot of that name.
+  ticks(found, value, { rule, given }) {
+    if (!Array.isArray(value)) return false;
+    const counts = {};
+    for (const { arguments: tick } of value) {
+      const side = own(rule.ticks, tick?.[rule.at]);
+      if (!side || !Number.isFinite(tick.value)) return false;
+      const name = `${side}-${(counts[side] = (counts[side] ?? 0) + 1)}`;
+      found.numbers[name] = tick.value;
+      const text = tick[rule.text];
+      if (text != null && ACTIONS.markup(found, text, { rule: { markup: name }, given }) === false) return false;
+    }
+  },
   // A named entry of the platform, with the text, the icon, the numbers or the part of a date
   // control it always has. Several arguments can take their names from one list of the platform.
   stands(found, value, { platform, rule }) {

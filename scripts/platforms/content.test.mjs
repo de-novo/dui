@@ -218,6 +218,16 @@ test("a GTK scale writes its number where the app asks for it", () => {
   assert.deepEqual([scale(left).variant, scale(left).numbers, shown(left)], ["value-left", { value: 0.4 }, ["0.40"]]);
 });
 
+test("the marks of a GTK scale are numbers of the slider, and their texts its slots", () => {
+  const mark = (value, position, label) => ({ type: "mark", arguments: { value, position, label } });
+  const read = (...marks) => tree("gtk", "GtkScale", { value: 0.4, marks });
+  const scale = read(mark(0, "bottom", "Low"), mark(1, "GTK_POS_RIGHT"), mark(0.5, "top", "<b>Half</b>"));
+  assert.deepEqual(scale.control.numbers, { value: 0.4, "mark-after-1": 0, "mark-after-2": 1, "mark-before-1": 0.5 });
+  assert.deepEqual(texts(scale), ["Low", "Half"]);
+  // A mark without a value or on no side of the scale is not guessed.
+  for (const wrong of [mark(undefined, "top"), mark(0, "middle")]) assert.deepEqual(read(wrong).control.numbers, { value: 0.4 });
+});
+
 test("a GTK header names the column its table is sorted by", () => {
   const column = (title, more) => ({ type: "GtkTreeViewColumn", arguments: { title, ...more } });
   const numbers = (...columns) => tree("gtk", "GtkTreeView", { columns }).children[0].control.numbers;

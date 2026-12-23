@@ -147,7 +147,7 @@
       "time-picker": {"clock": {"digits": 1, "period": "slot"}}
     },
     "gtk/adwaita": {
-      "calendar": {"grid": true, "texts": {"month": {"of": "shown", "format": {"year": "numeric", "month": "long"}}}}
+      "calendar": {"grid": true, "weeks": 6, "leads": true, "texts": {"month": {"of": "shown", "format": {"month": "long"}}, "year": {"of": "shown", "format": {"year": "numeric"}}}}
     },
     "ios/uikit": {
       "date-picker": {

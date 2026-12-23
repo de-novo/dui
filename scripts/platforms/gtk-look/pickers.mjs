@@ -1,5 +1,5 @@
 // The calendar and the palette of the color chooser.
-import { look, mark } from "./shared.mjs";
+import { KNOB_EDGE, KNOB_SHADOW, look, mark } from "./shared.mjs";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -13,6 +13,8 @@ export function calendar(facts) {
   const step = (name, glyph) => ({ name, style: { alignItems: "center", justifyContent: "center", square: previous.width }, parts: [mark("mark", glyph)] });
   const name = (slot, width) => ({ name: slot, style: { width, justifyContent: "center", whiteSpace: "nowrap" }, slot });
   const cell = { alignItems: "center", justifyContent: "center", width: sunday.width, height: sunday.height, marginX: (pitch - sunday.width) / 2, marginY: (rows - sunday.height) / 2 };
+  // The days of the months around this one, in the text color dimmed.
+  const around = (slot) => ({ name: slot, style: { ...cell, color: facts.ink(id, "label", "$text/0.3", 9) }, repeat: `slot:${slot}`, slot: "item" });
   const edge = 1;
   const grid = { width: 7 * pitch, marginStart: sunday.x - edge - cell.marginX };
   return {
@@ -35,21 +37,23 @@ export function calendar(facts) {
             name: "days",
             style: { ...grid, wrap: "wrap" },
             parts: [
+              around("before"),
               {
                 name: "day",
                 style: { ...cell, borderRadius: facts.radius(id, "currentRadius") },
                 when: [
-                  { if: ["first"], style: { marginStart: { times: "firstWeekday", by: pitch, plus: cell.marginX } } },
+                  { if: ["first", "!slot:before"], style: { marginStart: { times: "firstWeekday", by: pitch, plus: cell.marginX } } },
                   { if: ["current"], style: { background: facts.paint(id, "current", "$accent"), color: "$onAccent" } },
                 ],
                 repeat: "days",
                 text: "{n}",
               },
+              around("after"),
             ],
           },
         ],
       },
-      [{ if: ["!slot:month"], what: "The month to show is not known" }, "The days of the months before and after"],
+      [{ if: ["!slot:month"], what: "The month to show is not known" }, { if: ["!slot:before|after"], what: "The days of the months before and after" }],
     ),
     defaults: { firstWeekday: 0, days: 30 },
   };
@@ -78,6 +82,64 @@ function markInks(facts, id) {
   return parts.nodes.flatMap(({ name }, at) => (name === "overlay" ? [scenes.light.colors[at]] : []));
 }
 
+/// A background of one gradient. Its line runs down at 180 degrees and to the right at 90.
+const gradient = (angle, colors) => ({ kind: "fillLayers", layers: [{ paint: { kind: "linearGradient", angle, stops: colors.map((color) => ({ color })) } }] });
+/// The hues of the color circle, a sixth of a turn apart.
+const CIRCLE = ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"];
+const EDITOR = "variant:editor";
+
+/// The plane of the editor: the hue of the color gets whiter downwards and darker to the left.
+/// Two lines one pixel wide cross at the color.
+function plane(facts, id, corner) {
+  const { x, y, width, height } = facts.node(id, "plane");
+  const cover = (name, fillLayers) => ({ name, style: { inset: 0, fillLayers } });
+  const line = { position: "absolute", background: facts.paint(id, "line", "#cccccc/0.8", { ground: "#000000" }) };
+  // A line is drawn on the edge between two pixels, half of it on each side.
+  const middle = (x, y) => ({ transform: { kind: "transforms", operations: [{ translate: { x: { value: x, unit: "dp" }, y: { value: y, unit: "dp" } } }] } });
+  return {
+    name: "plane",
+    style: { position: "absolute", left: x - corner, top: y, width, height, background: { author: "accentColor", as: "hue", else: "#ff0000" } },
+    parts: [
+      cover("white", gradient(180, ["#ffffff00", "#ffffff"])),
+      cover("black", gradient(90, ["#000000", "#00000000"])),
+      { name: "across", only: ["accent:any"], style: { ...line, left: 0, right: 0, height: 1, ...middle(0, -0.5), top: { times: "saturation", by: -height, plus: height, floor: true } } },
+      { name: "down", only: ["accent:any"], style: { ...line, top: 0, bottom: 0, width: 1, ...middle(-0.5, 0), left: { times: "brightness", by: width, floor: true } } },
+    ],
+  };
+}
+
+/// The editor of the color chooser: the hue as a slider that runs down, the color, its text and
+/// the plane of its saturation and brightness.
+function editor(facts) {
+  const id = "color-picker-editor-dark";
+  const [frame, grid] = [facts.size(id), facts.node(id, "grid")];
+  const [color, entry, scale, knob] = ["colorswatch", "entry", "trough", "slider"].map((name) => facts.node(id, name));
+  const text = facts.node(id, "text");
+  const at = ({ x, y, width, height }) => ({ position: "absolute", left: x - grid.x, top: y, width, height });
+  const round = facts.radius(id, "swatchRadius");
+  return {
+    name: "editor",
+    only: [EDITOR],
+    style: { width: frame.width, height: frame.height, justifyContent: "center", color: "$text" },
+    parts: [
+      {
+        name: "grid",
+        style: { width: grid.width, height: grid.height },
+        parts: [
+          { name: "color", style: { ...at(color), borderRadius: round, background: { author: "accentColor", else: "#00000000" } } },
+          { name: "entry", type: "body", style: { ...at(entry), alignItems: "center", paddingX: text.x - entry.x, borderRadius: facts.radius(id, "entryRadius"), background: facts.share(id, "entry"), whiteSpace: "nowrap" }, text: "{accent}" },
+          {
+            name: "hues",
+            style: { ...at(scale), borderRadius: scale.width / 2, fillLayers: gradient(180, CIRCLE) },
+            parts: [{ name: "knob", only: ["accent:any"], style: { position: "absolute", left: 0, top: { times: "hue", by: scale.height - knob.height, floor: true }, square: knob.width, borderRadius: knob.width / 2, background: "#ffffff/0.8", boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` } }],
+          },
+          plane(facts, id, grid.x),
+        ],
+      },
+    ],
+  };
+}
+
 export function palette(facts) {
   const id = "color-picker-custom";
   const [first, below, beside] = [facts.node(id, "overlay"), facts.node(id, "overlay", 1), facts.node(id, "overlay", 5)];
@@ -101,11 +163,12 @@ export function palette(facts) {
       name: "chooser",
       style: { direction: "column", color: "$text" },
       parts: [
-        { name: "palette", style: { gap }, parts: HUES.map(hue) },
-        { name: "custom", type: "body", style: { marginTop: word.y - grid.height, marginBottom: own.y - word.y - word.height }, text: "Custom" },
-        { name: "own", style: { gap }, parts: [add, picked, { name: "content", style: { gap }, slot: "content" }] },
+        editor(facts),
+        { name: "palette", only: [`!${EDITOR}`], style: { gap }, parts: HUES.map(hue) },
+        { name: "custom", only: [`!${EDITOR}`], type: "body", style: { marginTop: word.y - grid.height, marginBottom: own.y - word.y - word.height }, text: "Custom" },
+        { name: "own", only: [`!${EDITOR}`], style: { gap }, parts: [add, picked, { name: "content", style: { gap }, slot: "content" }] },
       ],
     },
-    ["The colors the user saved", { if: ["accent:any", OTHER], what: "GTK marks a light color of the app's own in a dark tone" }],
+    [{ if: [`!${EDITOR}`], what: "The colors the user saved" }, { if: [`!${EDITOR}`, "accent:any", OTHER], what: "GTK marks a light color of the app's own in a dark tone" }],
   );
 }
