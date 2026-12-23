@@ -387,8 +387,7 @@
                       "disabled"
                     ],
                     "style": {
-                      "background": "$onSurface/0.38 over $surface",
-                      "elevation": 0
+                      "background": "$onSurface/0.38 over $surface"
                     }
                   }
                 ]
