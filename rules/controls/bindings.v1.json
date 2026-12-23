@@ -1863,6 +1863,13 @@
         "AppKit.NSRuleEditor": {"kind": "rule-editor"},
         "AppKit.NSRulerView": {"kind": "ruler"},
         "AppKit.NSSavePanel": {"kind": "file-picker"},
+        "AppKit.NSScroller": {
+          "kind": "scrollbar",
+          "arguments": {
+            "knobProportion": {"number": "extent"},
+            "scrollerStyle": {"variant": {"legacy": "legacy", "overlay": "overlay"}}
+          }
+        },
         "AppKit.NSScrubber": {"kind": "carousel"},
         "AppKit.NSSearchField": {"kind": "search-field"},
         "AppKit.NSSecureTextField": {"kind": "password-field"},

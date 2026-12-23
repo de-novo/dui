@@ -14,6 +14,7 @@ import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { pathControl, pathItem } from "./paths.mjs";
 import { ruler, rulerMarker } from "./rulers.mjs";
+import { scrollbar } from "./scrollbars.mjs";
 import { scrubber, scrubberItem } from "./scrubbers.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
@@ -68,6 +69,7 @@ export const CONTROLS = {
   "rule-editor-row": ruleRow,
   ruler,
   "ruler-marker": rulerMarker,
+  scrollbar,
   "search-field": (facts) => withToolbarSearch(search(facts), facts),
   segment,
   "segmented-control": segmentedControl,

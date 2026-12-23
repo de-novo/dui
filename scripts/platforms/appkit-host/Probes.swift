@@ -35,6 +35,7 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
         "corner": .corner(fill: (x, y), column: x),
       ]
     }
+  case "scrollbar": return scrollerParts
   case "divider": return { view in ["line": .extent(view.frame.width / 2, 2)] }
   default: return { _ in [:] }
   }

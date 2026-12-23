@@ -25,6 +25,7 @@ export const SOURCES = {
   checkbox: `${DOCS}nsbutton/init(checkboxwithtitle:target:action:)`,
   radio: `${DOCS}nsbutton/init(radiobuttonwithtitle:target:action:)`,
   switch: `${DOCS}nsswitch`,
+  scrollbar: `${DOCS}nsscroller`,
   slider: `${DOCS}nsslider`,
   progress: `${DOCS}nsprogressindicator`,
   level: `${DOCS}nslevelindicator`,

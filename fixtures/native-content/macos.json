@@ -332,6 +332,11 @@
       "gives": {"tag":"AppKit.NSToolbarItemGroup","control":{"kind":"button-group","look":"appkit","variant":"apart"},"content":[{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"caption":["Day"]}},{"tag":"AppKit.NSToolbarItem","control":{"kind":"toolbar-button","look":"appkit"},"slots":{"caption":["Week"]}}]}
     },
     {
+      "widget": {"type":"AppKit.NSScroller","arguments":{"doubleValue":0.2,"knobProportion":0.3,"scrollerStyle":"overlay","controlSize":"small"}},
+      "proves": {"arguments/knobProportion":["AppKit.NSScroller.knobProportion"]},
+      "gives": {"tag":"AppKit.NSScroller","control":{"kind":"scrollbar","look":"appkit","variant":"overlay","size":"small","numbers":{"extent":0.3,"value":0.2}}}
+    },
+    {
       "widget": {"type":"AppKit.NSLevelIndicator","arguments":{"doubleValue":3,"minValue":0,"maxValue":9,"warningValue":5,"criticalValue":7}},
       "proves": {"arguments/minValue":["AppKit.NSLevelIndicator.minValue"],"arguments/maxValue":["AppKit.NSLevelIndicator.maxValue"],"arguments/warningValue":["AppKit.NSLevelIndicator.warningValue"],"arguments/criticalValue":["AppKit.NSLevelIndicator.criticalValue"]},
       "gives": {"tag":"AppKit.NSLevelIndicator","control":{"kind":"gauge","look":"appkit","variant":"discrete","numbers":{"maximum":9,"minimum":0,"value":3,"warning":5,"critical":7}}}

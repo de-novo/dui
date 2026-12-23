@@ -7,9 +7,6 @@ func button(_ title: String, _ style: NSButton.BezelStyle) -> NSButton {
   return button
 }
 
-/// Offscreen nothing scrolls, so an overlay scroller shows its track alone.
-let scrolling = "AppKit shows the knob of an overlay scroller only while its content scrolls"
-
 /// A stepper from 0 to 5 that stops at its limits.
 private func bounded(at value: Double) -> NSStepper {
   let stepper = NSStepper()
@@ -194,33 +191,9 @@ let containerSpecs: [Spec] = [
          box.boxType = .separator
          return box
        }),
-  Spec(kind: "tab-strip", variant: nil, source: "NSTabView()", states: [[]],
-       make: {
-         let tabs = NSTabView(frame: NSRect(x: 0, y: 0, width: 240, height: 100))
-         for label in ["One", "Two"] {
-           let item = NSTabViewItem(identifier: label)
-           item.label = label
-           tabs.addTabViewItem(item)
-         }
-         return tabs
-       }),
-  Spec(kind: "scrollbar", variant: "legacy", source: "NSScroller.Style.legacy", states: [[]],
-       make: { scroller(.legacy) }),
-  Spec(kind: "scrollbar", variant: "overlay", source: "NSScroller.Style.overlay", states: [[]],
-       limits: ["*": scrolling], make: { scroller(.overlay) }),
   Spec(kind: "list-row", variant: nil, source: "NSTableRowView", states: [[], ["selected"]],
        make: { row(.regular) }),
 ]
-
-func scroller(_ style: NSScroller.Style) -> NSScroller {
-  let width = NSScroller.scrollerWidth(for: .regular, scrollerStyle: style)
-  let scroller = NSScroller(frame: NSRect(x: 0, y: 0, width: width, height: 120))
-  scroller.scrollerStyle = style
-  scroller.knobProportion = 0.3
-  scroller.doubleValue = 0.2
-  scroller.isEnabled = true
-  return scroller
-}
 
 func row(_ style: NSTableView.SelectionHighlightStyle) -> NSTableRowView {
   let row = NSTableRowView(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
@@ -239,7 +212,7 @@ private let wideSpecs = fieldSpecs.filter { $0.variant == nil && ["autocomplete-
   return wide
 }
 
-let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
+let specs = (buttonSpecs + pictureSpecs + choiceSpecs + segmentSpecs + comboSpecs + pathSpecs + valueSpecs + levelSpecs + fieldSpecs + containerSpecs + dateSpecs + tableSpecs + listSpecs + splitSpecs + tabSpecs + windowTabSpecs + tabSidebarSpecs + findSpecs + sheetSpecs + browserSpecs + ruleSpecs + scrubberSpecs + rulerSpecs + touchBarSpecs + statusSpecs + colorSpecs + colorPanelSpecs + fontPanelSpecs + drawerSpecs + formSpecs + disclosureSpecs + scrollSpecs + wideSpecs + alertSpecs + barSpecs).map { spec in
   var spec = spec
   if spec.stage == nil { spec.probes = probes(for: spec.kind) }
   return spec
