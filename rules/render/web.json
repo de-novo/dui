@@ -8732,6 +8732,83 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=clamp"
     },
     {
+      "cell": "style.backdropBlur=filters",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters"
+    },
+    {
+      "cell": "style.backdropBlur=filters:blur",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:blur",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:blur"
+    },
+    {
+      "cell": "style.backdropBlur=filters:brightness",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:brightness",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:brightness"
+    },
+    {
+      "cell": "style.backdropBlur=filters:contrast",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:contrast",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:contrast"
+    },
+    {
+      "cell": "style.backdropBlur=filters:dropShadow",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:dropShadow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:dropShadow"
+    },
+    {
+      "cell": "style.backdropBlur=filters:grayscale",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:grayscale",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:grayscale"
+    },
+    {
+      "cell": "style.backdropBlur=filters:hueRotate",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:hueRotate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:hueRotate"
+    },
+    {
+      "cell": "style.backdropBlur=filters:invert",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:invert",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:invert"
+    },
+    {
+      "cell": "style.backdropBlur=filters:opacity",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:opacity",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:opacity"
+    },
+    {
+      "cell": "style.backdropBlur=filters:saturate",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:saturate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:saturate"
+    },
+    {
+      "cell": "style.backdropBlur=filters:sepia",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.backdrop.json#style.backdropBlur=filters:sepia",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=filters:sepia"
+    },
+    {
       "cell": "style.backdropBlur=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for backdropBlur",
@@ -40990,6 +41067,83 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.mask.json#style.maskLayers=unresolved",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maskLayers=unresolved"
+    },
+    {
+      "cell": "style.filter=filters",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters"
+    },
+    {
+      "cell": "style.filter=filters:blur",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:blur",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:blur"
+    },
+    {
+      "cell": "style.filter=filters:brightness",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:brightness",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:brightness"
+    },
+    {
+      "cell": "style.filter=filters:contrast",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:contrast",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:contrast"
+    },
+    {
+      "cell": "style.filter=filters:dropShadow",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:dropShadow",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:dropShadow"
+    },
+    {
+      "cell": "style.filter=filters:grayscale",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:grayscale",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:grayscale"
+    },
+    {
+      "cell": "style.filter=filters:hueRotate",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:hueRotate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:hueRotate"
+    },
+    {
+      "cell": "style.filter=filters:invert",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:invert",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:invert"
+    },
+    {
+      "cell": "style.filter=filters:opacity",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:opacity",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:opacity"
+    },
+    {
+      "cell": "style.filter=filters:saturate",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:saturate",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:saturate"
+    },
+    {
+      "cell": "style.filter=filters:sepia",
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=filters:sepia",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=filters:sepia"
     },
     {
       "cell": "style.filter=inherit",
