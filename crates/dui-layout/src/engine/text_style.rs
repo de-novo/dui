@@ -224,7 +224,9 @@ pub(super) fn font_environment(
     parent_env.font.cqb = containers.block;
 
     let parent_specified_size = specified_font_size_of(inherited, env, env.root_font_size);
-    font_size::resolve_font_size(style, inherited, parent_env, parent_specified_size);
+    let math_scale = super::math::depth::font_scale(style, inherited, unit_env, measurer);
+    let sizes = (parent_specified_size, math_scale);
+    font_size::resolve_font_size(style, inherited, parent_env, sizes);
     font_size::freeze_font_lengths(style, parent_env);
     let size_probe = text_style(style, parent_env);
     let mut metrics_style = size_probe.clone();

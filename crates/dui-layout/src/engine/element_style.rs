@@ -1,6 +1,6 @@
 //! The computed style of an element and the display its tag gives it.
 
-use super::{initial_letter, ruby, style_values::keyword};
+use super::{initial_letter, math, ruby, style_values::keyword};
 use crate::style::{ComputedStyle, LayoutEnvironment, compute_style};
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
@@ -37,6 +37,7 @@ pub(super) fn compute_element_style(
     }
     super::quarter_turns::turn_drawing(&mut style);
     ruby::take_role(&mut style, &element.tag);
+    math::depth::settle(&mut style, parent);
     style
 }
 
@@ -145,8 +146,53 @@ pub fn default_display(tag: &str) -> &'static str {
             "caption" => "table-caption",
             "col" => "table-column",
             "colgroup" => "table-column-group",
+            "math" => "math",
+            _ if formula_tag(tag) => "block math",
             _ => "block",
         }
+    }
+}
+
+/// The elements inside `math` that are laid out as parts of the formula (MathML Core
+/// appendix A). `a` is one too, but it is also an element of HTML.
+fn formula_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "maction"
+            | "merror"
+            | "mfrac"
+            | "mi"
+            | "mmultiscripts"
+            | "mn"
+            | "mo"
+            | "mover"
+            | "mpadded"
+            | "mphantom"
+            | "mprescripts"
+            | "mroot"
+            | "mrow"
+            | "ms"
+            | "mspace"
+            | "msqrt"
+            | "mstyle"
+            | "msub"
+            | "msubsup"
+            | "msup"
+            | "mtext"
+            | "munder"
+            | "munderover"
+            | "semantics"
+    )
+}
+
+/// The block-level `display` that stands for an inline-level one (CSS Display 3 §2.7).
+pub(super) fn block_form(display: &str) -> Option<&'static str> {
+    match display {
+        "inline" | "inline-block" => Some("block"),
+        "inline-flex" => Some("flex"),
+        "inline-grid" => Some("grid"),
+        "inline-table" => Some("table"),
+        _ => None,
     }
 }
 
@@ -163,12 +209,8 @@ pub(super) fn blockify_out_of_flow(element: &sm::Element, style: &mut ComputedSt
     }
     let display = keyword(&style.values, sm::StyleProperty::Display)
         .unwrap_or_else(|| default_display(&element.tag));
-    let block = match display {
-        "inline" | "inline-block" => "block",
-        "inline-flex" => "flex",
-        "inline-grid" => "grid",
-        "inline-table" => "table",
-        _ => return,
+    let Some(block) = block_form(display) else {
+        return;
     };
     style.values.insert(
         sm::StyleProperty::Display,

@@ -280,7 +280,7 @@ fn declared_auto(element: &sm::Element) -> bool {
 
 /// The layout of a subtree of its own in the `available` inline space: fit-content when its
 /// inline size is `auto`. The layout of a `turned` subtree keeps the marks of its lines.
-fn lay_out(
+pub(super) fn lay_out(
     measurer: &mut dyn TextMeasurer,
     env: LayoutEnvironment,
     root: sm::Element,

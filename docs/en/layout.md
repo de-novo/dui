@@ -222,6 +222,18 @@ The same inline-line layout that measures the leaf also emits the additive `text
 
 **Inline overflow truncation.** A block container with `inlineTruncation: ellipsis`, an overflow mode other than `visible` in at least one axis, and inline content past the line box end edge carries measured truncated fragments in `textLines` plus an anchor in `inlineEllipses` ([CSS Overflow 3 §text-overflow](https://drafts.csswg.org/css-overflow-3/#text-overflow)). Trimming is grapheme-aware and uses the caller's text measurer for every kept prefix or suffix, so cutting a shaped run never reshapes the visible text. Atomic inline-level boxes are hidden as whole units and never split; the first atomic inline is clipped rather than ellipsized. When positive but insufficient space remains for the ellipsis, the anchor still carries the full measured glyph position and `available` is smaller than that measured width, so the renderer clips the ellipsis at the line edge. In a right-to-left horizontal direction the truncation edge and the ellipsis use the opposite physical edge. A right-to-left word cut on its left keeps its start, and one cut on its right keeps its end. The end edge is the line-box edge after float shortening and first-line indentation, not simply the container border edge; text alignment moves content inside that line box but does not move its edge. `clip` changes no fragment text. With `maxLines` every shown line that overflows is truncated, and the last one has a single ellipsis. Full bidi reordering remains outside the inline formatting subset documented above.
 
+<a id="formulas"></a>
+
+**Formulas.** A formula of [MathML Core](https://www.w3.org/TR/mathml-core/) is measured by a layout of its own before the page is laid out, and enters it as boxes with a proven size. Every part has one ascent and one descent: the ink of its text plus its padding, border and margin. A formula in a line stands on the line's baseline. One on lines of its own is in the middle of its border box, counted from the start of the content box as Chrome 161 does.
+
+- **Rows** put their parts on one baseline. The spaces around operators come from the operator dictionary of the specification (appendix B), or from `lspace` and `rspace`. Text directly in an element that is not a token is not drawn.
+- **Fractions, scripts and limits** follow §3.3.2 and §3.4 with the constants of the font's `MATH` table. For a font without one Chrome 161 takes these: superscripts are raised by the x-height and subscripts lowered by half of it, the space after scripts and the gap between two of them are a fifth of the font size in whole pixels, and lines are as thick as the font's underline.
+- **Script levels** scale `fontSize: math` by `mathDepth`. An accent keeps the size of its base.
+- **Tables** are CSS tables; each cell holds one row, and the cells of a table row share its baseline.
+- **Lengths and positions** are rounded down to 1/64px and text widths up, as in Chrome.
+
+The bar of a fraction is in `formulaLines` of its box. Reported and not drawn as asked: operators that stretch or are drawn large, the signs of `msqrt` and `mroot`, and percentages inside a formula. Every distance above was measured in Chrome 161.
+
 ## 7. Determinism
 
 For the same model JSON, viewport, environment values, font measurer implementation and dependency versions, layout is deterministic. The crate performs no I/O and uses ordered model data. Taffy rounding is disabled so subpixel geometry survives; paint-time snapping remains a renderer decision.
