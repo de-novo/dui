@@ -3935,7 +3935,11 @@ function placeholder(reason: string, locationText: string, subject = "placeholde
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const SVG_HTML_INTEGRATION_POINTS = new Set(["foreignObject", "desc", "title"]);
-type NamespaceContext = "html" | "svg";
+// MathML Core §2.1: the contents of these token elements are HTML again, as the HTML parser
+// builds them (HTML §13.2.6.5, MathML text integration points).
+const MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML";
+const MATHML_TEXT_INTEGRATION_POINTS = new Set(["mi", "mo", "mn", "ms", "mtext"]);
+type NamespaceContext = "html" | "svg" | "math";
 
 const SVG_ATTRIBUTE_NAMES: Record<string, string> = {
   accentHeight: "accent-height",
@@ -4017,10 +4021,15 @@ function createElementForTag(tag: string, parentNamespace: NamespaceContext): HT
   if (parentNamespace === "svg" || tag === "svg") {
     return document.createElementNS(SVG_NAMESPACE, tag) as unknown as HTMLElement;
   }
+  if (parentNamespace === "math" || tag === "math") {
+    return document.createElementNS(MATHML_NAMESPACE, tag) as unknown as HTMLElement;
+  }
   return document.createElement(tag);
 }
 
 function childNamespaceContext(element: HTMLElement): NamespaceContext {
+  if (element.namespaceURI === MATHML_NAMESPACE)
+    return MATHML_TEXT_INTEGRATION_POINTS.has(element.localName) ? "html" : "math";
   if (element.namespaceURI !== SVG_NAMESPACE) return "html";
   return SVG_HTML_INTEGRATION_POINTS.has(element.localName) ? "html" : "svg";
 }

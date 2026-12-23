@@ -28148,18 +28148,24 @@
     },
     {
       "cell": "style.rubyPosition=under",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=under",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=under"
     },
     {
       "cell": "style.rubyPosition=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=inherit"
     },
     {
       "cell": "style.rubyPosition=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-position of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyPosition=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyPosition=token"
     },
     {
       "cell": "style.rubyPosition=unresolved",
@@ -28171,23 +28177,31 @@
     },
     {
       "cell": "style.rubyAlign=start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyAlign=start",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyAlign=start"
     },
     {
       "cell": "style.rubyAlign=center",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyAlign=center",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyAlign=center"
     },
     {
       "cell": "style.rubyAlign=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyAlign=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyAlign=inherit"
     },
     {
       "cell": "style.rubyAlign=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-align of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyAlign=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyAlign=token"
     },
     {
       "cell": "style.rubyAlign=unresolved",
@@ -28199,23 +28213,31 @@
     },
     {
       "cell": "style.rubyOverhang=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-overhang of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyOverhang=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyOverhang=none"
     },
     {
       "cell": "style.rubyOverhang=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-overhang of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyOverhang=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyOverhang=auto"
     },
     {
       "cell": "style.rubyOverhang=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-overhang of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyOverhang=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyOverhang=inherit"
     },
     {
       "cell": "style.rubyOverhang=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS ruby-overhang of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.ruby.json#style.rubyOverhang=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.rubyOverhang=token"
     },
     {
       "cell": "style.rubyOverhang=unresolved",
@@ -33573,18 +33595,24 @@
     },
     {
       "cell": "style.textFit=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=none"
     },
     {
       "cell": "style.textFit=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=inherit"
     },
     {
       "cell": "style.textFit=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFit=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFit=token"
     },
     {
       "cell": "style.textFit=unresolved",
@@ -33597,187 +33625,293 @@
     {
       "cell": "style.textFitMinimumSize=length:px",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:px"
     },
     {
       "cell": "style.textFitMinimumSize=length:rem",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:rem"
     },
     {
       "cell": "style.textFitMinimumSize=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:em"
     },
     {
       "cell": "style.textFitMinimumSize=length:ch",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:ch"
     },
     {
       "cell": "style.textFitMinimumSize=length:ex",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:ex"
     },
     {
       "cell": "style.textFitMinimumSize=length:cap",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:cap"
     },
     {
       "cell": "style.textFitMinimumSize=length:ic",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:ic"
     },
     {
       "cell": "style.textFitMinimumSize=length:lh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:lh"
     },
     {
       "cell": "style.textFitMinimumSize=length:rlh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:rlh"
     },
     {
       "cell": "style.textFitMinimumSize=length:rex",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:rex"
     },
     {
       "cell": "style.textFitMinimumSize=length:rch",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:rch"
     },
     {
       "cell": "style.textFitMinimumSize=length:rcap",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:rcap"
     },
     {
       "cell": "style.textFitMinimumSize=length:ric",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:ric"
     },
     {
       "cell": "style.textFitMinimumSize=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:percent"
     },
     {
       "cell": "style.textFitMinimumSize=length:pt",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:pt"
     },
     {
       "cell": "style.textFitMinimumSize=length:dp",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:dp"
     },
     {
       "cell": "style.textFitMinimumSize=length:vw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:vw"
     },
     {
       "cell": "style.textFitMinimumSize=length:vh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:vh"
     },
     {
       "cell": "style.textFitMinimumSize=length:svw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:svw"
     },
     {
       "cell": "style.textFitMinimumSize=length:svh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:svh"
     },
     {
       "cell": "style.textFitMinimumSize=length:lvw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:lvw"
     },
     {
       "cell": "style.textFitMinimumSize=length:lvh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:lvh"
     },
     {
       "cell": "style.textFitMinimumSize=length:dvw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:dvw"
     },
     {
       "cell": "style.textFitMinimumSize=length:dvh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:dvh"
     },
     {
       "cell": "style.textFitMinimumSize=length:vmin",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:vmin"
     },
     {
       "cell": "style.textFitMinimumSize=length:vmax",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:vmax"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:cqw"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:cqh"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqi",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:cqi"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqb",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:cqb"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqmin",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:cqmin"
     },
     {
       "cell": "style.textFitMinimumSize=length:cqmax",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:cqmax"
     },
     {
       "cell": "style.textFitMinimumSize=length:sp",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=length:sp"
     },
     {
       "cell": "style.textFitMinimumSize=clamp",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=clamp"
     },
     {
       "cell": "style.textFitMinimumSize=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=none"
     },
     {
       "cell": "style.textFitMinimumSize=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=inherit"
     },
     {
       "cell": "style.textFitMinimumSize=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMinimumSize=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMinimumSize=token"
     },
     {
       "cell": "style.textFitMinimumSize=unresolved",
@@ -33790,187 +33924,293 @@
     {
       "cell": "style.textFitMaximumSize=length:px",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:px"
     },
     {
       "cell": "style.textFitMaximumSize=length:rem",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:rem"
     },
     {
       "cell": "style.textFitMaximumSize=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:em"
     },
     {
       "cell": "style.textFitMaximumSize=length:ch",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:ch"
     },
     {
       "cell": "style.textFitMaximumSize=length:ex",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:ex"
     },
     {
       "cell": "style.textFitMaximumSize=length:cap",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:cap"
     },
     {
       "cell": "style.textFitMaximumSize=length:ic",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:ic"
     },
     {
       "cell": "style.textFitMaximumSize=length:lh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:lh"
     },
     {
       "cell": "style.textFitMaximumSize=length:rlh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:rlh"
     },
     {
       "cell": "style.textFitMaximumSize=length:rex",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:rex"
     },
     {
       "cell": "style.textFitMaximumSize=length:rch",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:rch"
     },
     {
       "cell": "style.textFitMaximumSize=length:rcap",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:rcap"
     },
     {
       "cell": "style.textFitMaximumSize=length:ric",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:ric"
     },
     {
       "cell": "style.textFitMaximumSize=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:percent"
     },
     {
       "cell": "style.textFitMaximumSize=length:pt",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:pt"
     },
     {
       "cell": "style.textFitMaximumSize=length:dp",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:dp"
     },
     {
       "cell": "style.textFitMaximumSize=length:vw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:vw"
     },
     {
       "cell": "style.textFitMaximumSize=length:vh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:vh"
     },
     {
       "cell": "style.textFitMaximumSize=length:svw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:svw"
     },
     {
       "cell": "style.textFitMaximumSize=length:svh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:svh"
     },
     {
       "cell": "style.textFitMaximumSize=length:lvw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:lvw"
     },
     {
       "cell": "style.textFitMaximumSize=length:lvh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:lvh"
     },
     {
       "cell": "style.textFitMaximumSize=length:dvw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:dvw"
     },
     {
       "cell": "style.textFitMaximumSize=length:dvh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:dvh"
     },
     {
       "cell": "style.textFitMaximumSize=length:vmin",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:vmin"
     },
     {
       "cell": "style.textFitMaximumSize=length:vmax",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:vmax"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqw",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:cqw"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqh",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:cqh"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqi",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:cqi"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqb",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:cqb"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqmin",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:cqmin"
     },
     {
       "cell": "style.textFitMaximumSize=length:cqmax",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:cqmax"
     },
     {
       "cell": "style.textFitMaximumSize=length:sp",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=length:sp"
     },
     {
       "cell": "style.textFitMaximumSize=clamp",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=clamp"
     },
     {
       "cell": "style.textFitMaximumSize=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=none",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=none"
     },
     {
       "cell": "style.textFitMaximumSize=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=inherit"
     },
     {
       "cell": "style.textFitMaximumSize=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS text-fit of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textFitMaximumSize=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textFitMaximumSize=token"
     },
     {
       "cell": "style.textFitMaximumSize=unresolved",
@@ -34737,18 +34977,24 @@
     },
     {
       "cell": "style.mathStyle=normal",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathStyle=normal"
     },
     {
       "cell": "style.mathStyle=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathStyle=inherit"
     },
     {
       "cell": "style.mathStyle=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathStyle=token"
     },
     {
       "cell": "style.mathStyle=unresolved",
@@ -34761,17 +35007,26 @@
     {
       "cell": "style.mathShift=normal",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=normal",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=normal"
     },
     {
       "cell": "style.mathShift=inherit",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=inherit"
     },
     {
       "cell": "style.mathShift=token",
       "status": "unsupported",
-      "reason": "not-implemented"
+      "reason": "assertion-failed",
+      "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.mathShift=token"
     },
     {
       "cell": "style.mathShift=unresolved",
