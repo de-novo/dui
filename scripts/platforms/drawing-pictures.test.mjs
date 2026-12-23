@@ -184,3 +184,29 @@ test("the glyphs of a range are filled where the whole text puts them", () => {
     ["textBox", [4, 7], 1],
   );
 });
+
+test("a UIKit pattern starts at the origin of the context under any transform", () => {
+  const { commands: all } = convertDrawing(
+    [
+      swift("scaleBy(x:y:)", { x: 2, y: 2 }),
+      {
+        platform: "iOS",
+        path: "UIKit.UIImage.drawAsPattern(in:)",
+        value: {
+          asset: "tile.png",
+          size: { width: 8, height: 6 },
+          rect: { left: 5, top: 3, right: 19, bottom: 15 },
+        },
+      },
+    ],
+    { width: 40, height: 30 },
+  );
+  const commands = all.filter(({ op }) => op !== "transform");
+  assert.deepEqual(
+    commands.map(({ op }) => op),
+    ["save", "clip", "setTransform", "fill", "restore"],
+  );
+  assert.deepEqual(commands[2].matrix, [1, 0, 0, 1, 0, 0]);
+  const { x, y, width, height, tileX } = commands[3].paint.source;
+  assert.deepEqual([x, y, width, height, tileX], [0, 0, 8, 6, "repeat"]);
+});

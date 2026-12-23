@@ -2,6 +2,7 @@
 // in rules/controls/measured/<host>-drawing.v1.json. Opt-in, like the reference hosts:
 //
 //   node scripts/platforms/drawing-measures.mjs swiftui   (macOS with Xcode)
+//   node scripts/platforms/drawing-measures.mjs uikit     (as a Mac Catalyst app)
 //   DUI_GRADLE=… JAVA_HOME=… node scripts/platforms/drawing-measures.mjs compose
 //   DUI_FLUTTER=…/bin/flutter node scripts/platforms/drawing-measures.mjs flutter
 //
@@ -11,6 +12,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, gradle, source as composeSource } from "./compose-controls.mjs";
+import { build as buildCatalyst } from "./uikit-controls.mjs";
 
 const path = (relative) =>
   fileURLToPath(new URL(`../../${relative}`, import.meta.url));
@@ -40,6 +42,18 @@ function swiftui() {
   );
   return {
     source: `Measured by scripts/platforms/swiftui-drawing.swift with ImageRenderer, macOS ${system}`,
+    facts,
+  };
+}
+
+function uikit() {
+  const probe = path("scripts/platforms/uikit-drawing.swift");
+  const tool = buildCatalyst("drawing", [probe, "-parse-as-library"]);
+  const { system, ...facts } = JSON.parse(
+    execFileSync(tool, { encoding: "utf8" }),
+  );
+  return {
+    source: `Measured by scripts/platforms/uikit-drawing.swift under Mac Catalyst, iOS ${system}`,
     facts,
   };
 }
@@ -122,7 +136,7 @@ function format(document) {
   return `${lines(document, 3, "")}\n`;
 }
 
-const HOSTS = { swiftui, compose, flutter };
+const HOSTS = { swiftui, uikit, compose, flutter };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const host = process.argv[2];

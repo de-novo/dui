@@ -361,7 +361,7 @@ function pictureCommands(op, v, rule, size) {
         return textBoxCommands(v, { paintOf, strokeOf, unsupported });
       return imageCommands(v, { nested, blends: BLENDS, unsupported });
     case "pattern":
-      return patternCommands(v, { painted });
+      return patternCommands(v, { nested, blends: BLENDS, unsupported });
     default:
       return undefined;
   }

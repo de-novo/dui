@@ -105,13 +105,22 @@ function shaded(v, draw, look, context) {
   ];
 }
 
-/** A rectangle filled with copies of a picture from its corner (UIKit `drawAsPattern`). */
-export function patternCommands(v, { painted }) {
+/**
+ * A rectangle filled with copies of a picture (UIKit `drawAsPattern(in:)`). Measured under Mac
+ * Catalyst (rules/controls/measured/uikit-drawing.v1.json): the copies start at the origin of
+ * the context, not of the rectangle, and no transform moves or scales them.
+ */
+export function patternCommands(v, context) {
   const { alpha, blend } = v.paint ?? {};
-  const shader = {
-    kind: "tiledImage",
-    image: v,
-    origin: v.origin,
-  };
-  return painted({ segments: rectSegments(v.rect) }, { shader, alpha, blend });
+  const shader = { kind: "tiledImage", image: v };
+  const paint = modelPaint({ shader, alpha, blend }, context);
+  if (typeof paint === "string") return [context.unsupported("paint", paint)];
+  const path = { segments: rectSegments(v.rect) };
+  return [
+    { op: "save" },
+    { op: "clip", path, fillRule: "nonzero" },
+    { op: "setTransform", matrix: [1, 0, 0, 1, 0, 0] },
+    { op: "fill", paint, fillRule: "nonzero", wholeDrawing: true },
+    { op: "restore" },
+  ];
 }
