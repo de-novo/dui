@@ -709,27 +709,9 @@ fn manifest(extraction: &AstroExtraction, capture: bool) -> Value {
     spec
 }
 
-fn attach_model(
-    project: &Path,
-    out: &Path,
-    extraction: &AstroExtraction,
-    report: &mut Value,
-) -> Result<(), (u8, Value)> {
-    analysis::store_serialized(&out.join("source-model.json"), &extraction.model)?;
-    crate::html_map::copy_media_assets(project, out, &extraction.assets)
-        .map_err(|error| failure(2, &error))?;
-    crate::tsx_map::copy_font_assets(project, out, &extraction.model)
-        .map_err(|error| failure(2, &error))?;
-    fs::write(
-        out.join("astro-source-state.json"),
-        serde_json::to_vec_pretty(&extraction.source_state).map_err(io)?,
-    )
-    .map_err(io)?;
-    let graph_path = out.join("graph.json");
-    let mut graph: Value =
-        serde_json::from_slice(&fs::read(&graph_path).map_err(io)?).map_err(io)?;
-    let by_route: BTreeMap<&str, &Value> = extraction
-        .routes
+/// Gives each screen of the graph the page source of its route.
+fn name_screens(graph: &mut Value, routes: &[Value]) {
+    let by_route: BTreeMap<&str, &Value> = routes
         .iter()
         .filter_map(|route| route["route"].as_str().map(|path| (path, route)))
         .collect();
@@ -747,17 +729,11 @@ fn attach_model(
             node["location"] = json!({"file": route["source"], "line": 1, "column": 1});
         }
     }
-    graph["sourceModel"] = json!("source-model.json");
-    graph["sourceEntry"] = json!("dist/index.html");
-    graph["screenDiscovery"]["kind"] = json!("astro-static");
-    graph["screenDiscovery"]["limitations"] = json!([
-        "Astro route content is materialized from the static build output; client-only behavior is not executed.",
-        "Utility-class styles, framework components with no HTML representation, images and vector artwork remain placeholders or unresolved in the approximate model.",
-        "Dynamic routes are correlated with file-based Astro page sources by pattern score; generated content remains evidenced by the static HTML file."
-    ]);
+}
 
-    let route_ids: BTreeSet<String> = extraction
-        .routes
+/// Adds the links the static pages have between their routes.
+fn link_routes(graph: &mut Value, routes: &[Value]) {
+    let route_ids: BTreeSet<String> = routes
         .iter()
         .filter_map(|route| route["route"].as_str().map(|path| format!("route:{path}")))
         .collect();
@@ -770,7 +746,7 @@ fn attach_model(
         }
     }
     let mut additions = Vec::new();
-    for route in &extraction.routes {
+    for route in routes {
         let Some(source) = route["route"].as_str() else {
             continue;
         };
@@ -801,6 +777,37 @@ fn attach_model(
     if let Some(edges) = graph["edges"].as_array_mut() {
         edges.extend(additions);
     }
+}
+
+fn attach_model(
+    project: &Path,
+    out: &Path,
+    extraction: &AstroExtraction,
+    report: &mut Value,
+) -> Result<(), (u8, Value)> {
+    analysis::store_serialized(&out.join("source-model.json"), &extraction.model)?;
+    crate::html_map::copy_media_assets(project, out, &extraction.assets)
+        .map_err(|error| failure(2, &error))?;
+    crate::tsx_map::copy_font_assets(project, out, &extraction.model)
+        .map_err(|error| failure(2, &error))?;
+    fs::write(
+        out.join("astro-source-state.json"),
+        serde_json::to_vec_pretty(&extraction.source_state).map_err(io)?,
+    )
+    .map_err(io)?;
+    let graph_path = out.join("graph.json");
+    let mut graph: Value =
+        serde_json::from_slice(&fs::read(&graph_path).map_err(io)?).map_err(io)?;
+    name_screens(&mut graph, &extraction.routes);
+    graph["sourceModel"] = json!("source-model.json");
+    graph["sourceEntry"] = json!("dist/index.html");
+    graph["screenDiscovery"]["kind"] = json!("astro-static");
+    graph["screenDiscovery"]["limitations"] = json!([
+        "Astro route content is materialized from the static build output; client-only behavior is not executed.",
+        "Utility-class styles, framework components with no HTML representation, images and vector artwork remain placeholders or unresolved in the approximate model.",
+        "Dynamic routes are correlated with file-based Astro page sources by pattern score; generated content remains evidenced by the static HTML file."
+    ]);
+    link_routes(&mut graph, &extraction.routes);
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntry"] = json!("dist/index.html");
     report["screenDiscovery"]["mode"] = json!("astro-static");
