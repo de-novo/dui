@@ -231,6 +231,7 @@ val specs: List<Spec> = listOf(
 
 private fun textField(variant: String?, source: String) = Spec(
     kind = "text-field",
+    frames = CARET_FRAMES,
     variant = variant,
     source = source,
     states = listOf(emptyList(), listOf("disabled"), listOf("focused")),

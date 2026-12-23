@@ -10,6 +10,7 @@
 //! reported.
 
 use super::{
+    continuous_corner::{self, Reach},
     painter::{SharedPainter, hidden},
     radii::{EllipticalRadii, elliptical_radii},
     style_values::{Rect, Values, frame, keyword},
@@ -341,6 +342,8 @@ pub(super) struct Outline {
     pub(super) size: (f32, f32),
     /// The radii from the top left corner on, clockwise.
     pub(super) corners: [f32; 4],
+    /// How far the corners reach that are continuous.
+    pub(super) continuous: [Option<Reach>; 4],
     /// The length of a pixel of the screen.
     pub(super) pixel: f32,
 }
@@ -350,11 +353,25 @@ impl Outline {
     pub(super) fn distance(&self, (x, y): (f32, f32)) -> (f32, [f32; 2]) {
         let half = (self.size.0 / 2.0, self.size.1 / 2.0);
         let (x, y) = (x - half.0, y - half.1);
-        let radius = match (x < 0.0, y < 0.0) {
-            (true, true) => self.corners[0],
-            (false, true) => self.corners[1],
-            (false, false) => self.corners[2],
-            (true, false) => self.corners[3],
+        let corner = match (x < 0.0, y < 0.0) {
+            (true, true) => 0,
+            (false, true) => 1,
+            (false, false) => 2,
+            (true, false) => 3,
+        };
+        let radius = self.corners[corner];
+        let sign = |value: f32| if value < 0.0 { -1.0 } else { 1.0 };
+        if let Some(reach) = self.continuous[corner].filter(|_| radius > 0.0) {
+            let at = ((half.0 - x.abs()) / radius, (half.1 - y.abs()) / radius);
+            if at.0 < reach.across && at.1 < reach.down {
+                let (distance, out) = reach.distance(at);
+                return (distance * radius, [-out[0] * sign(x), -out[1] * sign(y)]);
+            }
+        }
+        let radius = if self.continuous[corner].is_some() {
+            0.0
+        } else {
+            radius
         };
         let edge = (x.abs() - half.0 + radius, y.abs() - half.1 + radius);
         let out = (edge.0.max(0.0), edge.1.max(0.0));
@@ -366,7 +383,6 @@ impl Outline {
         } else {
             [0.0, 1.0]
         };
-        let sign = |value: f32| if value < 0.0 { -1.0 } else { 1.0 };
         (
             edge.0.max(edge.1).min(0.0) + length - radius,
             [normal[0] * sign(x), normal[1] * sign(y)],
@@ -471,6 +487,7 @@ impl Surface {
                 f32::from(area.size.height) / unit,
             ),
             corners: corners.across().map(|radius| radius / unit),
+            continuous: continuous_corner::reaches(corners),
             pixel: 1.0 / (out.scale * unit),
         };
         let (left, top) = (f32::from(area.left()), f32::from(area.top()));
@@ -671,6 +688,7 @@ mod tests {
         Outline {
             size: (100.0, 100.0),
             corners: [0.0; 4],
+            continuous: [None; 4],
             pixel: 1.0,
         }
     }

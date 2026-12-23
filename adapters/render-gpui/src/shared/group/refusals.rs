@@ -173,6 +173,23 @@ fn inline_boxes_refusal(painter: &SharedPainter<'_>, parent: &BoxNode) -> Option
     })
 }
 
+/// Why the transform of a group inside a group cannot be drawn.
+fn transform_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static str> {
+    let transform = node.transform.as_ref()?;
+    if crate::transform::similar(node, transform, painter.scale).is_some() {
+        return None;
+    }
+    if crate::transform::flat_plane(node, transform, painter.scale).is_none() {
+        return Some("boxes that share a 3D space inside an effect group are not drawn on the CPU");
+    }
+    let values = own(painter, node)?;
+    let reads_backdrop =
+        isolation::blend_mode(values).is_some() || Behind::of(values, painter.env) != Ok(None);
+    reads_backdrop.then_some(
+        "a turned box inside an effect group does not mix with what is behind it on the CPU",
+    )
+}
+
 /// Why a step cannot be drawn.
 fn step_refusal(
     painter: &SharedPainter<'_>,
@@ -269,12 +286,8 @@ fn step_refusal(
             if painter.context.clips.contains_key(&node.id) {
                 return Some("clip paths inside an effect group are not drawn on the CPU");
             }
-            if let Some(transform) = &node.transform
-                && crate::transform::similar(node, transform, painter.scale).is_none()
-            {
-                return Some(
-                    "transforms other than a move and an equal scale inside an effect group are not drawn on the CPU",
-                );
+            if let Some(reason) = transform_refusal(painter, node) {
+                return Some(reason);
             }
             if let Some(reason) = node_refusal(painter, node) {
                 return Some(reason);

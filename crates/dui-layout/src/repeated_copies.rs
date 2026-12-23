@@ -20,6 +20,7 @@
 
 use std::collections::BTreeMap;
 
+use dui_core::motion::MOST_COPIES;
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 
@@ -27,8 +28,6 @@ use crate::BoxNode;
 use crate::style::{LayoutEnvironment, value_length_px};
 use crate::transform::{IDENTITY, Matrix4, around, multiply, scaling, translation, turn};
 
-/// The most copies drawn of one box.
-pub(crate) const MAX_COPIES: usize = 256;
 pub(crate) const TOO_MANY: &str = "repeatedCopies: only the first 256 copies are drawn";
 
 /// The factors the colors and the opacity of a copy are multiplied by.
@@ -42,6 +41,50 @@ pub struct CopyTint {
     /// Whether the box is the first box of its copy, which the factors apply to as a group.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub root: bool,
+    /// Which copy of its box a first box begins; 0 is the content in place.
+    #[serde(default, skip_serializing_if = "is_first")]
+    pub copy: usize,
+    /// The opacity factor of the copies around that of a first box, in which boxes with copies
+    /// lie within each other. Any other box has all factors in `opacity`.
+    #[serde(default = "whole", skip_serializing_if = "is_whole")]
+    pub outer_opacity: f64,
+}
+
+fn is_first(copy: &usize) -> bool {
+    *copy == 0
+}
+
+fn whole() -> f64 {
+    1.0
+}
+
+fn is_whole(factor: &f64) -> bool {
+    *factor == 1.0
+}
+
+impl CopyTint {
+    /// The tint of a box inside a copy with this one.
+    fn within(self, inner: Option<Self>) -> Self {
+        match inner {
+            // Its group is painted inside that of the outer copy.
+            Some(inner) if inner.root => Self {
+                outer_opacity: inner.outer_opacity * self.opacity,
+                ..inner
+            },
+            Some(inner) => Self {
+                red: inner.red * self.red,
+                green: inner.green * self.green,
+                blue: inner.blue * self.blue,
+                opacity: inner.opacity * self.opacity,
+                ..inner
+            },
+            None => Self {
+                root: false,
+                copy: 0,
+                ..self
+            },
+        }
+    }
 }
 
 /// What a box asks of its copies.
@@ -140,6 +183,8 @@ impl Replicator {
             blue: part(2),
             opacity: part(3),
             root: true,
+            copy: k,
+            outer_opacity: 1.0,
         }
     }
 }
@@ -147,13 +192,14 @@ impl Replicator {
 fn tint_all(node: &mut BoxNode, tint: CopyTint) {
     node.copy_tint = Some(tint);
     for child in &mut node.children {
-        tint_all(
-            child,
-            CopyTint {
-                root: false,
-                ..tint
-            },
-        );
+        tint_within(child, tint);
+    }
+}
+
+fn tint_within(node: &mut BoxNode, tint: CopyTint) {
+    node.copy_tint = Some(tint.within(node.copy_tint));
+    for child in &mut node.children {
+        tint_within(child, tint);
     }
 }
 
@@ -180,8 +226,8 @@ pub(crate) fn apply(node: &mut BoxNode, replicators: &BTreeMap<String, Replicato
     let Some(replicator) = replicators.get(&node.id) else {
         return;
     };
-    let count = replicator.count.min(MAX_COPIES);
-    if replicator.count > MAX_COPIES {
+    let count = replicator.count.min(MOST_COPIES);
+    if replicator.count > MOST_COPIES {
         node.unresolved.push(TOO_MANY.to_owned());
     }
     let step = replicator.step(node);

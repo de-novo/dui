@@ -49,6 +49,14 @@ pub struct MathConstants {
     pub fraction_rule_thickness: f64,
     pub fraction_denominator_gap_min: f64,
     pub fraction_denom_display_style_gap_min: f64,
+    pub radical_vertical_gap: f64,
+    pub radical_display_style_vertical_gap: f64,
+    pub radical_rule_thickness: f64,
+    pub radical_extra_ascender: f64,
+    pub radical_kern_before_degree: f64,
+    pub radical_kern_after_degree: f64,
+    /// A part of the height of the root.
+    pub radical_degree_bottom_raise: f64,
 }
 
 /// The values of a font without a `MATH` table that stand in for its constants, in px.
@@ -107,6 +115,13 @@ impl MathConstants {
         fraction_rule_thickness: 0.0,
         fraction_denominator_gap_min: 0.0,
         fraction_denom_display_style_gap_min: 0.0,
+        radical_vertical_gap: 0.0,
+        radical_display_style_vertical_gap: 0.0,
+        radical_rule_thickness: 0.0,
+        radical_extra_ascender: 0.0,
+        radical_kern_before_degree: 0.0,
+        radical_kern_after_degree: 0.0,
+        radical_degree_bottom_raise: 0.0,
     };
 
     /// The constants of a font without a `MATH` table. MathML Core §5.1 names a fallback for
@@ -143,6 +158,13 @@ impl MathConstants {
             fraction_rule_thickness: rule,
             fraction_denominator_gap_min: rule,
             fraction_denom_display_style_gap_min: 3.0 * rule,
+            radical_vertical_gap: 1.25 * rule,
+            radical_display_style_vertical_gap: rule + x_height / 4.0,
+            radical_rule_thickness: rule,
+            radical_extra_ascender: rule,
+            radical_kern_before_degree: font.size * 5.0 / 18.0,
+            radical_kern_after_degree: -font.size * 10.0 / 18.0,
+            radical_degree_bottom_raise: 0.6,
             ..Self::NONE
         }
     }

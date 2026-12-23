@@ -62,6 +62,7 @@ mod percentage_tracks_layout;
 mod phrase_layout;
 mod pixel_snapping_layout;
 mod placement_layout;
+mod popover_room_layout;
 mod ratio_items_layout;
 mod ratio_limits_layout;
 mod repeated_copies_layout;

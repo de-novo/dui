@@ -1,5 +1,6 @@
 //! Which animations take part in a moment, and how far each of them is.
 
+use crate::motion::copies::Lag;
 use crate::motion::moment::Moment;
 use crate::motion::sample::{MotionNote, MotionNoteKind};
 use crate::motion::timing::{self, Progress};
@@ -20,15 +21,14 @@ pub struct Running {
 pub fn running(
     model: &SourceModel,
     moment: &Moment,
+    lags: &BTreeMap<String, Lag>,
     tokens: &BTreeMap<String, StyleValue>,
     notes: &mut Vec<MotionNote>,
 ) -> Vec<Running> {
     let mut running = Vec::new();
-    let animations = (model.motion.iter())
-        .map(|motion| from_motion(motion, moment.reduced_motion))
-        .chain(model.animations.iter().cloned());
-    for mut animation in animations {
-        match progress(&animation, moment) {
+    for mut animation in all(model, moment) {
+        let lag = lags.get(&animation.id).copied().unwrap_or_default();
+        match progress(&animation, moment, lag) {
             Ok(None) => {}
             Ok(Some(progress)) => {
                 resolve_tokens(&mut animation, tokens);
@@ -49,6 +49,13 @@ pub fn running(
     running
 }
 
+/// Every animation of `model` in the union form.
+pub fn all(model: &SourceModel, moment: &Moment) -> impl Iterator<Item = Animation> {
+    (model.motion.iter())
+        .map(|motion| from_motion(motion, moment.reduced_motion))
+        .chain(model.animations.iter().cloned())
+}
+
 /// A motion item in the union form. Its replacement for less motion is a value that stands.
 fn from_motion(motion: &Motion, reduced: bool) -> Animation {
     let mut animation = Animation::from(motion);
@@ -66,7 +73,11 @@ fn from_motion(motion: &Motion, reduced: bool) -> Animation {
     animation
 }
 
-fn progress(animation: &Animation, moment: &Moment) -> Result<Option<Progress>, MotionNoteKind> {
+fn progress(
+    animation: &Animation,
+    moment: &Moment,
+    lag: Lag,
+) -> Result<Option<Progress>, MotionNoteKind> {
     let started = moment.started.get(&animation.id).copied();
     let start = match &animation.trigger {
         None => started.or(animation.start_ms).unwrap_or_default(),
@@ -94,7 +105,12 @@ fn progress(animation: &Animation, moment: &Moment) -> Result<Option<Progress>, 
         }
     }
     let Some(timeline) = &animation.timeline else {
-        return timing::progress(timing, moment.time_ms - start).map_err(MotionNoteKind::Open);
+        let time = moment.time_ms - start;
+        let over = lag.is_some() && timing::is_over(timing, time - lag.first_ms);
+        if over {
+            return Ok(None);
+        }
+        return timing::progress(timing, time - lag.own_ms).map_err(MotionNoteKind::Open);
     };
     let along = moment
         .progress

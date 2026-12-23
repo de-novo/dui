@@ -7,6 +7,7 @@ use super::{
 };
 use crate::{
     containing_block::PositionedContainer,
+    math_sign::PlacedGlyph,
     measure::{TextMeasurer, TextStyle},
     pixel_snapping::PixelSnapping,
     style::QueryContainers,
@@ -75,6 +76,10 @@ pub struct TextLineFragment {
     /// rectangle is the scaled one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub squeeze: Option<f64>,
+    /// The glyphs drawn in place of those of the text, from its left edge and its baseline: a
+    /// form of a sign that a formula has at another size.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub glyphs: Vec<PlacedGlyph>,
     pub x: f64,
     pub y: f64,
     pub width: f64,

@@ -50,6 +50,7 @@ mod inline;
 mod inline_align;
 mod intrinsic_limits;
 mod lane_grid;
+mod later_copies;
 mod layout_pass;
 mod leaf_context;
 mod line_clamp;
@@ -160,8 +161,7 @@ pub fn layout_model_with_facts(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    native_sizes::layout(model, input, measurer, &BTreeSet::new())
-        .map(|layout| layout.with_transforms(model))
+    layout_with(model, input, measurer, &BTreeSet::new())
 }
 
 /// [`layout_model`] plus the relative units of every element of the component, which a painter
@@ -185,8 +185,20 @@ pub fn layout_model_with_inline_containment(
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    match native_sizes::layout(model, input, measurer, ids) {
+    match layout_with(model, input, measurer, ids) {
         Err(_) if !ids.is_empty() => layout_model_with_facts(model, input, measurer),
-        result => result.map(|layout| layout.with_transforms(model)),
+        result => result,
     }
+}
+
+fn layout_with(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+    ids: &BTreeSet<String>,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    later_copies::layout(model, &mut |model| {
+        native_sizes::layout(model, input, measurer, ids)
+            .map(|layout| layout.with_transforms(model))
+    })
 }

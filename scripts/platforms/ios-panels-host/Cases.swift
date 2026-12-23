@@ -51,6 +51,15 @@ struct PanelCase {
   return descriptor
 }
 
+/// Something the application itself does with what is shared.
+private final class Stamp: UIActivity {
+  override class var activityCategory: UIActivity.Category { .action }
+  override var activityType: UIActivity.ActivityType? { UIActivity.ActivityType("dui.reference.stamp") }
+  override var activityTitle: String? { "Stamp" }
+  override var activityImage: UIImage? { MainActor.assumeIsolated { blockImage } }
+  override func canPerform(withActivityItems activityItems: [Any]) -> Bool { true }
+}
+
 /// A film of one plain color, one second long.
 @MainActor private func film() -> String {
   let url = FileManager.default.temporaryDirectory.appendingPathComponent("film.mov")
@@ -61,7 +70,7 @@ struct PanelCase {
   writer.add(input)
   writer.startWriting()
   writer.startSession(atSourceTime: .zero)
-  for second in 0...1 {
+  for frame in 0...40 {
     var buffer: CVPixelBuffer?
     CVPixelBufferCreate(nil, 320, 240, kCVPixelFormatType_32BGRA, nil, &buffer)
     guard let buffer else { continue }
@@ -69,7 +78,7 @@ struct PanelCase {
     memset(CVPixelBufferGetBaseAddress(buffer), 0x80, CVPixelBufferGetDataSize(buffer))
     CVPixelBufferUnlockBaseAddress(buffer, [])
     while !input.isReadyForMoreMediaData { usleep(1000) }
-    frames.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(second), timescale: 1))
+    frames.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10))
   }
   input.markAsFinished()
   let done = DispatchSemaphore(value: 0)
@@ -150,6 +159,10 @@ private final class Paper: UIDocument {}
   PanelCase(id: "share-sheet-link", source: "UIActivityViewController") {
     UIActivityViewController(activityItems: [URL(string: "https://example.com/")!], applicationActivities: nil)
   },
+  PanelCase(id: "share-sheet-activity", source: "UIActivityViewController") { UIActivityViewController(activityItems: ["Hello"], applicationActivities: [Stamp()]) },
+  PanelCase(id: "share-sheet-configuration", source: "UIActivityViewController") {
+    UIActivityViewController(activityItemsConfiguration: UIActivityItemsConfiguration(objects: ["Hello" as NSString]))
+  },
   PanelCase(id: "dictionary-panel", source: "UIReferenceLibraryViewController") { UIReferenceLibraryViewController(term: "apple") },
   PanelCase(id: "file-picker", source: "UIDocumentPickerViewController") { UIDocumentPickerViewController(forOpeningContentTypes: [.plainText]) },
   PanelCase(id: "file-browser", source: "UIDocumentBrowserViewController", isFull: true) { browser(hasMore: false) },
@@ -160,6 +173,11 @@ private final class Paper: UIDocument {}
   PanelCase(id: "document-launch-screen-uikit-accessories", source: "UIDocumentViewController", isFull: true) { launch(hasMore: true) },
   PanelCase(id: "photo-picker", source: "UIImagePickerController") { UIImagePickerController() },
   PanelCase(id: "video-editor", source: "UIVideoEditorController", isFull: true) {
-    set(UIVideoEditorController()) { $0.videoPath = film() }
+    let path = film()
+    guard UIVideoEditorController.canEditVideo(atPath: path) else {
+      NSException(name: .invalidArgumentException, reason: "this device edits no video: \(path)").raise()
+      return UIViewController()
+    }
+    return set(UIVideoEditorController()) { $0.videoPath = path }
   },
 ]

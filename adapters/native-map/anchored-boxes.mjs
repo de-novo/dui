@@ -17,6 +17,7 @@
 //   https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/material/badge.dart
 // - `tooltipGap`: `verticalOffset` counts from the middle of the target, not from its edge.
 //   https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/material/tooltip.dart
+// - `popoverRoom`: measured on an iPad (fixtures/native-popovers/uikit.json).
 
 const word = (value) => ({ kind: "keyword", value });
 const dp = (value) => ({ kind: "length", value: value + 0, unit: "dp" });
@@ -183,6 +184,17 @@ export function reservedMargin(value, unit, { axis }) {
   const [from, to] = sides.map(dpOf);
   if (from === undefined || to === undefined || from < 0 || to < 0) return;
   return sum(constant(100, "percent"), constant(-from - to));
+}
+
+/** The points of the arrow of a UIKit popover, which its largest size includes. */
+const POPOVER_ARROW = 13;
+/** `canOverlapSourceViewRect`: a popover that must not lie over its source is at most as large
+ * as the room on its side; across, that room begins in the middle of the source. */
+export function popoverRoom(value, unit, { axis }) {
+  if (unit !== undefined || typeof value !== "boolean") return;
+  if (value) return word("none");
+  const half = { kind: "product", factors: [{ kind: "number", value: 0.5 }, { kind: "anchor", size: true, side: "width" }] };
+  return sum(constant(100, "percent"), constant(-POPOVER_ARROW), ...(axis === "x" ? [half] : []));
 }
 
 export const ANCHORED_GROUPS = {

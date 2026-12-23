@@ -119,7 +119,10 @@ impl Behind {
             Self::Lens(lens) => lens.area(border_box, scale).dilate(px(1.0)),
             // A filter sees the box alone, mirrored at its edges.
             Self::Filtered(_) | Self::Material(_) => border_box,
-            Self::Glass(glass) => border_box.dilate(px(glass.sees() * scale)),
+            Self::Glass(glass) => {
+                let short = f32::from(border_box.size.width.min(border_box.size.height)) / scale;
+                border_box.dilate(px(glass.sees(short) * scale))
+            }
             // A sample on the edge of the box lies between a pixel inside and one outside.
             Self::Ramp(_) => border_box.dilate(px(1.0)),
         }

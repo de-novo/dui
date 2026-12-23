@@ -1,13 +1,18 @@
-//! What the font and the ink of a token say for setting formulas (MathML Core §5).
+//! What the font and the ink of a token say for setting formulas (MathML Core §5), and the
+//! lines of signs that are drawn in another form than their text.
 
-use super::{text_font, text_runs::styled_runs};
+use super::{glyph_baseline, text_font, text_runs::styled_runs};
 use crate::font_files::FormulaFace;
 use dui_layout::{
-    TextStyle,
+    TextLineFragment, TextStyle,
     math_font::{MathConstants, MathInk},
+    math_sign::{Sign, SignAxis, SignGlyph},
 };
-use gpui::{Font, SharedString, WindowTextSystem, px};
-use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
+use gpui::{
+    Font, FontId, GlyphId, LineLayout, Pixels, ShapedGlyph, ShapedGlyphs, ShapedRun, SharedString,
+    WindowTextSystem, point, px,
+};
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
 /// The formula tables of a font: those of a face of the page, or of an installed font, read
 /// once.
@@ -74,4 +79,127 @@ pub(super) fn ink(
         ascent: if inked { top } else { 0.0 },
         descent: if inked { -bottom } else { 0.0 },
     })
+}
+
+/// The forms the first available font of a style has for a character, mirrored in a text that
+/// runs right to left.
+pub(super) fn sign(
+    system: &WindowTextSystem,
+    (ch, right_to_left): (char, bool),
+    style: &TextStyle,
+    axis: SignAxis,
+    web: bool,
+) -> Option<Sign> {
+    let paired = || unicode_bidi_mirroring::get_mirrored(ch);
+    let ch = right_to_left.then(paired).flatten().unwrap_or(ch);
+    let font = styled_runs(system, "x", style, web)
+        .into_iter()
+        .next()?
+        .font;
+    let id = system.resolve_font(&font);
+    let glyph = crate::text_shadow::installed_fonts()?.glyph_for_char(id, ch)?;
+    let glyph = u16::try_from(glyph.0).ok().filter(|glyph| *glyph != 0)?;
+    let size = style.font.size.max(0.0);
+    let ink = |glyph: u16| glyph_ink(id, GlyphId(u32::from(glyph)), size);
+    face(&font)?.sign(glyph, axis, size, &ink)
+}
+
+/// The advance of a glyph and the edges of its ink in px.
+fn glyph_ink(font: FontId, glyph: GlyphId, size: f64) -> Option<SignGlyph> {
+    let fonts = crate::text_shadow::installed_fonts()?;
+    let part = size / f64::from(fonts.font_metrics(font).units_per_em.max(1));
+    let px = |units: f32| f64::from(units) * part;
+    let bounds = fonts.typographic_bounds(font, glyph).ok()?;
+    let (left, bottom) = (px(bounds.origin.x), px(bounds.origin.y));
+    Some(SignGlyph {
+        id: glyph.0,
+        advance: px(fonts.advance(font, glyph).ok()?.width),
+        left,
+        right: left + px(bounds.size.width),
+        ascent: bottom + px(bounds.size.height),
+        descent: -bottom,
+        italic: 0.0,
+    })
+}
+
+/// A line with the same measures and these runs.
+fn with_runs(line: &LineLayout, runs: Vec<ShapedRun>, width: Pixels) -> LineLayout {
+    LineLayout {
+        font_size: line.font_size,
+        width,
+        ascent: line.ascent,
+        descent: line.descent,
+        runs,
+        len: line.len,
+    }
+}
+
+/// Puts the glyphs the layout chose for a sign in the place of those of its text.
+pub(super) fn apply(line: &mut Arc<LineLayout>, fragment: &TextLineFragment) {
+    let Some(run) = line.runs.first().filter(|_| !fragment.glyphs.is_empty()) else {
+        return;
+    };
+    let glyphs = fragment.glyphs.iter().map(|glyph| ShapedGlyph {
+        id: GlyphId(glyph.id),
+        position: point(px(glyph.x as f32), px(glyph.y as f32)),
+        index: 0,
+        is_emoji: false,
+    });
+    let run = ShapedRun {
+        font_id: run.font_id,
+        glyphs: ShapedGlyphs::from_vec(glyphs.collect()),
+    };
+    *line = Arc::new(with_runs(line, vec![run], px(fragment.width as f32)));
+}
+
+/// The glyphs of a sign, each on the device row it falls on by itself, for a baseline at
+/// `exact` that is painted at `painted`: a sign put together from pieces has them at places of
+/// their own, so that they are not moved with the baseline.
+pub(super) fn on_rows(line: &LineLayout, (exact, painted): (f32, f32), device: f32) -> LineLayout {
+    let placed = |glyph: &ShapedGlyph| {
+        let row = glyph_baseline::on_device_row(exact + f32::from(glyph.position.y), device);
+        ShapedGlyph {
+            position: point(glyph.position.x, px(row - painted)),
+            ..glyph.clone()
+        }
+    };
+    let runs = line.runs.iter().map(|run| ShapedRun {
+        font_id: run.font_id,
+        glyphs: ShapedGlyphs::from_vec(run.glyphs.iter().map(placed).collect()),
+    });
+    with_runs(line, runs.collect(), line.width)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_piece_of_a_sign_goes_to_the_row_it_falls_on() {
+        let glyph = |y: f32| ShapedGlyph {
+            id: GlyphId(1),
+            position: point(px(3.0), px(y)),
+            index: 0,
+            is_emoji: false,
+        };
+        let line = LineLayout {
+            font_size: px(20.0),
+            width: px(10.0),
+            ascent: px(16.0),
+            descent: px(4.0),
+            runs: vec![ShapedRun {
+                font_id: FontId(0),
+                glyphs: ShapedGlyphs::from_vec(vec![glyph(0.0), glyph(-10.0), glyph(-10.3)]),
+            }],
+            len: 1,
+        };
+        // The baseline is painted 0.4px higher than it is, but the last piece only 0.1px.
+        let placed = on_rows(&line, (30.4, 30.0), 1.0);
+        let glyphs = placed.runs[0].glyphs.iter();
+        let places: Vec<f32> = glyphs.map(|glyph| f32::from(glyph.position.y)).collect();
+        assert_eq!(places, [0.0, -10.0, -10.0]);
+        let placed = on_rows(&line, (30.7, 31.0), 1.0);
+        assert_eq!(f32::from(placed.runs[0].glyphs[2].position.y), -11.0);
+        assert_eq!(f32::from(placed.runs[0].glyphs[2].position.x), 3.0);
+    }
 }

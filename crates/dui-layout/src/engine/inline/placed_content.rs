@@ -72,6 +72,18 @@ fn shown_fragments(record: &Record, lines: InlineBlockLayout<'_>) -> Vec<TextLin
     fragments
 }
 
+/// The room the block keeps under its last line, such as that of `fontExtentPadding`. It is
+/// negative where `textBoxTrim` takes some of the line away.
+fn room_below(record: &Record, layout: InlineBlockLayout<'_>) -> f64 {
+    let tokens = layout.prepare(&record.inline_tokens);
+    let (_, lines) = layout.aligned_lines(&tokens);
+    let shown = record.max_lines.unwrap_or(lines.len()).min(lines.len());
+    lines[..shown]
+        .iter()
+        .rfind(|line| !line.phantom)
+        .map_or(0.0, |line| -line.trim_end)
+}
+
 fn add_lines(
     out: &mut BoxNode,
     record: &Record,
@@ -83,10 +95,10 @@ fn add_lines(
         .iter()
         .map(|fragment| fragment.y + fragment.height)
         .fold(0.0f64, f64::max);
-    let free_height = (content.height - text_height).max(0.0);
+    let free_height = || (content.height - text_height - room_below(record, lines)).max(0.0);
     let vertical_shift = match record.inline_vertical_align.as_deref() {
-        Some("center") => free_height / 2.0,
-        Some("end") | Some("flex-end") => free_height,
+        Some("center") => free_height() / 2.0,
+        Some("end") | Some("flex-end") => free_height(),
         _ => 0.0,
     };
     out.text_lines = fragments

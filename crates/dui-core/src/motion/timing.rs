@@ -93,6 +93,19 @@ pub fn progress(timing: &AnimationTiming, time_ms: f64) -> Result<Option<Progres
     )))
 }
 
+/// Whether the animation has ended at `time_ms` after its start and holds no last value.
+pub fn is_over(timing: &AnimationTiming, time_ms: f64) -> bool {
+    let holds = matches!(
+        timing.fill,
+        Some(AnimationFill::Forwards | AnimationFill::Both)
+    );
+    let held = AnimationTiming {
+        fill: Some(AnimationFill::Both),
+        ..timing.clone()
+    };
+    !holds && matches!(progress(&held, time_ms), Ok(Some(progress)) if progress.ended)
+}
+
 /// Splits the overall progress into an iteration and the way through it. An animation that
 /// ends exactly between two iterations stands at the end of the first.
 fn iteration(

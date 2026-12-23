@@ -88,6 +88,7 @@ private fun carousel(width: Int) = Spec(
 
 private fun labelled(form: String, outlined: Boolean, minimized: Boolean, text: String, position: TextFieldLabelPosition) = Spec(
     kind = "text-field",
+    frames = CARET_FRAMES,
     variant = "outlined".takeIf { outlined },
     form = form,
     source = if (outlined) "OutlinedTextField" else "TextField",

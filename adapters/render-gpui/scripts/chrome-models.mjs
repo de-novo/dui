@@ -1,7 +1,7 @@
 // Models drawn by both dui and Chrome for a comparison: which ones, how they are prepared,
 // and the Chrome that draws them.
 
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -144,10 +144,26 @@ export const run = (command, args, options = {}) => new Promise((resolve, reject
   child.on("close", (status) => status === 0 ? resolve() : reject(new Error(`${command} exited with ${status}`)));
 });
 
+/// The picture tool under a name of its own, for which macOS does not smooth fonts. The system
+/// reads that setting (`AppleFontSmoothing`) from what is stored for the program's name, so
+/// neither the user's own setting nor another run of the tool changes.
+function withPlainGlyphs(tool) {
+  if (process.platform !== "darwin") return tool;
+  const plain = `${tool}-plain`;
+  if (fs.statSync(plain, { throwIfNoEntry: false })?.ino !== fs.statSync(tool).ino) {
+    fs.rmSync(plain, { force: true });
+    fs.linkSync(tool, plain);
+  }
+  execFileSync("defaults", ["write", path.basename(plain), "AppleFontSmoothing", "-int", "0"]);
+  return plain;
+}
+
 /// Draws a job list with the picture tool. The tool draws one picture after another, so the
-/// list is dealt out to a few of them side by side.
-export async function drawInDui(list) {
-  const tool = path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models")));
+/// list is dealt out to a few of them side by side. With `plainGlyphs` macOS does not thicken
+/// the strokes of the glyphs, for pictures compared with those of another system.
+export async function drawInDui(list, { plainGlyphs = false } = {}) {
+  const given = path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models")));
+  const tool = plainGlyphs ? withPlainGlyphs(given) : given;
   const jobs = fs.readFileSync(list, "utf8").split("\n").filter(Boolean);
   const count = Math.max(1, Math.min(4, os.availableParallelism() - 2, jobs.length));
   await Promise.all(Array.from({ length: count }, (_, index) => {

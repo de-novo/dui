@@ -39,8 +39,8 @@ use planes::pass_clip;
 pub(crate) use planes::{
     depth_order, enter_plane, front_to_back, holds_planes, in_plane, with_plane,
 };
-pub(crate) use warp_maths::similar;
 use warp_maths::{accumulate, along_axes, local_rect, planar, similarity, tangent, turned_away};
+pub(crate) use warp_maths::{flat_plane, similar};
 use warped_images::{Key, paint_warped};
 pub(crate) use warped_images::{image, raster_image, tile};
 pub(crate) use warped_shadows::shadow;

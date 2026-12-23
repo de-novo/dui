@@ -17,7 +17,7 @@ use super::{
     border_sides::border_sides,
     box_shadow,
     clip_path::{self, Area},
-    light_shadow,
+    continuous_corner, light_shadow,
     painter::SharedPainter,
     radii::{EllipticalRadii, contour_points},
     style_values::{Rect, Values, color_value, edges, frame, keyword, with_opacity},
@@ -229,20 +229,23 @@ fn offset(area: &Area, distance: f64) -> Area {
                     0.0
                 }
             };
-            let corner = |corner: super::radii::EllipticalRadius| super::radii::EllipticalRadius {
-                horizontal: grow(corner.horizontal),
-                vertical: grow(corner.vertical),
-                ..corner
+            let corner = |corner: super::radii::EllipticalRadius| {
+                let corner = continuous_corner::plain(corner);
+                super::radii::EllipticalRadius {
+                    horizontal: grow(corner.horizontal),
+                    vertical: grow(corner.vertical),
+                    ..corner
+                }
             };
-            Area::Rounded(
-                rect.dilate(px(d)),
-                EllipticalRadii {
-                    top_left: corner(radii.top_left),
-                    top_right: corner(radii.top_right),
-                    bottom_right: corner(radii.bottom_right),
-                    bottom_left: corner(radii.bottom_left),
-                },
-            )
+            let rect = rect.dilate(px(d));
+            let radii = EllipticalRadii {
+                top_left: corner(radii.top_left),
+                top_right: corner(radii.top_right),
+                bottom_right: corner(radii.bottom_right),
+                bottom_left: corner(radii.bottom_left),
+            };
+            let (width, height) = (f32::from(rect.size.width), f32::from(rect.size.height));
+            Area::Rounded(rect, continuous_corner::fit(radii, width, height))
         }
         Area::Shape { contours, even_odd } => Area::Shape {
             contours: contours
