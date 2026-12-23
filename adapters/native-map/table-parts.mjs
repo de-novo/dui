@@ -105,7 +105,7 @@ function rowed(list, rule, kindOf) {
  * the letter of each section in the index beside a list. */
 function gathered(node, { from, argument, into }) {
   const inside = [node.children, node.content, ...Object.values(node.arguments ?? {})].flat().filter((one) => from.includes(one?.type));
-  const values = inside.map((one) => one.arguments?.[argument]).filter((value) => value != null);
+  const values = inside.flatMap((one) => [argument].flat().map((name) => one.arguments?.[name])).filter((value) => value != null);
   return values.length ? { ...node, arguments: { ...node.arguments, [into]: values } } : node;
 }
 

@@ -3,6 +3,7 @@
 import { round } from "./facts.mjs";
 import { DRAWN } from "./marks.mjs";
 import { castShadow, lightDisc, windowLights } from "./paint.mjs";
+import { CELL, LABEL } from "./rounding.mjs";
 import { chevron, cross, magnifier } from "../shapes.mjs";
 
 const PLAIN = "navigation-bar";
@@ -56,9 +57,9 @@ function title(facts) {
   return {
     name: "titles",
     source: "measured",
-    style: { grow: 1, height: facts.frame(PLAIN).height, alignItems: "center", marginStart: low.frame.x, color: facts.color("lowTitle", PLAIN, "title", "color") },
+    style: { ...CELL, grow: 1, height: facts.frame(PLAIN).height, alignItems: "center", marginStart: low.frame.x, color: facts.color("lowTitle", PLAIN, "title", "color") },
     when: [
-      { if: TOOLS, style: { height: facts.frame(id("icon")).height, direction: "column", alignItems: "start", justifyContent: "center", minWidth: 140, marginStart: tall.frame.x, color: facts.color("barTitle", id("texts"), "title", "color") } },
+      { if: TOOLS, style: { textWidthRounding: LABEL, height: facts.frame(id("icon")).height, direction: "column", alignItems: "start", justifyContent: "center", minWidth: 140, marginStart: tall.frame.x, color: facts.color("barTitle", id("texts"), "title", "color") } },
       { if: ["slot:leading"], style: { marginStart: after } },
     ],
     parts: [
@@ -204,7 +205,7 @@ export function toolbarButton(facts) {
             { if: ["variant:joined"], style: none },
             { if: ["variant:plain"], style: { ...none, minWidth: 0, paddingX: 0 } },
             { if: ["variant:segment"], style: { ...none, height: 28, minWidth: 31, paddingX: 7.5, borderRadius: 14, alignSelf: "stretch" } },
-            { if: ["variant:segment", "slot:label"], style: { paddingX: 10 } },
+            { if: ["variant:segment", "slot:label"], style: { ...CELL, paddingX: 10 } },
             { if: ["variant:segment", "selected"], style: { background: facts.color("segmentChosen", id("select-one"), "chosenFill"), color: facts.color("segmentInk", id("select-one"), "chosenInk") } },
             { if: ["variant:selectable"], style: { ...none, height: plate.height, minWidth: plate.width, borderRadius: radius(plate) } },
             { if: ["variant:selectable", "selected"], style: { background: own.fill } },
@@ -227,7 +228,7 @@ export function toolbarButton(facts) {
         {
           name: "caption",
           source: "measured",
-          style: { whiteSpace: "nowrap", fontSize: 11, lineHeight: 14, marginTop: Math.round(caption.y) - 3 - 44, paddingX: 1.5, color: captionInk },
+          style: { ...CELL, whiteSpace: "nowrap", fontSize: 11, lineHeight: 14, marginTop: Math.round(caption.y) - 3 - 44, paddingX: 1.5, color: captionInk },
           slot: "caption",
         },
       ],
@@ -321,7 +322,7 @@ export function withToolbarSearch(look, facts) {
     {
       name: "token",
       source: "measured",
-      style: { height: token.height, paddingX: 5, marginX: 3, borderRadius: radius(token), alignItems: "center", lineHeight: token.height, whiteSpace: "nowrap", background: facts.color("searchToken", id("swiftui-tokens"), "tokenFill") },
+      style: { ...CELL, height: token.height, paddingX: 5, marginX: 3, borderRadius: radius(token), alignItems: "center", lineHeight: token.height, whiteSpace: "nowrap", background: facts.color("searchToken", id("swiftui-tokens"), "tokenFill") },
       repeat: "slot:tokens",
       slot: "item",
     },
