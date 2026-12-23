@@ -273,7 +273,7 @@ Two marks that a control paints itself come and go. The indicator of a scroller 
 
 ## Controls
 
-A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 25, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
 
 ```sh
 echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node scripts/platforms/convert.mjs
@@ -630,35 +630,46 @@ What the host cannot show as a device does:
 
 - **Shadows.** layoutlib draws a shadow of its own under a raised view, not the ambient and spot shadows of a device. The look states the elevation.
 - **Ripples.** The ripple of a pressed view is drawn when it has reached the edge. Its light pattern is not drawn.
-- **Windows.** There is no window manager. A menu and an alert dialog are the framework's layouts in a view that has the background and the elevation the theme gives their window. A toast is not a case: since Android 11 the system draws it.
+- **Windows.** There is no window manager. A menu and an alert dialog are the framework's layouts in a view that has the background and the elevation the theme gives their window. A popup is drawn in the same way. A toast is the framework's own layout, which an application still gets for a toast with a view; since Android 11 the system draws a plain text toast itself.
+- **Text magnifier.** `Magnifier` copies pixels of the window's surface, and there is no surface.
 - **Lists.** A list draws the highlight of a pressed or selected row, so a row alone has no such picture.
 
 Android rounds the sizes of views to whole pixels, and no device of today has one pixel for a point. The recorded sizes and the comparison are therefore at 2x, where the limit of 8 pixels is stricter; a size that is different at 1x is recorded as `frame1x`. Text keeps the room its font asks for (`fontExtentPadding: font-extents`), as `includeFontPadding` does, except where a view draws text itself.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 235 equal, 18 near and 1 different of 254. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android`, the counts in light and dark are 305 equal, 22 near and 1 different of 328. The look written from the published values alone had 69 equal, 5 near and 180 different, 24 of them for a text that was missing or in another color.
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
 | `alert-dialog` | 2 | 0 | 0 |  |
 | `autocomplete-field` | 6 | 0 | 0 |  |
+| `avatar` | 6 | 0 | 0 |  |
+| `back-button` | 6 | 0 | 0 |  |
 | `button` | 43 | 1 | 0 | the shadow of a pressed colored button in the dark: layoutlib's own shadow is lighter than the page there |
 | `calendar` | 2 | 0 | 0 |  |
+| `carousel` | 2 | 0 | 0 |  |
 | `checkbox` | 20 | 0 | 0 |  |
 | `clock` | 2 | 0 | 0 |  |
 | `date-picker` | 2 | 0 | 0 |  |
 | `divider` | 2 | 0 | 0 |  |
 | `drop-down-list` | 0 | 8 | 0 | Android draws the text of an item up to a few percent narrower when it is a pixel too wide for its view (`textScaleX`), and the arrow follows by a part of a point |
-| `icon-button` | 10 | 0 | 0 |  |
+| `icon-button` | 20 | 0 | 0 |  |
+| `keyboard` | 0 | 2 | 0 | the keys are stretched bitmaps with a soft edge; the look gives them a flat face |
+| `link` | 2 | 0 | 0 |  |
 | `list` | 2 | 0 | 0 |  |
 | `list-row` | 8 | 0 | 0 |  |
+| `media-controls` | 4 | 0 | 0 |  |
 | `menu` | 2 | 0 | 0 |  |
+| `menu-button` | 6 | 0 | 0 |  |
 | `menu-item` | 6 | 0 | 0 |  |
+| `menu-separator` | 2 | 0 | 0 |  |
 | `navigation-bar` | 4 | 0 | 0 |  |
 | `picker-wheel` | 0 | 4 | 0 | the view draws its two lines past its right edge, where a parent cuts them; the host has no room to cut |
+| `popover` | 4 | 0 | 0 |  |
 | `progress-bar` | 10 | 0 | 0 |  |
 | `progress-ring` | 4 | 2 | 0 | the straight ends of the arc, which the look bends with it |
 | `radio-button` | 20 | 0 | 0 |  |
 | `rating-bar` | 10 | 0 | 0 |  |
+| `scrollbar` | 4 | 0 | 0 |  |
 | `search-field` | 6 | 0 | 0 |  |
 | `slider` | 12 | 0 | 0 |  |
 | `switch` | 20 | 0 | 0 |  |
@@ -666,9 +677,28 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `text-field` | 12 | 0 | 0 |  |
 | `text-label` | 6 | 0 | 0 |  |
 | `time-picker` | 2 | 2 | 0 | the numbers on the dial: the view draws them itself and answers no places for them, so the pixels of their glyphs count |
+| `toast` | 4 | 0 | 0 |  |
 | `toggle-button` | 18 | 0 | 0 |  |
+| `toolbar` | 0 | 2 | 0 | a text button of an action bar is as wide as its text rounded up to a whole pixel, which moves its text by a part of a pixel |
+| `toolbar-button` | 14 | 0 | 0 |  |
 | `tooltip` | 2 | 0 | 0 |  |
+| `zoom-button` | 6 | 0 | 0 |  |
 | `zoom-controls` | 0 | 1 | 1 | the framework has bitmaps with embossed edges; the look describes them with gradients |
+
+#### Material Components for Android
+
+Most Android applications draw their controls with Material Components (`com.google.android.material`, Apache-2.0), not with the framework's own. Its views have a second look, `android-material`. `node scripts/platforms/android-host/material.mjs target/android-host` downloads version 1.14.0 and the AndroidX libraries it needs into the folder of the host, about 11 MB with a sum for each file. `node scripts/platforms/android-controls.mjs --material --write` draws the library's views in `Theme.Material3.Light` and `Theme.Material3.Dark` and records [`rules/controls/measured/android-material.v1.json`](../../rules/controls/measured/android-material.v1.json), and `node scripts/platforms/android-material-look.mjs --write` writes [`rules/controls/android-material.v1.json`](../../rules/controls/android-material.v1.json). The library is a tool of the measurement; dui neither ships nor links it.
+
+The look extends `material3`, the look that Compose extends too, and gives only what differs. The first 146 cases drawn in plain `material3` had 101 equal, 39 near and 152 different of 292; in `compose` they had 93, 36 and 163. Cards, dividers and menus need nothing of their own. The library's sliders, progress indicators and text fields are the current ones of Material, as in `compose`, so the generator starts from that look's entries. What differs for almost every kind is the line of a text: a text view is as high as its font asks for, while Compose uses Material's line heights.
+
+Compared with `--host android-material`, all 304 pictures of the 152 cases are equal: `alert-dialog`, `badge`, `button`, `card`, `checkbox`, `chip`, `divider`, `floating-action-button`, `icon-button`, `menu`, `menu-item`, `navigation-bar`, `navigation-rail`, `progress-bar`, `progress-ring`, `radio-button`, `range-slider`, `search-field`, `segmented-control`, `slider`, `snack-bar`, `switch`, `tab-bar`, `tab-strip`, `text-field` and `tooltip`.
+
+- The colors are those of the library's baseline theme. A device with dynamic color takes them from the wallpaper.
+- A pressed button shows its ripple 448 ms after the press, when it covers the button. The library ends the ripple of a `MaterialButton` by itself soon after; the host does not say why.
+- The other kinds come from `material3` without a picture of the library: `bottom-sheet`, `carousel`, `date-picker`, `list-row`, `navigation-drawer`, `time-picker`, `toolbar` and the wavy and morphing progress indicators. Their classes have no binding, so a layout never shows them as measured.
+- A style of the older design, `Widget.MaterialComponents.*`, is not converted, and neither are the secondary, tertiary and surface colors of a floating button.
+
+A layout names a view of the library by its class or by its style. Under a theme `Theme.Material3.*`, given as `androidLayout(file, xml, {theme})`, or with a style `@style/Widget.Material3.*` of its own, a plain `Button`, `CheckBox` or `RadioButton` is the library's view too, as the library's own inflater decides. The text typed into a `TextInputEditText` belongs to the `TextInputLayout` around it, and a button inside a `MaterialButtonToggleGroup` is a segment.
 
 Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
 

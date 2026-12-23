@@ -46,7 +46,7 @@ export function build(measured, { material3, compose, views }) {
   const used = JSON.stringify(controls);
   const borrowed = Object.fromEntries(
     Object.entries(compose.glyphs)
-      .filter(([name]) => used.includes(`"glyph":"${name}"`))
+      .filter(([name]) => used.includes(`"${name}"`))
       .map(([name, glyph]) => [name, { ...glyph, source: "drawn" }]),
   );
   return JSON.parse(

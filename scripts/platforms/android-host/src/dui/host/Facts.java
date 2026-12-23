@@ -1,9 +1,11 @@
 package dui.host;
 
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.text.Layout;
+import android.text.TextPaint;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
@@ -68,6 +70,7 @@ final class Facts {
     if (!drawables.isEmpty()) node.put("drawables", drawables);
     nodes.add(node);
     if (view instanceof TextView text && text.getLayout() != null) label(text, x, y);
+    if (OwnText.of(view) instanceof OwnText own) label(own, x, y);
     if (view instanceof ViewGroup group) for (int child = 0; child < group.getChildCount(); child++) visit(group.getChildAt(child));
   }
 
@@ -107,7 +110,7 @@ final class Facts {
   /** The box around the lines of a text, with its font. */
   private void label(TextView view, int x, int y) {
     CharSequence shown = view.length() > 0 ? view.getText() : view.getHint();
-    if (shown == null || shown.length() == 0) return;
+    if (shown == null || shown.length() == 0 || (view.length() == 0 && !OwnText.drawsHint(view))) return;
     Layout layout = view.getLayout();
     double left = Double.MAX_VALUE;
     double right = 0;
@@ -118,19 +121,30 @@ final class Facts {
     // The layout of an empty view is that of its text; the hint has the width of its own glyphs.
     if (view.length() == 0) right = left + view.getPaint().measureText(shown.toString());
     double top = y + view.getBaseline() - layout.getLineBaseline(0);
+    label(shown.toString(), rect(x + view.getTotalPaddingLeft() + left - view.getScrollX(), top, right - left, layout.getHeight()), y + view.getBaseline(), view.getPaint());
+    colors.add(hex(view.length() > 0 ? view.getCurrentTextColor() : view.getCurrentHintTextColor()));
+  }
+
+  private void label(OwnText own, int x, int y) {
+    Paint.FontMetricsInt line = own.line();
+    double top = y + own.top();
+    label(own.text(), rect(x + own.x(), top, own.width(), line.descent - line.ascent), top - line.ascent, own.paint());
+    colors.add(hex(own.paint().getColor()));
+  }
+
+  private void label(String text, Map<String, Object> frame, double baseline, TextPaint paint) {
     Map<String, Object> font = new LinkedHashMap<>();
-    font.put("size", dp(view.getTextSize()));
-    font.put("weight", view.getTypeface() == null ? 400 : view.getTypeface().getWeight());
-    if (view.getLetterSpacing() != 0) font.put("letterSpacing", Math.round(view.getLetterSpacing() * PRECISION) / PRECISION);
+    font.put("size", dp(paint.getTextSize()));
+    font.put("weight", paint.getTypeface() == null ? 400 : paint.getTypeface().getWeight());
+    if (paint.getLetterSpacing() != 0) font.put("letterSpacing", Math.round(paint.getLetterSpacing() * PRECISION) / PRECISION);
     // A line that is a little too long for its view is drawn narrower.
-    if (view.getTextScaleX() != 1) font.put("scaleX", Math.round(view.getTextScaleX() * PRECISION) / PRECISION);
+    if (paint.getTextScaleX() != 1) font.put("scaleX", Math.round(paint.getTextScaleX() * PRECISION) / PRECISION);
     Map<String, Object> label = new LinkedHashMap<>();
-    label.put("text", shown.toString());
-    label.put("frame", rect(x + view.getTotalPaddingLeft() + left - view.getScrollX(), top, right - left, layout.getHeight()));
-    label.put("baseline", dp(y + view.getBaseline()));
+    label.put("text", text);
+    label.put("frame", frame);
+    label.put("baseline", dp(baseline));
     label.put("font", font);
     labels.add(label);
-    colors.add(hex(view.length() > 0 ? view.getCurrentTextColor() : view.getCurrentHintTextColor()));
   }
 
   /** A color as #rrggbb, or #rrggbbaa when it is not opaque. */

@@ -1,4 +1,6 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
+> 2026-12-23: 영어판의 Android 비교표에 새 종류(도구 모음, 미디어 버튼, 키보드, 스크롤바, 팝업, 토스트 등)가 추가되었고, Material Components for Android를 측정하는 방법과 그 `android-material` 룩, 레이아웃에서 라이브러리 뷰를 알아보는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+>
 > 2026-12-23: 영어판에 Android 자체 뷰를 layoutlib로 그리는 Android 측정 호스트, 그 측정에서 생성하는 `android-views` 룩, 2배 비교, 비교 표와 갱신된 GTK 표 수가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 UIKit 비교표가 새로 측정한 종류(날짜 선택기, 휠, 목록, 찾기 막대)와 글자 검사 결과로 바뀌었고, `around`와 `$gathers` 규칙, Mac Catalyst로 잴 수 없는 종류의 사유가 추가되었다. 픽셀 사이에 걸친 모서리를 UIKit처럼 나누어 그리는 규칙도 추가되었다. 이 번역은 아직 동기화되지 않았다.
 

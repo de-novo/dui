@@ -165,10 +165,25 @@ export function segmentedControl({ base }) {
     if (!display || !gridAutoFlow || !gridAutoColumns)
       throw new Error("the group is no longer a grid");
     root.style = style;
-    part(root, "item").when[0].style = {
-      ...part(root, "item").when[0].style,
-      marginStart: -1,
-      marginEnd: -1,
-    };
+    // A button lies over the outline of the one before it, and its own outline is all of the line.
+    const item = part(root, "item");
+    delete item.slot;
+    item.when = [rule(["!first"], { marginStart: -1 })];
+    item.parts = [
+      { name: "segment", slot: "item", style: { grow: 1 } },
+      {
+        name: "line",
+        only: ["!first"],
+        style: {
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 1,
+          background: "$outline",
+        },
+        when: [rule(["disabled"], { background: "$onSurface/0.12" })],
+      },
+    ];
   });
 }

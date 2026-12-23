@@ -8,6 +8,7 @@ import { convertElement } from "./convert.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";
 import { table as adwaitaTable } from "./adwaita-look.mjs";
 import { table as androidTable } from "./android-look.mjs";
+import { build as androidMaterialTable } from "./android-material-look.mjs";
 import { table as gtkTable } from "./gtk-look.mjs";
 import { table as composeTable } from "./compose-look.mjs";
 import { rewrite as cupertinoLook } from "./cupertino-look.mjs";
@@ -104,6 +105,20 @@ test("the android-views look is what its generator writes from the framework's o
   // Every kind of view the host drew has an entry read from it.
   for (const kind of new Set(Object.values(measured.cases).map((one) => one.kind)))
     if (!["clock", "keyboard", "navigation-bar", "zoom-controls"].includes(kind)) assert.equal(known.controls[kind].source, "measured", kind);
+});
+
+test("the android-material look is what its generator writes from the library's own views", () => {
+  const known = read("rules/controls/android-material.v1.json");
+  const measured = read("rules/controls/measured/android-material.v1.json");
+  const others = { material3: read("rules/controls/material3.v1.json"), compose: read("rules/controls/compose.v1.json"), views: read("rules/controls/android-views.v1.json") };
+  assert.deepEqual(androidMaterialTable(measured, others), known);
+  assert.equal(known.extends, "material3");
+  // What both libraries draw alike is not repeated: these kinds have pictures and no entry.
+  const kinds = new Set(Object.values(measured.cases).map((one) => one.kind));
+  assert.deepEqual([...kinds].filter((kind) => !known.controls[kind]).sort(), ["card", "divider", "menu"]);
+  const changed = structuredClone(measured);
+  changed.cases.button.parts.labels[0].font.size = 15;
+  assert.throws(() => androidMaterialTable(changed, others), /labelLarge is 15sp in button/);
 });
 
 test("a color that Android's picture does not show stops the generator of the android-views look", () => {
@@ -233,6 +248,25 @@ test("the style of an Android view says how the control looks", () => {
     assert.deepEqual(rest, Object.fromEntries(Object.entries(expected).filter(([name]) => name !== "kind")), style);
     if (expected.kind) assert.equal(kind, expected.kind);
   }
+});
+
+test("the views of Material Components take the look of the library", () => {
+  const material = "com.google.android.material.";
+  const layout = (xml, options) => androidLayout("a.xml", `<LinearLayout xmlns:android="a" xmlns:app="b">${xml}</LinearLayout>`.replace('"a"', '"http://schemas.android.com/apk/res/android"').replace('"b"', '"http://schemas.android.com/apk/res-auto"'), options).slice(1);
+  const look = "android-material";
+  const [button] = layout(`<${material}button.MaterialButton style="?attr/materialButtonTonalStyle" android:text="Save"/>`);
+  assert.deepEqual([button.control, button.controlTexts], [{ kind: "button", look, variant: "tonal" }, { content: "Save" }]);
+  // A style of the library or a theme of it makes a plain tag a view of the library.
+  assert.deepEqual(layout(`<Button style="@style/Widget.Material3.Button.IconButton.Filled"/>`)[0].control, { kind: "icon-button", look, variant: "filled" });
+  assert.deepEqual(layout(`<CheckBox android:checked="true"/>`, { theme: "Theme.Material3.DayNight" })[0].control, { kind: "checkbox", look, state: ["checked"] });
+  assert.equal(layout(`<CheckBox/>`)[0].control.look, "android-views");
+  // The text of a field is typed into a view inside it.
+  const [field, text] = layout(`<${material}textfield.TextInputLayout android:hint="Name"><${material}textfield.TextInputEditText android:text="Ada" android:enabled="false"/></${material}textfield.TextInputLayout>`);
+  assert.deepEqual([field.control, field.controlTexts], [{ kind: "text-field", look, variant: "outlined", state: ["disabled"] }, { label: "Name", text: "Ada" }]);
+  assert.equal(text.control, undefined);
+  const [group, segment] = layout(`<${material}button.MaterialButtonToggleGroup><${material}button.MaterialButton android:text="Day"/></${material}button.MaterialButtonToggleGroup>`);
+  assert.deepEqual([group.control.kind, segment.control.kind], ["segmented-control", "segment"]);
+  assert.deepEqual(layout(`<${material}slider.Slider android:value="40" android:valueFrom="0" android:valueTo="100"/>`)[0].control.numbers, { maximum: 100, minimum: 0, value: 40 });
 });
 
 test("a GridView is a grid of equal columns without a control of its own", () => {

@@ -1,5 +1,5 @@
 // The panel with the buttons of a player.
-import { centred, look, text } from "./shared.mjs";
+import { centred, look } from "./shared.mjs";
 
 /// Each mark is white with a faint line around it.
 const mark = (name, only) => ({

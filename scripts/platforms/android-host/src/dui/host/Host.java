@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.stream.Stream;
@@ -98,8 +99,8 @@ public final class Host {
     if (spec.width != null) given.put("width", spec.width);
     if (spec.height != null) given.put("height", spec.height);
     if (!given.isEmpty()) described.put("given", given);
-    described.put("geometry", new LinkedHashMap<>(Map.of("frame", found.frame())));
-    described.put("parts", new LinkedHashMap<>(Map.of("labels", found.labels, "nodes", found.nodes)));
+    described.put("geometry", new TreeMap<>(Map.of("frame", found.frame())));
+    described.put("parts", new TreeMap<>(Map.of("labels", found.labels, "nodes", found.nodes)));
     return described;
   }
 

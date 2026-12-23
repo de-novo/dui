@@ -108,7 +108,144 @@
         "android.widget.TwoLineListItem": {"kind": "list-row"},
         "android.widget.ZoomButton": {"kind": "zoom-button"},
         "android.widget.ZoomButtonsController": {"kind": "zoom-controls"},
-        "android.widget.ZoomControls": {"kind": "zoom-controls"}
+        "android.widget.ZoomControls": {"kind": "zoom-controls"},
+        "com.google.android.material.appbar.MaterialToolbar": {"kind": "navigation-bar", "look": "android-material"},
+        "com.google.android.material.badge.BadgeDrawable": {"kind": "badge", "look": "android-material"},
+        "com.google.android.material.bottomnavigation.BottomNavigationView": {"kind": "tab-bar", "look": "android-material"},
+        "com.google.android.material.button.MaterialButton": {
+          "kind": "button",
+          "look": "android-material",
+          "arguments": {"text": {"slot": "content"}, "checked": {"state": "selected"}},
+          "styles": {
+            "materialButtonTonalStyle": {"variant": "tonal"},
+            "Button.TonalButton": {"variant": "tonal"},
+            "Button.TonalButton.Icon": {"variant": "tonal"},
+            "materialButtonElevatedStyle": {"variant": "elevated"},
+            "Button.ElevatedButton": {"variant": "elevated"},
+            "Button.ElevatedButton.Icon": {"variant": "elevated"},
+            "materialButtonOutlinedStyle": {"variant": "outlined"},
+            "Button.OutlinedButton": {"variant": "outlined"},
+            "Button.OutlinedButton.Icon": {"variant": "outlined"},
+            "borderlessButtonStyle": {"variant": "text"},
+            "Button.TextButton": {"variant": "text"},
+            "Button.TextButton.Icon": {"variant": "text"},
+            "buttonBarButtonStyle": {"variant": "button-bar"},
+            "buttonBarNegativeButtonStyle": {"variant": "button-bar"},
+            "buttonBarNeutralButtonStyle": {"variant": "button-bar"},
+            "buttonBarPositiveButtonStyle": {"variant": "button-bar"},
+            "Button.TextButton.Dialog": {"variant": "button-bar"},
+            "materialIconButtonStyle": {"kind": "icon-button"},
+            "Button.IconButton": {"kind": "icon-button"},
+            "materialIconButtonFilledStyle": {"kind": "icon-button", "variant": "filled"},
+            "Button.IconButton.Filled": {"kind": "icon-button", "variant": "filled"},
+            "materialIconButtonFilledTonalStyle": {"kind": "icon-button", "variant": "tonal"},
+            "Button.IconButton.Filled.Tonal": {"kind": "icon-button", "variant": "tonal"},
+            "materialIconButtonOutlinedStyle": {"kind": "icon-button", "variant": "outlined"},
+            "Button.IconButton.Outlined": {"kind": "icon-button", "variant": "outlined"}
+          }
+        },
+        "com.google.android.material.button.MaterialButtonToggleGroup": {"kind": "segmented-control", "look": "android-material"},
+        "com.google.android.material.card.MaterialCardView": {
+          "kind": "card",
+          "look": "android-material",
+          "variant": "outlined",
+          "styles": {
+            "materialCardViewElevatedStyle": {"variant": "elevated"},
+            "CardView.Elevated": {"variant": "elevated"},
+            "materialCardViewFilledStyle": {"variant": "filled"},
+            "CardView.Filled": {"variant": "filled"}
+          }
+        },
+        "com.google.android.material.checkbox.MaterialCheckBox": {
+          "kind": "checkbox",
+          "look": "android-material",
+          "arguments": {
+            "text": {"slot": "label"},
+            "checkedState": {"states": {"checked": "checked", "indeterminate": "mixed"}}
+          }
+        },
+        "com.google.android.material.chip.Chip": {
+          "kind": "chip",
+          "look": "android-material",
+          "variant": "assist",
+          "arguments": {"text": {"slot": "label"}, "checked": {"state": "selected"}},
+          "styles": {
+            "Chip.Filter": {"variant": "filter"},
+            "chipStandaloneStyle": {"variant": "input"},
+            "Chip.Input": {"variant": "input"},
+            "Chip.Suggestion": {"variant": "suggestion"}
+          }
+        },
+        "com.google.android.material.dialog.MaterialAlertDialogBuilder": {"kind": "alert-dialog", "look": "android-material"},
+        "com.google.android.material.divider.MaterialDivider": {"kind": "divider", "look": "android-material"},
+        "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton": {
+          "kind": "floating-action-button",
+          "look": "android-material",
+          "variant": "extended",
+          "arguments": {"text": {"slot": "label"}}
+        },
+        "com.google.android.material.floatingactionbutton.FloatingActionButton": {
+          "kind": "floating-action-button",
+          "look": "android-material",
+          "arguments": {"fabSize": {"size": {"mini": "small"}}},
+          "styles": {
+            "floatingActionButtonSmallStyle": {"size": "small"},
+            "floatingActionButtonSmallPrimaryStyle": {"size": "small"},
+            "FloatingActionButton.Small.Primary": {"size": "small"},
+            "floatingActionButtonLargeStyle": {"size": "large"},
+            "floatingActionButtonLargePrimaryStyle": {"size": "large"},
+            "FloatingActionButton.Large.Primary": {"size": "large"}
+          }
+        },
+        "com.google.android.material.materialswitch.MaterialSwitch": {"kind": "switch", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
+        "com.google.android.material.navigationrail.NavigationRailView": {"kind": "navigation-rail", "look": "android-material"},
+        "com.google.android.material.progressindicator.CircularProgressIndicator": {"kind": "progress-ring", "look": "android-material", "numbers": {"maximum": 100}},
+        "com.google.android.material.progressindicator.LinearProgressIndicator": {"kind": "progress-bar", "look": "android-material", "numbers": {"maximum": 100}},
+        "com.google.android.material.radiobutton.MaterialRadioButton": {"kind": "radio-button", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
+        "com.google.android.material.search.SearchBar": {"kind": "search-field", "look": "android-material"},
+        "com.google.android.material.slider.RangeSlider": {
+          "kind": "range-slider",
+          "look": "android-material",
+          "arguments": {
+            "valueFrom": {"number": "minimum"},
+            "valueTo": {"number": "maximum"},
+            "values": {"range": ["start", "value"]}
+          }
+        },
+        "com.google.android.material.slider.Slider": {
+          "kind": "slider",
+          "look": "android-material",
+          "arguments": {
+            "value": {"number": "value"},
+            "valueFrom": {"number": "minimum"},
+            "valueTo": {"number": "maximum"}
+          }
+        },
+        "com.google.android.material.snackbar.Snackbar": {"kind": "snack-bar", "look": "android-material"},
+        "com.google.android.material.tabs.TabItem": {"kind": "tab", "look": "android-material", "arguments": {"text": {"slot": "label"}}},
+        "com.google.android.material.tabs.TabLayout": {
+          "kind": "tab-strip",
+          "look": "android-material",
+          "styles": {
+            "tabSecondaryStyle": {"variant": "secondary"},
+            "TabLayout.Secondary": {"variant": "secondary"}
+          }
+        },
+        "com.google.android.material.textfield.TextInputEditText": {"kind": "text-field", "look": "android-material"},
+        "com.google.android.material.textfield.TextInputLayout": {
+          "kind": "text-field",
+          "look": "android-material",
+          "variant": "outlined",
+          "arguments": {
+            "hint": {"slot": "label"},
+            "placeholderText": {"slot": "placeholder"},
+            "helperText": {"slot": "supporting-text"}
+          },
+          "styles": {
+            "textInputFilledStyle": {"variant": "filled"},
+            "TextInputLayout.FilledBox": {"variant": "filled"}
+          }
+        }
       },
       "arguments": {
         "enabled": {"state": "disabled", "when": false},

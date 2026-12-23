@@ -17,36 +17,68 @@ const errorMark = {
   glyph: "materialError",
 };
 
-/// Where the text stands in a filled field, whose label stands over it or is left out: the box
-/// of the texts is in the middle of the field, so it gets what the text is off that middle.
-function placed(texts, facts) {
+/// The label is drawn by the field itself, on a line without the room a text view adds.
+const lineOf = ({ height }) => ({
+  height,
+  lineHeight: height,
+  fontExtentPadding: "none",
+});
+
+/// What has to follow a box in the middle of a field of `height` to bring it to its place `y`.
+const under = (height, frame, y) => ({
+  paddingBottom: height - frame.height - 2 * y,
+});
+
+/// Where the texts stand in a field: they are a box in its middle, and get what they are off it.
+function placed(texts, facts, top) {
   const [height, text] = [
     facts.size("text-field-text").height,
     facts.label("text-field-text").frame,
   ];
-  const label = facts.label("text-field-label-error", 1).frame.height;
-  const [above, below] = [text.y, height - text.y - text.height];
-  const over = agrees(7.5, above - label, "the room over a small label");
+  const small = facts.label("text-field-label-text").frame;
+  agrees(
+    small.y + small.height,
+    text.y,
+    "the text begins under its small label",
+  );
+  agrees(
+    height - text.y - text.height,
+    small.y,
+    "a small label and its text are in the middle",
+  );
+  const resting = [
+    "slot:label",
+    "!slot:text",
+    "!focused",
+    "!is:label-minimized=1",
+  ];
+  const [filled, outlined] = [
+    facts.label("text-field-label").frame,
+    facts.label("text-field.outlined-label").frame,
+  ];
   texts.when = [
-    rule(["!variant:outlined", "!slot:label"], { paddingTop: above - below }),
-    ...[
-      ["slot:text"],
-      ["!slot:text", "focused"],
-      ["!slot:text", "!focused", "is:label-minimized=1"],
-    ].map((state) =>
-      rule(["!variant:outlined", "slot:label", ...state], {
-        paddingBottom: below - over,
-      }),
+    rule(["!variant:outlined", "!slot:label"], {
+      paddingTop: text.y - (height - text.y - text.height),
+    }),
+    rule(["!variant:outlined", ...resting], under(height, filled, filled.y)),
+    rule(
+      ["variant:outlined", ...resting],
+      under(height, outlined, outlined.y - top),
     ),
   ];
+  texts.parts.find((one) => one.name === "label").style = {
+    ...texts.parts.find((one) => one.name === "label").style,
+    ...lineOf(filled),
+  };
 }
 
 export function textField({ compose, facts }) {
   const entry = clone(compose["text-field"]);
   const { root } = entry;
   const line = facts.label("text-field-text").frame.height;
-  const height = facts.size("text-field-text").height;
+  const { width, height } = facts.size("text-field-text");
   const top = facts.size("text-field.outlined-label").height - height;
+  const floating = facts.label("text-field.outlined-label-text").frame;
   walk(root, (one) => {
     // A disabled outline is as faint as the text.
     for (const change of one.when ?? [])
@@ -57,15 +89,14 @@ export function textField({ compose, facts }) {
         change.style.borderColor = "$onSurface/0.38";
     if (one.name === "caret-place") return false;
     if (one.name === "line") one.style = { ...one.style, height: line };
-    // Half of the small text stands over the line it interrupts.
     if (one.name === "outline-label")
       one.style = {
         ...one.style,
-        height: 2 * top,
-        lineHeight: 2 * top,
-        marginTop: -top,
-        fontExtentPadding: "none",
+        ...lineOf(floating),
+        marginTop: floating.y - top,
       };
+    if (one.name === "small-label")
+      one.style = { ...one.style, ...lineOf(floating) };
     return true;
   });
   if (!FLOATING.every((name) => part(root, name)))
@@ -78,9 +109,28 @@ export function textField({ compose, facts }) {
     borderBottomColor:
       facts.run("text-field-label", "column", "$outline").length && "$outline",
   };
-  container.when.push(rule(["error", "!disabled"], { paddingEnd: 12 }));
-  container.parts.push(errorMark);
-  placed(part(root, "texts"), facts);
+  const [mark, raised] = [
+    "text-field-label-error",
+    "text-field.outlined-label-error",
+  ].map((id) => facts.drawable(id, "CheckableImageButton", "image"));
+  // The outline is a border, which takes its width off the room at the end.
+  container.when.push(
+    ...[
+      ["!variant:outlined", 0],
+      ["variant:outlined", 1],
+    ].map(([variant, border]) =>
+      rule(["error", "!disabled", variant], {
+        paddingEnd: width - mark.x - mark.width - border,
+      }),
+    ),
+  );
+  // Half a pixel is left out, so the mark stands a little over the middle.
+  const off = height - raised.height - 2 * (raised.y - top);
+  container.parts.push({
+    ...errorMark,
+    when: [rule(["variant:outlined", "slot:label"], { marginBottom: off })],
+  });
+  placed(part(root, "texts"), facts, top);
   entry.open = [
     ...(entry.open ?? []),
     {
