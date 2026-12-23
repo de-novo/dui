@@ -186,6 +186,9 @@ function insideRoot(file, base = rootReal) {
 // this module's `window` binding is initialized. Resource resolution therefore uses this
 // earlier var binding, assigned right after construction, and falls back to the input base URL.
 var windowForResources;
+function bindWindowForResources(created) {
+  windowForResources = created;
+}
 // jsdom fetches linked stylesheets (and their imports) through this interceptor, but it
 // does not check the response's MIME type. The stylesheet decision is made here, the way
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
@@ -237,7 +240,7 @@ const dom = new JSDOM(html, {
   resources: { interceptors: [localResourceInterceptor] },
 });
 const { window } = dom;
-windowForResources = window;
+bindWindowForResources(window);
 const context = dom.getInternalVMContext();
 const errors = [];
 
@@ -408,6 +411,10 @@ function recordMissingBrowserApi(name) {
   if (!missingBrowserApis.includes(name)) missingBrowserApis.push(name);
 }
 const uncaughtErrors = [];
+let moduleError = null;
+function setModuleError(error) {
+  moduleError = error;
+}
 const network = { answered: [], pending: [], failed: [] };
 const clipboard = { writes: [], reads: [] };
 const runtimeStorageReads = [];
@@ -531,10 +538,14 @@ function stylesheetOwner(node) {
 const cssomModifiedSheets = new WeakSet();
 let scrollStyleRevision = 0;
 let controlStateRevision = 0;
+function noteControlStateChange() {
+  noteStyleInputChange();
+  controlStateRevision++;
+}
 function markCssomModified(sheet) {
   // A CSSOM write can start or change an animation without a mutation record,
   // so it advances the same clock document mutations do.
-  lastMutationTime = virtualNow;
+  noteStyleInputChange();
   if (sheet && typeof sheet === 'object') {
     cssomModifiedSheets.add(sheet);
     scrollStyleRevision++;
@@ -630,8 +641,7 @@ try {
         const before = originalGet.call(this);
         originalSet.call(this, value);
         if (!Object.is(originalGet.call(this), before)) {
-          lastMutationTime = virtualNow;
-          controlStateRevision++;
+          noteControlStateChange();
         }
       },
     });
@@ -845,6 +855,9 @@ let runningAnimationFrame = false;
 // rendering update, before that frame is painted: it is part of the scroll's own frame,
 // not a later time state a reader may or may not reach.
 let dispatchingViewportScroll = false;
+function setDispatchingViewportScroll(dispatching) {
+  dispatchingViewportScroll = dispatching;
+}
 // The viewport sweep moves the viewport so viewport intersection observers receive
 // entries for the whole measured document. The `scroll` events it fires are a side
 // effect of that mechanism: a reader at the initial position never fires them. A task
@@ -852,6 +865,9 @@ let dispatchingViewportScroll = false;
 // still change the document, so their mutations stay time-dependent, but their due
 // times are not time states of the page. Intersection callbacks are not covered.
 let sweepScrollDispatch = false;
+function setSweepScrollDispatch(dispatching) {
+  sweepScrollDispatch = dispatching;
+}
 let runningSweepInduced = false;
 let runningCallbackStateTime = null;
 // A timer can reschedule itself through a fresh closure, a posted message
@@ -863,7 +879,16 @@ let distantTimerDepth = 0;
 // mutation, a form-control IDL state change or a CSSOM write. The document is quiet —
 // and can settle — once no such input has changed for SETTLE_QUIET_MS.
 let lastMutationTime = 0;
+function noteStyleInputChange() {
+  lastMutationTime = virtualNow;
+}
+function advanceVirtualTime(time) {
+  virtualNow = Math.max(virtualNow, time);
+}
 let settleTime = null;
+function settleAfterQuiet() {
+  settleTime = lastMutationTime + SETTLE_QUIET_MS;
+}
 const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'combined' };
 const requestedSettleState = requestedExecutionTime.selection === 'settle';
 const requestedTimeMs = (() => {
@@ -873,10 +898,13 @@ const requestedTimeMs = (() => {
 })();
 const postSettleStateTimes = new Set();
 let timeStateBeyondHorizon = false;
+function markTimeStateBeyondHorizon() {
+  timeStateBeyondHorizon = true;
+}
 function notePostSettleTime(stateTime) {
   if (settleTime === null || typeof stateTime !== 'number' || stateTime <= settleTime) return;
   if (stateTime - settleTime > TIME_STATE_HORIZON_MS) {
-    timeStateBeyondHorizon = true;
+    markTimeStateBeyondHorizon();
     return;
   }
   postSettleStateTimes.add(stateTime);
@@ -1035,6 +1063,24 @@ const TASK_PRIORITY_USER_BLOCKING = 4;
 // non-idle task is at least one full capped idle period away (or absent).
 const IDLE_PERIOD_CAP_MS = 50;
 let runningMessageTarget = null;
+function beginVirtualTask(task) {
+  runningTimeDependentCallback = !task.scrollFrame && settleTime !== null && virtualNow >= settleTime;
+  runningAnimationFrame = Boolean(task.animationFrame);
+  runningCallbackStateTime = typeof task.stateTime === 'number' ? task.stateTime : virtualNow;
+  runningSweepInduced = Boolean(task.sweepInduced);
+  distantTimerDepth = task.distantTimerDepth;
+  runningTimerCallback = task.callback;
+  runningMessageTarget = task.messageTarget;
+}
+function endVirtualTask() {
+  runningTimeDependentCallback = false;
+  runningAnimationFrame = false;
+  distantTimerDepth = 0;
+  runningCallbackStateTime = null;
+  runningSweepInduced = false;
+  runningTimerCallback = null;
+  runningMessageTarget = null;
+}
 
 function virtualTaskPriority(task) {
   return typeof task.priority === 'function' ? task.priority() : task.priority ?? TASK_PRIORITY_USER_VISIBLE;
@@ -1264,10 +1310,7 @@ const mappedDialog = mappedDialogActivation(state._duiDialog);
 const popoverSupport = installPopoverSupport(window, {
   enqueueTask: (callback) => enqueueVirtualTask(callback, { kind: 'popover-toggle' }),
   cancelTask: (id) => virtualTimers.delete(id),
-  markVisibilityChanged: () => {
-    lastMutationTime = virtualNow;
-    controlStateRevision++;
-  },
+  markVisibilityChanged: noteControlStateChange,
   defineGlobal: define,
 });
 
@@ -1463,11 +1506,11 @@ function runIdleCallback(handle, deadline) {
   // Idle callbacks run with background scheduling state, so a scheduler.yield()
   // continuation posted directly by one is a background continuation.
   const previousSchedulerState = runningSchedulerState;
-  runningSchedulerState = { prioritySource: 'background', abortSource: null };
+  setRunningSchedulerState({ prioritySource: 'background', abortSource: null });
   try {
     handle.callback(deadline);
   } finally {
-    runningSchedulerState = previousSchedulerState;
+    setRunningSchedulerState(previousSchedulerState);
   }
 }
 function sandboxRequestIdleCallback(callback, options = {}) {
@@ -1722,6 +1765,9 @@ function scheduleAbortableSchedulerTask({ signal, prioritySource, continuation, 
   return result;
 }
 let runningSchedulerState = null;
+function setRunningSchedulerState(schedulerState) {
+  runningSchedulerState = schedulerState;
+}
 // Promise jobs carry scheduler continuation state in the specification. V8's
 // promise-only hooks expose the jobs crossing this host boundary without exposing
 // any host task source to sandboxed code. The hook is installed lazily: pages that
@@ -2005,7 +2051,7 @@ function attributeMutationRecord(record, mutated, inserted) {
   }
 }
 function attributeTimeMutations(records) {
-  if (records.length) lastMutationTime = virtualNow;
+  if (records.length) noteStyleInputChange();
   if (runningTimerCallback === null) return;
   for (const record of records) {
     attributeMutationRecord(record, timerMutatedElements, timerInsertedNodes);
@@ -2034,15 +2080,15 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     // Leave the earliest unbounded continuation pending across passes.
     // Skipping it would execute later tasks out of order.
     if (chosen.timer.distantTimerDepth >= MAX_DISTANT_TIMER_DEPTH) {
-      timeStateBeyondHorizon = true;
+      markTimeStateBeyondHorizon();
       break;
     }
     virtualTimers.delete(chosen.id);
     if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
-      settleTime = lastMutationTime + SETTLE_QUIET_MS;
+      settleAfterQuiet();
       await captureRequestedTimeSnapshot('settle', settleTime);
     }
-    virtualNow = Math.max(virtualNow, chosen.timer.time);
+    advanceVirtualTime(chosen.timer.time);
     if (chosen.timer.repeat) {
       // The active firing and any zero-delay continuations still own the
       // current deadline. clearInterval inside the callback cancels this copy.
@@ -2051,13 +2097,7 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
     }
     fired += 1;
     if (chosen.timer.recurring) recurringFired += 1;
-    runningTimeDependentCallback = !chosen.timer.scrollFrame && settleTime !== null && virtualNow >= settleTime;
-    runningAnimationFrame = Boolean(chosen.timer.animationFrame);
-    runningCallbackStateTime = typeof chosen.timer.stateTime === 'number' ? chosen.timer.stateTime : virtualNow;
-    runningSweepInduced = Boolean(chosen.timer.sweepInduced);
-    distantTimerDepth = chosen.timer.distantTimerDepth;
-    runningTimerCallback = chosen.timer.callback;
-    runningMessageTarget = chosen.timer.messageTarget;
+    beginVirtualTask(chosen.timer);
     timeObserver.observe(window.document, timeObserverOptions);
     try {
       const args = chosen.timer.animationFrame ? [virtualNow] : chosen.timer.args;
@@ -2072,16 +2112,10 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
       notePostSettleTime(runningCallbackStateTime);
       await captureRequestedTimeSnapshot('time', runningCallbackStateTime);
     }
-    runningTimeDependentCallback = false;
-    runningAnimationFrame = false;
-    distantTimerDepth = 0;
-    runningCallbackStateTime = null;
-    runningSweepInduced = false;
-    runningTimerCallback = null;
-    runningMessageTarget = null;
+    endVirtualTask();
   }
   if (virtualTimers.size === 0 && settleTime === null) {
-    settleTime = lastMutationTime + SETTLE_QUIET_MS;
+    settleAfterQuiet();
     await captureRequestedTimeSnapshot('settle', settleTime);
   }
   return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
@@ -2418,6 +2452,9 @@ let measurementReadCount = 0;
 // Preserve the complete per-axis counts even when the read sample fills.
 const viewportScrollReads = { width: 0, height: 0, unknownWidth: 0, unknownHeight: 0 };
 let measurementReadsTruncated = 0;
+function countMeasurementRead() {
+  measurementReadCount += 1;
+}
 const unresolvedMeasurementElements = new WeakMap();
 // Layout taint (#922). A read answered with a non-finite value (NaN) hands application code
 // a number Chrome never returns. Every comparison with it is false, so the code silently takes
@@ -2431,6 +2468,9 @@ const unresolvedMeasurementElements = new WeakMap();
 // and keeps its existing handling.
 let lastNonFiniteRead = null;
 let pendingResizes = 0;
+function notePendingResize() {
+  pendingResizes++;
+}
 let deliverySnapshot;
 const nonFiniteLayoutAnswers = { count: 0, apis: {}, first: null };
 function noteNonFiniteLayoutAnswer(element, api) {
@@ -2460,6 +2500,17 @@ const boxLookups = [];
 let boxLookupCount = 0;
 let boxLookupsAligned = true;
 let priorLookupIndex = 0;
+function takeLookupIndex() {
+  const index = boxLookupCount;
+  boxLookupCount += 1;
+  return index;
+}
+function advancePriorLookup() {
+  priorLookupIndex++;
+}
+function endLookupAlignment() {
+  boxLookupsAligned = false;
+}
 // A displaced or detached target makes the raw read-time path unsafe after
 // divergence. It can now belong to a different, fully measured sibling.
 const unsafeFallbackPaths = new Set(layoutMeasurements.lookups
@@ -2528,6 +2579,9 @@ const MAX_SHADOW_SHEETS = 64;
 const MAX_SHADOW_SHEET_CHARS = 1024 * 1024;
 const MAX_SHADOW_SHEET_TOTAL_CHARS = 4 * 1024 * 1024;
 let shadowNodeBudget = MAX_SHADOW_NODES_PER_DOCUMENT;
+function resetShadowNodeBudget() {
+  shadowNodeBudget = MAX_SHADOW_NODES_PER_DOCUMENT;
+}
 
 function shadowSlotMode(root) {
   return typeof root.slotAssignment === 'string' ? root.slotAssignment : 'named';
@@ -2793,8 +2847,7 @@ function measurementBoxFor(element, allowSizeOnly = false, readApi, registration
   const rectApi = readApi === 'getBoundingClientRect' || readApi === 'getClientRects' ? readApi : undefined;
   const disconnected = readApi && disconnectedHtml(element) ? true : undefined;
   const key = xpath(element);
-  const index = boxLookupCount;
-  boxLookupCount += 1;
+  const index = takeLookupIndex();
   if (index < MAX_BOX_LOOKUPS) boxLookups.push({ element, xpath: key, registration, disconnected });
   let boxKey = key;
   const prior = layoutMeasurements.lookups[priorLookupIndex];
@@ -2803,7 +2856,7 @@ function measurementBoxFor(element, allowSizeOnly = false, readApi, registration
   if (rectObserver?.takeRecords().length) invalidateRepeatedRects();
   if (pendingRepeat && (pendingRepeat.cache !== repeatedRects || !currentRepeat(pendingRepeat.row))) {
     unsafeFallbackPaths.add(key);
-    boxLookupsAligned = false;
+    endLookupAlignment();
   }
   pendingRepeat = undefined;
   const repeatable = rectApi && boxLookupsAligned && prior && index < MAX_BOX_LOOKUPS &&
@@ -2811,7 +2864,7 @@ function measurementBoxFor(element, allowSizeOnly = false, readApi, registration
     measurementReadCount > (layoutMeasurements.readTime?.index ?? -1);
   if (boxLookupsAligned && prior && prior.xpath === key && prior.disconnected === disconnected &&
       (!liveResizeEnabled || prior.registration === registration)) {
-    priorLookupIndex++;
+    advancePriorLookup();
     boxKey = typeof prior.settledXpath === 'string' ? prior.settledXpath : null;
   } else {
     const same = repeatable && repeatedRects.get(element);
@@ -2822,7 +2875,7 @@ function measurementBoxFor(element, allowSizeOnly = false, readApi, registration
     // A rejected repeat must not recover the same stale geometry through a
     // raw path, even if the old node stayed at that path in the prior run.
     if (boxLookupsAligned && rectApi && measuredRectPaths.has(key)) unsafeFallbackPaths.add(key);
-    boxLookupsAligned = false;
+    endLookupAlignment();
     rectObserver?.disconnect();
     rectObserver = undefined;
     if (unsafeFallbackPaths.has(key) || !element.isConnected) boxKey = null;
@@ -2888,8 +2941,11 @@ function rectMeasurementAnswer(rect) {
   return Object.keys(answer).length ? answer : undefined;
 }
 function recordMeasurementRead(element, api, found, answer) {
-  measurementReadCount += 1;
+  countMeasurementRead();
   rememberRectangle(element, api, found);
+  sampleMeasurementRead(element, api, found, answer);
+}
+function sampleMeasurementRead(element, api, found, answer) {
   if (!found.box) {
     const prior = unresolvedMeasurementElements.get(element) ?? [];
     if (!prior.includes(api)) prior.push(api);
@@ -2943,8 +2999,14 @@ function transformNeedsVisualRect(element) {
 // Capture only the requested occurrence on a subsequent deterministic pass.
 // Never substitute a pre-write box for unrelated reads at the same XPath.
 let readTimeSnapshot;
+function keepReadTimeSnapshot(snapshot) {
+  readTimeSnapshot = snapshot;
+}
 let readTimeTarget;
 let capturingReadTime = false;
+function setCapturingReadTime(capturing) {
+  capturingReadTime = capturing;
+}
 const rectanglePaths = new Set(layoutMeasurements.rectanglePaths ?? []);
 let recoveredRectangle = false;
 // Reading a real box can make a virtualized list mount more children.
@@ -2956,6 +3018,9 @@ const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 // document at this call, even if a new element now owns the path.
 const rectangleLayouts = new Map();
 let compactLayouts = layoutMeasurements.compactFeedback === true;
+function limitCompactLayouts(fits) {
+  compactLayouts &&= fits;
+}
 // Once the layout budget is full, a different attribute count rules out
 // every recorded document without rebuilding paths, provenance or CSS.
 // Equal counts never establish a hit. Only the full digest can do that.
@@ -2985,11 +3050,18 @@ function liveAttributeCount(doc) {
 }
 let deliveryPossible;
 let rectangleAttempts = 0;
+function spendRectangleAttempt() {
+  rectangleAttempts += 1;
+  return rectangleAttempts <= 128;
+}
 // Count denied live requests separately from reads of an unproven box.
 // The retry can reach new paths after the original script would have thrown.
 const rectangleMisses = { layoutLimit: 0, noReply: 0, missingBox: 0 };
 let deliveryRectangle;
 let deliveredRectangle;
+function bindResizeDelivery(hooks) {
+  ({ deliveryPossible, deliveryRectangle, deliveredRectangle } = hooks);
+}
 // Bound both the source document and the expanded metadata. Repeated paths
 // and provenance can dwarf the HTML. Only the pipe representation is compressed.
 const snapshotFrameLimit = 1_048_576;
@@ -3272,9 +3344,12 @@ function reuseEquivalentIntersectionBox(element, key) {
 // mutation, stylesheet change, navigation, scroll or microtask boundary.
 // A byte-identical replacement is still a different element.
 let siblingBatch;
-function saveSiblingLayout(doc, parent, boxes) {
+function clearSiblingLayout() {
   siblingBatch?.observer.disconnect();
   siblingBatch = undefined;
+}
+function saveSiblingLayout(doc, parent, boxes) {
+  clearSiblingLayout();
   if (!boxes || parent.children.length > 256) return;
   const clear = () => {
     batch.observer.disconnect();
@@ -3290,6 +3365,9 @@ function saveSiblingLayout(doc, parent, boxes) {
   queueMicrotask(clear);
 }
 let checkingSweep = false;
+function setCheckingSweep(checking) {
+  checkingSweep = checking;
+}
 // Once the requested occurrence (including its companion) has passed
 // without capturing a sample, the reservation cannot serve that request.
 // Release capacity only, never an answer from another occurrence.
@@ -3315,8 +3393,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       const box = batch.boxes[key];
       return finiteMeasurement(box) && !box.sizeOnly ? box : null;
     }
-    batch.observer.disconnect();
-    siblingBatch = undefined;
+    clearSiblingLayout();
   }
   if (observation && sweepBatch) {
     if (sweepBatch.observer.takeRecords().length || sweepBatch.revision !== scrollStyleRevision ||
@@ -3347,7 +3424,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       if (Number.isFinite(extent)) return extent;
     }
   }
-  if (++rectangleAttempts > 128) {
+  if (!spendRectangleAttempt()) {
     if (observation) liveIntersections.attemptLimit++;
     return null;
   }
@@ -3358,7 +3435,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     }
   }
   try {
-    capturingReadTime = true;
+    setCapturingReadTime(true);
     if (snapshotLimit(doc)) return null;
     const sampling = needsPrewriteSample();
     // Preserve the four-frame sampling pass and six-frame retry. A failed
@@ -3409,7 +3486,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       }
       // Reserve two layouts for branches reached after pre-write sampling.
       // Count failed exchanges against the frame limit too.
-      compactLayouts &&= size <= 524288;
+      limitCompactLayouts(size <= 524288);
       rectangleAttributeCounts.add(snapshotAttributeCount(snapshot.tree));
       rectangleLayouts.set(digest, null);
       // A live answer may have unlocked a new call site. Carry its path as
@@ -3440,7 +3517,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
   } catch {
     return null;
   } finally {
-    capturingReadTime = false;
+    setCapturingReadTime(false);
   }
 }
 // Repeated measurements of a single out-of-flow text leaf can have the
@@ -3502,9 +3579,9 @@ function textRectangle(element, key, text) {
     textBatch?.observer.disconnect();
     textBatch = undefined;
     const sampling = layoutMeasurements.readTime && !layoutMeasurements.readTime.box;
-    if (++rectangleAttempts > 128 || rectangleLayouts.size >= (sampling ? 4 : 6)) return null;
+    if (!spendRectangleAttempt() || rectangleLayouts.size >= (sampling ? 4 : 6)) return null;
     try {
-      capturingReadTime = true;
+      setCapturingReadTime(true);
       if (snapshotLimit(doc)) return null;
       const runs = liveProbeRuns(text, layoutMeasurements.probeTexts);
       const bytes = JSON.stringify({ rectangle: true, targets: [key], probeTexts: runs,
@@ -3512,7 +3589,7 @@ function textRectangle(element, key, text) {
       if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
       const digest = createHash('sha256').update(bytes).digest('hex');
       if (!rectangleLayouts.has(digest)) {
-        compactLayouts &&= Buffer.byteLength(bytes) <= 524288;
+        limitCompactLayouts(Buffer.byteLength(bytes) <= 524288);
         rectangleLayouts.set(digest, null);
         rectangleLayouts.set(digest, requestLayoutSnapshot(bytes));
       }
@@ -3527,7 +3604,7 @@ function textRectangle(element, key, text) {
     } catch {
       return null;
     } finally {
-      capturingReadTime = false;
+      setCapturingReadTime(false);
     }
   }
   const box = Object.hasOwn(textBatch.boxes ?? {}, text) ? textBatch.boxes[text] : null;
@@ -3630,7 +3707,7 @@ function rectangleLookup(element, api) {
     write.property !== prior[i]?.property || write.afterRead !== prior[i]?.afterRead ||
     write.precedingNonFiniteRead !== prior[i]?.precedingNonFiniteRead)) return unproven;
   try {
-    capturingReadTime = true;
+    setCapturingReadTime(true);
     const doc = window.document;
     if (snapshotLimit(doc)) return unproven;
     const snapshot = liveDocumentSnapshot(doc);
@@ -3638,7 +3715,7 @@ function rectangleLookup(element, api) {
     if (Buffer.byteLength(bytes) > 1048576) return unproven;
     const digest = createHash('sha256').update(bytes).digest('hex');
     if (!request.box) {
-      if (first && !found.box) readTimeSnapshot = { ...snapshot, digest };
+      if (first && !found.box) keepReadTimeSnapshot({ ...snapshot, digest });
       return unproven;
     }
     const box = previous ? request.previousBox : request.box;
@@ -3649,7 +3726,7 @@ function rectangleLookup(element, api) {
     // An unavailable snapshot cannot authorize a measurement.
     return unproven;
   } finally {
-    capturingReadTime = false;
+    setCapturingReadTime(false);
   }
 }
 function measuredRect(element, api) {
@@ -3769,6 +3846,9 @@ function measuredClientRects(element) {
 // One synchronous exchange per replay. Only the host worker owns the pipe.
 // Ordinary measurements and final output never use this frame.
 let resizeCallbackBox;
+function setResizeCallbackBox(measure) {
+  resizeCallbackBox = measure;
+}
 let resizeDelivered = false;
 const liveResizeEnabled = process.argv.includes('--resize-measurement');
 function requestLayoutSnapshot(serialized, delivery) {
@@ -3838,7 +3918,7 @@ function rangeGeometry(range, list) {
   return rects;
 }
 
-function installMeasurementBridge() {
+function installMeasuredGeometry() {
   Object.defineProperties(window.Range.prototype, {
     getBoundingClientRect: {
       configurable: true, writable: true,
@@ -3880,6 +3960,8 @@ function installMeasurementBridge() {
       });
     }
   }
+}
+function installResizeObserver() {
   let registration = 0;
   const queued = new Set();
   let requested = false;
@@ -3914,11 +3996,10 @@ function installMeasurementBridge() {
     const index = saved.positions.get(node);
     return index !== undefined && window.document.getElementsByTagName('*')[index] === node;
   }
-  deliveredRectangle = (node, key, digest) =>
+  const delivered = (node, key, digest) =>
     saved?.digest === digest && sameElement(node) ? saved.boxes?.[key] : null;
   const canRequestDelivery = () => !requested && !saved && previousDelivery.size && queued.size && queued.size <= 256;
-  deliveryPossible = () => saved != null || canRequestDelivery();
-  deliveryRectangle = (node, key, snapshot, digest, client = false) => {
+  const requestedDelivery = (node, key, snapshot, digest, client = false) => {
     if (client && !requested && !saved && queued.size === 1) {
       const [ticket] = queued;
       if (ticket.element === node && layoutMeasurements.lookups.some(row =>
@@ -3939,8 +4020,13 @@ function installMeasurementBridge() {
       if (paths.size > 256) return null;
       requestDelivery(snapshot, paths, digest);
     }
-    return deliveredRectangle(node, key, digest);
+    return delivered(node, key, digest);
   };
+  bindResizeDelivery({
+    deliveryPossible: () => saved != null || canRequestDelivery(),
+    deliveryRectangle: requestedDelivery,
+    deliveredRectangle: delivered,
+  });
   function invalidateBatch() {
     batch?.observer.disconnect();
     batch = undefined;
@@ -3978,7 +4064,7 @@ function installMeasurementBridge() {
         elements: new WeakSet(doc.getElementsByTagName('*')),
       };
       try {
-        capturingReadTime = true;
+        setCapturingReadTime(true);
         const snapshot = liveDocumentSnapshot(doc);
         if (snapshot.settledUrl !== batch.url) return null;
         if (saved) {
@@ -4005,7 +4091,7 @@ function installMeasurementBridge() {
       } catch {
         invalidateBatch();
       } finally {
-        capturingReadTime = false;
+        setCapturingReadTime(false);
       }
     }
     if (rejected && ticket.id <= rejected.through) found.pendingReason = rejected.reason;
@@ -4077,7 +4163,7 @@ function installMeasurementBridge() {
         resizeDelivered = true;
         if (live) {
           deliveredFromBatch = true;
-          resizeCallbackBox = currentBox;
+          setResizeCallbackBox(currentBox);
         }
         try {
           this.callback(entries, this);
@@ -4085,7 +4171,7 @@ function installMeasurementBridge() {
           errors.push(serializeError(error, { type: 'resize-observer-error' }));
         }
       } finally {
-        resizeCallbackBox = undefined;
+        setResizeCallbackBox(undefined);
         for (const ticket of pending) queued.delete(ticket);
         if (!queued.size) invalidateBatch();
       }
@@ -4109,7 +4195,7 @@ function installMeasurementBridge() {
       const known = resize && ['contentWidth', 'contentHeight', 'paddingLeft', 'paddingTop', 'borderWidth', 'borderHeight']
         .every((key) => Number.isFinite(resize[key]));
       if (!known) {
-        pendingResizes++;
+        notePendingResize();
         recordMeasurementRead(element, 'ResizeObserver', { ...found, box: null });
         return;
       }
@@ -4126,7 +4212,8 @@ function installMeasurementBridge() {
   }
   define('ResizeObserver', LayoutResizeObserver);
 }
-installMeasurementBridge();
+installMeasuredGeometry();
+installResizeObserver();
 
 // HTML Standard §3.2.7. The DOM engine does not implement innerText or
 // outerText at all; without these definitions an assignment only creates an
@@ -4428,12 +4515,12 @@ const intersectionObservers = new Set();
 function deliverIntersections(pending) {
   clearSweepLayout();
   const previous = checkingSweep;
-  checkingSweep = true;
+  setCheckingSweep(true);
   try {
     for (const [observer, registrations] of pending) observer.deliver(registrations);
   } finally {
     clearSweepLayout();
-    checkingSweep = previous;
+    setCheckingSweep(previous);
   }
 }
 class LayoutIntersectionObserver {
@@ -4493,7 +4580,7 @@ class LayoutIntersectionObserver {
     // can change another observer's layout. Never share across app code.
     clearSweepLayout();
     const previous = checkingSweep;
-    checkingSweep = false;
+    setCheckingSweep(false);
     try {
       intersectionCounts.callbacks++;
       intersectionCounts.deliveredEntries += entries.length;
@@ -4501,7 +4588,7 @@ class LayoutIntersectionObserver {
     } catch (error) {
       errors.push(serializeError(error, { type: 'intersection-observer-error' }));
     } finally {
-      checkingSweep = previous;
+      setCheckingSweep(previous);
     }
   }
   #check(element, ticket) {
@@ -5276,7 +5363,7 @@ if (window.HTMLImageElement) {
           const attributeName = name === 'crossOrigin' ? 'crossorigin' : name.toLowerCase();
           const before = this.getAttribute(attributeName);
           originalSet.call(this, value);
-          if (this.getAttribute(attributeName) !== before) lastMutationTime = virtualNow;
+          if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
           processImage(this);
         },
       });
@@ -5295,7 +5382,7 @@ if (window.HTMLImageElement) {
           const before = tracked ? this.getAttribute(attributeName) : null;
           const result = original.apply(this, args);
           if (tracked) {
-            if (this.getAttribute(attributeName) !== before) lastMutationTime = virtualNow;
+            if (this.getAttribute(attributeName) !== before) noteStyleInputChange();
             processImage(this);
           }
           return result;
@@ -5500,7 +5587,7 @@ function parseCanvasLetterSpacing(spacing, fontSize) {
   return value;
 }
 function recordDeterministicMeasurement(element, api, rect) {
-  measurementReadCount += 1;
+  countMeasurementRead();
   if (measurementReads.length < MAX_READ_SAMPLES) {
     measurementReads.push({
       api,
@@ -6943,11 +7030,11 @@ function setViewportScroll(x, y, mode = 'instant') {
   // CSSOM View: a viewport scroll fires `scroll` at the Document, bubbling to the Window,
   // so listeners on either observe the document as the event target.
   const outer = dispatchingViewportScroll;
-  dispatchingViewportScroll = true;
+  setDispatchingViewportScroll(true);
   try {
     window.document.dispatchEvent(new window.Event('scroll', { bubbles: true }));
   } finally {
-    dispatchingViewportScroll = outer;
+    setDispatchingViewportScroll(outer);
   }
   notifyViewportScroll();
 }
@@ -6987,6 +7074,10 @@ function unsupportedScrollContext(target) {
 const scrolledElements = new WeakSet();
 const queuedElementScrolls = new WeakSet();
 let hasElementScroll = false;
+function noteElementScroll(element) {
+  hasElementScroll = true;
+  scrolledElements.add(element);
+}
 // A rectangle from the previous round is not a live measurement. Once a
 // scroll succeeds, conservatively discard its evidence on any DOM or rule
 // change. Even a sibling can affect layout through selectors or grid tracks.
@@ -7128,8 +7219,7 @@ for (const api of ['scroll', 'scrollTo', 'scrollBy']) {
         if (x !== this.scrollLeft || y !== this.scrollTop) {
           this.scrollLeft = x;
           this.scrollTop = y;
-          hasElementScroll = true;
-          scrolledElements.add(this);
+          noteElementScroll(this);
           rememberScroll(this, found, x, y, bounds);
           queueElementScroll(this);
           notifyViewportScroll();
@@ -7210,11 +7300,11 @@ Object.defineProperty(window, 'scrollY', { configurable: true, get: () => viewpo
 Object.defineProperty(window, 'pageXOffset', { configurable: true, get: () => viewportScroll.x });
 Object.defineProperty(window, 'pageYOffset', { configurable: true, get: () => viewportScroll.y });
 function sweepViewportTo(y) {
-  sweepScrollDispatch = true;
+  setSweepScrollDispatch(true);
   try {
     setViewportScroll(0, y);
   } finally {
-    sweepScrollDispatch = false;
+    setSweepScrollDispatch(false);
   }
 }
 async function scrollViewportThrough() {
@@ -7722,7 +7812,7 @@ function absoluteRequestUrl(urlText) {
   }
 }
 function executedOrigin() {
-  try { return new URL(window.location?.href ?? baseUrl).origin; } catch { return new URL(baseUrl).origin; }
+  try { return new URL(windowForResources.location?.href ?? baseUrl).origin; } catch { return new URL(baseUrl).origin; }
 }
 function crossOriginUrl(urlText) {
   try { return new URL(urlText).origin !== executedOrigin(); } catch { return false; }
@@ -10417,7 +10507,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
 }
 function serializeDocumentTree(exactTimeState = false) {
   for (const row of dimensionWrites) delete row.snapshotXpath;
-  shadowNodeBudget = MAX_SHADOW_NODES_PER_DOCUMENT;
+  resetShadowNodeBudget();
   return serializeNode(window.document.documentElement, false, exactTimeState);
 }
 
@@ -10913,7 +11003,7 @@ function evaluateDocumentModule(mod) {
   if (!record.evalPromise) {
     record.evalPromise = Promise.resolve(record.mod.evaluate());
     record.evalPromise.then(null, (error) => {
-      if (!moduleError) moduleError = serializeError(error, { type: 'module-error' });
+      if (!moduleError) setModuleError(serializeError(error, { type: 'module-error' }));
     });
   }
   if (record.mod.status === 'errored') throw record.mod.error;
@@ -11892,7 +11982,6 @@ function mountEvidence() {
 installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 
-let moduleError = null;
 try {
   // Linked author CSS is part of the document input. jsdom loads it
   // asynchronously through the local resource interceptor; wait for the
@@ -11946,7 +12035,7 @@ try {
     }
   }
 } catch (error) {
-  moduleError = serializeError(error, { type: 'module-error' });
+  setModuleError(serializeError(error, { type: 'module-error' }));
 }
 
 // Applications often split rendering between microtasks and task-queue scheduler
@@ -12152,7 +12241,7 @@ let incompleteFrom = Infinity;
 for (const timer of virtualTimers.values()) {
   incompleteFrom = Math.min(incompleteFrom, timer.stateTime);
   if (settleTime !== null && timer.stateTime - settleTime > TIME_STATE_HORIZON_MS) {
-    timeStateBeyondHorizon = true;
+    markTimeStateBeyondHorizon();
   }
 }
 // Work left inside the horizon was due before the bounded drain stopped. The
