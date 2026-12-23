@@ -31,6 +31,7 @@ import { fontPanel } from "./font-panel.mjs";
 import { formEntry } from "./forms.mjs";
 import { colorWell } from "./colors.mjs";
 import { statusItem } from "./status-item.mjs";
+import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
@@ -79,13 +80,16 @@ export const CONTROLS = {
   ruler,
   "ruler-marker": rulerMarker,
   scrollbar,
-  "search-field": (facts) => withToolbarSearch(search(facts), facts),
+  "search-field": (facts) => withSuggestions(withToolbarSearch(search(facts), facts), facts, "search", ["size", "variant"]),
   segment,
   "segmented-control": segmentedControl,
   slider,
   "split-button": splitButton,
   "split-view": splitView,
   stepper,
+  suggestion,
+  "suggestion-list": suggestionList,
+  "suggestion-section": suggestionSection,
   switch: toggle,
   "tab-bar": tabBar,
   "tab-bar-item": tabItem,
@@ -94,7 +98,7 @@ export const CONTROLS = {
   table,
   "table-column": tableColumn,
   "table-row": tableRow,
-  "text-field": (facts) => formEntry(conditionField(textField(facts)), facts),
+  "text-field": (facts) => withSuggestions(formEntry(conditionField(textField(facts)), facts), facts),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,

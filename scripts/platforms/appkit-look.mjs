@@ -54,6 +54,7 @@ export const SOURCES = {
   rules: `${DOCS}nsruleeditor`,
   scrubber: `${DOCS}nsscrubber`,
   ruler: `${DOCS}nsrulerview`,
+  suggestions: `${DOCS}nstextsuggestionsdelegate`,
   touchBar: `${DOCS}nstouchbar`,
   colorWell: `${DOCS}nscolorwell`,
   colorPanel: `${DOCS}nscolorpanel`,

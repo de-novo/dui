@@ -46,6 +46,7 @@
     "rules": "https://developer.apple.com/documentation/appkit/nsruleeditor",
     "scrubber": "https://developer.apple.com/documentation/appkit/nsscrubber",
     "ruler": "https://developer.apple.com/documentation/appkit/nsrulerview",
+    "suggestions": "https://developer.apple.com/documentation/appkit/nstextsuggestionsdelegate",
     "touchBar": "https://developer.apple.com/documentation/appkit/nstouchbar",
     "colorWell": "https://developer.apple.com/documentation/appkit/nscolorwell",
     "colorPanel": "https://developer.apple.com/documentation/appkit/nscolorpanel",
@@ -1902,6 +1903,11 @@
       "dark": "#434343",
       "source": "measured"
     },
+    "suggestionBarChosen": {
+      "light": "#0064e1",
+      "dark": "#0059d1",
+      "source": "measured"
+    },
     "suggestionFill": {
       "light": "#31424f",
       "dark": "#31424f",
@@ -1910,6 +1916,36 @@
     "suggestionLine": {
       "light": "#24313b",
       "dark": "#24313b",
+      "source": "measured"
+    },
+    "suggestionListChosen": {
+      "light": "#005ad8",
+      "dark": "#0059d1",
+      "source": "measured"
+    },
+    "suggestionListChosenText": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "suggestionListFill": {
+      "light": "#ededed",
+      "dark": "#252525",
+      "source": "measured"
+    },
+    "suggestionListSecond": {
+      "light": "#6e6e6e",
+      "dark": "#a1a1a1",
+      "source": "measured"
+    },
+    "suggestionListText": {
+      "light": "#3b3b3b",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "suggestionListTitle": {
+      "light": "#adadad",
+      "dark": "#666666",
       "source": "measured"
     },
     "suggestionMark": {
@@ -19635,9 +19671,83 @@
                 }
               }
             ]
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "!variant:toolbar",
+              "!size:mini|small"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": 1,
+              "right": 1,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              }
+            }
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "!variant:toolbar",
+              "size:mini|small"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": 1,
+              "right": 1,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              },
+              "size": "small"
+            }
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "variant:toolbar"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": -7,
+              "right": -7,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              },
+              "variant": "toolbar"
+            }
           }
         ]
-      }
+      },
+      "hands": [
+        "size",
+        "variant"
+      ]
     },
     "segment": {
       "source": "segmented",
@@ -23310,6 +23420,309 @@
         ]
       }
     },
+    "suggestion": {
+      "source": "suggestions",
+      "plain": [
+        "regular",
+        "large",
+        "extra-large"
+      ],
+      "root": {
+        "name": "row",
+        "source": "measured",
+        "style": {
+          "width": "fill",
+          "alignItems": "center",
+          "paddingY": 3,
+          "paddingX": 6,
+          "whiteSpace": "nowrap",
+          "fontSize": 13,
+          "lineHeight": 16
+        },
+        "when": [
+          {
+            "if": [
+              "size:mini"
+            ],
+            "style": {
+              "fontSize": 11,
+              "lineHeight": 14
+            }
+          },
+          {
+            "if": [
+              "size:small"
+            ],
+            "style": {
+              "fontSize": 11,
+              "lineHeight": 14
+            }
+          },
+          {
+            "if": [
+              "hovered"
+            ],
+            "style": {
+              "color": "$suggestionListChosenText",
+              "background": "$suggestionListChosen",
+              "borderRadius": 4,
+              "cornerTopLeftShape": "continuous",
+              "cornerTopRightShape": "continuous",
+              "cornerBottomRightShape": "continuous",
+              "cornerBottomLeftShape": "continuous"
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar"
+            ],
+            "style": {
+              "height": 24,
+              "paddingX": 9
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "slot:icon"
+            ],
+            "style": {
+              "height": 24.5
+            }
+          },
+          {
+            "if": [
+              "variant:toolbar",
+              "hovered"
+            ],
+            "style": {
+              "background": "$suggestionBarChosen",
+              "borderRadius": 8
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "source": "measured",
+            "only": [
+              "slot:icon"
+            ],
+            "style": {
+              "width": 16,
+              "height": 16,
+              "marginEnd": 6
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "marginEnd": 5
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "marginEnd": 5
+                }
+              },
+              {
+                "if": [
+                  "size:mini",
+                  "slot:subtitle"
+                ],
+                "style": {
+                  "marginStart": -21,
+                  "marginEnd": 5
+                }
+              },
+              {
+                "if": [
+                  "size:small",
+                  "slot:subtitle"
+                ],
+                "style": {
+                  "marginStart": -21,
+                  "marginEnd": 5
+                }
+              }
+            ],
+            "slot": "icon"
+          },
+          {
+            "name": "words",
+            "style": {
+              "direction": "column",
+              "grow": 1
+            },
+            "parts": [
+              {
+                "name": "label",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "label"
+              },
+              {
+                "name": "content",
+                "style": {
+                  "whiteSpace": "nowrap"
+                },
+                "slot": "content"
+              },
+              {
+                "name": "subtitle",
+                "source": "measured",
+                "only": [
+                  "slot:subtitle"
+                ],
+                "style": {
+                  "fontSize": 11,
+                  "lineHeight": 14,
+                  "color": "$suggestionListSecond"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "hovered"
+                    ],
+                    "style": {
+                      "color": "$suggestionListChosenText"
+                    }
+                  }
+                ],
+                "slot": "subtitle"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "suggestion-list": {
+      "source": "suggestions",
+      "hands": [
+        "size",
+        "variant"
+      ],
+      "plain": [
+        "mini",
+        "small",
+        "regular",
+        "large",
+        "extra-large"
+      ],
+      "open": [
+        {
+          "if": [
+            "variant:toolbar"
+          ],
+          "what": "The colors, which shine through from behind the window, and the corners of that window; those of the list of AppKit are drawn"
+        },
+        {
+          "what": "The shadow around the list, which the window server draws, and what shines through it"
+        }
+      ],
+      "root": {
+        "name": "list",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "padding": 7,
+          "borderRadius": 8,
+          "background": "$suggestionListFill",
+          "color": "$suggestionListText",
+          "overflow": "hidden"
+        },
+        "when": [
+          {
+            "if": [
+              "variant:toolbar"
+            ],
+            "style": {
+              "padding": 5
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "sections",
+            "style": {
+              "direction": "column",
+              "width": "fill"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "suggestion-section": {
+      "source": "suggestions",
+      "hands": [
+        "size",
+        "variant"
+      ],
+      "plain": [
+        "mini",
+        "small",
+        "regular",
+        "large",
+        "extra-large"
+      ],
+      "root": {
+        "name": "section",
+        "source": "measured",
+        "style": {
+          "direction": "column",
+          "width": "fill"
+        },
+        "parts": [
+          {
+            "name": "title",
+            "source": "measured",
+            "only": [
+              "slot:title"
+            ],
+            "style": {
+              "height": 21,
+              "paddingTop": 3,
+              "paddingX": 6,
+              "whiteSpace": "nowrap",
+              "fontSize": 11,
+              "fontWeight": 500,
+              "lineHeight": 14,
+              "color": "$suggestionListTitle"
+            },
+            "when": [
+              {
+                "if": [
+                  "variant:toolbar"
+                ],
+                "style": {
+                  "height": 24,
+                  "paddingTop": 0,
+                  "paddingX": 9,
+                  "alignItems": "center",
+                  "fontWeight": 600
+                }
+              }
+            ],
+            "slot": "title"
+          },
+          {
+            "name": "rows",
+            "style": {
+              "direction": "column",
+              "width": "fill"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
     "switch": {
       "source": "switch",
       "plain": [
@@ -25726,7 +26139,8 @@
           "height": 24,
           "paddingStart": 6,
           "paddingEnd": 4,
-          "fontSize": 13
+          "fontSize": 13,
+          "position": "relative"
         },
         "when": [
           {
@@ -26082,9 +26496,82 @@
                 "slot": "content"
               }
             ]
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "!variant:toolbar",
+              "!size:mini|small"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": -9,
+              "right": -9,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              }
+            }
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "!variant:toolbar",
+              "size:mini|small"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": -9,
+              "right": -9,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              },
+              "size": "small"
+            }
+          },
+          {
+            "name": "suggestions",
+            "source": "measured",
+            "only": [
+              "slot:suggestions",
+              "variant:toolbar"
+            ],
+            "style": {
+              "position": "absolute",
+              "width": "auto",
+              "top": "100%",
+              "left": -7,
+              "right": -7,
+              "marginTop": 3
+            },
+            "use": {
+              "kind": "suggestion-list",
+              "slots": {
+                "content": "suggestions"
+              },
+              "variant": "toolbar"
+            }
           }
         ]
-      }
+      },
+      "hands": [
+        "size"
+      ]
     },
     "text-label": {
       "source": "field",
