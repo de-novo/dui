@@ -3657,8 +3657,10 @@
         {
           "as": "widgets.Image.alignment",
           "inputs": [
+            "rendering.RenderFittedBox.alignment",
             "rendering.RenderImage.alignment",
             "widgets.FadeInImage.alignment",
+            "widgets.FittedBox.alignment",
             "widgets.RawImage.alignment"
           ]
         },
@@ -5458,6 +5460,14 @@
           "inputs": [
             "material.TooltipThemeData.verticalOffset"
           ]
+        },
+        {
+          "as": "widgets.Align.alignment",
+          "state": "resizing",
+          "inputs": [
+            "widgets.AnimatedCrossFade.alignment",
+            "widgets.AnimatedSize.alignment"
+          ]
         }
       ],
       "bundles": [
@@ -6568,13 +6578,6 @@
         },
         {
           "reason": "context",
-          "needs": "the animated rectangle it is relative to",
-          "inputs": [
-            "widgets.RelativePositionedTransition.size"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the arrangement of the step headers, which are nodes of their own",
           "inputs": [
             "material.Stepper.type"
@@ -6609,55 +6612,6 @@
         },
         {
           "reason": "context",
-          "needs": "the clip outline a custom clipper computes from the laid-out size",
-          "inputs": [
-            "rendering.RenderClipOval.clipper",
-            "rendering.RenderClipPath.clipper",
-            "rendering.RenderClipRRect.clipper",
-            "rendering.RenderClipRSuperellipse.clipper",
-            "rendering.RenderClipRect.clipper",
-            "rendering.RenderPhysicalModel.clipper",
-            "rendering.RenderPhysicalShape.clipper",
-            "rendering.RenderSliverClipRRect.clipper",
-            "rendering.RenderSliverClipRect.clipper",
-            "widgets.ClipOval.clipper",
-            "widgets.ClipPath.clipper",
-            "widgets.ClipRRect.clipper",
-            "widgets.ClipRSuperellipse.clipper",
-            "widgets.ClipRect.clipper",
-            "widgets.PhysicalShape.clipper",
-            "widgets.SliverClipRRect.clipper",
-            "widgets.SliverClipRect.clipper"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the clip shape of the same object",
-          "inputs": [
-            "rendering.RenderClipOval.clipBehavior",
-            "rendering.RenderClipPath.clipBehavior",
-            "rendering.RenderClipRRect.clipBehavior",
-            "rendering.RenderClipRSuperellipse.clipBehavior",
-            "rendering.RenderPhysicalShape.clipBehavior",
-            "rendering.RenderSliverClipRRect.clipBehavior"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the clip shape of the same widget; the mode only turns that shape on or off",
-          "inputs": [
-            "rendering.ClipPathLayer.clipBehavior",
-            "rendering.ClipRRectLayer.clipBehavior",
-            "rendering.ClipRSuperellipseLayer.clipBehavior",
-            "widgets.ClipOval.clipBehavior",
-            "widgets.ClipPath.clipBehavior",
-            "widgets.ClipRRect.clipBehavior",
-            "widgets.ClipRSuperellipse.clipBehavior",
-            "widgets.SliverClipRRect.clipBehavior"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the colour of a system theme; the input that takes the colour decides the property",
           "inputs": [
             "dart:ui.SystemColorPalette.accentColor",
@@ -6680,14 +6634,6 @@
             "dart:ui.SystemColorPalette.selectedItem",
             "dart:ui.SystemColorPalette.selectedItemText",
             "dart:ui.SystemColorPalette.visitedText"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the constraints from the parent, between which it picks the size",
-          "inputs": [
-            "rendering.RenderConstrainedOverflowBox.fit",
-            "widgets.OverflowBox.fit"
           ]
         },
         {
@@ -6720,13 +6666,6 @@
         },
         {
           "reason": "context",
-          "needs": "the depth of the row in the tree; each level adds this start padding",
-          "inputs": [
-            "rendering.RenderTreeSliver.indentation"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the divider of the table, which it repeats below the last row",
           "inputs": [
             "material.DataTable.showBottomBorder"
@@ -6749,57 +6688,11 @@
         },
         {
           "reason": "context",
-          "needs": "the enclosing Directionality: this direction orders the children, while their text keeps the enclosing one",
-          "inputs": [
-            "painting.ImageConfiguration.textDirection",
-            "rendering.RenderAligningShiftedBox.textDirection",
-            "rendering.RenderClipRRect.textDirection",
-            "rendering.RenderClipRSuperellipse.textDirection",
-            "rendering.RenderFittedBox.textDirection",
-            "rendering.RenderFlex.textDirection",
-            "rendering.RenderImage.textDirection",
-            "rendering.RenderPadding.textDirection",
-            "rendering.RenderSliverClipRRect.textDirection",
-            "rendering.RenderSliverPadding.textDirection",
-            "rendering.RenderStack.textDirection",
-            "rendering.RenderTable.textDirection",
-            "rendering.RenderTransform.textDirection",
-            "rendering.RenderWrap.textDirection",
-            "rendering.ShapeBorderClipper.textDirection",
-            "widgets.ConstraintsTransformBox.textDirection",
-            "widgets.Flex.textDirection",
-            "widgets.IndexedStack.textDirection",
-            "widgets.OverflowBar.textDirection",
-            "widgets.ScrollbarPainter.textDirection",
-            "widgets.SlideTransition.textDirection",
-            "widgets.Stack.textDirection",
-            "widgets.Table.textDirection",
-            "widgets.UnconstrainedBox.textDirection",
-            "widgets.Wrap.textDirection"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the filtered backdrop, which it mixes with the content behind",
           "inputs": [
             "rendering.BackdropFilterLayer.blendMode",
             "rendering.RenderBackdropFilter.blendMode",
             "widgets.BackdropFilter.blendMode"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the heights of the bars of the same Scaffold",
-          "inputs": [
-            "material.Scaffold.extendBody",
-            "material.Scaffold.extendBodyBehindAppBar"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the indentation the row builder adds for each tree level",
-          "inputs": [
-            "widgets.TreeSliver.indentation"
           ]
         },
         {
@@ -6812,8 +6705,7 @@
             "dart:ui.Rect.center",
             "dart:ui.Rect.topLeft",
             "dart:ui.Rect.topRight",
-            "material.MaterialPointArcTween.center",
-            "rendering.BoxParentData.offset"
+            "material.MaterialPointArcTween.center"
           ]
         },
         {
@@ -6841,10 +6733,6 @@
             "dart:ui.TextBox.right",
             "dart:ui.TextBox.start",
             "dart:ui.TextBox.top",
-            "dart:ui.ViewConstraints.maxHeight",
-            "dart:ui.ViewConstraints.maxWidth",
-            "dart:ui.ViewConstraints.minHeight",
-            "dart:ui.ViewConstraints.minWidth",
             "dart:ui.ViewPadding.bottom",
             "dart:ui.ViewPadding.left",
             "dart:ui.ViewPadding.right",
@@ -6862,8 +6750,6 @@
           "needs": "the input that takes this size",
           "inputs": [
             "dart:ui.Rect.size",
-            "dart:ui.TargetImageSize.height",
-            "dart:ui.TargetImageSize.width",
             "painting.TextPainter.size",
             "rendering.AnnotatedRegionLayer.size"
           ]
@@ -6879,55 +6765,10 @@
         },
         {
           "reason": "context",
-          "needs": "the laid-out cross size: the column count is that size divided by this extent, rounded up",
-          "inputs": [
-            "rendering.SliverGridDelegateWithMaxCrossAxisExtent.maxCrossAxisExtent"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the laid-out size of the child",
-          "inputs": [
-            "widgets.SizeTransition.fixedCrossAxisSizeFactor"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the laid-out size of the child, of which a moving fraction shows",
-          "inputs": [
-            "widgets.SizeTransition.sizeFactor"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the laid-out size of the scaled child: it places the scaled child in the box",
-          "inputs": [
-            "rendering.RenderFittedBox.alignment",
-            "widgets.FittedBox.alignment"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the laid-out width of the action beside the text",
-          "inputs": [
-            "material.SnackBar.actionOverflowThreshold",
-            "material.SnackBarThemeData.actionOverflowThreshold"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the leading or trailing width and padding of the menu item",
           "inputs": [
             "cupertino.CupertinoMenuItem.leadingMidpointAlignment",
             "cupertino.CupertinoMenuItem.trailingMidpointAlignment"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the line the placeholder stands in and its baseline",
-          "inputs": [
-            "painting.PlaceholderDimensions.alignment",
-            "painting.PlaceholderSpan.alignment"
           ]
         },
         {
@@ -6939,47 +6780,10 @@
         },
         {
           "reason": "context",
-          "needs": "the measured width of the tab label",
-          "inputs": [
-            "material.TabBar.indicatorSize",
-            "material.TabBarTheme.indicatorSize",
-            "material.TabBarThemeData.indicatorSize"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the number of items and the selected one",
           "inputs": [
             "material.BottomNavigationBar.type",
             "material.BottomNavigationBarThemeData.type"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the overflow of the children along that axis",
-          "inputs": [
-            "material.MenuItemButton.overflowAxis",
-            "widgets.UnconstrainedBox.constrainedAxis"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the overlap of the pinned header above",
-          "inputs": [
-            "rendering.RenderSliverClipRRect.clipOverlap",
-            "rendering.RenderSliverClipRect.clipOverlap",
-            "widgets.SliverClipRRect.clipOverlap",
-            "widgets.SliverClipRect.clipOverlap"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the overlap of the slivers",
-          "inputs": [
-            "rendering.RenderViewportBase.paintOrder",
-            "widgets.ScrollView.paintOrder",
-            "widgets.ShrinkWrappingViewport.paintOrder",
-            "widgets.Viewport.paintOrder"
           ]
         },
         {
@@ -7020,50 +6824,12 @@
         },
         {
           "reason": "context",
-          "needs": "the resolved MediaQuery padding or keyboard inset",
-          "inputs": [
-            "cupertino.CupertinoPageScaffold.resizeToAvoidBottomInset",
-            "cupertino.CupertinoTabScaffold.resizeToAvoidBottomInset",
-            "material.ModalBottomSheetRoute.useSafeArea",
-            "material.NavigationBar.maintainBottomViewPadding",
-            "material.Scaffold.resizeToAvoidBottomInset",
-            "widgets.SafeArea.bottom",
-            "widgets.SafeArea.left",
-            "widgets.SafeArea.maintainBottomViewPadding",
-            "widgets.SafeArea.right",
-            "widgets.SafeArea.top",
-            "widgets.SliverSafeArea.bottom",
-            "widgets.SliverSafeArea.left",
-            "widgets.SliverSafeArea.right",
-            "widgets.SliverSafeArea.top"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the resolved MediaQuery padding; the larger of the two applies",
-          "inputs": [
-            "widgets.SafeArea.minimum",
-            "widgets.SliverSafeArea.minimum"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the result of the callback",
           "inputs": [
             "material.DropdownMenu.decorationBuilder",
-            "material.ReorderableListView.itemExtentBuilder",
             "material.Scaffold.bottomSheetScrimBuilder",
-            "rendering.RenderConstraintsTransformBox.constraintsTransform",
             "rendering.RenderShaderMask.shaderCallback",
-            "rendering.RenderSliverFixedExtentBoxAdaptor.itemExtentBuilder",
-            "rendering.RenderSliverVariedExtentList.itemExtentBuilder",
-            "widgets.ConstraintsTransformBox.constraintsTransform",
-            "widgets.ListView.itemExtentBuilder",
-            "widgets.ReorderableList.itemExtentBuilder",
-            "widgets.ShaderMask.shaderCallback",
-            "widgets.SliverReorderableList.itemExtentBuilder",
-            "widgets.SliverVariedExtentList.itemExtentBuilder",
-            "widgets.TreeSliver.treeRowExtentBuilder"
+            "widgets.ShaderMask.shaderCallback"
           ]
         },
         {
@@ -7090,106 +6856,12 @@
         },
         {
           "reason": "context",
-          "needs": "the row each decoration belongs to; the TableRow decoration converts",
-          "inputs": [
-            "rendering.RenderTable.rowDecorations"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the running size transition",
-          "inputs": [
-            "widgets.SizeTransition.axisAlignment"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the running size transition, inside which it places the child",
-          "inputs": [
-            "widgets.AnimatedCrossFade.alignment",
-            "widgets.AnimatedSize.alignment",
-            "widgets.SizeTransition.alignment"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the safe area padding of the screen",
-          "inputs": [
-            "material.AppBar.primary",
-            "material.Scaffold.primary",
-            "material.SliverAppBar.primary"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the screen orientation",
           "inputs": [
             "material.BottomNavigationBar.landscapeLayout",
             "material.BottomNavigationBarThemeData.landscapeLayout",
             "material.TimePickerDialog.orientation",
             "widgets.MediaQueryData.orientation"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the scroll axis; it gives the reading order across it",
-          "inputs": [
-            "rendering.RenderViewportBase.crossAxisDirection",
-            "widgets.RenderTwoDimensionalViewport.horizontalAxisDirection",
-            "widgets.ShrinkWrappingViewport.crossAxisDirection",
-            "widgets.TwoDimensionalViewport.horizontalAxisDirection",
-            "widgets.Viewport.crossAxisDirection"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the scroll extent before this sliver, which it fills up",
-          "inputs": [
-            "widgets.SliverFillRemaining.hasScrollBody"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the scroll offset, which picks an extent between the least and the greatest",
-          "inputs": [
-            "rendering.RenderSliverPersistentHeader.minExtent",
-            "widgets.SliverPersistentHeaderDelegate.minExtent"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the scroll offset; it is the size an item shrinks to at the edge",
-          "inputs": [
-            "material.CarouselView.shrinkExtent"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the scroll position",
-          "inputs": [
-            "material.FlexibleSpaceBar.collapseMode"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the scroll position; it hides the bar background at the top",
-          "inputs": [
-            "cupertino.CupertinoNavigationBar.automaticBackgroundVisibility",
-            "cupertino.CupertinoSliverNavigationBar.automaticBackgroundVisibility"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the scroll position; it hides the middle title while the large title shows",
-          "inputs": [
-            "cupertino.CupertinoSliverNavigationBar.alwaysShowMiddle"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the scroll position; it shows or hides the bottom widget",
-          "inputs": [
-            "cupertino.CupertinoSliverNavigationBar.bottomMode"
           ]
         },
         {
@@ -7270,21 +6942,6 @@
         },
         {
           "reason": "context",
-          "needs": "the viewport size and fraction, whose rest it adds before the first page",
-          "inputs": [
-            "widgets.PageView.padEnds",
-            "widgets.SliverFillViewport.padEnds"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the viewport size and the scroll position, by which the weights change the item sizes",
-          "inputs": [
-            "material.CarouselView.flexWeights"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "the widget colour whose default each theme token is",
           "inputs": [
             "material.ButtonThemeData.colorScheme"
@@ -7322,7 +6979,6 @@
             "material.ButtonBar.buttonAlignedDropdown",
             "material.ButtonBarThemeData.buttonAlignedDropdown",
             "material.ButtonThemeData.alignedDropdown",
-            "material.CarouselView.consumeMaxWeight",
             "material.DropdownButton.isDense",
             "material.InputDecoration.alignLabelWithHint",
             "material.InputDecoration.maintainHintHeight",
@@ -7338,68 +6994,11 @@
         },
         {
           "reason": "context",
-          "needs": "the widths of the leading and trailing widgets, which move the centred title",
-          "inputs": [
-            "material.AppBar.centerTitle",
-            "material.AppBarTheme.centerTitle",
-            "material.AppBarThemeData.centerTitle",
-            "material.FlexibleSpaceBar.centerTitle",
-            "material.SliverAppBar.centerTitle",
-            "widgets.NavigationToolbar.centerMiddle"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "the zero scroll offset of the viewport",
-          "inputs": [
-            "material.ReorderableListView.anchor",
-            "rendering.RenderViewport.anchor",
-            "widgets.ReorderableList.anchor",
-            "widgets.ScrollView.anchor",
-            "widgets.Viewport.anchor"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "whether it is refreshing",
-          "inputs": [
-            "material.RefreshIndicator.edgeOffset"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "whether the buttons get a padded 52 dp row or their own height",
           "inputs": [
             "material.ButtonBar.layoutBehavior",
             "material.ButtonBarThemeData.layoutBehavior",
             "material.ButtonThemeData.layoutBehavior"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "whether the icon matches the text direction",
-          "inputs": [
-            "material.AnimatedIcon.textDirection",
-            "widgets.Icon.textDirection"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "whether the parent leaves this axis unbounded",
-          "inputs": [
-            "rendering.RenderLimitedBox.maxHeight",
-            "rendering.RenderLimitedBox.maxWidth",
-            "widgets.LimitedBox.maxHeight",
-            "widgets.LimitedBox.maxWidth",
-            "widgets.Placeholder.fallbackHeight",
-            "widgets.Placeholder.fallbackWidth"
-          ]
-        },
-        {
-          "reason": "context",
-          "needs": "which edge the drawer slides from; the scaffold gives it as the start or the end drawer",
-          "inputs": [
-            "material.DrawerController.alignment"
           ]
         },
         {
@@ -7953,42 +7552,9 @@
         },
         {
           "reason": "context",
-          "needs": "the pixel size of the image file",
-          "inputs": [
-            "painting.DecorationImage.centerSlice",
-            "painting.ResizeImage.height",
-            "painting.ResizeImage.width",
-            "rendering.RenderImage.centerSlice",
-            "widgets.Image.centerSlice",
-            "widgets.RawImage.centerSlice"
-          ]
-        },
-        {
-          "reason": "context",
           "needs": "where the selected text or the pointer is while the app runs",
           "inputs": [
-            "cupertino.CupertinoAdaptiveTextSelectionToolbar.anchors",
-            "cupertino.CupertinoDesktopTextSelectionToolbar.anchor",
-            "cupertino.CupertinoSpellCheckSuggestionsToolbar.anchors",
-            "cupertino.CupertinoTextSelectionToolbar.anchorAbove",
-            "cupertino.CupertinoTextSelectionToolbar.anchorBelow",
-            "material.AdaptiveTextSelectionToolbar.anchors",
-            "material.DesktopTextSelectionToolbar.anchor",
-            "material.SpellCheckSuggestionsToolbar.anchor",
-            "material.SpellCheckSuggestionsToolbarLayoutDelegate.anchor",
-            "material.TextSelectionToolbar.anchorAbove",
-            "material.TextSelectionToolbar.anchorBelow",
-            "widgets.DesktopTextSelectionToolbarLayoutDelegate.anchor",
-            "widgets.SystemContextMenu.anchor",
-            "widgets.TextSelectionToolbarLayoutDelegate.anchorAbove",
-            "widgets.TextSelectionToolbarLayoutDelegate.anchorBelow"
-          ]
-        },
-        {
-          "reason": "measure-code",
-          "inputs": [
-            "material.Tooltip.positionDelegate",
-            "widgets.RawTooltip.positionDelegate"
+            "widgets.SystemContextMenu.anchor"
           ]
         },
         {
@@ -8024,6 +7590,181 @@
           "inputs": [
             "painting.FlutterLogoDecoration.style",
             "widgets.FlutterLogo.size"
+          ]
+        },
+        {
+          "reason": "surroundings",
+          "needs": "the facts around the element that its rule names",
+          "inputs": [
+            "cupertino.CupertinoAdaptiveTextSelectionToolbar.anchors",
+            "cupertino.CupertinoDesktopTextSelectionToolbar.anchor",
+            "cupertino.CupertinoNavigationBar.automaticBackgroundVisibility",
+            "cupertino.CupertinoPageScaffold.resizeToAvoidBottomInset",
+            "cupertino.CupertinoSliverNavigationBar.alwaysShowMiddle",
+            "cupertino.CupertinoSliverNavigationBar.automaticBackgroundVisibility",
+            "cupertino.CupertinoSliverNavigationBar.bottomMode",
+            "cupertino.CupertinoSpellCheckSuggestionsToolbar.anchors",
+            "cupertino.CupertinoTabScaffold.resizeToAvoidBottomInset",
+            "cupertino.CupertinoTextSelectionToolbar.anchorAbove",
+            "cupertino.CupertinoTextSelectionToolbar.anchorBelow",
+            "dart:ui.TargetImageSize.height",
+            "dart:ui.TargetImageSize.width",
+            "dart:ui.ViewConstraints.maxHeight",
+            "dart:ui.ViewConstraints.maxWidth",
+            "dart:ui.ViewConstraints.minHeight",
+            "dart:ui.ViewConstraints.minWidth",
+            "material.AdaptiveTextSelectionToolbar.anchors",
+            "material.AnimatedIcon.textDirection",
+            "material.AppBar.centerTitle",
+            "material.AppBar.primary",
+            "material.AppBarTheme.centerTitle",
+            "material.AppBarThemeData.centerTitle",
+            "material.CarouselView.consumeMaxWeight",
+            "material.CarouselView.flexWeights",
+            "material.CarouselView.shrinkExtent",
+            "material.DesktopTextSelectionToolbar.anchor",
+            "material.FlexibleSpaceBar.collapseMode",
+            "material.ModalBottomSheetRoute.useSafeArea",
+            "material.NavigationBar.maintainBottomViewPadding",
+            "material.RefreshIndicator.edgeOffset",
+            "material.ReorderableListView.anchor",
+            "material.ReorderableListView.itemExtentBuilder",
+            "material.Scaffold.extendBody",
+            "material.Scaffold.extendBodyBehindAppBar",
+            "material.Scaffold.primary",
+            "material.Scaffold.resizeToAvoidBottomInset",
+            "material.SliverAppBar.centerTitle",
+            "material.SliverAppBar.primary",
+            "material.SnackBar.actionOverflowThreshold",
+            "material.SnackBarThemeData.actionOverflowThreshold",
+            "material.SpellCheckSuggestionsToolbar.anchor",
+            "material.SpellCheckSuggestionsToolbarLayoutDelegate.anchor",
+            "material.TabBar.indicatorSize",
+            "material.TabBarTheme.indicatorSize",
+            "material.TabBarThemeData.indicatorSize",
+            "material.TextSelectionToolbar.anchorAbove",
+            "material.TextSelectionToolbar.anchorBelow",
+            "material.Tooltip.positionDelegate",
+            "painting.DecorationImage.centerSlice",
+            "painting.ImageConfiguration.textDirection",
+            "painting.ResizeImage.height",
+            "painting.ResizeImage.width",
+            "rendering.BoxParentData.offset",
+            "rendering.ClipPathLayer.clipBehavior",
+            "rendering.ClipRRectLayer.clipBehavior",
+            "rendering.ClipRSuperellipseLayer.clipBehavior",
+            "rendering.RenderAligningShiftedBox.textDirection",
+            "rendering.RenderClipOval.clipBehavior",
+            "rendering.RenderClipOval.clipper",
+            "rendering.RenderClipPath.clipBehavior",
+            "rendering.RenderClipPath.clipper",
+            "rendering.RenderClipRRect.clipBehavior",
+            "rendering.RenderClipRRect.clipper",
+            "rendering.RenderClipRRect.textDirection",
+            "rendering.RenderClipRSuperellipse.clipBehavior",
+            "rendering.RenderClipRSuperellipse.clipper",
+            "rendering.RenderClipRSuperellipse.textDirection",
+            "rendering.RenderClipRect.clipper",
+            "rendering.RenderConstrainedOverflowBox.fit",
+            "rendering.RenderConstraintsTransformBox.constraintsTransform",
+            "rendering.RenderFittedBox.textDirection",
+            "rendering.RenderFlex.textDirection",
+            "rendering.RenderImage.centerSlice",
+            "rendering.RenderImage.textDirection",
+            "rendering.RenderLimitedBox.maxHeight",
+            "rendering.RenderLimitedBox.maxWidth",
+            "rendering.RenderPadding.textDirection",
+            "rendering.RenderPhysicalModel.clipper",
+            "rendering.RenderPhysicalShape.clipBehavior",
+            "rendering.RenderPhysicalShape.clipper",
+            "rendering.RenderSliverClipRRect.clipBehavior",
+            "rendering.RenderSliverClipRRect.clipOverlap",
+            "rendering.RenderSliverClipRRect.clipper",
+            "rendering.RenderSliverClipRRect.textDirection",
+            "rendering.RenderSliverClipRect.clipOverlap",
+            "rendering.RenderSliverClipRect.clipper",
+            "rendering.RenderSliverFixedExtentBoxAdaptor.itemExtentBuilder",
+            "rendering.RenderSliverPadding.textDirection",
+            "rendering.RenderSliverPersistentHeader.minExtent",
+            "rendering.RenderSliverVariedExtentList.itemExtentBuilder",
+            "rendering.RenderStack.textDirection",
+            "rendering.RenderTable.rowDecorations",
+            "rendering.RenderTable.textDirection",
+            "rendering.RenderTransform.textDirection",
+            "rendering.RenderTreeSliver.indentation",
+            "rendering.RenderViewport.anchor",
+            "rendering.RenderViewportBase.crossAxisDirection",
+            "rendering.RenderWrap.textDirection",
+            "rendering.ShapeBorderClipper.textDirection",
+            "rendering.SliverGridDelegateWithMaxCrossAxisExtent.maxCrossAxisExtent",
+            "widgets.ClipOval.clipper",
+            "widgets.ClipPath.clipBehavior",
+            "widgets.ClipRRect.clipBehavior",
+            "widgets.ClipRRect.clipper",
+            "widgets.ClipRSuperellipse.clipBehavior",
+            "widgets.ClipRSuperellipse.clipper",
+            "widgets.ClipRect.clipper",
+            "widgets.ConstraintsTransformBox.constraintsTransform",
+            "widgets.ConstraintsTransformBox.textDirection",
+            "widgets.DesktopTextSelectionToolbarLayoutDelegate.anchor",
+            "widgets.Flex.textDirection",
+            "widgets.Icon.textDirection",
+            "widgets.IndexedStack.textDirection",
+            "widgets.LimitedBox.maxHeight",
+            "widgets.LimitedBox.maxWidth",
+            "widgets.ListView.itemExtentBuilder",
+            "widgets.NavigationToolbar.centerMiddle",
+            "widgets.OverflowBar.textDirection",
+            "widgets.OverflowBox.fit",
+            "widgets.PageView.padEnds",
+            "widgets.Placeholder.fallbackHeight",
+            "widgets.Placeholder.fallbackWidth",
+            "widgets.RawImage.centerSlice",
+            "widgets.RawTooltip.positionDelegate",
+            "widgets.RelativePositionedTransition.size",
+            "widgets.RenderTwoDimensionalViewport.horizontalAxisDirection",
+            "widgets.ReorderableList.anchor",
+            "widgets.ReorderableList.itemExtentBuilder",
+            "widgets.SafeArea.bottom",
+            "widgets.SafeArea.left",
+            "widgets.SafeArea.maintainBottomViewPadding",
+            "widgets.SafeArea.minimum",
+            "widgets.SafeArea.right",
+            "widgets.SafeArea.top",
+            "widgets.ScrollView.anchor",
+            "widgets.ScrollbarPainter.textDirection",
+            "widgets.ShrinkWrappingViewport.crossAxisDirection",
+            "widgets.SizeTransition.alignment",
+            "widgets.SizeTransition.axisAlignment",
+            "widgets.SizeTransition.fixedCrossAxisSizeFactor",
+            "widgets.SizeTransition.sizeFactor",
+            "widgets.SlideTransition.textDirection",
+            "widgets.SliverClipRRect.clipBehavior",
+            "widgets.SliverClipRRect.clipOverlap",
+            "widgets.SliverClipRRect.clipper",
+            "widgets.SliverClipRect.clipOverlap",
+            "widgets.SliverClipRect.clipper",
+            "widgets.SliverFillRemaining.hasScrollBody",
+            "widgets.SliverFillViewport.padEnds",
+            "widgets.SliverPersistentHeaderDelegate.minExtent",
+            "widgets.SliverReorderableList.itemExtentBuilder",
+            "widgets.SliverSafeArea.bottom",
+            "widgets.SliverSafeArea.left",
+            "widgets.SliverSafeArea.minimum",
+            "widgets.SliverSafeArea.right",
+            "widgets.SliverSafeArea.top",
+            "widgets.SliverVariedExtentList.itemExtentBuilder",
+            "widgets.Stack.textDirection",
+            "widgets.Table.textDirection",
+            "widgets.TextSelectionToolbarLayoutDelegate.anchorAbove",
+            "widgets.TextSelectionToolbarLayoutDelegate.anchorBelow",
+            "widgets.TreeSliver.indentation",
+            "widgets.TreeSliver.treeRowExtentBuilder",
+            "widgets.TwoDimensionalViewport.horizontalAxisDirection",
+            "widgets.UnconstrainedBox.textDirection",
+            "widgets.Viewport.anchor",
+            "widgets.Viewport.crossAxisDirection",
+            "widgets.Wrap.textDirection"
           ]
         }
       ]
