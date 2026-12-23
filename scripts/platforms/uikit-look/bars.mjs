@@ -45,6 +45,13 @@ function titleMenu(facts) {
   };
 }
 
+/// The number that tells a button it stands in a navigation bar.
+export const IN_BAR = "navigation";
+
+/// The words of a button of a navigation bar, which an inactive window dims more than its
+/// picture. A toolbar leaves both as they are.
+const wordColor = (facts) => facts.color("barWord", NAV, "words.0", "color", pair(facts, NAV, "fill.0"));
+
 /// The button that goes back: an arrow on glass and, when it names the page, the name.
 export function backButton(facts) {
   const { height } = room(facts);
@@ -64,7 +71,7 @@ export function backButton(facts) {
       parts: [
         { ...mark, only: ["!slot:icon"], style: { width: style.width, height: style.height, marginTop: style.top } },
         { name: "icon", style: { alignSelf: "center" }, slot: "icon" },
-        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height, marginTop: text.frame.y, marginStart: round(text.frame.x - beside.x - arrow.width) }, slot: "label" },
+        { name: "label", style: { whiteSpace: "nowrap", lineHeight: text.frame.height, marginTop: text.frame.y, marginStart: round(text.frame.x - beside.x - arrow.width), color: wordColor(facts) }, slot: "label" },
       ],
     },
   };
@@ -132,6 +139,7 @@ export function navigationBar(facts) {
   const bare = ["slot:title|subtitle|leading|trailing|center|prompt"];
   return {
     source: "navigation",
+    hands: [`number:${IN_BAR}=1`],
     open: [
       GLASS,
       unmeasured("Where the title goes when the buttons leave it no room in the middle"),
@@ -227,6 +235,7 @@ export function toolbarButton(facts) {
       style: { position: "relative", height, minWidth: height, paddingX: round(picture.x - wide.x), borderRadius: height / 2, alignItems: "center", justifyContent: "center", shrink: 0, ...glass(facts, "bar", NAV, 0), fontSize: weight.fontSize, fontWeight: weight.fontWeight },
       when: [
         { if: ["slot:label"], style: { paddingX: round(text.frame.x - frame.x) } },
+        { if: ["slot:label", `has:${IN_BAR}`], style: { color: wordColor(facts) } },
         { if: ["disabled"], style: { color: color("barDisabled", ".disabled", "words.0", 0) } },
         { if: ["variant:prominent"], style: { ...glass(facts, "barProminent", `${NAV}.prominent`, 2), color: facts.color("barProminentText", "toolbar.mixed", "icon.2"), fontWeight: font(words(facts, "prominent", "Done")).fontWeight } },
         { if: ["variant:shared|bare"], style: { background: "#00000000", boxShadow: "none" } },

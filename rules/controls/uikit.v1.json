@@ -111,6 +111,11 @@
       "dark": "#cce9ff",
       "source": "measured"
     },
+    "alertPreferredDisabledInactive": {
+      "light": "#e4e4e4",
+      "dark": "#ececec",
+      "source": "catalyst"
+    },
     "alertPreferredFill": {
       "light": "#0088ff",
       "dark": "#0091ff",
@@ -230,6 +235,16 @@
     "barProminentTextInactive": {
       "light": "#fdfdfe",
       "dark": "#f6f5f6",
+      "source": "catalyst"
+    },
+    "barWord": {
+      "light": "#191919",
+      "dark": "#f4f4f4",
+      "source": "measured"
+    },
+    "barWordInactive": {
+      "light": "#d5d5d5",
+      "dark": "#464646",
       "source": "catalyst"
     },
     "borderedPressedFill": {
@@ -596,7 +611,7 @@
     },
     "plainTitleInactive": {
       "light": "#808080",
-      "dark": "#0091ff",
+      "dark": "#9a9a9a",
       "source": "catalyst"
     },
     "progressFill": {
@@ -679,10 +694,20 @@
       "dark": "#7fffff",
       "source": "measured"
     },
+    "prominentGlassPressedTitleInactive": {
+      "light": "#fefefe",
+      "dark": "#f4f4f4",
+      "source": "catalyst"
+    },
     "prominentGlassTitle": {
       "light": "#85ffff",
       "dark": "#7fffff",
       "source": "measured"
+    },
+    "prominentGlassTitleInactive": {
+      "light": "#fefefe",
+      "dark": "#f4f4f4",
+      "source": "catalyst"
     },
     "quaternarySystemFill": {
       "light": "#74748014",
@@ -942,10 +967,21 @@
       "dark": "#f4f4f4",
       "source": "measured"
     },
+    "tableChosenText": {
+      "light": "#868687",
+      "dark": "#8e8e8f",
+      "source": "measured"
+    },
     "tableDelete": {
       "light": "#ff383c",
       "dark": "#ff4245",
       "source": "measured"
+    },
+    "tableHeading": {
+      "light": "#0088ff",
+      "dark": "#0091ff",
+      "source": "measured",
+      "author": "accentColor"
     },
     "tableIndex": {
       "light": "#0088ff",
@@ -1075,6 +1111,11 @@
       "dark": "#949494",
       "source": "catalyst"
     },
+    "tabSidebarView": {
+      "light": "#000000",
+      "dark": "#f4f4f4",
+      "source": "measured"
+    },
     "tertiaryLabel": {
       "light": "#00000042",
       "dark": "#ffffff3f",
@@ -1127,7 +1168,7 @@
     },
     "tintedTitleInactive": {
       "light": "#747474",
-      "dark": "#0091ff",
+      "dark": "#a7a7a7",
       "source": "catalyst"
     },
     "tintInactive": {
@@ -1531,9 +1572,20 @@
               "whiteSpace": "nowrap",
               "lineHeight": 20.5,
               "marginTop": 11.5,
-              "marginStart": 10.5
+              "marginStart": 10.5,
+              "color": "$barWord"
             },
-            "slot": "label"
+            "slot": "label",
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$barWordInactive"
+                }
+              }
+            ]
           }
         ]
       }
@@ -1563,21 +1615,6 @@
             "!size:medium"
           ],
           "what": "The second line and the arrows in the other sizes, which the UIKit host has not measured"
-        },
-        {
-          "if": [
-            "variant:prominent-glass",
-            "inactive"
-          ],
-          "what": "The title's color in an inactive window, too close to the fill for the host's marks; the active color is drawn"
-        },
-        {
-          "if": [
-            "variant:prominent-glass",
-            "pressed",
-            "inactive"
-          ],
-          "what": "The title's color in an inactive window, too close to the fill for the host's marks; the active color is drawn"
         }
       ],
       "root": {
@@ -2009,6 +2046,7 @@
             ],
             "style": {
               "background": "$prominentGlassFillInactive",
+              "color": "$prominentGlassTitleInactive",
               "borderColor": "$prominentGlassEdgeInactive"
             }
           },
@@ -2058,6 +2096,7 @@
             ],
             "style": {
               "background": "$prominentGlassPressedFillInactive",
+              "color": "$prominentGlassPressedTitleInactive",
               "borderColor": "$prominentGlassPressedEdgeInactive"
             }
           },
@@ -2321,6 +2360,9 @@
           ],
           "what": "The surface behind the buttons, which the UIKit host has not measured"
         }
+      ],
+      "hands": [
+        "number:navigation"
       ],
       "root": {
         "name": "row",
@@ -4368,6 +4410,16 @@
             "style": {
               "color": "$alertPreferredDisabled"
             }
+          },
+          {
+            "if": [
+              "variant:preferred",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "color": "$alertPreferredDisabledInactive"
+            }
           }
         ],
         "parts": [
@@ -5658,6 +5710,9 @@
     },
     "navigation-bar": {
       "source": "navigation",
+      "hands": [
+        "number:navigation=1"
+      ],
       "open": [
         {
           "what": "The glass material: its blur, its shadow and the light along its edge; one measured fill and edge color are drawn"
@@ -8741,7 +8796,8 @@
                       "letterSpacing": 0.3071,
                       "justifyContent": "center",
                       "fontSize": 17,
-                      "fontWeight": 500
+                      "fontWeight": 500,
+                      "color": "$tabSidebarView"
                     }
                   }
                 ],
@@ -8838,7 +8894,7 @@
               "minHeight": 0,
               "paddingY": 8,
               "lineHeight": 20.5,
-              "color": "$label"
+              "color": "$tabSidebarView"
             }
           },
           {
@@ -8975,9 +9031,6 @@
       "open": [
         {
           "what": "A table in a compact width, which shows its first column alone"
-        },
-        {
-          "what": "The line above a chosen row, which SwiftUI leaves out"
         }
       ],
       "root": {
@@ -9034,16 +9087,7 @@
               "height": 41,
               "fontSize": 15,
               "fontWeight": 600,
-              "color": "$tint"
-            }
-          },
-          {
-            "if": [
-              "variant:header",
-              "inactive"
-            ],
-            "style": {
-              "color": "$tintInactive"
+              "color": "$tableHeading"
             }
           }
         ],
@@ -9067,7 +9111,8 @@
             "name": "line",
             "only": [
               "!variant:header",
-              "!selected"
+              "!selected",
+              "!next:selected"
             ],
             "style": {
               "position": "absolute",
@@ -9101,6 +9146,15 @@
                 ],
                 "style": {
                   "color": "$tableText"
+                }
+              },
+              {
+                "if": [
+                  "!variant:header",
+                  "selected"
+                ],
+                "style": {
+                  "color": "$tableChosenText"
                 }
               },
               {
@@ -9152,18 +9206,8 @@
                   "width": 10.5,
                   "height": 6,
                   "marginStart": 10.5,
-                  "color": "$tint"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "inactive"
-                    ],
-                    "style": {
-                      "color": "$tintInactive"
-                    }
-                  }
-                ]
+                  "color": "$tableHeading"
+                }
               },
               {
                 "name": "descending",
@@ -9176,18 +9220,8 @@
                   "width": 10.5,
                   "height": 6,
                   "marginStart": 10.5,
-                  "color": "$tint"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "inactive"
-                    ],
-                    "style": {
-                      "color": "$tintInactive"
-                    }
-                  }
-                ]
+                  "color": "$tableHeading"
+                }
               }
             ]
           },
@@ -9430,6 +9464,25 @@
             ],
             "style": {
               "paddingX": 16
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "has:navigation"
+            ],
+            "style": {
+              "color": "$barWord"
+            }
+          },
+          {
+            "if": [
+              "slot:label",
+              "has:navigation",
+              "inactive"
+            ],
+            "style": {
+              "color": "$barWordInactive"
             }
           },
           {

@@ -143,6 +143,8 @@ func datePickerProbes(_ view: UIView) -> [String: Probe] {
   var probes: [String: Probe] = ["band": .extent(CGPoint(x: 24, y: middle))]
   let labels = labelViews(in: view).filter { sequence(first: $0.label as UIView, next: \.superview).contains { $0 is UITableViewCell } }
   guard let first = labels.first?.frame.minX else { return probes }
+  // SwiftUI draws the label before the wheels without a view of its own.
+  if view.bounds.width > 320 { probes["words.label"] = .text(CGRect(x: 0, y: middle - 14, width: 60, height: 28), "Label") }
   for step in -4...4 {
     let near = labels.filter { abs($0.frame.minX - first) < 60 && $0.label.font.pointSize == (step == 0 ? 23.5 : 21) }
       .sorted { abs($0.frame.midY - middle) < abs($1.frame.midY - middle) }

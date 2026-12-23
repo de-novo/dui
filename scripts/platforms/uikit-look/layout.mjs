@@ -1,7 +1,7 @@
 // SwiftUI containers of a few parts: the labeled value, the icon label, the menu picker, the
 // control group and the split view. Their gaps and sizes come from where the host's pictures
 // show ink: `segments` are the runs of ink along one row.
-import { sharedGlass } from "./bars.mjs";
+import { IN_BAR, sharedGlass } from "./bars.mjs";
 import { text, unmeasured } from "./shared.mjs";
 
 const ink = (facts, id) => facts.case(id).scenes.light.ink;
@@ -90,6 +90,7 @@ export function controlGroup(facts) {
   return {
     source: "group",
     open: [unmeasured("The space between the buttons", "!variant:bar"), unmeasured("The surface behind the buttons", "!variant:bar")],
+    hands: [`number:${IN_BAR}`],
     root: {
       name: "row",
       style: { alignItems: "center" },

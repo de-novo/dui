@@ -125,7 +125,7 @@ func accessoryProbes(_ view: UIView) -> [String: Probe] {
 func tabSidebarProbes(_ view: UIView) -> [String: Probe] {
   guard let chosen = labelFrame("One", in: view) else { return [:] }
   guard let group = labelFrame("Group", in: view) else {
-    return ["header": .text(CGRect(x: 24, y: 20, width: 120, height: 36), "Header"), "bottom": .text(CGRect(x: 60, y: view.bounds.maxY - 34, width: 180, height: 24), "Bottom")]
+    return ["words.header": .text(CGRect(x: 24, y: 20, width: 120, height: 36), "Header"), "words.bottom": .text(CGRect(x: 60, y: view.bounds.maxY - 34, width: 180, height: 24), "Bottom")]
   }
   var probes: [String: Probe] = [
     "glass": .extent(CGPoint(x: 200, y: group.midY)),

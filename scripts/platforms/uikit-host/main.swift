@@ -89,11 +89,22 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     }
   }
 
+  /// The first pictures of a process keep the active tint in a dark inactive window; after one
+  /// control was drawn in every scene, each control has the colors of its own scene.
+  func warmUp() {
+    for scene in Scene.all {
+      let window = host(UISwitch(), in: scene) { $0.intrinsicContentSize }
+      _ = picture(of: window, scale: 1)
+      window.isHidden = true
+    }
+  }
+
   func run() throws {
     guard let first = arguments.first else { throw HostError("usage: uikit-host OUTPUT") }
     let output = URL(fileURLWithPath: first)
     let pictures = output.appendingPathComponent("pictures")
     try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
+    warmUp()
     var cases: Facts = [:]
     for spec in specs where only.isEmpty || only.contains(spec.kind) {
       for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {

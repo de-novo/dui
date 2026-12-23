@@ -49,7 +49,8 @@ func buttonProbes(_ view: UIView) -> [String: Probe] {
   var probes: [String: Probe] = ["shape": .fill(view.bounds, background: around)]
   probes.merge(surfaceProbes(view, clearX: 6)) { first, _ in first }
   if let label = (view as? UIButton)?.titleLabel, label.frame.width > 0 {
-    probes["title"] = .markOnFill(label.frame.insetBy(dx: -1, dy: -1))
+    // The white title of prominent glass is close to the glass of an inactive window.
+    probes["title"] = .markOnFill(label.frame.insetBy(dx: -1, dy: -1), least: 6)
   }
   return probes
 }
@@ -173,6 +174,8 @@ func searchProbes(_ view: UIView) -> [String: Probe] {
   for words in ["One", "Two"] {
     guard let label = labelFrame(words, in: view) else { continue }
     probes["token.\(words)"] = .extent(CGPoint(x: label.minX - 2, y: label.midY))
+    // The words the person typed follow the last token, and no label answers for them.
+    if words == "Two" { probes["words.text"] = .text(CGRect(x: label.maxX + 5, y: text.minY, width: 60, height: text.height), "Text") }
   }
   return probes
 }
