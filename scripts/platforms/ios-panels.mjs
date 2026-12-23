@@ -56,8 +56,8 @@ function picture(device) {
 
 /// Opens one panel and takes its picture. Returns how often it was taken.
 function take(device, data, id, scheme, empty) {
-  const facts = `${data}/Documents/${id}.json`;
-  rmSync(facts, { force: true });
+  const [facts, thrown] = ["json", "txt"].map((end) => `${data}/Documents/${id}.${end}`);
+  for (const file of [facts, thrown]) rmSync(file, { force: true });
   run("xcrun", ["simctl", "launch", "--terminate-running-process", device, APP], { env: { ...process.env, SIMCTL_CHILD_DUI_PANEL: id } });
   let last;
   for (let count = 1; count <= 20; count += 1) {
@@ -68,6 +68,7 @@ function take(device, data, id, scheme, empty) {
       renameSync(TAKE, pictureOf(id, scheme));
       return count;
     }
+    if (existsSync(thrown)) throw new Error(`UIKit threw: ${readFileSync(thrown, "utf8")}`);
     last = now;
   }
   // What it shows then may say why.
