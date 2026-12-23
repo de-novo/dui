@@ -1512,6 +1512,66 @@
       "dark": "#1e1e1e",
       "source": "colors"
     },
+    "windowTabChosenInk": {
+      "light": "#4b4b4b",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "windowTabChosenInkInactive": {
+      "light": "#b3b3b3",
+      "dark": "#797979",
+      "source": "measured"
+    },
+    "windowTabFill": {
+      "light": "#f8f8f8",
+      "dark": "#494949",
+      "source": "measured"
+    },
+    "windowTabFillInactive": {
+      "light": "#f1f1f1",
+      "dark": "#383838",
+      "source": "measured"
+    },
+    "windowTabInk": {
+      "light": "#737373",
+      "dark": "#a7a7a7",
+      "source": "measured"
+    },
+    "windowTabInkInactive": {
+      "light": "#aaaaaa",
+      "dark": "#6c6c6c",
+      "source": "measured"
+    },
+    "windowTabLine": {
+      "light": "#d1d1d1",
+      "dark": "#252525",
+      "source": "measured"
+    },
+    "windowTabRim": {
+      "light": "#ffffff",
+      "dark": "#6d6d6d",
+      "source": "measured"
+    },
+    "windowTabRimInactive": {
+      "light": "#fcfcfc",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "windowTabRimInner": {
+      "light": "#fdfdfd",
+      "dark": "#606060",
+      "source": "measured"
+    },
+    "windowTabRimInnerInactive": {
+      "light": "#f8f8f8",
+      "dark": "#4c4d4d",
+      "source": "measured"
+    },
+    "windowTabTrack": {
+      "light": "#e5e5e5",
+      "dark": "#2b2b2b",
+      "source": "measured"
+    },
     "zoomButton": {
       "light": "#34c759",
       "dark": "#34c759",
@@ -13809,7 +13869,8 @@
       "hands": [
         "size",
         "disabled",
-        "inactive"
+        "inactive",
+        "variant"
       ],
       "plain": [
         "regular",
@@ -13876,9 +13937,93 @@
             "style": {
               "background": "$sideTabTrack"
             }
+          },
+          {
+            "if": [
+              "variant:window"
+            ],
+            "style": {
+              "width": "fill",
+              "height": 28,
+              "paddingX": 8,
+              "background": "#00000000",
+              "borderRadius": 0
+            }
           }
         ],
         "parts": [
+          {
+            "name": "track",
+            "source": "measured",
+            "only": [
+              "variant:window"
+            ],
+            "style": {
+              "grow": 1,
+              "padding": 2,
+              "gap": 1,
+              "overflow": "hidden",
+              "borderRadius": 14,
+              "background": "$windowTabTrack"
+            },
+            "parts": [
+              {
+                "name": "place",
+                "repeat": "slot:content",
+                "style": {
+                  "position": "relative",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "minWidth": 0
+                },
+                "parts": [
+                  {
+                    "name": "line",
+                    "source": "measured",
+                    "only": [
+                      "!first"
+                    ],
+                    "style": {
+                      "position": "absolute",
+                      "left": -1,
+                      "top": 3,
+                      "width": 1,
+                      "height": 18,
+                      "background": "$windowTabLine"
+                    },
+                    "when": [
+                      {
+                        "if": [
+                          "item:selected"
+                        ],
+                        "style": {
+                          "background": "#00000000"
+                        }
+                      },
+                      {
+                        "if": [
+                          "previous:selected"
+                        ],
+                        "style": {
+                          "background": "#00000000"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "tab",
+                    "style": {
+                      "grow": 1,
+                      "direction": "column",
+                      "minWidth": 0
+                    },
+                    "slot": "item",
+                    "stretch": true
+                  }
+                ]
+              }
+            ]
+          },
           {
             "name": "place",
             "repeat": "slot:content",
@@ -13977,7 +14122,10 @@
     "tab-bar-item": {
       "source": "tabView",
       "plain": [
-        "regular"
+        "regular",
+        "bottom",
+        "left",
+        "right"
       ],
       "root": {
         "name": "segment",
@@ -14171,6 +14319,71 @@
               "background": "$segmentFillDisabledInactive",
               "color": "$segmentOnFillDisabledInactive"
             }
+          },
+          {
+            "if": [
+              "variant:window"
+            ],
+            "style": {
+              "height": 24,
+              "borderRadius": 12,
+              "fontSize": 11,
+              "position": "relative",
+              "minWidth": 0,
+              "color": "$windowTabInk"
+            }
+          },
+          {
+            "if": [
+              "variant:window",
+              "inactive"
+            ],
+            "style": {
+              "color": "$windowTabInkInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:window",
+              "slot:label"
+            ],
+            "style": {
+              "paddingX": 0,
+              "paddingBottom": 1
+            }
+          },
+          {
+            "if": [
+              "variant:window",
+              "selected"
+            ],
+            "style": {
+              "background": "$windowTabFill",
+              "color": "$windowTabChosenInk",
+              "boxShadow": "inset 0px 0px 0px 0.5px $windowTabRim, inset 0px 0px 0px 1px $windowTabRimInner, 0px 8px 35px 0px #00000017"
+            }
+          },
+          {
+            "if": [
+              "variant:window",
+              "selected",
+              "inactive"
+            ],
+            "style": {
+              "background": "$windowTabFillInactive",
+              "color": "$windowTabChosenInkInactive",
+              "boxShadow": "inset 0px 0px 0px 0.5px $windowTabRimInactive, inset 0px 0px 0px 1px $windowTabRimInnerInactive, 0px 8px 35px 0px #00000017"
+            }
+          },
+          {
+            "if": [
+              "variant:window",
+              "selected",
+              "inactive"
+            ],
+            "style": {
+              "boxShadow": "inset 0px 0px 0px 0.5px $windowTabRimInactive, inset 0px 0px 0px 1px $windowTabRimInnerInactive"
+            }
           }
         ],
         "parts": [
@@ -14191,6 +14404,21 @@
               "whiteSpace": "nowrap"
             },
             "slot": "content"
+          },
+          {
+            "name": "accessory",
+            "source": "measured",
+            "only": [
+              "slot:accessory"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "bottom": 0,
+              "right": 5,
+              "alignItems": "center"
+            },
+            "slot": "accessory"
           }
         ]
       }

@@ -1,25 +1,84 @@
 // Tab views: a page in a box, with the segments that choose it over one side of the box.
 import { round, sized } from "./facts.mjs";
-import { corner, rings } from "./splits.mjs";
+import { corner, glassShadow, rings } from "./splits.mjs";
 import { segment, segmentedControl, segmentHeight } from "./segments.mjs";
 
 const SIDES = ["left", "right"];
 const SIDEWAYS = `variant:${SIDES.join("|")}`;
 const caseOf = (variant, size) => [variant ? `page.${variant}` : "page", size].filter((one) => one && one !== "regular").join("-");
 
+const WINDOW = ["variant:window"];
+const tabsOf = (part) => ["tab-bar.window", part].filter(Boolean).join("-");
+
+/// The track with the tabs of a window: the front tab on glass, a line between two others.
+function windowTrack(facts) {
+  const { height } = facts.frame(tabsOf());
+  const shape = facts.probe(tabsOf("last"), "shape");
+  const pill = facts.probe(tabsOf(), "pill");
+  const line = facts.probe(tabsOf("three"), "between");
+  const [side, inset] = [shape.x, pill.y - 1];
+  return {
+    room: { width: "fill", height, paddingX: side, background: "#00000000", borderRadius: 0 },
+    track: {
+      name: "track",
+      source: "measured",
+      only: WINDOW,
+      style: { grow: 1, padding: inset, gap: 1, overflow: "hidden", borderRadius: height / 2, background: facts.color("windowTabTrack", tabsOf(), "track") },
+      parts: [
+        {
+          name: "place",
+          repeat: "slot:content",
+          style: { position: "relative", grow: 1, flexBasis: 0, minWidth: 0 },
+          parts: [
+            {
+              name: "line",
+              source: "measured",
+              only: ["!first"],
+              style: { position: "absolute", left: -1, top: line.y - inset, width: line.width, height: line.height, background: facts.color("windowTabLine", tabsOf("three"), "between", "color") },
+              when: ["item", "previous"].map((one) => ({ if: [`${one}:selected`], style: { background: "#00000000" } })),
+            },
+            { name: "tab", style: { grow: 1, direction: "column", minWidth: 0 }, slot: "item", stretch: true },
+          ],
+        },
+      ],
+    },
+  };
+}
+
+/// The tab of a window: its title in the middle, and at its end the view that an app adds.
+function windowTab(facts) {
+  const ink = (token, probe) => facts.color(token, tabsOf(), probe, "color");
+  const color = (token, probe, field) => facts.color(token, tabsOf(), probe, field);
+  const { height, y } = facts.probe(tabsOf(), "pill");
+  const { x, width } = facts.probe(tabsOf("accessory"), "accessory");
+  const end = facts.frame(tabsOf()).width - facts.probe(tabsOf("last"), "shape").x - (y - 1);
+  return {
+    when: [
+      { if: WINDOW, style: { height: height + 2, borderRadius: height / 2 + 1, fontSize: 11, position: "relative", minWidth: 0, color: ink("windowTabInk", "ink") } },
+      { if: [...WINDOW, "slot:label"], style: { paddingX: 0, paddingBottom: 1 } },
+      { if: [...WINDOW, "selected"], style: { background: color("windowTabFill", "pill", "color"), color: ink("windowTabChosenInk", "chosenInk"), boxShadow: `${rings(color("windowTabRim", "pillRim"), color("windowTabRimInner", "pillRimInner"))}, ${glassShadow(facts)}` } },
+      { if: [...WINDOW, "selected", "inactive"], style: { boxShadow: rings("$windowTabRimInactive", "$windowTabRimInnerInactive") } },
+    ],
+    accessory: { name: "accessory", source: "measured", only: ["slot:accessory"], style: { position: "absolute", top: 0, bottom: 0, right: round(end - x - width), alignItems: "center" }, slot: "accessory" },
+  };
+}
+
 /// The segments of a tab view. Those at a side are turned, from the top down on both sides.
 export function tabBar(facts) {
   const base = segmentedControl(facts);
   const [place] = base.root.parts;
   const left = { if: ["variant:left"], style: { direction: "row-reverse" } };
+  const { room, track } = windowTrack(facts);
   return {
     ...base,
     source: "tabView",
+    hands: [...base.hands, "variant"],
     plain: [...base.plain, "bottom"],
     root: {
       ...base.root,
-      when: [...base.root.when, left, { if: [SIDEWAYS], style: { background: seeThrough(facts) } }],
-      parts: [{ ...place, when: [...(place.when ?? []), left] }],
+      when: [...base.root.when, left, { if: [SIDEWAYS], style: { background: seeThrough(facts) } }, { if: WINDOW, style: room }],
+      // The first repetition takes the tabs, so the one that stands behind a condition goes first.
+      parts: [track, { ...place, when: [...(place.when ?? []), left] }],
     },
   };
 }
@@ -50,7 +109,13 @@ export function tabItem(facts) {
     if (paddingX === undefined || size === "extra-large") return entry;
     return { ...entry, style: { paddingX: round(paddingX + more(size)) } };
   });
-  return { ...base, source: "tabView", root: { ...base.root, when } };
+  const window = windowTab(facts);
+  return {
+    ...base,
+    source: "tabView",
+    plain: [...base.plain, "bottom", ...SIDES],
+    root: { ...base.root, when: [...when, ...window.when], parts: [...base.root.parts, window.accessory] },
+  };
 }
 
 /// The rect of the box, by the flat area inside its rim of half a point, and of the page.

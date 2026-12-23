@@ -8,8 +8,9 @@ const divider = (style) => `split-view.${style}`;
 const STACKED = "has:stacked";
 const PLAIN = ["!variant:thick|pane-splitter"];
 
-/// The shadow under the glass, from the darkness above and below it.
-function shadow(facts, glass) {
+/// The shadow under a sheet of glass, from the darkness above and below that of a sidebar.
+export function glassShadow(facts) {
+  const glass = facts.probe(id("sidebar"), "glass");
   const { points, scenes } = facts.case(id("sidebar"));
   const dark = (name) => 1 - parseInt(scenes.light.measured[name].slice(1, 3), 16) / 255;
   const profile = Object.entries(points).filter(([name]) => name.startsWith("shadow")).map(([name, { y }]) => ({ y, dark: dark(name) }));
@@ -34,7 +35,7 @@ export function sidebarGlass(facts) {
   const [fill, outer, inner] = [["Fill", "glass", "color"], ["Rim", "rim"], ["RimInner", "rimInner"]].map(([name, probe, field]) => facts.color(`sidebarGlass${name}`, id("sidebar"), probe, field));
   return {
     inset,
-    style: { background: fill, borderRadius: corner(facts, id("sidebar"), "box", 2), boxShadow: `${rings(outer, inner)}, ${shadow(facts, glass)}` },
+    style: { background: fill, borderRadius: corner(facts, id("sidebar"), "box", 2), boxShadow: `${rings(outer, inner)}, ${glassShadow(facts)}` },
     when: [{ if: ["inactive"], style: { boxShadow: "none" } }],
   };
 }
