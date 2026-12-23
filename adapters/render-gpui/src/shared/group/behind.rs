@@ -5,11 +5,11 @@
 //! lies `1 / magnification` as far from the center, moved by the focus offset
 //! (`_MagnifierPainter`, `packages/flutter/lib/src/widgets/magnifier.dart`, BSD-3-Clause).
 
-use super::{Ramp, Raster, Rect, Values, clip_into, material::Material, sub_raster};
+use super::{Ramp, Raster, Rect, Values, clip_into, glass::Glass, material::Material, sub_raster};
 use crate::{
     RenderEnv,
     color_filter::Step,
-    effect_group, effects,
+    effects,
     raster::Pixel,
     shared::{
         radii::elliptical_radii,
@@ -33,6 +33,8 @@ pub(super) enum Behind {
     Lens(Lens),
     /// Under a system material.
     Material(Material),
+    /// Under glass.
+    Glass(Glass),
     /// Blurred more in one place than in another.
     Ramp(Ramp),
 }
@@ -92,6 +94,9 @@ impl Behind {
         if let Some(material) = Material::of(values) {
             return Ok(Some(Self::Material(material)));
         }
+        if let Some(glass) = Glass::of(values) {
+            return Ok(Some(Self::Glass(glass)));
+        }
         let ramp = Ramp::of(values)?.filter(|ramp| ramp.backdrop);
         Ok(ramp
             .map(Self::Ramp)
@@ -103,7 +108,7 @@ impl Behind {
         match self {
             Self::Filtered(_) => "backdropBlur",
             Self::Lens(_) => "lensMagnification",
-            Self::Material(_) => "surfaceMaterial",
+            Self::Material(_) | Self::Glass(_) => "surfaceMaterial",
             Self::Ramp(_) => "blurRamp",
         }
     }
@@ -111,12 +116,10 @@ impl Behind {
     /// The area behind the box that it reads, for lengths `scale` times the model's.
     pub(super) fn area(&self, border_box: Rect, scale: f32) -> Rect {
         match self {
-            Self::Filtered(steps) => {
-                let reach = effect_group::extent(steps).into_iter().fold(0.0, f32::max);
-                border_box.dilate(px(reach * scale))
-            }
             Self::Lens(lens) => lens.area(border_box, scale).dilate(px(1.0)),
-            Self::Material(_) => border_box,
+            // A filter sees the box alone, mirrored at its edges.
+            Self::Filtered(_) | Self::Material(_) => border_box,
+            Self::Glass(glass) => border_box.dilate(px(glass.sees() * scale)),
             // A sample on the edge of the box lies between a pixel inside and one outside.
             Self::Ramp(_) => border_box.dilate(px(1.0)),
         }

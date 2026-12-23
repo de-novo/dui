@@ -38,6 +38,8 @@ mod blending;
 mod box_paint;
 mod description;
 mod filter_passes;
+mod glass;
+mod glass_shapes;
 mod isolation;
 mod masks;
 mod material;
@@ -52,6 +54,7 @@ use blending::{blend_into, clip_into, over_into, sub_raster, work};
 pub(super) use box_paint::fill_ring;
 use description::{describe, key_rect};
 use filter_passes::backdrop;
+pub(super) use glass::is_drawn as draws_glass;
 use masks::reflection;
 pub(crate) use material::is_drawn as draws_material;
 use plan::effect;
@@ -378,6 +381,9 @@ impl Drawer<'_, '_> {
             Ok(Some(Behind::Material(material))) if !root => {
                 let steps = material.steps(painter.dark(&node.id));
                 backdrop(&mut layer, out, place, &values, &steps);
+            }
+            Ok(Some(Behind::Glass(glass))) if !root => {
+                self.glass(&mut layer, out, node, glass);
             }
             Ok(Some(Behind::Lens(lens))) if !root => {
                 behind::magnify(&mut layer, out, place, &values, lens);

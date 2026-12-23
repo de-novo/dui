@@ -97,7 +97,7 @@ impl Look {
 }
 
 impl Material {
-    /// The material of a box; `None` without one, and for glass, which is not drawn.
+    /// The material of a box; `None` without one, and for glass (see `glass`).
     pub(super) fn of(values: &Values) -> Option<Self> {
         let level = match keyword(values, "surfaceMaterial")? {
             "ultra-thin" => Level::UltraThin,
@@ -138,9 +138,9 @@ impl Material {
     }
 }
 
-/// Whether a material of a platform is drawn: glass is not.
+/// Whether the box shows a system material or glass.
 pub(crate) fn is_drawn(values: &Values) -> bool {
-    Material::of(values).is_some()
+    Material::of(values).is_some() || super::glass::is_drawn(values)
 }
 
 #[cfg(test)]
@@ -207,13 +207,11 @@ mod tests {
     }
 
     #[test]
-    fn glass_and_no_material_are_not_drawn_here() {
-        for word in ["none", "glass", "glass-clear"] {
+    fn glass_is_no_blurred_grey() {
+        for (word, drawn) in [("none", false), ("glass", true), ("glass-clear", true)] {
             let value = RValue::Keyword(word.to_owned());
-            assert!(!is_drawn(&Values::from([(
-                "surfaceMaterial".into(),
-                value
-            )])));
+            let values = Values::from([("surfaceMaterial".into(), value)]);
+            assert_eq!((Material::of(&values), is_drawn(&values)), (None, drawn));
         }
     }
 }

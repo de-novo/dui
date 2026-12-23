@@ -1419,7 +1419,27 @@ Built-CSS `transform-origin` is one authored declaration that feeds both model a
 
 With `materialActivity: inactive` the material is one opaque grey: 0.9412 in a light window and 0.1569 in a dark one, and for `bar` its own grey. `auto` and `match-window` show an active window. `chrome` has no inactive look.
 
-These are the values of SwiftUI on macOS 26.5, and for `chrome` those of UIKit in Mac Catalyst 26.5. They were not checked on an iPhone. macOS also lays 5% of the color of the desktop picture over a material (10% over some in a dark window); a model has no desktop picture, so a renderer leaves it out. `glass`, `glass-clear` and `surfaceMaterialTint` have no measured values yet, and a renderer reports them.
+These are the values of SwiftUI on macOS 26.5, and for `chrome` those of UIKit in Mac Catalyst 26.5. They were not checked on an iPhone. macOS also lays 5% of the color of the desktop picture over a material (10% over some in a dark window); a model has no desktop picture, so a renderer leaves it out.
+
+<a id="glass"></a>
+
+**Glass.** `glass` and `glass-clear` blur what is behind the box, bend it at the edge and lay a color over it. `s` is the shorter side of the surface in pixels, and `d` the distance inside its edge.
+
+| Part | `glass` | `glass-clear` |
+|---|---|---|
+| Blur (standard deviation) | 1.33px up to a side of 48px, 4px from 160px on | 1px |
+| Bend: a point shows the point `amount × (1 − √(1 − (1 − d / height)²))` farther in | `amount` 0.8 `s`, at most 60px; `height` 0.25 `s`, at most 20px | `amount` `s`, at most 60px; `height` 0.36 `s`, at most 20px |
+| Light: what black and white become, then the fill and its opacity | up to 64px: 0.85, 1.03, white 0.25; above: 0.5, 1.03, white 0.4 | 0.075, 1.15, none; saturation 1.06 |
+| Dark: the same | up to 64px: 0.1, 0.45, black 0.25; above: 0.2, 0.6, black 0.4 | as in a light window |
+| Shadow: black, 8px down, 16px soft | light 0.08, above 64px 0.11; dark 0.04, above 64px up to 0.13 | none |
+
+The color is multiplied by 0.97 at the end; the factor goes to 1 between 1px and half a pixel inside the edge. A light runs along the edge, one pixel wide: its share is `√(1 − d)` times the cosine of the angle between the edge's normal and the diagonal from the top left to the bottom right corner. With `materialActivity: inactive` only the blur and a slightly different color are left.
+
+`surfaceMaterialTint` replaces the color of the glass by the tint, as far as the tint is opaque. In a light window the tint is itself over white glass and gets darker over dark glass (lightness × 0.6, saturation × 1.2 at a luminance of 0.15). In a dark window it is itself over dark glass and gets lighter (× 1.14, × 0.93 at a luminance of 1). Only glass takes a tint.
+
+Surfaces with the same `materialUnion` are drawn as the box around them. Under a box with `materialUnionDistance` `k`, surfaces nearer than `k` flow together: the outline is where `min(a, b) − max(k − |a − b|, 0)² / 4k` is zero, `a` and `b` being the distances to the two. `k` counts whole where the two outlines face each other, and less by the angle between their normals, down to 0 where they look the same way. The surfaces touch at a gap of half of `k`. The first surface in tree order draws the joined shape.
+
+These are the values of SwiftUI on macOS 26.5, checked against the pixels of a window. They were not checked on an iPhone. A renderer leaves out the faint wide blur that macOS adds near the edge of glass above 64px.
 
 ### Elevation shadows
 

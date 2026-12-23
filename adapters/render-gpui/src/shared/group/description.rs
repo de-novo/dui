@@ -88,6 +88,9 @@ pub(super) fn describe(
     if material && painter.dark(&node.id) {
         out.push_str("|dark");
     }
+    if let Some(glass) = painter.groups.glass.borrow().get(&node.id) {
+        let _ = write!(out, "|{:?}", glass.moved(offset));
+    }
     out.push_str(&painter.light_key(node).unwrap_or_default());
     for fragment in &node.text_lines {
         let owner = fragment.node_id.as_deref().unwrap_or(&node.id);

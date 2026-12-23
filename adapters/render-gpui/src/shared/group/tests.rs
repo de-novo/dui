@@ -161,6 +161,7 @@ fn draw_scene(
     if let Some(canvas) = canvas {
         out.pixels.fill(raster::color_pixel(canvas));
     }
+    painter.find_glass(&node);
     let drawer = Drawer {
         painter: &painter,
         shift: point(px(0.0), px(0.0)),
@@ -387,7 +388,6 @@ fn group_opacity_composites_the_children_first() {
 }
 
 #[test]
-#[test]
 fn opacity_applies_once_to_all_the_background_layers() {
     let flat = |color: &str| {
         json!({"paint": {"kind": "linearGradient", "angle": 90,
@@ -418,6 +418,7 @@ fn opacity_applies_once_to_all_the_background_layers() {
     assert_eq!(super::plan::own_effect(&painter, &node), None);
 }
 
+#[test]
 fn a_group_filter_blurs_the_whole_subtree() {
     let specs = [
         (
@@ -1793,4 +1794,53 @@ fn a_material_covers_the_blurred_colors_behind_the_box() {
     // 36 % of the grey 246 over 64 % of the grey 51.
     assert_eq!(shown("auto"), [121.0, 121.0, 121.0, 255.0]);
     assert_eq!(shown("inactive"), [240.0, 240.0, 240.0, 255.0]);
+}
+
+/// Glass 50 by 40 over an even grey, against a window of macOS 26.5 at two pixels a point.
+#[test]
+fn glass_looks_as_in_a_window_of_macos() {
+    let keyword = |value: &str| json!({"kind":"keyword","value":value});
+    let glass = json!({"surfaceMaterial": keyword("glass"),
+        "borderRadius":{"kind":"length","value":10,"unit":"px"}});
+    let grey = json!({"backgroundColor":{"kind":"color","value":"#a2a2a2"}});
+    let specs = [
+        ("g", None, [0.0, 0.0, 150.0, 140.0, 0.0], grey),
+        ("m", Some("g"), [50.0, 50.0, 50.0, 40.0, 0.0], glass),
+    ];
+    let out = draw_on(&specs, area(150.0, 140.0), 2.0, Some(0xffffffff));
+    let level = |x: i32, y: i32| (at(&out, x, y)[0] * 255.0).round();
+    let near = |got: f32, wanted: f32, by: f32| {
+        assert!((got - wanted).abs() <= by, "{got} is not {wanted}");
+    };
+    near(level(150, 140), 241.0, 1.0);
+    // The light on the left edge, and the pixel beside it.
+    near(level(100, 140), 252.0, 2.0);
+    near(level(101, 140), 248.0, 2.0);
+    // The shadow under the box, at its side and above it.
+    near(level(150, 181), 155.0, 1.0);
+    near(level(98, 140), 157.0, 1.0);
+    near(level(150, 98), 159.0, 1.0);
+}
+
+/// Two surfaces of one union are the box around them; those of a container flow together.
+#[test]
+fn glass_surfaces_join() {
+    let keyword = |value: &str| json!({"kind":"keyword","value":value});
+    let between = |union: Value, distance: f64| {
+        let glass = json!({"surfaceMaterial": keyword("glass-clear"), "materialUnion": union,
+            "borderRadius":{"kind":"length","value":16,"unit":"px"}});
+        let grey = json!({"backgroundColor":{"kind":"color","value":"#000000"},
+            "materialUnionDistance":{"kind":"length","value":distance,"unit":"px"}});
+        let specs = [
+            ("g", None, [0.0, 0.0, 200.0, 80.0, 0.0], grey),
+            ("a", Some("g"), [10.0, 10.0, 70.0, 60.0, 0.0], glass.clone()),
+            ("b", Some("g"), [100.0, 10.0, 70.0, 60.0, 0.0], glass),
+        ];
+        let out = draw_on(&specs, area(200.0, 80.0), 1.0, Some(0xffffffff));
+        [at(&out, 90, 40)[0] > 0.0, at(&out, 90, 11)[0] > 0.0]
+    };
+    assert_eq!(between(keyword("none"), 0.0), [false, false]);
+    assert_eq!(between(keyword("none"), 30.0), [false, false]);
+    assert_eq!(between(keyword("none"), 60.0), [true, false]);
+    assert_eq!(between(keyword("\"bar\""), 0.0), [true, true]);
 }

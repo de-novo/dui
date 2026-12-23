@@ -337,17 +337,17 @@ fn cone_share(cone: Cone, toward: [f32; 3], height: f32) -> f32 {
 }
 
 /// A box with its corners, in pixels of the model from its own top left corner.
-struct Outline {
-    size: (f32, f32),
+pub(super) struct Outline {
+    pub(super) size: (f32, f32),
     /// The radii from the top left corner on, clockwise.
-    corners: [f32; 4],
+    pub(super) corners: [f32; 4],
     /// The length of a pixel of the screen.
-    pixel: f32,
+    pub(super) pixel: f32,
 }
 
 impl Outline {
     /// The distance to the outline, negative inside, and the direction out of it.
-    fn distance(&self, (x, y): (f32, f32)) -> (f32, [f32; 2]) {
+    pub(super) fn distance(&self, (x, y): (f32, f32)) -> (f32, [f32; 2]) {
         let half = (self.size.0 / 2.0, self.size.1 / 2.0);
         let (x, y) = (x - half.0, y - half.1);
         let radius = match (x < 0.0, y < 0.0) {
@@ -470,13 +470,7 @@ impl Surface {
                 f32::from(area.size.width) / unit,
                 f32::from(area.size.height) / unit,
             ),
-            corners: [
-                corners.top_left,
-                corners.top_right,
-                corners.bottom_right,
-                corners.bottom_left,
-            ]
-            .map(|corner| corner.horizontal / unit),
+            corners: corners.across().map(|radius| radius / unit),
             pixel: 1.0 / (out.scale * unit),
         };
         let (left, top) = (f32::from(area.left()), f32::from(area.top()));

@@ -23,6 +23,19 @@ pub(crate) struct EllipticalRadii {
     pub(super) bottom_left: EllipticalRadius,
 }
 
+impl EllipticalRadii {
+    /// The horizontal radii from the top left corner on, clockwise.
+    pub(super) fn across(self) -> [f32; 4] {
+        [
+            self.top_left,
+            self.top_right,
+            self.bottom_right,
+            self.bottom_left,
+        ]
+        .map(|corner| corner.horizontal)
+    }
+}
+
 pub(super) fn scale_radii(mut radii: EllipticalRadii, width: f32, height: f32) -> EllipticalRadii {
     if width <= 0.0 || height <= 0.0 {
         return EllipticalRadii::default();
@@ -399,19 +412,6 @@ mod tests {
     }
 
     #[test]
-    fn overflowing_radii_scale_all_corners_uniformly() {
-        let radii = elliptical_radii(
-            &values_with_radius(crate::LengthValue::Px(200.0)),
-            rect(300.0, 320.0),
-        );
-        for corner in [
-            radii.top_left,
-            radii.top_right,
-            radii.bottom_right,
-            radii.bottom_left,
-        ] {
-            assert_eq!(
-    #[test]
     fn a_calculated_radius_counts_from_the_side_it_lies_on() {
         let env = crate::test_support::env();
         let read = |kind: &str| {
@@ -437,6 +437,19 @@ mod tests {
         assert_eq!(both(radii.bottom_right), (10.0, 10.0));
     }
 
+    #[test]
+    fn overflowing_radii_scale_all_corners_uniformly() {
+        let radii = elliptical_radii(
+            &values_with_radius(crate::LengthValue::Px(200.0)),
+            rect(300.0, 320.0),
+        );
+        for corner in [
+            radii.top_left,
+            radii.top_right,
+            radii.bottom_right,
+            radii.bottom_left,
+        ] {
+            assert_eq!(
                 corner,
                 EllipticalRadius {
                     horizontal: 150.0,

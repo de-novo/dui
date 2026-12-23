@@ -27,6 +27,8 @@ use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 /// What the CPU groups found out about one tree while it is painted.
 #[derive(Default)]
 pub(in crate::shared) struct Memo {
+    /// The outlines of the glass in the tree, by the box that draws them.
+    pub(super) glass: RefCell<super::glass_shapes::Outlines>,
     /// Whether the blend modes and backdrop filters inside a box reach past it.
     pub(super) reaches: RefCell<BTreeMap<String, (bool, bool)>>,
     /// The area the steps of a group paint into, before its own effects.
@@ -117,14 +119,14 @@ pub(in crate::shared) fn own_effect(
         .then_some(clip_coverage::PROPERTY)
 }
 
-/// The areas of a box's clip shapes, in the coordinates it is painted in.
-pub(in crate::shared) fn clip_areas(
 /// Whether the box is faded as a whole.
 fn faded(values: &Values) -> bool {
     number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
         && keyword(values, "opacityCompositing") != Some("per-draw")
 }
 
+/// The areas of a box's clip shapes, in the coordinates it is painted in.
+pub(in crate::shared) fn clip_areas(
     painter: &SharedPainter<'_>,
     node: &BoxNode,
     clips: &[dui_core::source_model::ClipShapeClip],
@@ -295,6 +297,9 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
     let raised = light_shadow::Outline::Rounded(frame(node), EllipticalRadii::default());
     if let Some(reach) = light_shadow::reach(&values, &raised, painter.scene(&node.id, 1.0)) {
         area = area.union(&reach);
+    }
+    if let Some(glass) = painter.glass_area(node) {
+        area = area.union(&glass);
     }
     if let Some((outer, _, _)) = outline(
         &values,
