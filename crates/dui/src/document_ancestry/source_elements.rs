@@ -4,148 +4,47 @@ use super::mapping_artifact::ArtifactSource;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub(super) enum StaticNodeKind {
-    Element,
-    Other,
-}
-
+/// The place of a node in the static tree of its component.
 #[derive(Clone, Copy)]
-pub(super) struct StaticNodeInfo<'a> {
-    pub(super) kind: StaticNodeKind,
-    pub(super) parent: Option<&'a str>,
+pub(super) struct StaticNode<'a> {
+    parent: Option<&'a str>,
     pub(super) element: Option<&'a sm::Element>,
 }
 
-pub(super) fn retain_static_node<'a>(
-    node: &'a sm::Node,
-    parent: Option<&'a str>,
-    out: &mut BTreeMap<&'a str, StaticNodeInfo<'a>>,
-) {
-    let (kind, element) = match node {
-        sm::Node::Element(element) => (StaticNodeKind::Element, Some(element)),
-        sm::Node::Fragment(_)
-        | sm::Node::Layer(_)
-        | sm::Node::Instance(_)
-        | sm::Node::Text(_)
-        | sm::Node::Branch(_)
-        | sm::Node::List(_)
-        | sm::Node::Outlet(_)
-        | sm::Node::RenderFunction(_)
-        | sm::Node::Invoke(_)
-        | sm::Node::CreateElement(_)
-        | sm::Node::Placeholder(_) => (StaticNodeKind::Other, None),
-    };
-    out.insert(
-        node.id(),
-        StaticNodeInfo {
-            kind,
-            parent,
-            element,
-        },
-    );
-    let id = node.id();
-    match node {
-        sm::Node::Element(element) => {
-            for child in &element.children {
-                retain_static_node(child, Some(id), out);
-            }
+pub(super) type StaticNodes<'a> = BTreeMap<&'a str, StaticNode<'a>>;
+
+pub(super) fn static_nodes(component: &sm::Component) -> StaticNodes<'_> {
+    fn add<'a>(node: &'a sm::Node, parent: Option<&'a str>, out: &mut StaticNodes<'a>) {
+        let element = match node {
+            sm::Node::Element(element) => Some(element),
+            sm::Node::Fragment(_)
+            | sm::Node::Layer(_)
+            | sm::Node::Instance(_)
+            | sm::Node::Text(_)
+            | sm::Node::Branch(_)
+            | sm::Node::List(_)
+            | sm::Node::Outlet(_)
+            | sm::Node::RenderFunction(_)
+            | sm::Node::Invoke(_)
+            | sm::Node::CreateElement(_)
+            | sm::Node::Placeholder(_) => None,
+        };
+        out.insert(node.id(), StaticNode { parent, element });
+        for child in node.children() {
+            add(child, Some(node.id()), out);
         }
-        sm::Node::Fragment(fragment) => {
-            for child in &fragment.children {
-                retain_static_node(child, Some(id), out);
-            }
-        }
-        sm::Node::Layer(layer) => {
-            for child in &layer.children {
-                retain_static_node(child, Some(id), out);
-            }
-        }
-        sm::Node::Instance(instance) => {
-            for child in &instance.children {
-                retain_static_node(child, Some(id), out);
-            }
-        }
-        sm::Node::Branch(branch) => {
-            for arm in &branch.arms {
-                for child in &arm.children {
-                    retain_static_node(child, Some(id), out);
-                }
-            }
-        }
-        sm::Node::List(list) => {
-            for child in &list.children {
-                retain_static_node(child, Some(id), out);
-            }
-        }
-        sm::Node::RenderFunction(function) => {
-            for child in &function.children {
-                retain_static_node(child, Some(id), out);
-            }
-        }
-        sm::Node::CreateElement(create) => {
-            for child in &create.children {
-                retain_static_node(child, Some(id), out);
-            }
-        }
-        sm::Node::Text(_)
-        | sm::Node::Outlet(_)
-        | sm::Node::Invoke(_)
-        | sm::Node::Placeholder(_) => {}
     }
+    let mut nodes = StaticNodes::new();
+    add(&component.root, None, &mut nodes);
+    nodes
 }
 
 fn collect_elements<'a>(node: &'a sm::Node, out: &mut Vec<&'a sm::Element>) {
     if let sm::Node::Element(element) = node {
         out.push(element);
     }
-    match node {
-        sm::Node::Element(element) => {
-            for child in &element.children {
-                collect_elements(child, out);
-            }
-        }
-        sm::Node::Fragment(fragment) => {
-            for child in &fragment.children {
-                collect_elements(child, out);
-            }
-        }
-        sm::Node::Layer(layer) => {
-            for child in &layer.children {
-                collect_elements(child, out);
-            }
-        }
-        sm::Node::Instance(instance) => {
-            for child in &instance.children {
-                collect_elements(child, out);
-            }
-        }
-        sm::Node::Branch(branch) => {
-            for arm in &branch.arms {
-                for child in &arm.children {
-                    collect_elements(child, out);
-                }
-            }
-        }
-        sm::Node::List(list) => {
-            for child in &list.children {
-                collect_elements(child, out);
-            }
-        }
-        sm::Node::RenderFunction(function) => {
-            for child in &function.children {
-                collect_elements(child, out);
-            }
-        }
-        sm::Node::CreateElement(create) => {
-            for child in &create.children {
-                collect_elements(child, out);
-            }
-        }
-        sm::Node::Text(_)
-        | sm::Node::Outlet(_)
-        | sm::Node::Invoke(_)
-        | sm::Node::Placeholder(_) => {}
+    for child in node.children() {
+        collect_elements(child, out);
     }
 }
 
@@ -180,19 +79,17 @@ pub(super) fn resolve_source_element<'a>(
     }
 }
 
+/// The path from the root to a node, when only elements lead there.
 pub(super) fn static_element_chain<'a>(
-    infos: &BTreeMap<&'a str, StaticNodeInfo<'a>>,
+    nodes: &StaticNodes<'a>,
     root: &str,
     leaf: &'a str,
 ) -> Option<Vec<&'a str>> {
     let mut chain = vec![leaf];
     let mut current = leaf;
     while current != root {
-        let info = infos.get(current)?;
-        let parent = info.parent?;
-        if infos.get(parent)?.kind != StaticNodeKind::Element {
-            return None;
-        }
+        let parent = nodes.get(current)?.parent?;
+        nodes.get(parent)?.element?;
         chain.push(parent);
         current = parent;
     }
