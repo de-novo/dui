@@ -216,6 +216,7 @@ fn execution_job(
         document_scripts: context.static_document,
         shell_classic_scripts: context.shell_classic_scripts,
         timeout: context.timeout,
+        wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
         cancellation: context.cancellation.clone(),

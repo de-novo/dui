@@ -59,6 +59,12 @@ impl ProcessBudget {
         }
     }
 
+    /// `limit` in place of the standard backstop, when there is one.
+    pub fn with_wall_backstop(mut self, limit: Option<Duration>) -> Self {
+        self.wall_backstop = limit.unwrap_or(self.wall_backstop);
+        self
+    }
+
     pub fn with_memory_cap(mut self, bytes: u64) -> Self {
         self.memory_cap_bytes = Some(bytes);
         self

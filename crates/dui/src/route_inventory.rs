@@ -7,6 +7,7 @@ use crate::{Reply, analysis, archive, failure, replay::io};
 use dui_core::source_model::{
     Diagnostic, EdgeTarget, Language, ScreenEdge, SourceFile, SourceModel,
 };
+use dui_render_browserless::budget::ProcessBudget;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -118,6 +119,11 @@ fn write_adapter(work: &Path) -> Result<PathBuf, (u8, Value)> {
     Ok(work.join("inventory.mjs"))
 }
 
+/// The work the routes module of a project may do, the one step that runs code of the project.
+fn probe_budget() -> ProcessBudget {
+    ProcessBudget::cpu(Duration::from_secs(10))
+}
+
 /// Executes the prepared module and leaves what it told for the adapter.
 fn probe_routes(
     project: &Path,
@@ -125,6 +131,7 @@ fn probe_routes(
     artifact_root: PathBuf,
     html: PathBuf,
     module: String,
+    budget: ProcessBudget,
 ) -> Result<(), (u8, Value)> {
     let execution = execute_browserless_probe(
         artifact_root,
@@ -132,7 +139,7 @@ fn probe_routes(
         Some(module),
         Some(project.to_path_buf()),
         Some(PROBE_GLOBAL.into()),
-        Duration::from_secs(10),
+        budget,
     )
     .map_err(|error| step_failure("framework route inventory execution failed", &error))?;
     let probe = execution
@@ -168,7 +175,10 @@ fn inventory_model(model: &Value) -> Result<SourceModel, (u8, Value)> {
     })
 }
 
-fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
+fn extract(
+    project: &Path,
+    probe_budget: ProcessBudget,
+) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
     // Unrelated projects must not need a Node installation merely to answer `unsupported`.
     // Framework projects repeat the exact detection in the adapter; this static prefilter only
     // avoids spawning that tooling for projects that cannot match its package evidence.
@@ -202,7 +212,14 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
     let html = work.path().join("index.html");
     fs::write(&html, "<!doctype html><html><body></body></html>").map_err(io)?;
 
-    probe_routes(project, work.path(), artifact_root, html, module)?;
+    probe_routes(
+        project,
+        work.path(),
+        artifact_root,
+        html,
+        module,
+        probe_budget,
+    )?;
 
     let body = checked_body(run_inventory_step(
         &script,
@@ -667,7 +684,7 @@ pub(crate) fn is_supported_project(project: &Path) -> bool {
 pub(crate) fn extract_for_project(project: &Path) -> Result<Option<RouteInventory>, (u8, Value)> {
     let profile = crate::surface::read_project_profile(project)?;
     let app = resolve_app_root(project, &profile)?;
-    let Some((mut model, discovery)) = extract(&app)? else {
+    let Some((mut model, discovery)) = extract(&app, probe_budget())? else {
         return Ok(None);
     };
     apply_typescript_program_facts(&app, &mut model);
@@ -1050,7 +1067,7 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
         return Ok(None);
     }
     let app = resolve_app_root(project, &profile)?;
-    let Some((mut model, discovery)) = extract(&app)? else {
+    let Some((mut model, discovery)) = extract(&app, probe_budget())? else {
         return Ok(None);
     };
     apply_typescript_program_facts(&app, &mut model);
@@ -1101,9 +1118,64 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
 
 #[cfg(test)]
 mod tests {
-    use super::{archive_prerender, package_declares_framework, run_inventory_step};
+    use super::{
+        archive_prerender, extract, package_declares_framework, probe_budget, run_inventory_step,
+    };
+    use dui_render_browserless::budget::ProcessBudget;
     use serde_json::json;
-    use std::fs;
+    use std::{fs, path::Path, time::Duration};
+
+    #[test]
+    fn route_evaluation_past_its_work_budget_fails_with_a_labelled_resource_limit() {
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/framework-route-inventory-tests");
+        fs::create_dir_all(&fixtures).expect("fixture parent");
+        let project = tempfile::Builder::new()
+            .prefix("budget-")
+            .tempdir_in(fixtures)
+            .expect("fixture directory");
+        fs::create_dir_all(project.path().join("src/app")).expect("project src");
+        for (path, text) in [
+            (
+                "package.json",
+                r#"{"private":true,"type":"module","dependencies":{"@angular/router":"0.0.0"}}"#,
+            ),
+            (
+                "src/app/app.config.ts",
+                r#"import { routes } from "./app.routes";
+declare function provideRouter(input: unknown): unknown;
+export const appConfig = { providers: [provideRouter(routes)] };
+"#,
+            ),
+            (
+                "src/app/app.routes.ts",
+                "while (true) {}\nexport const routes = [];\n",
+            ),
+        ] {
+            fs::write(project.path().join(path), text).expect("project file");
+        }
+        // The module never ends, so half a second of work shows what ten show. The limit on the
+        // wall clock stays that of every map: a loaded machine may need many times half a second
+        // to give the worker that much work.
+        let budget = ProcessBudget {
+            cpu: Duration::from_millis(500),
+            ..probe_budget()
+        };
+        let (code, body) = extract(project.path(), budget).expect_err("the budget is spent");
+        assert_eq!(code, 3);
+        assert_eq!(body["status"], "error");
+        // The map failed because the step spent its work budget, not because the project has no
+        // routes: the body says so, so a gate reports it as infrastructure.
+        assert_eq!(body["resourceLimit"], "cpu-time", "{body}");
+        assert!(
+            body["reason"]
+                .as_str()
+                .is_some_and(|reason| reason.starts_with(
+                    "framework route inventory execution failed: timeout-exceeded: cpu time"
+                )),
+            "{body}"
+        );
+    }
 
     #[test]
     fn package_declares_framework_matches_stacks_metadata() {
