@@ -2,7 +2,9 @@
 
 use super::{
     Chain, Looks, app_size,
-    table::{Amount, Arc, Look, Part, Repeat, Table, Use},
+    repetition::Repetition,
+    shapes,
+    table::{Amount, Arc, Look, Morph, Part, Repeat, Table, Use},
     value::{Context, Style, amount, apply, color, property, rounded},
 };
 use crate::source_model::{
@@ -174,8 +176,8 @@ struct Scene<'a> {
     location: &'a Location,
     open: &'a mut Vec<String>,
     depth: usize,
-    /// The repetition a part belongs to, with the number of repetitions.
-    item: Option<(usize, usize)>,
+    /// The repetition a part belongs to.
+    item: Option<Repetition>,
 }
 
 impl Context for Scene<'_> {
@@ -223,7 +225,7 @@ impl Context for Scene<'_> {
             "span" => fraction("value")
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
-            "item" => self.item.map(|(index, _)| index as f64),
+            "item" => self.item.map(Repetition::place),
             _ => raw(name),
         };
         found.ok_or_else(|| format!("{} has no number {name}", self.control.kind))
@@ -259,14 +261,30 @@ impl Scene<'_> {
         Ok(true)
     }
 
+    /// This repetition, or the place of a control that is itself one of several, which has
+    /// an `index` in a `count`.
+    fn place(&self) -> Option<Repetition> {
+        let number = |name| self.control.numbers.get(name).map(|found| *found as usize);
+        self.item.or_else(|| {
+            let (index, count) = number("index").zip(number("count"))?;
+            Some(Repetition { index, count })
+        })
+    }
+
+    /// The repetition and a number of the control, when there are both.
+    fn against(&self, name: &str) -> Option<(Repetition, f64)> {
+        self.item.zip(self.number(name).ok())
+    }
+
     fn condition(&self, condition: &str, slots: &Slots) -> Result<bool, String> {
         let one_of = |value: &Option<String>, names: &str| {
             value
                 .as_deref()
                 .is_some_and(|value| names.split('|').any(|name| name == value))
         };
-        let item = |test: &dyn Fn(usize, usize) -> bool| {
-            self.item.is_some_and(|(index, count)| test(index, count))
+        let against = |name: &str, test: &dyn Fn(Repetition, f64) -> bool| {
+            self.against(name)
+                .is_some_and(|(item, number)| test(item, number))
         };
         Ok(match condition.split_once(':') {
             Some(("variant", names)) => one_of(&self.control.variant, names),
@@ -290,16 +308,29 @@ impl Scene<'_> {
                     .ok_or_else(|| format!("bad condition {condition}"))?;
                 self.number(name).is_ok_and(|value| value == wanted)
             }
-            None if condition == "first" => item(&|index, _| index == 0),
-            None if condition == "last" => item(&|index, count| index + 1 == count),
+            // `below:value`: the step this repetition stands for lies below that number.
+            Some(("below", name)) => against(name, &|item, number| item.step() < number),
+            Some(("at", name)) => against(name, &|item, number| item.step() == rounded(number)),
+            // The repetition a number names, and those on both sides of it.
+            Some(("current", name)) => against(name, &|item, number| item.place() == number),
+            Some(("before", name)) => against(name, &|item, number| item.place() < number),
+            Some(("after", name)) => against(name, &|item, number| item.place() > number),
+            // `weekday:0`: this repetition is a day of the month in the first column.
+            Some(("weekday", column)) => {
+                let column = column
+                    .parse::<f64>()
+                    .map_err(|_| format!("bad condition {condition}"))?;
+                against("firstWeekday", &|item, first| item.weekday(first) == column)
+            }
+            None if condition == "first" => self.place().is_some_and(Repetition::is_first),
+            None if condition == "last" => self.place().is_some_and(Repetition::is_last),
             // The repetition the control's `index` names, and those below its `value`.
             None if condition == "current" => {
-                let current = self.number("index").ok();
-                item(&|index, _| current == Some(index as f64))
+                against("index", &|item, number| item.place() == number)
             }
             None if condition == "filled" => {
                 let value = self.control.numbers.get("value").copied().unwrap_or(0.0);
-                item(&|index, _| (index as f64) < value)
+                self.item.is_some_and(|item| item.place() < value)
             }
             None => match ControlState::named(condition) {
                 Some(state) => self.control.state.contains(&state),
@@ -380,20 +411,23 @@ impl Scene<'_> {
             }
         }
         let text = match self.item {
-            Some((index, _)) if !part.texts.is_empty() => part.texts.get(index),
+            Some(item) if !part.texts.is_empty() => part.texts.get(item.index),
             Some(_) | None => part.text.as_ref(),
         };
         if children.is_empty()
             && let Some(text) = text
         {
-            let number = self.item.map_or(0, |(index, _)| index + 1).to_string();
+            let number = self.item.map_or(0, |item| item.index + 1).to_string();
             children.push(self.text(&format!("{id}/text"), text.replace("{n}", &number)));
         }
         if let Some(name) = &part.glyph {
             children.push(self.glyph(name, &format!("{id}/glyph"))?);
         }
         if let Some(arc) = &part.arc {
-            children.push(self.arc(arc, &format!("{id}/arc"), part)?);
+            children.extend(self.arc(arc, &format!("{id}/arc"))?);
+        }
+        if let Some(morph) = &part.morph {
+            children.push(self.morph(morph, &format!("{id}/morph"))?);
         }
         for (position, child) in part.parts.iter().enumerate() {
             let name = child.name.as_deref().unwrap_or("part");
@@ -414,7 +448,7 @@ impl Scene<'_> {
                 let items = slots.take(name.trim_start_matches("slot:"));
                 let count = items.len();
                 for (index, item) in items.into_iter().enumerate() {
-                    self.item = Some((index, count));
+                    self.item = Some(Repetition { index, count });
                     let before = slots.nodes.insert("item".to_owned(), vec![item]);
                     nodes.extend(self.one(part, &format!("{id}.{index}"), slots)?);
                     slots.nodes.remove("item");
@@ -431,7 +465,7 @@ impl Scene<'_> {
                     }
                 };
                 for index in 0..count.min(MAX_REPEAT) {
-                    self.item = Some((index, count));
+                    self.item = Some(Repetition { index, count });
                     nodes.extend(self.one(part, &format!("{id}.{index}"), slots)?);
                 }
             }
@@ -549,38 +583,36 @@ impl Scene<'_> {
         ))
     }
 
-    fn arc(&self, arc: &Arc, id: &str, part: &Part) -> Result<Node, String> {
+    /// Nothing is left of an arc whose end a value moved past its start.
+    fn arc(&self, arc: &Arc, id: &str) -> Result<Option<Node>, String> {
         let (from, to) = (self.amount(&arc.from)?, self.amount(&arc.to)?);
         if to < from {
-            return Err(format!("the arc of {:?} runs backwards", part.name));
+            return Ok(None);
         }
-        let (centre, radius) = (arc.size / 2.0, (arc.size - arc.stroke) / 2.0);
-        let point = |turn: f64| {
-            let angle = turn * std::f64::consts::TAU;
-            format!(
-                "{} {}",
-                rounded(centre + radius * angle.sin()),
-                rounded(centre - radius * angle.cos())
-            )
-        };
-        let radius = rounded(radius);
-        let segment = |from: f64, to: f64| {
-            let large = u8::from(to - from > 0.5);
-            format!("A{radius} {radius} 0 {large} 1 {}", point(to))
-        };
-        // One arc command cannot draw a whole circle.
-        let middle = (from + to) / 2.0;
-        let d = format!(
-            "M{}{}{}",
-            point(from),
-            segment(from, middle),
-            segment(middle, to.min(from + 1.0))
-        );
         let view_box = format!("0 0 {0} {0}", arc.size);
-        Ok(self.drawing(id, &view_box, d, Some(arc.stroke), arc.round, "100%"))
+        let d = shapes::arc(arc, from, to);
+        Ok(Some(self.drawing(
+            id,
+            &view_box,
+            d,
+            Some(arc.stroke),
+            arc.round,
+            "100%",
+        )))
     }
 
-    /// One shape in the color of the part, filled or stroked, as large as the part.
+    /// The shape at one moment of the change from a glyph into another.
+    fn morph(&self, morph: &Morph, id: &str) -> Result<Node, String> {
+        let find = |name: &str| {
+            self.chain
+                .glyph(name)
+                .ok_or_else(|| format!("unknown glyph {name}"))
+        };
+        let (from, to) = (find(&morph.from)?, find(&morph.to)?);
+        let d = shapes::between(&from.d, &to.d, self.amount(&morph.at)?)?;
+        Ok(self.drawing(id, &from.view_box, d, from.stroke, true, "100%"))
+    }
+
     fn drawing(
         &self,
         id: &str,

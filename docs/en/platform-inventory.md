@@ -348,7 +348,7 @@ The `material3` and `cupertino` tables are still the documented ones; neither is
 | `search-field` | `cupertino` | 0 | 2 | 0 | the magnifier glyph |
 | `segmented-control` | `cupertino` | 0 | 1 | 1 | the continuous corner and the separators |
 
-`scripts/platforms/compose-host` does the same for Jetpack Compose's Material 3, using Compose Multiplatform for desktop on the JVM. It needs no Android SDK, no emulator and no licence acceptance. `ImageComposeScene` draws each composable offscreen with Skia at 1x and 2x, inside a `Surface` as an app screen is. The host drives 125 frames of 16 ms before it takes a picture, so state layers and ripples have settled. States come from the interactions the host sends to the composable's `MutableInteractionSource`: a press at its centre, a hover and a focus. A selected filter chip carries the check that Compose's documentation adds as its leading icon.
+`scripts/platforms/compose-host` does the same for Jetpack Compose's Material 3, using Compose Multiplatform for desktop on the JVM. It needs no Android SDK, no emulator and no licence acceptance. `ImageComposeScene` draws each composable offscreen with Skia at 1x and 2x, inside a `Surface` as an app screen is. The host drives 125 frames of 16 ms before it takes a picture, so state layers and ripples have settled. States come from the interactions the host sends to the composable's `MutableInteractionSource`: a press at its centre, a hover and a focus. A control that keeps its interactions to itself gets a real press of the pointer. A selected filter chip carries the check that Compose's documentation adds as its leading icon. A menu, a dialog, a tooltip or a scrim is opened over the screen and pictured there. The host runs in the locale `en-US`, and the dates and times come from the case.
 
 Run it with `DUI_GRADLE=<gradle>/bin/gradle JAVA_HOME=<jdk 21> GRADLE_USER_HOME=<cache> node scripts/platforms/compose-controls.mjs --write`. The script copies the Gradle project into `target/compose-host`, compiles it there with at most 4 workers, draws the cases in 3 processes and records [`rules/controls/measured/compose.v1.json`](../../rules/controls/measured/compose.v1.json). Neither the JDK nor Gradle is part of the repository.
 
@@ -360,9 +360,9 @@ Besides the pictures, the host records:
 - each composable's frame;
 - the frame without `LocalMinimumInteractiveComponentSize`, as `ownFrame`, when it differs;
 - the width the app gave it (`given`);
-- the rect and the text style of each text it lays out, and the rects of named parts, such as each half of a split button;
-- the `content` the host put in: texts, controls of their own, and solid blocks where an app puts an icon, so that the comparison can put the same content into a control;
-- the window color (`colorScheme.surface`);
+- the rect and the text style of each text it lays out, and the rects of named parts, such as each half of a split button. A text that only a screen reader gets, such as the number on a clock, is found by its description;
+- the `content` the host put in: texts, controls of their own, solid blocks where an app puts an icon, and covers where it puts a picture, so that the comparison can put the same content into a control;
+- the window color (`colorScheme.surface`) and the color of its content (`onSurface`);
 - what the `…Defaults` objects answer in the case's states: a button's colors, padding, minimum size, corner, border and text style, and the colors, sizes, gaps and stroke caps of the other kinds.
 
 Desktop Compose pads every clickable control to the 48 dp `minimumInteractiveComponentSize`, as Android does:
@@ -380,10 +380,19 @@ Compose 1.13 follows newer Material 3 tokens than Flutter 3.50 in several places
 - Toggle buttons are round, take a 12 dp corner when selected and 8 dp when pressed, and have 16 dp of padding. A toggle button of a button group keeps the 24 dp of a common button.
 - The larger and extended floating action buttons take the paddings, gaps, corners and text styles the host laid out. The one that opens a menu turns round and changes its colors.
 - A search bar has no lens and no shadow of its own.
+- The slider also has a centered variant, whose track fills from the middle, and a vertical one, also reversed. Steps are dots.
+- Progress indicators also have the variant `wavy`. A `progress-ring` and a `refresh-indicator` have the variant `morphing`, a shape that turns from one glyph into the next; the ring also has it on a container.
+- Icon buttons are plain, `filled`, `tonal` or `outlined`. Icon toggle buttons are not measured.
+- List rows have the variant `segmented`, where the first and last row of a group take the large corners.
+- A short navigation bar puts the icon above or beside the label. A navigation rail also comes wide, open or closed. A top bar can have two rows.
+- A menu can hold groups with labels. A tooltip can be rich, with a title and an action.
+- An outlined field breaks its border around the raised label.
+- A date picker shows a month, the months of a range, or one or two fields to type into. A dialog can hold a date or time picker.
+- A carousel has the variant `centered-hero`.
 
-These kinds are not in `material3`, so `compose` describes them from the measurements alone: `split-button`, `split-button-leading`, `split-button-trailing`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item` and `search-view` (the variants `docked`, `docked-gap`, `full-screen` and `contained`), and the variants `floating` and `floating-vertical` of a `toolbar`. The builders are in `scripts/platforms/compose-look`, one file for each family.
+These kinds are not in `material3`, so `compose` describes them from the measurements alone: `split-button`, `split-button-leading`, `split-button-trailing`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item` and `search-view` (the variants `docked`, `docked-gap`, `full-screen` and `contained`), `menu-group`, `menu-label`, `pane-divider`, `scrim`, `time-input` and `time-scroll`, and the variants `floating` and `floating-vertical` of a `toolbar`. The builders are in `scripts/platforms/compose-look`, one file for each family.
 
-`--only a,b` draws only those kinds and records nothing, which is quicker while a look is being written.
+`--only a,b` draws only those kinds and records nothing, which is quicker while a look is being written. The pictures of the other kinds stay.
 
 Every other kind comes from `material3`, and its `open` says so.
 
@@ -395,29 +404,50 @@ What desktop Compose cannot stand for:
 - **Dynamic colour.** The host uses the baseline `lightColorScheme()` and `darkColorScheme()`. Android 12's wallpaper-derived schemes need a device.
 - **Density buckets and font scale.** Scales are 1x and 2x with a font scale of 1. Android's resource selection by density does not apply.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are:
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host compose`, the counts in light and dark are 591 equal, 45 near and 80 different of 716:
 
 | Kind | Equal | Near | Different | What differs |
 |---|---|---|---|---|
 | `button` | 99 | 0 | 15 | the shadow of elevated and hovered buttons in light mode |
 | `button-group` | 2 | 0 | 0 | |
+| `carousel` | 4 | 0 | 0 | |
+| `checkbox` | 14 | 0 | 0 | |
+| `chip` | 12 | 0 | 0 | |
+| `date-picker` | 1 | 15 | 0 | the glyph of the pencil and of the calendar, the caret, and the months of a range after the first, which the look leaves open |
+| `dialog` | 10 | 0 | 0 | |
+| `floating-action-button` | 38 | 0 | 38 | the shadow in light mode; every case is equal in dark |
+| `floating-action-button-menu` | 2 | 1 | 1 | the button's shadow in light mode |
+| `icon-button` | 40 | 0 | 0 | |
+| `list-row` | 30 | 0 | 0 | |
+| `menu` | 1 | 1 | 0 | a text one pixel off |
+| `menu-group` | 4 | 0 | 4 | the shadow in light mode |
+| `menu-item` | 4 | 0 | 0 | |
+| `navigation-bar` | 4 | 0 | 0 | |
+| `navigation-rail` | 8 | 0 | 0 | |
+| `navigation-rail-item` | 28 | 0 | 0 | |
+| `pane-divider` | 4 | 0 | 0 | |
+| `progress-bar` | 8 | 0 | 0 | |
+| `progress-ring` | 20 | 0 | 0 | |
+| `radio-button` | 12 | 0 | 0 | |
+| `range-slider` | 8 | 0 | 0 | |
+| `refresh-indicator` | 2 | 0 | 0 | |
+| `scrim` | 2 | 0 | 0 | |
+| `search-field` | 6 | 0 | 0 | |
+| `search-view` | 8 | 0 | 0 | |
+| `segmented-control` | 0 | 0 | 4 | Compose gives every segment the widest one's width (87 dp here, overlapping by their 1 dp borders) and draws a divider between segments; `material3` leaves both open |
+| `slider` | 30 | 0 | 0 | |
 | `split-button` | 2 | 0 | 0 | |
 | `split-button-leading` | 36 | 0 | 4 | the elevated half's shadow in light mode |
 | `split-button-trailing` | 58 | 0 | 6 | the elevated half's shadow in light mode |
-| `floating-action-button` | 38 | 0 | 38 | the shadow in light mode; every case is equal in dark |
-| `floating-action-button-menu` | 2 | 1 | 1 | the button's shadow in light mode |
-| `toolbar` | 12 | 0 | 4 | the shadow in light mode |
-| `search-field` | 6 | 0 | 0 | |
-| `search-view` | 8 | 0 | 0 | |
-| `checkbox` | 14 | 0 | 0 | |
-| `chip` | 12 | 0 | 0 | |
-| `radio-button` | 12 | 0 | 0 | |
 | `switch` | 12 | 0 | 0 | |
-| `slider` | 6 | 0 | 0 | |
-| `progress-bar` | 2 | 0 | 0 | |
-| `progress-ring` | 2 | 0 | 0 | |
-| `text-field` | 12 | 0 | 0 | |
-| `segmented-control` | 0 | 0 | 4 | Compose gives every segment the widest one's width (87 dp here, overlapping by their 1 dp borders) and draws a divider between segments; `material3` leaves both open |
+| `tab-bar` | 0 | 2 | 0 | an item one pixel off |
+| `tab-bar-item` | 28 | 0 | 0 | |
+| `text-field` | 24 | 12 | 0 | the caret of a focused field |
+| `time-input` | 0 | 8 | 0 | the caret of the field being typed into, which the look leaves open |
+| `time-picker` | 4 | 6 | 0 | the baseline of the large numbers, one pixel off, and the part of a number the disc covers |
+| `time-scroll` | 10 | 0 | 0 | |
+| `toolbar` | 12 | 0 | 4 | the shadow in light mode |
+| `tooltip` | 4 | 0 | 4 | the shadow of a rich tooltip in light mode |
 
 Text pixels count apart, because the two sides rasterize glyphs differently, so a text drawn in the wrong color could pass as equal. The comparison therefore also reports, per kind, texts whose strongest ink differs from the host's by more than the color limit. Limited cases are left out, and the verdicts do not change. It found the Compose placeholder of a disabled field, which `material3` does not dim and Compose draws in `onSurface/0.38`; the `compose` look now takes that color. It also finds differences no look has addressed yet:
 - AppKit: 179 buttons (badge buttons, for one, draw a grey bold label), all 40 text labels, 24 text fields and 20 password fields;
@@ -436,8 +466,8 @@ A look uses only values that the platform publishes. These bound kinds have no s
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `flutter` | `brand-logo` | A trademark drawing, as in `material3` |
-| `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing` | The logo is a trademark drawing. The others are measured only for `compose` |
-| `compose` | `brand-logo` | A trademark drawing, as in `material3` |
+| `material3` | `brand-logo`, `button-group`, `floating-action-button-menu`, `floating-action-button-menu-item`, `menu-group`, `menu-label`, `pane-divider`, `scrim`, `search-view`, `split-button`, `split-button-leading`, `split-button-trailing`, `time-input`, `time-scroll` | The logo is a trademark drawing. The others are measured only for `compose` |
+| `compose` | `brand-logo`, `text-selection-toolbar` | The logo is a trademark drawing. Android draws the toolbar over selected text, so the desktop host cannot measure it |
 
 A kind that is drawn can still miss a detail, such as the exact outline of an icon or the shadow of a window. The table lists each one under `open`, and the drawn control repeats it.
 

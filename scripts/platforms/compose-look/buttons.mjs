@@ -61,6 +61,7 @@ function toggled(root, facts, tokens, base) {
 
 export function button(entry, facts, tokens, base) {
   return extend(entry, ({ root }) => {
+    root.style.minWidth = size(facts, "button-compose", (one) => one.minimumSize.width);
     common(root, facts, tokens);
     toggled(root, facts, tokens, base);
     followContent(root);

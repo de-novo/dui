@@ -24,37 +24,37 @@
     {
       "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1692230400000,"selectedEndDateMillis":1692748800000}}}},
       "proves": {"":["androidx.compose.material3.DateRangePickerKt.DateRangePicker"],"arguments/state":["androidx.compose.material3.DateRangePickerKt.DateRangePickerState","androidx.compose.material3.DatePicker_jvmKt.DateRangePickerState"],"arguments/state/arguments/selectedStartDateMillis":["androidx.compose.material3.DateRangePickerState.selectedStartDateMillis"],"arguments/state/arguments/selectedEndDateMillis":["androidx.compose.material3.DateRangePickerState.selectedEndDateMillis"]},
-      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17 – 23, 2023"],"month":["August 2023"]}}
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17, 2023"],"headline-end":["Aug 23, 2023"],"month":["August 2023"]}}
     },
     {
       "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"rememberDateRangePickerState","arguments":{"initialSelectedStartDateMillis":1692230400000,"initialSelectedEndDateMillis":1692748800000}}}},
       "proves": {"":["androidx.compose.material3.DateRangePickerKt.DateRangePicker"],"arguments/state":["androidx.compose.material3.DateRangePickerKt.rememberDateRangePickerState","androidx.compose.material3.DatePicker_jvmKt.rememberDateRangePickerState"]},
-      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17 – 23, 2023"],"month":["August 2023"]}}
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":16,"range-end":22}},"slots":{"headline":["Aug 17, 2023"],"headline-end":["Aug 23, 2023"],"month":["August 2023"]}}
     },
     {
       "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1692230400000,"displayedMonthMillis":1688169600000,"locale":"de-DE"}}}},
       "proves": {"arguments/state/arguments/displayedMonthMillis":["androidx.compose.material3.DateRangePickerState.displayedMonthMillis"],"arguments/state/arguments/locale":["androidx.compose.material3.DateRangePickerState.locale"]},
-      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","numbers":{"days":31,"firstWeekday":6}},"slots":{"headline":["17. Aug. 2023"],"month":["Juli 2023"]}}
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":6}},"slots":{"headline":["17. Aug. 2023"],"month":["Juli 2023"]}}
     },
     {
       "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":19,"minute":5,"is24hour":true}}}},
       "proves": {"arguments/state":["androidx.compose.material3.TimePickerKt.TimePickerState"],"arguments/state/arguments/hour":["androidx.compose.material3.TimePickerState.hour"],"arguments/state/arguments/minute":["androidx.compose.material3.TimePickerState.minute"],"arguments/state/arguments/is24hour":["androidx.compose.material3.TimePickerState.is24hour","androidx.compose.material3.TimePickerState.set24hour"]},
-      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"hour":19},"variant":"twenty-four"},"slots":{"hour":["19"],"minute":["05"]}}
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"hour":19,"minute":5},"variant":"twenty-four"},"slots":{"hour":["19"],"minute":["05"]}}
     },
     {
       "widget": {"type":"TimePicker","arguments":{"state":{"type":"rememberTimePickerState","arguments":{"initialHour":19,"initialMinute":5,"is24Hour":false}}}},
       "proves": {"arguments/state":["androidx.compose.material3.TimePickerKt.rememberTimePickerState"],"arguments/state/arguments/initialHour":["androidx.compose.material3.TimePickerKt.androidx.compose.material3.TimePickerState.isPm"]},
-      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"hour":7},"variant":"pm"},"slots":{"hour":["07"],"minute":["05"]}}
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"hour":7,"minute":5},"variant":"pm"},"slots":{"hour":["07"],"minute":["05"]}}
     },
     {
       "widget": {"type":"TimeInput","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5,"is24hour":false}}}},
       "proves": {"":["androidx.compose.material3.TimePickerKt.TimeInput"]},
-      "gives": {"tag":"TimeInput","control":{"kind":"time-picker","look":"compose","variant":"input","numbers":{"hour":7}},"slots":{"hour":["07"],"minute":["05"]}}
+      "gives": {"tag":"TimeInput","control":{"kind":"time-input","look":"compose"},"slots":{"hour":["07"],"minute":["05"]}}
     },
     {
       "widget": {"type":"TimeScroll","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5,"is24hour":false}}}},
       "proves": {"":["androidx.compose.material3.TimePickerKt.TimeScroll"]},
-      "gives": {"tag":"TimeScroll","control":{"kind":"time-picker","look":"compose","variant":"scroll","numbers":{"hour":7}},"slots":{"hour":["07"],"minute":["05"]}}
+      "gives": {"tag":"TimeScroll","control":{"kind":"time-scroll","look":"compose"},"slots":{"hour":["07"],"hour-after":["08"],"hour-before":["06"],"minute":["05"],"minute-after":["06"],"minute-before":["04"]}}
     },
     {
       "widget": {"type":"Slider","arguments":{"state":{"type":"SliderState","arguments":{"value":3,"valueRange":[0,10],"steps":4}}}},
@@ -229,7 +229,7 @@
     {
       "widget": {"type":"DropdownMenuPopup","arguments":{"content":[{"type":"CheckableDropdownMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Bold"}},"checked":true}},{"type":"SelectableDropdownMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Left"}},"selected":true}},{"type":"DropdownMenuItemChecked","arguments":{"text":{"type":"Text","arguments":{"text":"Italic"}},"checked":true}},{"type":"DropdownMenuItemSelected","arguments":{"text":{"type":"Text","arguments":{"text":"Right"}},"selected":true}}]}},
       "proves": {"":["androidx.compose.material3.MenuKt.DropdownMenuPopup"],"arguments/content/0/arguments/checked":["androidx.compose.material3.MenuKt.CheckableDropdownMenuItem"],"arguments/content/1/arguments/selected":["androidx.compose.material3.MenuKt.SelectableDropdownMenuItem"],"arguments/content/2/arguments/checked":["androidx.compose.material3.MenuKt.DropdownMenuItemChecked"],"arguments/content/3/arguments/selected":["androidx.compose.material3.MenuKt.DropdownMenuItemSelected"]},
-      "gives": {"tag":"DropdownMenuPopup","control":{"kind":"menu","look":"compose"},"content":[{"tag":"CheckableDropdownMenuItem","control":{"kind":"menu-item","look":"compose","state":["checked"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Bold"]}]}},{"tag":"SelectableDropdownMenuItem","control":{"kind":"menu-item","look":"compose","state":["selected"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Left"]}]}},{"tag":"DropdownMenuItemChecked","control":{"kind":"menu-item","look":"compose","state":["checked"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Italic"]}]}},{"tag":"DropdownMenuItemSelected","control":{"kind":"menu-item","look":"compose","state":["selected"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Right"]}]}}]}
+      "gives": {"tag":"DropdownMenuPopup","control":{"kind":"menu","look":"compose","variant":"grouped"},"content":[{"tag":"CheckableDropdownMenuItem","control":{"kind":"menu-item","look":"compose","state":["checked"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Bold"]}]}},{"tag":"SelectableDropdownMenuItem","control":{"kind":"menu-item","look":"compose","state":["selected"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Left"]}]}},{"tag":"DropdownMenuItemChecked","control":{"kind":"menu-item","look":"compose","state":["checked"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Italic"]}]}},{"tag":"DropdownMenuItemSelected","control":{"kind":"menu-item","look":"compose","state":["selected"]},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Right"]}]}}]}
     },
     {
       "widget": {"type":"ExposedDropdownMenuBox","arguments":{"expanded":true,"content":[{"type":"TextField","arguments":{"value":"Tea","trailingIcon":{"type":"ExposedDropdownMenuDefaults.TrailingIcon","arguments":{"expanded":false}}}},{"type":"ExposedDropdownMenu","arguments":{"content":[{"type":"DropdownMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Tea"}}}}]}}]}},
@@ -344,7 +344,7 @@
     {
       "widget": {"type":"ModalWideNavigationRail","arguments":{}},
       "proves": {"":["androidx.compose.material3.WideNavigationRailKt.ModalWideNavigationRail"]},
-      "gives": {"tag":"ModalWideNavigationRail","control":{"kind":"navigation-rail","look":"compose","variant":"wide"}}
+      "gives": {"tag":"ModalWideNavigationRail","control":{"kind":"navigation-rail","look":"compose","variant":"wide-modal"}}
     },
     {
       "widget": {"type":"WideNavigationRailItem","arguments":{}},
@@ -364,7 +364,7 @@
     {
       "widget": {"type":"VibrantTimePickerDialog","arguments":{}},
       "proves": {"":["androidx.compose.material3.TimePickerDialogKt.VibrantTimePickerDialog"]},
-      "gives": {"tag":"VibrantTimePickerDialog","control":{"kind":"dialog","look":"compose","variant":"time-picker"}}
+      "gives": {"tag":"VibrantTimePickerDialog","control":{"kind":"dialog","look":"compose","variant":"time-picker-vibrant"}}
     },
     {
       "widget": {"type":"PullToRefreshDefaults.LoadingIndicator","arguments":{"isRefreshing":true}},
@@ -534,7 +534,7 @@
     {
       "widget": {"type":"DatePickerDialog","arguments":{"content":{"type":"DatePicker","arguments":{"state":{"type":"DatePickerState","arguments":{"selectedDateMillis":1692230400000}}}}}},
       "proves": {"":["androidx.compose.material3.DatePickerDialog_androidKt.DatePickerDialog"]},
-      "gives": {"tag":"DatePickerDialog","control":{"kind":"date-picker","look":"compose"},"content":[{"tag":"DatePicker","control":{"kind":"date-picker","look":"compose","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"headline":["Aug 17, 2023"],"month":["August 2023"]}}]}
+      "gives": {"tag":"DatePickerDialog","control":{"kind":"dialog","look":"compose","variant":"date-picker"},"content":[{"tag":"DatePicker","control":{"kind":"date-picker","look":"compose","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"headline":["Aug 17, 2023"],"month":["August 2023"]}}]}
     },
     {
       "widget": {"type":"ExtendedFloatingActionButton","arguments":{"text":{"type":"Text","arguments":{"text":"Compose"}},"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Edit"}}}},
@@ -624,7 +624,7 @@
     {
       "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5,"is24hour":false}}}},
       "proves": {"":["androidx.compose.material3.TimePickerKt.TimePicker"]},
-      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"hour":7}},"slots":{"hour":["07"],"minute":["05"]}}
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"hour":7,"minute":5}},"slots":{"hour":["07"],"minute":["05"]}}
     },
     {
       "widget": {"type":"PlainTooltip","arguments":{"content":{"type":"Text","arguments":{"text":"Add"}}}},
@@ -655,6 +655,141 @@
       "widget": {"type":"NavigationRail","arguments":{"header":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"content":[{"type":"NavigationRailItem","arguments":{"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}}]}},
       "proves": {"arguments/header":[],"arguments/content/0/arguments/selected":[]},
       "gives": {"tag":"NavigationRail","control":{"kind":"navigation-rail","look":"compose"},"slots":{"header":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}]},"content":[{"tag":"NavigationRailItem","control":{"kind":"navigation-rail-item","look":"compose","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}}]}
+    },
+    {
+      "widget": {"type":"DatePicker","arguments":{"title":{"type":"DatePickerDefaults.DatePickerTitle","arguments":{"displayMode":"DisplayMode.Input"}},"state":{"type":"DatePickerState","arguments":{"selectedDateMillis":1692230400000,"displayMode":"DisplayMode.Input"}}}},
+      "proves": {"arguments/title":["androidx.compose.material3.DatePickerDefaults.DatePickerTitle"],"arguments/state/arguments/displayMode":["androidx.compose.material3.DatePickerState.displayMode","androidx.compose.material3.DisplayMode.Companion.Input"]},
+      "gives": {"tag":"DatePicker","control":{"kind":"date-picker","look":"compose","variant":"input"},"slots":{"headline":["Aug 17, 2023"],"text":["08/17/2023"],"title":[{"tag":"DatePickerDefaults.DatePickerTitle"}]}}
+    },
+    {
+      "widget": {"type":"DatePicker","arguments":{"title":{"type":"DatePickerDefaults.DatePickerTitle","arguments":{"displayMode":"DisplayMode.Input"}},"state":{"type":"rememberDatePickerState","arguments":{"selectedDateMillis":1692230400000,"displayMode":"DisplayMode.Input"}}}},
+      "proves": {"arguments/title":["androidx.compose.material3.DatePickerDefaults.DatePickerTitle"],"arguments/state/arguments/displayMode":[]},
+      "gives": {"tag":"DatePicker","control":{"kind":"date-picker","look":"compose","variant":"input"},"slots":{"headline":["Aug 17, 2023"],"text":["08/17/2023"],"title":[{"tag":"DatePickerDefaults.DatePickerTitle"}]}}
+    },
+    {
+      "widget": {"type":"DateRangePicker","arguments":{"title":{"type":"DateRangePickerDefaults.DateRangePickerTitle","arguments":{"displayMode":"DisplayMode.Input"}},"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1692230400000,"selectedEndDateMillis":1692748800000,"displayMode":"DisplayMode.Input"}},"showModeToggle":false}},
+      "proves": {"arguments/title":["androidx.compose.material3.DateRangePickerDefaults.DateRangePickerTitle"],"arguments/state/arguments/displayMode":["androidx.compose.material3.DateRangePickerState.displayMode"],"arguments/showModeToggle":[],"arguments/state/arguments/selectedEndDateMillis":[]},
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range-input","numbers":{"mode-toggle":0}},"slots":{"headline":["Aug 17, 2023"],"headline-end":["Aug 23, 2023"],"text":["08/17/2023"],"text-end":["08/23/2023"],"title":[{"tag":"DateRangePickerDefaults.DateRangePickerTitle"}]}}
+    },
+    {
+      "widget": {"type":"DateRangePicker","arguments":{"state":{"type":"DateRangePickerState","arguments":{"selectedStartDateMillis":1689638400000,"selectedEndDateMillis":1694822400000,"displayedMonthMillis":1690848000000}}}},
+      "proves": {},
+      "gives": {"tag":"DateRangePicker","control":{"kind":"date-picker","look":"compose","variant":"range","numbers":{"days":31,"firstWeekday":2,"index":-1,"range-end":31}},"slots":{"headline":["Jul 18, 2023"],"headline-end":["Sep 16, 2023"],"month":["August 2023"]}}
+    },
+    {
+      "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":19,"minute":5,"is24hour":true,"selection":"TimePickerSelectionMode.Minute"}}}},
+      "proves": {"":["androidx.compose.material3.TimePickerKt.TimePicker"],"arguments/state/arguments/selection":["androidx.compose.material3.TimePickerState.selection","androidx.compose.material3.TimePickerSelectionMode.Companion.Minute"]},
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"minute-dial":1,"hour":19,"minute":5},"variant":"twenty-four"},"slots":{"hour":["19"],"minute":["05"]}}
+    },
+    {
+      "widget": {"type":"TimeInput","arguments":{"state":{"type":"TimePickerState","arguments":{"hourInput":19,"minuteInput":5,"is24hour":true,"selection":"TimePickerSelectionMode.Minute"}}}},
+      "proves": {"":["androidx.compose.material3.TimePickerKt.TimeInput"],"arguments/state/arguments/hourInput":["androidx.compose.material3.TimePickerState.hourInput"],"arguments/state/arguments/minuteInput":["androidx.compose.material3.TimePickerState.minuteInput"],"arguments/state/arguments/selection":["androidx.compose.material3.TimePickerState.selection","androidx.compose.material3.TimePickerSelectionMode.Companion.Minute"]},
+      "gives": {"tag":"TimeInput","control":{"kind":"time-input","look":"compose","numbers":{"minute-dial":1},"variant":"twenty-four"},"slots":{"hour":["19"],"minute":["05"]}}
+    },
+    {
+      "widget": {"type":"TimeScroll","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":19,"minute":5,"is24hour":true}}}},
+      "proves": {"":["androidx.compose.material3.TimePickerKt.TimeScroll"]},
+      "gives": {"tag":"TimeScroll","control":{"kind":"time-scroll","look":"compose","variant":"twenty-four"},"slots":{"hour":["19"],"hour-after":["20"],"hour-before":["18"],"minute":["05"],"minute-after":["06"],"minute-before":["04"]}}
+    },
+    {
+      "widget": {"type":"TimePicker","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5,"is24hour":false,"selection":"TimePickerSelectionMode.Hour"}}}},
+      "proves": {"arguments/state/arguments/selection":["androidx.compose.material3.TimePickerSelectionMode.Companion.Hour"]},
+      "gives": {"tag":"TimePicker","control":{"kind":"time-picker","look":"compose","numbers":{"minute-dial":0,"hour":7,"minute":5}},"slots":{"hour":["07"],"minute":["05"]}}
+    },
+    {
+      "widget": {"type":"TimePickerDialog","arguments":{"title":{"type":"TimePickerDialogDefaults.Title","arguments":{"displayMode":"TimePickerDisplayMode.Input"}},"modeToggleButton":{"type":"TimePickerDialogDefaults.DisplayModeToggle","arguments":{"displayMode":"TimePickerDisplayMode.Input"}},"confirmButton":{"type":"TextButton","arguments":{"content":{"type":"Text","arguments":{"text":"OK"}}}},"dismissButton":{"type":"TextButton","arguments":{"content":{"type":"Text","arguments":{"text":"Cancel"}}}},"content":{"type":"TimeInput","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5}}}}}},
+      "proves": {"":["androidx.compose.material3.TimePickerDialogKt.TimePickerDialog"],"arguments/title":["androidx.compose.material3.TimePickerDialogDefaults.Title"],"arguments/modeToggleButton/arguments/displayMode":["androidx.compose.material3.TimePickerDisplayMode.Companion.Input"],"arguments/modeToggleButton":["androidx.compose.material3.TimePickerDialogDefaults.DisplayModeToggle"],"arguments/confirmButton":[],"arguments/dismissButton":[]},
+      "gives": {"tag":"TimePickerDialog","control":{"kind":"dialog","look":"compose","variant":"time-picker"},"slots":{"confirm":[{"tag":"TextButton","control":{"kind":"button","look":"compose","variant":"text"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["OK"]}]}],"dismiss":[{"tag":"TextButton","control":{"kind":"button","look":"compose","variant":"text"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Cancel"]}]}],"title":[{"tag":"TimePickerDialogDefaults.Title"}],"toggle":[{"tag":"TimePickerDialogDefaults.DisplayModeToggle","control":{"kind":"icon-button","look":"compose"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/schedule of Material Icons","style":{"fontSize":24}}]}}]},"content":[{"tag":"TimeInput","control":{"kind":"time-input","look":"compose"},"slots":{"hour":["07"],"minute":["05"]}}]}
+    },
+    {
+      "widget": {"type":"VibrantTimePickerDialog","arguments":{"modeToggleButton":{"type":"TimePickerDialogDefaults.ScrollDisplayModeToggle","arguments":{"displayMode":"TimePickerDisplayMode.Scroll"}},"confirmButton":{"type":"TextButton","arguments":{"content":{"type":"Text","arguments":{"text":"OK"}}}},"content":{"type":"TimeScroll","arguments":{"state":{"type":"TimePickerState","arguments":{"hour":7,"minute":5}}}}}},
+      "proves": {"":["androidx.compose.material3.TimePickerDialogKt.VibrantTimePickerDialog"],"arguments/modeToggleButton":["androidx.compose.material3.TimePickerDialogDefaults.ScrollDisplayModeToggle"],"arguments/modeToggleButton/arguments/displayMode":["androidx.compose.material3.TimePickerDisplayMode.Companion.Scroll"]},
+      "gives": {"tag":"VibrantTimePickerDialog","control":{"kind":"dialog","look":"compose","variant":"time-picker-vibrant"},"slots":{"confirm":[{"tag":"TextButton","control":{"kind":"button","look":"compose","variant":"text"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["OK"]}]}],"toggle":[{"tag":"TimePickerDialogDefaults.ScrollDisplayModeToggle","control":{"kind":"icon-button","look":"compose"},"slots":{"icon":[{"tag":"Icon","symbol":"filled/keyboard of Material Icons","style":{"fontSize":24}}]}}]},"content":[{"tag":"TimeScroll","control":{"kind":"time-scroll","look":"compose"},"slots":{"hour":["07"],"hour-after":["08"],"hour-before":["06"],"minute":["05"],"minute-after":["06"],"minute-before":["04"]}}]}
+    },
+    {
+      "widget": {"type":"DatePickerDialog","arguments":{"confirmButton":{"type":"TextButton","arguments":{"content":{"type":"Text","arguments":{"text":"OK"}}}},"dismissButton":{"type":"TextButton","arguments":{"content":{"type":"Text","arguments":{"text":"Cancel"}}}},"content":{"type":"DatePicker","arguments":{"state":{"type":"DatePickerState","arguments":{"selectedDateMillis":1692230400000}}}}}},
+      "proves": {"":["androidx.compose.material3.DatePickerDialog_androidKt.DatePickerDialog"],"arguments/confirmButton":[],"arguments/dismissButton":[]},
+      "gives": {"tag":"DatePickerDialog","control":{"kind":"dialog","look":"compose","variant":"date-picker"},"slots":{"confirm":[{"tag":"TextButton","control":{"kind":"button","look":"compose","variant":"text"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["OK"]}]}],"dismiss":[{"tag":"TextButton","control":{"kind":"button","look":"compose","variant":"text"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Cancel"]}]}]},"content":[{"tag":"DatePicker","control":{"kind":"date-picker","look":"compose","numbers":{"days":31,"firstWeekday":2,"index":16}},"slots":{"headline":["Aug 17, 2023"],"month":["August 2023"]}}]}
+    },
+    {
+      "widget": {"type":"SegmentedListItem","arguments":{"selected":true,"shapes":{"type":"ListItemDefaults.segmentedShapes","arguments":{"index":0,"count":3}},"content":{"type":"Text","arguments":{"text":"Mail"}},"supportingContent":{"type":"Text","arguments":{"text":"Today"}}}},
+      "proves": {"":["androidx.compose.material3.ListItemKt.SegmentedListItem"],"arguments/shapes/arguments/index":[],"arguments/shapes/arguments/count":[],"arguments/selected":[]},
+      "gives": {"tag":"SegmentedListItem","control":{"kind":"list-row","look":"compose","variant":"segmented","state":["selected"],"numbers":{"index":0,"count":3}},"slots":{"supporting-text":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Today"]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Mail"]}]}}
+    },
+    {
+      "widget": {"type":"ShortNavigationBar","arguments":{"content":[{"type":"ShortNavigationBarItem","arguments":{"selected":true,"iconPosition":"NavigationItemIconPosition.Start","icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}}]}},
+      "proves": {"":["androidx.compose.material3.ShortNavigationBarKt.ShortNavigationBar"],"arguments/content/0":["androidx.compose.material3.ShortNavigationBarKt.ShortNavigationBarItem"],"arguments/content/0/arguments/iconPosition":[]},
+      "gives": {"tag":"ShortNavigationBar","control":{"kind":"tab-bar","look":"compose","variant":"short"},"content":[{"tag":"ShortNavigationBarItem","control":{"kind":"tab-bar-item","look":"compose","variant":"short-start","state":["selected"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}}]}
+    },
+    {
+      "widget": {"type":"WideNavigationRail","arguments":{"state":{"type":"rememberWideNavigationRailState","arguments":{"initialValue":"WideNavigationRailValue.Expanded"}},"header":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"content":[{"type":"WideNavigationRailItem","arguments":{"railExpanded":true,"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}}]}},
+      "proves": {"":["androidx.compose.material3.WideNavigationRailKt.WideNavigationRail"],"arguments/state":[],"arguments/content/0":["androidx.compose.material3.WideNavigationRailKt.WideNavigationRailItem"],"arguments/content/0/arguments/railExpanded":[]},
+      "gives": {"tag":"WideNavigationRail","control":{"kind":"navigation-rail","look":"compose","variant":"wide","state":["expanded"]},"slots":{"header":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}]},"content":[{"tag":"WideNavigationRailItem","control":{"kind":"navigation-rail-item","look":"compose","variant":"wide","state":["selected","expanded"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}}]}
+    },
+    {
+      "widget": {"type":"ModalWideNavigationRail","arguments":{"state":{"type":"rememberWideNavigationRailState","arguments":{"initialValue":"WideNavigationRailValue.Expanded"}},"header":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"content":[{"type":"WideNavigationRailItem","arguments":{"railExpanded":true,"selected":true,"icon":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Home"}},"label":{"type":"Text","arguments":{"text":"Home"}}}}]}},
+      "proves": {"":["androidx.compose.material3.WideNavigationRailKt.ModalWideNavigationRail"],"arguments/state":[],"arguments/content/0":["androidx.compose.material3.WideNavigationRailKt.WideNavigationRailItem"],"arguments/content/0/arguments/railExpanded":[]},
+      "gives": {"tag":"ModalWideNavigationRail","control":{"kind":"navigation-rail","look":"compose","variant":"wide-modal","state":["expanded"]},"slots":{"header":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}]},"content":[{"tag":"WideNavigationRailItem","control":{"kind":"navigation-rail-item","look":"compose","variant":"wide","state":["selected","expanded"]},"slots":{"icon":[{"tag":"Icon","symbol":"filled/home of Material Icons","style":{"fontSize":24}}],"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Home"]}]}}]}
+    },
+    {
+      "widget": {"type":"TwoRowsTopAppBar","arguments":{"title":{"type":"Text","arguments":{"text":"Inbox"}},"subtitle":{"type":"Text","arguments":{"text":"3 new"}},"navigationIcon":{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.Menu"}}}},"actions":[{"type":"IconButton","arguments":{"content":{"type":"Icon","arguments":{"imageVector":"Icons.Filled.MoreVert"}}}}]}},
+      "proves": {"":["androidx.compose.material3.AppBarKt.TwoRowsTopAppBar"],"arguments/subtitle":[],"arguments/title":[]},
+      "gives": {"tag":"TwoRowsTopAppBar","control":{"kind":"navigation-bar","look":"compose","variant":"two-rows"},"slots":{"actions":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/more_vert of Material Icons","style":{"fontSize":24}}]}],"leading":[{"tag":"IconButton","control":{"kind":"icon-button","look":"compose"},"content":[{"tag":"Icon","symbol":"filled/menu of Material Icons","style":{"fontSize":24}}]}],"subtitle":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["3 new"]}],"title":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Inbox"]}]}}
+    },
+    {
+      "widget": {"type":"VerticalDragHandle","arguments":{}},
+      "proves": {"":["androidx.compose.material3.DragHandleKt.VerticalDragHandle"]},
+      "gives": {"tag":"VerticalDragHandle","control":{"kind":"pane-divider","look":"compose"}}
+    },
+    {
+      "widget": {"type":"Slider","arguments":{"state":{"type":"SliderState","arguments":{"value":0.7}},"track":{"type":"SliderDefaults.CenteredTrack","arguments":{}}}},
+      "proves": {"arguments/track":["androidx.compose.material3.SliderDefaults.CenteredTrack"]},
+      "gives": {"tag":"Slider","control":{"kind":"slider","look":"compose","numbers":{"value":0.7},"variant":"centered"}}
+    },
+    {
+      "widget": {"type":"VerticalSlider","arguments":{"state":{"type":"SliderState","arguments":{"value":0.7}},"topToBottom":false}},
+      "proves": {"":["androidx.compose.material3.SliderKt.VerticalSlider"],"arguments/topToBottom":[]},
+      "gives": {"tag":"VerticalSlider","control":{"kind":"slider","look":"compose","variant":"vertical-reversed","numbers":{"value":0.7}}}
+    },
+    {
+      "widget": {"type":"VerticalSlider","arguments":{"state":{"type":"SliderState","arguments":{"value":0.7}},"reverseDirection":true}},
+      "proves": {"arguments/reverseDirection":[]},
+      "gives": {"tag":"VerticalSlider","control":{"kind":"slider","look":"compose","variant":"vertical-reversed","numbers":{"value":0.7}}}
+    },
+    {
+      "widget": {"type":"DropdownMenuPopup","arguments":{"content":[{"type":"DropdownMenuGroup","arguments":{"shapes":{"type":"MenuDefaults.groupShape","arguments":{"index":0,"count":2}},"content":[{"type":"MenuDefaults.DropdownMenuGroupLabel","arguments":{"content":{"type":"Text","arguments":{"text":"Text"}}}},{"type":"DropdownMenuItem","arguments":{"text":{"type":"Text","arguments":{"text":"Copy"}},"trailingIcon":{"type":"MenuDefaults.DropdownMenuItemTrailingLabel","arguments":{"content":{"type":"Text","arguments":{"text":"Ctrl C"}}}}}}]}}]}},
+      "proves": {"":["androidx.compose.material3.MenuKt.DropdownMenuPopup"],"arguments/content/0":["androidx.compose.material3.MenuKt.DropdownMenuGroup"],"arguments/content/0/arguments/shapes/arguments/index":[],"arguments/content/0/arguments/content/0":["androidx.compose.material3.MenuDefaults.DropdownMenuGroupLabel"],"arguments/content/0/arguments/content/1/arguments/trailingIcon":["androidx.compose.material3.MenuDefaults.DropdownMenuItemTrailingLabel"]},
+      "gives": {"tag":"DropdownMenuPopup","control":{"kind":"menu","look":"compose","variant":"grouped"},"content":[{"tag":"DropdownMenuGroup","control":{"kind":"menu-group","look":"compose","numbers":{"index":0,"count":2}},"content":[{"tag":"MenuDefaults.DropdownMenuGroupLabel","control":{"kind":"menu-label","look":"compose"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Text"]}]},{"tag":"DropdownMenuItem","control":{"kind":"menu-item","look":"compose"},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Copy"]}],"shortcut":[{"tag":"MenuDefaults.DropdownMenuItemTrailingLabel","content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Ctrl C"]}]}]}}]}]}
+    },
+    {
+      "widget": {"type":"Scrim","arguments":{"contentDescription":"Close"}},
+      "proves": {"":["androidx.compose.material3.ScrimKt.Scrim"]},
+      "gives": {"tag":"Scrim","control":{"kind":"scrim","look":"compose"}}
+    },
+    {
+      "widget": {"type":"OutlinedTextField","arguments":{"state":{"type":"TextFieldState","arguments":{}},"label":{"type":"Text","arguments":{"text":"Name"}},"labelPosition":{"type":"TextFieldLabelPosition.Cutout","arguments":{"isAlwaysMinimized":true}}}},
+      "proves": {"arguments/labelPosition/arguments/isAlwaysMinimized":["androidx.compose.material3.TextFieldLabelPosition.Cutout.isAlwaysMinimized"]},
+      "gives": {"tag":"OutlinedTextField","control":{"kind":"text-field","look":"compose","variant":"outlined","numbers":{"label-minimized":1}},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Name"]}]}}
+    },
+    {
+      "widget": {"type":"TextField","arguments":{"state":{"type":"TextFieldState","arguments":{}},"label":{"type":"Text","arguments":{"text":"Name"}},"labelPosition":{"type":"TextFieldLabelPosition.Inside","arguments":{"isAlwaysMinimized":true}}}},
+      "proves": {"arguments/labelPosition/arguments/isAlwaysMinimized":["androidx.compose.material3.TextFieldLabelPosition.Inside.isAlwaysMinimized"]},
+      "gives": {"tag":"TextField","control":{"kind":"text-field","look":"compose","numbers":{"label-minimized":1}},"slots":{"label":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Name"]}]}}
+    },
+    {
+      "widget": {"type":"BasicSecureTextField","arguments":{"state":{"type":"TextFieldState","arguments":{"text":"Ada"}}}},
+      "proves": {"":["androidx.compose.foundation.text.BasicSecureTextFieldKt.BasicSecureTextField"],"arguments/state/arguments/text":[]},
+      "gives": {"tag":"BasicSecureTextField","content":["•••"]}
+    },
+    {
+      "widget": {"type":"BottomSheetScaffold","arguments":{"scaffoldState":{"type":"rememberBottomSheetScaffoldState","arguments":{"bottomSheetState":{"type":"rememberStandardBottomSheetState","arguments":{"initialValue":"SheetValue.Hidden"}}}},"sheetContent":[{"type":"Text","arguments":{"text":"Places"}}],"content":{"type":"Text","arguments":{"text":"Map"}}}},
+      "proves": {"arguments/scaffoldState":["androidx.compose.material3.BottomSheetScaffoldKt.rememberBottomSheetScaffoldState"]},
+      "gives": {"tag":"BottomSheetScaffold","control":{"kind":"page","look":"compose"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Map"]}]}
+    },
+    {
+      "widget": {"type":"BottomSheetScaffold","arguments":{"scaffoldState":{"type":"rememberBottomSheetScaffoldState","arguments":{"bottomSheetState":{"type":"rememberStandardBottomSheetState","arguments":{"initialValue":"SheetValue.Expanded"}}}},"sheetContent":[{"type":"Text","arguments":{"text":"Places"}}],"content":{"type":"Text","arguments":{"text":"Map"}}}},
+      "proves": {"arguments/sheetContent":[]},
+      "gives": {"tag":"BottomSheetScaffold","control":{"kind":"page","look":"compose"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Map"]},{"tag":"overlay","style":{"position":"fixed","top":0,"right":0,"bottom":0,"left":0,"display":"flex","alignItems":"flex-end","justifyContent":"center"},"content":[{"tag":"bottom-sheet","control":{"look":"compose","kind":"bottom-sheet"},"content":[{"tag":"Text","control":{"kind":"text-label","look":"compose"},"content":["Places"]}]}]}]}
     }
   ]
 }

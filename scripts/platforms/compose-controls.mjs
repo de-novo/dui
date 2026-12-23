@@ -76,7 +76,8 @@ function build(command) {
 async function measure(command, kinds) {
   const classpath = build(command);
   const java = join(process.env.JAVA_HOME, "bin/java");
-  rmSync(join(TARGET, "pictures"), { recursive: true, force: true });
+  // A run of some kinds leaves the pictures of the others as they are.
+  if (!kinds) rmSync(join(TARGET, "pictures"), { recursive: true, force: true });
   const shares = await Promise.all(
     Array.from({ length: SHARES }, async (_, share) => {
       await run(java, ["-cp", classpath, "HostKt", TARGET, fonts(), `${share}/${SHARES}`, ...(kinds ? [kinds] : [])]);

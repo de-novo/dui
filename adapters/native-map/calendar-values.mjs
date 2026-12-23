@@ -55,6 +55,13 @@ export function secondsOf(value) {
 const monthStart = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 const nextMonth = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
 
+/** The place of the ends of a range on the month on show. One that lies in another month is
+ * before the first day or after the last one. */
+function rangeOf(selected, end, [start, next]) {
+  if (!selected || !end || end < start || selected >= next) return {};
+  return { ...(selected < start && { index: -1 }), ...(end >= next && { "range-end": (next - start) / DAY }) };
+}
+
 /** The numbers of the grid of days. A day outside the month on show has none. */
 function gridOf({ shown, selected, end, today, first, last, weekStart = 0 }) {
   const [start, next] = [monthStart(shown), nextMonth(shown)];
@@ -69,6 +76,7 @@ function gridOf({ shown, selected, end, today, first, last, weekStart = 0 }) {
     "first-enabled": place(first) || undefined,
     "last-enabled": last && last < new Date(next - DAY) ? place(last) : undefined,
     "week-start": weekStart || undefined,
+    ...rangeOf(selected, end, [start, next]),
   };
   return Object.fromEntries(Object.entries(numbers).filter(([, number]) => number !== undefined));
 }
@@ -95,9 +103,12 @@ function skeletonFields(skeleton) {
   return Object.assign({}, ...runs.map((run) => FIELDS[run[0]](run.length)));
 }
 
+// The two ends of a range, each written by itself.
+const ENDS = ["start", "end"];
+
 function textOf({ of, format: usual, join }, values, locale) {
-  const date = own(values, of);
-  const format = own(values, `${of}Format`) ?? usual;
+  const date = own(values, of === "start" ? "selected" : of);
+  const format = own(values, `${ENDS.includes(of) ? "selected" : of}Format`) ?? usual;
   if (!date) return;
   const writer = new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" });
   // A range is written once, with what both ends share left out.
@@ -107,13 +118,22 @@ function textOf({ of, format: usual, join }, values, locale) {
   return text.replaceAll("\u202f", " ");
 }
 
-function clockOf({ digits, period }, { hour, minute, is24Hour }) {
+// The values above and below the chosen ones, in columns without an end.
+function besides({ hour, minute, is24Hour }, written) {
+  const hourAt = (step) => written(is24Hour ? (hour + step + 24) % 24 : (hour + step + 12) % 12 || 12);
+  const minuteAt = (step) => pad((minute + step + 60) % 60, 2);
+  return { "hour-before": [hourAt(-1)], "hour-after": [hourAt(1)], "minute-before": [minuteAt(-1)], "minute-after": [minuteAt(1)] };
+}
+
+function clockOf({ digits, period, columns, dial = ["hour"] }, time) {
+  const { hour, minute, is24Hour } = time;
   const shown = is24Hour ? hour : hour % 12 || 12;
-  const slots = { hour: [pad(shown, is24Hour ? 2 : digits)], minute: [pad(minute, 2)] };
+  const written = (number) => pad(number, is24Hour ? 2 : digits);
+  const slots = { hour: [written(shown)], minute: [pad(minute, 2)], ...(columns && besides(time, written)) };
   const half = hour < 12 ? "AM" : "PM";
   if (!is24Hour && period === "slot") slots.period = [half];
   const variant = is24Hour ? "twenty-four" : hour >= 12 ? "pm" : undefined;
-  return { slots, numbers: { hour: shown }, ...(period === "variant" && variant ? { variant } : {}) };
+  return { slots, numbers: Object.fromEntries(dial.map((name) => [name, { hour: shown, minute }[name]])), ...(period === "variant" && variant ? { variant } : {}) };
 }
 
 function timerOf(names, seconds, columns = "hms") {
@@ -128,13 +148,14 @@ function timerOf(names, seconds, columns = "hms") {
 /** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
  * `undefined` when the control has no such format or a needed value is missing. */
-export function calendarFacts({ platform, look, kind, locale = LOCALE }, values) {
+export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }, values) {
   const control = own(own(controls, `${platform}/${look}`), kind);
   const rule = control?.modes ? own(control.modes, values.mode ?? control.mode) : control;
   if (!rule) return;
   const selected = values.selected;
   const shown = values.shown ?? selected ?? values.today ?? values.first;
   const found = { slots: {}, numbers: {} };
+  if (rule.variant) found.variant = [variant, rule.variant].filter(Boolean).join("-");
   for (const [slot, text] of Object.entries(rule.texts ?? {})) {
     const written = textOf(text, { ...values, shown }, locale);
     if (written !== undefined) found.slots[slot] = [written];

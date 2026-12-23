@@ -145,14 +145,7 @@
           "variant": "centered",
           "arguments": {"navigationIcon": {"slot": "leading"}}
         },
-        "CheckableDropdownMenuItem": {
-          "kind": "menu-item",
-          "arguments": {
-            "text": {"slot": "label"},
-            "leadingIcon": {"slot": "icon"},
-            "trailingIcon": {"slot": "trailing-icon"}
-          }
-        },
+        "CheckableDropdownMenuItem": {"kind":"menu-item","arguments":{"text":{"slot":"label"},"leadingIcon":{"slot":"icon"}}},
         "Checkbox": {"kind": "checkbox"},
         "CircularProgressIndicator": {
           "kind": "progress-ring",
@@ -172,37 +165,16 @@
           "absent": {"progress": {"state": "indeterminate"}}
         },
         "DatePicker": {"kind": "date-picker"},
-        "DatePickerDialog": {"kind": "date-picker"},
-        "DateRangePicker": {"kind": "date-picker"},
+        "DatePickerDialog": {"kind":"dialog","variant":"date-picker","arguments":{"confirmButton":{"slot":"confirm"},"dismissButton":{"slot":"dismiss"}}},
+        "DateRangePicker": {"kind":"date-picker","variant":"range"},
         "DismissibleDrawerSheet": {"kind": "navigation-drawer", "variant": "standard"},
         "Divider": {"kind": "divider"},
         "DockedSearchBar": {"kind": "search-field"},
         "DropdownMenu": {"kind": "menu"},
-        "DropdownMenuItem": {
-          "kind": "menu-item",
-          "arguments": {
-            "text": {"slot": "label"},
-            "leadingIcon": {"slot": "icon"},
-            "trailingIcon": {"slot": "trailing-icon"}
-          }
-        },
-        "DropdownMenuItemChecked": {
-          "kind": "menu-item",
-          "arguments": {
-            "text": {"slot": "label"},
-            "leadingIcon": {"slot": "icon"},
-            "trailingIcon": {"slot": "trailing-icon"}
-          }
-        },
-        "DropdownMenuItemSelected": {
-          "kind": "menu-item",
-          "arguments": {
-            "text": {"slot": "label"},
-            "leadingIcon": {"slot": "icon"},
-            "trailingIcon": {"slot": "trailing-icon"}
-          }
-        },
-        "DropdownMenuPopup": {"kind": "menu"},
+        "DropdownMenuItem": {"kind":"menu-item","arguments":{"text":{"slot":"label"},"leadingIcon":{"slot":"icon"}}},
+        "DropdownMenuItemChecked": {"kind":"menu-item","arguments":{"text":{"slot":"label"},"leadingIcon":{"slot":"icon"}}},
+        "DropdownMenuItemSelected": {"kind":"menu-item","arguments":{"text":{"slot":"label"},"leadingIcon":{"slot":"icon"}}},
+        "DropdownMenuPopup": {"kind":"menu","variant":"grouped"},
         "ElevatedAssistChip": {
           "kind": "chip",
           "variant": "assist",
@@ -382,11 +354,7 @@
           "arguments": {"dragHandle": {"by": "type", "null": {"variant": {"null": "plain"}}, "default": null}}
         },
         "ModalDrawerSheet": {"kind": "navigation-drawer"},
-        "ModalWideNavigationRail": {
-          "kind": "navigation-rail",
-          "variant": "wide",
-          "arguments": {"header": {"slot": "header"}}
-        },
+        "ModalWideNavigationRail": {"kind":"navigation-rail","variant":"wide-modal","arguments":{"header":{"slot":"header"}}},
         "MultiChoiceSegmentedButtonRow": {"kind": "segmented-control"},
         "NavigationBar": {"kind": "tab-bar"},
         "NavigationBarItem": {"kind": "tab-bar-item"},
@@ -509,14 +477,7 @@
             "trailingContent": {"slot": "trailing"}
           }
         },
-        "SelectableDropdownMenuItem": {
-          "kind": "menu-item",
-          "arguments": {
-            "text": {"slot": "label"},
-            "leadingIcon": {"slot": "icon"},
-            "trailingIcon": {"slot": "trailing-icon"}
-          }
-        },
+        "SelectableDropdownMenuItem": {"kind":"menu-item","arguments":{"text":{"slot":"label"},"leadingIcon":{"slot":"icon"}}},
         "ShortNavigationBar": {"kind": "tab-bar", "variant": "short"},
         "ShortNavigationBarItem": {"kind": "tab-bar-item", "variant": "short"},
         "SingleChoiceSegmentedButtonRow": {"kind": "segmented-control"},
@@ -624,10 +585,10 @@
             "isError": {"state": "error"}
           }
         },
-        "TimeInput": {"kind": "time-picker", "variant": "input"},
+        "TimeInput": {"kind":"time-input"},
         "TimePicker": {"kind": "time-picker"},
-        "TimePickerDialog": {"kind": "dialog", "variant": "time-picker"},
-        "TimeScroll": {"kind": "time-picker", "variant": "scroll"},
+        "TimePickerDialog": {"kind":"dialog","variant":"time-picker","arguments":{"confirmButton":{"slot":"confirm"},"dismissButton":{"slot":"dismiss"},"modeToggleButton":{"slot":"toggle"}}},
+        "TimeScroll": {"kind":"time-scroll"},
         "ToggleButton": {"kind": "button", "variant": "toggle", "arguments": {"checked": {"state": "selected"}}},
         "ToggleFloatingActionButton": {
           "kind": "floating-action-button",
@@ -648,14 +609,21 @@
             "floatingActionButton": {"slot": "action"}
           }
         },
-        "VerticalSlider": {"kind": "slider", "variant": "vertical"},
-        "VibrantTimePickerDialog": {"kind": "dialog", "variant": "time-picker"},
+        "VerticalSlider": {"kind":"slider","variant":"vertical","arguments":{"reverseDirection":{"variantWhen":"vertical-reversed"}}},
+        "VibrantTimePickerDialog": {"kind":"dialog","variant":"time-picker-vibrant","arguments":{"confirmButton":{"slot":"confirm"},"dismissButton":{"slot":"dismiss"},"modeToggleButton":{"slot":"toggle"}}},
         "WideNavigationRail": {
           "kind": "navigation-rail",
           "variant": "wide",
           "arguments": {"header": {"slot": "header"}}
         },
-        "WideNavigationRailItem": {"kind": "navigation-rail-item", "variant": "wide"}
+        "WideNavigationRailItem": {"kind": "navigation-rail-item", "variant": "wide"},
+        "TimePickerDialogDefaults.DisplayModeToggle": {"kind":"icon-button"},
+        "TimePickerDialogDefaults.ScrollDisplayModeToggle": {"kind":"icon-button"},
+        "DropdownMenuGroup": {"kind":"menu-group"},
+        "MenuDefaults.DropdownMenuGroupLabel": {"kind":"menu-label"},
+        "Scrim": {"kind":"scrim"},
+        "VerticalDragHandle": {"kind":"pane-divider"},
+        "TwoRowsTopAppBar": {"kind":"navigation-bar","variant":"two-rows","arguments":{"navigationIcon":{"slot":"leading"},"subtitle":{"slot":"subtitle"}}}
       },
       "arguments": {
         "enabled": {"state": "disabled", "when": false},

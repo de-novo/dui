@@ -6,6 +6,8 @@
 
 mod app_size;
 mod draw;
+mod repetition;
+mod shapes;
 mod table;
 mod value;
 

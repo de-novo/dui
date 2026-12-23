@@ -22,7 +22,8 @@ export function layer(root, name, only, opacity, style = { inset: 0 }) {
 }
 
 const LAYERS = ["hover", "press", "focus"];
-const opacityOf = (one) => Number(one.style.background.split("/")[1]);
+/// The opacity of a layer whose color is written `$name/opacity`.
+export const opacityOf = (one) => Number(one.style.background.split("/")[1]);
 
 /// Lets the state layers an entry has take the content color and the shape of its root.
 export function followContent(root) {
@@ -37,3 +38,7 @@ export function stateLayers(root, base) {
 
 /// The opacity of a pressed layer.
 export const pressedOpacity = (base) => opacityOf(base.controls.button.root.parts.find((one) => one.name === "press"));
+
+/// The state layers over something whose own color is not the one they take, such as the
+/// indicator of a navigation item.
+export const layersOf = (base, color) => stateLayers({ style: { color }, when: [] }, base);

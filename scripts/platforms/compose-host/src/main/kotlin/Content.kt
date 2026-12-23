@@ -34,6 +34,9 @@ fun words(text: String) = Piece(mapOf("text" to text))
 
 fun block(size: Int) = Piece(mapOf("block" to size))
 
+/** All of the room there is, in the content color, as a picture covers it. */
+fun cover() = Piece(mapOf("cover" to true))
+
 fun inner(kind: String, variant: String? = null, states: List<String> = emptyList(), content: List<Piece>) = Piece(
     buildMap {
         put("kind", kind)

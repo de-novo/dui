@@ -29,6 +29,16 @@ export function extend(base, add) {
   return entry;
 }
 
+/// Leaves the parts of the `material3` entry to its other variants and adds `parts`, whose
+/// root takes nothing from it.
+export function withVariants(entry, variants, reset, parts) {
+  return extend(entry, ({ root }) => {
+    const others = root.parts.map((one) => ({ ...one, only: [`!variant:${variants}`, ...(one.only ?? [])] }));
+    root.parts = [...others, ...parts];
+    (root.when ??= []).push({ if: [`variant:${variants}`], style: reset });
+  });
+}
+
 /// A size the host recorded for one case, the same in both schemes.
 export const size = (facts, id, pick) => answer(facts, id, pick).light;
 
@@ -39,15 +49,31 @@ export function frame(facts, id, name) {
   return found;
 }
 
-/// The text style of the look for a text the host laid out: the one of its size, line height
-/// and weight, with the letter spacing Compose gives it when that is another.
+/// The text style of the look for a recorded one: the one of its size and line height, and of
+/// its weight when there is one, with what Compose gives it otherwise.
+export function styled(base, text) {
+  const like = (keys) => Object.entries(base.text).find(([, { style }]) => keys.every((key) => style[key] === text[key]));
+  const found = like(["fontSize", "lineHeight", "fontWeight"]) ?? like(["fontSize", "lineHeight"]);
+  if (!found) throw new Error(`no text style has ${text.fontSize}/${text.lineHeight}`);
+  const [type, { style }] = found;
+  return { type, style: Object.fromEntries(["fontWeight", "letterSpacing"].filter((key) => style[key] !== text[key]).map((key) => [key, text[key]])) };
+}
+
+/// The text style and the frame of the first text of a case.
 export function typeOf(base, facts, id) {
   const { text, frame } = facts.cases[id].parts.labels[0];
-  const found = Object.entries(base.text).find(([, { style }]) => ["fontSize", "lineHeight", "fontWeight"].every((key) => style[key] === text[key]));
-  if (!found) throw new Error(`no text style is that of ${id}`);
-  const [type, { style }] = found;
-  return { type, frame, style: style.letterSpacing === text.letterSpacing ? {} : { letterSpacing: text.letterSpacing } };
+  return { frame, ...styled(base, text) };
 }
+
+/// The first text or box a composable of a case describes that `pick` takes.
+export function described(facts, id, pick) {
+  const found = facts.cases[id]?.parts?.described?.find(pick);
+  if (!found) throw new Error(`${id} describes no such part`);
+  return found;
+}
+
+/// The middle of the parent, `plus` dp further.
+export const middle = (plus) => ({ kind: "lengthExpression", expression: { kind: "sum", terms: [{ kind: "dimension", value: 50, unit: "percent" }, { kind: "dimension", value: plus, unit: "dp" }] } });
 
 /// The shadow of an elevation in dp, as the `material3` look draws it. An elevated button
 /// stands at 1 dp.

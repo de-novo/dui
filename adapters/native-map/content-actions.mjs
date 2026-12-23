@@ -16,6 +16,9 @@ const put = (found, slot, items) => (found.slots[slot] ??= []).push(...items);
 const optionsOf = (rule, given) =>
   Object.fromEntries(Object.entries(rule.options ?? {}).map(([option, argument]) => [option, given[argument]]));
 
+// `Input` of `DisplayMode.Input`.
+const lastName = (value) => (isText(value) ? value.split(".").at(-1) : value);
+
 const text = (value) => (typeof value === "number" ? String(value) : value);
 
 function list(value) {
@@ -162,19 +165,23 @@ export const ACTIONS = {
     found.replaced.add(rule.in);
     found.slots[rule.in] = [{ control: { kind: rule.shows }, content: [] }];
   },
-  // One name or a list of names, each of which is a state or the variant of the control.
+  // One name or a list of names, each of which is a state, the variant or a number of the
+  // control. Content of its own class, such as another track, goes by the name of the class.
   marks(found, value, { rule }) {
-    for (const name of [value].flat()) {
-      const mark = own(rule.marks, isText(name) ? name.split(".").at(-1) : name);
+    for (const given of [value].flat()) {
+      const mark = own(rule.marks, lastName(isNode(given) ? given.type : given));
       if (mark === undefined) return false;
       const [field, fact] = mark?.split(" ") ?? [];
       if (field === "state") found.states.push(fact);
       if (field === "variant") found.variant = fact;
+      if (field !== "number") continue;
+      const [name, number] = fact.split("=");
+      found.numbers[name] = Number(number);
     }
   },
   // A named entry of the platform, with the text or the icon it always has.
   stands(found, value, { rule }) {
-    const entry = own(rule.stands, isText(value) ? value.split(".").at(-1) : value);
+    const entry = own(rule.stands, lastName(value));
     if (!entry) return false;
     for (const [slot, item] of Object.entries(entry)) put(found, slot, [item]);
   },
@@ -196,7 +203,15 @@ export const ACTIONS = {
       found.replaced.add(rule.slot);
       found.slots[rule.slot] = [];
     }
-    put(found, rule.slot, rule.item ? items.map((item) => partOf(item, rule.item)) : items);
+    // Content of a class that has a place of its own in the control.
+    const placeOf = (item) => own(rule.typed, isNode(item) ? lastName(item.type) : undefined) ?? rule.slot;
+    for (const item of items) put(found, placeOf(item), [rule.item ? partOf(item, rule.item) : item]);
+  },
+  // A text that shows one character in place of each of its own.
+  masked(found, value, { rule, given }) {
+    const mark = given[rule.by] ?? rule.masked;
+    if (!isText(value) || !isText(mark)) return false;
+    found.children.push(mark.repeat([...value].length));
   },
   state(found, value, { rule }) {
     if (typeof value !== "boolean") return false;

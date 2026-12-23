@@ -127,7 +127,7 @@ function withFacts(control, ...found) {
 function withCalendar(control, platform, filled, ...found) {
   const given = Object.assign({}, ...found.map(({ calendar }) => calendar));
   if (!Object.keys(given).length) return control;
-  const shown = calendarOf({ platform, look: control.look, kind: control.kind }, given);
+  const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, given);
   if (!shown) return;
   for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
   return { ...withFacts(control, { states: [], numbers: shown.numbers }), ...(shown.variant ? { variant: shown.variant } : {}) };

@@ -31,15 +31,24 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.Surface
 import java.io.File
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** The look table that describes what this host draws. */
 const val LOOK = "compose"
@@ -120,7 +129,24 @@ fun Scene(spec: Spec, states: Set<String>, way: Way, theme: Theme, recorder: Rec
 }
 
 /** A drawn scene: its picture, and what it laid out in points. */
-class Drawn(val png: ByteArray, val frame: Map<String, Any>, val labels: List<Map<String, Any>>, val frames: Map<String, Any>, val recorder: Recorder)
+class Drawn(val png: ByteArray, val frame: Map<String, Any>, val labels: List<Map<String, Any>>, val frames: Map<String, Any>, val described: List<Map<String, Any>>, val recorder: Recorder)
+
+/** The part of a picture inside a rectangle, as PNG. */
+private fun cut(image: Image, shown: Rect): ByteArray {
+    val surface = Surface.makeRasterN32Premul(shown.width.roundToInt(), shown.height.roundToInt())
+    surface.canvas.drawImage(image, -shown.left, -shown.top)
+    return checkNotNull(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)).bytes
+}
+
+/** The color of the screen at the corner of a picture, where what is opened over it stands. */
+private fun corner(png: ByteArray) = hex(Color(Bitmap.makeFromImage(Image.makeFromEncoded(png)).getColor(0, 0)))
+
+/** Presses the middle of the composable with the main button. */
+@OptIn(ExperimentalComposeUiApi::class)
+private fun press(scene: ImageComposeScene, control: LayoutCoordinates) {
+    val middle = control.localToWindow(Offset(control.size.width / 2f, control.size.height / 2f))
+    scene.sendPointerEvent(PointerEventType.Press, middle, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary)
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun draw(spec: Spec, states: Set<String>, way: Way, theme: Theme): Drawn {
@@ -133,13 +159,16 @@ fun draw(spec: Spec, states: Set<String>, way: Way, theme: Theme): Drawn {
         coroutineContext = Dispatchers.Unconfined,
     ) { Scene(spec, states, way, theme, recorder) }
     try {
-        repeat(FRAMES) { scene.render(it * FRAME_NANOS) }
-        val image = scene.render(FRAMES * FRAME_NANOS)
+        repeat(spec.frames) {
+            scene.render(it * FRAME_NANOS)
+            if (it == 0 && spec.pointer && "pressed" in states) press(scene, checkNotNull(recorder.control))
+        }
+        val image = scene.render(spec.frames * FRAME_NANOS)
         val window = checkNotNull(recorder.window) { "the window was not laid out" }.size
-        val control = checkNotNull(recorder.control) { "the composable was not laid out" }
-        val surface = Surface.makeRasterN32Premul(window.width, window.height)
-        surface.canvas.drawImage(image, 0f, 0f)
-        val png = checkNotNull(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)).bytes
+        val control = checkNotNull(if (spec.opened == null) recorder.control else recorder.frames[spec.opened]) { "the composable was not laid out" }
+        val margin = spec.screen.margin * scale
+        val shown = if (spec.opened == null) Rect(0f, 0f, window.width.toFloat(), window.height.toFloat()) else control.boundsInWindow().inflate(margin)
+        val png = cut(image, shown)
         val frame = mapOf("width" to number(control.size.width / scale), "height" to number(control.size.height / scale))
         fun place(part: LayoutCoordinates): Map<String, Any> {
             // Through the window: a popup or a dialog is laid out in a hierarchy of its own.
@@ -149,13 +178,19 @@ fun draw(spec: Spec, states: Set<String>, way: Way, theme: Theme): Drawn {
             return rect(Rect(from / scale, to / scale))
         }
         val labels = recorder.labels.map { (text, at) -> mapOf("frame" to place(at), "text" to checkNotNull(recorder.styles[text])) }
-        return Drawn(png, frame, labels, recorder.frames.mapValues { place(it.value) }, recorder)
+        val origin = control.localToWindow(Offset.Zero)
+        val texts = if (!spec.described) emptyList() else described(scene.semanticsOwners.map { it.unmergedRootSemanticsNode }) { node ->
+            node.boundsInWindow.translate(-origin).run { rect(Rect(topLeft / scale, bottomRight / scale)) }
+        }
+        return Drawn(png, frame, labels, recorder.frames.mapValues { place(it.value) }, texts, recorder)
     } finally {
         scene.close()
     }
 }
 
 fun main(args: Array<String>) {
+    // Material 3 writes its own texts and its dates in the language of the machine.
+    Locale.setDefault(Locale.US)
     val out = File(args[0])
     val theme = Theme(File(args[1]))
     val (share, shares) = args[2].split("/").map { it.toInt() }
@@ -174,7 +209,11 @@ fun main(args: Array<String>) {
             "scales" to scales.map { it.toInt() },
             "minimumInteractiveComponentSize" to number(minimumInteractive),
         ),
-        "colors" to mapOf("surface" to mapOf("light" to hex(lightColorScheme().surface), "dark" to hex(darkColorScheme().surface))),
+        "colors" to mapOf(
+            "surface" to mapOf("light" to hex(lightColorScheme().surface), "dark" to hex(darkColorScheme().surface)),
+            // The content color of the surface under every case.
+            "onSurface" to mapOf("light" to hex(lightColorScheme().onSurface), "dark" to hex(darkColorScheme().onSurface)),
+        ),
         "cases" to cases,
     )
     File(out, "facts-$share.json").writeText(json(facts))
@@ -193,7 +232,8 @@ fun case(spec: Spec, states: List<String>, theme: Theme, pictures: File, minimum
         }
         val measured = checkNotNull(drawn).recorder
         minimumInteractive(measured.minimumInteractive)
-        scenes[scheme] = mapOf("measured" to (measured.style?.let { mapOf("style" to it) } ?: emptyMap()))
+        scenes[scheme] = mapOf("measured" to (measured.style?.let { mapOf("style" to it) } ?: emptyMap())) +
+            if (spec.opened == null) emptyMap() else mapOf("window" to corner(checkNotNull(drawn).png))
     }
     val own = draw(spec, states.toSet(), Way(dark = false, scale = 1f, padded = false), theme)
     return caseFacts(spec, states, checkNotNull(drawn), own, scenes)
@@ -212,12 +252,13 @@ fun caseFacts(spec: Spec, states: List<String>, drawn: Drawn, own: Drawn, scenes
     val parts = buildMap {
         if (drawn.labels.isNotEmpty()) put("labels", drawn.labels)
         if (drawn.frames.isNotEmpty()) put("frames", drawn.frames)
+        if (drawn.described.isNotEmpty()) put("described", drawn.described)
     }
     if (parts.isNotEmpty()) put("parts", parts)
     if (spec.texts.isNotEmpty()) put("texts", spec.texts)
     spec.content(states.toSet()).takeIf { it.isNotEmpty() }?.let { pieces -> put("content", pieces.map { it.facts() }) }
     if (spec.numbers.isNotEmpty()) put("numbers", spec.numbers)
     if (spec.screen.margin != MARGIN) put("margin", spec.screen.margin)
-    spec.width?.let { put("given", mapOf("width" to it)) }
+    listOf("width" to spec.width, "height" to spec.height).mapNotNull { (name, given) -> given?.let { name to it } }.takeIf { it.isNotEmpty() }?.let { put("given", it.toMap()) }
     put("scenes", scenes)
 }

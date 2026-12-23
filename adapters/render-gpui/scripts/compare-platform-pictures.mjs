@@ -98,8 +98,17 @@ const lookOf = (one) => host.look?.(one) ?? look;
 /// The window around the control: none when the control covers the screen.
 const marginOf = (one) => one.margin ?? host.margin;
 const windowOf = (one, dark) => {
+  // What stands behind a control the host opened over the screen, such as a scrim.
+  const behind = one.scenes[dark ? "dark" : "light"]?.window;
+  if (behind) return behind;
   const name = typeof host.windowColor === "function" ? host.windowColor(one) : host.windowColor;
   return measured.colors[name][dark ? "dark" : "light"];
+};
+/// The content color of the window, where the host has one: what stands in it without a color
+/// of its own takes it.
+const contentOf = (dark) => {
+  const content = measured.colors?.onSurface?.[dark ? "dark" : "light"];
+  return content ? [declare("color", { kind: "color", value: content })] : [];
 };
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
@@ -163,8 +172,8 @@ function model(id, one, scene, width, height) {
   const { frame } = one.geometry;
   const sized = [declare("width", px(frame.width)), declare("height", px(frame.height))];
   if (!host.framesRoom?.(one)) element.style = sized;
-  // A width the app gave the control, as a container gives one, stays the app's layout.
-  else if (one.given?.width) element.style = [declare("width", px(one.given.width))];
+  // A size the app gave the control, as a container gives one, stays the app's layout.
+  else if (one.given) element.style = Object.entries(one.given).map(([side, given]) => declare(side, px(given)));
   if (children.length) element.children = children;
   const room = host.framesRoom?.(one)
     ? {
@@ -187,6 +196,7 @@ function model(id, one, scene, width, height) {
       declare("width", px(width)),
       declare("height", px(height)),
       declare("background", { kind: "color", value: background }),
+      ...contentOf(dark),
       declare("direction", { kind: "keyword", value: "column" }),
       declare("alignItems", { kind: "keyword", value: "start" }),
       ...["paddingTop", "paddingEnd", "paddingBottom", "paddingStart"].map((side) => declare(side, px(marginOf(one)))),
@@ -212,11 +222,19 @@ function blockOf(size, id) {
   return { kind: "element", id, tag: "svg", location, style, props, children: [path] };
 }
 
+/// A box that covers the room it gets, in the content color of the window.
+function coverOf(id, { scheme }) {
+  const fill = { kind: "keyword", value: "fill" };
+  const style = [declare("width", fill), declare("height", fill), declare("background", { kind: "color", value: measured.colors.onSurface[scheme] })];
+  return { kind: "element", id, tag: "div", location, style, children: [] };
+}
+
 /// What the host put into a control: a text, a solid block in the content color, or another
 /// control with content of its own, in the scheme and look of its parent.
 function pieceOf(piece, id, parent) {
   if (piece.text) return { kind: "text", id, location, parts: [{ kind: "literal", value: piece.text }] };
   if (piece.block) return blockOf(piece.block, id);
+  if (piece.cover) return coverOf(id, parent);
   const control = { kind: piece.kind, look: parent.look, scheme: parent.scheme };
   if (piece.variant) control.variant = piece.variant;
   if (piece.states) control.state = piece.states;
