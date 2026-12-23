@@ -59,7 +59,7 @@ impl Mesh {
             .filter_map(|&[a, b, c]| {
                 let [a, b, c] = [corner(a)?, corner(b)?, corner(c)?];
                 let area = area(a.0, b.0, c.0);
-                (area.abs() > 1e-12).then(|| Triangle {
+                (area.abs() > 1e-12).then_some(Triangle {
                     corners: [a.0, b.0, c.0],
                     area,
                     colors: [a.1, b.1, c.1],

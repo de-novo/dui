@@ -5,6 +5,7 @@
 //! direction holds only such characters, so the painter can reverse it as a whole.
 
 use super::{
+    glyph_space,
     inline::{
         items::{InlineChar, InlineItem, InlineToken},
         line_box::InlineLine,
@@ -527,6 +528,37 @@ fn visual_order(parts: &[Part]) -> Option<Vec<usize>> {
     Some(order)
 }
 
+/// The part whose end left letter spacing out though text stands on its right, and how much
+/// it was. The spacing is on the right of every letter, so it belongs to the last part.
+fn left_out_inside(
+    (parts, order): (&[Part], &[usize]),
+    line: &InlineLine,
+    tokens: &[InlineToken],
+) -> Option<(usize, f64)> {
+    let token = |part: &Part| line.entries[part.entry].token.map(|index| &tokens[index]);
+    let found = order.iter().position(|index| {
+        let part = &parts[*index];
+        token(part)
+            .zip(part.segment)
+            .is_some_and(|(token, segment)| {
+                let entry = &line.entries[part.entry];
+                glyph_space::left_out(token, &token.segments[segment], entry) != 0.0
+            })
+    })?;
+    let is_text = |index: &usize| {
+        let part = &parts[*index];
+        part.segment.is_some() && token(part).is_some_and(|token| !token.space)
+    };
+    order[found + 1..].iter().any(is_text).then(|| {
+        let entry = &line.entries[parts[order[found]].entry];
+        let spacing = entry.token.map(|index| &tokens[index]);
+        (
+            order[found],
+            spacing.map_or(0.0, |token| glyph_space::end_spacing(token, entry)),
+        )
+    })
+}
+
 /// The x position of every segment of every entry of `line`, in visual order (UAX #9 L1 and
 /// L2), or `None` when the visual order is the logical one.
 pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Option<Vec<Vec<f64>>> {
@@ -539,6 +571,9 @@ pub(super) fn visual_positions(line: &InlineLine, tokens: &[InlineToken]) -> Opt
     let mut parts = line_parts(line, tokens, paragraph);
     level_trailing_space(&mut parts, line, tokens, paragraph);
     let order = visual_order(&parts)?;
+    if let Some((part, spacing)) = left_out_inside((&parts, &order), line, tokens) {
+        parts[part].width += spacing;
+    }
     let mut positions: Vec<Vec<f64>> = line
         .entries
         .iter()

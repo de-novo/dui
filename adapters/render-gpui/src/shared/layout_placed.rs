@@ -3,6 +3,48 @@
 //! layout cannot place it reports on the box.
 
 pub(super) const PROPERTIES: &[&str] = &[
+    // dui-layout sizes, aligns and positions the boxes.
+    "width",
+    "height",
+    "minWidth",
+    "maxWidth",
+    "minHeight",
+    "maxHeight",
+    "alignContent",
+    "alignSelf",
+    "justifyContent",
+    "flexBasis",
+    "order",
+    "position",
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "zIndex",
+    "float",
+    "clear",
+    "containerType",
+    "scrollbarGutter",
+    // dui-layout computes the tracks of a grid and puts the items on them.
+    "gridTemplateColumns",
+    "gridTemplateRows",
+    "gridTemplateAreas",
+    "gridColumnMinimum",
+    "gridColumnStart",
+    "gridColumnEnd",
+    "gridColumnSpan",
+    "gridRowStart",
+    "gridRowEnd",
+    "gridRowSpan",
+    "gridAutoFlow",
+    "gridAutoColumns",
+    "gridAutoRows",
+    // dui-layout divides the content among the columns.
+    "columnCount",
+    "columnWidth",
+    "columnFill",
+    // dui-layout balances the lines of a text.
+    "lineBreakStrategy",
     // dui-layout sizes contained boxes and reports the containment it cannot lay out.
     "containment",
     // dui-layout trims the margins; the painter draws the boxes where they are.
@@ -24,6 +66,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "popoverArrowWidth",
     "popoverArrowHeight",
     "popoverArrowOffset",
+    // dui-layout ends the lines where a word may be divided, or between phrases.
+    "wordBreak",
     // dui-layout ends the lines of a wrapping container after the most items.
     "maxItemsPerLine",
     "shrinkOrder",
@@ -154,6 +198,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "paragraphSpacing",
     "paragraphSpacingBefore",
     "fontLeading",
+    // The axis of a page font; the matching of page faces reads it.
+    "fontOpticalSize",
     "fallbackFontSpacing",
     "textScale",
     "listMarkerFormat",

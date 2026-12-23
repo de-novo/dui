@@ -441,3 +441,100 @@ fn limits_with_a_percentage_resolve_in_boxes_of_a_definite_size() {
         assert!(near && child.unresolved.is_empty(), "{label}: {child:?}");
     }
 }
+
+/// A box outside the flow has a height that its content does not change: with both edges set,
+/// or with a percentage. An expression in a child reads it like a plain percentage does. The
+/// heights are the ones of Chrome 161.
+#[test]
+fn an_expression_reads_the_height_of_a_box_outside_the_flow() {
+    let half = || math_dimension(50.0, sm::LengthUnit::Percent);
+    let floor = || sm::LengthExpressionNode::Round {
+        strategy: sm::RoundStrategy::Down,
+        value: Box::new(half()),
+        step: Box::new(math_dimension(1.0, sm::LengthUnit::Px)),
+    };
+    let less = || math_sum(vec![half(), math_dimension(-1.0, sm::LengthUnit::Px)]);
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let edges = || vec![(sm::StyleProperty::Bottom, px(10.0))];
+    let share = || vec![(sm::StyleProperty::Height, percent(80.0))];
+    let height = |expression, sizes: Vec<_>, display: &str, between: bool| {
+        let mut bar = element("bar", "div", vec![]);
+        bar.style = vec![
+            declaration(sm::StyleProperty::Height, math_expression(expression)),
+            declaration(
+                sm::StyleProperty::Shrink,
+                sm::StyleValue::Number { value: 0.0 },
+            ),
+        ];
+        let mut content = vec![sm::Node::Element(bar)];
+        if between {
+            let mut middle = element("middle", "div", content);
+            middle.style = vec![declaration(sm::StyleProperty::Height, percent(50.0))];
+            content = vec![sm::Node::Element(middle)];
+        }
+        let mut outer = element("outer", "div", content);
+        outer.style = [
+            (sm::StyleProperty::Position, keyword("absolute")),
+            (sm::StyleProperty::Top, px(10.0)),
+            (sm::StyleProperty::Width, px(20.0)),
+            (sm::StyleProperty::Display, keyword(display)),
+            (sm::StyleProperty::Direction, keyword("column")),
+        ]
+        .into_iter()
+        .chain(sizes)
+        .map(|(property, value)| declaration(property, value))
+        .collect();
+        let mut root = element("root", "div", vec![sm::Node::Element(outer)]);
+        root.style = vec![
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(sm::StyleProperty::Height, px(101.0)),
+        ];
+        let tree = layout_test_tree(root);
+        box_by_id(&tree, "bar").height
+    };
+    assert_eq!(height(floor(), edges(), "flex", false), 40.0);
+    assert_eq!(height(floor(), edges(), "block", false), 40.0);
+    assert_eq!(height(less(), edges(), "flex", false), 39.5);
+    assert_eq!(height(floor(), share(), "flex", false), 40.0);
+    assert_eq!(height(floor(), edges(), "block", true), 20.0);
+}
+
+/// The width of a box outside the flow can be the room between its left and right edges. The
+/// widths are the ones of Chrome 161 in a box of 200px.
+#[test]
+fn an_expression_reads_the_width_between_two_edges() {
+    use sm::StyleProperty as P;
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let sum = |share, more| {
+        math_expression(math_sum(vec![
+            math_dimension(share, sm::LengthUnit::Percent),
+            math_dimension(more, sm::LengthUnit::Px),
+        ]))
+    };
+    let width = |left, bar, display: &str| {
+        let mut inner = element("bar", "div", vec![]);
+        inner.style = vec![declaration(P::Width, bar)];
+        let mut outer = element("outer", "div", vec![sm::Node::Element(inner)]);
+        outer.style = vec![
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Left, left),
+            declaration(P::Right, px(0.0)),
+            declaration(P::Height, px(40.0)),
+            declaration(P::Display, keyword(display)),
+        ];
+        let mut root = element("root", "div", vec![sm::Node::Element(outer)]);
+        root.style = vec![
+            declaration(P::Position, keyword("relative")),
+            declaration(P::Width, px(200.0)),
+            declaration(P::Height, px(120.0)),
+        ];
+        box_by_id(&layout_test_tree(root), "bar").width
+    };
+    let near = |width: f64, wanted: f64| assert!((width - wanted).abs() < 1e-4, "{width}");
+    for display in ["block", "flex"] {
+        near(width(percent(60.0), percent(50.0), display), 40.0);
+        near(width(sum(60.0, 6.0), percent(50.0), display), 37.0);
+        near(width(percent(60.0), sum(50.0, -2.0), display), 38.0);
+        near(width(sum(60.0, 6.0), sum(50.0, -2.0), display), 35.0);
+    }
+}

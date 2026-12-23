@@ -12,7 +12,7 @@ mod mesh;
 mod tests;
 
 pub use image::{DrawImagePaint, DrawImageSource, DrawInterpolation, DrawTile};
-pub use mesh::DrawMesh;
+pub use mesh::{DrawMesh, DrawMeshGradient};
 
 use serde::{Deserialize, Serialize};
 
@@ -280,6 +280,7 @@ impl DrawPaintSource {
             | Self::RadialGradient { .. }
             | Self::ConicGradient { .. }
             | Self::Mesh(_)
+            | Self::MeshGradient(_)
             | Self::Backdrop => {}
         }
     }
@@ -417,6 +418,8 @@ pub enum DrawPaintSource {
     },
     /// Colors spread over triangles.
     Mesh(Box<DrawMesh>),
+    /// Colors at the points of a grid that may be bent.
+    MeshGradient(Box<DrawMeshGradient>),
     /// A picture as paint, repeated or continued past its rectangle.
     Image(Box<DrawImagePaint>),
     /// Two paints mixed by a blend mode before they are painted as one (Android

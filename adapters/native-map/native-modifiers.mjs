@@ -12,9 +12,24 @@ const PAINTS = new Set(["background", "fillLayers", "outlineStyle", "surfaceMate
 const EFFECTS = new Set(["opacity", "filter", "transform", "clipShape", "blendMode", "visibility"]);
 const dropsShadow = (value) => value.operations?.some((o) => o.kind === "dropShadow");
 const hasLength = (value) => value.operations?.some((o) => ["dropShadow", "blur"].includes(o.kind));
+// Every SwiftUI modifier draws a flat picture, so what one turned in depth is flat again for
+// the next one that does. A depth of exactly zero would make the matrix singular, and CSS
+// draws nothing for that.
+const FLAT = { scale: { x: 1, y: 1, z: 1e-6 } };
+const turnsInDepth = (operation) => operation.rotate3d !== undefined;
+const joined = (list) =>
+  list.reduce((before, result) => {
+    const { operations } = result.style.value;
+    const flat = before.some(turnsInDepth) && operations.some(turnsInDepth);
+    return [...before, ...(flat ? [FLAT] : []), ...operations];
+  }, []);
+// `ShapeStyle.blendMode` of the fill of a shape is the blend of the shape, measured on macOS
+// 26.5. Of a background it leaves the content on top as it is.
+const blendsPaint = (result) => result.input?.endsWith("SwiftUICore.ShapeStyle.blendMode(_:)");
 const onlyMoves = (value) => value.operations?.every((o) => o.translate);
 
 const PAINTED_OUTSIDE = "A later modifier paints outside this effect, which needs a wrapper node";
+const PAINT_ALONE = "It blends the paint of the background and not what lies on it, which needs a wrapper node";
 const TURNED = "Its lengths follow an earlier rotation or scale, which needs a wrapper node";
 const FADED = "Its shadow falls from an already transparent view, which needs a wrapper node";
 const CLIPPED = "Its shadow falls from an already clipped view, which needs a wrapper node";
@@ -88,6 +103,8 @@ export function composeModifiers(results) {
     const { value } = result.style;
     if (modifiers.some((r) => r.index > result.index && PAINTS.has(r.style.property)))
       replace(result, unresolved(result, PAINTED_OUTSIDE));
+    else if (blendsPaint(result) && modifiers.some((r) => PAINTS.has(r.style.property)))
+      replace(result, unresolved(result, PAINT_ALONE));
     else if (result.style.property === "filter") {
       const before = (property) => of(property).filter((r) => r.index < result.index);
       if (hasLength(value) && before("transform").some((r) => !onlyMoves(r.style.value)))
@@ -102,7 +119,7 @@ export function composeModifiers(results) {
     if (list.length < 2 || list.some((r) => replaced.has(r))) continue;
     if (list.some((r, k) => k && r.index !== list[k - 1].index + 1)) continue;
     const last = list.at(-1);
-    const value = { ...last.style.value, operations: list.flatMap((r) => r.style.value.operations) };
+    const value = { ...last.style.value, operations: joined(list) };
     for (const result of list) replace(result);
     replace(last, { ...last, style: { ...last.style, value } });
   }

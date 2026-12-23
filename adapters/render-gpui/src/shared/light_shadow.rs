@@ -109,6 +109,11 @@ pub(super) fn lit(values: &Values) -> bool {
     Light::of(values).is_some()
 }
 
+/// Whether a light source draws a part of the box's shadow under the box.
+pub(super) fn goes_under(values: &Values) -> bool {
+    lit(values) && Under::of(values) != Under::Nothing
+}
+
 /// How strong a shadow is at the share `u` of its band: `e^(-4 (1 - u)²)`, less its value at
 /// the outer edge so that it ends there.
 fn falloff(u: f32) -> f32 {

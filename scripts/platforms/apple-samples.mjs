@@ -38,6 +38,16 @@ const TYPED = {
       "SwiftUICore.EllipticalGradient.init(colors:center:startRadiusFraction:endRadiusFraction:)",
       { colors, center },
     ),
+  meshGradient: () =>
+    api(
+      "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
+      {
+        width: { value: 2 },
+        height: { value: 2 },
+        points: { value: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+        colors: { value: [color, [0, 0, 255, 255], [0, 0, 255, 255], color] },
+      },
+    ),
   angularGradient: () =>
     api("SwiftUICore.AngularGradient.init(colors:center:angle:)", {
       colors,

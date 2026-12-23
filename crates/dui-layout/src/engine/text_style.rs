@@ -115,10 +115,8 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         Some(sm::StyleValue::FontFeatures { settings }) => settings.clone(),
         _ => Vec::new(),
     };
-    let variation_axes = match style.values.get(&sm::StyleProperty::FontVariationAxes) {
-        Some(sm::StyleValue::FontVariationAxes { axes }) => axes.clone(),
-        _ => Vec::new(),
-    };
+    let variation_axes =
+        super::optical_size::variation_axes(style, env, (specified_size, size, zoom));
     let mut font = TextFont {
         family,
         size: glyph_size,

@@ -2,7 +2,9 @@
 //! its effects reach.
 
 use super::{
-    super::{box_shadow, clip_coverage, clip_path, edge_cutout, light_shadow, projected_layer},
+    super::{
+        box_shadow, box_shape, clip_coverage, clip_path, edge_cutout, light_shadow, projected_layer,
+    },
     Grain, Ramp,
     behind::Behind,
     isolation,
@@ -27,6 +29,8 @@ use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 /// What the CPU groups found out about one tree while it is painted.
 #[derive(Default)]
 pub(in crate::shared) struct Memo {
+    /// The outlines of the glass in the tree, by the box that draws them.
+    pub(super) glass: RefCell<super::glass_shapes::Outlines>,
     /// Whether the blend modes and backdrop filters inside a box reach past it.
     pub(super) reaches: RefCell<BTreeMap<String, (bool, bool)>>,
     /// The area the steps of a group paint into, before its own effects.
@@ -84,9 +88,15 @@ pub(in crate::shared) fn own_effect(
     if Grain::of(values).shows(&effects::steps(values, painter.env).unwrap_or_default()) {
         return Some("grainTexture");
     }
+    let shaped = || {
+        let needed = painter.shape_needs_group(node, &painter.values(node));
+        needed.then_some(box_shape::PROPERTY)
+    };
     if effects::background_only(values, has_content(painter, node)) {
-        // A box that paints only its background is drawn by `effects::paint_background`.
-        return None;
+        // A box that paints only its background is drawn by `effects::paint_background`, or
+        // on the GPU, which paints one layer after the other.
+        let apart = faded(values) && effects::paints_layers_apart(values, painter.env);
+        return shaped().or_else(|| apart.then_some("opacity"));
     }
     if !effects::layers(values, "maskLayers").is_empty() {
         return Some("maskLayers");
@@ -98,10 +108,7 @@ pub(in crate::shared) fn own_effect(
     // The block container fades the text of an undecorated inline box by itself. Opacity
     // composited per drawing step (Android `hasOverlappingRendering` false) is no group:
     // the GPU path fades every step on its own.
-    if number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
-        && keyword(values, "opacityCompositing") != Some("per-draw")
-        && (node.inline_fragments.is_empty() || inline_decorated(node, values))
-    {
+    if faded(values) && (node.inline_fragments.is_empty() || inline_decorated(node, values)) {
         return Some("opacity");
     }
     if node.edge_cutout.is_some()
@@ -111,11 +118,20 @@ pub(in crate::shared) fn own_effect(
         // The content is clipped by the share of each pixel inside the cutout.
         return Some("edgeCutoutEdge");
     }
+    if let Some(property) = shaped() {
+        return Some(property);
+    }
     painter
         .context
         .clips
         .contains_key(&node.id)
         .then_some(clip_coverage::PROPERTY)
+}
+
+/// Whether the box is faded as a whole.
+fn faded(values: &Values) -> bool {
+    number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
+        && keyword(values, "opacityCompositing") != Some("per-draw")
 }
 
 /// The areas of a box's clip shapes, in the coordinates it is painted in.
@@ -290,6 +306,9 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
     let raised = light_shadow::Outline::Rounded(frame(node), EllipticalRadii::default());
     if let Some(reach) = light_shadow::reach(&values, &raised, painter.scene(&node.id, 1.0)) {
         area = area.union(&reach);
+    }
+    if let Some(glass) = painter.glass_area(node) {
+        area = area.union(&glass);
     }
     if let Some((outer, _, _)) = outline(
         &values,

@@ -652,6 +652,7 @@ fn in_one_color(command: &C, of: &sm::DrawPaint) -> C {
         | sm::DrawPaintSource::RadialGradient { .. }
         | sm::DrawPaintSource::ConicGradient { .. }
         | sm::DrawPaintSource::Mesh(_)
+        | sm::DrawPaintSource::MeshGradient(_)
         | sm::DrawPaintSource::Image(_)
         | sm::DrawPaintSource::Composite { .. }
         | sm::DrawPaintSource::Backdrop => BLACK.to_owned(),

@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { composeMesh } from "../../adapters/native-map/mesh-fill.mjs";
 import { build, gradle, source as composeSource } from "./compose-controls.mjs";
 import { build as buildCatalyst } from "./uikit-controls.mjs";
 
@@ -70,6 +71,8 @@ function compose() {
   for (const pictures of [facts.shadows, facts.lines])
     for (const [name, rows] of Object.entries(pictures))
       pictures[name] = everyTenth(rows);
+  // The layer that each mesh becomes stands beside its pixels, for the test of the painter.
+  for (const mesh of Object.values(facts.meshes)) mesh.paint = composeMesh(mesh.given).paint;
   return { source: composeSource(), facts };
 }
 

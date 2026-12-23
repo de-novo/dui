@@ -516,3 +516,41 @@ test("a strut style is the line strut, with the defaults StrutStyle documents", 
   // The first installed family of a fallback list needs the installed fonts.
   open("Flutter", [strut({ fontFamilyFallback: { value: ["A", "B"] } })]);
 });
+
+test("a decoration image is a picture over the gradient of its box", () => {
+  const place = (x, y) => ({ x: { alignment: x }, y: { alignment: y } });
+  const paint = { kind: "image", reference: { kind: "project", path: "assets/sea.png" } };
+  const once = { x: "noRepeat", y: "noRepeat" };
+  const plain = { paint, size: { kind: "scaleDown" }, position: place(0.5, 0.5), repeat: once };
+  const picture = (members, more = [], fact = {}) =>
+    resolved("Flutter", [
+      ["painting.BoxDecoration.image", { image: { value: { path: "assets/sea.png" } }, ...members }, undefined, fact],
+      ...more,
+    ]).fillLayers.layers;
+  assert.deepEqual(picture({}), [plain]);
+  assert.deepEqual(picture({ scale: { value: 2 }, fit: { value: "cover" }, repeat: { value: "repeatX" } }), [
+    { ...plain, size: { kind: "cover" }, repeat: { x: "repeat", y: "noRepeat" }, resolution: 2 },
+  ]);
+  const start = { alignment: { value: { start: -1, y: 1 } } };
+  assert.deepEqual(picture(start, [], { direction: "rtl" })[0].position, place(1, 1));
+  const gradient = { colors: [RED, WHITE], begin: { x: 0, y: -1 }, end: { x: 0, y: 1 } };
+  const both = picture({}, [["painting.BoxDecoration.gradient", gradient]]);
+  assert.deepEqual([both.length, both[0].paint.kind, both[1]], [2, "linearGradient", plain]);
+
+  // The opacity comes before the color filter and the inversion after it.
+  const filter = (members) => picture(members)[0].filter;
+  const tint = (blendMode) => ({ colorFilter: { value: { color: [255, 0, 0, 51], blendMode } } });
+  const matrix = (values) => ({ kind: "colorMatrix", values });
+  const inversion = matrix([-1, 0, 0, 1, 0, 0, -1, 0, 1, 0, 0, 0, -1, 1, 0, 1, 1, 1, 1, 0]);
+  const over = matrix([0.8, 0, 0, 0, 0.2, 0, 0.8, 0, 0, 0, 0, 0, 0.8, 0, 0, 0, 0, 0, 1, 0]);
+  assert.deepEqual(filter({ opacity: { value: 0.5 }, invertColors: { value: true }, ...tint("srcATop") }), [
+    { kind: "opacity", amount: 0.5 },
+    over,
+    inversion,
+  ]);
+  assert.deepEqual(filter(tint("srcIn")), [matrix([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2, 0])]);
+  const image = { value: { path: "assets/sea.png" } };
+  // `multiply` leaves the color where the picture is clear, which no matrix does.
+  open("Flutter", [["painting.BoxDecoration.image", { image, ...tint("multiply") }]]);
+  open("Flutter", [["painting.BoxDecoration.image", { fit: { value: "cover" } }]]);
+});

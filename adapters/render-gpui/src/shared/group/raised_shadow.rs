@@ -1,6 +1,6 @@
-//! The shadow of a raised box in a group. With `opacityCompositing: shadow-apart` it is no part
-//! of the picture that the box and its content fade as: it lies below that picture and fades by
-//! itself, so it shows through the box. Android draws a view with an `alpha` that way.
+//! The shadow of a raised box in a group. A shadow that is apart is no part of the picture that
+//! the box and its content fade as: it lies below that picture and fades by itself, so it shows
+//! through the box. Android draws a view with an `alpha` that way.
 
 use super::{Drawer, plan, plan::own};
 use crate::{
@@ -15,11 +15,17 @@ use crate::{
 };
 use dui_layout::BoxNode;
 
-/// Whether the group of `node` draws its elevation shadow before its picture.
+/// Whether the group of `node` draws its elevation shadow before its picture: the style says so
+/// (`opacityCompositing`), or it leaves that open and the shadow goes on under the box.
 pub(super) fn is_apart(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
-    own(painter, node)
-        .is_some_and(|values| keyword(values, "opacityCompositing") == Some("shadow-apart"))
-        && plan::own_effect(painter, node).is_some()
+    let Some(values) = own(painter, node) else {
+        return false;
+    };
+    let apart = match keyword(values, "opacityCompositing") {
+        Some(how) => how == "shadow-apart",
+        None => light_shadow::goes_under(values),
+    };
+    apart && plan::layered(painter, node)
 }
 
 impl Drawer<'_, '_> {

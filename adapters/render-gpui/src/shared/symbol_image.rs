@@ -98,8 +98,8 @@ fn draw(
         return true;
     }
     let stretch = device * crate::transform::raster_stretch(place);
-    let side = |length: gpui::Pixels| crate::raster::svg_side(f32::from(length), stretch);
-    let (columns, rows) = (side(place.size.width), side(place.size.height));
+    let sides = (f32::from(place.size.width), f32::from(place.size.height));
+    let (columns, rows) = crate::raster::svg_size(sides, stretch);
     let key = format!("{symbol:?}{look:?}{}{opacity}", adjust.key());
     let known = images
         .symbols

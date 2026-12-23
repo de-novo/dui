@@ -134,9 +134,73 @@ function filteredBehind({ picture, div }: PainterKit): void {
     ]);
 }
 
+/** Several background layers in a faded box that paints nothing else. */
+function fadedLayers({ picture, div }: PainterKit): void {
+  const across = (angle: number, ...colors: string[]): Json => ({
+    paint: { kind: "linearGradient", angle, stops: colors.map((color) => ({ color })) },
+  });
+  const layers = (...list: Json[]): Json => ({ kind: "fillLayers", layers: list });
+  const front = across(90, "#ff0000", "#ff000000");
+  const box = { opacity: 0.5, width: "120px", height: "60px" };
+  for (const [name, style] of [
+    ["fill-layers", { fillLayers: layers(across(0, "#0000ff", "#00aa00"), front) }],
+    ["fill-layer-on-color", { background: "#ffff00", fillLayers: layers(front) }],
+    [
+      "rounded-fill-layers",
+      { background: "#ffff00", borderRadius: "20px", fillLayers: layers(front) },
+    ],
+  ] as const)
+    picture("opacity", name, [div({ ...box, ...style })]);
+}
+
+/** Corner radii that calculate with a share of the box and a length. */
+function calculatedRadii({ picture, div }: PainterKit): void {
+  const size = (value: number, unit: string): Json => ({ kind: "dimension", value, unit });
+  const of = (expression: Json): Json => ({ kind: "lengthExpression", expression });
+  const [half, tenth] = [size(50, "percent"), size(10, "percent")];
+  const radii: Record<string, Style> = {
+    min: { borderRadius: of({ kind: "min", values: [half, size(12, "px")] }) },
+    max: { borderRadius: of({ kind: "max", values: [tenth, size(8, "px")] }) },
+    clamp: {
+      borderRadius: of({
+        kind: "clamp",
+        min: size(6, "px"),
+        preferred: size(20, "percent"),
+        max: size(1.5, "em"),
+      }),
+    },
+    sum: { borderRadius: of({ kind: "sum", terms: [tenth, size(6, "px")] }) },
+    "axes-apart": {
+      borderTopLeftRadius: of({ kind: "min", values: [half, size(30, "px")] }),
+      borderTopLeftRadiusY: of({ kind: "sum", terms: [tenth, size(4, "px")] }),
+      borderBottomRightRadius: of({ kind: "max", values: [tenth, size(20, "px")] }),
+    },
+  };
+  for (const [name, style] of Object.entries(radii))
+    picture("borderRadius", `calculated-${name}`, [
+      div({ ...style, width: "140px", height: "60px", background: "#4080c0" }),
+      div(
+        {
+          ...style,
+          marginTop: "8px",
+          width: "60px",
+          height: "40px",
+          borderWidth: "4px",
+          borderStyle: "solid",
+          borderColor: "#c02060",
+          overflowX: "hidden",
+          overflowY: "hidden",
+        },
+        [div({ width: "80px", height: "60px", background: "#ffcc00" })],
+      ),
+    ]);
+}
+
 export function painterPictures(kit: PainterKit, shaped: Style, notched: Style): void {
   letterCase(kit);
   shapesInGroups(kit, shaped, notched);
   projected(kit);
   filteredBehind(kit);
+  fadedLayers(kit);
+  calculatedRadii(kit);
 }

@@ -10,6 +10,7 @@ use gpui::App;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod blend;
+mod calculation;
 pub mod card;
 mod card_images;
 mod color_filter;
@@ -31,6 +32,7 @@ mod group_opacity;
 mod hyphenation;
 mod inline_svg;
 mod installed_fonts;
+mod layer_picture;
 mod minify;
 mod nearest;
 mod page_fonts;

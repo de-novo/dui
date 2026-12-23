@@ -198,6 +198,9 @@ struct LineBreaker<'a> {
     row: Option<usize>,
     /// The free pieces right of this line at its height, the next one last.
     pieces: Vec<Piece>,
+    /// The line keeps the phrases of its text whole. It does unless its first phrase is too
+    /// wide for it.
+    phrases: bool,
 }
 
 impl<'a> LineBreaker<'a> {
@@ -215,6 +218,7 @@ impl<'a> LineBreaker<'a> {
             limit: 0.0,
             row: None,
             pieces: Vec::new(),
+            phrases: true,
         };
         breaker.start_line();
         breaker
@@ -234,9 +238,7 @@ impl<'a> LineBreaker<'a> {
                 index += 1;
                 continue;
             }
-            let unit = index..unit_end(self.tokens, index);
-            index = unit.end;
-            self.add_unit(unit);
+            index = self.add_unit(index);
         }
         if !self.entries.is_empty() {
             self.close(false, false);
@@ -305,6 +307,7 @@ impl<'a> LineBreaker<'a> {
 
     /// Starts a line below the last one, beside the floats there.
     fn start_line(&mut self) {
+        self.phrases = true;
         if let Some((area, width)) = self.exclusion() {
             self.width = 0.0;
             self.next_piece(area, width);
@@ -440,8 +443,15 @@ impl<'a> LineBreaker<'a> {
         self.segment_start = self.lines.len();
     }
 
-    /// Adds tokens that stay together, on the next line when they do not fit on this one.
-    fn add_unit(&mut self, unit: Range<usize>) {
+    /// The tokens from `index` that stay together on this line.
+    fn unit(&self, index: usize) -> Range<usize> {
+        index..unit_end(self.tokens, index, self.phrases)
+    }
+
+    /// Adds the tokens from `index` that stay together, on the next line when they do not fit
+    /// on this one. Returns the token after them.
+    fn add_unit(&mut self, index: usize) -> usize {
+        let mut unit = self.unit(index);
         if self.entries.is_empty() {
             let tokens = self.tokens;
             self.pending.retain(|index| tokens[*index].stays());
@@ -452,12 +462,19 @@ impl<'a> LineBreaker<'a> {
             }
         }
         self.make_room(&unit);
+        if self.entries.is_empty() {
+            unit = self.unit(index);
+            self.phrases = self.space.unlimited() || self.fits(&self.tokens[unit.clone()]);
+            unit = self.unit(index);
+        }
+        let end = unit.end;
         for index in std::mem::take(&mut self.pending) {
             self.place(index);
         }
         for index in unit {
             self.place(index);
         }
+        end
     }
 
     /// Moves an empty line down until the unit fits beside the floats.
@@ -582,7 +599,7 @@ pub(in crate::engine) fn measure_inline_tokens_with_indent(
         let mut before = 0.0;
         let mut start = 0;
         while start < fitted.len() {
-            let end = unit_end(&fitted, start);
+            let end = unit_end(&fitted, start, true);
             let unit = &fitted[start..end];
             start = end;
             if unit[0].tail {

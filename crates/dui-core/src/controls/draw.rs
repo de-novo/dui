@@ -530,14 +530,34 @@ impl Scene<'_> {
             .chain
             .glyph(name)
             .ok_or_else(|| format!("unknown glyph {name}"))?;
-        Ok(self.drawing(
+        let mut node = self.drawing(
             id,
             &glyph.view_box,
             glyph.d.clone(),
             glyph.stroke,
             "round",
             "100%",
-        ))
+        );
+        if glyph.stretch {
+            self.stretched(&mut node);
+        }
+        Ok(node)
+    }
+
+    /// The drawing fills its box along each axis apart, and its stroke keeps its width.
+    fn stretched(&self, drawing: &mut Node) {
+        let Node::Element(svg) = drawing else {
+            return;
+        };
+        svg.props
+            .insert("preserveAspectRatio".to_owned(), literal("none"));
+        for child in &mut svg.children {
+            if let Node::Element(path) = child {
+                let fixed = Style::from([(P::StrokeScaling, keyword("fixed"))]);
+                path.style
+                    .extend(self.declarations(fixed, &Part::default()));
+            }
+        }
     }
 
     /// Nothing is left of an arc whose end a value moved past its start.

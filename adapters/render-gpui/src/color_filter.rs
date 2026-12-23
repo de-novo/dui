@@ -114,6 +114,53 @@ pub(crate) enum Step {
     EdgeStretch([f64; 2]),
     /// How far the last pixels of the box go on: left, top, right, bottom, in CSS pixels.
     EdgeExtend([f32; 4]),
+    /// A system material over what is behind it.
+    Tinted(Tinted),
+}
+
+/// More saturation, a grey over it and a limit, all mixed in Display P3.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Tinted {
+    pub saturation: f32,
+    pub grey: f32,
+    /// The opacity of the grey.
+    pub opacity: f32,
+    pub limit: Option<Limit>,
+}
+
+/// The opaque grey that is mixed in last, by the blend mode `darken` or `lighten`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Limit {
+    /// No channel is lighter.
+    Most(f32),
+    /// No channel is darker.
+    Least(f32),
+}
+
+impl Tinted {
+    /// What it makes of a color, not premultiplied, that covers the share `alpha`.
+    pub(crate) fn over(self, color: [f32; 3], alpha: f32) -> ([f32; 3], f32) {
+        let wide = crate::gradient::to_display_p3(color);
+        let luminance = 0.2126 * wide[0] + 0.7152 * wide[1] + 0.0722 * wide[2];
+        let covered = self.opacity + alpha * (1.0 - self.opacity);
+        let mixed = wide.map(|part| {
+            let vivid = luminance + self.saturation * (part - luminance);
+            let sum = self.grey * self.opacity + vivid * alpha * (1.0 - self.opacity);
+            if covered > 0.0 { sum / covered } else { 0.0 }
+        });
+        let (mixed, covered) = match self.limit {
+            None => (mixed, covered),
+            Some(limit) => {
+                let (grey, held) = match limit {
+                    Limit::Most(grey) => (grey, mixed.map(|part| part.min(grey))),
+                    Limit::Least(grey) => (grey, mixed.map(|part| part.max(grey))),
+                };
+                let part = |held: f32| held * covered + grey * (1.0 - covered);
+                (held.map(part), 1.0)
+            }
+        };
+        (crate::gradient::from_display_p3(mixed), covered)
+    }
 }
 
 /// The steps of a `filter` value, or `None` when one cannot be read. Lengths are already
@@ -251,7 +298,8 @@ pub(crate) fn exact(steps: &[Step]) -> Option<Matrix> {
         | Step::DropShadow { .. }
         | Step::AlphaThreshold { .. }
         | Step::EdgeStretch(_)
-        | Step::EdgeExtend(_) => None,
+        | Step::EdgeExtend(_)
+        | Step::Tinted(_) => None,
     })
 }
 

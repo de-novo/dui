@@ -999,7 +999,7 @@
       {"verdict":"converted","where":"child elements","inputs":["*.children","*.data"]}
     ],
     "Web": [
-      {"verdict":"needs-control","where":"control media-controls","note":"the controls of the player","inputs":["html.audio","html.video"]},
+      {"verdict":"converted","where":"the element and its `controls`, `controlslist` and `muted` attributes","note":"the painter draws the bar of the player as it stands before anything is loaded; a picture of the video comes from `poster`","inputs":["html.audio","html.video"]},
       {"verdict":"needs-context","where":"a frame of the drawing","note":"what a script draws (milestone 5)","inputs":["html.canvas"]},
       {"verdict":"needs-context","where":"child element","note":"another document or a plug-in","inputs":["html.iframe","html.embed","html.object"]},
       {"verdict":"not-visual","note":"no box of its own","inputs":["html.head","html.title","html.base","html.link","html.meta","html.script","html.style","html.template","html.noscript","html.param","html.source","html.track","html.map","html.area","html.datalist","html.colgroup","html.col"]},
@@ -1123,7 +1123,7 @@
       {"verdict":"needs-control","where":"control icon-label","inputs":["*Label*"]},
       {"verdict":"needs-context","where":"image source of the picture while it loads","inputs":["*AsyncImagePhase*"]},
       {"verdict":"needs-context","where":"child element","note":"the page of a web view is another document","inputs":["*UIWebView*"]},
-      {"verdict":"converted","where":"`drawing`","note":"a mesh of triangles with a color at each corner","inputs":["*MeshGradient*"]},
+      {"verdict":"converted","where":"`fillLayers`","note":"the view is a mesh gradient over its whole box","inputs":["*MeshGradient*"]},
       {"verdict":"converted","where":"`children`","note":"a bar that takes room from the view at one of its edges","inputs":["*.safeAreaInset(*"]},
       {"verdict":"converted","where":"`particles`","note":"a cell that is off is left out; its picture is not modelled","inputs":["*CAEmitterCell*"]},
       {"verdict":"converted","where":"child elements","inputs":["*CALayer.sublayers","*VisualEffectView.contentView","*GlassEffect*contentView","*BackgroundExtensionView.contentView"]},
@@ -1262,7 +1262,7 @@
       {"verdict":"needs-control","where":"control icon-label","inputs":["*Label*"]},
       {"verdict":"needs-context","where":"image source of the picture while it loads","inputs":["*AsyncImagePhase*"]},
       {"verdict":"needs-context","where":"child element","note":"the page of a web view is another document","inputs":["*UIWebView*"]},
-      {"verdict":"converted","where":"`drawing`","note":"a mesh of triangles with a color at each corner","inputs":["*MeshGradient*"]},
+      {"verdict":"converted","where":"`fillLayers`","note":"the view is a mesh gradient over its whole box","inputs":["*MeshGradient*"]},
       {"verdict":"converted","where":"`children`","note":"a bar that takes room from the view at one of its edges","inputs":["*.safeAreaInset(*"]},
       {"verdict":"converted","where":"`particles`","note":"a cell that is off is left out; its picture is not modelled","inputs":["*CAEmitterCell*"]},
       {"verdict":"converted","where":"child elements","inputs":["*CALayer.sublayers","*VisualEffectView.contentView","*GlassEffect*contentView","*BackgroundExtensionView.contentView"]},

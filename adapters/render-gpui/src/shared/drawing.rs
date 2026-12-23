@@ -151,8 +151,8 @@ fn pixel_size(drawing: &sm::Drawing, draw: Bounds<Pixels>, window: &Window) -> (
         | sm::DrawingSource::GtkSnapshot
         | sm::DrawingSource::Win2d => {
             let device = window.scale_factor() * crate::transform::raster_stretch(draw);
-            let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
-            (side(draw.size.width), side(draw.size.height))
+            let sides = (f32::from(draw.size.width), f32::from(draw.size.height));
+            crate::raster::svg_size(sides, device)
         }
     }
 }

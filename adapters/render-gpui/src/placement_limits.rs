@@ -17,6 +17,9 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "masonryTolerance" => {
             "dui-layout has no masonry layout, and Chrome 159 has none to measure it against"
         }
+        "justifyItems" | "justifySelf" => {
+            "dui-layout places a baseline alignment along the inline axis at the start"
+        }
         _ => return None,
     })
 }

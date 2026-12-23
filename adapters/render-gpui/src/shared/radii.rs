@@ -23,6 +23,19 @@ pub(crate) struct EllipticalRadii {
     pub(super) bottom_left: EllipticalRadius,
 }
 
+impl EllipticalRadii {
+    /// The horizontal radii from the top left corner on, clockwise.
+    pub(super) fn across(self) -> [f32; 4] {
+        [
+            self.top_left,
+            self.top_right,
+            self.bottom_right,
+            self.bottom_left,
+        ]
+        .map(|corner| corner.horizontal)
+    }
+}
+
 pub(super) fn scale_radii(mut radii: EllipticalRadii, width: f32, height: f32) -> EllipticalRadii {
     if width <= 0.0 || height <= 0.0 {
         return EllipticalRadii::default();
@@ -65,24 +78,18 @@ fn radius_value(
     width: f32,
     height: f32,
 ) -> Option<EllipticalRadius> {
-    match values.get(name) {
-        Some(crate::RValue::Length(crate::LengthValue::Px(radius))) => Some(EllipticalRadius {
-            horizontal: radius.max(0.0),
-            vertical: radius.max(0.0),
-            curve: None,
-            beyond: (0.0, 0.0),
-        }),
-        Some(crate::RValue::Length(crate::LengthValue::Fraction(fraction))) => {
-            let fraction = fraction.max(0.0);
-            Some(EllipticalRadius {
-                horizontal: fraction * width,
-                vertical: fraction * height,
-                curve: None,
-                beyond: (0.0, 0.0),
-            })
-        }
+    let against = |side: f32| match values.get(name)? {
+        crate::RValue::Length(crate::LengthValue::Px(radius)) => Some(*radius),
+        crate::RValue::Length(crate::LengthValue::Fraction(part)) => Some(part * side),
+        crate::RValue::Calculation(calculation) => calculation.against(side),
         _ => None,
-    }
+    };
+    Some(EllipticalRadius {
+        horizontal: against(width)?.max(0.0),
+        vertical: against(height)?.max(0.0),
+        curve: None,
+        beyond: (0.0, 0.0),
+    })
 }
 
 /// CSS caps corner radii by scaling every radius when adjacent sums overflow the box;
@@ -402,6 +409,32 @@ mod tests {
             }
         );
         assert_eq!(circular_radii(rect(400., 300.), radii), None);
+    }
+
+    #[test]
+    fn a_calculated_radius_counts_from_the_side_it_lies_on() {
+        let env = crate::test_support::env();
+        let read = |kind: &str| {
+            let part = serde_json::json!({"kind": "dimension", "value": 10, "unit": "percent"});
+            let fixed = serde_json::json!({"kind": "dimension", "value": 20, "unit": "px"});
+            let value = serde_json::json!({"kind": "lengthExpression", "expression": {
+                "kind": kind, "values": [part, fixed]}});
+            crate::calculation::read(&value, &env, 16.0).expect("a value")
+        };
+        let mut values = std::collections::BTreeMap::from([
+            ("borderRadius".to_owned(), read("min")),
+            ("borderTopLeftRadiusY".to_owned(), read("max")),
+        ]);
+        let both = |radius: EllipticalRadius| (radius.horizontal, radius.vertical);
+        let radii = elliptical_radii(&values, rect(300.0, 100.0));
+        assert_eq!(both(radii.top_left), (20.0, 20.0));
+        assert_eq!(both(radii.bottom_right), (20.0, 10.0));
+        values.insert(
+            "cornerRadiusBasis".to_owned(),
+            crate::RValue::Keyword("short-side".to_owned()),
+        );
+        let radii = elliptical_radii(&values, rect(300.0, 100.0));
+        assert_eq!(both(radii.bottom_right), (10.0, 10.0));
     }
 
     #[test]

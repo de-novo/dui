@@ -8,7 +8,10 @@ use super::{
     paths::{invert, transformed},
     picture::{Picture, Reader},
 };
-use crate::raster::{Pixel, Raster, premultiply};
+use crate::{
+    gradient,
+    raster::{Pixel, Raster, premultiply},
+};
 use dui_core::source_model as sm;
 use std::f64::consts::TAU;
 
@@ -37,6 +40,13 @@ pub(super) enum Shade {
         /// From the drawing's space to the mesh's.
         inverse: [f64; 6],
         mesh: Mesh,
+    },
+    Grid {
+        /// From the drawing's space to the one where the grid's area starts at zero.
+        inverse: [f64; 6],
+        mesh: gradient::mesh::Mesh,
+        /// The space of the drawing.
+        space: sm::DrawColorSpace,
     },
     /// The pixels the drawing holds.
     Held(Raster),
@@ -181,6 +191,16 @@ impl Shade {
                 source.at(point, (column, row)),
             ),
             Self::Mesh { inverse, mesh } => mesh.at(transformed(*inverse, point)),
+            Self::Grid {
+                inverse,
+                mesh,
+                space,
+            } => {
+                let (x, y) = transformed(*inverse, point);
+                let color = mesh.color(x as f32, y as f32);
+                let color = color.map(|channel| channel.clamp(0.0, 1.0));
+                premultiply(light::straight(color, sm::DrawColorSpace::Srgb, *space))
+            }
             Self::Held(raster) => {
                 let (x, y) = (column - raster.left, row - raster.top);
                 if x < 0 || y < 0 || x >= raster.width || y >= raster.height {
@@ -247,7 +267,12 @@ pub(super) fn gradient(
             },
             Ramp::new(stops, sm::DrawSpread::Pad, *color_space, space),
         ),
-        P::Color { .. } | P::Mesh(_) | P::Image(_) | P::Composite { .. } | P::Backdrop => {
+        P::Color { .. }
+        | P::Mesh(_)
+        | P::MeshGradient(_)
+        | P::Image(_)
+        | P::Composite { .. }
+        | P::Backdrop => {
             return None;
         }
     };

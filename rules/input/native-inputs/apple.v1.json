@@ -3970,17 +3970,6 @@
      ]
     },
     {
-     "reason": "element",
-     "needs": "the drawing of the mesh, which stands in the element's box",
-     "inputs": [
-      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:bezierPoints:resolvedColors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:)",
-      "SwiftUICore.MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:)"
-     ]
-    },
-    {
      "reason": "no-model-property",
      "needs": "minificationSampling: how an image is drawn smaller than its pixels",
      "inputs": [

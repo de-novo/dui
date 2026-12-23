@@ -84,17 +84,8 @@ fn heterogeneous_border_colors_are_unrenderable_not_faked() {
 }
 
 #[test]
-fn flex_basis_position_overflow_radii_and_typography_apply() {
+fn overflow_radii_and_typography_apply() {
     let mut values = BTreeMap::new();
-    values.insert(
-        "flexBasis".to_owned(),
-        RValue::Length(LengthValue::Fraction(0.5)),
-    );
-    values.insert(
-        "position".to_owned(),
-        RValue::Keyword("absolute".to_owned()),
-    );
-    values.insert("top".to_owned(), RValue::Length(LengthValue::Px(7.0)));
     values.insert("overflowY".to_owned(), RValue::Keyword("hidden".to_owned()));
     values.insert(
         "borderTopLeftRadius".to_owned(),

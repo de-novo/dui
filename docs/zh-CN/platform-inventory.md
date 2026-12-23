@@ -1,4 +1,6 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了连续两次 `rotation3DEffect` 之间压平画面的规则，以及用作背景的样式的 `blendMode` 保持未解决的原因。本译文尚未同步。
+> 2026-12-24：英文版新增了 Android 的环形和内缩图形、用 `layout_anchor` 附着在其他视图上的视图，Flutter 的背景图片和徽标、网格渐变，以及可拉伸的波浪进度条。本译文尚未同步。
 > 2026-12-24：英文版更新了 Android 对比表和两个 Material 外观的对比数量，并新增了步进过密的滑块的刻度数量、底部应用栏中容纳浮动按钮的缺口、选择器按钮的高亮、工具栏按钮的左右边距、宽度不是 40dp 倍数的波浪进度条、带错误的下拉输入框，以及去掉行尾字距的 `letterSpacingEdges`。本译文尚未同步。
 
 > 2026-12-24：英文版新增了带 `alpha` 的 Android 视图阴影（`shadow-apart`）以及窗口边缘延伸 `edgeExtend` 的依据，并更新了圆角 Compose 图层按矩形裁剪的说明。本译文尚未同步。

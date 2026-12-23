@@ -76,12 +76,30 @@ test("a turn in depth is seen from the longer side of the box", () => {
   }
 });
 
+test("a second turn in depth starts from the flat picture of the first", () => {
+  const turn = fact(S + "View.rotation3DEffect(_:axis:anchor:anchorZ:perspective:)", {
+    "angle.degrees": { value: 40 },
+    "axis.y": { value: 1 },
+  });
+  const once = drawn(turn).transform.operations;
+  const flat = { scale: { x: 1, y: 1, z: 1e-6 } };
+  assert.deepEqual(drawn(turn, turn).transform.operations, [...once, flat, ...once]);
+});
+
 test("a style blends as the view it fills does", () => {
   for (const platform of ["iOS", "macOS"]) {
     const blend = (mode) => drawn(fact(platform + "/SwiftUICore.ShapeStyle.blendMode(_:)", mode));
     assert.equal(blend("multiply").blendMode, "multiply");
     assert.equal(blend("plusLighter").blendMode, "plus-lighter");
   }
+  // Under content it blends without that content, which one element cannot say.
+  const fill = { "style.color": { value: [255, 0, 0, 255] } };
+  const { style, unresolvedStyle } = convertElement([
+    fact(S + "View.background(_:ignoresSafeAreaEdges:)", fill),
+    fact(S + "ShapeStyle.blendMode(_:)", "multiply"),
+  ]);
+  assert.deepEqual(style.map(({ property }) => property), ["background"]);
+  assert.match(unresolvedStyle[0].reason, /blends the paint/);
 });
 
 test("a sublayer transform converts only as a viewer distance", () => {
