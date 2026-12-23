@@ -1,5 +1,5 @@
 // Checks the landing page (site/src/pages/index.astro) in Chromium: the scroll story, the static
-// layout for visitors who prefer reduced motion, and the metadata search engines and previews read.
+// layout for visitors without a GPU or who prefer reduced motion, and the metadata search engines and previews read.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -33,6 +33,16 @@ const VIEWPORTS = [
   [844, 390],
   [1440, 920],
 ] as const;
+// Runs in the page before its own scripts. The page refuses software rendering, the only kind here,
+// so hide which renderer draws.
+function hideRenderer() {
+  const prototype = WebGL2RenderingContext.prototype;
+  const getExtension = prototype.getExtension as (name: string) => unknown;
+  prototype.getExtension = function (this: WebGL2RenderingContext, name: string) {
+    return name === "WEBGL_debug_renderer_info" ? null : getExtension.call(this, name);
+  } as typeof prototype.getExtension;
+}
+
 /** Software rendering draws only a few frames per second. */
 const TIMEOUT_MS = 20_000;
 
@@ -81,6 +91,17 @@ export async function verifyLanding(browser: Browser, url: string, siteDir: stri
         windowsVirtualKeyCode: 9,
       });
   };
+
+  await setMotion("no-preference");
+  await navigate(url, 1440, 920);
+  const withoutGpu = await until(
+    "without a GPU",
+    ({ claim, answer }) => claim.visible && answer.visible,
+  );
+  assert(!withoutGpu.hasSmoke, "landing: smoke runs on the processor");
+  await page.call("Page.addScriptToEvaluateOnNewDocument", {
+    source: `(${hideRenderer.toString()})()`,
+  });
 
   for (const [width, height] of VIEWPORTS) {
     const at = `${width}×${height}`;

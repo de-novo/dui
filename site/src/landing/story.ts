@@ -1,5 +1,5 @@
 // Runs the first screen: reads the scroll position, moves the smoke and shows the matching copy.
-// Without WebGL2, or when the visitor prefers reduced motion, the page keeps its static layout.
+// Without a GPU that runs WebGL2, or when the visitor prefers reduced motion, the page keeps its static layout.
 import { createResolution } from "./resolution.ts";
 import { createSmoke, type Smoke } from "./smoke.ts";
 import { clamp01, ease, ramp, sceneAt, type Range } from "./timeline.ts";

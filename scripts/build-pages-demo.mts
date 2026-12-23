@@ -185,7 +185,7 @@ function exportRunToArchive(
   homeDir: string,
   licenseSourceDir?: string,
   enriched = enrichGraph(runDir),
-): { cells: number; verified: number } {
+): { cells: number; verified: number; unverified: object[] } {
   fs.mkdirSync(dest, { recursive: true });
   assertPublicModel(enriched, [homeDir, runDir]);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(enriched));
@@ -265,7 +265,11 @@ function exportRunToArchive(
       `Refusing blank capture for ${path.basename(dest)}: only ${populated}/${cells.length} cells had >=10 rendered DOM nodes and ${readyPreviews} ready source previews`,
     );
   }
-  return { cells: cells.length, verified };
+  const unverified = cells
+    .map((c) => c as { path?: string; width?: number; status?: string; reason?: string })
+    .filter((c) => c.status !== "verified")
+    .map(({ path, width, reason }) => ({ path, width, reason }));
+  return { cells: cells.length, verified, unverified };
 }
 
 function runCommandAsync(

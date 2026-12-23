@@ -64,14 +64,23 @@ const STILL: Omit<Step, "dt" | "amount" | "refill"> = {
 
 export type Smoke = NonNullable<ReturnType<typeof createSmoke>>;
 
-/** Returns null when the browser cannot run the simulation. */
+/** Drivers that draw on the processor. The simulation would block the whole page on them. */
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render/i;
+
+function drawsOnProcessor(gl: WebGL2RenderingContext) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer: unknown = gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  return SOFTWARE_RENDERER.test(String(renderer));
+}
+
+/** Returns null when the browser cannot run the simulation on a GPU. */
 export function createSmoke(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,
     powerPreference: "high-performance",
   });
-  if (!context?.getExtension("EXT_color_buffer_float")) return null;
+  if (!context?.getExtension("EXT_color_buffer_float") || drawsOnProcessor(context)) return null;
   const gl = context;
 
   const vertexShader = compile(gl.VERTEX_SHADER, VERTEX);
