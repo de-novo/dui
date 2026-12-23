@@ -27,6 +27,7 @@
   },
   "inputs": {
     "iOS": [
+      {"verdict":"not-visual","note":"measured with Mac Catalyst 26.5: the default search, loading and empty views keep their texts with it (`updated(for:)`); what the application's own handler shows for it is in the tree","inputs":["UIKit.UIContentUnavailableConfigurationState.searchText"]},
       {"verdict":"not-visual","note":"measured with Mac Catalyst 26.5: no default background and no default content of a cell changes with it (`updated(for:)`); what the application's own handler draws for it is in the tree","inputs":["UIKit.UICellConfigurationState.isPinned","UIKit.UIViewConfigurationState.isPinned","UIKit.UICellConfigurationState.isExpanded","UIKit.UICellConfigurationState.cellDragState"]},
       {"verdict":"converted","where":"state selected","note":"measured: the cell that a drop would go into looks as a selected one","inputs":["UIKit.UICellConfigurationState.cellDropState"]},
       {"verdict":"needs-context","where":"the look of a list row","note":"measured: the ground becomes the tint with 0.4 of alpha","inputs":["UIKit.UICellConfigurationState.isFocused","UIKit.UIViewConfigurationState.isFocused"]},

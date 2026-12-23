@@ -14,7 +14,7 @@ import { particles } from "./particle-facts.mjs";
 import { sharedItems } from "./shared-items.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { outline } from "./outline-rows.mjs";
-import { evenTicks } from "./slider-ticks.mjs";
+import { evenTicks, stepTicks } from "./slider-ticks.mjs";
 import { column, panes } from "./split-panes.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./table-rows.mjs";
@@ -108,6 +108,7 @@ export const ACTIONS = {
   formatWord,
   sharedItems,
   evenTicks,
+  stepTicks,
   output,
   pieces,
   runs,

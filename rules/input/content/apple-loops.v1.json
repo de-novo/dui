@@ -18,6 +18,9 @@
       }
     },
     "macos": {
+      "kinds": {
+        "slider": {"ticks":{"evenTicks":"tickMarks","shownAs":"ticks","at":"_","within":"in","groups":{"SwiftUI.SliderTickContentForEach":"content","SwiftUI.TupleSliderTickContent":"value"}}}
+      },
       "types": {
         "SwiftUI.List": {"_":{"through":["content","rowContent"]},"id":null,"children":null,"editActions":null,"rowContent":{"as":"content"}}
       }

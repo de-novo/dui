@@ -2386,7 +2386,7 @@
           }
         },
         "SwiftUI.SecureField": {"kind": "password-field"},
-        "SwiftUI.Slider": {"kind": "slider", "arguments": {"in": {"range": ["minimum", "maximum"]}}},
+        "SwiftUI.Slider": {"kind": "slider"},
         "SwiftUI.Stepper": {"kind": "stepper"},
         "SwiftUI.TextField": {
           "kind": "text-field",

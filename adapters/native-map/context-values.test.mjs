@@ -25,6 +25,15 @@ test("ticks count only at even distances from end to end", () => {
   for (const values of [[0, 2, 10], [5, 10], [0]]) assert.match(open(slider(values))[0], /ticks/);
 });
 
+test("on macOS a slider marks its steps, and the marks it is given decide", () => {
+  const slider = (given) => tree("macos", "SwiftUI.Slider", { value: 5, in: [0, 10], ...given }).control;
+  const ticks = [0, 10].map((value) => ({ type: "SwiftUI.SliderTick", arguments: { _: value } }));
+  assert.deepEqual([slider({ step: 5 }).variant, slider({ step: 5 }).numbers.tickMarks], ["ticks", 3]);
+  assert.equal(slider({ step: 5, ticks }).numbers.tickMarks, 2);
+  assert.equal(slider({}).variant, undefined);
+  assert.match(open(tree("macos", "SwiftUI.Slider", { value: 5, in: [0, 10], step: 3 }))[0], /step/);
+});
+
 test("a format shows the text it wrote, and without it the value stays open", () => {
   const price = (format) => tree("ios", "SwiftUICore.Text", { _: 12.5, format });
   assert.deepEqual(words(price({ type: "Currency", arguments: { output: "$12.50" } })), ["$12.50"]);

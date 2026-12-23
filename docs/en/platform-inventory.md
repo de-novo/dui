@@ -950,6 +950,8 @@ Where a scroll view starts is read by [`scroll-position.mjs`](../../adapters/nat
 
 The `snapshot` of a `UICollectionView` holds the items of an outline, each with the cell that the application's code made for it. [`outline-rows.mjs`](../../adapters/native-map/outline-rows.mjs) leaves out the cells of items in one that is not expanded. A tab that `TabViewCustomization` hides has no row in the sidebar, and the bar of tabs keeps it; this was measured on macOS 26.5 and with Mac Catalyst.
 
+On macOS a `step` gives a SwiftUI slider a mark at every step, and the marks in `ticks` replace those. A step that does not end at the end of the range stays open.
+
 The states of a cell were compared with `updated(for:)` of the default backgrounds and contents under Mac Catalyst 26.5. A cell that a drop would go into looks as a selected one. `isPinned`, `isExpanded` and `cellDragState` change nothing. `isFocused`, `isSwiped` and `isReordering` change the ground of a row, which the look does not draw yet.
 
 A widget that is no control shows its `content` as children. Something for another place of a control is then reported.
