@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// Generates rules/render/gpui.json. Every cell starts unsupported unless the
-// renderer source contains an explicit implementation path for that value; even
-// implemented paths remain unsupported until an official-renderer assertion passes.
+// Generates rules/render/gpui.json from the web column and the committed picture verdicts
+// (fixtures/picture-verdicts.json, written by compare-chrome-pictures.mjs --verdicts). A cell
+// is supported only when dui paints its model as Chrome does; column-cells.mjs gives every
+// other cell its reason in plain words.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { generateCellIds, repoRoot } from "./cells.mjs";
+import { columnCells } from "./column-cells.mjs";
+import { readVerdicts } from "./picture-verdicts.mjs";
 
 function gitStdout(args) {
   try {
@@ -31,155 +34,11 @@ function sourceModelCommit() {
   throw new Error("unable to resolve git commit for sourceModelCommit");
 }
 
-const unsupportedRegardlessOfProof = new Map([
-  ["style.borderWidth=length:percent", "not-implemented"],
-]);
-
-const nominallyImplemented = new Set([
-  "style.textShadow=textShadows",
-  "style.textShadow=inherit",
-  "style.wordSpacing=inherit",
-  "style.wordSpacing=normal",
-  "style.display=block",
-  "style.display=flex",
-  "style.display=inline-flex",
-  "style.display=grid",
-  "style.display=inline-grid",
-  "style.display=none",
-  "style.direction=row",
-  "style.direction=column",
-  "style.alignItems=start",
-  "style.alignItems=center",
-  "style.alignItems=end",
-  "style.alignItems=stretch",
-  "style.alignItems=baseline",
-  "style.justifyContent=start",
-  "style.justifyContent=center",
-  "style.justifyContent=end",
-  "style.justifyContent=spaceBetween",
-  "style.justifyContent=spaceAround",
-  "style.justifyContent=spaceEvenly",
-  "style.justifyItems=start",
-  "style.justifyItems=center",
-  "style.justifyItems=end",
-  "style.justifyItems=stretch",
-  "style.justifySelf=auto",
-  "style.justifySelf=start",
-  "style.justifySelf=center",
-  "style.justifySelf=end",
-  "style.justifySelf=stretch",
-  "style.wrap=wrap",
-  "style.wrap=nowrap",
-  "style.grow=number",
-  "style.shrink=number",
-  "style.opacity=number",
-  "style.fontWeight=number",
-  "style.background=color",
-  "style.color=color",
-  "style.borderColor=color",
-  "style.textAlign=left",
-  "style.textAlign=center",
-  "style.textAlign=right",
-  "style.textAlign=start",
-]);
-
-const implementedLengthUnits = new Set([
-  "px",
-  "rem",
-  "em",
-  "percent",
-  "pt",
-  "dp",
-  "vw",
-  "vh",
-  "svw",
-  "svh",
-  "lvw",
-  "lvh",
-  "dvw",
-  "dvh",
-  "vmin",
-  "vmax",
-  "sp",
-]);
-
-const lengthImplementedProperties = new Set([
-  "width",
-  "height",
-  "gap",
-  "rowGap",
-  "columnGap",
-  "paddingTop",
-  "paddingBottom",
-  "paddingStart",
-  "paddingEnd",
-  "marginTop",
-  "marginBottom",
-  "marginStart",
-  "marginEnd",
-  "borderWidth",
-  "borderRadius",
-  "fontSize",
-  "lineHeight",
-  "wordSpacing",
-]);
-
-const inventory = generateCellIds().sort();
-for (const cell of inventory) {
-  const match = /^style\.([^=]+)=(?:length:([^=]+)|clamp)$/.exec(cell);
-  if (
-    match &&
-    lengthImplementedProperties.has(match[1]) &&
-    (!match[2] || implementedLengthUnits.has(match[2]))
-  ) {
-    nominallyImplemented.add(cell);
-  }
-}
-
-const manifestPath = path.join(repoRoot, "adapters/render-gpui/fixtures/cells/manifest.json");
-const proofPath = path.join(repoRoot, "adapters/render-gpui/target/cell-proof/report.json");
-const fixtureManifest = fs.existsSync(manifestPath)
-  ? JSON.parse(fs.readFileSync(manifestPath, "utf8"))
-  : { cells: [] };
-const proof = fs.existsSync(proofPath)
-  ? JSON.parse(fs.readFileSync(proofPath, "utf8"))
-  : { passed: [], failed: [] };
-const passed = new Set((proof.passed ?? []).map((entry) => entry.cell));
-const failed = new Set((proof.failed ?? []).map((entry) => entry.cell));
-const fixtureByCell = new Map(fixtureManifest.cells.map((entry) => [entry.cell, entry]));
-
-// A filtered proof run has no new evidence about unrelated cells. Keep their
-// recorded results only when merging explicitly. A failed rerun always wins.
+const inventory = generateCellIds();
+const web = JSON.parse(fs.readFileSync(path.join(repoRoot, "rules/render/web.json"), "utf8"));
+const verdicts = readVerdicts();
+const cells = columnCells(inventory, web, verdicts);
 const output = path.join(repoRoot, "rules/render/gpui.json");
-const previous = process.argv.includes("--merge")
-  ? new Map(JSON.parse(fs.readFileSync(output, "utf8")).cells.map((row) => [row.cell, row]))
-  : new Map();
-const cells = inventory.map((cell) => {
-  if (!passed.has(cell) && !failed.has(cell) && previous.has(cell)) {
-    return previous.get(cell);
-  }
-  if (passed.has(cell) && !failed.has(cell) && !unsupportedRegardlessOfProof.has(cell)) {
-    const fixture = fixtureByCell.get(cell);
-    if (!fixture?.mapping || !fixture.fixture) throw new Error(`missing fixture for ${cell}`);
-    return {
-      cell,
-      status: "supported",
-      mapping: fixture.mapping,
-      fixture: fixture.fixture,
-      check: `node adapters/render-gpui/scripts/check-cell.mjs --cell ${cell}`,
-    };
-  }
-  return {
-    cell,
-    status: "unsupported",
-    reason: unsupportedRegardlessOfProof.get(cell)
-      ?? (failed.has(cell)
-        ? "assertion-failed"
-        : nominallyImplemented.has(cell)
-          ? "no-official-renderer-proof"
-          : "not-implemented"),
-  };
-});
 
 const column = {
   schemaVersion: 1,
@@ -188,7 +47,7 @@ const column = {
     name: "GPUI (zed-industries/zed crates.io gpui)",
     version: "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     environment:
-      "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, built-in Liquid Retina XDR 3456x2234 Retina, backing scale factor 2.0, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0",
+      `macOS 26.5.2 (25F84), Apple M1 Pro, rustc 1.100.1; pictures drawn without a window by tools/draw-models and compared with ${verdicts.chrome} drawing the same models through the web renderer, ${verdicts.options.join(" ")}`,
   },
   sourceModelCommit: sourceModelCommit(),
   cells,
