@@ -69,47 +69,41 @@ let recoveredRectangle = false;
 const measuredParents = new WeakSet();
 export const movedMetrics = new Set(layoutMeasurements.movedMetrics ?? []);
 
-function rectangleLookup(element, api) {
-  const previousLookup = layoutMeasurements.lookups[priorLookupIndex];
-  const found = measurementBoxFor(element, false, api);
-  if (found.disconnected) return found;
-  const text = probeText(element);
-  // A diagnostic sample can fill before the first text rectangle. Discovery
-  // needs the lookup ordinal for convergence, not a published diagnostic row.
-  if (text !== null) {
-    // An untracked text run cannot prove which string the settled box sized.
-    if (found.key.length > 512 || found.lookupIndex >= MAX_BOX_LOOKUPS ||
-        (seenProbePaths.has(found.key) && repeatedProbePaths.size >= 256 &&
-         !repeatedProbePaths.has(found.key) && !scheduledProbePaths.has(found.key))) {
-      return { ...found, box: null, repeatable: false };
-    }
-    if (seenProbePaths.has(found.key)) repeatedProbePaths.add(found.key);
-    seenProbePaths.add(found.key);
-    if (text.length <= 128 && probeTexts.size < 256) {
-      probeTexts.add(text);
-      // A later pass may measure words individually after line breaking.
-      // These are only glyph runs to shape, never extra application reads.
-      for (const word of text.split(/[ \t\n\r]+/)) {
-        if (word && probeWords.size < 256) probeWords.add(word);
-      }
+// Records one read of an out-of-flow text leaf for the next batch of shaped runs.
+// False means the run cannot be tracked, so the settled box proves nothing for it.
+function noteTextProbe(found, text) {
+  // An untracked text run cannot prove which string the settled box sized.
+  if (found.key.length > 512 || found.lookupIndex >= MAX_BOX_LOOKUPS ||
+      (seenProbePaths.has(found.key) && repeatedProbePaths.size >= 256 &&
+       !repeatedProbePaths.has(found.key) && !scheduledProbePaths.has(found.key))) {
+    return false;
+  }
+  if (seenProbePaths.has(found.key)) repeatedProbePaths.add(found.key);
+  seenProbePaths.add(found.key);
+  if (text.length <= 128 && probeTexts.size < 256) {
+    probeTexts.add(text);
+    // A later pass may measure words individually after line breaking.
+    // These are only glyph runs to shape, never extra application reads.
+    for (const word of text.split(/[ \t\n\r]+/)) {
+      if (word && probeWords.size < 256) probeWords.add(word);
     }
   }
-  if (scheduledProbePaths.has(found.key)) {
-    const box = text === null ? null : textRectangle(element, found.key, text);
-    // Convergence must include the string ordinal and its measured geometry.
-    // Keep the temporary string dictionary out of the published read records.
-    if (boxLookups[found.lookupIndex]) {
-      const ordinal = layoutMeasurements.probeTexts?.indexOf(text);
-      const identity = ordinal === -1 && box ? createHash('sha256').update(text).digest('hex') : ordinal;
-      boxLookups[found.lookupIndex].textRun = [identity,
-        box ? box.x - viewportScroll.x : null, box ? box.y - viewportScroll.y : null, box?.width, box?.height];
-    }
-    return { ...found, box, repeatable: false, readTime: box ? true : undefined };
+  return true;
+}
+function scheduledTextLookup(element, found, text) {
+  const box = text === null ? null : textRectangle(element, found.key, text);
+  // Convergence must include the string ordinal and its measured geometry.
+  // Keep the temporary string dictionary out of the published read records.
+  if (boxLookups[found.lookupIndex]) {
+    const ordinal = layoutMeasurements.probeTexts?.indexOf(text);
+    const identity = ordinal === -1 && box ? createHash('sha256').update(text).digest('hex') : ordinal;
+    boxLookups[found.lookupIndex].textRun = [identity,
+      box ? box.x - viewportScroll.x : null, box ? box.y - viewportScroll.y : null, box?.width, box?.height];
   }
-  if (found.deliveryTime || found.flowRead) return found;
-  if (liveResizeEnabled && movedMetrics.has(found.key) && !capturingReadTime) {
-    return liveMetric(element, found);
-  }
+  return { ...found, box, repeatable: false, readTime: box ? true : undefined };
+}
+// A live layout may answer a path that an earlier pass or this pass scheduled.
+function scheduledRectangleLookup(element, api, found, previousLookup) {
   const wasMeasured = boxLookupsAligned && previousLookup?.measuredAtRead && previousLookup.xpath === found.key;
   // A script that threw on its first unknown rectangle can now reach a
   // second read. Only the independent retry can schedule it. The same
@@ -119,29 +113,34 @@ function rectangleLookup(element, api) {
       rectanglePaths.size < 256 && boxLookups[found.lookupIndex]) {
     rectanglePaths.add(found.key);
   }
-  if (liveResizeEnabled && rectanglePaths.has(found.key) && (!found.box || wasMeasured) && !capturingReadTime) {
-    const box = currentRectangle(element, found.key);
-    if (box || wasMeasured) {
-      if (box && api === 'getBoundingClientRect') recoveredRectangle = true;
-      if (boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].measuredAtRead = true;
-      return { ...found, box, readTime: box ? true : undefined };
-    }
-  }
-  if (liveResizeEnabled && api === 'getBoundingClientRect' && !capturingReadTime &&
-      element.parentElement && element.isConnected && !layoutMeasurements.readTime) {
-    if (found.box && !found.box.hidden && !found.box.inline) measuredParents.add(element.parentElement);
-    // Reserve the live layout budget for the flow. Transient out-of-flow
-    // probes can create an extra document for every item in a long list.
-    if (!found.box && measuredParents.has(element.parentElement) &&
-        !['absolute', 'fixed'].includes(element.style?.position)) {
-      const box = currentRectangle(element, found.key, 'siblings');
-      // Viewport offsets are subtracted exactly once by measuredRectFrom.
-      // Fixed or sticky ancestors can make that subtraction unsafe.
-      if (box && !((viewportScroll.x || viewportScroll.y) && box.viewportAnchored)) {
-        return { ...found, box, readTime: true, repeatable: false };
-      }
-    }
-  }
+  if (!liveResizeEnabled || !rectanglePaths.has(found.key) || (found.box && !wasMeasured) || capturingReadTime) return null;
+  const box = currentRectangle(element, found.key);
+  if (!box && !wasMeasured) return null;
+  if (box && api === 'getBoundingClientRect') recoveredRectangle = true;
+  if (boxLookups[found.lookupIndex]) boxLookups[found.lookupIndex].measuredAtRead = true;
+  return { ...found, box, readTime: box ? true : undefined };
+}
+function mountedSiblingLookup(element, api, found) {
+  if (!liveResizeEnabled || api !== 'getBoundingClientRect' || capturingReadTime ||
+      !element.parentElement || !element.isConnected || layoutMeasurements.readTime) return null;
+  if (found.box && !found.box.hidden && !found.box.inline) measuredParents.add(element.parentElement);
+  // Reserve the live layout budget for the flow. Transient out-of-flow
+  // probes can create an extra document for every item in a long list.
+  if (found.box || !measuredParents.has(element.parentElement) ||
+      ['absolute', 'fixed'].includes(element.style?.position)) return null;
+  const box = currentRectangle(element, found.key, 'siblings');
+  // Viewport offsets are subtracted exactly once by measuredRectFrom.
+  // Fixed or sticky ancestors can make that subtraction unsafe.
+  if (!box || ((viewportScroll.x || viewportScroll.y) && box.viewportAnchored)) return null;
+  return { ...found, box, readTime: true, repeatable: false };
+}
+function sameDimensionWrites(prior) {
+  return dimensionWrites.length === prior.length && dimensionWrites.every((write, i) =>
+    write.property === prior[i]?.property && write.afterRead === prior[i]?.afterRead &&
+    write.precedingNonFiniteRead === prior[i]?.precedingNonFiniteRead);
+}
+// Answers the one read whose box the host measured in the document before its write.
+function prewriteLookup(element, api, found) {
   const request = layoutMeasurements.readTime;
   if (!request || capturingReadTime) return found;
   // Preserve unresolved earlier reads across replay. Later settled answers
@@ -160,11 +159,8 @@ function rectangleLookup(element, api) {
   // substitute that box when the pre-write document stops matching.
   const unproven = request.box ? { ...found, box: null } : found;
   if (!boxLookupsAligned || !element.isConnected || hasElementScroll ||
-      viewportScroll.x || viewportScroll.y || dimensionWritesTruncated) return unproven;
-  const prior = request.priorWrites ?? [];
-  if (dimensionWrites.length !== prior.length || dimensionWrites.some((write, i) =>
-    write.property !== prior[i]?.property || write.afterRead !== prior[i]?.afterRead ||
-    write.precedingNonFiniteRead !== prior[i]?.precedingNonFiniteRead)) return unproven;
+      viewportScroll.x || viewportScroll.y || dimensionWritesTruncated ||
+      !sameDimensionWrites(request.priorWrites ?? [])) return unproven;
   try {
     setCapturingReadTime(true);
     const doc = window.document;
@@ -187,6 +183,23 @@ function rectangleLookup(element, api) {
   } finally {
     setCapturingReadTime(false);
   }
+}
+function rectangleLookup(element, api) {
+  const previousLookup = layoutMeasurements.lookups[priorLookupIndex];
+  const found = measurementBoxFor(element, false, api);
+  if (found.disconnected) return found;
+  const text = probeText(element);
+  // A diagnostic sample can fill before the first text rectangle. Discovery
+  // needs the lookup ordinal for convergence, not a published diagnostic row.
+  if (text !== null && !noteTextProbe(found, text)) return { ...found, box: null, repeatable: false };
+  if (scheduledProbePaths.has(found.key)) return scheduledTextLookup(element, found, text);
+  if (found.deliveryTime || found.flowRead) return found;
+  if (liveResizeEnabled && movedMetrics.has(found.key) && !capturingReadTime) {
+    return liveMetric(element, found);
+  }
+  return scheduledRectangleLookup(element, api, found, previousLookup) ??
+    mountedSiblingLookup(element, api, found) ??
+    prewriteLookup(element, api, found);
 }
 function measuredRect(element, api) {
   return measuredRectFrom(element, api, rectangleLookup(element, api));
