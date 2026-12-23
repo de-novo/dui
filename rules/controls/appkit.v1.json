@@ -5571,6 +5571,9 @@
       "hands": [
         "variant"
       ],
+      "defaults": {
+        "gap": 0
+      },
       "open": [
         {
           "if": [
@@ -12233,6 +12236,9 @@
     },
     "rule-editor-row": {
       "source": "rules",
+      "defaults": {
+        "depth": 0
+      },
       "open": [
         {
           "if": [
@@ -13419,6 +13425,7 @@
     "ruler-marker": {
       "source": "ruler",
       "defaults": {
+        "location": 0,
         "origin": 0,
         "lift": 0
       },
