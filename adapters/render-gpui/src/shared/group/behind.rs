@@ -110,7 +110,8 @@ impl Behind {
                 border_box.dilate(px(reach * scale))
             }
             Self::Lens(lens) => lens.area(border_box, scale).dilate(px(1.0)),
-            Self::Ramp(_) => border_box,
+            // A sample on the edge of the box lies between a pixel inside and one outside.
+            Self::Ramp(_) => border_box.dilate(px(1.0)),
         }
     }
 }
@@ -203,6 +204,19 @@ mod tests {
         assert_eq!(
             lens.area(border_box, 1.0),
             Bounds::from_corners(point(px(30.0), px(60.0)), point(px(70.0), px(80.0)))
+        );
+    }
+
+    /// Compose reads its blur between two pixels, also on the edge of the box.
+    #[test]
+    fn a_ramp_over_the_backdrop_reads_one_pixel_beside_the_box() {
+        let ramp = RValue::Keyword("\"backdrop linear 0 0 0 1, 0 0, 1 6\"".into());
+        let values = Values::from([("blurRamp".to_owned(), ramp)]);
+        let behind = Behind::of(&values, &RenderEnv::default());
+        let border_box = Bounds::from_corners(point(px(10.0), px(10.0)), point(px(90.0), px(50.0)));
+        assert_eq!(
+            behind.map(|behind| behind.map(|behind| behind.area(border_box, 1.0))),
+            Ok(Some(border_box.dilate(px(1.0))))
         );
     }
 
