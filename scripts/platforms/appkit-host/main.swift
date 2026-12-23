@@ -2,9 +2,10 @@
 // light and dark, in an active and an inactive window, and writes the pictures and what
 // AppKit answers about each one.
 //
-//   appkit-host OUTPUT [--scales 1,2]
+//   appkit-host OUTPUT [--scales 1,2] [--only a,b] [--part 0/4]
 //
-// OUTPUT/facts.json holds the numbers, OUTPUT/pictures the PNG files. It uses public API
+// OUTPUT/facts.json holds the numbers, OUTPUT/pictures the PNG files. With `--part` the host
+// draws every fourth entry of the list into facts-0.json, so four of them share the work. It uses public API
 // only, opens no visible window, takes no focus and asks for no permission.
 import AppKit
 
@@ -22,6 +23,13 @@ let scales: [CGFloat] = {
     return [1, 2]
   }
   return arguments[index + 1].split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
+}()
+/// With `--only a,b` the host draws the cases whose name has one of these, to try a change.
+let only = arguments.firstIndex(of: "--only").map { arguments[$0 + 1].split(separator: ",") }
+let part: (index: Int, count: Int) = {
+  guard let index = arguments.firstIndex(of: "--part") else { return (0, 1) }
+  let numbers = arguments[index + 1].split(separator: "/").compactMap { Int($0) }
+  return (numbers[0], numbers[1])
 }()
 let pictures = output.appendingPathComponent("pictures")
 try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
@@ -60,57 +68,84 @@ func caseName(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) -> S
   ([spec.name] + [size.map(controlSizeName)].compactMap { $0 } + states).joined(separator: "-")
 }
 
+/// The case in one scene, laid out: in the window of its own that it stages, or alone in a
+/// window that the host makes. Nil when a state does not apply.
+func staged(_ spec: Spec, size: NSControl.ControlSize?, states: [String], scene: Scene) -> Staged? {
+  if let stage = spec.stage { return stage(scene) }
+  guard let view = build(spec, size: size, states: states, scene: scene) else { return nil }
+  let window = host(view, in: scene) { frameSize($0, width: spec.width) }
+  return Staged(window: window, frame: view)
+}
+
+/// What AppKit answers about the control, which is the same in every scene.
+func answers(_ spec: Spec, _ view: NSView) -> Facts {
+  var facts: Facts = [
+    "geometry": geometry(view), "parts": parts(view), "texts": texts(view),
+    "points": points(spec.probes(view)), "numbers": numbers(view).merging(spec.counts) { $1 },
+  ]
+  if let control = view as? NSControl { facts["cell"] = cell(control) }
+  if let words = spec.words { facts["parts"] = ["labels": words(view).map { ["frame": rect($0)] }] }
+  if spec.stage != nil {
+    facts["parts"] = laidOut(view)
+    facts["texts"] = nil
+  }
+  if spec.stage != nil || !spec.given.isEmpty { facts["given"] = ["slots": spec.given] }
+  return facts
+}
+
+/// The pictures of one scene, and what the largest one shows.
+func draw(_ stage: Staged, _ spec: Spec, name: String, scene: Scene) throws -> Facts {
+  var drawn: Facts = [:]
+  let view = stage.frame
+  // Moving the layers of the first picture moves no view, so every probe is made before.
+  let probes = spec.probes(view)
+  for scale in scales {
+    let rep = stage.layers.isEmpty
+      ? picture(of: stage.window, scale: scale)
+      : try layerPicture(stage.layers, in: view, size: view.bounds.size, scene: scene, scale: scale)
+    let file = "\(name)-\(scene.name)@\(Int(scale))x.png"
+    try write(rep, to: pictures.appendingPathComponent(file))
+    drawn["picture@\(Int(scale))x"] = file
+    if scale == scales.max() {
+      drawn["ink"] = inkBox(rep, scale: scale)
+      drawn["measured"] = measure(probes, in: rep, scale: scale)
+      if let field = view as? NSTextField {
+        drawn["text"] = textPlacement(field, in: rep, scale: scale)
+      }
+      if let box = view as? NSBox { drawn["text"] = titlePlacement(box, in: rep, scale: scale) }
+    }
+  }
+  return drawn
+}
+
 /// One control in one size and set of states, in every scene.
 func record(_ spec: Spec, size: NSControl.ControlSize?, states: [String]) throws -> Facts? {
   let name = caseName(spec, size: size, states: states)
-  var facts: Facts = [
-    "id": name, "kind": spec.kind, "source": spec.source, "states": states,
-    "class": "\(type(of: spec.make()))",
-  ]
+  var facts: Facts = ["id": name, "kind": spec.kind, "source": spec.source, "states": states]
+  if spec.stage == nil { facts["class"] = "\(type(of: spec.make()))" }
   facts["variant"] = spec.variant
   facts["size"] = size.map(controlSizeName)
   facts["captureLimit"] = spec.limit(states)
   var scenes: Facts = [:]
   for scene in Scene.all {
-    guard let view = build(spec, size: size, states: states, scene: scene) else { return nil }
-    let window = host(view, in: scene) { frameSize($0, width: spec.width) }
-    if scenes.isEmpty {
-      facts["geometry"] = geometry(view)
-      if let control = view as? NSControl { facts["cell"] = cell(control) }
-      facts["parts"] = parts(view)
-      facts["texts"] = texts(view)
-      facts["points"] = points(spec.probes(view))
-      facts["numbers"] = numbers(view)
-    }
-    var drawn: Facts = [:]
-    for scale in scales {
-      let rep = picture(of: window, scale: scale)
-      let file = "\(name)-\(scene.name)@\(Int(scale))x.png"
-      try write(rep, to: pictures.appendingPathComponent(file))
-      drawn["picture@\(Int(scale))x"] = file
-      if scale == scales.max() {
-        drawn["ink"] = inkBox(rep, scale: scale)
-        drawn["measured"] = measure(spec.probes(view), in: rep, scale: scale)
-        if let field = view as? NSTextField {
-          drawn["text"] = textPlacement(field, in: rep, scale: scale)
-        }
-        if let box = view as? NSBox {
-          drawn["text"] = titlePlacement(box, in: rep, scale: scale)
-        }
-      }
-    }
-    window.close()
-    scenes[scene.name] = drawn
+    guard let stage = staged(spec, size: size, states: states, scene: scene) else { return nil }
+    if scenes.isEmpty { facts.merge(answers(spec, stage.frame)) { $1 } }
+    scenes[scene.name] = try draw(stage, spec, name: name, scene: scene)
+    stage.window.close()
   }
   facts["scenes"] = scenes
   return facts
 }
 
 var cases: [Facts] = []
-for spec in specs {
+for (at, spec) in specs.enumerated()
+where at % part.count == part.index && (only.map({ $0.contains { spec.name.contains($0) } }) ?? true) {
   for size in spec.sizes.isEmpty ? [nil] : spec.sizes.map(Optional.some) {
     for states in spec.states {
-      if let facts = try record(spec, size: size, states: states) { cases.append(facts) }
+      if var facts = try record(spec, size: size, states: states) {
+        facts["at"] = at
+        cases.append(facts)
+      }
     }
   }
 }
@@ -119,5 +154,6 @@ let document: Facts = [
 ]
 let data = try JSONSerialization.data(
   withJSONObject: document, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-try data.write(to: output.appendingPathComponent("facts.json"))
+let file = part.count == 1 ? "facts.json" : "facts-\(part.index).json"
+try data.write(to: output.appendingPathComponent(file))
 print("\(cases.count) cases, \(cases.count * Scene.all.count * scales.count) pictures")

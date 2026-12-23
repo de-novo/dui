@@ -1,9 +1,10 @@
 # dui 소스 모델
 > 2026-12-23: 영어판 룩 표에 안쪽 컨트롤이 바깥 컨트롤의 상태와 숫자를 이어받는 `use`의 `inherit`와 `shared` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `weekday:`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표에 모양 사이를 잇는 `morph`, 호의 `wave`, 반복 조건 `current:`, `before:`, `after:`, `below:`, `at:`, `column:`이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 룩 표의 `above:` 조건에 다른 숫자의 이름을 쓸 수 있게 되고, 길이의 `times`에 `neutral`, `rest`, `neutral-rest`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 룩 표의 조건에 `current:number`, `before:number`, `after:number`와 여러 `index-2`가 추가되고, 길이의 `times`를 생략할 수 있게 되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 선택된 텍스트 입력 상태 `textSelection`(텍스트 노드와 UTF-8 바이트 오프셋)과 선택된 글자에만 적용되는 스타일 조건 `highlight: "selection"`(CSS `::selection`) 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 룩 표에 조건 `more`, `is`, `before`, `after`, `column`, `below`, `less`, `reaches`, `item`, `previous`와 부분의 `copies`, 숫자 `units`, `level`, 안의 컨트롤에 물려주는 `hands`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 룩 표의 색 값에 한 색을 다른 색 위에 얹는 `over`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 룩 목록에 `material3`를 확장하는 `flutter` 룩이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 §5에 컨트롤의 최소 상호작용 크기 `minInteractiveSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.

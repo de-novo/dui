@@ -144,6 +144,7 @@ function model(id, one, scene, width, height) {
       if (slot !== "content") (slots[slot] ??= []).push(child);
     }
   }
+  addGiven(one.given?.slots, { control, state }, slots, children);
   if (Object.keys(slots).length) control.slots = slots;
   children.push(...contentNodes(one, "piece", control, measured.colors?.onSurface));
   // Content the host's own layout placed inside the control, such as the label of a table
@@ -211,6 +212,49 @@ function model(id, one, scene, width, height) {
   };
 }
 
+/// The content a staged case was given, by slot: a text, a plain block that stands for a view
+/// or an image, or another control with its label.
+function addGiven(given = {}, parent, slots, children, around = "") {
+  for (const [slot, items] of Object.entries(given)) {
+    for (const value of items) {
+      const node = givenNode(value, `${around}${slot}.${children.length}`, parent);
+      children.push(node);
+      if (slot !== "content") (slots[slot] ??= []).push(node.id);
+    }
+  }
+}
+
+function givenNode(value, id, { control: outer, state }) {
+  if (typeof value === "string") return { kind: "text", id, location, parts: [{ kind: "literal", value }] };
+  if (value.block) {
+    const { width, height, color } = value.block;
+    if (color === "ink") return inkSquare(id, width, height);
+    // A block without a size fills the place it is in, as an image does that the toolkit scales.
+    const side = (length) => (length === undefined ? { kind: "length", value: 100, unit: "percent" } : px(length));
+    const style = [declare("width", side(width)), declare("height", side(height)), declare("background", { kind: "color", value: color })];
+    return { kind: "element", id, tag: "div", location, style };
+  }
+  const control = { kind: value.kind, look: outer.look, scheme: outer.scheme };
+  if (value.variant) control.variant = value.variant;
+  if (value.size) control.size = sizeName(value.size);
+  const own = [...(value.state ?? []), ...(state.includes("inactive") ? ["inactive"] : [])];
+  if (own.length) control.state = own;
+  const [slots, children] = [{}, []];
+  addGiven(value.slots ?? { label: [value.label] }, { control, state }, slots, children, `${id}/`);
+  if (Object.keys(slots).length) control.slots = slots;
+  return { kind: "element", id, tag: "Control", location, control, children };
+}
+
+/// A square in the color of the text around it, as an icon is.
+function inkSquare(id, width, height) {
+  const node = (own, tag, props, style, children) => ({
+    kind: "element", id: own, tag, location, style, ...(children ? { children } : {}),
+    props: Object.fromEntries(Object.entries(props).map(([name, value]) => [name, { kind: "literal", value }])),
+  });
+  const shape = node(`${id}/shape`, "path", { d: "M0 0H1V1H0Z" }, [declare("fillPaint", { kind: "keyword", value: "currentcolor" })]);
+  return node(id, "svg", { viewBox: "0 0 1 1" }, [declare("width", px(width)), declare("height", px(height))], [shape]);
+}
+
 /// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
 /// state of its parent, and selected when `selected` holds.
 function item(kind, text, selected, parent) {
@@ -222,13 +266,14 @@ function item(kind, text, selected, parent) {
   return { kind: "element", id, tag: "Control", location, control, children: [label] };
 }
 
-/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side. A
+/// host that names every label answers for the whole control.
 function textRects(one) {
-  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
+  const title = one.parts?.labels ? undefined : one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect ?? one.parts?.contentFrame;
   // SwiftUI has no labels to ask: the host marks the ink of each text it draws.
   const words = Object.entries(one.scenes.light?.measured ?? {}).filter(([name, mark]) => /^(words|header)\./.test(name) && mark);
   const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame), ...words.map(([, mark]) => mark)].filter(Boolean);
-  if (!one.texts && !one.content && !one.slots) return [];
+  if (!one.texts && !one.content && !one.slots && !one.given) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
   return rects.map((rect) => {
     const left = Math.floor(marginOf(one) + rect.x - (inset.left ?? 0)) - 1;

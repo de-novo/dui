@@ -148,8 +148,10 @@ function verdictOf(platform, path) {
   const said = listedVerdict(platform, path);
   if (argument !== undefined) {
     const found = argumentOf(lower, type, argument);
-    // A value that has to run stays one when its control has no look either.
-    if (found) return found.verdict === "needs-control" && said?.verdict === "needs-context" ? said : found;
+    // A value that has to run stays one when its control has no look either, and the reason
+    // that the control has none is more exact than that it has none.
+    const isMore = said?.verdict === "needs-context" || (said?.verdict === "needs-control" && said.note);
+    if (found) return found.verdict === "needs-control" && isMore ? said : found;
   }
   if (call === "init") {
     const found = labels.map((label) => {
@@ -193,7 +195,7 @@ export function verdicts(rows, proven = provenInputs()) {
     const said = found?.verdict === "converted" && !proof ? listedVerdict(platform, path) : undefined;
     if (said?.verdict === "needs-context") return [platform, path, said];
     const where = found?.where ?? "";
-    const reason = found?.verdict === "converted" ? said?.note || "a table names it, but no case proves the conversion" : (withoutLookAt(platform, where) ?? found?.note);
+    const reason = found?.verdict === "converted" ? said?.note || "a table names it, but no case proves the conversion" : [...new Set([withoutLookAt(platform, where), found?.note])].filter(Boolean).join("; ");
     return [platform, path, { verdict: "needs-control", where, note: (proof?.reason ?? reason) || "no rule of the converter reads it yet" }];
   });
 }

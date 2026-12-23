@@ -2345,7 +2345,7 @@
                     "when": [
                       {
                         "if": [
-                          "weekday:0"
+                          "column:firstWeekday/7=0"
                         ],
                         "style": {
                           "left": -8
@@ -2353,7 +2353,7 @@
                       },
                       {
                         "if": [
-                          "weekday:6"
+                          "column:firstWeekday/7=6"
                         ],
                         "style": {
                           "right": -8
