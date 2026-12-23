@@ -8503,6 +8503,14 @@
             "kind": {
               "const": "image"
             },
+            "part": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
+            },
             "reference": {
               "oneOf": [
                 {
@@ -8977,6 +8985,14 @@
                     "properties": {
                       "kind": {
                         "const": "image"
+                      },
+                      "part": {
+                        "type": "array",
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "number"
+                        }
                       },
                       "reference": {
                         "oneOf": [

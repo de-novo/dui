@@ -7,7 +7,9 @@
 //! paints.
 use crate::vector_image::{Natural, Vector};
 use crate::warp_raster::Sampling;
-use crate::{RValue, RenderEnv, fill_layers, gradient, parse_color, pixels_f32, shared};
+use crate::{
+    RValue, RenderEnv, fill_layers, gradient, image_part, parse_color, pixels_f32, shared,
+};
 use gpui::{Bounds, Pixels, RenderImage, Window, point, px};
 use serde_json::Value;
 use std::{
@@ -425,6 +427,8 @@ pub(crate) enum Sampler<'a> {
         /// The texels next to an edge are those of the next tile, not the edge's own.
         repeats: bool,
     },
+    /// A part of a picture stretched over the tile.
+    Part(Box<image_part::Part<'a>>),
 }
 
 /// Whether tiles of this size do not begin and end on device pixels.
@@ -462,6 +466,7 @@ impl Sampler<'_> {
         match self {
             Sampler::Solid(pixel) => *pixel,
             Sampler::Gradient(colour) => premultiply(colour(x, y)),
+            Sampler::Part(part) => part.sample(x, y, (width, height)),
             Sampler::Image {
                 width: columns,
                 height: rows,
@@ -560,7 +565,7 @@ thread_local! {
 /// The natural size of an image paint, at the painted scale.
 pub(crate) fn intrinsic(paint: &Value, env: &RenderEnv) -> Option<Natural> {
     let scaled = |natural: Natural| Natural {
-        size: fill_layers::natural_size(paint, natural.size),
+        size: image_part::of_size(paint, fill_layers::natural_size(paint, natural.size)),
         ..natural
     };
     if let Some(image) = crate::fill_paint_image(paint, env) {
@@ -591,19 +596,24 @@ pub(crate) fn tile_image(
     env: &RenderEnv,
     window: &mut Window,
 ) -> Option<Arc<RenderImage>> {
-    if let Some(image) = crate::fill_paint_image(paint, env) {
+    let part = image_part::of(paint);
+    if let (Some(image), None) = (crate::fill_paint_image(paint, env), part) {
         return Some(image);
     }
     intrinsic(paint, env)?;
     let side = |length: f32| svg_side(length, scale);
     let (columns, rows) = (side(width), side(height));
     let reference = paint.get("reference")?;
-    let key = format!("{columns}x{rows}:{reference}");
+    let key = format!("{columns}x{rows}:{part:?}{reference}");
     if let Some(made) = SVG_SPRITES.with(|cache| cache.borrow().get(&key).cloned()) {
         return Some(made);
     }
-    let bytes = crate::fill_image_bytes(reference, env)?;
-    let made = Vector::read(&bytes)?.sprite(columns, rows)?;
+    let made = match sampler(paint, width, height, scale, env)? {
+        Sampler::Part(part) => part.sprite(columns, rows)?,
+        Sampler::Solid(_) | Sampler::Gradient(_) | Sampler::Image { .. } => {
+            Vector::read(&crate::fill_image_bytes(reference, env)?)?.sprite(columns, rows)?
+        }
+    };
     let dropped = SVG_SPRITES.with(|cache| {
         let mut cache = cache.borrow_mut();
         let dropped = if cache.len() >= SVG_TILE_CACHE {
@@ -637,26 +647,44 @@ pub(crate) fn sampler<'a>(
             gradient::sampler(paint, width, height, env)?,
         ))),
         "image" => {
-            if let Some(image) = crate::fill_paint_image(paint, env) {
-                let size = image.size(0);
-                return Some(Sampler::Image {
-                    width: u32::try_from(size.width.0).ok()?,
-                    height: u32::try_from(size.height.0).ok()?,
-                    bytes: Arc::from(image.as_bytes(0)?),
-                    repeats: false,
-                });
-            }
-            let reference = paint.get("reference")?;
-            let bytes = crate::fill_image_bytes(reference, env)?;
-            svg_tile(
-                reference,
-                &bytes,
-                svg_side(width, scale),
-                svg_side(height, scale),
-            )
+            let Some(part) = image_part::of(paint) else {
+                return picture(paint, (width, height), scale, env);
+            };
+            let whole = image_part::whole_size(part, (width, height));
+            Some(Sampler::Part(Box::new(image_part::Part {
+                picture: picture(paint, whole, scale, env)?,
+                part,
+                nearest: false,
+            })))
         }
         _ => None,
     }
+}
+
+/// How to colour the whole picture of an image paint.
+fn picture(
+    paint: &Value,
+    (width, height): (f32, f32),
+    scale: f32,
+    env: &RenderEnv,
+) -> Option<Sampler<'static>> {
+    if let Some(image) = crate::fill_paint_image(paint, env) {
+        let size = image.size(0);
+        return Some(Sampler::Image {
+            width: u32::try_from(size.width.0).ok()?,
+            height: u32::try_from(size.height.0).ok()?,
+            bytes: Arc::from(image.as_bytes(0)?),
+            repeats: false,
+        });
+    }
+    let reference = paint.get("reference")?;
+    let bytes = crate::fill_image_bytes(reference, env)?;
+    svg_tile(
+        reference,
+        &bytes,
+        svg_side(width, scale),
+        svg_side(height, scale),
+    )
 }
 
 /// Paints one layer's tiles with `paint`, which receives the destination pixel and the
@@ -689,7 +717,7 @@ pub(crate) fn layer(
         return None;
     }
     let tile = (tiles.width, tiles.height);
-    let sampler = if fill_layers::is_gradient(paint_value)
+    let mut sampler = if fill_layers::is_gradient(paint_value)
         && tiles.xs.len() * tiles.ys.len() > 1
         && fractional(tile, raster.scale)
     {
@@ -697,6 +725,9 @@ pub(crate) fn layer(
     } else {
         sampler(paint_value, tile.0, tile.1, raster.scale, env)?
     };
+    if let Sampler::Part(part) = &mut sampler {
+        part.nearest = crate::nearest::wanted(values);
+    }
     // An unclipped mask layer is still bounded by the raster, never by the border box.
     let clip_radii = if layer.get("clip").and_then(Value::as_str) == Some("noClip") {
         shared::EllipticalRadii::default()

@@ -36,6 +36,8 @@ export function fillPaintCss(paint: Json, input: Required<RenderInput>): string 
         (value) => fillPositionCss(value, input),
       );
     case "image": {
+      // CSS has no background that shows a part of its picture.
+      if (paint.part) return undefined;
       const reference = paint.reference;
       if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;
       if (reference?.kind === "asset" && input.assetBaseUrl)
@@ -124,8 +126,16 @@ export function applyFillLayers(
   style: CSSStyleDeclaration,
   value: Json,
   input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+  property = "fillLayers",
 ) {
   if (value?.kind !== "fillLayers") return;
+  if ((value.layers ?? []).some((layer: Json) => layer.paint?.part))
+    unresolved.push({
+      property,
+      text: "a part of a picture",
+      reason: "a CSS background shows its whole picture",
+    });
   const list = layerListCss(value, input);
   style.backgroundImage = list.images.length ? list.images.join(", ") : "none";
   style.backgroundSize = list.sizes.join(", ") || "auto";
@@ -196,7 +206,7 @@ export function foregroundOverlay(
   overlay.style.borderColor = "transparent";
   overlay.style.borderRadius = "inherit";
   overlay.style.pointerEvents = "none";
-  applyFillLayers(overlay.style, layers, input);
+  applyFillLayers(overlay.style, layers, input, unresolved, "foregroundLayers");
   return overlay;
 }
 

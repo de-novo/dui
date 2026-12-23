@@ -184,8 +184,18 @@ impl<'a> Check<'a> {
                 self.fill_position(&format!("{paint_pointer}/center"), center);
                 self.color_stops(paint_pointer, stops);
             }
-            FillPaint::Image { reference } => {
-                self.image_reference(&format!("{paint_pointer}/reference"), reference)
+            FillPaint::Image { reference, part } => {
+                self.image_reference(&format!("{paint_pointer}/reference"), reference);
+                if let Some(part) = part
+                    && !(part.iter().all(|share| share.is_finite())
+                        && part[2] > 0.0
+                        && part[3] > 0.0)
+                {
+                    self.error(
+                        format!("{paint_pointer}/part"),
+                        "the part of a picture has a positive width and height",
+                    );
+                }
             }
         }
     }

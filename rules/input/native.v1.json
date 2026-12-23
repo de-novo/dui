@@ -25328,6 +25328,11 @@
           "field": "style.angularGradient"
         },
         {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.imagePaint"
+        },
+        {
           "property": "surfaceMaterial",
           "kind": "keyword",
           "values": {
@@ -25374,6 +25379,11 @@
           "property": "fillLayers",
           "kind": "gradientFill",
           "field": "style.angularGradient"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.imagePaint"
         },
         {
           "property": "surfaceMaterial",
@@ -32450,6 +32460,11 @@
           "property": "fillLayers",
           "kind": "gradientFill",
           "field": "style.angularGradient"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "gradientFill",
+          "field": "style.imagePaint"
         },
         {
           "property": "surfaceMaterial",

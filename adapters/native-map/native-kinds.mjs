@@ -14,6 +14,7 @@ import { pathOutline, vectorViewport } from "./vector-outline.mjs";
 import { composeForeground } from "./foreground-layers.mjs";
 import { OPEN_FLUTTER_KINDS } from "./open-flutter-kinds.mjs";
 import { OPEN_PROPERTY_KINDS } from "./open-property-kinds.mjs";
+import { imagePaint } from "./image-paint.mjs";
 import { glassUnion, presence } from "./one-word-kinds.mjs";
 
 const finite = (arg) =>
@@ -238,11 +239,10 @@ const GRADIENTS = {
     );
   },
 };
+const PAINTS = { ...GRADIENTS, imagePaint };
 const gradientFill = (value, unit) => {
   const type = typeOf(value);
-  return unit === undefined && Object.hasOwn(GRADIENTS, type ?? "")
-    ? GRADIENTS[type](value)
-    : undefined;
+  return unit === undefined && Object.hasOwn(PAINTS, type ?? "") ? PAINTS[type](value) : undefined;
 };
 
 // `[GridItem]`: a fixed size, or a flexible one between two bounds.

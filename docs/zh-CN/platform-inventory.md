@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-24：英文版新增了把 SwiftUI `ImagePaint` 转换为图片层的测量规则。本译文尚未同步。
 > 2026-12-24：英文版新增了把 `CAEmitterLayer` 转换为 `particles` 的测量规则。本译文尚未同步。
 > 2026-12-24：英文版新增了 SwiftUI `rotation3DEffect`、样式的 `blendMode` 以及 `safeAreaInset` 默认间距的测量规则。本译文尚未同步。
 > 2026-12-23：英文版的动效一节新增了 Android 的 `<animation-list>` 与 `<extend>`，以及 Compose 共享元素所在图层的范围和内层元素裁剪，以及 iOS 表单下方页面和两个屏幕导航栏动效的说明。本译文尚未同步。

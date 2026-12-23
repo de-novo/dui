@@ -44,6 +44,12 @@ const TYPED = {
       center,
       angle: degrees(90),
     }),
+  imagePaint: () =>
+    api("SwiftUICore.ImagePaint.init(image:sourceRect:scale:)", {
+      image: { value: { path: "images/tile.png", width: 24, height: 16, scale: 2 } },
+      sourceRect: { value: { x: 0.25, y: 0, width: 0.5, height: 1 } },
+      scale: { value: 1 },
+    }),
 };
 
 /** The argument that supplies a structure to a write, as `[name, value]`. */

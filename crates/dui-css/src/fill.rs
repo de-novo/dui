@@ -110,6 +110,7 @@ pub(crate) fn parse_paint(raw: &str) -> Option<m::FillPaint> {
         let argument = raw.get(4..)?.strip_suffix(')')?;
         return Some(m::FillPaint::Image {
             reference: image_reference(argument)?,
+            part: None,
         });
     }
     crate::gradient::parse(raw)
@@ -667,7 +668,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::External {
                     url: "https://cdn.example/Path/Logo.png?Sig=X#Y".into()
-                }
+                },
+                part: None,
             }
         );
         assert_eq!(
@@ -675,7 +677,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::Project {
                     path: "Media/Brand Logo.SVG".into()
-                }
+                },
+                part: None,
             }
         );
         let shorthand = parse_shorthand("UrL('Icons/Light.SVG') no-repeat").expect("background");
@@ -684,7 +687,8 @@ mod tests {
             m::FillPaint::Image {
                 reference: m::FillImageReference::Project {
                     path: "Icons/Light.SVG".into()
-                }
+                },
+                part: None,
             }
         );
     }

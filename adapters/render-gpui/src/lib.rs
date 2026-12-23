@@ -29,6 +29,7 @@ mod glyph_tone;
 mod gradient;
 mod group_opacity;
 mod hyphenation;
+mod image_part;
 mod inline_svg;
 mod installed_fonts;
 mod minify;

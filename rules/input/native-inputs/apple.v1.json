@@ -3969,20 +3969,25 @@
      ]
     },
     {
-     "reason": "no-model-property",
-     "needs": "anchorPlacement: a floating element placed from its source element",
+     "reason": "component",
+     "needs": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
      "inputs": [
       "UIKit.UIPopoverArrowDirection.left",
-      "UIKit.UIPopoverArrowDirection.right",
-      "UIKit.UIPopoverBackgroundView.wantsDefaultContentAppearance",
-      "UIKit.UIPopoverPresentationController.canOverlapSourceViewRect"
+      "UIKit.UIPopoverArrowDirection.right"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "nothing: UIPopoverBackgroundView.h says it is no longer supported since iOS 13",
+     "inputs": [
+      "UIKit.UIPopoverBackgroundView.wantsDefaultContentAppearance"
      ]
     },
     {
      "reason": "no-model-property",
-     "needs": "imageCrop: the part of an image that is drawn",
+     "needs": "where a popover goes that finds no room beside its source: the header allows it over the source and names no place",
      "inputs": [
-      "SwiftUICore.ImagePaint.init(image:sourceRect:scale:)"
+      "UIKit.UIPopoverPresentationController.canOverlapSourceViewRect"
      ]
     },
     {
@@ -7691,7 +7696,7 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "colorMatrix: a filter that maps each pixel's channels",
+     "needs": "a filter that takes descendants apart: those marked by `_ForegroundLayerViewModifier` take the `foreground` matrix and all other paint takes `background`",
      "inputs": [
       "SwiftUICore._ForegroundLayerColorMatrixEffect.background",
       "SwiftUICore._ForegroundLayerColorMatrixEffect.foreground"

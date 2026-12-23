@@ -484,7 +484,7 @@ fn box_content(
             dui_css::content::Item::Text(part) => text.push_str(&part),
             dui_css::content::Item::Url(component) => {
                 match dui_css::fill::parse_image_paint(&component) {
-                    Some(sm::FillPaint::Image { reference }) => {
+                    Some(sm::FillPaint::Image { reference, .. }) => {
                         if !text.is_empty() {
                             pieces.push(Piece::Text(std::mem::take(&mut text)));
                         }

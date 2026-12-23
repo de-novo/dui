@@ -1650,6 +1650,8 @@ A gradient paint carries its own geometry and colour rules:
 - A stop's `start` and `end` are positions along the line, or along the radius. Stops without a position are spread evenly, and positions never decrease. `hint` moves the halfway colour between a stop and the next one.
 - `interpolation` names the colour space and, for spaces with a hue, the way around the circle. Without it, colours blend in gamma-encoded sRGB. CSS extraction writes `oklab` when a stop uses a colour notation outside legacy sRGB, as [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-interpolation-method) defines. Colours blend with premultiplied alpha.
 
+An `image` paint may name a `part`, `x y width height` in shares of the picture, as SwiftUI `ImagePaint(sourceRect:)` does. Only that part is the tile, and the layer's natural size is that share of the picture's. Near its edge the part mixes with the picture around it, and past the picture its edge pixels go on. CSS has no such background, so `render-web` reports it.
+
 `background-position`, `background-position-x`, `background-position-y`, `background-size`, `background-repeat`, `background-origin` and `background-clip` are decided separately in the cascade, and each applies to the winning image layers. A list shorter than the layer list repeats.
 
 | Platform | Mapping | Fallback or unsupported marker |
