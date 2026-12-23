@@ -127,3 +127,35 @@ test('a server entry whose timers never end is stopped, unless something else is
     res.end(JSON.stringify(ticks));`);
   assert.equal(rendered(answered), 799);
 });
+
+test('a response that is still open when its handler returns is read to its end', () => {
+  const slow = renderOnServer(`exports.handler = (request, response) => {
+    response.write('<p>first</p>');
+    setTimeout(() => response.write('<p>second</p>'), 900);
+    setTimeout(() => response.end('<p>last</p>'), 45_000);
+  };`);
+  assert.equal(slow.html, '<p>first</p><p>second</p><p>last</p>');
+  assert.equal(slow.diagnostics.unfinishedResponse, undefined);
+
+  const counted = renderOnServer(`exports.handler = (request, response) => {
+    let count = 0;
+    const timer = setInterval(() => {
+      response.write(String(count += 1));
+      if (count === 30) { clearInterval(timer); response.end(); }
+    }, 100);
+  };`);
+  assert.match(counted.html, /^123.*2930$/);
+  assert.equal(counted.diagnostics.unfinishedResponse, undefined);
+});
+
+test('a response that never ends is told', () => {
+  for (const rest of ['', 'setInterval(() => {}, 50);']) {
+    const { html, status, error, diagnostics } = renderOnServer(`exports.handler = (request, response) => {
+      response.write('<p>first</p>');
+      ${rest}
+    };`);
+    assert.deepEqual({ html, status, error, unfinished: diagnostics.unfinishedResponse }, {
+      html: '<p>first</p>', status: 200, error: undefined, unfinished: true,
+    });
+  }
+});
