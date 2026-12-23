@@ -17,8 +17,30 @@ const middle = (facts, less = 0) => ({ ...along(facts, "value", less), floor: tr
 /// A slider that is held looks like one that is pointed at.
 const moved = (style) => ["hovered", "pressed"].map((state) => ({ if: [state], style: style(state) }));
 
+/// How libadwaita paints a slider: its trough, how much of it has loaded and is done, its knob,
+/// a knob that points at marks, and the ring around the knob.
+function plainPaint(facts) {
+  const knob = facts.node("slider", "slider").width / 2;
+  const shadow = `${KNOB_EDGE}, ${KNOB_SHADOW}`;
+  return {
+    trough: { style: { background: facts.share("slider", "trough") }, when: moved((state) => ({ background: facts.share(`slider-${state}`, "trough") })) },
+    level: { style: { background: facts.paint("slider-fill", "level", "$text/0.15", { ground: facts.share("slider", "trough") }) } },
+    fill: { style: { background: facts.paint("slider", "highlight", "$accent") }, when: moved((state) => ({ background: facts.paint(`slider-${state}`, "highlight", "#ffffff/0.1 over $accent") })) },
+    knob: {
+      style: { background: facts.paint("slider", "knob", "$knob"), boxShadow: shadow },
+      when: [
+        ...moved((state) => ({ background: facts.paint(`slider-${state}`, "knob", "#ffffff") })),
+        { if: ["disabled"], style: { boxShadow: KNOB_EDGE } },
+      ],
+      pointed: CORNERS.map(([sides, corner]) => ({ if: sides, style: pointed(corner) })),
+    },
+    knobRing: { ...ringOutside("$accentText/0.5", knob), style: { inset: -2, border: 2, borderColor: "$accentText/0.5", borderRadius: knob + 2 }, when: CORNERS.map(([sides, corner]) => ({ if: sides, style: { [corner]: 0 } })) },
+    off: [disabled],
+  };
+}
+
 /// The trough with the part that is done and the knob, `top` below the edge of its row.
-function track(facts, conditions, top) {
+function track(facts, paint, conditions, top) {
   const [trough, knob] = [facts.node("slider", "trough"), facts.node("slider", "slider")];
   const height = trough.height;
   const bar = { position: "absolute", left: 0, top, height, borderRadius: height / 2 };
@@ -27,23 +49,16 @@ function track(facts, conditions, top) {
     only: conditions,
     style: { grow: 1 },
     parts: [
-      { name: "track", style: { ...bar, right: 0, background: facts.share("slider", "trough") }, when: moved((state) => ({ background: facts.share(`slider-${state}`, "trough") })) },
-      { name: "level", only: ["has:secondary"], style: { ...bar, width: { times: "secondaryShare", percent: 100 }, background: facts.paint("slider-fill", "level", "$text/0.15", { ground: facts.share("slider", "trough") }) } },
-      { name: "fill", style: { ...bar, width: middle(facts), background: facts.paint("slider", "highlight", "$accent") }, when: moved((state) => ({ background: facts.paint(`slider-${state}`, "highlight", "#ffffff/0.1 over $accent") })) },
-      {
-        name: "knob",
-        style: { position: "absolute", top: top + (height - knob.height) / 2, left: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, background: facts.paint("slider", "knob", "$knob"), boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` },
-        when: [
-          ...moved((state) => ({ background: facts.paint(`slider-${state}`, "knob", "#ffffff") })),
-          ...CORNERS.map(([sides, corner]) => ({ if: sides, style: pointed(corner) })),
-          { if: ["disabled"], style: { boxShadow: KNOB_EDGE } },
-        ],
-      },
+      { name: "track", style: { ...bar, right: 0, ...paint.trough.style }, when: paint.trough.when },
+      { name: "level", only: ["has:secondary"], style: { ...bar, width: { times: "secondaryShare", percent: 100 }, ...paint.level.style }, when: paint.level.when },
+      { name: "fill", style: { ...bar, width: middle(facts), ...paint.fill.style }, when: paint.fill.when },
+      { name: "knob", style: { position: "absolute", top: top + (height - knob.height) / 2, left: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, ...paint.knob.style }, when: [...paint.knob.pointed, ...paint.knob.when], parts: paint.knobRing ? [paint.knobRing] : undefined },
+      ...(paint.ring ? [paint.ring(top)] : []),
     ],
   };
 }
 
-const CORNERS = [
+export const CORNERS = [
   [["has:mark-after-1", "!has:mark-before-1"], "borderBottomRightRadius"],
   [["has:mark-before-1", "!has:mark-after-1"], "borderTopLeftRadius"],
 ];
@@ -57,14 +72,18 @@ function marks(facts, side) {
   const [plain, worded] = MARKED[side];
   const [trough, line] = [facts.node(plain, "trough"), facts.node(plain, "indicator")];
   const [label, mark] = [facts.label(worded).frame, facts.node(worded, "indicator")];
+  const lower = facts.node("slider-marks-both", "indicator", -1).y - facts.node(MARKED["mark-after"][0], "indicator").y;
   const ink = { background: "$text", opacity: FAINT };
   const words = { name: "words", only: ["slot:each"], type: "body", style: { position: "absolute", left: 0, top: label.y - mark.y, height: label.height, width: 0, justifyContent: "center", whiteSpace: "nowrap", opacity: FAINT }, slot: "each" };
   return {
     name: side,
     only: [`has:${side}-1`, "!variant:vertical"],
     style: { position: "absolute", left: trough.x, right: trough.x, top: line.y },
-    // The texts above the trough move everything down.
-    when: [{ if: ["slot:each:mark-before"], style: { top: line.y + wordsAbove(facts) } }],
+    // The marks and the texts above the trough move everything down.
+    when: [
+      ...(side === "mark-after" && lower ? [{ if: ["has:mark-before-1"], style: { top: line.y + lower } }] : []),
+      { if: ["slot:each:mark-before"], style: { top: line.y + (side === "mark-after" ? lower : 0) + wordsAbove(facts) } },
+    ],
     parts: [{ name: "mark", repeat: `each:${side}`, style: { position: "absolute", left: along(facts, "each"), width: line.width, height: line.height }, parts: [{ name: "line", style: { inset: 0, ...ink } }, words] }],
   };
 }
@@ -88,7 +107,7 @@ function beside(facts, side) {
 }
 
 /// The trough of an upright slider starts at the top.
-function upright(facts) {
+function upright(facts, paint) {
   const [trough, knob] = [facts.node("slider-vertical", "trough"), facts.node("slider-vertical", "slider")];
   const bar = { position: "absolute", top: 0, left: trough.x, width: trough.width, borderRadius: trough.width / 2 };
   return {
@@ -96,52 +115,57 @@ function upright(facts) {
     only: ["variant:vertical"],
     style: { position: "absolute", left: 0, right: 0, top: trough.y, bottom: trough.y },
     parts: [
-      { name: "track", style: { ...bar, bottom: 0, background: "$text/0.15" } },
-      { name: "level", only: ["has:secondary"], style: { ...bar, height: { times: "secondaryShare", percent: 100 }, background: "$text/0.15" } },
-      { name: "fill", style: { ...bar, height: middle(facts), background: "$accent" } },
-      { name: "knob", style: { position: "absolute", left: knob.x, top: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, background: "$knob", boxShadow: `${KNOB_EDGE}, ${KNOB_SHADOW}` } },
+      { name: "track", style: { ...bar, bottom: 0, ...paint.trough.style }, when: paint.trough.when },
+      { name: "level", only: ["has:secondary"], style: { ...bar, height: { times: "secondaryShare", percent: 100 }, ...paint.level.style }, when: paint.level.when },
+      { name: "fill", style: { ...bar, height: middle(facts), ...paint.fill.style }, when: paint.fill.when },
+      { name: "knob", style: { position: "absolute", left: knob.x, top: middle(facts, knob.width / 2), square: knob.width, borderRadius: knob.width / 2, ...paint.knob.style }, when: paint.knob.when, parts: paint.knobRing ? [paint.knobRing] : undefined },
     ],
   };
 }
 
-export function slider(facts) {
+export function slider(facts, paint = plainPaint(facts)) {
   const frame = facts.size("slider");
   const trough = facts.node("slider", "trough");
-  const [marked, above] = [facts.node(MARKED["mark-after"][0], "trough").y, wordsAbove(facts)];
+  const [after, before] = Object.values(MARKED).map(([plain]) => facts.node(plain, "trough").y);
+  const above = wordsAbove(facts);
   const ANY = "has:mark-after-1|mark-before-1";
-  // With marks the trough stands higher, and below the texts of the marks above it.
+  const BOTH = ["has:mark-after-1", "has:mark-before-1"];
+  const WORDS = "slot:each:mark-after|each:mark-before";
+  // Marks and their texts move the trough, those above it down.
   const moves = [
-    { if: [ANY], style: { marginTop: marked - trough.y } },
-    { if: ["slot:each:mark-before"], style: { marginTop: marked + above - trough.y } },
+    { if: [ANY], style: { marginTop: after - trough.y } },
+    ...(before === after ? [] : [{ if: ["has:mark-before-1"], style: { marginTop: before - trough.y } }]),
+    { if: ["slot:each:mark-before"], style: { marginTop: before + above - trough.y } },
   ];
-  const height = (rows) => facts.size(MARKED["mark-after"][0]).height + rows * above;
+  const [one, both] = [facts.size(MARKED["mark-after"][0]).height, facts.size("slider-marks-both").height];
+  const heights = [
+    [[ANY], one],
+    ...(both === one ? [] : [[BOTH, both]]),
+    [[WORDS], one + above],
+    ...(both === one ? [] : [[[...BOTH, WORDS], both + above]]),
+    [["slot:each:mark-after", "slot:each:mark-before"], both + 2 * above],
+  ].map(([conditions, height]) => ({ if: conditions, style: { height } }));
   const tops = Object.fromEntries(VALUES.map((side) => [side, facts.node(caseOf(side), "trough").y]));
   const root = {
     name: "root",
     style: { height: frame.height, width: "fill", minWidth: 100, paddingX: trough.x, color: "$text" },
     when: [
-      disabled,
+      ...paint.off,
       ...VALUES.map((side) => ({ if: [`variant:value-${side}`], style: { height: facts.size(caseOf(side)).height, ...(side === "left" || side === "right" ? { alignItems: "stretch" } : {}) } })),
-      { if: [ANY], style: { height: height(0) } },
-      { if: ["slot:each:mark-after|each:mark-before"], style: { height: height(1) } },
-      { if: ["slot:each:mark-after", "slot:each:mark-before"], style: { height: height(2) } },
+      ...heights,
       { if: ["variant:vertical"], style: { width: facts.size("slider-vertical").width, minWidth: 0, height: "fill", minHeight: 100, paddingX: 0 } },
     ],
     parts: [
       centered(beside(facts, "left"), tops.left),
-      { ...track(facts, ["!variant:vertical|value-top|value-bottom|value-left|value-right"], trough.y), when: moves },
-      ...VALUES.map((side) => track(facts, [`variant:value-${side}`], tops[side])),
+      { ...track(facts, paint, ["!variant:vertical|value-top|value-bottom|value-left|value-right"], trough.y), when: moves },
+      ...VALUES.map((side) => track(facts, paint, [`variant:value-${side}`], tops[side])),
       centered(beside(facts, "right"), tops.right),
       following(facts, "top"),
       following(facts, "bottom"),
       ...Object.keys(MARKED).map((side) => marks(facts, side)),
-      upright(facts),
+      upright(facts, paint),
     ],
   };
-  const knob = facts.node("slider", "slider").width / 2;
-  for (const part of [...root.parts.filter(({ name }) => name === "area"), root.parts.at(-1)]) {
-    part.parts.find(({ name }) => name === "knob").parts = [{ ...ringOutside("$accentText/0.5", knob), style: { inset: -2, border: 2, borderColor: "$accentText/0.5", borderRadius: knob + 2 }, when: CORNERS.map(([sides, corner]) => ({ if: sides, style: { [corner]: 0 } })) }];
-  }
   return { ...look(root), defaults: { value: 0 } };
 }
 
@@ -162,7 +186,7 @@ function bar(facts, id, conditions, whens = []) {
 
 /// The bar in a cell of a tree view fills the cell but for a gap at its sides. Its text stands
 /// where the app puts it: two shares of the room that is left, across and down.
-function cellBar(facts) {
+export function cellBar(facts) {
   const id = "tree-progress-center";
   const cover = { position: "absolute", top: 0, bottom: 0, left: 0 };
   const room = (name, after) => ({ name: `${after ? "after" : "before"}-${name}`, style: { grow: after ? { times: name, by: -1, plus: 1 } : { times: name } } });
@@ -176,10 +200,10 @@ function cellBar(facts) {
     { name: "done", only: [CELL, "has:value", "!indeterminate"], style: { ...cover, width: share, overflow: "hidden", background: facts.paint(id, "fill", "$accent") }, parts: [white] },
   ];
 }
-const CELL = "variant:cell";
+export const CELL = "variant:cell";
 
 /// A tree view with a header and two rows gives a cell without a size of its own this height.
-function cellHeight(facts) {
+export function cellHeight(facts) {
   const id = "tree-progress-natural";
   return (facts.size(id).height - facts.node(id, "button").height) / 2;
 }
@@ -232,7 +256,8 @@ export function gauge(facts) {
   );
 }
 
-export function ring(facts) {
+/// The spinner at one moment: an arc on a track, from one share of the turn to another.
+export function ring(facts, { from = 0.72, to = 0.97, ends = "round", trackInk = "$text/0.15" } = {}) {
   const { width } = facts.size("progress-ring");
   const arc = (from, to) => ({ size: width, stroke: 2, from, to });
   return look(
@@ -241,8 +266,8 @@ export function ring(facts) {
       style: { square: width, color: "$text" },
       when: [disabled],
       parts: [
-        { name: "track", style: { inset: 0, color: "$text/0.15" }, arc: arc(0, 1) },
-        { name: "arc", style: { inset: 0 }, arc: { ...arc(0.72, 0.97), round: true } },
+        { name: "track", style: { inset: 0, color: trackInk }, arc: arc(0, 1) },
+        { name: "arc", style: { inset: 0 }, arc: { ...arc(from, to), round: ends === "round" } },
       ],
     },
     ["The turning of the spinner is motion; one moment is drawn"],

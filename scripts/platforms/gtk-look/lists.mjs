@@ -103,20 +103,20 @@ function treeHeader(facts) {
 
 /// The arrow of a row and the place it takes before the cell of the expander column. The same
 /// two numbers stand in both columns of two pictures, so the distances come from equal glyphs.
-function expanderPlace(facts) {
+function expanderPlace(facts, padding) {
   const [plain, moved] = ["tree", "tree-expander-second"].map((id) => facts.probe(id, "numbers"));
-  const { padding } = treeHeader(facts);
   const [arrow, size] = [facts.probe("tree", "arrow"), 16];
   const height = plain[1].y - plain[0].y;
   const [centre, middle] = [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2 - facts.node("tree", "button").height];
   const width = Math.round(moved[0].x + moved[0].width - plain[0].x - plain[0].width);
   const indent = Math.round(moved[1].x - plain[1].x) - width;
-  return { height, padding, width, indent, start: centre - size / 2 - padding, top: middle - size / 2 };
+  return { height, width, indent, start: centre - size / 2 - padding, top: middle - size / 2 };
 }
 
-export function treeItem(facts) {
-  const { height, padding, width, indent, start, top } = expanderPlace(facts);
-  const chevron = (name, glyph, conditions) => ({ ...mark(name, glyph, { position: "absolute", left: start, top, opacity: DISABLED }), only: conditions });
+/// A row of a tree. `padding` is that of a cell, `rows` the rules of its colors, and `ink` the opacity of the arrow.
+export function treeItem(facts, { padding = treeHeader(facts).padding, rows = rowColors(facts), ink = DISABLED } = {}) {
+  const { height, width, indent, start, top } = expanderPlace(facts, padding);
+  const chevron = (name, glyph, conditions) => ({ ...mark(name, glyph, { position: "absolute", left: start, top, opacity: ink }), only: conditions });
   const arrows = [chevron("open", "down", ["expanded"]), chevron("closed", "right", ["!expanded", "has:children"])];
   const cell = { alignItems: "center", minWidth: 0, paddingX: padding };
   const place = { name: "place", style: { width, height, marginStart: { times: "depth", by: indent } }, parts: arrows };
@@ -129,7 +129,7 @@ export function treeItem(facts) {
           name: "row",
           type: "body",
           style: { minHeight: height, width: "fill" },
-          when: rowColors(facts),
+          when: rows,
           parts: [
             { name: "cell", style: { ...cell, grow: 1, flexBasis: 0 }, repeat: "slot:cells", parts: [{ ...place, only: ["current:expander"] }, { name: "item", style: { whiteSpace: "nowrap", grow: 1, minWidth: 0 }, slot: "item" }] },
             { name: "alone", only: ["!slot:cells"], style: cell, parts: [place, { name: "icon", style: { square: 16, marginEnd: 4 }, slot: "icon" }, text("label"), text("title")] },

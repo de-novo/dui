@@ -3699,8 +3699,10 @@
                   "width": {
                     "times": "unit",
                     "percent": 100,
-                    "by": 2,
-                    "plus": -2,
+                    "plus": {
+                      "times": "later",
+                      "plus": -2
+                    },
                     "floor": true
                   },
                   "background": "$text/0.15"
@@ -6445,14 +6447,6 @@
                 },
                 "when": [
                   {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
                     "if": [
                       "has:mark-after-1",
                       "!has:mark-before-1"
@@ -6477,6 +6471,14 @@
                       },
                       "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
                     }
+                  },
+                  {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
                   },
                   {
                     "if": ["disabled"],
@@ -6628,14 +6630,6 @@
                 },
                 "when": [
                   {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
                     "if": [
                       "has:mark-after-1",
                       "!has:mark-before-1"
@@ -6660,6 +6654,14 @@
                       },
                       "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
                     }
+                  },
+                  {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
                   },
                   {
                     "if": ["disabled"],
@@ -6801,14 +6803,6 @@
                 },
                 "when": [
                   {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
                     "if": [
                       "has:mark-after-1",
                       "!has:mark-before-1"
@@ -6833,6 +6827,14 @@
                       },
                       "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
                     }
+                  },
+                  {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
                   },
                   {
                     "if": ["disabled"],
@@ -6974,14 +6976,6 @@
                 },
                 "when": [
                   {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
                     "if": [
                       "has:mark-after-1",
                       "!has:mark-before-1"
@@ -7006,6 +7000,14 @@
                       },
                       "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
                     }
+                  },
+                  {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
                   },
                   {
                     "if": ["disabled"],
@@ -7147,14 +7149,6 @@
                 },
                 "when": [
                   {
-                    "if": ["hovered"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
-                    "if": ["pressed"],
-                    "style": {"background": "#ffffff"}
-                  },
-                  {
                     "if": [
                       "has:mark-after-1",
                       "!has:mark-before-1"
@@ -7179,6 +7173,14 @@
                       },
                       "boxShadow": "0px 0px 0px 1px #0000001a, 1.41px 1.41px 4px 0px #00000033"
                     }
+                  },
+                  {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
                   },
                   {
                     "if": ["disabled"],
@@ -7449,7 +7451,21 @@
                   "borderRadius": 2,
                   "bottom": 0,
                   "background": "$text/0.15"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["hovered"],
+                    "style": {
+                      "background": "$text/0.2"
+                    }
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {
+                      "background": "$text/0.2"
+                    }
+                  }
+                ]
               },
               {
                 "name": "level",
@@ -7483,7 +7499,21 @@
                     "floor": true
                   },
                   "background": "$accent"
-                }
+                },
+                "when": [
+                  {
+                    "if": ["hovered"],
+                    "style": {
+                      "background": "#ffffff/0.1 over $accent"
+                    }
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {
+                      "background": "#ffffff/0.1 over $accent"
+                    }
+                  }
+                ]
               },
               {
                 "name": "knob",
@@ -7502,6 +7532,22 @@
                   "background": "$knob",
                   "boxShadow": "0px 0px 0px 1px #0000001a, 0px 2px 4px 0px #00000033"
                 },
+                "when": [
+                  {
+                    "if": ["hovered"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["pressed"],
+                    "style": {"background": "#ffffff"}
+                  },
+                  {
+                    "if": ["disabled"],
+                    "style": {
+                      "boxShadow": "0px 0px 0px 1px #0000001a"
+                    }
+                  }
+                ],
                 "parts": [
                   {
                     "name": "ring",
