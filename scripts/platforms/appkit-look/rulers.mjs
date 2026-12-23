@@ -81,11 +81,13 @@ export function rulerMarker() {
   return {
     source: "ruler",
     defaults: { origin: 0, lift: 0 },
+    open: [{ if: ["!has:location"], what: "The place of a marker unless the app gives one" }],
     root: {
       name: "marker",
       source: "measured",
-      style: { position: "absolute", bottom: { times: "lift", dp: -1 }, left: { times: "location", dp: 1, plus: { times: "origin", by: -1 } } },
-      parts: [{ name: "icon", slot: "icon" }],
+      style: { position: "absolute", bottom: { times: "lift", dp: -1 } },
+      when: [{ if: ["has:location"], style: { left: { times: "location", dp: 1, plus: { times: "origin", by: -1 } } } }],
+      parts: [{ name: "icon", only: ["has:location"], slot: "icon" }],
     },
   };
 }

@@ -33,6 +33,8 @@ function sprung({ mass, stiffness, damping, velocity = 0 }, seconds) {
 function eased(easing, share) {
   if (!easing || easing.kind === "linear") return easing?.points ? through(easing.points, share) : share;
   if (easing.kind === "cubicBezier") return cubic(easing.points, share);
+  if (easing.kind === "halfCosine") return (1 - Math.cos(Math.PI * share)) / 2;
+  if (easing.kind === "power") return share ** easing.exponent;
   if (easing.kind === "flipped") return 1 - eased(easing.easing, 1 - share);
   if (easing.kind === "steps") return share < 1 ? 0 : 1;
   throw new Error(`no such easing: ${easing.kind}`);
@@ -101,6 +103,12 @@ function placed(tracks, timing, time, corner, box) {
   }
   const [x, y, , w] = point;
   return [x / w, y / w];
+}
+
+/** How far the box of an animation is on its way. */
+export function progressAt({ timing }, time) {
+  const way = { keyframes: [{ offset: 0 }, { offset: 1 }] };
+  return around(way, timing, Math.max(time - (timing.delayMs ?? 0), 0))[2];
 }
 
 /** The keyframes around a time and how far it is from one to the other. */

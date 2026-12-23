@@ -19,6 +19,7 @@ use super::{
     controls::control_part_color,
     native_controls,
     style_values::{Rect, Values, edges, frame, keyword, with_opacity},
+    tick_marks,
 };
 use crate::{RenderEnv, hsla, literal_prop};
 use dui_layout::BoxNode;
@@ -386,6 +387,15 @@ fn paint_native(
             ink(border),
             window,
         );
+    }
+    // AppKit `NSLevelIndicator`: the first and the last mark stand at the ends of the bar.
+    if let Some(marks) = tick_marks::asked(values) {
+        let mut pen = native_controls::Pen {
+            window,
+            opacity,
+            unit: 1.0,
+        };
+        tick_marks::paint(track, 0.5, &marks, values, &mut pen);
     }
 }
 

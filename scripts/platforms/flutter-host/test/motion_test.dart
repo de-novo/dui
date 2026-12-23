@@ -11,6 +11,8 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'heroes.dart';
+
 const steps = 20;
 
 List<Object> way(List<double> Function(double t) at) => [for (var step = 0; step <= steps; step++) at(step / steps)];
@@ -572,6 +574,10 @@ void main() {
           {'pull': pull, 'title': title, 'samples': await pulledTitle(tester, title, pull)},
       ],
     };
+  });
+
+  testWidgets('heroes', (tester) async {
+    facts['shared'] = await heroes(tester);
   });
 
   testWidgets('tab indicators', (tester) async {

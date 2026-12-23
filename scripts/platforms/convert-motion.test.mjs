@@ -45,7 +45,14 @@ test("each spec has the timing the sampler is checked with", () => {
 });
 
 test("each fact has the animations the sampler is checked with", () => {
-  for (const { name, platform, facts, animations: expected, parts: added = [], options } of read("fixtures/native-motion/frames.json")) {
+  const rows = ["frames", "shared"].flatMap((file) => read(`fixtures/native-motion/${file}.json`));
+  // The boxes of one screen, each with facts of its own.
+  for (const { name, platform, facts, animations: expected } of read("fixtures/native-motion/lookahead.json")) {
+    const converted = Object.entries(facts).map(([target, own]) => convertMotion(own.map((fact) => ({ from, platform, ...fact })), { target }));
+    assert.deepEqual(converted.flatMap(({ unresolved }) => unresolved), [], name);
+    close(converted.flatMap(({ animations }) => animations), expected, name);
+  }
+  for (const { name, platform, facts, animations: expected, parts: added = [], options } of rows) {
     const { animations: actual, parts, unresolved } = convertMotion(facts.map((fact) => ({ from, platform, ...fact })), { target: "card", ...options });
     assert.deepEqual(unresolved, [], name);
     close(actual, expected, name);
@@ -188,15 +195,49 @@ test("UIKit fits a spring to a duration, or keeps the length of its own", () => 
 });
 
 test("shared elements and moved items change their box", () => {
-  const shared = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more })[0];
+  const all = (platform, type, given, more) => animations({ platform, motion: "shared", type, arguments: given, matched: "other", ...more });
+  const shared = (...given) => all(...given).find(({ geometry }) => geometry);
   const hero = shared("Flutter", "Hero", { tag: "a" });
   // An application with Material heroes bends their way; a linear one says so.
-  assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" } });
-  assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other" });
+  assert.deepEqual(hero.geometry, { changes: "both", matched: "other", path: { curve: { kind: "circleArc" }, points: "facingCorners" }, keepsPlace: true });
+  assert.deepEqual(shared("Flutter", "Hero", { createRectTween: "RectTween" }).geometry, { changes: "both", matched: "other", keepsPlace: true });
   assert.deepEqual([hero.timing.durationMs, hero.timing.easing.points], [300, [0.4, 0, 0.2, 1]]);
   assert.deepEqual(shared("iOS", "matchedGeometryEffect", { id: 1, properties: ".position" }, { spec: "smooth" }).geometry, { changes: "position", matched: "other" });
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
   assert.equal(shared("Compose", "sharedElement", {}).timing.easing.stiffness, 400);
+  const bounds = (given) => shared("Compose", "sharedBounds", given).geometry;
+  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true };
+  assert.deepEqual(bounds({}), wide);
+  assert.deepEqual(bounds({ resizeMode: "SharedTransitionDefaults.ResizeMode" }), wide);
+  const covering = call("ResizeMode.scaleToBounds", { contentScale: "ContentScale.Crop", alignment: "Alignment.TopStart" });
+  assert.deepEqual(bounds({ resizeMode: covering }), { ...wide, scaled: { fit: "cover", x: 0, y: 0 }, clip: true });
+  // While it moves it is painted over the screen, and there it can be cut by a shape.
+  const above = (given) => all("Compose", "sharedElement", given).find(({ tracks }) => tracks?.[0].property === "topLayer");
+  assert.deepEqual(above({ zIndexInOverlay: 2 }).tracks.map(({ property, keyframes }) => [property, keyframes[0].value.value]), [["topLayer", "painted"], ["zIndex", 2]]);
+  assert.equal(above({}).timing.fill, undefined);
+  assert.equal(above({ renderInOverlayDuringTransition: false }), undefined);
+  const cut = (clipShape, more) => shared("Compose", "sharedElement", { clipInOverlayDuringTransition: call("OverlayClip", { clipShape }), ...more }).geometry;
+  assert.deepEqual(cut("CircleShape").clipRadii, Array(4).fill({ value: 50, unit: "percent" }));
+  assert.equal(cut("CircleShape", { renderInOverlayDuringTransition: false }).clip, undefined);
+  assert.deepEqual([cut("RectangleShape").clip, cut("RectangleShape").clipRadii], [true, undefined]);
+  const corners = Object.fromEntries(["topStart", "topEnd", "bottomEnd", "bottomStart"].map((name, value) => [name, { value, unit: "dp" }]));
+  assert.deepEqual(cut({ shape: "RoundedCornerShape", corners }).clipRadii.map(({ value }) => value), [0, 1, 2, 3]);
+  // An element in another one takes its cut, unless it has one itself.
+  const nested = (given) => animations({ platform: "Compose", motion: "shared", type: "sharedElement", matched: "other", cutBy: "frame", arguments: given }).find(({ geometry }) => geometry).geometry;
+  assert.deepEqual([nested({}).clipWithin, cut("CircleShape").clipWithin], ["frame", undefined]);
+  assert.equal(nested({ clipInOverlayDuringTransition: call("OverlayClip", { clipShape: "CircleShape" }) }).clipWithin, undefined);
+  assert.equal(nested({ renderInOverlayDuringTransition: false }).clipWithin, undefined);
+  const [bar] = animations({ platform: "Compose", motion: "widget", type: "renderInSharedTransitionScopeOverlay", arguments: { zIndexInOverlay: 1 } });
+  assert.deepEqual([bar.tracks.length, bar.timing.easing.stiffness], [2, 400]);
+  // Within the shared elements a node can have its final place or size from the start.
+  const kept = (type, given, more) => animations({ platform: "Compose", motion: "widget", type, arguments: given, ...more })[0];
+  const [size, place] = ["skipToLookaheadSize", "skipToLookaheadPosition"].map((type) => kept(type, {}, { spec: call("tween") }));
+  assert.deepEqual([size.geometry, size.timing.durationMs, size.timing.fill], [{ changes: "size", holds: true }, 300, undefined]);
+  assert.deepEqual([place.geometry, kept("skipToLookaheadPosition", {}).timing.easing.stiffness], [{ changes: "position", holds: true }, 400]);
+  assert.throws(() => kept("skipToLookaheadSize", { enabled: false }), /final place or size/);
+  const bounded = (given, more) => kept("animateBounds", given, more).geometry;
+  assert.deepEqual(bounded({}, { carrier: "list" }), { changes: "both", movesWith: "list" });
+  assert.deepEqual(bounded({ animateMotionFrameOfReference: true }, { carrier: "list" }), { changes: "both" });
   const item = animations({ platform: "Compose", motion: "widget", type: "animateItem", arguments: {} });
   assert.deepEqual(item.map(({ trigger, geometry }) => geometry?.changes ?? trigger.phase), ["enter", "exit", "position"]);
   const [tile] = animations({ platform: "Flutter", motion: "change", box: "size", spec: call("ExpansionTile"), backwards: false });
@@ -350,7 +391,7 @@ test("a scroll indicator fades and a cursor blinks as their platform lets them",
   const compose = mark("Compose", "nonInteractiveScrollbar", { thumbColor: "#123456", fadeDelayMillis: 700 });
   assert.deepEqual([compose.timing.delayMs, compose.timing.durationMs, compose.timing.fill], [700, 250, "both"]);
   const android = mark("Android", "scrollbars", { scrollbarThumbVertical: "#123456" });
-  assert.deepEqual([android.timing.delayMs, android.timing.durationMs, android.timing.easing, android.timing.fill], [300, 250, undefined, "both"]);
+  assert.deepEqual([android.timing.delayMs, android.timing.durationMs, android.timing.easing, android.timing.fill], [750, 250, undefined, "both"]);
 
   // The share of the cursor's opacity just after each change that Flutter's own cursor made.
   const { jumps, fades } = read("fixtures/native-motion/samples.json").flutter.blinking;
@@ -378,7 +419,7 @@ test("the way back has its own length and reads its curve from the end", () => {
   assert.equal(back(call("RawTooltip")).durationMs, 75);
   assert.deepEqual(back(call("PopupMenuButton")).easing, { kind: "flipped", easing: { kind: "interval", start: 0, end: 2 / 3, easing: { kind: "linear" } } });
   // A hero returns along the curve it came by, unless it names another one.
-  const [hero] = animations({ platform: "Flutter", motion: "shared", type: "Hero", arguments: {}, matched: "other", backwards: true });
+  const [, hero] = animations({ platform: "Flutter", motion: "shared", type: "Hero", arguments: {}, matched: "other", backwards: true });
   assert.deepEqual(hero.timing.easing, { kind: "cubicBezier", points: [0.4, 0, 0.2, 1] });
   const [first, second] = animations({ platform: "Flutter", motion: "widget", type: "AnimatedCrossFade", arguments: { duration: 100, reverseDuration: 50, firstCurve: "Curves.easeIn" }, backwards: true });
   assert.deepEqual([first.timing.durationMs, first.timing.easing.kind, second.timing.easing], [50, "flipped", undefined]);
@@ -558,10 +599,34 @@ test("Flutter pages come and go along the published curves", () => {
 
 test("Android layouts and transitions have the framework's defaults", () => {
   const layout = widget("Android", "animateLayoutChanges");
-  assert.deepEqual(layout.map(({ timing }) => [timing.delayMs ?? 0, timing.durationMs, timing.easing.kind]), [[300, 300, "halfCosine"], [0, 300, "halfCosine"], [0, 300, "flipped"]]);
+  assert.deepEqual(layout.map(({ timing }) => [timing.delayMs ?? 0, timing.durationMs, timing.easing.kind]), [[0, 300, "halfCosine"], [0, 300, "halfCosine"], [0, 300, "flipped"]]);
   assert.deepEqual(widget("Android", "fade.fade_in", { duration: 120 }).map(({ trigger, timing }) => [trigger.phase, timing.durationMs]), [["enter", 120]]);
-  assert.deepEqual(widget("Android", "changeBounds.resizeClip")[0].geometry, { changes: "both", anchor: { x: 0, y: 0 }, clip: true });
+  assert.deepEqual(widget("Android", "changeBounds.resizeClip")[0].geometry, { changes: "both", keepsPlace: true, keepsContent: true, clip: true });
+  // Views are laid out once: those around a changing one, and its content, are at their last place.
+  for (const [box, kept] of [["both", true], ["size", true], ["position", undefined]]) {
+    const [{ geometry }] = animations({ platform: "Android", motion: "change", box, spec: call("animation", { duration: 300 }) });
+    assert.deepEqual([geometry.changes, geometry.keepsPlace, geometry.keepsContent], [box, kept, kept]);
+  }
   assert.equal(widget("Android", "exitFadeDuration", { duration: 80 })[0].timing.easing, undefined);
+});
+
+test("a window that slides away has its edges extended", () => {
+  const extend = (given, size) => ({ platform: "Android", motion: "effect", type: "extend", arguments: given, size });
+  const [{ timing, tracks: [{ property, keyframes }] }] = animations(extend({ fromExtendRight: "10%", toExtendRight: "10%", toExtendTop: 5, fromExtendLeft: -3, duration: 450 }, { width: 400, height: 800 }));
+  const sides = keyframes.map(({ value: { operations: [{ kind, ...lengths }] } }) => [kind, ...Object.values(lengths).map(({ value }) => value)]);
+  assert.deepEqual([property, timing.durationMs, sides], ["filter", 450, [["edgeExtend", 0, 40, 0, 0], ["edgeExtend", 5, 40, 0, 0]]]);
+  assert.match(reason(extend({ toExtendLeft: "10%", duration: 450 })), /size of the window/);
+});
+
+test("a list of pictures shows each for its own time, once or again and again", () => {
+  const pictures = ["#ff0000", "#00ff00", "#0000ff"].map((value) => ({ kind: "color", value }));
+  const list = (more, given) => ({ platform: "Android", motion: "pictures", pictures, spec: call("animation-list", { durations: [50, 100, 50], ...given }), ...more });
+  const [again] = animations(list({ asBackground: true }));
+  assert.deepEqual([again.target, again.timing], ["card", { durationMs: 200, iterations: "infinite", fill: "forwards" }]);
+  assert.deepEqual(again.tracks[0].keyframes.map(({ offset, value }) => [offset, value.value]), [[0, "#ff0000"], [0.25, "#00ff00"], [0.75, "#0000ff"], [1, "#0000ff"]]);
+  const { animations: [once], parts } = motion(list({}, { oneshot: true }));
+  assert.deepEqual([once.target, once.timing, parts[0].place], ["card/pictures", { durationMs: 200, fill: "forwards" }, "inside"]);
+  assert.match(reason(list({}, { durations: [50] })), /time of each picture/);
 });
 
 test("a slide crosses its container as the Compose host draws it", () => {

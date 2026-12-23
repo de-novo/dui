@@ -2779,6 +2779,17 @@
       "on": "titleBar"
     },
     {
+      "input": "Compose/androidx.compose.animation.SharedTransitionScopeKt.SharedTransitionLayout",
+      "writes": [
+        {
+          "property": "topLayerScope",
+          "kind": "constant",
+          "constant": "painted",
+          "always": true
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.foundation.BackgroundKt.background",
       "writes": [
         {

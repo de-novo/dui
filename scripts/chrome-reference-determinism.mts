@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildChromeDeterminismScript } from "./chrome-determinism-script.mts";
 import {
-  buildChromeDeterminismScript,
   defaultLocale,
   defaultNow,
   defaultSeed,

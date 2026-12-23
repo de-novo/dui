@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     ComputedStyle, RenderEnv, apply_ua_defaults, compute_style_in, decoration::DecoratingBox,
-    resolve_style_value,
+    resolve_style_value, top_layer::Opacity,
 };
 use dui_core::source_model::{self as sm};
 use dui_layout::{LengthUnitsById, drawing_text::DrawingTextLayouts};
@@ -104,7 +104,7 @@ fn with_list_markers(root: &Value) -> Option<Value> {
 /// What a node gets from the nodes around it.
 #[derive(Clone, Copy)]
 struct Inherited<'a> {
-    opacity: f32,
+    opacity: Opacity,
     values: &'a Values,
     decorations: &'a [Rc<DecoratingBox>],
 }
@@ -154,7 +154,9 @@ fn collect_leaf(node: &Value, inherited: Inherited<'_>, context: &mut SharedPain
         let chain = context.effect_chain.clone();
         context.inline_effects.insert(id.to_owned(), chain);
     }
-    context.opacities.insert(id.into(), inherited.opacity);
+    context
+        .opacities
+        .insert(id.into(), inherited.opacity.parent);
     context
         .styles
         .insert(id.to_owned(), inherited.values.clone());
@@ -201,7 +203,7 @@ fn collect_element(
     let opacity = if clips.iter().any(always_empty) {
         0.
     } else {
-        crate::top_layer::inherited_opacity(&computed.values, inherited.opacity)
+        inherited.opacity.reaching(&computed.values)
     } * number(&computed.values, "opacity")
         .unwrap_or(1.)
         .clamp(0., 1.) as f32;
@@ -235,7 +237,7 @@ fn collect_element(
         context.effect_chain.push(id.to_owned());
     }
     let handed_down = Inherited {
-        opacity,
+        opacity: inherited.opacity.inside(&computed.values, opacity),
         values: &computed.values,
         decorations: &decorations,
     };
@@ -381,7 +383,7 @@ pub(super) fn paint_context(
     collect_shared_styles(
         root,
         Inherited {
-            opacity: 1.,
+            opacity: Opacity::FULL,
             values: &inherited,
             decorations: &[],
         },
@@ -640,6 +642,30 @@ mod tests {
         for id in ["pop", "child", "leaf"] {
             assert_eq!(context.opacities[id], 1., "{id}");
         }
+    }
+
+    #[test]
+    fn a_painted_box_has_the_opacity_of_the_box_that_holds_it() {
+        // Compose 1.13 (`sharedNesting`): the overlay in a layout with half its opacity is half
+        // transparent, whatever the opacity of the screen inside it.
+        let style = |more: Value| {
+            let mut style = vec![json!(
+                {"property":"opacity","value":{"kind":"number","value":0.5}}
+            )];
+            style.extend(more.as_array().expect("a style").clone());
+            style
+        };
+        let keyword = |property: &str| json!([{"property":property,"value":{"kind":"keyword","value":"painted"}}]);
+        let child = json!({"kind":"element","id":"red","style":keyword("topLayer"),"children":[]});
+        let part =
+            json!({"kind":"element","id":"part","style":style(json!([])),"children":[child]});
+        let model = json!({"components":[{"root":{"kind":"element","id":"layout",
+            "style":style(keyword("topLayerScope")),"children":[part]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            ["layout", "part", "red"].map(|id| context.opacities[id]),
+            [0.5, 0.25, 0.5]
+        );
     }
 
     #[test]

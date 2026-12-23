@@ -531,6 +531,11 @@ test("Compose values follow the SDK: colors, shapes, tonal surfaces and text sty
   assert(problems(clipped).some((reason) => gap.test(reason)));
 });
 
+test("a layout of shared elements paints their overlay at its own end", () => {
+  const layout = chain([["animation.SharedTransitionScopeKt.SharedTransitionLayout", {}]]);
+  assert.deepEqual([problems(layout), winner(layout, "topLayerScope")], [[], word("painted")]);
+});
+
 test("every field of a graphics layer converts together", () => {
   const LAYER = "ui.graphics.layer.GraphicsLayer.";
   const layer = chain([

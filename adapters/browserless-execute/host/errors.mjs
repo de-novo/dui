@@ -1,4 +1,5 @@
 // Errors of the executed application, as evidence.
+import { applicationStack } from '../application-stack.mjs';
 import { moduleLoadErrors } from './artifacts.mjs';
 import { window } from './sandbox.mjs';
 
@@ -19,7 +20,7 @@ export function serializeError(error, extra = {}) {
   const isObject = error !== null && typeof error === 'object';
   const name = isObject && typeof error.name === 'string' && error.name ? error.name : undefined;
   const message = isObject && typeof error.message === 'string' ? error.message : String(error);
-  const stack = isObject && typeof error.stack === 'string' && error.stack ? error.stack : undefined;
+  const stack = isObject && typeof error.stack === 'string' && error.stack ? applicationStack(error.stack) : undefined;
   return {
     ...extra,
     ...(isObject && moduleLoadErrors.has(error) ? { phase: 'module-load' } : {}),

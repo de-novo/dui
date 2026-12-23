@@ -5089,6 +5089,20 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.animation.SharedTransitionScopeKt.SharedTransitionLayout",
+  "value": {},
+  "style": [
+   [
+    "topLayerScope",
+    {
+     "kind": "keyword",
+     "value": "painted"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.foundation.BackgroundKt.background",
   "value": {
    "color": {

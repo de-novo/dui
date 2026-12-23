@@ -41,6 +41,8 @@ export function scrubber(facts) {
   return {
     source: "scrubber",
     hands: ["variant"],
+    // The spacing of a new flow layout.
+    defaults: { gap: 0 },
     open: [
       { if: [HAS_ARROWS], ...DRAWN("The arrow of a button") },
       { what: "The strip of a scrubber that is not at its start is not modelled: its first item stands at the start" },

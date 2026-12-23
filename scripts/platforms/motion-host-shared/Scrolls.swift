@@ -29,10 +29,6 @@ private func configuration(_ call: Any) -> ScrollTransitionConfiguration {
   return given["threshold"] as? String == "centered" ? made.threshold(.centered) : made
 }
 
-private func scrollView(_ view: UIView) -> UIScrollView? {
-  (view as? UIScrollView) ?? view.subviews.lazy.compactMap(scrollView).first
-}
-
 /// The times of a case are thousandths of the item's way through the view.
 func scrolls(_ given: Facts) throws -> Facts {
   let fact = (given["facts"] as! [Facts])[0]
@@ -42,9 +38,8 @@ func scrolls(_ given: Facts) throws -> Facts {
     configuration: configuration(fact["configuration"]!), size: size, viewport: viewport,
     opacities: ["topLeading", "identity", "bottomTrailing"].map { values[$0]! })
   let window = window(view, CGSize(width: width, height: viewport))
-  guard let scroll = scrollView(window) else { throw HostError("the scroll view is not there") }
-  let rows = (given["times"] as! [Double]).map { time -> [Any] in
-    scroll.contentOffset.y = (size + viewport) * time / 1000
+  let rows = try (given["times"] as! [Double]).map { time -> [Any] in
+    try scroll(window, to: (size + viewport) * time / 1000)
     for _ in 0..<3 {
       _ = Cross(window)
       wait(0.03)

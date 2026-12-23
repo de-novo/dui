@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deriveCells, repoRoot, type Cell, type Json, type PropertyAcceptance } from "./cells.js";
 import { cellRow, type CellRow } from "./cell-rows/index.js";
+import { cellFont } from "./cell-fonts.js";
 import { ROOT_FONT_UNIT_EXAMPLES } from "./cell-rows/kit.js";
 import { withoutProofReason } from "./cell-rows/without-proof.js";
 import { findingReason } from "./cell-rows/findings.js";
@@ -834,6 +835,8 @@ function differentValue(
   // `keep-all` breaks Latin words as `normal` does; `break-all` splits the unbroken label.
   if (property === "wordBreak" && test.kind === "keyword" && test.value === "keep-all")
     return keyword("break-all");
+  if (property === "wordBreak" && test.kind === "keyword" && test.value === "auto-phrase")
+    return keyword("normal");
   // A token cell renders its resolved value, so the control must contrast with that
   // resolution instead of vacuously repeating the representative value.
   if (test.kind === "token") return differentValue(property, test.resolved, accepted);
@@ -1047,7 +1050,165 @@ const TABLE_CELL = new Set(["verticalAlign"]);
 const MULTICOL_CONTAINER = new Set(["columnCount", "columnWidth", "columnFill"]);
 const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
 
-function sceneFor(property: string): SceneNode {
+/**
+ * A small box between two words of a line 40px high, in the box test font, whose ascent
+ * and descent at 20px are 18px and 2px.
+ */
+function inlineBoxScene(): SceneNode {
+  const word = (id: string, text: string): SceneNode => ({ id, tag: "span", text });
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("color", color("#111111")),
+    ],
+    fonts: [cellFont("cell-boxes.ttf", "DuiCellBoxes")],
+    children: [
+      {
+        id: "line",
+        tag: "div",
+        style: [
+          decl("fontFamily", keyword("DuiCellBoxes")),
+          decl("fontSize", length(20)),
+          decl("lineHeight", length(40)),
+          decl("background", color("#eeeeee")),
+        ],
+        children: [
+          word("before", "Ag "),
+          {
+            id: "target",
+            tag: "div",
+            target: true,
+            style: [
+              decl("display", keyword("inline-block")),
+              decl("width", length(20)),
+              decl("height", length(10)),
+              decl("background", color("#4080ff")),
+            ],
+          },
+          word("after", " jy"),
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * A grid of three pixel lanes whose items differ in length along them, so stacking each in
+ * the lane that ends first differs from rows or columns across the lanes.
+ */
+function laneGridScene(down: boolean): SceneNode {
+  const lengths = [30, 50, 20, 40, 25];
+  const colors = ["#ff0000", "#0000ff", "#008000", "#aa00aa", "#aa5500"];
+  const lanes = { kind: "tracks", tracks: [0, 1, 2].map(() => bareLength(down ? 40 : 20)) };
+  return {
+    id: "root",
+    tag: "div",
+    style: [decl("width", length(160)), decl("height", length(100))],
+    children: [
+      {
+        id: "grid",
+        tag: "div",
+        target: true,
+        style: [
+          decl("display", keyword("grid")),
+          decl("width", length(150)),
+          decl(down ? "gridTemplateColumns" : "gridTemplateRows", lanes),
+          decl("columnGap", length(down ? 10 : 8)),
+          decl("rowGap", length(6)),
+          decl("paddingTop", length(4)),
+          decl("paddingStart", length(3)),
+          decl("background", color("#eeeeee")),
+        ],
+        children: lengths.map((size, index) => ({
+          id: `item${index}`,
+          tag: "div",
+          style: [
+            decl(down ? "height" : "width", length(size)),
+            decl("background", color(colors[index])),
+          ],
+        })),
+      },
+    ],
+  };
+}
+
+/**
+ * A table with room left over and two columns whose cells ask for blocks of different widths
+ * and grow by different shares, the widest block of a column in another row than its share.
+ */
+function growTableScene(): SceneNode {
+  const cell = (id: string, block: number, fill: string, grow?: number): SceneNode => ({
+    id,
+    tag: "td",
+    style: [
+      decl("borderWidth", length(2)),
+      decl("borderStyle", keyword("solid")),
+      decl("borderColor", color("#0000ff")),
+      decl("paddingStart", length(0)),
+      decl("paddingEnd", length(0)),
+      decl("background", color("#eeeeee")),
+      ...(grow === undefined ? [] : [decl("grow", number(grow))]),
+    ],
+    children: [
+      {
+        id: `${id}block`,
+        tag: "div",
+        style: [
+          decl("width", length(block)),
+          decl("height", length(16)),
+          decl("background", color(fill)),
+        ],
+      },
+    ],
+  });
+  const spacing = { kind: "dimension", value: 4, unit: "px" };
+  return {
+    id: "root",
+    tag: "div",
+    style: [decl("width", length(160)), decl("height", length(100))],
+    children: [
+      {
+        id: "table",
+        tag: "table",
+        target: true,
+        style: [
+          decl("width", length(160)),
+          decl("borderSpacing", { kind: "borderSpacing", horizontal: spacing, vertical: spacing }),
+        ],
+        children: [
+          {
+            id: "first",
+            tag: "tr",
+            children: [cell("a", 30, "#ff0000", 1), cell("b", 20, "#008000", 3)],
+          },
+          {
+            id: "second",
+            tag: "tr",
+            children: [cell("c", 10, "#aa00aa"), cell("d", 30, "#aa5500")],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function sceneFor(property: string, test?: Json): SceneNode {
+  if (
+    property === "gridAutoFlow" &&
+    test?.kind === "keyword" &&
+    (test.value === "row-lanes" || test.value === "column-lanes")
+  )
+    return laneGridScene(test.value === "row-lanes");
+  // Alignments of a box in a line of text, not of a table cell.
+  if (
+    property === "verticalAlign" &&
+    test?.kind === "keyword" &&
+    (test.value === "text-middle" || test.value === "line-middle")
+  )
+    return inlineBoxScene();
   const row = cellRow(property);
   if (row) return row.scene();
   if (FLEX_CONTAINER.has(property)) return flexContainerScene();
@@ -1141,6 +1302,8 @@ function sceneFor(property: string): SceneNode {
     return textScene([decl("textDecorationLine", keyword("underline"))]);
   }
   if (TEXT.has(property)) return textScene();
+  if (property === "tableLayout" && test?.kind === "keyword" && test.value === "grow")
+    return growTableScene();
   if (property === "tableLayout") {
     const scene = tableScene();
     const table = scene.children?.[0];
@@ -1185,6 +1348,16 @@ function sceneFor(property: string): SceneNode {
     // Tab characters only move under preserved whitespace, so the scene needs both.
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
+  // Japanese phrases: six characters fill a line, so `normal` breaks inside 中野 while
+  // `auto-phrase` breaks before it (CSS Text 4 §5.2).
+  if (property === "wordBreak" && test?.kind === "keyword" && test.value === "auto-phrase")
+    return {
+      ...textScene(
+        [decl("contentLanguage", keyword('"ja"')), decl("fontFamily", keyword("DuiCellPhrase"))],
+        "私の名前は中野です",
+      ),
+      fonts: [cellFont("cell-phrase.ttf", "DuiCellPhrase")],
+    };
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
   if (property === "inlineTruncation") {
     return textScene(
@@ -1365,7 +1538,7 @@ function buildStyleCell(
   if (!cell.property || !cell.value || cell.value.kind === "unresolved") return undefined;
   const property = cell.property;
   const test = valueForCell(cell);
-  const scene = sceneFor(property);
+  const scene = sceneFor(property, test);
   const target = findTarget(scene);
   if (!target) throw new Error(`no target for ${cell.id}`);
   if (property === "clipShape" && cell.value.kind === "clipShape") {
@@ -1547,30 +1720,16 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   // The web adapter does not emit list-style-image yet, so its cells report
   // not-implemented instead of drawing fixtures the renderer ignores.
   const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
-  // CSS has no word for these, and the adapter reports them (KEYWORDS_BEYOND_CSS).
-  const unimplementedCells = new Set([
-    "style.tableLayout=grow",
-    "style.replacedContentFit=fit-width",
-    "style.replacedContentFit=fit-height",
-    "style.verticalAlign=text-middle",
-    "style.verticalAlign=line-middle",
-    "style.gridAutoFlow=row-lanes",
-    "style.gridAutoFlow=column-lanes",
-  ]);
-  // Drawn, but the scene of its row looks as with the value it is compared with.
-  const cellsWithoutProof = new Set(["style.wordBreak=auto-phrase"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
-    unimplementedCells.has(cell.id) ||
-    (cell.group === "style" &&
-      cell.value?.kind !== "unresolved" &&
-      unimplementedProperties.has(cell.property ?? ""));
+    cell.group === "style" &&
+    cell.value?.kind !== "unresolved" &&
+    unimplementedProperties.has(cell.property ?? "");
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   // Properties without a CSS counterpart or a visible drawing (src/cell-rows/without-proof.ts).
   const isWithoutProof = (cell: Cell): boolean =>
-    cellsWithoutProof.has(cell.id) ||
-    (cell.group === "style" &&
-      cell.value?.kind !== "unresolved" &&
-      withoutProofReason(cell.property ?? "") !== undefined);
+    cell.group === "style" &&
+    cell.value?.kind !== "unresolved" &&
+    withoutProofReason(cell.property ?? "") !== undefined;
   // Properties whose tables are still to be written (src/cell-rows/pending.ts).
   const isPending = (cell: Cell): boolean =>
     cell.group === "style" &&

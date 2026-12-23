@@ -2,6 +2,7 @@
 // with what stands beside it, and the buttons that open the colors. AppKit gives each of them as
 // a view, which the host drew in a window.
 import { sideChevron } from "../shapes.mjs";
+import { hues, MIDDLE, percent, wheel } from "./colors.mjs";
 import { round } from "./facts.mjs";
 import { DRAWN, placed } from "./marks.mjs";
 import { FONT } from "./scrubbers.mjs";
@@ -147,17 +148,13 @@ function slider() {
   };
 }
 
-const percent = (value) => ({ value, unit: "percent" });
-
 /// The button that opens the colors: a wheel of them, a ring for the color of a line, and a
 /// letter for that of a text.
 function colors(facts) {
-  const hue = (at) => facts.color(`touchHue${"ABCDEFGHIJKL"[at % 12]}`, COLOR, `hue${at % 12}`);
-  const stops = Array.from({ length: 13 }, (_, at) => ({ color: hue(at), start: percent(round((at * 100) / 12)) }));
-  const middle = { x: { alignment: 0.5 }, y: { alignment: 0.5 } };
+  const around = hues(facts, "touchHue", COLOR);
   const pale = facts.color("touchHueMiddle", COLOR, "middle");
-  const conic = { paint: { kind: "conicGradient", fromAngle: 0, center: middle, stops } };
-  const glow = { paint: { kind: "radialGradient", shape: "circle", extent: "closestSide", center: middle, stops: [{ color: pale, start: percent(0) }, { color: `${pale}/0`, start: percent(75) }] } };
+  const conic = wheel(around);
+  const glow = { paint: { kind: "radialGradient", shape: "circle", extent: "closestSide", center: MIDDLE, stops: [{ color: pale, start: percent(0) }, { color: `${pale}/0`, start: percent(75) }] } };
   const { left, top, side, ring } = WHEEL;
   const fill = facts.color("touchButton", COLOR, "fill");
   const fades = [{ if: ["disabled"], style: { opacity: 0.5 } }];
@@ -172,17 +169,17 @@ function colors(facts) {
       { if: ["disabled"], style: { background: facts.color("touchButtonDisabled", `${COLOR}-disabled`, "fill") } },
     ],
     parts: [
-      { name: "wheel", source: "measured", only: ["variant:color"], when: fades, style: { ...circle, fillLayers: { kind: "fillLayers", layers: [glow, conic] } } },
+      { name: "wheel", source: "measured", only: ["variant:color"], when: fades, style: { ...circle, fillLayers: { kind: "fillLayers", layers: [conic, glow] } } },
       { name: "ring", source: "measured", only: ["variant:color-stroke"], when: fades, style: { ...circle, fillLayers: { kind: "fillLayers", layers: [conic] } } },
       { name: "inside", source: "measured", only: ["variant:color-stroke"], style: { position: "absolute", left: left + ring, top: top + ring, width: side - 2 * ring, height: side - 2 * ring, borderRadius: side / 2 - ring, background: fill } },
-      ...letter(facts, hue).map((part) => ({ ...part, when: fades })),
+      ...letter(facts, around).map((part) => ({ ...part, when: fades })),
     ],
   };
 }
 
 /// The strokes of a letter A in short pieces, each in the color that the wheel has in its
 /// direction from the middle of the letter.
-function letter(facts, hue) {
+function letter(facts, around) {
   const [left, top, width, height] = [13, 6, 9, 12];
   const [middle, pieces] = [{ x: 4.5, y: 5.75 }, 5];
   const strokes = [
@@ -204,7 +201,7 @@ function letter(facts, hue) {
   return [...byHue].map(([step, d]) => {
     const glyph = `touch-letter-${step}`;
     facts.glyph(glyph, { viewBox: `0 0 ${width} ${height}`, d, source: "drawn", stroke: 1.25 });
-    return { name: "letter", source: "measured", only: ["variant:color-text"], glyph, style: { position: "absolute", left, top, width, height, color: hue(step) } };
+    return { name: "letter", source: "measured", only: ["variant:color-text"], glyph, style: { position: "absolute", left, top, width, height, color: around[step] } };
   });
 }
 

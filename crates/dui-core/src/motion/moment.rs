@@ -19,6 +19,9 @@ pub struct Moment {
     pub reduced_motion: bool,
 }
 
+/// Where a layout puts the nodes of a screen, by id, without their transforms.
+pub type Places = BTreeMap<String, LaidOutBox>;
+
 /// The laid-out box of one node in the two states of a change, in one coordinate space.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BoxChange {

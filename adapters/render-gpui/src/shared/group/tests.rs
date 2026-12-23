@@ -423,6 +423,24 @@ fn an_edge_stretch_draws_the_subtree_out_to_the_whole_box() {
 }
 
 #[test]
+fn an_edge_extension_repeats_the_edge_of_the_subtree() {
+    let side = |value: f64| json!({ "value": value, "unit": "px" });
+    let filter = json!({ "filter": { "kind": "filters", "operations": [{
+        "kind": "edgeExtend", "top": side(0.), "right": side(0.), "bottom": side(0.), "left": side(8.)
+    }] } });
+    let specs = [
+        ("g", None, [20.0, 10.0, 30.0, 40.0, 0.0], filter),
+        ("a", Some("g"), [20.0, 10.0, 5.0, 20.0, 0.0], red()),
+    ];
+    for device in [1.0, 2.0] {
+        let out = draw(&specs, area(60.0, 60.0), device);
+        let shown = |x: f32, y: f32| at(&out, (x * device) as i32, (y * device) as i32)[3];
+        assert_eq!([shown(11.0, 15.0), shown(12.0, 15.0)], [0.0, 1.0]);
+        assert_eq!([shown(12.0, 35.0), shown(26.0, 15.0)], [0.0, 0.0]);
+    }
+}
+
+#[test]
 fn a_group_mask_fades_the_whole_subtree() {
     let specs = [
         (

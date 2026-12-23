@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const modules = readdirSync(here, { recursive: true })
-  .filter((file) => file.endsWith('.mjs') && !file.endsWith('.test.mjs'))
+  .filter((file) => file.endsWith('.mjs') && !file.endsWith('.test.mjs') && !file.startsWith('test-support'))
   .sort();
 const source = (file) => readFileSync(path.join(here, file), 'utf8');
 // Import specifiers of a module in evaluation order, as paths below this folder.

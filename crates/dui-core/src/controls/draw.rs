@@ -334,6 +334,10 @@ impl Scene<'_> {
                 };
                 text = text.replace("{accent}", &color(&value, self)?);
             }
+            if text.contains("{opacity}") {
+                let share = self.computed("opacity")?.unwrap_or(1.0);
+                text = text.replace("{opacity}", &(share * 100.0).round().to_string());
+            }
             children.push(self.text(&format!("{id}/text"), text));
         }
         if let Some(name) = &part.glyph {

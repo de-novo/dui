@@ -467,7 +467,7 @@ pub(crate) fn insets(values: &Values) -> String {
 }
 
 /// The area a box's paint can reach once its filter has spread it: blur and drop
-/// shadows reach past the border box, and a stretch takes and fills all of it. `scale` is the
+/// shadows reach past the border box, and what moves the edges takes all of it. `scale` is the
 /// device pixels per model pixel.
 pub(crate) fn filter_reach(
     bounds: Bounds<Pixels>,
@@ -479,10 +479,10 @@ pub(crate) fn filter_reach(
     let Some(steps) = steps(values, env) else {
         return bounds;
     };
-    let stretched = steps
+    let whole = steps
         .iter()
-        .any(|step| matches!(step, Step::EdgeStretch(_)));
-    let bounds = if stretched {
+        .any(|step| matches!(step, Step::EdgeStretch(_) | Step::EdgeExtend(_)));
+    let bounds = if whole {
         bounds.union(&border_box)
     } else {
         bounds

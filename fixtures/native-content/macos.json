@@ -297,9 +297,19 @@
       "gives": {"tag":"AppKit.NSComboButton","control":{"kind":"split-button","look":"appkit"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"paperplane"}],"label":["Send"]}}
     },
     {
-      "widget": {"type":"AppKit.NSColorWell","arguments":{"color":"#ff0000","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"paintbrush"}}}},
-      "proves": {"arguments/image":["AppKit.NSColorWell.image"]},
-      "gives": {"tag":"AppKit.NSColorWell","control":{"kind":"color-picker","look":"appkit"},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"paintbrush"}]},"style":{"color":"#ff0000"}}
+      "widget": {"type":"AppKit.NSColorPanel","arguments":{"color":"#ff0000","showsAlpha":false,"accessoryView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Fill"}}}},
+      "proves": {"arguments/accessoryView":["AppKit.NSColorPanel.accessoryView"]},
+      "gives": {"tag":"AppKit.NSColorPanel","control":{"kind":"color-picker","look":"appkit","numbers":{"opaque":1}},"slots":{"accessory":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Fill"]}]},"style":{"accentColor":"#ff0000"}}
+    },
+    {
+      "widget": {"type":"AppKit.NSFontPanel","arguments":{"isEnabled":false,"accessoryView":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Kerning"}}}},
+      "proves": {"arguments/accessoryView":["AppKit.NSFontPanel.accessoryView"]},
+      "gives": {"tag":"AppKit.NSFontPanel","control":{"kind":"font-picker","look":"appkit"},"slots":{"accessory":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Kerning"]}]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSColorWell","arguments":{"color":"#ff0000","colorWellStyle":"expanded","isEnabled":false}},
+      "proves": {},
+      "gives": {"tag":"AppKit.NSColorWell","control":{"kind":"color-button","look":"appkit","variant":"expanded","state":["disabled"]},"style":{"accentColor":"#ff0000"}}
     },
     {
       "widget": {"type":"AppKit.NSPathControl","arguments":{"pathItems":[{"type":"AppKit.NSPathControlItem","arguments":{"title":"Home","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"house"}}}}]}},
@@ -885,6 +895,21 @@
       "widget": {"type":"AppKit.NSStepperTouchBarItem","arguments":{"minValue":0,"maxValue":10,"value":3}},
       "proves": {"arguments/minValue":["AppKit.NSStepperTouchBarItem.minValue"],"arguments/maxValue":["AppKit.NSStepperTouchBarItem.maxValue"],"arguments/value":["AppKit.NSStepperTouchBarItem.value"]},
       "gives": {"tag":"AppKit.NSStepperTouchBarItem","control":{"kind":"touch-bar-item","look":"appkit","variant":"stepper","numbers":{"maximum":10,"minimum":0,"value":3}},"content":["3"]}
+    },
+    {
+      "widget": {"type":"AppKit.NSStatusItem","arguments":{"title":"Words","image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star"}},"isEnabled":false}},
+      "proves": {"arguments/title":["AppKit.NSStatusItem.title"],"arguments/image":["AppKit.NSStatusItem.image"],"arguments/isEnabled":["AppKit.NSStatusItem.enabled"]},
+      "gives": {"tag":"AppKit.NSStatusItem","control":{"kind":"status-item","look":"appkit","state":["disabled"]},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"star"}],"label":["Words"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSStatusItem","arguments":{"image":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star"}},"alternateImage":{"type":"AppKit.NSImage","arguments":{"systemSymbolName":"star.fill"}},"isHighlighted":true,"attributedTitle":"Bold words"}},
+      "proves": {"arguments/alternateImage":["AppKit.NSStatusItem.alternateImage"],"arguments/attributedTitle":["AppKit.NSStatusItem.attributedTitle"]},
+      "gives": {"tag":"AppKit.NSStatusItem","control":{"kind":"status-item","look":"appkit","state":["pressed"]},"slots":{"icon":[{"tag":"AppKit.NSImage","symbol":"star.fill"}],"label":["Bold words"]}}
+    },
+    {
+      "widget": {"type":"AppKit.NSStatusItem","arguments":{"view":{"type":"AppKit.NSTextField","arguments":{"labelWithString":"Own"}}}},
+      "proves": {"arguments/view":["AppKit.NSStatusItem.view"]},
+      "gives": {"tag":"AppKit.NSStatusItem","control":{"kind":"status-item","look":"appkit"},"content":[{"tag":"AppKit.NSTextField","control":{"kind":"text-label","look":"appkit"},"content":["Own"]}]}
     }
   ]
 }
