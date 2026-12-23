@@ -44,7 +44,10 @@ def sidebar(states):
 
 def frame(states):
     box = Gtk.Frame(label="Title")
-    box.set_child(Gtk.Label(label="Content"))
+    # A label right inside a frame gets the margin of the title, which another widget does not.
+    inside = Gtk.Box()
+    inside.append(Gtk.Label(label="Content"))
+    box.set_child(inside)
     return dress(box, states)
 
 
@@ -84,8 +87,8 @@ TYPES = {"info": Gtk.MessageType.INFO, "warning": Gtk.MessageType.WARNING, "ques
          "error": Gtk.MessageType.ERROR, "other": Gtk.MessageType.OTHER}
 OVERFLOWS = {"clip": Gtk.InscriptionOverflow.CLIP, "start": Gtk.InscriptionOverflow.ELLIPSIZE_START,
              "middle": Gtk.InscriptionOverflow.ELLIPSIZE_MIDDLE, "end": Gtk.InscriptionOverflow.ELLIPSIZE_END}
-# A color of the chooser's palette, and one that is not in it.
-COLORS = {"palette": "#3584e4", "custom": "#123456"}
+# A dark and a light color of the chooser's palette, and one that is not in it.
+COLORS = {"palette": "#3584e4", "light": "#f9f06b", "custom": "#123456"}
 
 PANES = [
     Spec("title-bar", "Gtk.HeaderBar", header_bar, texts={"heading": "Title"}, width=WIDTH),

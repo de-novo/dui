@@ -50,7 +50,8 @@ def text(value, slot=None):
 
 def piece(kind, *content, **more):
     """A control inside the control, for the comparison to build: `slot`, `states`,
-    `variant` and `numbers` as in a case."""
+    `variant` and `numbers` as in a case,
+    and `given` for the size the app gives it."""
     return {"kind": kind, **more, "content": list(content)}
 
 

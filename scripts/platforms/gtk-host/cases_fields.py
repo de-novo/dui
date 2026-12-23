@@ -44,6 +44,7 @@ FIELDS = [
          texts={"string": "Text"}, width=WIDTH),
     Spec("search-field", "Gtk.SearchEntry:placeholder-text", field(lambda: Gtk.SearchEntry(placeholder_text="Search")),
          name="placeholder", texts={"placeholder": "Search"}, width=WIDTH),
-    Spec("number-field", "Gtk.SpinButton", field(lambda: Gtk.SpinButton.new_with_range(0, 100, 1)), states=PLAIN, texts={"string": "0"}),
+    Spec("number-field", "Gtk.SpinButton", field(lambda: Gtk.SpinButton.new_with_range(0, 100, 1)), states=PLAIN, texts={"string": "0"},
+         numbers={"value": 0, "minimum": 0, "maximum": 100}),
     Spec("text-area", "Gtk.TextView", text_view, states=[(), ("disabled",)], texts={"string": "Text"}, width=WIDTH, height=60),
 ]

@@ -114,15 +114,23 @@ def menu_pieces(*first):
             piece("menu-separator"), piece("menu-item", text("Close", "label"))]
 
 
-def tree_piece(expander=0):
+def tree_piece(expander=0, cell=lambda value: text(str(value), "cells")):
     """The rows of `tree` as the look holds them: a row, and its children inside it."""
-    child = piece("tree-item", text("Child", "cells"), text("70", "cells"), slot="content", numbers={"level": 1, "expander": expander})
-    return piece("tree-item", text("Parent", "cells"), text("40", "cells"), child, states=["expanded"], numbers={"children": 1, "expander": expander})
+    child = piece("tree-item", text("Child", "cells"), cell(70), slot="content", numbers={"level": 1, "expander": expander})
+    return piece("tree-item", text("Parent", "cells"), cell(40), child, states=["expanded"], numbers={"children": 1, "expander": expander})
+
+
+def progress_piece(align=None):
+    """The rows of `tree` with the amount as a bar in its cell; `align` also makes it higher."""
+    more = {} if align is None else {"given": {"height": 40}}
+    numbers = {"minimum": 0, "maximum": 100, **({} if align is None else {"textX": align[0], "textY": align[1]})}
+    return tree_piece(cell=lambda value: piece("progress-bar", text("Text", "text"), slot="cells", variant="cell", numbers={"value": value, **numbers}, **more))
 
 
 ITEMS = [piece("menu-bar-item", text("File", "label")), piece("menu-bar-item", text("Edit", "label"))]
 HEADER = piece("table-row", text("Name"), text("Amount"), variant="header")
-TREE = [HEADER, tree_piece()]
+TREE_HEADER = piece("table-row", text("Name"), text("Amount"), variant="tree-header")
+TREE = [TREE_HEADER, tree_piece()]
 ORDERS = {"ascending": Gtk.SortType.ASCENDING, "descending": Gtk.SortType.DESCENDING}
 ALIGNS = {"start": (0, 0), "center": (0.5, 0.5), "end": (1, 1)}
 
@@ -132,12 +140,13 @@ LISTS = [
     Spec("list-row", "Gtk.ListBoxRow", list_row, states=[(), ("hovered",), ("selected",), ("selected", "hovered"), ("disabled",)],
          texts={"content": "Row"}, width=WIDTH, target=find("row"), subject=find("row")),
     Spec("tree", "Gtk.TreeView", lambda _: tree(), content=TREE, width=WIDTH),
-    Spec("tree", "Gtk.TreeView:expander-column", lambda _: tree(expander=1), name="expander-second", content=[HEADER, tree_piece(expander=1)], width=WIDTH),
+    Spec("tree", "Gtk.TreeView:expander-column", lambda _: tree(expander=1), name="expander-second", content=[TREE_HEADER, tree_piece(expander=1)], width=WIDTH),
     *[Spec("tree", "Gtk.TreeViewColumn:sort-indicator, sort-order", lambda _, order=order: tree(sorted_by=order), name=name,
-           content=[piece("table-row", text("Name"), text("Amount"), variant="header", numbers={"sorted": 0, "descending": int(name == "descending")}), tree_piece()], width=WIDTH)
+           content=[piece("table-row", text("Name"), text("Amount"), variant="tree-header", numbers={"sorted": 0, "descending": int(name == "descending")}), tree_piece()], width=WIDTH)
       for name, order in ORDERS.items()],
     *[Spec("tree", "Gtk.CellRendererProgress:text-xalign, text-yalign", lambda _, align=align: tree("Text", align=align),
-           name=f"progress-{name}", width=WIDTH) for name, align in ALIGNS.items()],
+           name=f"progress-{name}", content=[TREE_HEADER, progress_piece(align)], width=WIDTH) for name, align in ALIGNS.items()],
+    Spec("tree", "Gtk.CellRendererProgress", lambda _: tree("Text"), name="progress-natural", content=[TREE_HEADER, progress_piece()], width=WIDTH),
     Spec("tree", "Gtk.TreeViewColumn:sort-column-id", lambda _: tree(sortable=True), name="sortable", content=TREE, width=WIDTH),
     Spec("table", "Gtk.ColumnView", column_view, content=[
         HEADER, piece("table-row", text("One"), text("0"), states=["selected"]), piece("table-row", text("Two"), text("1"))], width=WIDTH),
