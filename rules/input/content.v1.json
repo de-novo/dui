@@ -117,12 +117,23 @@
       },
       "composes": {
         "material.SwitchListTile": {"part":"material.Switch","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","thumbIcon","activeThumbImage","inactiveThumbImage","materialTapTargetSize"],"shares":["onChanged"],"into":["trailing","leading"],"side":{"argument":"controlAffinity","turns":"leading"},"beside":"secondary"},
+        "material.SwitchListTile.adaptive": {"part":"material.Switch.adaptive","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","thumbIcon","activeThumbImage","inactiveThumbImage","materialTapTargetSize","applyCupertinoTheme","activeTrackColor","inactiveTrackColor"],"shares":["onChanged"],"into":["trailing","leading"],"side":{"argument":"controlAffinity","turns":"leading"},"beside":"secondary"},
         "material.CheckboxListTile": {"part":"material.Checkbox","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","tristate","isError","materialTapTargetSize"],"shares":["onChanged","enabled"],"into":["trailing","leading"],"side":{"argument":"controlAffinity","turns":"leading"},"beside":"secondary"},
+        "material.CheckboxListTile.adaptive": {"part":"material.Checkbox.adaptive","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","tristate","isError","materialTapTargetSize"],"shares":["onChanged","enabled"],"into":["trailing","leading"],"side":{"argument":"controlAffinity","turns":"leading"},"beside":"secondary"},
         "material.RadioListTile": {"part":"material.Radio","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","groupValue","checked","materialTapTargetSize"],"shares":["onChanged","enabled"],"into":["leading","trailing"],"side":{"argument":"controlAffinity","turns":"trailing"},"beside":"secondary"},
+        "material.RadioListTile.adaptive": {"part":"material.Radio.adaptive","with":{"materialTapTargetSize":"MaterialTapTargetSize.shrinkWrap"},"takes":["value","groupValue","checked","materialTapTargetSize","useCupertinoCheckmarkStyle"],"shares":["onChanged","enabled"],"into":["leading","trailing"],"side":{"argument":"controlAffinity","turns":"trailing"},"beside":"secondary"},
         "cupertino.CupertinoTextFormFieldRow": {"part":"cupertino.CupertinoTextField.borderless","keeps":["prefix"],"into":["child"]}
       },
       "themes": {
-        "roots": {"material.Theme":{"data":"data"},"material.AnimatedTheme":{"data":"data"},"material.MaterialApp":{"data":"theme","dark":"darkTheme","mode":"themeMode"}},
+        "roots": {"material.Theme":{"data":"data"},"material.AnimatedTheme":{"data":"data"},"material.MaterialApp":{"data":"theme","dark":"darkTheme","mode":"themeMode","usual":"material.ThemeData"},"cupertino.CupertinoTheme":{"data":"data","beside":true},"cupertino.CupertinoApp":{"data":"theme","beside":true,"usual":"cupertino.CupertinoThemeData"}},
+        "adaptive": {"by":"platform","platforms":["iOS","macOS"],"types":{
+          "material.Radio.adaptive": {"type":"cupertino.CupertinoRadio","only":"useCupertinoCheckmarkStyle","drops":["fillColor","hoverColor","overlayColor","splashRadius","materialTapTargetSize","visualDensity"],"takes":{"value":"value","groupValue":"groupValue","checked":"checked","onChanged":"onChanged","toggleable":"toggleable","activeColor":"activeColor","focusColor":"focusColor","enabled":"enabled","useCheckmarkStyle":"useCupertinoCheckmarkStyle"}},
+          "material.Checkbox.adaptive": {"type":"cupertino.CupertinoCheckbox","drops":["fillColor","hoverColor","overlayColor","splashRadius","materialTapTargetSize","visualDensity","isError"],"takes":{"value":"value","tristate":"tristate","onChanged":"onChanged","activeColor":"activeColor","checkColor":"checkColor","focusColor":"focusColor","side":"side","shape":"shape","semanticLabel":"semanticLabel"}},
+          "material.Slider.adaptive": {"type":"cupertino.CupertinoSlider","takes":{"value":"value","onChanged":"onChanged","min":"min","max":"max","divisions":"divisions","activeColor":"activeColor","thumbColor":"thumbColor"}},
+          "material.CircularProgressIndicator.adaptive": {"type":"cupertino.CupertinoActivityIndicator","takes":{"color":"backgroundColor"}},
+          "material.AlertDialog.adaptive": {"type":"cupertino.CupertinoAlertDialog","takes":{"title":"title","content":"content","actions":"actions"}},
+          "material.Switch.adaptive": {"type":"cupertino.CupertinoSwitch","only":"applyCupertinoTheme","takes":{"value":"value","onChanged":"onChanged","activeTrackColor":"activeTrackColor","inactiveTrackColor":"inactiveTrackColor","inactiveThumbColor":"inactiveThumbColor","activeThumbImage":"activeThumbImage","inactiveThumbImage":"inactiveThumbImage","thumbColor":"activeThumbColor","applyTheme":"applyCupertinoTheme"},"box":{"width":60,"height":{"by":"materialTapTargetSize","of":{"shrinkWrap":40},"else":48}}}
+        }},
         "usual": {"useMaterial3":true},
         "defaults": {"visualDensity":{"by":"platform","same":"adaptivePlatformDensity","of":{"linux":"VisualDensity.compact","macOS":"VisualDensity.compact","windows":"VisualDensity.compact","android":"VisualDensity.standard","fuchsia":"VisualDensity.standard","iOS":"VisualDensity.standard"}}},
         "everywhere": ["visualDensity","materialTapTargetSize"],
@@ -144,6 +155,7 @@
           "navigationRailTheme": {"by":"material.NavigationRailTheme","gives":["labelType","groupAlignment"]}
         },
         "types": {
+          "cupertino.CupertinoSwitch": {"beside":{"applyTheme":"applyThemeToAll"}},
           "material.ListTile": {"part":"listTileTheme","behind":["dense","isThreeLine"],"app":["visualDensity"]},
           "material.AboutListTile": {"part":"listTileTheme","behind":["dense","isThreeLine"],"app":["visualDensity"]},
           "material.SwitchListTile": {"part":"listTileTheme","behind":["dense","isThreeLine"],"app":["visualDensity"]},
@@ -217,6 +229,9 @@
     },
     "compose": {
       "prefixes": ["androidx.compose.material3.","androidx.compose.material.","androidx.compose.foundation.","androidx.compose.foundation.text.","androidx.compose.foundation.layout.","androidx.compose.ui.res."],
+      "themes": {
+        "roots": {"MaterialTheme":{"data":"colorScheme","as":"colorScheme"},"MaterialExpressiveTheme":{"data":"colorScheme","as":"colorScheme"}}
+      },
       "types": {
         "*": {"content":{"children":true}},
         "Icon": {"$style":{"fontSize":24},"imageVector":{"symbol":"compose"},"painter":{"image":true},"bitmap":{"image":true},"contentDescription":null},

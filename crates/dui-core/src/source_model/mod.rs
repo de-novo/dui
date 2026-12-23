@@ -95,7 +95,7 @@ pub use clip_shape::{
 };
 pub use component::Component;
 pub use condition::Interaction;
-pub use control::{Control, ControlState};
+pub use control::{Control, ControlState, ThemeColor};
 pub use declaration::{
     BuiltCssCascadeIncompleteness, BuiltCssCascadeProof, BuiltCssCascadeReference,
     FontSizeEvidence, StyleDeclarationProvenance, StyleSource, StyleSyntax, UnmodeledStyle,

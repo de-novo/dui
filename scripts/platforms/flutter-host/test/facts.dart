@@ -1,4 +1,5 @@
 // What Flutter answers about a drawn case, written as the facts of the measured file.
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
@@ -9,8 +10,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'cases.dart';
 
 /// The color a look's widgets stand on: the Material 3 surface, or iOS's system background.
+/// The theme of the app around a Material widget. DUI_FLUTTER_SEED asks for the color scheme
+/// that Flutter makes from a color such as #2e7d32, in place of the usual one.
+ThemeData materialTheme(Brightness brightness) {
+  final color = _seed;
+  if (color == null) return ThemeData(brightness: brightness);
+  return ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: color, brightness: brightness));
+}
+
+/// The theme of the app around a Cupertino widget, whose primary color is that color itself.
+CupertinoThemeData cupertinoTheme(Brightness brightness) => CupertinoThemeData(brightness: brightness, primaryColor: _seed);
+
+Color? get _seed {
+  final seed = Platform.environment['DUI_FLUTTER_SEED'];
+  return seed == null ? null : Color(0xff000000 | int.parse(seed.substring(1), radix: 16));
+}
+
 Color windowColor(Look look, bool dark) => switch (look) {
-      Look.material3 => ThemeData(brightness: dark ? Brightness.dark : Brightness.light).colorScheme.surface,
+      Look.material3 => materialTheme(dark ? Brightness.dark : Brightness.light).colorScheme.surface,
       Look.cupertino => dark ? CupertinoColors.systemBackground.darkColor : CupertinoColors.systemBackground.color,
     };
 
@@ -112,7 +129,7 @@ Map<String, Object> measured(WidgetTester tester, GlobalKey control, Set<String>
 /// The colors of Flutter's own Material theme, light and dark, by name.
 Map<String, Object> materialColors() {
   Map<String, Color> named(Brightness brightness) {
-    final scheme = ThemeData(brightness: brightness).colorScheme;
+    final scheme = materialTheme(brightness).colorScheme;
     return {
       'primary': scheme.primary,
       'onPrimary': scheme.onPrimary,

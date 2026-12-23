@@ -11,6 +11,8 @@ import { declarations, defaultContent, readContent, withBetween, withSelected } 
 import { composedArguments } from "./composed-widgets.mjs";
 import { atPlace, statesAt } from "./environment-values.mjs";
 import { themed } from "./theme-arguments.mjs";
+import { colorReaders, withThemeColors } from "./theme-colors.mjs";
+import { constructed } from "./named-constructors.mjs";
 import { namedArguments } from "./named-arguments.mjs";
 import { withParts } from "./table-parts.mjs";
 
@@ -50,6 +52,8 @@ const endsOf = (value) => (isNode(value) ? [value.arguments?.start, value.argume
 export function bindingFor(platform, type) {
   const table = own(platforms, platform);
   if (!table || !isText(type)) return;
+  const made = constructed(platform, type);
+  if (made && !Object.hasOwn(table.classes, type)) return { ...bindingFor(platform, made.type), ...made.said };
   const names = [type, ...(table.prefixes ?? []).map((prefix) => prefix + type)];
   // A full name of a package whose classes the table lists by their short name.
   for (const prefix of table.prefixes ?? []) if (type.startsWith(prefix)) names.push(type.slice(prefix.length));
@@ -242,7 +246,7 @@ function filledControl(node, read, own, rest) {
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
-  return { control: control ?? facts, slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
+  return { control: withThemeColors(control ?? facts, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
 }
 
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
@@ -251,7 +255,7 @@ export function controlTree(root, convert) {
   const build = (item, id, parent) => {
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const placed = atPlace({ platform: parent.platform, apple: parent.apple, ...item, location }, parent.environment, changeRules(parent.platform).environment);
+    const placed = atPlace({ platform: parent.platform, apple: parent.apple, theme: parent.theme, ...item, location }, parent.environment, changeRules(parent.platform).environment);
     const node = withParts(placed, (one) => styledKind(parent.platform, one));
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
@@ -314,6 +318,10 @@ export function controlTree(root, convert) {
   if (!root?.location) throw new Error("A widget tree needs a source location");
   const kindOf = ({ type }) => bindingFor(root.platform, type)?.kind;
   const compose = (node) => composedArguments({ ...node, platform: root.platform });
-  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), { compose, nameOf: (type, rules) => nameIn(root.platform, type, rules) });
+  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), {
+    compose,
+    nameOf: (type, rules) => nameIn(root.platform, type, rules),
+    colors: colorReaders(root.platform),
+  });
   return build(ready, root.id ?? "root", root);
 }

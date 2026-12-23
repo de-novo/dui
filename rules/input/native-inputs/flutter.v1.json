@@ -6177,11 +6177,15 @@
           "reason": "element",
           "inputs": [
             "cupertino.CupertinoButton.sizeStyle",
+            "cupertino.CupertinoListSection.type",
             "cupertino.CupertinoPickerDefaultSelectionOverlay.capEndEdge",
             "cupertino.CupertinoPickerDefaultSelectionOverlay.capStartEdge",
             "cupertino.CupertinoRadio.useCheckmarkStyle",
             "cupertino.CupertinoSwitch.activeThumbImage",
+            "cupertino.CupertinoSwitch.applyTheme",
             "cupertino.CupertinoSwitch.inactiveThumbImage",
+            "cupertino.CupertinoThemeData.primaryContrastingColor",
+            "cupertino.NoDefaultCupertinoThemeData.primaryContrastingColor",
             "material.AboutListTile.dense",
             "material.ActionChip.visualDensity",
             "material.ButtonStyle.visualDensity",
@@ -6197,6 +6201,22 @@
             "material.CircleAvatar.foregroundImage",
             "material.CircularProgressIndicator.trackGap",
             "material.CircularProgressIndicator.year2023",
+            "material.ColorScheme.error",
+            "material.ColorScheme.inversePrimary",
+            "material.ColorScheme.inverseSurface",
+            "material.ColorScheme.outline",
+            "material.ColorScheme.outlineVariant",
+            "material.ColorScheme.primary",
+            "material.ColorScheme.primaryContainer",
+            "material.ColorScheme.secondary",
+            "material.ColorScheme.secondaryContainer",
+            "material.ColorScheme.surface",
+            "material.ColorScheme.surfaceContainer",
+            "material.ColorScheme.surfaceContainerHigh",
+            "material.ColorScheme.surfaceContainerHighest",
+            "material.ColorScheme.surfaceContainerLow",
+            "material.ColorScheme.surfaceVariant",
+            "material.ColorScheme.tertiaryContainer",
             "material.ExpandIcon.isExpanded",
             "material.ExpansionTile.dense",
             "material.ExpansionTile.visualDensity",
@@ -6228,13 +6248,16 @@
             "material.ListTileThemeData.isThreeLine",
             "material.ListTileThemeData.visualDensity",
             "material.MaterialBanner.forceActionsBelow",
+            "material.MaterialBasedCupertinoThemeData.primaryContrastingColor",
             "material.NavigationRail.leadingAtTop",
             "material.NavigationRail.trailingAtBottom",
             "material.ProgressIndicatorThemeData.trackGap",
             "material.ProgressIndicatorThemeData.year2023",
+            "material.Radio.useCupertinoCheckmarkStyle",
             "material.Radio.visualDensity",
             "material.RadioListTile.dense",
             "material.RadioListTile.isThreeLine",
+            "material.RadioListTile.useCupertinoCheckmarkStyle",
             "material.RadioListTile.visualDensity",
             "material.RadioThemeData.visualDensity",
             "material.RangeSlider.year2023",
@@ -6258,22 +6281,32 @@
             "material.SnackBar.behavior",
             "material.SnackBarThemeData.behavior",
             "material.Switch.activeThumbImage",
+            "material.Switch.applyCupertinoTheme",
             "material.Switch.inactiveThumbImage",
             "material.Switch.materialTapTargetSize",
             "material.SwitchListTile.activeThumbImage",
+            "material.SwitchListTile.applyCupertinoTheme",
             "material.SwitchListTile.dense",
             "material.SwitchListTile.inactiveThumbImage",
             "material.SwitchListTile.isThreeLine",
             "material.SwitchListTile.materialTapTargetSize",
             "material.SwitchListTile.visualDensity",
             "material.SwitchThemeData.materialTapTargetSize",
+            "material.ThemeData.colorScheme",
+            "material.ThemeData.disabledColor",
             "material.ThemeData.visualDensity",
             "material.ToggleButtons.renderBorder",
             "material.VisualDensity.horizontal",
             "material.VisualDensity.vertical",
+            "widgets.Banner.location",
+            "widgets.FadeInImage.image",
+            "widgets.FlutterLogo.style",
             "widgets.GridPaper.divisions",
             "widgets.GridPaper.interval",
-            "widgets.GridPaper.subdivisions"
+            "widgets.GridPaper.subdivisions",
+            "widgets.Image.image",
+            "widgets.ImageIcon.image",
+            "widgets.RawImage.image"
           ]
         },
         {
@@ -6661,7 +6694,6 @@
           "reason": "context",
           "needs": "the default colours and sizes this size style selects",
           "inputs": [
-            "cupertino.CupertinoListSection.type",
             "material.ListTile.style",
             "material.ListTileTheme.style",
             "material.ListTileThemeData.style"
@@ -6671,13 +6703,8 @@
           "reason": "context",
           "needs": "the default colours and sizes this switch selects; the widget resolves them into its other inputs",
           "inputs": [
-            "cupertino.CupertinoSwitch.applyTheme",
             "material.BottomNavigationBar.useLegacyColorScheme",
-            "material.Radio.useCupertinoCheckmarkStyle",
-            "material.RadioListTile.useCupertinoCheckmarkStyle",
             "material.SearchAnchor.isFullScreen",
-            "material.Switch.applyCupertinoTheme",
-            "material.SwitchListTile.applyCupertinoTheme",
             "material.TabBar.automaticIndicatorColorAdjustment",
             "material.ThemeData.applyElevationOverlayColor",
             "material.ThemeData.useMaterial3",
@@ -7051,7 +7078,6 @@
           "reason": "context",
           "needs": "the ribbon geometry of the painter",
           "inputs": [
-            "widgets.Banner.location",
             "widgets.BannerPainter.location"
           ]
         },
@@ -7261,49 +7287,28 @@
           "reason": "context",
           "needs": "the widget colour whose default each theme token is",
           "inputs": [
-            "material.ButtonThemeData.colorScheme",
-            "material.ThemeData.colorScheme"
+            "material.ButtonThemeData.colorScheme"
           ]
         },
         {
           "reason": "context",
           "needs": "the widget colour whose default this theme token is",
           "inputs": [
-            "cupertino.CupertinoThemeData.primaryContrastingColor",
-            "cupertino.NoDefaultCupertinoThemeData.primaryContrastingColor",
             "material.ColorScheme.background",
-            "material.ColorScheme.error",
             "material.ColorScheme.errorContainer",
-            "material.ColorScheme.inversePrimary",
-            "material.ColorScheme.inverseSurface",
-            "material.ColorScheme.outline",
-            "material.ColorScheme.outlineVariant",
-            "material.ColorScheme.primary",
-            "material.ColorScheme.primaryContainer",
             "material.ColorScheme.primaryFixed",
             "material.ColorScheme.primaryFixedDim",
             "material.ColorScheme.scrim",
-            "material.ColorScheme.secondary",
-            "material.ColorScheme.secondaryContainer",
             "material.ColorScheme.secondaryFixed",
             "material.ColorScheme.secondaryFixedDim",
             "material.ColorScheme.shadow",
-            "material.ColorScheme.surface",
             "material.ColorScheme.surfaceBright",
-            "material.ColorScheme.surfaceContainer",
-            "material.ColorScheme.surfaceContainerHigh",
-            "material.ColorScheme.surfaceContainerHighest",
-            "material.ColorScheme.surfaceContainerLow",
             "material.ColorScheme.surfaceContainerLowest",
             "material.ColorScheme.surfaceDim",
             "material.ColorScheme.surfaceTint",
-            "material.ColorScheme.surfaceVariant",
             "material.ColorScheme.tertiary",
-            "material.ColorScheme.tertiaryContainer",
             "material.ColorScheme.tertiaryFixed",
             "material.ColorScheme.tertiaryFixedDim",
-            "material.MaterialBasedCupertinoThemeData.primaryContrastingColor",
-            "material.ThemeData.disabledColor",
             "material.ThemeData.primaryColor",
             "material.ThemeData.primaryColorDark",
             "material.ThemeData.primaryColorLight",
@@ -7905,11 +7910,7 @@
           "reason": "resource",
           "needs": "the image bytes; the model stores them as an asset",
           "inputs": [
-            "rendering.RenderImage.image",
-            "widgets.FadeInImage.image",
-            "widgets.Image.image",
-            "widgets.ImageIcon.image",
-            "widgets.RawImage.image"
+            "rendering.RenderImage.image"
           ]
         },
         {
@@ -8022,8 +8023,7 @@
           "needs": "the control `brand-logo` of rules/controls/bindings.v1.json, which reads it",
           "inputs": [
             "painting.FlutterLogoDecoration.style",
-            "widgets.FlutterLogo.size",
-            "widgets.FlutterLogo.style"
+            "widgets.FlutterLogo.size"
           ]
         }
       ]
