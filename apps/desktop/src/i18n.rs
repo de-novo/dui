@@ -1,4 +1,5 @@
 //! Trilingual UI strings (`en`, `ko`, `zh-CN`) aligned 1:1 with `apps/canvas/src/i18n/messages.ts`.
+use crate::model_card::Unpainted;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UiLang {
@@ -45,6 +46,54 @@ impl UiLang {
             Self::En => format!("{changed} changed · {added} added · {removed} removed"),
             Self::Ko => format!("변경 {changed} · 추가 {added} · 삭제 {removed}"),
             Self::ZhCn => format!("变更 {changed} · 新增 {added} · 删除 {removed}"),
+        }
+    }
+
+    pub fn screens_changed(self, count: usize) -> String {
+        match self {
+            Self::En => format!("{count} changed"),
+            Self::Ko => format!("{count}개 변경됨"),
+            Self::ZhCn => format!("{count} 处变更"),
+        }
+    }
+
+    pub fn screens(self, count: usize) -> String {
+        match self {
+            Self::En => format!("{count} screens"),
+            Self::Ko => format!("화면 {count}개"),
+            Self::ZhCn => format!("{count} 个界面"),
+        }
+    }
+
+    pub fn unpainted(self, why: &Unpainted) -> String {
+        use Unpainted::{
+            InvalidExpanded, InvalidSource, LayoutFailed, NoComponent, NoModel, NoScreen,
+        };
+        match (self, why) {
+            (Self::En, NoModel) => "no source model archived for this run".to_owned(),
+            (Self::Ko, NoModel) => "이 실행에 보관된 소스 모델이 없습니다".to_owned(),
+            (Self::ZhCn, NoModel) => "此次运行没有归档的源模型".to_owned(),
+            (Self::En, NoScreen(path)) => format!("source model has no screen for {path}"),
+            (Self::Ko, NoScreen(path)) => format!("소스 모델에 {path} 화면이 없습니다"),
+            (Self::ZhCn, NoScreen(path)) => format!("源模型中没有 {path} 界面"),
+            (Self::En, NoComponent(from, name)) => {
+                format!("the {} model has no component {name}", from.label())
+            }
+            (Self::Ko, NoComponent(from, name)) => {
+                format!("{} 모델에 {name} 컴포넌트가 없습니다", from.label())
+            }
+            (Self::ZhCn, NoComponent(from, name)) => {
+                format!("{} 模型中没有组件 {name}", from.label())
+            }
+            (Self::En, InvalidExpanded(why)) => format!("invalid expanded model: {why}"),
+            (Self::Ko, InvalidExpanded(why)) => format!("확장 모델이 올바르지 않습니다: {why}"),
+            (Self::ZhCn, InvalidExpanded(why)) => format!("展开模型无效：{why}"),
+            (Self::En, InvalidSource(why)) => format!("invalid source model: {why}"),
+            (Self::Ko, InvalidSource(why)) => format!("소스 모델이 올바르지 않습니다: {why}"),
+            (Self::ZhCn, InvalidSource(why)) => format!("源模型无效：{why}"),
+            (Self::En, LayoutFailed(why)) => format!("layout failed: {why}"),
+            (Self::Ko, LayoutFailed(why)) => format!("레이아웃 실패: {why}"),
+            (Self::ZhCn, LayoutFailed(why)) => format!("布局失败：{why}"),
         }
     }
 
@@ -119,6 +168,8 @@ pub struct Strings {
     pub added: &'static str,
     pub removed: &'static str,
     pub changed: &'static str,
+    pub comment_open: &'static str,
+    pub comment_resolved: &'static str,
     pub overlay_short: &'static str,
     pub element_inspector: &'static str,
     pub box_model: &'static str,
@@ -200,6 +251,8 @@ static EN: Strings = Strings {
     added: "Added",
     removed: "Removed",
     changed: "Changed",
+    comment_open: "open",
+    comment_resolved: "resolved",
     overlay_short: "Overlay",
     element_inspector: "Element inspector",
     box_model: "Box model",
@@ -273,6 +326,8 @@ static KO: Strings = Strings {
     added: "추가됨",
     removed: "삭제됨",
     changed: "변경됨",
+    comment_open: "미해결",
+    comment_resolved: "해결됨",
     overlay_short: "오버레이",
     element_inspector: "요소 인스펙터",
     box_model: "박스 모델",
@@ -346,6 +401,8 @@ static ZH_CN: Strings = Strings {
     added: "新增",
     removed: "已删除",
     changed: "已变更",
+    comment_open: "待处理",
+    comment_resolved: "已解决",
     overlay_short: "差异叠加",
     element_inspector: "元素检查器",
     box_model: "盒模型",

@@ -208,7 +208,7 @@ impl DuiDesktopView {
                                 .text_xs()
                                 .text_center()
                                 .text_color(p.muted_foreground)
-                                .child(SharedString::from(reason)),
+                                .child(SharedString::from(self.lang.unpainted(&reason))),
                         )
                     })
                     .children(status_badge(tr.unrenderable, p.foreground, p.background, w))
