@@ -32,6 +32,7 @@ export function textField(facts, id = "text-field") {
 export function searchField(facts) {
   const [bar, plate] = [facts.size("search-field-expanded"), facts.view("search-field-expanded", "LinearLayout", 2)];
   const [icon, label] = [facts.view("search-field-expanded", "ImageView"), facts.label("search-field-expanded").frame];
+  const typed = facts.view("search-field-expanded", "SearchAutoComplete");
   const clear = facts.view("search-field-query-expanded", "ImageView", 1);
   const end = bar.width - plate.x - plate.width;
   const glyph = (name, shape, box) => ({ name, style: { ...centred, ...box, color: "$control" }, parts: [{ name: "i", style: { square: 24 }, glyph: shape }] });
@@ -49,7 +50,7 @@ export function searchField(facts) {
           glyph("icon", "search", { width: icon.width, height: icon.height }),
           {
             name: "plate",
-            style: { alignItems: "center", grow: 1, height: bar.height, paddingStart: label.x - plate.x },
+            style: { alignItems: "center", grow: 1, height: bar.height, paddingStart: label.x - plate.x, paddingBottom: bar.height - 2 * typed.y - typed.height },
             parts: [
               words("text", ["slot:text"]),
               words("placeholder", ["!slot:text"], { color: facts.textColor("search-field-expanded", "$hint") }),

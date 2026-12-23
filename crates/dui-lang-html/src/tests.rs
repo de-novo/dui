@@ -144,3 +144,10 @@ fn cascade_has_css_property(
             })
     })
 }
+
+/// Writes one page of a directory with this head and body.
+pub(crate) fn page(root: &Path, path: &str, head: &str, body: &str) {
+    let file = root.join(path);
+    fs::create_dir_all(file.parent().expect("parent")).expect("directory");
+    fs::write(file,format!("<!doctype html><html lang=en><head><title>Test</title>{head}</head><body>{body}</body></html>")).expect("page");
+}

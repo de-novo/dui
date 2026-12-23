@@ -76,6 +76,59 @@ pub(super) fn raw_fill_geometry_decision(
     })
 }
 
+/// Gives every layer the declared geometry; none when the value cannot be read as one.
+fn apply_declared_geometry(
+    geometry: FillGeometry,
+    layers: &mut [sm::FillLayer],
+    value: &sm::StyleValue,
+) -> Option<()> {
+    match value {
+        sm::StyleValue::FillLayers { layers: from } => {
+            if from.is_empty() {
+                geometry.apply(layers, geometry.initial())
+            } else {
+                geometry.copy(layers, from);
+                Some(())
+            }
+        }
+        sm::StyleValue::Unresolved { text, .. } => geometry.apply(layers, text),
+        sm::StyleValue::Keyword { value: keyword }
+            if matches!(
+                keyword.to_ascii_lowercase().as_str(),
+                "initial" | "unset" | "revert" | "revert-layer"
+            ) =>
+        {
+            geometry.apply(layers, geometry.initial())
+        }
+        sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. } => {
+            style_value_css_text(value).and_then(|text| geometry.apply(layers, &text))
+        }
+        sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::Filters { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
+        | sm::StyleValue::TextShadows { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. }
+        | sm::StyleValue::Token { .. } => None,
+    }
+}
+
 pub(super) fn compose_fill_geometry_decision(
     decision: Decision,
     ctx: ElementCascadeCtx<'_>,
@@ -112,50 +165,7 @@ pub(super) fn compose_fill_geometry_decision(
                 {
                     continue;
                 }
-                match &value {
-                    sm::StyleValue::FillLayers { layers: from } => {
-                        if from.is_empty() {
-                            geometry.apply(&mut layers, geometry.initial())
-                        } else {
-                            geometry.copy(&mut layers, from);
-                            Some(())
-                        }
-                    }
-                    sm::StyleValue::Unresolved { text, .. } => geometry.apply(&mut layers, text),
-                    sm::StyleValue::Keyword { value: keyword }
-                        if matches!(
-                            keyword.to_ascii_lowercase().as_str(),
-                            "initial" | "unset" | "revert" | "revert-layer"
-                        ) =>
-                    {
-                        geometry.apply(&mut layers, geometry.initial())
-                    }
-                    sm::StyleValue::Keyword { .. }
-                    | sm::StyleValue::Length { .. }
-                    | sm::StyleValue::Clamp { .. }
-                    | sm::StyleValue::LengthExpression { .. } => style_value_css_text(&value)
-                        .and_then(|text| geometry.apply(&mut layers, &text)),
-                    sm::StyleValue::Color { .. }
-                    | sm::StyleValue::Number { .. }
-                    | sm::StyleValue::Tracks { .. }
-                    | sm::StyleValue::GridAreas { .. }
-                    | sm::StyleValue::GridLine { .. }
-                    | sm::StyleValue::Transforms { .. }
-                    | sm::StyleValue::Filters { .. }
-                    | sm::StyleValue::Image { .. }
-                    | sm::StyleValue::ClipShape { .. }
-                    | sm::StyleValue::ScrollbarColor { .. }
-                    | sm::StyleValue::FontFeatures { .. }
-                    | sm::StyleValue::FontVariationAxes { .. }
-                    | sm::StyleValue::DashPattern { .. }
-                    | sm::StyleValue::NineSlice { .. }
-                    | sm::StyleValue::ImageSlice { .. }
-                    | sm::StyleValue::Reflection { .. }
-                    | sm::StyleValue::TextShadows { .. }
-                    | sm::StyleValue::BorderSpacing { .. }
-                    | sm::StyleValue::Position { .. }
-                    | sm::StyleValue::Token { .. } => None,
-                }
+                apply_declared_geometry(geometry, &mut layers, &value)
             }
         };
         if applied.is_none() {

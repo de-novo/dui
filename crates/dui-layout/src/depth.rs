@@ -11,6 +11,7 @@
 //! hides the back face it shows, paints nothing and orders nothing.
 
 mod crossing;
+pub(crate) mod empty;
 
 use crate::transform::{Matrix4, plane};
 
@@ -24,6 +25,8 @@ pub(crate) struct Plane {
     pub extent: (f64, f64, f64, f64),
     /// The plane faces away and hides its back; planes inside it can still face the viewer.
     pub hidden: bool,
+    /// The box draws nothing, so it cuts no plane that it crosses.
+    pub empty: bool,
     /// The plane this one is directly inside, as an index in its scene. The root names itself.
     pub parent: usize,
     /// The place among the planes of the same parent, before tree order.
@@ -159,6 +162,7 @@ struct Projected {
     /// Screen to layout page coordinates on the plane.
     inverse: [[f64; 3]; 3],
     context: Matrix4,
+    empty: bool,
 }
 
 impl Projected {
@@ -180,6 +184,7 @@ impl Projected {
             quad,
             inverse: invert(&plane(m))?,
             context: *m,
+            empty: plane_.empty,
         })
     }
 
@@ -212,6 +217,7 @@ fn nearer(
     }
     let (front, behind) = sides(a, b, &overlap)?;
     match (front, behind) {
+        (true, true) if a.empty || b.empty => Ok(None),
         (true, true) => Err("two planes intersect".into()),
         (true, false) => Ok(Some(true)),
         (false, true) => Ok(Some(false)),
@@ -317,6 +323,7 @@ mod tests {
             context: translation(0.0, 0.0, depth),
             extent,
             hidden: false,
+            empty: false,
             parent: 0,
             z: 0.0,
         }
@@ -372,6 +379,7 @@ mod tests {
                 context: turned_about_y(40.0, 50.0),
                 extent: (0.0, 0.0, 100.0, 100.0),
                 hidden: false,
+                empty: false,
                 parent: 0,
                 z: 0.0,
             },
@@ -396,6 +404,10 @@ mod tests {
             panic!("both halves are clipped: {passes:?}");
         };
         assert!((back - 50.0).abs() < 1e-6 && front < 50.0, "{passes:?}");
+        // A box that draws nothing cuts nothing.
+        let mut planes = planes;
+        planes[0].empty = true;
+        assert_eq!(planes_of(&planes), Ok(vec![0, 1]));
         // Turned about its own edge, the plane stays behind the flat one on one side.
         let planes = [
             plane_at("flat", 0.0, (0.0, 0.0, 100.0, 100.0)),
@@ -404,6 +416,7 @@ mod tests {
                 context: multiply(&translation(0.0, 0.0, -1.0), &turned_about_y(40.0, 0.0)),
                 extent: (0.0, 0.0, 100.0, 100.0),
                 hidden: false,
+                empty: false,
                 parent: 0,
                 z: 0.0,
             },

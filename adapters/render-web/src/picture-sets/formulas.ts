@@ -38,6 +38,18 @@ const formula = (style: Style, ...children: SceneNode[]): SceneNode =>
     children,
   );
 
+const root = (...children: SceneNode[]) => group("msqrt", children);
+const index = (text: string) => mn(text, { mathStyle: "compact", mathDepth: "add(2)" });
+// An empty box `width` wide from `above` the baseline to `below` it, all in px.
+const space = (width: number, above: number, below: number) =>
+  group(
+    "mspace",
+    [],
+    { width: `${width}px`, height: `${above + below}px` },
+    { width: `${width}px`, height: `${above}px`, depth: `${below}px` },
+  );
+const over = (text: string) => token("mo", text, SMALLER);
+
 const cell = (child: SceneNode) =>
   el(
     "mtd",
@@ -62,6 +74,19 @@ export function formulaPictures(): void {
           run("ab "),
           formula({}, mn("1"), mo("+"), mn("2"), mo("="), mn("3")),
           run(" cd"),
+        ]),
+      ],
+    ],
+    [
+      "formula raised",
+      [
+        div({ fontFamily: "DuiCellMath", fontSize: "30px" }, [
+          run("ab "),
+          formula({ verticalAlign: "super" }, mn("1"), mo("+"), mn("2")),
+          run(" cd "),
+          formula({ verticalAlign: "sub" }, fraction(mn("1"), mn("2"))),
+          run(" ef "),
+          formula({ verticalAlign: "middle" }, mn("3")),
         ]),
       ],
     ],
@@ -146,5 +171,96 @@ export function formulaPictures(): void {
       ],
     ],
   ];
-  for (const [name, scene] of scenes) picture("display", name, scene, {}, {}, FONT);
+  for (const [name, scene] of [...scenes, ...signScenes()])
+    picture("display", name, scene, {}, {}, FONT);
+}
+
+// Signs that are drawn larger than their text: in another form of the font, or from pieces.
+function signScenes(): [name: string, scene: SceneNode[]][] {
+  const between = (...children: SceneNode[]) => row(mo("⟨"), ...children, mo("⟩"));
+  const display: Style = { mathStyle: "normal" };
+  return [
+    [
+      "formula brackets",
+      [
+        formula(
+          {},
+          between(mn("1")),
+          between(fraction(mn("2"), mn("3"))),
+          between(space(10, 50, 12)),
+        ),
+      ],
+    ],
+    [
+      "formula brackets alone",
+      [formula({}, mo("⟨", { minsize: "50px" }), mo("⟩")), formula({}, mo("⟨"), mo("⟩"))],
+    ],
+    [
+      "formula brackets sized",
+      [
+        formula(
+          {},
+          row(mo("⟨", { maxsize: "30px" }), space(6, 40, 20), mo("⟩")),
+          row(mo("⟨", { stretchy: "false" }), space(6, 20, 8)),
+          row(mo("⟨", { symmetric: "false" }), space(6, 44, 0)),
+        ),
+      ],
+    ],
+    [
+      "formula sums",
+      [
+        formula(
+          display,
+          group("munderover", [mo("∑"), script("1"), script("23")]),
+          mn("4"),
+          mo("∑", { largeop: "false" }),
+        ),
+        formula({}, mo("∑"), mn("5")),
+      ],
+    ],
+    [
+      "formula integrals",
+      [formula(display, group("msubsup", [mo("∫"), script("1"), script("2")]), mn("3"))],
+    ],
+    [
+      "formula roots",
+      [formula({}, root(mn("1")), root(fraction(mn("2"), mn("3"))), root(space(12, 50, 20)))],
+    ],
+    ["formula root in display", [formula(display, root(mn("1"), mo("+"), root(mn("2"))))]],
+    [
+      "formula root index",
+      [
+        formula(
+          {},
+          group("mroot", [mn("1"), index("3")]),
+          group("mroot", [space(12, 50, 20), index("45")]),
+        ),
+      ],
+    ],
+    [
+      "formula braces",
+      [
+        formula(
+          display,
+          group("mover", [row(mn("1"), mo("+"), mn("2")), over("⏞")]),
+          group("mover", [mn("1234567"), over("⏞")]),
+        ),
+      ],
+    ],
+    // Chrome 161 leaves out what of a long arrow is in another tile (256px) than its box.
+    [
+      "formula arrows",
+      [
+        formula(
+          display,
+          group("munder", [mn("89"), over("→")]),
+          group("mover", [mn("123456"), over("→")]),
+        ),
+      ],
+    ],
+    [
+      "formula signs right to left",
+      [formula({ writingDirection: "rtl" }, between(fraction(mn("1"), mn("2"))), root(mn("3")))],
+    ],
+  ];
 }

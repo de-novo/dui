@@ -4,6 +4,7 @@
 import { edgeLight } from "../glass-edge.mjs";
 import { round } from "../look-facts.mjs";
 import { chevron } from "../shapes.mjs";
+import { styledOpen, styledRows, toggleButton } from "./styled-buttons.mjs";
 import { pair, placed, text, unmeasured } from "./shared.mjs";
 
 const SIZES = ["mini", "small", "medium", "large"];
@@ -148,6 +149,7 @@ export function button(facts) {
       }
     }
   }
+  when.push(...styledRows(facts, (size) => geometry(facts, size).box.fontSize));
   const plainColors = paint(facts, "plain", "");
   const unseen = STYLES.flatMap((style) =>
     STATES.filter((state) => !titleInactive(facts, id(style, "medium", state))).map((state) => ({
@@ -162,6 +164,7 @@ export function button(facts) {
       { if: ["variant:glass|prominent-glass"], what: "The glass material: its blur and its shadow; one measured fill is drawn, with the light along its edge" },
       { if: ["variant:prominent-glass"], what: "The title blends with the glass under it; its color over the measured fill is drawn" },
       unmeasured("The second line and the arrows in the other sizes", "slot:subtitle", "!size:medium"),
+      ...styledOpen,
       ...unseen,
     ],
     root: {
@@ -174,7 +177,11 @@ export function button(facts) {
         { name: "icon", style: { position: "relative" }, slot: "icon" },
         { name: "texts", style: { position: "relative", direction: "column" }, parts: [text("content", "content"), text("label", "label"), subtitle(facts)] },
         indicator(facts),
+        // The rows of a menu show when the button is touched.
+        { name: "menu", style: { display: "none" }, slot: "menu" },
       ],
     },
   };
 }
+
+export const buttonToggle = (facts) => toggleButton(facts, (size) => geometry(facts, size).box);

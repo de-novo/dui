@@ -35,6 +35,7 @@ mod font_containers;
 mod font_face;
 mod font_palette;
 mod grid_areas;
+mod image_alpha;
 mod item_schema;
 mod json;
 mod length;
@@ -144,6 +145,7 @@ pub use font_palette::{FontPaletteValues, PaletteOverride};
 pub use grid_areas::{
     GridAreaBounds, grid_template_area_rects, is_valid_grid_area_cell_name, is_valid_grid_line_name,
 };
+pub use image_alpha::ImageAlpha;
 pub use item_schema::{Field, ItemSchema};
 pub use json::ScreenEdge;
 pub use length::{Length, LengthExpressionNode, LengthUnit, RoundStrategy, anchor_side_valid};
@@ -208,7 +210,7 @@ pub use tree::{
     shows_no_children,
 };
 pub use type_ref::TypeRef;
-pub use validate::{ModelError, validate, validate_and_find_node};
+pub use validate::{ModelError, style_keywords, validate, validate_and_find_node};
 pub use value::{
     FractionTrack, GridTrack, GridTrackKeyword, MinMaxTrack, NineSliceAmount, NineSliceEdges,
     NineSliceKeyword, NineSliceRepeat, NineSliceRepeatAxes, PENDING_CSS_CALCULATION,

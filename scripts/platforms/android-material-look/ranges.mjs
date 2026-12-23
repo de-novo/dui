@@ -51,6 +51,13 @@ function marked(own, marks) {
 
 const stepped = (own) => own.parts.some(({ name }) => name === "steps");
 
+/// The library leaves out a mark whose middle lies within the gap beside a handle. A part with a
+/// handle at both of its ends cuts such a mark.
+const CUT = {
+  if: ["!is:steps=0"],
+  what: "Between the handles, a mark in the gap beside one of them is cut instead of left out",
+};
+
 export const slider = ({ compose, facts }) =>
   rails(compose.slider, facts, "slider", ["handle"], (own) => {
     Object.assign(part(own, "active").style, {
@@ -67,8 +74,8 @@ export const slider = ({ compose, facts }) =>
     } else own.parts = own.parts.map((one) => (one.name === "stop" ? stop(one, "right") : one));
   });
 
-export const rangeSlider = ({ compose, facts }) =>
-  rails(compose["range-slider"], facts, "range-slider", ["start-handle", "end-handle"], (own) => {
+export const rangeSlider = ({ compose, facts }) => {
+  const look = rails(compose["range-slider"], facts, "range-slider", ["start-handle", "end-handle"], (own) => {
     Object.assign(part(own, "before").style, {
       left: -CORNER,
       width: amount("start", CORNER - GAP),
@@ -88,6 +95,8 @@ export const rangeSlider = ({ compose, facts }) =>
         one.name === "stop" ? stop(one, "right") : one.name === "start" ? stop(one, "left") : one,
       );
   });
+  return { ...look, open: [...(look.open ?? []), CUT] };
+};
 
 /// A wavy line lies flat near both ends: the library's `waveAmplitudeRampProgressMin` and `Max`.
 const WAVES = ["above:0.1", "!above:0.9"];

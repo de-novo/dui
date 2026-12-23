@@ -12,9 +12,10 @@ const isNode = (value) => !!value && typeof value === "object" && isText(value.t
 /** The content of a widget, from the arguments its class explains. `rest` holds the others. */
 export function readContent({ platform, type, arguments: given = {}, kind, apple }, taken = () => true) {
   const found = { children: [], style: [], unresolved: [], rest: {}, slots: {}, states: [], numbers: {}, calendar: {}, first: [], replaced: new Set() };
-  const { exact: named = {}, any } = contentRules(platform, type, kind);
+  const { exact: named = {}, any: shared } = contentRules(platform, type, kind);
   // A rule that only gives another name has done its work (`namedArguments`).
-  const exact = Object.fromEntries(Object.entries(named).filter(([, rule]) => !isNaming(rule)));
+  const read = (rules) => Object.fromEntries(Object.entries(rules).filter(([, rule]) => !isNaming(rule)));
+  const [exact, any] = [read(named), read(shared)];
   const rules = { ...any, ...exact };
   const seen = new Set();
   // In the order of the rules, which is the order on screen, not that of the source.

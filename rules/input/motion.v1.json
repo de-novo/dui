@@ -2925,9 +2925,9 @@
         "AnimatedCrossFade": {
           "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$secondCurve"}}}},
           "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$firstCurve"}}}},
-          "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$sizeCurve"}}, "changes": "size", "anchor": [0.5, 0], "clip": true},
-          "back": {"enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$firstCurve"}}}}}}, "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$secondCurve"}}}}}}, "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$sizeCurve"}}}}, "changes": "size", "anchor": [0.5, 0], "clip": true}},
-          "defaults": {"reverseDuration": "$duration", "firstCurve": "Curves.linear", "secondCurve": "Curves.linear", "sizeCurve": "Curves.linear"}
+          "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$sizeCurve"}}, "changes": "size", "anchor": "alignment", "clip": true},
+          "back": {"enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$firstCurve"}}}}}}, "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$secondCurve"}}}}}}, "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$sizeCurve"}}}}, "changes": "size", "anchor": "alignment", "clip": true}},
+          "defaults": {"reverseDuration": "$duration", "firstCurve": "Curves.linear", "secondCurve": "Curves.linear", "sizeCurve": "Curves.linear", "alignment": "topCenter"}
         },
         "FadeInImage": {
           "open": {"$transition": "custom"},

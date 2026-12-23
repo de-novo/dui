@@ -21,6 +21,7 @@ impl Scene<'_> {
             "rest" => fraction("value").map(|value| 1.0 - value),
             "neutral-rest" => fraction("neutral").map(|neutral| 1.0 - neutral),
             "start-rest" => fraction("start").map(|start| 1.0 - start),
+            "secondary-rest" => fraction("secondary").map(|secondary| 1.0 - secondary),
             "span" => fraction("value")
                 .zip(fraction("start"))
                 .map(|(value, start)| (value - start).max(0.0)),
@@ -40,9 +41,14 @@ impl Scene<'_> {
             }
             "level" => self.raw("value").map(|value| value - low),
             // How often the part that another number tells fits into the range.
-            _ => match name.strip_prefix("whole-") {
-                Some(part) => self.computed(part)?.map(turned),
-                None => self.stated(name)?,
+            _ => match (name.strip_prefix("whole-"), name.rsplit_once('/')) {
+                (Some(part), _) => self.computed(part)?.map(turned),
+                // One number in as many parts as another tells.
+                (None, Some((whole, parts))) => self
+                    .computed(whole)?
+                    .zip(self.computed(parts)?.filter(|parts| *parts != 0.0))
+                    .map(|(whole, parts)| whole / parts),
+                (None, None) => self.stated(name)?,
             },
         })
     }

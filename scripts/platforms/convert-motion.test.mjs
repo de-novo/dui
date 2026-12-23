@@ -207,7 +207,7 @@ test("shared elements and moved items change their box", () => {
   assert.equal(shared("Compose", "sharedElement", { boundsTransform: call("tween") }).timing.durationMs, 300);
   assert.equal(shared("Compose", "sharedElement", {}).timing.easing.stiffness, 400);
   const bounds = (given) => shared("Compose", "sharedBounds", given).geometry;
-  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true };
+  const wide = { changes: "both", matched: "other", scaled: { fit: "width", x: 0.5, y: 0.5 }, keepsPlace: true, clipsFading: true };
   assert.deepEqual(bounds({}), wide);
   assert.deepEqual(bounds({ resizeMode: "SharedTransitionDefaults.ResizeMode" }), wide);
   const covering = call("ResizeMode.scaleToBounds", { contentScale: "ContentScale.Crop", alignment: "Alignment.TopStart" });
@@ -461,6 +461,14 @@ test("Flutter widgets animate their content", () => {
   assert.equal(out.timing.easing.kind, "flipped");
   const cross = widget("AnimatedCrossFade", { duration: 100 });
   assert.deepEqual(cross[2].geometry, { changes: "size", anchor: { x: 0.5, y: 0 }, clip: true });
+  // api.flutter.dev AnimatedCrossFade.alignment: "How the child should be aligned while the size is animating."
+  const anchorOf = (type, alignment) => widget(type, { duration: 100, alignment }).at(-1).geometry.anchor;
+  for (const type of ["AnimatedCrossFade", "AnimatedSize"]) {
+    assert.deepEqual(anchorOf(type, "Alignment.bottomRight"), { x: 1, y: 1 });
+    // An alignment counts from the center: -1 is the left or the top edge.
+    assert.deepEqual(anchorOf(type, { type: "Alignment", arguments: { x: 0.5, y: -1 } }), { x: 0.75, y: 0 });
+    assert.deepEqual(anchorOf(type, { type: "AlignmentDirectional", arguments: { start: 1, y: 0 } }), { x: 1, y: 0.5 });
+  }
 });
 
 test("an edge of Android glows before version 12", () => {

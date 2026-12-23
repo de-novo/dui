@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { DROPPED_REFERENCE_CSS, WATCH_DROPPED_CSS } from "./dropped-css.js";
 import { stageCellFontAssets } from "./cell-fonts.js";
+import { stageCellImageAssets } from "./cell-images.js";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -324,11 +325,12 @@ async function checkCell(
   const captures: string[] = [];
   const staleFrames: string[] = [];
   const errors: string[] = [];
-  // The test fonts a model's faces name are served from a folder of archive assets.
+  // The test fonts a model's faces name, and the pictures its images name, are served from
+  // a folder of archive assets.
   const assets = join(outRoot, "assets");
-  const fontBase = stageCellFontAssets(model, assets)
-    ? pathToFileURL(`${assets}/`).href
-    : undefined;
+  const fonts = stageCellFontAssets(model, assets);
+  const pictures = stageCellImageAssets(model, assets);
+  const fontBase = fonts || pictures ? pathToFileURL(`${assets}/`).href : undefined;
   for (const view of spec.views as Json[]) {
     const input = { ...spec.input, ...view.input, ...(fontBase ? { assetBaseUrl: fontBase } : {}) };
     const page = await cdp.page(view.width, view.height, resolvedRenderColorScheme(model, input));

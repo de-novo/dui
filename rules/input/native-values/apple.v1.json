@@ -2226,7 +2226,7 @@
       "size": "fontSize"
      },
      "given": {
-      "weight": "bold"
+      "weight": "semibold"
      },
      "inputs": [
       "UIKit.UIFont.boldSystemFont(ofSize:)"

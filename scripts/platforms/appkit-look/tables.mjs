@@ -239,6 +239,9 @@ export function table(facts) {
   };
 }
 
+/// The font size of the title of a group.
+const GROUP_SIZE = 11;
+
 /// One row: its cells at the columns' places, or the title of a group.
 export function tableRow(facts) {
   const { rowHeight, font } = parts(facts, STYLES.inset);
@@ -271,11 +274,12 @@ export function tableRow(facts) {
         { if: [...SIDEBAR, "selected"], style: { color: ink("sidebarChosenInk", list) } },
         { if: [...SIDEBAR, "selected", "focused"], style: { color: ink("sidebarChosenInkFocused", `${list}-focused`) } },
         ...group,
-        { if: ["has:group"], style: { fontSize: 11, fontWeight: 600, color: facts.color("tableGroup", "table-group", "groupInk", "color") } },
+        { if: ["has:group"], style: { fontSize: GROUP_SIZE, fontWeight: 600, color: facts.color("tableGroup", "table-group", "groupInk", "color") } },
         { if: ["has:group", ...SIDEBAR], style: { color: facts.color("sidebarGroup", "table.source-list-group", "groupInk", "color") } },
       ],
       parts: [
-        { name: "title", only: ["has:group"], style: { whiteSpace: "nowrap" }, slot: "content" },
+        // Its baseline is that of a cell in the font of the rows.
+        { name: "title", only: ["has:group"], style: { whiteSpace: "nowrap", marginTop: Math.round(font.ascender) - GROUP_SIZE }, slot: "content" },
         {
           name: "cell",
           repeat: "slot:content",

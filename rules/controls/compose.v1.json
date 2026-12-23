@@ -2913,8 +2913,12 @@
                   "slots": {
                     "text": "text"
                   },
+                  "state": [
+                    "focused"
+                  ],
                   "texts": {
-                    "label": "Date"
+                    "label": "Date",
+                    "placeholder": "MM/DD/YYYY"
                   }
                 }
               }
@@ -2946,8 +2950,12 @@
                   "slots": {
                     "text": "text"
                   },
+                  "state": [
+                    "focused"
+                  ],
                   "texts": {
-                    "label": "Start date"
+                    "label": "Start date",
+                    "placeholder": "MM/DD/YYYY"
                   }
                 }
               },
@@ -12692,25 +12700,6 @@
             "!has:hour"
           ],
           "what": "The hand of the dial; the hour is not known"
-        },
-        {
-          "if": [
-            "is:minute-dial=1",
-            "has:minute",
-            "!is:minute=0",
-            "!is:minute=5",
-            "!is:minute=10",
-            "!is:minute=15",
-            "!is:minute=20",
-            "!is:minute=25",
-            "!is:minute=30",
-            "!is:minute=35",
-            "!is:minute=40",
-            "!is:minute=45",
-            "!is:minute=50",
-            "!is:minute=55"
-          ],
-          "what": "The part of a number the disc covers, which takes the color of the chosen one"
         }
       ],
       "root": {
@@ -12882,6 +12871,222 @@
             },
             "parts": [
               {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 104,
+                  "top": 3,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "12"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 155,
+                  "top": 17,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "1"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 191,
+                  "top": 54,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "2"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 205,
+                  "top": 104,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "3"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 191,
+                  "top": 155,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "4"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 155,
+                  "top": 191,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "5"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 104,
+                  "top": 205,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "6"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 53,
+                  "top": 191,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "7"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 17,
+                  "top": 154,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "8"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 104,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "9"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 17,
+                  "top": 54,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "10"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "!variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 54,
+                  "top": 17,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "11"
+              },
+              {
                 "name": "selector",
                 "only": [
                   "!variant:twenty-four",
@@ -12930,8 +13135,198 @@
                       "top": 3,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -3,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": {
+                              "times": "hour",
+                              "by": -30
+                            }
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 3,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 155,
+                              "top": 17,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "1"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 191,
+                              "top": 54,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "2"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 205,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "3"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 191,
+                              "top": 155,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "4"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 155,
+                              "top": 191,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "5"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 205,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "6"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 53,
+                              "top": 191,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "7"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 17,
+                              "top": 154,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "8"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 3,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "9"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 17,
+                              "top": 54,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "10"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 54,
+                              "top": 17,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "11"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -12939,7 +13334,7 @@
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -12951,23 +13346,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=12"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "12"
+                "text": "0"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -12979,23 +13364,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=1"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "1"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13007,23 +13382,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=2"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "2"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13035,23 +13400,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=3"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "3"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13063,23 +13418,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=4"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "4"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13091,23 +13436,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=5"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "5"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13119,23 +13454,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=6"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "6"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13147,23 +13472,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=7"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "7"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13175,23 +13490,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=8"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "8"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13203,23 +13508,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=9"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "9"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13231,23 +13526,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=10"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "10"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "!variant:twenty-four",
+                  "variant:twenty-four",
                   "!is:minute-dial=1"
                 ],
                 "style": {
@@ -13259,17 +13544,223 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=11"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "11"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 104,
+                  "top": 35,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "12"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 139,
+                  "top": 44,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "13"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 164,
+                  "top": 70,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "14"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 173,
+                  "top": 104,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "15"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 164,
+                  "top": 139,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "16"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 139,
+                  "top": 164,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "17"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 104,
+                  "top": 173,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "18"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 69,
+                  "top": 164,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "19"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 44,
+                  "top": 138,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "20"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 35,
+                  "top": 104,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "21"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 44,
+                  "top": 70,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "22"
+              },
+              {
+                "name": "label",
+                "type": "bodyLarge",
+                "only": [
+                  "variant:twenty-four",
+                  "!is:minute-dial=1"
+                ],
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                  "left": 70,
+                  "top": 44,
+                  "square": 48,
+                  "color": "$onSurface"
+                },
+                "text": "23"
               },
               {
                 "name": "selector",
@@ -13332,8 +13823,198 @@
                       "top": 3,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -3,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": {
+                              "times": "hour",
+                              "by": -30
+                            }
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 3,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "0"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 155,
+                              "top": 17,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "1"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 191,
+                              "top": 54,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "2"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 205,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "3"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 191,
+                              "top": 155,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "4"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 155,
+                              "top": 191,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "5"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 205,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "6"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 53,
+                              "top": 191,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "7"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 17,
+                              "top": 154,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "8"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 3,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "9"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 17,
+                              "top": 54,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "10"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 54,
+                              "top": 17,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "11"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13384,8 +14065,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": 0
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13436,8 +14304,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -30
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13488,8 +14543,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -60
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13540,8 +14782,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -90
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13592,8 +15021,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -120
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13644,8 +15260,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -150
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13696,8 +15499,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -180
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13748,8 +15738,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -210
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13800,8 +15977,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -240
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13852,8 +16216,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -270
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13904,8 +16455,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -300
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13956,8 +16694,195 @@
                       "top": 35,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -35,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": -330
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 35,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "12"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "13"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "14"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 173,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 164,
+                              "top": 139,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "16"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 139,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "17"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 173,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "18"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 69,
+                              "top": 164,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "19"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 138,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 35,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "21"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 44,
+                              "top": 70,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "22"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 70,
+                              "top": 44,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "23"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
@@ -13965,8 +16890,7 @@
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -13977,24 +16901,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=0"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
                 "text": "0"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14005,24 +16918,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=1"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "1"
+                "text": "5"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14033,24 +16935,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=2"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "2"
+                "text": "10"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14061,24 +16952,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=3"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "3"
+                "text": "15"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14089,24 +16969,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=4"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "4"
+                "text": "20"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14117,24 +16986,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=5"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "5"
+                "text": "25"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14145,24 +17003,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=6"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "6"
+                "text": "30"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14173,24 +17020,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=7"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "7"
+                "text": "35"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14201,24 +17037,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=8"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "8"
+                "text": "40"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14229,24 +17054,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=9"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "9"
+                "text": "45"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14257,24 +17071,13 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=10"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "10"
+                "text": "50"
               },
               {
                 "name": "label",
                 "type": "bodyLarge",
                 "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
+                  "is:minute-dial=1"
                 ],
                 "style": {
                   "alignItems": "center",
@@ -14285,353 +17088,7 @@
                   "square": 48,
                   "color": "$onSurface"
                 },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=11"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "11"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 104,
-                  "top": 35,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=12"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "12"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 139,
-                  "top": 44,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=13"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "13"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 164,
-                  "top": 70,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=14"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "14"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 173,
-                  "top": 104,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=15"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "15"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 164,
-                  "top": 139,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=16"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "16"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 139,
-                  "top": 164,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=17"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "17"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 104,
-                  "top": 173,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=18"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "18"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 69,
-                  "top": 164,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=19"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "19"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 44,
-                  "top": 138,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=20"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "20"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 35,
-                  "top": 104,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=21"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "21"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 44,
-                  "top": 70,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=22"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "22"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "variant:twenty-four",
-                  "!is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 70,
-                  "top": 44,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:hour=23"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "23"
+                "text": "55"
               },
               {
                 "name": "selector",
@@ -14681,334 +17138,200 @@
                       "top": 3,
                       "square": 48,
                       "borderRadius": 24,
+                      "overflow": "hidden",
                       "background": "$primary"
-                    }
+                    },
+                    "parts": [
+                      {
+                        "name": "under",
+                        "style": {
+                          "position": "absolute",
+                          "left": -104,
+                          "top": -3,
+                          "square": 256,
+                          "transformOriginX": "50%",
+                          "transformOriginY": "50%",
+                          "transform": {
+                            "rotate": {
+                              "times": "minute",
+                              "by": -6
+                            }
+                          }
+                        },
+                        "parts": [
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 3,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "0"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 155,
+                              "top": 17,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "5"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 191,
+                              "top": 54,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "10"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 205,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "15"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 191,
+                              "top": 155,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "20"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 155,
+                              "top": 191,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "25"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 104,
+                              "top": 205,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "30"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 53,
+                              "top": 191,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "35"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 17,
+                              "top": 154,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "40"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 3,
+                              "top": 104,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "45"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 17,
+                              "top": 54,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "50"
+                          },
+                          {
+                            "name": "label",
+                            "type": "bodyLarge",
+                            "style": {
+                              "alignItems": "center",
+                              "justifyContent": "center",
+                              "position": "absolute",
+                              "left": 54,
+                              "top": 17,
+                              "square": 48,
+                              "color": "$onPrimary"
+                            },
+                            "text": "55"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 104,
-                  "top": 3,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=0"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "0"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 155,
-                  "top": 17,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=5"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "5"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 191,
-                  "top": 54,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=10"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "10"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 205,
-                  "top": 104,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=15"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "15"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 191,
-                  "top": 155,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=20"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "20"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 155,
-                  "top": 191,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=25"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "25"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 104,
-                  "top": 205,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=30"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "30"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 53,
-                  "top": 191,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=35"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "35"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 17,
-                  "top": 154,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=40"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "40"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 3,
-                  "top": 104,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=45"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "45"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 17,
-                  "top": 54,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=50"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "50"
-              },
-              {
-                "name": "label",
-                "type": "bodyLarge",
-                "only": [
-                  "is:minute-dial=1"
-                ],
-                "style": {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                  "left": 54,
-                  "top": 17,
-                  "square": 48,
-                  "color": "$onSurface"
-                },
-                "when": [
-                  {
-                    "if": [
-                      "is:minute=55"
-                    ],
-                    "style": {
-                      "color": "$onPrimary"
-                    }
-                  }
-                ],
-                "text": "55"
               }
             ]
           }

@@ -17,7 +17,7 @@ export function statusItem(facts) {
         { if: ["slot:content"], style: { paddingX: 0 } },
         { if: ["disabled"], style: { color: "$tertiaryLabel" } },
       ],
-      parts: [{ name: "icon", slot: "icon", only: ["!slot:content"] }, { ...text("label", "label"), only: ["!slot:content"] }, { name: "view", slot: "content" }],
+      parts: [{ name: "icon", slot: "icon", only: ["!slot:content"] }, { ...text("label", "label"), only: ["!slot:content"], style: { whiteSpace: "nowrap", alignSelf: "start", marginTop: title.y } }, { name: "view", slot: "content" }],
     },
   };
 }

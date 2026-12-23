@@ -102,6 +102,10 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         line.width *= scale;
         line.height *= scale;
         line.baseline *= scale;
+        for glyph in &mut line.glyphs {
+            glyph.x *= scale;
+            glyph.y *= scale;
+        }
         line.style.font.size *= scale;
         line.style.font.letter_spacing *= scale;
         line.style.font.word_spacing *= scale;

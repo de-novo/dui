@@ -468,7 +468,11 @@ pub struct GeometryTransition {
     /// The content is cut at the changing box.
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,
-    /// The radii of the corners of that cut: top left, top right, bottom right and bottom
+    /// The content is cut at the changing box, at square corners, as long as the opacity of the
+    /// node is below 1: a layer that fades has a picture of its own that is as large as the box.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub clips_fading: bool,
+    /// The radii of the corners of the cut of `clip`: top left, top right, bottom right and bottom
     /// left. A percentage is of the smaller side of the changing box. Absent means square.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip_radii: Option<[Length; 4]>,

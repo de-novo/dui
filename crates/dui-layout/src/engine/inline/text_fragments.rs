@@ -146,6 +146,7 @@ fn segment_fragment(
         marker_symbol: None,
         turn: None,
         squeeze: None,
+        glyphs: Vec::new(),
         x,
         y: line.y,
         width: 0.0,

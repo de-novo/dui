@@ -28,7 +28,6 @@ export function segmentedControl(facts) {
       source: "measured",
       style: {
         height,
-        padding: inset,
         borderRadius: height / 2,
         background: facts.color("segmentedTrack", "segmented-control", "trackColor"),
         color: "$label",
@@ -37,7 +36,8 @@ export function segmentedControl(facts) {
       parts: [
         {
           name: "segment",
-          style: { grow: 1, shrink: 1, flexBasis: 0, minWidth: 0, direction: "column" },
+          // The segments share the whole track; the capsule lies inside its segment.
+          style: { grow: 1, shrink: 1, flexBasis: 0, minWidth: 0, direction: "column", padding: inset },
           repeat: "slot:content",
           slot: "item",
         },

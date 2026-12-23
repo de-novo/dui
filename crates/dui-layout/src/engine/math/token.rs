@@ -8,10 +8,11 @@ use super::{
     },
     attribute::{boolean, length},
     edges::Styled,
+    enlarge::Ask,
     metrics::{Arrangement, Metrics, grid},
     operator::{Core, Form},
     part::Content,
-    prepare::{Setter, Stretch},
+    prepare::Setter,
 };
 use crate::controls::attribute;
 use dui_core::source_model::{self as sm, StyleProperty as P};
@@ -86,20 +87,10 @@ pub(super) fn core(element: &sm::Element, own: Styled<'_>) -> Core {
         symmetric: boolean(element, "symmetric"),
         large: boolean(element, "largeop"),
         movable_limits: boolean(element, "movablelimits"),
+        least: length(element, "minsize", units),
+        most: length(element, "maxsize", units),
         em: text_style(own.style, own.env).font.size,
     }
-}
-
-/// How far below its place a glyph is drawn so that its middle is that of what it stretches
-/// to (§3.2.4.3).
-fn lowered(size: Metrics, stretch: Stretch, axis: f64) -> f64 {
-    let (up, down) = if stretch.symmetric {
-        let half = (stretch.ascent - axis).max(stretch.descent + axis);
-        (half + axis, half - axis)
-    } else {
-        (stretch.ascent, stretch.descent)
-    };
-    ((size.ascent - size.descent) - (up - down)) / 2.0
 }
 
 impl Setter<'_> {
@@ -108,35 +99,35 @@ impl Setter<'_> {
         &mut self,
         element: &sm::Element,
         own: Styled<'_>,
-        stretch: Option<Stretch>,
+        ask: Ask,
     ) -> Option<Content> {
         let text = line(&text(&element.children, own)?, own);
-        let core = (element.tag == "mo").then(|| core(element, own));
-        let mut size = self.ink(&text, &untransformed(element, own)?, own);
-        let baseline = size.ascent;
-        if let Some(stretch) = stretch
-            && text.chars().count() == 1
-        {
-            let axis = self.font(own).axis_height;
-            let down = lowered(size, stretch, grid(axis));
-            if stretch.ascent + stretch.descent > size.ascent + size.descent + 1.0 {
-                let reason = "stretchy: the glyph is drawn at its normal size";
-                self.notes.reason(&element.id, reason);
-            }
-            size.ascent -= down;
-            size.descent += down;
+        let mut core = (element.tag == "mo").then(|| core(element, own));
+        if let Some(core) = &mut core {
+            core.placed = ask.form;
         }
-        Some(Content {
-            arrangement: Arrangement {
-                size,
-                ..Arrangement::default()
-            },
-            others: element.children.clone(),
-            baseline: Some(baseline),
-            core,
+        let mut content = Content {
             space: element.tag == "mtext",
             ..Content::default()
-        })
+        };
+        let size = self.ink(&text, &untransformed(element, own)?, own);
+        let mut chars = text.chars();
+        let enlarged = match (&core, chars.next(), chars.next()) {
+            (Some(core), Some(only), None) => self.enlarged(core, (only, size), own, ask.target),
+            _ => None,
+        };
+        content.core = core;
+        content.arrangement.size = enlarged.as_ref().map_or(size, |grown| grown.size);
+        if let Some(sign) = enlarged.and_then(|grown| {
+            content.italic = grown.italic;
+            grown.sign
+        }) {
+            content.sign = Some(sign);
+        } else {
+            content.others = element.children.clone();
+            content.baseline = Some(size.ascent);
+        }
+        Some(content)
     }
 
     /// The box of a token. As in Chrome only its width is that of the letters `text-transform`

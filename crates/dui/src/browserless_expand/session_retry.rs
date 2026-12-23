@@ -189,6 +189,154 @@ pub(super) fn redirected_observed_seed(
     })
 }
 
+/// The recovery of one screen whose default execution failed.
+struct SessionRecovery<'a> {
+    context: &'a ProbeContext,
+    model: &'a SourceModel,
+    component: &'a str,
+    default_output: &'a Value,
+    input_provenance: &'a str,
+    /// Whether the default execution left the requested route.
+    redirected: bool,
+}
+
+enum SessionAttempt {
+    Proven(Box<(ProbeContext, Value, SourceModel)>),
+    /// The screen appeared, but nothing shows that the fixture is what made it appear.
+    Unconfirmed,
+    Failed(String),
+}
+
+impl SessionRecovery<'_> {
+    /// The one candidate that explains a redirect.
+    fn redirect_candidate(&self, inputs: Option<&Value>) -> Option<SessionExecutionCandidate> {
+        let (model, component, context) = (self.model, self.component, self.context);
+        match redirected_fixture(inputs, model, component, context, self.default_output) {
+            RedirectedFixtureSelection::One(candidate) => Some(candidate),
+            RedirectedFixtureSelection::None => {
+                redirected_observed_seed(model, component, context, self.default_output)
+            }
+            RedirectedFixtureSelection::Ambiguous => None,
+        }
+    }
+
+    /// Adds the storage keys that a failed run read and did not find. Returns whether there
+    /// was one to add.
+    fn seed_observed_keys(
+        &self,
+        candidate: &mut SessionExecutionCandidate,
+        failure_output: &Value,
+    ) -> bool {
+        let observed_reads = if self.redirected {
+            observed_absent_web_storage_reads(failure_output)
+        } else {
+            observed_absent_storage_reads(failure_output)
+        };
+        let Some(observed) =
+            session_state::derive_observed_storage_session(self.model, &observed_reads)
+        else {
+            return false;
+        };
+        let added = merge_observed_session_material(
+            &mut candidate.material,
+            &mut candidate.provenance,
+            &observed,
+        );
+        candidate
+            .runtime_observed_keys
+            .extend(added.iter().cloned());
+        let any = !added.is_empty();
+        for key in added {
+            candidate.key_sources.insert(key, "runtime-observed");
+        }
+        any
+    }
+
+    fn evidence(&self, candidate: &SessionExecutionCandidate, seeding_rounds: u32) -> Value {
+        let material = &candidate.material;
+        let mut key_names = Map::new();
+        for field in ["storage", "sessionStorage", "cookies", "resources"] {
+            let keys = material
+                .get(field)
+                .and_then(Value::as_object)
+                .map(|values| values.keys().cloned().collect::<Vec<_>>())
+                .unwrap_or_default();
+            key_names.insert(field.into(), json!(keys));
+        }
+        let key_sources = candidate
+            .key_sources
+            .iter()
+            .map(|(key, key_source)| (key.clone(), json!(key_source)))
+            .collect::<Map<String, Value>>();
+        let mut evidence = json!({
+            "state": candidate.name,
+            "source": candidate.source,
+            "gate": "behavioral: default execution failed requested-route proof",
+            "redirectRecovery": self.redirected,
+            "keys": key_names,
+            "keySources": key_sources,
+            "provenance": candidate.provenance,
+            "mockValues": mocked_execution_values(material, &candidate.provenance),
+            "unresolvedRequests": candidate.unresolved_requests,
+            "runtimeObservedKeys": candidate.runtime_observed_keys,
+            "runtimeSeedingRounds": seeding_rounds,
+        });
+        if self.redirected {
+            // The all-states report built after success needs where the default
+            // state settled; the failed default output does not escape this
+            // recovery path in any other form.
+            let output = self.default_output;
+            if let Some(url) = output.get("settledUrl").and_then(Value::as_str) {
+                evidence["defaultSettledUrl"] = json!(url);
+            }
+            if let Some(route) = settled_route_from_execution(output) {
+                evidence["defaultSettledRoute"] = json!(route);
+            }
+        }
+        evidence
+    }
+
+    /// Executes the screen with a candidate, up to three times when its runs read more keys.
+    fn attempt(&self, mut candidate: SessionExecutionCandidate) -> SessionAttempt {
+        let mut seeding_rounds = 0u32;
+        loop {
+            let mut context = context_with_execution(self.context, &candidate.material);
+            let failure = match execute_probe(
+                &context,
+                self.model,
+                self.component,
+                None,
+                self.input_provenance,
+            ) {
+                Ok((mut accepted, converted)) => {
+                    candidate.runtime_observed_keys.sort();
+                    candidate.runtime_observed_keys.dedup();
+                    let evidence = self.evidence(&candidate, seeding_rounds);
+                    if self.redirected
+                        && !confirmed_fixture(&accepted, &self.context.base_url, &evidence)
+                    {
+                        return SessionAttempt::Unconfirmed;
+                    }
+                    attach_session_evidence(&mut accepted, &evidence);
+                    context.session_evidence = Some(evidence);
+                    return SessionAttempt::Proven(Box::new((context, accepted, converted)));
+                }
+                Err(failure) => failure,
+            };
+            let can_seed_more = failure.reason.starts_with("execution-proof-missing")
+                && seeding_rounds < 2
+                && failure
+                    .output
+                    .as_ref()
+                    .is_some_and(|output| self.seed_observed_keys(&mut candidate, output));
+            if !can_seed_more {
+                return SessionAttempt::Failed(format!("{}: {}", candidate.name, failure.reason));
+            }
+            seeding_rounds += 1;
+        }
+    }
+}
+
 pub(super) fn session_retry(
     context: &ProbeContext,
     model: &SourceModel,
@@ -206,143 +354,42 @@ pub(super) fn session_retry(
     if !redirected && !reason.starts_with("execution-proof-missing") {
         return Err(reason.to_owned());
     }
+    let recovery = SessionRecovery {
+        context,
+        model,
+        component,
+        default_output: output,
+        input_provenance,
+        redirected,
+    };
     let (candidates, unproven_requests) = if redirected {
-        let candidate = match redirected_fixture(inputs, model, component, context, output) {
-            RedirectedFixtureSelection::One(candidate) => Some(candidate),
-            RedirectedFixtureSelection::None => {
-                redirected_observed_seed(model, component, context, output)
-            }
-            RedirectedFixtureSelection::Ambiguous => None,
-        };
-        let Some(candidate) = candidate else {
-            return Err(reason.to_owned());
-        };
+        let candidate = recovery
+            .redirect_candidate(inputs)
+            .ok_or_else(|| reason.to_owned())?;
         (vec![candidate], Vec::new())
     } else {
         session_execution_materials_for(inputs, model, context, output)
     };
+    let unresolved = |detail: String| {
+        Err(format!(
+            "{reason}; authenticated-session-unresolved: {detail}"
+        ))
+    };
     if candidates.is_empty() {
-        let detail = if unproven_requests.is_empty() {
+        return unresolved(if unproven_requests.is_empty() {
             "no declared or derivable storage, cookie, or typed response material".to_owned()
         } else {
             unproven_requests.join(" | ")
-        };
-        return Err(format!(
-            "{reason}; authenticated-session-unresolved: {detail}"
-        ));
+        });
     }
-    let mut unresolved = Vec::new();
+    let mut details = Vec::new();
     for candidate in candidates.into_iter().take(4) {
-        let SessionExecutionCandidate {
-            source,
-            name,
-            mut material,
-            mut provenance,
-            unresolved_requests,
-            runtime_observed_keys,
-            mut key_sources,
-        } = candidate;
-        let mut last_failure = "session candidate was not executed".to_owned();
-        let mut runtime_seeded_keys = runtime_observed_keys;
-        let mut seeding_rounds = 0u32;
-        for round in 0..3 {
-            let mut candidate_context = context_with_execution(context, &material);
-            match execute_probe(&candidate_context, model, component, None, input_provenance) {
-                Ok((mut accepted, converted)) => {
-                    let mut key_names = Map::new();
-                    for field in ["storage", "sessionStorage", "cookies", "resources"] {
-                        let keys = material
-                            .get(field)
-                            .and_then(Value::as_object)
-                            .map(|values| values.keys().cloned().collect::<Vec<_>>())
-                            .unwrap_or_default();
-                        key_names.insert(field.into(), json!(keys));
-                    }
-                    runtime_seeded_keys.sort();
-                    runtime_seeded_keys.dedup();
-                    let mocked_values = mocked_execution_values(&material, &provenance);
-                    let key_source_evidence = key_sources
-                        .iter()
-                        .map(|(key, key_source)| (key.clone(), json!(key_source)))
-                        .collect::<Map<String, Value>>();
-                    let mut evidence = json!({
-                        "state": name,
-                        "source": source,
-                        "gate": "behavioral: default execution failed requested-route proof",
-                        "redirectRecovery": redirected,
-                        "keys": key_names,
-                        "keySources": key_source_evidence,
-                        "provenance": provenance,
-                        "mockValues": mocked_values,
-                        "unresolvedRequests": unresolved_requests,
-                        "runtimeObservedKeys": runtime_seeded_keys,
-                        "runtimeSeedingRounds": seeding_rounds,
-                    });
-                    if redirected {
-                        // The all-states report built after success needs where the default
-                        // state settled; the failed default output does not escape this
-                        // recovery path in any other form.
-                        if let Some(url) = output.get("settledUrl").and_then(Value::as_str) {
-                            evidence["defaultSettledUrl"] = json!(url);
-                        }
-                        if let Some(route) = settled_route_from_execution(output) {
-                            evidence["defaultSettledRoute"] = json!(route);
-                        }
-                    }
-                    if redirected && !confirmed_fixture(&accepted, &context.base_url, &evidence) {
-                        return Err(reason.to_owned());
-                    }
-                    attach_session_evidence(&mut accepted, &evidence);
-                    candidate_context.session_evidence = Some(evidence);
-                    return Ok((candidate_context, accepted, converted));
-                }
-                Err(error) => {
-                    let can_seed_more = error.reason.starts_with("execution-proof-missing")
-                        && round + 1 < 3
-                        && error.output.as_ref().is_some_and(|failure_output| {
-                            let observed_reads = if redirected {
-                                observed_absent_web_storage_reads(failure_output)
-                            } else {
-                                observed_absent_storage_reads(failure_output)
-                            };
-                            let observed = session_state::derive_observed_storage_session(
-                                model,
-                                &observed_reads,
-                            );
-                            if let Some(observed) = observed {
-                                let added = merge_observed_session_material(
-                                    &mut material,
-                                    &mut provenance,
-                                    &observed,
-                                );
-                                if !added.is_empty() {
-                                    runtime_seeded_keys.extend(added.iter().cloned());
-                                    for key in added {
-                                        key_sources.insert(key, "runtime-observed");
-                                    }
-                                    seeding_rounds += 1;
-                                    return true;
-                                }
-                            }
-                            false
-                        });
-                    last_failure = error.reason;
-                    if !can_seed_more {
-                        break;
-                    }
-                }
-            }
+        match recovery.attempt(candidate) {
+            SessionAttempt::Proven(proven) => return Ok(*proven),
+            SessionAttempt::Unconfirmed => return Err(reason.to_owned()),
+            SessionAttempt::Failed(detail) => details.push(detail),
         }
-        unresolved.push(format!("{name}: {last_failure}"));
     }
-    let mut detail = unresolved.join(" | ");
-    if !unproven_requests.is_empty() {
-        if !detail.is_empty() {
-            detail.push_str(" | ");
-        }
-        detail.push_str(&unproven_requests.join(" | "));
-    }
-    Err(format!(
-        "{reason}; authenticated-session-unresolved: {detail}"
-    ))
+    details.extend(unproven_requests);
+    unresolved(details.join(" | "))
 }

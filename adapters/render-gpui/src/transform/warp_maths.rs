@@ -59,15 +59,13 @@ pub(super) fn similarity(h: &Homography) -> Option<(f64, f64, f64)> {
     ((across - down).abs() <= TOLERANCE).then_some((across, x, y))
 }
 
-/// `(scale, x, y)` when the box's transform, painted at painter `scale` with no transform
-/// around it, moves it in its own plane by a translation with one positive scale: its
-/// boxes are then at `(x, y) + scale · p`, as [`crate::shared::project`] puts them. `None`
-/// for any other transform, or when a child shares the box's 3D space.
-pub(crate) fn similar(
+/// The map from the box's own coordinates to those around it, when its transform is painted at
+/// painter `scale` with no transform around it. `None` when a child shares the box's 3D space.
+pub(crate) fn flat_plane(
     node: &BoxNode,
     transform: &BoxTransform,
     scale: f32,
-) -> Option<(f64, f64, f64)> {
+) -> Option<Homography> {
     let local = scaled(&transform.local, f64::from(scale));
     let step = t::around(&local, node.x, node.y, 0.0);
     let total = if transform.shares_depth {
@@ -81,10 +79,19 @@ pub(crate) fn similar(
             .as_ref()
             .is_some_and(|transform| transform.shares_depth)
     });
-    if children_share || depth_order(node).is_some() {
-        return None;
-    }
-    similarity(&t::plane(&total))
+    (!children_share && depth_order(node).is_none()).then(|| t::plane(&total))
+}
+
+/// `(scale, x, y)` when the box's transform, painted at painter `scale` with no transform
+/// around it, moves it in its own plane by a translation with one positive scale: its
+/// boxes are then at `(x, y) + scale · p`, as [`crate::shared::project`] puts them. `None`
+/// for any other transform, or when a child shares the box's 3D space.
+pub(crate) fn similar(
+    node: &BoxNode,
+    transform: &BoxTransform,
+    scale: f32,
+) -> Option<(f64, f64, f64)> {
+    similarity(&flat_plane(node, transform, scale)?)
 }
 
 const FLATTEN: Matrix4 = [

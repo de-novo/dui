@@ -106,7 +106,7 @@ pub(crate) fn enter_transform(
     }
     if placed.warped && clips {
         for name in corner_shape::PROPERTIES {
-            let concave = corner_shape::exponent(values, name).is_some_and(|n| n < 1.0);
+            let concave = corner_shape::concave(corner_shape::curve(values, name));
             if concave {
                 report.push(crate::unsupported(
                     name,

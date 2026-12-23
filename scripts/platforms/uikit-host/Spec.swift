@@ -18,6 +18,8 @@ struct Spec {
   /// The frame for views that take their size from the layout.
   var frame: CGSize? = nil
   var probes: (UIView) -> [String: Probe] = { _ in [:] }
+  /// Probes for this case alone, in place of those of its kind.
+  var ownProbes: ((UIView) -> [String: Probe])? = nil
   /// What the application puts into the control, by the model's slot names (`Content.swift`).
   var slots: [String: [Any]] = [:]
   /// Numbers of the control that UIKit does not hold as such, such as the days of a month.
@@ -53,6 +55,8 @@ func apply(_ state: String, to view: UIView) -> Bool {
   case ("pressed", let table as OneRowTable): table.visibleCells.forEach { $0.setHighlighted(true, animated: false) }
   case ("selected", let table as OneRowTable): table.selectRow(at: IndexPath(row: 0, section: 0), animated: false, scrollPosition: .none)
   case ("focused", _) where !(view is UIControl): return true
+  // The application gives a view of SwiftUI these states before it is hosted.
+  case ("disabled", _) where !(view is UIControl), ("checked", _) where !(view is UIControl): return true
   case ("selected", let control as UIControl): control.isSelected = true
   default: return false
   }

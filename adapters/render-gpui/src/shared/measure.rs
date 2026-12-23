@@ -8,6 +8,7 @@ use super::{
 use dui_layout::{
     TextMeasure, TextMeasurer, TextStyle, UprightForm,
     math_font::{MathConstants, MathInk},
+    math_sign::{Sign, SignAxis},
 };
 use gpui::{Pixels, SharedString, WindowTextSystem, px};
 use std::rc::Rc;
@@ -200,6 +201,17 @@ impl TextMeasurer for GpuiTextMeasurer {
 
     fn math_ink(&mut self, text: &str, style: &TextStyle) -> Option<MathInk> {
         formula_text::ink(&self.text_system, text, style, self.web)
+    }
+
+    fn math_sign(
+        &mut self,
+        ch: char,
+        style: &TextStyle,
+        axis: SignAxis,
+        right_to_left: bool,
+    ) -> Option<Sign> {
+        let shown = (ch, right_to_left);
+        formula_text::sign(&self.text_system, shown, style, axis, self.web)
     }
 
     fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {

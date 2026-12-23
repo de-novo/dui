@@ -49,9 +49,10 @@ impl Pair {
 }
 
 /// The places are those of the base, then of the scripts after it and of those before it,
-/// each pair with the lower script first and only the scripts it has.
+/// each pair with the lower script first and only the scripts it has. A large operator leans by
+/// `italic` over the lower script after it.
 pub(super) fn arrange(
-    base: Metrics,
+    (base, italic): (Metrics, f64),
     after: &[Pair],
     before: &[Pair],
     font: &MathConstants,
@@ -74,7 +75,7 @@ pub(super) fn arrange(
     )];
     let mut x = start + base.width;
     for pair in after {
-        for (part, down) in [(pair.sub, down), (pair.sup, -up)] {
+        for (part, x, down) in [(pair.sub, x - italic, down), (pair.sup, x, -up)] {
             if let Some(part) = part {
                 parts.push((part, Place { x, down }));
             }
@@ -151,7 +152,7 @@ mod tests {
         }];
         // Lowered by 4 and raised by 10, the scripts overlap by 2. The upper one may rise
         // until its bottom is 9 above the baseline, the lower one takes the rest.
-        let both = arrange(BASE, &pair, &[], &FONT, false);
+        let both = arrange((BASE, 0.0), &pair, &[], &FONT, false);
         assert_eq!((both.places[1].down, both.places[2].down), (6.0, -13.0));
     }
 
@@ -163,10 +164,13 @@ mod tests {
         }];
         let flat = part(20.0, 7.0, 0.0);
         assert_eq!(
-            arrange(flat, &pair, &[], &FONT, false).places[1].down,
+            arrange((flat, 0.0), &pair, &[], &FONT, false).places[1].down,
             -10.0
         );
-        assert_eq!(arrange(flat, &pair, &[], &FONT, true).places[1].down, -6.0);
+        assert_eq!(
+            arrange((flat, 0.0), &pair, &[], &FONT, true).places[1].down,
+            -6.0
+        );
     }
 
     #[test]
@@ -176,7 +180,7 @@ mod tests {
             sup: Some(part(sup, 7.0, 0.0)),
         };
         let all = arrange(
-            BASE,
+            (BASE, 0.0),
             &[pair(8.0, 17.0), pair(0.0, 8.0)],
             &[pair(8.0, 0.0), pair(8.0, 17.0)],
             &FONT,

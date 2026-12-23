@@ -88,6 +88,17 @@ test("a plain icon name on a control becomes the icon in its slot", () => {
   assert.equal(tree("winui", "AppBarButton", { Icon: "Accept", Label: "Done" }).children[0].symbol.name, "Accept");
 });
 
+test("an icon name on a class without a control never stops the conversion", () => {
+  // docs.gtk.org StackPage:icon-name: the switcher shows it, the page itself does not.
+  const page = tree("gtk", "GtkStackPage", { "icon-name": "go-next-symbolic", child: { type: "GtkLabel", arguments: { label: "inside" } } });
+  assert.deepEqual(texts(page), ["inside"]);
+  assert.equal(page.unresolvedStyle, undefined);
+  // docs.gtk.org IconPaintable:icon-name: "The icon name that was chosen during lookup."
+  assert.equal(tree("gtk", "GtkIconPaintable", { "icon-name": "go-next-symbolic" }).symbol.name, "go-next-symbolic");
+  const [open] = tree("gtk", "GtkFixed", { "icon-name": "go-next-symbolic" }).unresolvedStyle;
+  assert.match(open.reason, /argument icon-name of GtkFixed/);
+});
+
 test("an SF Symbol keeps its variable value and is asked from the system", () => {
   const wifi = tree("ios", "SwiftUI.Image", { systemName: "wifi", variableValue: 0.4 });
   assert.deepEqual(wifi.symbol, { set: "sf-symbols", name: "wifi" });

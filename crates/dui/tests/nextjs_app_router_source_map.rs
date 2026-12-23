@@ -216,6 +216,14 @@ fn assert_discovered_archive(archive: &Path, app_prefix: &str) {
         "default map must remain browserless: {report}"
     );
 
+    assert_screens(&model, app_prefix);
+    assert_screen_nodes(&model, &graph);
+    assert_redirects(&model, &graph);
+    assert_layout_links(&graph);
+    assert_dynamic_links_stay_unresolved(&model, app_prefix);
+}
+
+fn assert_screens(model: &Value, app_prefix: &str) {
     let screens = model["screens"].as_array().expect("screens array");
     let screen_ids: Vec<&str> = screens
         .iter()
@@ -286,7 +294,9 @@ fn assert_discovered_archive(archive: &Path, app_prefix: &str) {
         dashboard["layoutChain"],
         serde_json::json!([format!("{app_prefix}/layout.tsx#RootLayout")])
     );
+}
 
+fn assert_screen_nodes(model: &Value, graph: &Value) {
     // Graph nodes mirror screens + layoutChain provenance and omit redirect-only routes.
     let nodes = graph["nodes"].as_array().expect("graph nodes");
     let node_ids: BTreeSet<&str> = nodes
@@ -309,8 +319,16 @@ fn assert_discovered_archive(archive: &Path, app_prefix: &str) {
         .iter()
         .find(|n| n["id"] == "route:/pricing")
         .expect("pricing node");
+    let pricing = model["screens"]
+        .as_array()
+        .expect("screens array")
+        .iter()
+        .find(|s| s["id"] == "route:/pricing")
+        .expect("pricing screen");
     assert_eq!(pricing_node["layoutChain"], pricing["layoutChain"]);
+}
 
+fn assert_redirects(model: &Value, graph: &Value) {
     // Redirect-only pages become redirectEdges in source-model.json and redirectsTo in graph.json.
     let redirect_edges = model["redirectEdges"]
         .as_array()
@@ -342,7 +360,10 @@ fn assert_discovered_archive(archive: &Path, app_prefix: &str) {
     assert_eq!(redirects_to["redirect:/legacy"]["target"], "route:/pricing");
     assert!(redirects_to["redirect:/jump"].get("target").is_none());
     assert!(redirects_to["redirect:/jump"]["reason"].is_string());
+}
 
+fn assert_layout_links(graph: &Value) {
+    let graph_edges = graph["edges"].as_array().expect("graph edges");
     // Shared layout navigation projection + owner attribution:
     // - RootLayout links to /dashboard & /pricing on every wrapped screen.
     // - MarketingLayout links to /about ONLY on /pricing and /about, NOT on /dashboard.
@@ -374,7 +395,9 @@ fn assert_discovered_archive(archive: &Path, app_prefix: &str) {
         2,
         "preserve distinct links to the same route"
     );
+}
 
+fn assert_dynamic_links_stay_unresolved(model: &Value, app_prefix: &str) {
     // Dynamic link (`href={\`/orders/${orderId}\`}`) and unmatched concrete link (`/orders/42`)
     // remain explicitly unresolved rather than inventing a dynamic transition.
     let pricing_unresolved: Vec<&Value> = model["edges"]

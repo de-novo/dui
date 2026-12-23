@@ -8,7 +8,7 @@
 
 use super::{
     clip_path::Area,
-    radii::{EllipticalRadii, corner_inset},
+    rounded_rows::{RoundedRows, point_at},
 };
 use crate::raster::Raster;
 use gpui::{Pixels, Point};
@@ -19,8 +19,9 @@ pub(super) const PROPERTY: &str = "clipShape";
 /// Multiplies `raster` by the coverage of every area, moved by `-offset`.
 pub(super) fn apply(raster: &mut Raster, areas: &[Area], offset: Point<Pixels>) {
     let areas: Vec<Area> = areas.iter().map(|area| moved(area, offset)).collect();
+    let covers: Vec<Cover<'_>> = areas.iter().map(Cover::of).collect();
     weigh(raster, |at, side| {
-        areas.iter().map(|area| covered(area, at, side)).product()
+        covers.iter().map(|cover| cover.share(at, side)).product()
     });
 }
 
@@ -28,28 +29,31 @@ pub(super) fn apply(raster: &mut Raster, areas: &[Area], offset: Point<Pixels>) 
 pub(super) fn ring(raster: &mut Raster, area: &Area, hole: Option<&Area>, offset: Point<Pixels>) {
     let area = moved(area, offset);
     let hole = hole.map(|hole| moved(hole, offset));
+    let (area, hole) = (Cover::of(&area), hole.as_ref().map(Cover::of));
     weigh(raster, |at, side| {
-        let hole = hole.as_ref().map_or(0.0, |hole| covered(hole, at, side));
-        (covered(&area, at, side) - hole).max(0.0)
+        let hole = hole.as_ref().map_or(0.0, |hole| hole.share(at, side));
+        (area.share(at, side) - hole).max(0.0)
     });
 }
 
 /// Keeps the part of `raster` outside `area`.
 pub(super) fn cut(raster: &mut Raster, area: &Area, offset: Point<Pixels>) {
     let area = moved(area, offset);
-    weigh(raster, |at, side| 1.0 - covered(&area, at, side));
+    let cover = Cover::of(&area);
+    weigh(raster, |at, side| 1.0 - cover.share(at, side));
 }
 
 /// Replaces the part of `out` inside `area` by `source`, which lies on the same pixels.
 pub(super) fn mix_into(out: &mut Raster, source: &Raster, area: &Area, offset: Point<Pixels>) {
     let area = moved(area, offset);
+    let cover = Cover::of(&area);
     for (index, pixel) in source.pixels.iter().enumerate() {
         let (at, side) = square(source, index as i32);
         let row = source.top + index as i32 / source.width - out.top;
         let column = source.left + index as i32 % source.width - out.left;
         if (0..out.height).contains(&row) && (0..out.width).contains(&column) {
             let target = &mut out.pixels[(row * out.width + column) as usize];
-            crate::raster::mix(target, *pixel, covered(&area, at, side) as f32);
+            crate::raster::mix(target, *pixel, cover.share(at, side) as f32);
         }
     }
 }
@@ -93,58 +97,58 @@ fn moved(area: &Area, offset: Point<Pixels>) -> Area {
     }
 }
 
-/// The share of the pixel square at `(x, y)` with side `side` inside a rounded rectangle.
-pub(crate) fn rounded_share(
-    (rect, radii): (super::style_values::Rect, EllipticalRadii),
-    (x, y): (f64, f64),
-    side: f64,
-) -> f64 {
-    covered(&Area::Rounded(rect, radii), (x, y), side)
+/// An area ready to be asked about one pixel after another.
+enum Cover<'a> {
+    Rounded(Box<RoundedRows>),
+    Shape {
+        contours: &'a [Vec<(f64, f64)>],
+        even_odd: bool,
+    },
 }
 
-/// The share of the pixel square at `(x, y)` with side `side` inside `area`: 4×4 samples,
-/// refined to 16×16 where they disagree.
-fn covered(area: &Area, (x, y): (f64, f64), side: f64) -> f64 {
-    let coarse = sampled(area, (x, y), side, 4);
-    if coarse == 0.0 || coarse == 1.0 {
-        return coarse;
-    }
-    sampled(area, (x, y), side, 16)
-}
-
-fn sampled(area: &Area, (x, y): (f64, f64), side: f64, count: u32) -> f64 {
-    let step = side / f64::from(count);
-    let mut inside = 0u32;
-    for row in 0..count {
-        for column in 0..count {
-            let sx = x + (f64::from(column) + 0.5) * step;
-            let sy = y + (f64::from(row) + 0.5) * step;
-            inside += u32::from(contains(area, sx, sy));
+impl<'a> Cover<'a> {
+    fn of(area: &'a Area) -> Self {
+        match area {
+            Area::Rounded(rect, radii) => Self::Rounded(Box::new(RoundedRows::new(*rect, *radii))),
+            Area::Shape { contours, even_odd } => Self::Shape {
+                contours,
+                even_odd: *even_odd,
+            },
         }
     }
-    f64::from(inside) / f64::from(count * count)
-}
 
-fn contains(area: &Area, x: f64, y: f64) -> bool {
-    match area {
-        Area::Rounded(rect, radii) => in_rounded(*rect, *radii, x, y),
-        Area::Shape { contours, even_odd } => in_shape(contours, *even_odd, x, y),
+    /// The share of the pixel square at `(x, y)` with side `side` inside the area: 4×4 samples,
+    /// refined to 16×16 where they disagree.
+    fn share(&self, at: (f64, f64), side: f64) -> f64 {
+        match self {
+            Self::Rounded(rows) => rows.share(at, side),
+            Self::Shape { contours, even_odd } => {
+                let coarse = sampled(contours, *even_odd, at, side, 4);
+                if coarse == 0.0 || coarse == 1.0 {
+                    return coarse;
+                }
+                sampled(contours, *even_odd, at, side, 16)
+            }
+        }
     }
 }
 
-/// Whether a point is inside a rectangle rounded by `radii`, corner shapes included.
-fn in_rounded(rect: super::style_values::Rect, radii: EllipticalRadii, x: f64, y: f64) -> bool {
-    let [left, top, right, bottom] =
-        [rect.left(), rect.top(), rect.right(), rect.bottom()].map(|v| f64::from(f32::from(v)));
-    if x < left || x > right || y < top || y > bottom {
-        return false;
-    }
-    let (from_top, from_bottom) = ((y - top) as f32, (bottom - y) as f32);
-    let start =
-        corner_inset(radii.top_left, from_top).max(corner_inset(radii.bottom_left, from_bottom));
-    let end =
-        corner_inset(radii.top_right, from_top).max(corner_inset(radii.bottom_right, from_bottom));
-    x >= left + f64::from(start) && x <= right - f64::from(end)
+fn sampled(
+    contours: &[Vec<(f64, f64)>],
+    even_odd: bool,
+    (x, y): (f64, f64),
+    side: f64,
+    count: usize,
+) -> f64 {
+    let step = side / count as f64;
+    let inside = (0..count)
+        .flat_map(|row| (0..count).map(move |column| (row, column)))
+        .filter(|&(row, column)| {
+            let (x, y) = (point_at(x, step, column), point_at(y, step, row));
+            in_shape(contours, even_odd, x, y)
+        })
+        .count();
+    inside as f64 / (count * count) as f64
 }
 
 /// Whether a point is inside contours by the even-odd or the non-zero rule.
@@ -170,7 +174,7 @@ fn in_shape(contours: &[Vec<(f64, f64)>], even_odd: bool, x: f64, y: f64) -> boo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shared::radii::EllipticalRadius;
+    use crate::shared::radii::{EllipticalRadii, EllipticalRadius};
     use gpui::{Bounds, point, px};
 
     fn round(radius: f32) -> EllipticalRadii {
@@ -194,10 +198,10 @@ mod tests {
             Bounds::from_corners(point(px(2.), px(2.)), point(px(82.), px(52.))),
             round(8.0),
         );
-        let share = covered(&area, (6.0, 2.0), 1.0);
+        let share = Cover::of(&area).share((6.0, 2.0), 1.0);
         assert!((share - 0.191).abs() < 0.01, "{share}");
-        assert_eq!(covered(&area, (40.0, 20.0), 1.0), 1.0);
-        assert_eq!(covered(&area, (1.0, 20.0), 1.0), 0.0);
+        assert_eq!(Cover::of(&area).share((40.0, 20.0), 1.0), 1.0);
+        assert_eq!(Cover::of(&area).share((1.0, 20.0), 1.0), 0.0);
     }
 
     #[test]
@@ -212,6 +216,6 @@ mod tests {
             contours: vec![vec![(0.0, 0.0), (10.5, 0.0), (10.5, 4.0), (0.0, 4.0)]],
             even_odd: false,
         };
-        assert_eq!(covered(&half, (10.0, 1.0), 1.0), 0.5);
+        assert_eq!(Cover::of(&half).share((10.0, 1.0), 1.0), 0.5);
     }
 }

@@ -25,18 +25,20 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     }
 }
 
-const NONE: &[&str] = &["none", "inherit"];
-const AUTO: &[&str] = &["auto", "inherit"];
-const INHERIT: &[&str] = &["inherit"];
+const DECORATION_LINES: &[&str] = &["underline", "overline", "line-through"];
+const UNDERLINE_POSITIONS: &[&str] = &["auto", "from-font", "under", "left", "right"];
 
 fn accepts_structured(value_type: ValueType, value: &StyleValue) -> bool {
-    let keyword = |allowed: &[&str]| matches!(value, StyleValue::Keyword { value } if allowed.contains(&value.as_str()));
+    if let StyleValue::Keyword { value } = value
+        && value_type.keywords().contains(&value.as_str())
+    {
+        return true;
+    }
     match value_type {
         ValueType::Scalar(_) | ValueType::BackdropFilters => false,
         ValueType::Tracks => matches!(value, StyleValue::Tracks { .. }),
         ValueType::GridAreas => {
             matches!(value, StyleValue::GridAreas { rows } if crate::source_model::grid_template_area_rects(rows).is_ok())
-                || keyword(NONE)
         }
         ValueType::GridLineStart => {
             integer(value).is_some_and(|line| line >= 1.0) || accepts_named_grid_line(value)
@@ -44,80 +46,68 @@ fn accepts_structured(value_type: ValueType, value: &StyleValue) -> bool {
         ValueType::GridLineEnd => {
             integer(value).is_some_and(|line| line != 0.0) || accepts_named_grid_line(value)
         }
-        ValueType::GridSpan => integer(value).is_some_and(|span| span >= 1.0) || keyword(INHERIT),
+        ValueType::GridSpan => integer(value).is_some_and(|span| span >= 1.0),
         ValueType::Transforms => matches!(value, StyleValue::Transforms { .. }),
         ValueType::FillLayers => {
             matches!(value, StyleValue::FillLayers { layers } if layers.iter().all(is_background_layer))
         }
         ValueType::ForegroundLayers => {
             matches!(value, StyleValue::FillLayers { layers } if layers.iter().all(is_background_layer))
-                || keyword(NONE)
         }
         ValueType::MaskLayers => {
             matches!(value, StyleValue::FillLayers { layers } if layers.iter().all(is_mask_layer))
         }
         ValueType::Filters => matches!(value, StyleValue::Filters { .. }),
-        ValueType::ListImage => matches!(value, StyleValue::Image { .. }) || keyword(NONE),
+        ValueType::ListImage => matches!(value, StyleValue::Image { .. }),
         // CSS Borders 4 §border-shape: one or two basic shapes, each with an optional box.
         ValueType::BorderShape => {
             matches!(value, StyleValue::ClipShape { clips } if (1..=2).contains(&clips.len()) && clips.iter().all(is_basic_shape))
-                || keyword(NONE)
         }
         // A ray is a path, not an area, so it clips nothing.
         ValueType::ClipShape => {
             matches!(value, StyleValue::ClipShape { clips } if clips.iter().all(|clip| !matches!(clip.shape, ClipShape::Ray(_))))
-                || keyword(INHERIT)
         }
         ValueType::OffsetPath => {
             // A box path is drawn in shares of a box, which an offset path does not have here.
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && !matches!(clips[0].shape, ClipShape::BoxPath(_)))
-                || keyword(NONE)
         }
         ValueType::WrapShape => {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_float_area))
-                || keyword(NONE)
+                // CSS Shapes 1 §6.1: the alpha of an image or a gradient.
+                || matches!(value, StyleValue::Image { .. })
         }
         ValueType::Rectangle => {
             matches!(value, StyleValue::ClipShape { clips } if clips.len() == 1 && clips.iter().all(is_view_box))
-                || keyword(NONE)
         }
-        ValueType::ImageSlice => matches!(value, StyleValue::ImageSlice { .. }) || keyword(NONE),
+        ValueType::ImageSlice => matches!(value, StyleValue::ImageSlice { .. }),
         ValueType::ScrollbarColor => {
-            matches!(value, StyleValue::ScrollbarColor { .. }) || keyword(AUTO)
+            matches!(value, StyleValue::ScrollbarColor { .. })
         }
         // Both union properties are inherited (CSS Fonts 4 marks every input
         // inherited), so the renderer resolves an `inherit` request against
         // the parent chain like any other inherited property.
         ValueType::FontFeatures => {
-            matches!(value, StyleValue::FontFeatures { .. }) || keyword(INHERIT)
+            matches!(value, StyleValue::FontFeatures { .. })
         }
         ValueType::FontVariationAxes => {
-            matches!(value, StyleValue::FontVariationAxes { .. }) || keyword(INHERIT)
+            matches!(value, StyleValue::FontVariationAxes { .. })
         }
-        ValueType::NineSlice => matches!(value, StyleValue::NineSlice { .. }) || keyword(NONE),
-        ValueType::Reflection => matches!(value, StyleValue::Reflection { .. }) || keyword(NONE),
-        ValueType::DashPattern => matches!(value, StyleValue::DashPattern { .. }) || keyword(NONE),
+        ValueType::NineSlice => matches!(value, StyleValue::NineSlice { .. }),
+        ValueType::Reflection => matches!(value, StyleValue::Reflection { .. }),
+        ValueType::DashPattern => matches!(value, StyleValue::DashPattern { .. }),
         ValueType::TextShadows => {
-            matches!(value, StyleValue::TextShadows { .. }) || keyword(INHERIT)
+            matches!(value, StyleValue::TextShadows { .. })
         }
         ValueType::BorderSpacing => {
-            matches!(value, StyleValue::BorderSpacing { .. }) || keyword(INHERIT)
+            matches!(value, StyleValue::BorderSpacing { .. })
         }
-        ValueType::Position => matches!(value, StyleValue::Position { .. }) || keyword(INHERIT),
-        ValueType::BackgroundClip => keyword(&[
-            "border-box",
-            "padding-box",
-            "content-box",
-            "text",
-            "inherit",
-        ]),
+        ValueType::Position => matches!(value, StyleValue::Position { .. }),
+        ValueType::BackgroundClip => false,
         ValueType::TextDecorationLine => {
-            matches!(value, StyleValue::Keyword { value } if canonical_ordered_keywords(value, &["underline", "overline", "line-through"]))
-                || keyword(NONE)
+            matches!(value, StyleValue::Keyword { value } if canonical_ordered_keywords(value, DECORATION_LINES))
         }
         ValueType::UnderlinePosition => {
             matches!(value, StyleValue::Keyword { value } if underline_position_keywords(value))
-                || keyword(INHERIT)
         }
     }
 }
@@ -217,7 +207,7 @@ fn accepts_named_grid_line(value: &StyleValue) -> bool {
                 (_, None) => true,
             };
     }
-    matches!(value, StyleValue::Keyword { value } if AUTO.contains(&value.as_str()) || grid_span_keyword(value))
+    matches!(value, StyleValue::Keyword { value } if grid_span_keyword(value))
 }
 
 fn is_background_layer(layer: &FillLayer) -> bool {
@@ -271,6 +261,41 @@ fn is_view_box(clip: &ClipShapeClip) -> bool {
         )
 }
 
+/// The words that keyword values of a property are made of, each once: whole keywords first,
+/// then the parts of values with several words. `inherit`, which every property may be asked,
+/// and open sets such as names and texts are not listed.
+///
+/// ```
+/// use dui_core::source_model::{StyleProperty, style_keywords};
+/// assert_eq!(style_keywords(StyleProperty::BoxSizing), ["content-box", "border-box"]);
+/// ```
+pub fn style_keywords(property: StyleProperty) -> Vec<&'static str> {
+    let mut words = Vec::new();
+    let mut add = |more: &[&'static str]| {
+        for word in more {
+            if *word != "inherit" && !words.contains(word) {
+                words.push(*word);
+            }
+        }
+    };
+    if let Some(style) = property.simple() {
+        add(style.value.keywords());
+        for group in style.value.groups() {
+            add(group);
+        }
+        return words;
+    }
+    let value_type = ValueType::of(property);
+    add(value_type.keywords());
+    if matches!(value_type, ValueType::TextDecorationLine) {
+        add(DECORATION_LINES);
+    }
+    if matches!(value_type, ValueType::UnderlinePosition) {
+        add(UNDERLINE_POSITIONS);
+    }
+    words
+}
+
 pub(super) fn accepts_refinement(property: StyleProperty, value: &StyleValue) -> bool {
     if accepts(property, value) {
         return true;
@@ -285,7 +310,7 @@ pub(super) fn accepts_refinement(property: StyleProperty, value: &StyleValue) ->
 fn underline_position_keywords(value: &str) -> bool {
     let tokens = value.split_ascii_whitespace().collect::<Vec<_>>();
     match tokens.as_slice() {
-        ["auto"] | ["from-font"] | ["under"] | ["left"] | ["right"] => true,
+        [single] => UNDERLINE_POSITIONS.contains(single),
         [base, side] => matches!(*base, "from-font" | "under") && matches!(*side, "left" | "right"),
         _ => false,
     }
