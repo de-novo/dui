@@ -1550,6 +1550,8 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
   // CSS has no word for these, and the adapter reports them (KEYWORDS_BEYOND_CSS).
   const unimplementedCells = new Set([
     "style.tableLayout=grow",
+    "style.replacedContentFit=fit-width",
+    "style.replacedContentFit=fit-height",
     "style.verticalAlign=text-middle",
     "style.verticalAlign=line-middle",
     "style.gridAutoFlow=row-lanes",

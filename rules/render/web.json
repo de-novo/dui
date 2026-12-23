@@ -19249,17 +19249,13 @@
     },
     {
       "cell": "style.replacedContentFit=fit-width",
-      "status": "supported",
-      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.replaced.json#style.replacedContentFit=fit-width",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=fit-width"
+      "status": "unsupported",
+      "reason": "not-implemented"
     },
     {
       "cell": "style.replacedContentFit=fit-height",
-      "status": "supported",
-      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.replaced.json#style.replacedContentFit=fit-height",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=fit-height"
+      "status": "unsupported",
+      "reason": "not-implemented"
     },
     {
       "cell": "style.replacedContentFit=inherit",

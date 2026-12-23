@@ -3952,6 +3952,10 @@ const KEYWORDS_BEYOND_CSS: Record<string, Record<string, string>> = {
     "text-middle": "a box in the middle of the text's own height",
     "line-middle": "a box in the middle of its line",
   },
+  replacedContentFit: {
+    "fit-width": "an image as wide as its box whatever its height",
+    "fit-height": "an image as high as its box whatever its width",
+  },
   gridAutoFlow: {
     "row-lanes": "a grid whose items stack in columns without rows",
     "column-lanes": "a grid whose items line up in rows without columns",
