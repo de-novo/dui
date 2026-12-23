@@ -31,7 +31,23 @@
         "android.inputmethodservice.KeyboardView": {"kind": "keyboard"},
         "android.widget.AnalogClock": {"kind": "clock"},
         "android.widget.AutoCompleteTextView": {"kind": "autocomplete-field"},
-        "android.widget.Button": {"kind": "button", "arguments": {"text": {"slot": "content"}}},
+        "android.widget.Button": {
+          "kind": "button",
+          "arguments": {"text": {"slot": "content"}},
+          "styles": {
+            "Button.Colored": {"variant": "colored"},
+            "borderlessButtonStyle": {"variant": "borderless"},
+            "Button.Borderless": {"variant": "borderless"},
+            "Button.Borderless.Colored": {"variant": "borderless-colored"},
+            "buttonBarButtonStyle": {"variant": "button-bar"},
+            "buttonBarNegativeButtonStyle": {"variant": "button-bar"},
+            "buttonBarNeutralButtonStyle": {"variant": "button-bar"},
+            "buttonBarPositiveButtonStyle": {"variant": "button-bar"},
+            "Button.ButtonBar.AlertDialog": {"variant": "button-bar"},
+            "buttonStyleSmall": {"size": "small"},
+            "Button.Small": {"size": "small"}
+          }
+        },
         "android.widget.CalendarView": {"kind": "calendar"},
         "android.widget.CheckBox": {"kind": "checkbox", "arguments": {"text": {"slot": "content"}}},
         "android.widget.CheckedTextView": {"kind": "list-row", "arguments": {"text": {"slot": "content"}}},
@@ -41,8 +57,11 @@
         "android.widget.EditText": {"kind": "text-field"},
         "android.widget.ExpandableListView": {"kind": "list"},
         "android.widget.Gallery": {"kind": "carousel"},
-        "android.widget.HorizontalScrollView": {"kind": "scrollbar"},
-        "android.widget.ImageButton": {"kind": "icon-button"},
+        "android.widget.HorizontalScrollView": {"kind": "scrollbar", "variant": "horizontal"},
+        "android.widget.ImageButton": {
+          "kind": "icon-button",
+          "styles": {"borderlessButtonStyle": {"variant": "borderless"}, "Button.Borderless": {"variant": "borderless"}}
+        },
         "android.widget.ListPopupWindow": {"kind": "menu"},
         "android.widget.ListView": {"kind": "list"},
         "android.widget.Magnifier": {"kind": "text-magnifier"},
@@ -53,11 +72,27 @@
         "android.widget.PopupWindow": {"kind": "popover"},
         "android.widget.ProgressBar": {
           "kind": "progress-ring",
-          "styles": {"progressBarStyleHorizontal": {"kind": "progress-bar"}}
+          "styles": {
+            "progressBarStyleHorizontal": {"kind": "progress-bar"},
+            "ProgressBar.Horizontal": {"kind": "progress-bar"},
+            "progressBarStyleSmall": {"size": "small"},
+            "progressBarStyleSmallTitle": {"size": "small"},
+            "ProgressBar.Small": {"size": "small"},
+            "progressBarStyleLarge": {"size": "large"},
+            "ProgressBar.Large": {"size": "large"}
+          }
         },
         "android.widget.QuickContactBadge": {"kind": "avatar"},
         "android.widget.RadioButton": {"kind": "radio-button", "arguments": {"text": {"slot": "content"}}},
-        "android.widget.RatingBar": {"kind": "rating-bar"},
+        "android.widget.RatingBar": {
+          "kind": "rating-bar",
+          "styles": {
+            "ratingBarStyleIndicator": {"size": "indicator"},
+            "RatingBar.Indicator": {"size": "indicator"},
+            "ratingBarStyleSmall": {"size": "small"},
+            "RatingBar.Small": {"size": "small"}
+          }
+        },
         "android.widget.ScrollView": {"kind": "scrollbar"},
         "android.widget.SearchView": {"kind": "search-field"},
         "android.widget.SeekBar": {"kind": "slider"},

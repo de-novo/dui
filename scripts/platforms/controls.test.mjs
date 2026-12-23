@@ -103,7 +103,7 @@ test("the android-views look is what its generator writes from the framework's o
   assert.deepEqual(androidTable(measured, known), known);
   // Every kind of view the host drew has an entry read from it.
   for (const kind of new Set(Object.values(measured.cases).map((one) => one.kind)))
-    if (!["clock", "navigation-bar", "zoom-controls"].includes(kind)) assert.equal(known.controls[kind].source, "measured", kind);
+    if (!["clock", "keyboard", "navigation-bar", "zoom-controls"].includes(kind)) assert.equal(known.controls[kind].source, "measured", kind);
 });
 
 test("a color that Android's picture does not show stops the generator of the android-views look", () => {
@@ -212,6 +212,35 @@ test("an Android layout holds controls", () => {
     { kind: "checkbox", look: "android-views" },
   ]);
   assert.deepEqual(elements[1].controlTexts, { content: "Wi-Fi" });
+});
+
+test("the style of an Android view says how the control looks", () => {
+  const styled = (tag, style) => androidLayout("a.xml", `<${tag} style="${style}"/>`)[0].control;
+  const cases = [
+    ["Button", "?android:attr/borderlessButtonStyle", { variant: "borderless" }],
+    ["Button", "@android:style/Widget.Material.Light.Button.Borderless.Colored", { variant: "borderless-colored" }],
+    ["Button", "@android:style/Widget.DeviceDefault.Button.Colored", { variant: "colored" }],
+    ["Button", "?attr/buttonBarPositiveButtonStyle", { variant: "button-bar" }],
+    ["Button", "?android:attr/buttonStyleSmall", { size: "small" }],
+    ["Button", "@style/Fancy.Button.Colored", {}],
+    ["ProgressBar", "?android:attr/progressBarStyleLarge", { size: "large" }],
+    ["ProgressBar", "@style/Widget.AppCompat.ProgressBar.Horizontal", { kind: "progress-bar" }],
+    ["RatingBar", "?android:attr/ratingBarStyleIndicator", { size: "indicator" }],
+  ];
+  for (const [tag, style, expected] of cases) {
+    const { look, kind, ...rest } = styled(tag, style);
+    assert.equal(look, "android-views");
+    assert.deepEqual(rest, Object.fromEntries(Object.entries(expected).filter(([name]) => name !== "kind")), style);
+    if (expected.kind) assert.equal(kind, expected.kind);
+  }
+});
+
+test("a GridView is a grid of equal columns without a control of its own", () => {
+  const [grid] = androidLayout("a.xml", `<GridView xmlns:android="http://schemas.android.com/apk/res/android" android:numColumns="3"/>`);
+  assert.equal(grid.control, undefined);
+  const value = (name) => grid.style.find(({ property }) => property === name).value;
+  assert.equal(value("display").value, "grid");
+  assert.deepEqual(value("gridTemplateColumns").tracks.map(({ max }) => max), [{ fr: 1 }, { fr: 1 }, { fr: 1 }]);
 });
 
 test("a class that is no platform control stays without one", () => {

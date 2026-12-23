@@ -1176,6 +1176,12 @@
           "padding": [10, 12, 10, 12],
           "color": "$textPrimary"
         },
+        "when": [
+          {
+            "if": ["variant:borderless"],
+            "style": {"padding": 0, "minWidth": 88, "height": 48}
+          }
+        ],
         "parts": [
           {
             "name": "face",
@@ -1196,6 +1202,13 @@
                 "style": {
                   "elevation": 0,
                   "background": "$buttonDisabled"
+                }
+              },
+              {
+                "if": ["variant:borderless"],
+                "style": {
+                  "background": "#00000000",
+                  "elevation": 0
                 }
               }
             ]
@@ -1225,7 +1238,17 @@
               }
             ]
           },
-          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {
+            "name": "icon",
+            "style": {"square": 24},
+            "when": [
+              {
+                "if": ["variant:borderless"],
+                "style": {"square": 28}
+              }
+            ],
+            "slot": "icon"
+          },
           {"name": "content", "slot": "content"}
         ]
       }

@@ -6,6 +6,12 @@ import { convertElement } from "./convert.mjs";
 
 const LITERALS = { true: true, false: false };
 
+// The name of a widget style of the framework or its compatible copy: `borderlessButtonStyle` for
+// `?android:attr/borderlessButtonStyle`, `Button.Colored` for
+// `@android:style/Widget.Material.Light.Button.Colored`.
+const STYLE = /^(?:\?(?:[\w.]+:)?(?:attr\/)?|@(?:[\w.]+:)?style\/Widget\.(?:(?:Material|DeviceDefault|Holo|AppCompat)\.(?:Light\.)?)?)([\w.]+)$/;
+const styleName = (raw) => raw?.match(STYLE)?.[1];
+
 // A `<Switch android:checked="true"/>` draws a complete control. Attributes the control does
 // not know, and references to resources, stay in `attributes`.
 function controlOf({ tag, attributes }, literals) {
@@ -16,10 +22,7 @@ function controlOf({ tag, attributes }, literals) {
     args[name] = Object.hasOwn(LITERALS, raw) ? LITERALS[raw] : raw;
     if (Number.isFinite(number) && !/text|hint|title/i.test(name)) args[name] = number;
   }
-  const style = attributes.style?.match(/progressBarStyleHorizontal|ProgressBar\.Horizontal/)
-    ? "progressBarStyleHorizontal"
-    : undefined;
-  const read = readControl({ platform: "android", type: tag, arguments: args, style });
+  const read = readControl({ platform: "android", type: tag, arguments: args, style: styleName(attributes.style) });
   if (!read) return {};
   const texts = Object.fromEntries(
     Object.entries(read.slots).map(([slot, content]) => [slot, content.join("")]),
