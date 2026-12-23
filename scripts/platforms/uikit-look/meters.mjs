@@ -1,5 +1,6 @@
 // Controls that show a number, a color or a page: the gauge, the color well and the page dots.
 // SwiftUI and the color well have no labels to ask, so the places come from the pictures.
+import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
 import { round } from "../look-facts.mjs";
 import { seen, text, tinted, unmeasured } from "./shared.mjs";
 
@@ -8,7 +9,14 @@ const end = ({ x, width }) => x + width;
 /// The line of a text set in the size the host matched, as SwiftUI lays it out: half points.
 const lineOf = (facts) => facts.case("button.filled-medium").parts.titleFrame.height;
 
-/// A gauge in its default style: the label over the bar, its ends beside it, the value under it.
+/// The colors of the accessory gauges, and the fonts of the value in their rings.
+function accessories(facts) {
+  const at = "gauge.accessory-linear-capacity";
+  const colors = { color: "$label", second: "$secondaryLabel", fill: tinted(facts, "gaugeThinFill", at, "filled", "color"), rest: facts.color("gaugeThinTrack", at, "track", "color") };
+  return accessoryGauges(facts, colors, { open: { fontSize: 24.3, lineHeight: 30, marginBottom: 1, fontWeight: 500 }, whole: { fontSize: 25.2, lineHeight: 31, fontWeight: 500 } });
+}
+
+/// A gauge: in its default style the label is over the bar, its ends beside it, the value under it.
 export function gauge(facts) {
   const id = "gauge";
   const [bare, full] = ["gauge.bare", id].map((one) => facts.probe(one, "track"));
@@ -19,21 +27,25 @@ export function gauge(facts) {
   // The digit's own space at its right is as wide as at its left.
   const beside = Math.round(filled.x - end(word) - word.x);
   const label = (name) => text(name, name, { fontSize: word.fontSize });
+  const plainly = (part) => ({ ...part, only: [`!${ACCESSORY}`] });
   return {
     source: "gauge",
     open: [
       { if: ["!has:value"], what: "The value is not known" },
-      unmeasured("The other gauge styles"),
+      ...ACCESSORY_OPEN,
       { if: ["slot:marked-value-labels"], what: "The labels of marked values, which this style does not draw" },
     ],
     root: {
       name: "gauge",
       source: "measured",
       style: { direction: "column", alignItems: "center", width: "fill", color: "$label" },
+      when: [{ if: ["variant:accessory-circular|accessory-circular-capacity"], style: { width: "auto" } }],
       parts: [
-        text("label", "label", { fontSize: word.fontSize, lineHeight: line, marginBottom: above }),
+        ...accessories(facts),
+        plainly(text("label", "label", { fontSize: word.fontSize, lineHeight: line, marginBottom: above })),
         {
           name: "row",
+          only: [`!${ACCESSORY}`],
           style: { alignItems: "center", width: "fill", gap: beside },
           when: [{ if: ["slot:minimum-label|maximum-label"], style: { height: line } }],
           parts: [
@@ -46,7 +58,7 @@ export function gauge(facts) {
             label("maximum-label"),
           ],
         },
-        text("value-label", "value-label", { fontSize: word.fontSize, lineHeight: line, marginTop: round(height - 3 * line - above) }),
+        plainly(text("value-label", "value-label", { fontSize: word.fontSize, lineHeight: line, marginTop: round(height - 3 * line - above) })),
       ],
     },
   };

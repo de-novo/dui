@@ -1,0 +1,179 @@
+// The accessory gauges of SwiftUI (GaugeStyle.accessoryLinear, accessoryCircular and their
+// capacity styles), which iOS and macOS draw with the same shapes. The hosts of both measured them.
+import { round } from "./look-facts.mjs";
+
+const LINEAR = "accessory-linear";
+const CAPACITY = "accessory-linear-capacity";
+const OPEN_RING = "accessory-circular";
+const RING = "accessory-circular-capacity";
+const WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 };
+/// The font of the numbers beside the bar: the rounded one that every Apple system has installed.
+const ROUNDED = ".SF NS Rounded, ui-rounded, system-ui";
+const WHOLE = { position: "absolute", left: 0, top: 0, square: "100%" };
+
+const id = (style) => `gauge.${style}`;
+const text = (slot, only, style) => ({ name: slot, only: [`slot:${slot}`, ...only], source: "measured", style: { whiteSpace: "nowrap", ...style }, slot });
+const typeOf = (one) => ({ fontSize: one.fontSize, lineHeight: one.lineHeight, fontWeight: WEIGHTS[one.weight] });
+
+/// The texts a style does not draw. Without a place here they would stand after the gauge.
+const silent = (style, slots) => slots.map((slot) => ({ name: `no-${slot}`, only: [`variant:${style}`, `slot:${slot}`], source: "measured", style: { display: "none" }, slot }));
+
+/// Hides a circle around a point of the box.
+function without(radius, x, y) {
+  const at = (value) => ({ value, unit: "dp" });
+  const stop = (color, value) => ({ color, start: at(round(value)) });
+  const paint = {
+    kind: "radialGradient", shape: "circle", extent: "farthestSide", radius: { x: at(2 * radius), y: at(2 * radius) }, center: { x, y },
+    stops: [stop("#00000000", radius - 0.25), stop("#000000ff", radius + 0.25)],
+  };
+  return { kind: "fillLayers", layers: [{ paint }] };
+}
+
+/// A bar with a dot at the value and a space around the dot.
+function linear(facts, color) {
+  const [before, dot, after] = facts.probe(id(`${LINEAR}.bare`), "bar");
+  const number = facts.probe(id(LINEAR), "words.minimum");
+  const { height } = facts.frame(id(LINEAR));
+  const size = dot[1];
+  // From the middle of the dot to where the bar goes on.
+  const apart = round((after[0] - before[0] - before[1]) / 2);
+  const gap = round(facts.probe(id(LINEAR), "filled").x - number.x - number.width - number.bearing);
+  const end = (slot) => text(slot, [], { ...typeOf(number), fontFamily: ROUNDED });
+  // The dot goes from its own middle to as far from the other end.
+  const middle = (plus) => ({ times: "value", percent: 100, dp: -size, plus: round(size / 2 + plus) });
+  const side = (name, style, alignment) => ({
+    name,
+    source: "measured",
+    style: { position: "absolute", top: 0, bottom: 0, ...style, background: color, maskLayers: without(apart, { alignment }, { alignment: 0.5 }) },
+  });
+  const [start, stop] = [{ borderTopLeftRadius: size / 2, borderBottomLeftRadius: size / 2 }, { borderTopRightRadius: size / 2, borderBottomRightRadius: size / 2 }];
+  return {
+    name: "linear",
+    only: [`variant:${LINEAR}`],
+    style: { alignItems: "center", width: "fill", height, gap },
+    parts: [
+      end("minimum-label"),
+      {
+        name: "bar",
+        style: { position: "relative", grow: 1, height },
+        parts: [
+          side("before", { left: 0, width: middle(0), ...start }, 1),
+          side("after", { right: 0, left: middle(0), ...stop }, 0),
+          { name: "dot", source: "measured", style: { position: "absolute", left: middle(-size / 2), top: round((height - size) / 2), square: size, borderRadius: size / 2, background: color } },
+        ],
+      },
+      end("maximum-label"),
+      ...silent(LINEAR, ["label", "value-label"]),
+    ],
+  };
+}
+
+/// A thin bar under the name and over the value, between its ends.
+function capacity(facts, { color, second, fill, rest }) {
+  const at = id(CAPACITY);
+  const [name, value, number, filled] = ["words.label", "words.value", "words.minimum", "filled"].map((probe) => facts.probe(at, probe));
+  const radius = filled.height / 2;
+  const bar = (extra) => ({ height: filled.height, borderRadius: radius, ...extra });
+  const top = (one) => round(one.y - one.top);
+  return {
+    name: "capacity",
+    only: [`variant:${CAPACITY}`],
+    style: { alignItems: "center", width: "fill", gap: round(filled.x - number.x - number.width - number.bearing), color },
+    parts: [
+      text("minimum-label", [], typeOf(number)),
+      {
+        name: "middle",
+        style: { direction: "column", grow: 1 },
+        parts: [
+          text("label", [], { ...typeOf(name), marginBottom: round(filled.y - top(name) - name.lineHeight) }),
+          { name: "track", source: "measured", style: bar({ position: "relative", overflow: "hidden", background: rest }), parts: [{ name: "filled", source: "measured", style: bar({ width: { times: "value", percent: 100 }, background: fill }) }] },
+          text("value-label", [], { ...typeOf(value), color: second, marginTop: round(top(value) - filled.y - filled.height) }),
+        ],
+      },
+      text("maximum-label", [], typeOf(number)),
+    ],
+  };
+}
+
+/// The text in the middle of a ring. SwiftUI makes a longer one smaller until it fits.
+const inside = (slot, only, one) => ({
+  name: "inside",
+  only,
+  style: { ...WHOLE, alignItems: "center", justifyContent: "center" },
+  parts: [text(slot, [], one)],
+});
+
+/// How far each end of the open ring stands from its top, in turns: with numbers at its ends, and
+/// with only the name between them. Both are measured from the pictures.
+const ENDS = [
+  { name: "open-ring", end: 1 / 3, only: ["slot:minimum-label|maximum-label"] },
+  { name: "wider-ring", end: 0.378, only: ["!slot:minimum-label|maximum-label"] },
+];
+
+/// A ring that is open at the bottom, with a dot at the value and a space around the dot.
+function openRing(facts, color, digits, { name: ring, end, only }) {
+  const at = id(OPEN_RING);
+  const { width } = facts.frame(at);
+  const stroke = facts.probe(at, "across")[0][1];
+  const turn = { times: "value", by: 720 * end, plus: -360 * end };
+  // Turned back to where the ring begins.
+  const start = { times: "value", by: -720 * end };
+  const name = facts.probe(`${at}.bare`, "words.label");
+  const number = facts.probe(at, "words.maximum");
+  const low = (slot, side, one) => text(slot, [], { ...typeOf(one), position: "absolute", top: round(one.y - one.top), ...side });
+  const edge = round(width - number.x - number.width - number.bearing);
+  const turned = (rotate) => ({ ...WHOLE, transformOriginX: "50%", transformOriginY: "50%", transform: { rotate } });
+  return {
+    name: ring,
+    only: [`variant:${OPEN_RING}`, ...only],
+    style: { position: "relative", square: width, color },
+    parts: [
+      {
+        name: "around-dot",
+        style: { ...turned(turn), maskLayers: without(round(0.86 * stroke), { alignment: 0.5 }, { alignment: 0, offset: { value: stroke / 2, unit: "dp" } }) },
+        parts: [{ name: "ring", source: "measured", style: { ...turned(start), color }, arc: { size: width, stroke, from: 0, to: 2 * end, round: true } }],
+      },
+      { name: "at-dot", style: turned(turn), parts: [{ name: "dot", source: "measured", style: { position: "absolute", left: round((width - stroke) / 2), top: 0, square: stroke, borderRadius: stroke / 2, background: color } }] },
+      inside("value-label", [], digits),
+      low("minimum-label", { left: edge }, number),
+      low("maximum-label", { right: edge }, number),
+      ...(only[0].startsWith("!") ? [low("label", { left: 0, right: 0, justifyContent: "center" }, name)] : silent(OPEN_RING, ["label"])),
+    ],
+  };
+}
+
+/// A whole ring, filled from its top. Its ends are drawn over it once more, as SwiftUI does.
+function wholeRing(facts, color, digits) {
+  const at = id(RING);
+  const { width } = facts.frame(at);
+  const stroke = facts.probe(at, "across")[0][1];
+  const name = facts.probe(`${at}.bare`, "words.inside");
+  const arc = (part, to, style) => ({ name: part, source: "measured", style: { ...WHOLE, color, ...style }, arc: { size: width, stroke, from: 0, to } });
+  const end = (rotate) => ({
+    name: "end",
+    style: { ...WHOLE, transformOriginX: "50%", transformOriginY: "50%", transform: { rotate } },
+    parts: [{ name: "dot", source: "measured", style: { position: "absolute", left: round((width - stroke) / 2), top: 0, square: stroke, borderRadius: stroke / 2, background: color } }],
+  });
+  return {
+    name: "whole-ring",
+    only: [`variant:${RING}`],
+    style: { position: "relative", square: width, color },
+    parts: [
+      arc("rest", 1, { color: `${color}/0.35` }),
+      arc("filled", { times: "value" }, {}),
+      end(0),
+      end({ times: "value", by: 360 }),
+      inside("value-label", [], digits),
+      inside("label", ["!slot:value-label"], typeOf(name)),
+      ...silent(RING, ["label", "minimum-label", "maximum-label"]),
+    ],
+  };
+}
+
+/// The condition of all these styles, and the part of each. `sizes` are the fonts of the value in
+/// the two rings, which no size of the system has.
+export const ACCESSORY = `variant:${[LINEAR, CAPACITY, OPEN_RING, RING].join("|")}`;
+export const accessoryGauges = (facts, colors, sizes) => [linear(facts, colors.color), capacity(facts, colors), ...ENDS.map((one) => openRing(facts, colors.color, sizes.open, one)), wholeRing(facts, colors.color, sizes.whole)];
+export const ACCESSORY_OPEN = [
+  { if: [`variant:${OPEN_RING}|${RING}`], what: "A longer text in a ring, which SwiftUI draws in smaller letters until it fits" },
+];
