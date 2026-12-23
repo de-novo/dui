@@ -41,6 +41,7 @@ mod description;
 mod filter_passes;
 mod isolation;
 mod masks;
+mod own_shadow;
 mod plan;
 mod ramp;
 mod refusals;
@@ -332,6 +333,7 @@ impl Drawer<'_, '_> {
         if !layered(self.painter, of.node) && self.page != Some(of.node.id.as_str()) {
             return self.steps(out, steps, base, glyphs);
         }
+        self.shadow_behind(out, of, base)?;
         self.group(out, of, steps, false, glyphs)
     }
 
@@ -570,15 +572,29 @@ impl SharedPainter<'_> {
             }
             Some(out)
         };
-        let painted = if upright.is_some() {
-            crate::transform::on_screen(|| raster::paint_cached_with(key, at, window, build))
-        } else {
-            raster::paint_cached_sampled(key, (at, sampling), window, build)
+        let on_screen = |draw: &mut dyn FnMut()| match upright {
+            Some(_) => crate::transform::on_screen(draw),
+            None => draw(),
         };
-        if painted.is_none() {
+        let mut build = Some(build);
+        let mut image = None;
+        on_screen(&mut || {
+            image = build
+                .take()
+                .and_then(|build| raster::cached_image(key.clone(), window, build));
+        });
+        let Some(image) = image else {
             raster::report(property, UNDRAWN);
             return false;
-        }
+        };
+        self.shadow_behind(of, window);
+        let sampling = match upright {
+            Some(_) => crate::warp_raster::Sampling::Supersampled,
+            None => sampling,
+        };
+        on_screen(&mut || {
+            raster::paint_at(image.clone(), (at, sampling), window);
+        });
         true
     }
 

@@ -1408,6 +1408,8 @@ Built-CSS `transform-origin` is one authored declaration that feeds both model a
 - `band` lets the band go on to its inner edge and paints nothing beyond it (Android with an opaque `Outline`).
 - `whole` also fills the rest of the box with the strength of the inner edge (Android with a see-through `Outline`). The opacity of that outline goes into the alpha of the two shadow colors.
 
+With `band` and `whole` the shadow lies behind the box and everything in it. When the box is drawn as one group, for its `opacity` for example, the shadow is not a part of that group: it shows through the group, with its own strength times the `opacity` of the box (Android draws the shadow of a view before the layer of the view).
+
 With `elevationLight: levels` the shadow is Material's published scale of six levels, and a height between two levels is reported. With `window` and `overhead` a light casts it. The light draws an ambient shadow and, over it, a spot shadow. Each one is an outline and a band along it:
 
 | Part | Outline | Band outside the outline | Band inside it | Opacity |

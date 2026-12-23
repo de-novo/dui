@@ -347,7 +347,7 @@ pub(crate) fn paint_cached_sampled(
 }
 
 /// The cached raster for `key`, built when missing; `None` inside when it paints nothing.
-fn cached_image(
+pub(crate) fn cached_image(
     key: String,
     window: &mut Window,
     build: impl FnOnce(&mut Window) -> Option<Raster>,
@@ -391,7 +391,7 @@ fn cached_image(
 }
 
 /// Paints a cached raster moved by `offset`; under a paint transform it is resampled.
-fn paint_at(
+pub(crate) fn paint_at(
     image: Option<(Arc<RenderImage>, Bounds<Pixels>)>,
     (offset, sampling): (gpui::Point<Pixels>, Sampling),
     window: &mut Window,

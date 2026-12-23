@@ -5,6 +5,7 @@ use super::{
     super::{box_extras, box_shadow, glyph_baseline, light_shadow},
     Drawer, Glyphs,
     blending::{clip_into, over_into, sub_raster, work},
+    own_shadow,
     plan::own,
 };
 use crate::{
@@ -46,7 +47,9 @@ impl Drawer<'_, '_> {
         let shadows = box_shadow::layers(&values, self.painter.css_pixel(&node.id), 1.0);
         let outline = light_shadow::Outline::Rounded(frame(node), radii);
         let scene = self.painter.scene(&node.id, 1.0);
-        light_shadow::draw_into(out, &values, (&outline, self.shift), (scene, alpha))?;
+        if !own_shadow::behind(self.painter, node) {
+            light_shadow::draw_into(out, &values, (&outline, self.shift), (scene, alpha))?;
+        }
         for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
             self.outer_shadow(out, rect, radii, shadow, alpha);
         }
