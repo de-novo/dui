@@ -1,4 +1,5 @@
 // Standard global objects the DOM engine lacks, taken from Node.
+import { trackCompression } from '../compression-streams.mjs';
 import { createDeterministicCrypto } from '../determinism.mjs';
 import { noteRandomRead, seededUint32 } from '../time/randomness.mjs';
 import { define, window } from './sandbox.mjs';
@@ -26,6 +27,7 @@ export function installCrypto() {
 // jsdom does not implement the SVG anchor subclass used by framework runtime checks.
 // Elements still come from jsdom; this only supplies the missing standard interface identity.
 export function installPlatformGlobals() {
+  trackCompression(hostWork);
   if (typeof window.SVGAElement === 'undefined' && typeof window.SVGElement === 'function') {
     define('SVGAElement', class SVGAElement extends window.SVGElement {});
   }

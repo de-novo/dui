@@ -25,7 +25,7 @@ Runtime facts:
 
 - DOM implementation: **jsdom 31.0.1, MIT**;
 - module execution: Node `vm.SourceTextModule` in the jsdom VM context;
-- deterministic input: fixed `Date.now`, seeded `Math.random`, explicit viewport, URL, language and storage, and 8 processors in `navigator.hardwareConcurrency`;
+- deterministic input: fixed `Date.now`, seeded `Math.random`, explicit viewport, URL, language and storage, and 8 processors in `navigator.hardwareConcurrency`; operations whose random values no seed reaches are named in `determinism.unseeded`;
 - virtual application timers with a callback bound, plus microtask/task draining;
 - no app server, dev server, browser, emulator, or network;
 - local built files answer same-origin resource requests when their path is inside the copied artifact root;

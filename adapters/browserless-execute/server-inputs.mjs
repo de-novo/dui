@@ -1,15 +1,17 @@
 // The clock and the randomness of a server entry. Its document must be the same on every run,
 // and hold the values its client starts from.
 import { defaultNow, fixPerformanceClock, fixRealmClock } from './clock.mjs';
+import { trackCompression } from './compression-streams.mjs';
 import { defaultSeed, hardwareConcurrency } from './determinism.mjs';
 import { seedHostRandomness } from './host-randomness.mjs';
-import { watchHostWork } from './server-host-work.mjs';
+import { trackHostWork, watchHostWork } from './server-host-work.mjs';
 import { installServerTimers, serverNow } from './server-timers.mjs';
 
 /** `noteUnseeded` receives the name of every operation whose result stays random. */
 export function fixServerInputs(noteUnseeded) {
   fixRealmClock(globalThis, () => defaultNow);
   watchHostWork();
+  trackCompression(trackHostWork);
   installServerTimers();
   fixPerformanceClock(defaultNow, () => serverNow);
   seedHostRandomness(defaultSeed, noteUnseeded);
