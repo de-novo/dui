@@ -1301,6 +1301,12 @@ function sceneFor(property: string, test?: Json): SceneNode {
   if (DECORATION_DETAIL_PROPERTIES.has(property)) {
     return textScene([decl("textDecorationLine", keyword("underline"))]);
   }
+  // A font with an optical size axis and known font-relative lengths (cell-optical.ttf).
+  if (property === "fontOpticalSize")
+    return {
+      ...textScene([decl("fontFamily", keyword("DuiCellOptical")), decl("lineHeight", length(30))]),
+      fonts: [cellFont("cell-optical.ttf", "DuiCellOptical")],
+    };
   if (TEXT.has(property)) return textScene();
   if (property === "tableLayout" && test?.kind === "keyword" && test.value === "grow")
     return growTableScene();

@@ -47,6 +47,41 @@ const CELL_FONT_METRICS: Record<string, { ascent: number; descent: number }> = {
 };
 
 /**
+ * The font-relative lengths, in ems, of the test fonts of scripts/generate-cell-fonts.py:
+ * the advance of `0` (`ch`) and of 水 (`ic`), the x-height (`ex`) and the cap height (`cap`).
+ */
+const CELL_FONT_LENGTHS: Record<string, Record<string, number>> = {
+  DuiCellOptical: { em: 1, ch: 0.6, ic: 1, ex: 0.5, cap: 0.7 },
+};
+
+/**
+ * The optical size of a length as a number the reference writes in `font-variation-settings`.
+ * Font units are stated from the element's test font and declared font size, `lh` from its
+ * declared line height, and a percentage is of the font size. Root, viewport and absolute
+ * units are left to the browser as `calc(length / 1px)`, which resolves them alike on the
+ * element and on its parent. A clamp is the clamp of its three lengths.
+ */
+function opticalSizeNumber(value: Json, values: Record<string, Json>, view: View): string {
+  if (value.kind === "clamp")
+    return `clamp(${[value.min, value.preferred, value.max].map((length) => opticalSizeNumber({ kind: "length", ...length }, values, view)).join(", ")})`;
+  const px = (property: string) => {
+    const own = values[property];
+    if (own?.kind !== "length" || own.unit !== "px")
+      throw new Error(`optical size references need a pixel ${property}`);
+    return Number(own.value);
+  };
+  const amount = Number(value.value);
+  const unit = String(value.unit);
+  const font = CELL_FONT_LENGTHS[String(keywordOf(values.fontFamily))];
+  if (font?.[unit] !== undefined) return String(amount * font[unit] * px("fontSize"));
+  if (["em", "ex", "ch", "cap", "ic"].includes(unit))
+    throw new Error("optical size references need a test font of known lengths");
+  if (unit === "lh") return String(amount * px("lineHeight"));
+  if (unit === "percent") return String((amount / 100) * px("fontSize"));
+  return `calc(${lengthCss(value, view)} / 1px)`;
+}
+
+/**
  * Android `PlaceholderSpan` alignments of a box without lines of its own, whose baseline is
  * its bottom edge. `text-middle`: its middle at the middle of the ascent and descent of the
  * text's font, raised from the baseline by half their difference. `line-middle`: its middle
@@ -900,12 +935,14 @@ export function referenceCssFor(
       break;
     }
     case "fontOpticalSize":
-      if (keywordValue === "auto") push(css, "font-optical-sizing", "auto");
-      else if (value.kind === "length" && value.unit === "px") {
-        css.push("font-optical-sizing: none", `font-variation-settings: "opsz" ${value.value}`);
-      } else if (scalar) {
-        css.push("font-optical-sizing: none", `font-variation-settings: "opsz" ${scalar}`);
-      }
+      // `auto` sizes by the font size, with no optical size of an earlier declaration.
+      if (keywordValue === "auto")
+        css.push("font-optical-sizing: auto", "font-variation-settings: normal");
+      else if (value.kind === "length" || value.kind === "clamp")
+        css.push(
+          "font-optical-sizing: none",
+          `font-variation-settings: "opsz" ${opticalSizeNumber(value, allValues, view)}`,
+        );
       break;
     case "backdropBlur":
       if (scalar) push(css, "backdrop-filter", `blur(${scalar})`);

@@ -460,50 +460,16 @@ function lengthTerms(length: Json | undefined): (Json | undefined)[] {
   return Array.isArray(length?.sum) ? (length.sum as Json[]) : [length];
 }
 
-function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0): number {
-  const value = Number(length?.value ?? 0);
-  switch (length?.unit) {
-    case "px":
-    case "dp":
-      return value;
-    case "sp":
-      return value * input.fontScale;
-    case "rem":
-      return value * input.rootFontSize;
-    case "em":
-      return value * input.rootFontSize;
-    case "pt":
-      return (value * 96) / 72;
-    case "percent":
-      return (value / 100) * percentBase;
-    case "vw":
-    case "svw":
-    case "lvw":
-    case "dvw":
-      return (value / 100) * window.innerWidth;
-    case "vh":
-    case "svh":
-    case "lvh":
-    case "dvh":
-      return (value / 100) * window.innerHeight;
-    case "vmin":
-      return (value / 100) * Math.min(window.innerWidth, window.innerHeight);
-    case "vmax":
-      return (value / 100) * Math.max(window.innerWidth, window.innerHeight);
-    case "cqw":
-    case "cqi":
-      // No element context is available here; use the specified small-viewport fallback.
-      return (value / 100) * window.innerWidth;
-    case "cqh":
-    case "cqb":
-      return (value / 100) * window.innerHeight;
-    case "cqmin":
-      return (value / 100) * Math.min(window.innerWidth, window.innerHeight);
-    case "cqmax":
-      return (value / 100) * Math.max(window.innerWidth, window.innerHeight);
-    default:
-      return value;
-  }
+/**
+ * Whether the viewport is at least (`min-width`) or at most (`max-width`) a length, as a
+ * media query asks it: relative units come from the initial font size, not the root's.
+ */
+function viewportMeets(
+  feature: "min-width" | "max-width",
+  length: Json,
+  input: Required<RenderInput>,
+): boolean {
+  return window.matchMedia(`(${feature}: ${lengthCss(length, input)})`).matches;
 }
 
 function lengthCss(length: Json, input: Required<RenderInput>): string {
@@ -718,10 +684,10 @@ function evaluateExpr(expr: Json | undefined, scope: RenderScope): unknown {
       }
     }
     case "viewportMatches": {
-      const width = window.innerWidth;
-      const min = expr.minWidth ? lengthInPx(expr.minWidth, scope.input, width) : undefined;
-      const max = expr.maxWidth ? lengthInPx(expr.maxWidth, scope.input, width) : undefined;
-      return (min === undefined || width >= min) && (max === undefined || width <= max);
+      return (
+        (!expr.minWidth || viewportMeets("min-width", expr.minWidth, scope.input)) &&
+        (!expr.maxWidth || viewportMeets("max-width", expr.maxWidth, scope.input))
+      );
     }
     case "nodeValue":
     case "template":
@@ -873,10 +839,9 @@ function conditionActive(
   // A highlight style applies to the selected text, through a `::selection` rule, never to
   // the element itself.
   if (condition.highlight) return false;
-  const width = window.innerWidth;
-  if (condition.minWidth && width < lengthInPx(condition.minWidth, scope.input, width))
+  if (condition.minWidth && !viewportMeets("min-width", condition.minWidth, scope.input))
     return false;
-  if (condition.maxWidth && width > lengthInPx(condition.maxWidth, scope.input, width))
+  if (condition.maxWidth && !viewportMeets("max-width", condition.maxWidth, scope.input))
     return false;
   if (condition.interaction && !interactionActive(condition.interaction, element)) return false;
   if (condition.colorScheme) {
@@ -2656,13 +2621,44 @@ function shapeCss(
   return typeof clip.shape?.box === "string" ? css : [css, box].filter(Boolean).join(" ");
 }
 
+/**
+ * The optical size of a length, in pixels: the length as the browser resolves it on the
+ * element, so font units come from the element's own font and line height, root units from
+ * the root, and a clamp from its least, preferred and largest lengths. A percentage is of
+ * the element's font size.
+ */
 function fontOpticalSizeNumber(
   value: Json,
   input: Required<RenderInput>,
   element: HTMLElement,
-): number {
-  if (value.kind === "clamp") return lengthInPx(value.preferred, input, elementFontSize(element));
-  return lengthInPx(value, input, elementFontSize(element));
+): number | undefined {
+  const fontSize = elementFontSize(element);
+  const css = (length: Json) =>
+    length?.unit === "percent"
+      ? `${(Number(length.value) / 100) * fontSize}px`
+      : lengthCss(length, input);
+  return elementLengthPx(
+    element,
+    value.kind === "clamp"
+      ? `clamp(${css(value.min)}, ${css(value.preferred)}, ${css(value.max)})`
+      : css(value),
+  );
+}
+
+/** A CSS length resolved on the element, through a registered custom property. */
+function elementLengthPx(element: HTMLElement, css: string): number | undefined {
+  const name = "--dui-resolved-length";
+  try {
+    CSS.registerProperty({ name, syntax: "<length>", inherits: false, initialValue: "0px" });
+  } catch {
+    // Registered by an earlier pass.
+  }
+  element.style.setProperty(name, css);
+  const resolved = element.style.getPropertyValue(name)
+    ? Number.parseFloat(getComputedStyle(element).getPropertyValue(name))
+    : Number.NaN;
+  element.style.removeProperty(name);
+  return Number.isFinite(resolved) ? resolved : undefined;
 }
 
 function elementFontSize(element: HTMLElement): number {
@@ -3738,8 +3734,17 @@ function applyResolvedStyle(
     if (keywordCss(optical) === "auto") {
       style.fontOpticalSizing = "auto";
     } else if (optical.kind === "length" || optical.kind === "clamp") {
-      style.fontOpticalSizing = "none";
-      style.fontVariationSettings = `"opsz" ${fontOpticalSizeNumber(optical, input, element)}`;
+      const size = fontOpticalSizeNumber(optical, input, element);
+      if (size === undefined)
+        unresolved.push({
+          property: "fontOpticalSize",
+          text: `fontOpticalSize: ${scalarCss(optical, input)}`,
+          reason: "the browser does not resolve the length on the element",
+        });
+      else {
+        style.fontOpticalSizing = "none";
+        style.fontVariationSettings = `"opsz" ${size}`;
+      }
     }
   }
 
