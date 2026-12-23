@@ -12,6 +12,7 @@ use super::{
 };
 use crate::raster::Raster;
 use gpui::{Pixels, Point};
+use std::ops::RangeInclusive;
 
 /// The CPU-group effect name a clip shape is drawn under.
 pub(super) const PROPERTY: &str = "clipShape";
@@ -114,37 +115,43 @@ fn covered(area: &Area, (x, y): (f64, f64), side: f64) -> f64 {
 
 fn sampled(area: &Area, (x, y): (f64, f64), side: f64, count: u32) -> f64 {
     let step = side / f64::from(count);
+    let at = |start: f64, index: u32| start + (f64::from(index) + 0.5) * step;
     let mut inside = 0u32;
     for row in 0..count {
-        for column in 0..count {
-            let sx = x + (f64::from(column) + 0.5) * step;
-            let sy = y + (f64::from(row) + 0.5) * step;
-            inside += u32::from(contains(area, sx, sy));
-        }
+        let level = at(y, row);
+        let columns = (0..count).map(|column| at(x, column));
+        inside += match area {
+            // The corners take time to measure, and all points of a row share them.
+            Area::Rounded(rect, radii) => {
+                let within = rounded_row(*rect, *radii, level);
+                columns.filter(|x| within.contains(x)).count()
+            }
+            Area::Shape { contours, even_odd } => columns
+                .filter(|&x| in_shape(contours, *even_odd, x, level))
+                .count(),
+        } as u32;
     }
     f64::from(inside) / f64::from(count * count)
 }
 
-fn contains(area: &Area, x: f64, y: f64) -> bool {
-    match area {
-        Area::Rounded(rect, radii) => in_rounded(*rect, *radii, x, y),
-        Area::Shape { contours, even_odd } => in_shape(contours, *even_odd, x, y),
-    }
-}
-
-/// Whether a point is inside a rectangle rounded by `radii`, corner shapes included.
-fn in_rounded(rect: super::style_values::Rect, radii: EllipticalRadii, x: f64, y: f64) -> bool {
+/// The part of the horizontal line at `y` inside a rectangle rounded by `radii`, corner shapes
+/// included.
+fn rounded_row(
+    rect: super::style_values::Rect,
+    radii: EllipticalRadii,
+    y: f64,
+) -> RangeInclusive<f64> {
     let [left, top, right, bottom] =
         [rect.left(), rect.top(), rect.right(), rect.bottom()].map(|v| f64::from(f32::from(v)));
-    if x < left || x > right || y < top || y > bottom {
-        return false;
+    if y < top || y > bottom {
+        return f64::INFINITY..=f64::NEG_INFINITY;
     }
     let (from_top, from_bottom) = ((y - top) as f32, (bottom - y) as f32);
     let start =
         corner_inset(radii.top_left, from_top).max(corner_inset(radii.bottom_left, from_bottom));
     let end =
         corner_inset(radii.top_right, from_top).max(corner_inset(radii.bottom_right, from_bottom));
-    x >= left + f64::from(start) && x <= right - f64::from(end)
+    left + f64::from(start)..=right - f64::from(end)
 }
 
 /// Whether a point is inside contours by the even-odd or the non-zero rule.
