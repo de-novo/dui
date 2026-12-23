@@ -97,3 +97,13 @@ test("the pictures show the stretch and the glow of a pulled edge", () => {
     assert.ok(Math.abs(light - alpha) < 0.003);
   }
 });
+
+test("only the item of a spinner is narrowed, by its own width in pixels", () => {
+  for (const [text, , scale] of takes["narrowed-spinner"].frames) {
+    const box = Math.ceil(text);
+    const over = (text + 1 - box) / box;
+    const expected = over > 0 && over <= 0.07 ? 1 - over - 0.005 : 1;
+    assert.ok(Math.abs(scale - expected) <= 0.001, `${text}: ${scale}, not ${expected}`);
+  }
+  assert.ok(takes["narrowed-view"].frames.every(([, , scale]) => scale === 1));
+});

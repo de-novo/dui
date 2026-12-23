@@ -668,7 +668,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `clock` | 2 | 0 | 0 |  |
 | `date-picker` | 2 | 0 | 0 |  |
 | `divider` | 2 | 0 | 0 |  |
-| `drop-down-list` | 0 | 8 | 0 | Android draws the text of an item up to a few percent narrower when it is a pixel too wide for its view (`textScaleX`), and the arrow follows by a part of a point |
+| `drop-down-list` | 0 | 8 | 0 | a spinner draws the text of its item [a little narrower](#narrowed-items), and the arrow follows by a part of a point |
 | `icon-button` | 20 | 0 | 0 |  |
 | `keyboard` | 0 | 2 | 0 | the keys are stretched bitmaps with a soft edge; the look gives them a flat face |
 | `link` | 2 | 0 | 0 |  |
@@ -701,6 +701,9 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 | `tooltip` | 2 | 0 | 0 |  |
 | `zoom-button` | 6 | 0 | 0 |  |
 | `zoom-controls` | 0 | 1 | 1 | the framework has bitmaps with embossed edges; the look describes them with gradients |
+
+<a id="narrowed-items"></a>
+**Narrowed items (open).** A `Spinner` shows its item narrower than its text is. A `TextView` with `ellipsize="marquee"`, one line and no `textScaleX` of its own narrows a line that is slightly too wide ([`TextView.compressText`](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/widget/TextView.java), Apache-2.0). In pixels of the screen, with `over = (text + 1 - box) / box`, the scale is `1 - over - 0.005` where `over` is above 0 and at most 0.07; otherwise nothing changes. A hardware accelerated window turns this off, and every window of a device is one, so ordinary views never do it. A spinner measures its item before it takes it into the window, so there it happens, with the text's own width rounded up as the box. Five texts in the host agree to 0.001 (`narrowed-spinner` in [`android.json`](../../fixtures/native-motion/android.json)), from an `I` that is over the limit to 0.99 for a long item. The scale depends on the text and on the density of the screen, so no look can give it; it needs a rule in the layout of the control's text.
 
 #### Material Components for Android
 

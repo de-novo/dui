@@ -2,7 +2,7 @@ package dui.host;
 
 import java.lang.reflect.Field;
 
-/** Reads a field that a class keeps to itself, where it answers nothing in public. */
+/** The fields that a class keeps to itself, where it answers nothing in public. */
 final class Hidden {
   private Hidden() {}
 
@@ -20,5 +20,16 @@ final class Hidden {
       }
     }
     return null;
+  }
+
+  /** Changes the field `name` that the object's own class has. */
+  static void write(Object to, String name, Object value) {
+    try {
+      Field field = to.getClass().getDeclaredField(name);
+      field.setAccessible(true);
+      field.set(to, value);
+    } catch (ReflectiveOperationException error) {
+      throw new IllegalStateException(error);
+    }
   }
 }

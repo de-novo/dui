@@ -1,5 +1,6 @@
 package dui.host;
 
+import android.view.View;
 import com.android.ide.common.rendering.api.HardwareConfig;
 import com.android.ide.common.rendering.api.RenderSession;
 import com.android.ide.common.rendering.api.ResourceNamespace;
@@ -68,7 +69,17 @@ final class Studio {
     params.setUiMode(0x01 | (screen.dark() ? 0x20 : 0x10));
     RenderSession session = bridge.createSession(params);
     require(session.getResult());
+    session.execute(() -> accelerate((View) session.getRootViews().get(0).getViewObject()));
     return session;
+  }
+
+  /**
+   * The window of a device draws with its graphics processor, and views ask for that: a TextView
+   * narrows a line that is slightly too wide only where it is not so.
+   */
+  private static void accelerate(View page) {
+    Hidden.write(Hidden.read(page, "mAttachInfo"), "mHardwareAccelerated", true);
+    if (!page.isHardwareAccelerated()) throw new IllegalStateException("the page is not hardware accelerated");
   }
 
   static void require(Result result) {
