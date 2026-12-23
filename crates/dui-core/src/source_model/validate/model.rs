@@ -26,6 +26,9 @@ impl<'a> Check<'a> {
         self.non_empty("/extractor/version", &model.extractor.version);
         self.scrollbar_environment();
 
+        for (pointer, message) in crate::source_model::text_selection::problems(model) {
+            self.error(pointer, message);
+        }
         self.sorted("/files", &model.files, |file| &file.path);
         self.sorted("/screens", &model.screens, |screen| &screen.id);
         self.sorted("/components", &model.components, |component| &component.id);

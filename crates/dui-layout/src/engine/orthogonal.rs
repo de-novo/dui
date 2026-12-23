@@ -10,8 +10,10 @@
 //! Its auto inline size is fit-content in the available inline space: the definite height
 //! of the parent, or else the height of the initial containing block (§7.3.1).
 //!
-//! Only a subtree of one vertical writing mode, without replaced elements, is laid out
-//! here; the other vertical boxes keep their `writingMode:` reasons.
+//! Only a subtree of one vertical writing mode is laid out here, and of replaced elements
+//! only images and drawings whose width and height are both declared lengths: the transpose
+//! swaps those, and a natural size, which is physical, is never needed. The other vertical
+//! boxes keep their `writingMode:` reasons.
 
 mod advance;
 mod combine;
@@ -54,6 +56,9 @@ const REPLACED: [&str; 14] = [
     "img", "svg", "video", "canvas", "iframe", "object", "embed", "input", "textarea", "select",
     "button", "progress", "meter", "audio",
 ];
+
+/// Replaced elements laid out in a vertical subtree when both their sizes are declared.
+const SIZED_REPLACED: [&str; 4] = ["img", "svg", "canvas", "video"];
 
 const BLOCK_LEVEL: [&str; 5] = ["block", "flow-root", "flex", "grid", "list-item"];
 
@@ -145,9 +150,12 @@ fn block_level(element: &sm::Element) -> bool {
     BLOCK_LEVEL.contains(&display)
 }
 
-/// Whether every element below `element` keeps its writing mode and none is replaced.
+/// Whether every element below `element` keeps its writing mode and none is replaced but a
+/// sized image or drawing.
 fn uniform(element: &sm::Element, flow: Flow) -> bool {
-    !REPLACED.contains(&element.tag.to_ascii_lowercase().as_str())
+    let tag = element.tag.to_ascii_lowercase();
+    (!REPLACED.contains(&tag.as_str())
+        || (SIZED_REPLACED.contains(&tag.as_str()) && sized(element)))
         && element.children.iter().all(|child| match child {
             sm::Node::Element(child) => {
                 mode(child, Some(flow)) == Some(Some(flow)) && uniform(child, flow)
@@ -165,6 +173,28 @@ fn uniform(element: &sm::Element, flow: Flow) -> bool {
             | sm::Node::CreateElement(_)
             | sm::Node::Placeholder(_) => false,
         })
+}
+
+/// Whether the element's width and height are both unconditional lengths in pixels or
+/// font units, which do not depend on the axis they are resolved in.
+fn sized(element: &sm::Element) -> bool {
+    [P::Width, P::Height].iter().all(|property| {
+        element
+            .style
+            .iter()
+            .rev()
+            .find(|declaration| declaration.property == *property)
+            .is_some_and(|declaration| {
+                declaration.when.is_none()
+                    && matches!(
+                        declaration.value,
+                        sm::StyleValue::Length {
+                            unit: sm::LengthUnit::Px | sm::LengthUnit::Em | sm::LengthUnit::Rem,
+                            ..
+                        }
+                    )
+            })
+    })
 }
 
 fn collect_ids(element: &sm::Element, out: &mut BTreeSet<String>) {

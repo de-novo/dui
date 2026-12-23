@@ -409,6 +409,7 @@ fn style_declaration(
             color_scheme: Some(color_scheme),
             expr: None,
             equals: None,
+            highlight: None,
         }),
         provenance: None,
         cascade: None,

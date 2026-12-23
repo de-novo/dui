@@ -697,6 +697,7 @@ mod tests {
                 color_scheme: None,
                 expr: None,
                 equals: None,
+                highlight: None,
             }),
             provenance: None,
             cascade: None,

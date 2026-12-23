@@ -54,6 +54,8 @@ pub struct SharedPaintContext {
     /// A hash of each node's style, opacity and image, made once for the cache keys of
     /// the CPU groups (see `group::describe`).
     pub(super) style_keys: Rc<RefCell<BTreeMap<String, u64>>>,
+    /// The highlights of the selected text and their `::selection` styles.
+    pub(super) selection: super::text_selection::Selection,
 }
 
 /// The `::first-line` colour of a fragment on the first line of `node`, unless an element

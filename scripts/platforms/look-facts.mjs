@@ -92,8 +92,15 @@ export class Facts {
     const steady = inactive.light === active.light && inactive.dark === active.dark;
     const system = steady && this.systemToken(active, under);
     if (system) return `$${system}`;
+    const known = token in this.tokens;
     this.add(token, active);
-    if (inactive.light !== this.tokens[token].light || inactive.dark !== this.tokens[token].dark) {
+    const changes = inactive.light !== active.light || inactive.dark !== active.dark;
+    // A token keeps one color in an inactive window: a second control that dims differently
+    // needs its own token.
+    if (known && changes !== Boolean(this.inactive[token])) {
+      throw new Error(`token ${token} has two inactive values`);
+    }
+    if (changes) {
       this.add(`${token}Inactive`, inactive);
       this.inactive[token] = `${token}Inactive`;
     }

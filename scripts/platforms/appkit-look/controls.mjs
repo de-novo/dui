@@ -3,7 +3,7 @@
 import { button, popup, pullDown, stepper, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { divider, groupBox, row, window } from "./containers.mjs";
-import { combo, field, label, search } from "./fields.mjs";
+import { combo, label, search, textField } from "./fields.mjs";
 import { progress, ring, slider } from "./values.mjs";
 
 export const CONTROLS = {
@@ -15,7 +15,7 @@ export const CONTROLS = {
   "group-box": groupBox,
   "list-row": row,
   "menu-button": pullDown,
-  "password-field": (facts) => field(facts, "password-field"),
+  "password-field": (facts) => textField(facts, "password-field"),
   "progress-bar": progress,
   "progress-ring": ring,
   "radio-button": radio,
@@ -23,7 +23,7 @@ export const CONTROLS = {
   slider,
   stepper,
   switch: toggle,
-  "text-field": (facts) => field(facts),
+  "text-field": (facts) => textField(facts),
   "text-label": label,
   "toggle-button": toggleButton,
   window,

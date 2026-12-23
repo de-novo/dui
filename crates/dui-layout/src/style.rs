@@ -736,7 +736,8 @@ pub fn condition_holds(condition: Option<&sm::Condition>, env: LayoutEnvironment
     let Some(condition) = condition else {
         return true;
     };
-    if condition.interaction.is_some() || condition.expr.is_some() {
+    if condition.interaction.is_some() || condition.expr.is_some() || condition.highlight.is_some()
+    {
         return false;
     }
     if let Some(scheme) = &condition.color_scheme {

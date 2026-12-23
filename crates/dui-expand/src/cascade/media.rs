@@ -466,6 +466,10 @@ pub(super) fn style_condition_state(
     let Some(condition) = condition else {
         return Tri::Yes;
     };
+    // A highlight style applies to part of the text, never to the element itself.
+    if condition.highlight.is_some() {
+        return Tri::No;
+    }
     let mut state = Tri::Yes;
     if let Some(interaction) = condition.interaction {
         state = state.and(match interaction {

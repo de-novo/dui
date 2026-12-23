@@ -345,6 +345,7 @@ impl SharedPainter<'_> {
             let ink = TextInk {
                 color: line.color,
                 backgrounds: &[],
+                pass: Default::default(),
             };
             self.paint_text(node, &fragment, ink, opacity, window, cx);
             x += width;

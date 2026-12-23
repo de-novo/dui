@@ -398,6 +398,7 @@ fn empty_model(
         viewport_values: Vec::new(),
         environment: None,
         executed_document: None,
+        text_selection: None,
     }
 }
 

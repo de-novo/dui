@@ -1,5 +1,5 @@
 // Controls that show a value: sliders and progress indicators.
-import { round, sized } from "./facts.mjs";
+import { round, SIZES, sized, sizeName } from "./facts.mjs";
 import { plain } from "./shared.mjs";
 
 /// The geometry of a slider in each size, read from the cases `prefix-<size>`: the frame's
@@ -172,36 +172,52 @@ export function progress(facts) {
 
 /// A determinate spinner: a ring, and an arc from twelve o'clock as long as the value. The
 /// arc's ends are round in the host's pictures.
+/// The sizes that draw the same arc, each with the conditions that pick it: the regular
+/// group by the sizes it is not, the others by name.
+function arcGroups(arcOf) {
+  const groups = new Map();
+  for (const size of SIZES) {
+    const key = JSON.stringify(arcOf(size));
+    groups.set(key, [...(groups.get(key) ?? []), size]);
+  }
+  const all = [...groups.values()];
+  const regular = all.find((sizes) => sizes.includes("regular"));
+  const others = all.filter((sizes) => sizes !== regular);
+  return all.flatMap((sizes) =>
+    sizes === regular
+      ? [{ size: "regular", only: others.flat().map((one) => `!size:${sizeName(one)}`) }]
+      : sizes.map((one) => ({ size: one, only: [`size:${sizeName(one)}`] })),
+  );
+}
+
+/// A determinate spinner: a track and the filled arc, at each size's own frame and stroke.
 export function ring(facts) {
   const id = (size) => ["progress-ring.determinate", size].join("-");
   const size = (one) => facts.frame(id(one)).width;
-  const stroke = facts.probe(id("regular"), "stroke").height;
-  const arc = (one) => ({ size: size(one), stroke, from: 0, round: true });
+  const arcOf = (one) => ({ size: size(one), stroke: facts.probe(id(one), "stroke").height, from: 0, round: true });
   const { regular, entries } = sized((one) => ({ square: size(one) }));
   const color = (token, name) => facts.color(token, id("regular"), name);
+  const parts = arcGroups(arcOf).flatMap(({ size: one, only }) => {
+    const part = (name, token, to) => ({
+      name,
+      source: "measured",
+      ...(only.length ? { only } : {}),
+      style: { position: "absolute", left: 0, top: 0, square: "100%", color: color(token, name === "track" ? "rest" : "filled") },
+      arc: { ...arcOf(one), to },
+    });
+    return [part("track", "ringRest", 1), part("filled", "ringFilled", { times: "value", by: 1 })];
+  });
   return {
     source: "progress",
     defaults: { minimum: 0, maximum: 100, value: 0 },
-    plain: plain(entries),
+    // The ring is always determinate: the spinner of an indeterminate one is the activity indicator.
+    plain: [...plain(entries), "determinate"],
     root: {
       name: "ring",
       source: "measured",
       style: { position: "relative", ...regular },
       when: entries,
-      parts: [
-        {
-          name: "track",
-          source: "measured",
-          style: { position: "absolute", left: 0, top: 0, square: "100%", color: color("ringRest", "rest") },
-          arc: { ...arc("regular"), to: 1 },
-        },
-        {
-          name: "filled",
-          source: "measured",
-          style: { position: "absolute", left: 0, top: 0, square: "100%", color: color("ringFilled", "filled") },
-          arc: { ...arc("regular"), to: { times: "value", by: 1 } },
-        },
-      ],
+      parts,
     },
   };
 }

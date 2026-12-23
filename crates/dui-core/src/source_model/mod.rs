@@ -57,6 +57,7 @@ mod source;
 mod stylesheet;
 mod symbol;
 mod tab_stops;
+mod text_selection;
 mod text_shadow;
 mod token;
 mod transform;
@@ -173,6 +174,10 @@ pub use source::{Extractor, Language, Location, Origin, SourceFile};
 pub use stylesheet::StylesheetContainerProof;
 pub use symbol::{Symbol, SymbolDrawing, SymbolGlyph, SymbolPath, SymbolSet};
 pub use tab_stops::{MAX_TAB_STOPS, TabAlignment, TabStopSpec, parse_tab_stops};
+pub use text_selection::{
+    Highlight, TextPoint, TextSelection, literal_text, problems as text_selection_problems,
+    text_nodes,
+};
 pub use text_shadow::{MAX_TEXT_SHADOWS, TextShadowLayer};
 pub use token::{Token, TokenGroup};
 pub use transform::{

@@ -69,5 +69,6 @@ pub(super) fn model(files: Vec<SourceFile>, components: Vec<Component>) -> Sourc
         viewport_values: vec![],
         environment: None,
         executed_document: None,
+        text_selection: None,
     }
 }

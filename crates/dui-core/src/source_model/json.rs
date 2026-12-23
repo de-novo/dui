@@ -43,6 +43,8 @@ impl SourceModel {
             viewport_values: self.viewport_values.clone(),
             environment: self.environment.clone(),
             executed_document: self.executed_document.clone(),
+            // Expansion sets the selection of the expanded tree.
+            text_selection: None,
         }
     }
 
