@@ -75,6 +75,18 @@ pub fn installed_fonts() -> Option<Arc<dyn PlatformTextSystem>> {
     INSTALLED.with(|installed| installed.borrow().clone())
 }
 
+/// Give this thread the text system of the platform with the bundled font, as an app does.
+#[cfg(all(test, target_os = "macos"))]
+pub(crate) fn install_for_test() {
+    let fonts = gpui_platform_apple::AppleTextSystem::new();
+    fonts
+        .add_fonts(vec![std::borrow::Cow::Borrowed(
+            damascene_fonts_roboto::ROBOTO_REGULAR,
+        )])
+        .expect("the bundled font");
+    INSTALLED.with(|installed| *installed.borrow_mut() = Some(Arc::new(fonts)));
+}
+
 /// The platform text system that shaped this window's lines, for other modules that read
 /// glyph coverage.
 pub fn platform_fonts(cx: &App) -> Option<Arc<dyn PlatformTextSystem>> {
@@ -134,7 +146,7 @@ fn coordinate(value: f32) -> Option<i32> {
 
 /// The whole pixel a glyph starts in, and which of the shifts inside a pixel that glyphs are
 /// drawn with comes closest. GPUI places the glyphs of text the same way.
-fn quantized(x: f32) -> Option<(i32, u8)> {
+pub(crate) fn quantized(x: f32) -> Option<(i32, u8)> {
     let steps = i32::from(SUBPIXEL_VARIANTS_X);
     let at = coordinate(x * steps as f32)?;
     Some((at.div_euclid(steps), at.rem_euclid(steps) as u8))
@@ -354,6 +366,22 @@ pub(crate) fn coverage_from(
 ) -> Option<(GrayImage, i32, i32)> {
     let painter = cx.try_global::<ShadowPainter>()?;
     Key::new(line, scale, start, Vec::new())?.mask(painter.fonts.as_ref())
+}
+
+/// The coverage of glyphs that each stand at a device pixel of their own, and the pixel of its
+/// top-left corner.
+pub(crate) fn glyph_mask(
+    glyphs: Vec<(RenderGlyphParams, i32, i32)>,
+    fonts: &dyn PlatformTextSystem,
+) -> Option<(GrayImage, i32, i32)> {
+    let key = Key {
+        glyphs,
+        lines: Vec::new(),
+        paint: (0, 0),
+    };
+    (key.glyphs.len() <= MAX_GLYPHS)
+        .then(|| key.mask(fonts))
+        .flatten()
 }
 
 /// [`coverage`] of the glyphs `range` of the line, counted across its runs.

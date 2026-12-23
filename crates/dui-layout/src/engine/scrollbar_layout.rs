@@ -4,8 +4,9 @@ use super::{
     output::EdgeSizes, reasons::push_scrollbar_reason, scrollbar_placement, style_values::keyword,
     writing_mode::WritingModeOrientation,
 };
-use crate::style::ComputedStyle;
+use crate::style::{ComputedStyle, LayoutEnvironment, value_length_px};
 use dui_core::source_model as sm;
+use std::collections::BTreeMap;
 use taffy::{Overflow, prelude::Style};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -64,6 +65,23 @@ fn scrollbar_width_value(style: &ComputedStyle) -> ScrollbarWidthValue {
         "none" => ScrollbarWidthValue::None,
         _ => ScrollbarWidthValue::Unknown,
     }
+}
+
+/// The thickness a style gives its scrollbars itself, in pixels (`scrollbarThickness`).
+pub(super) fn own_thickness(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<f64> {
+    let value = values.get(&sm::StyleProperty::ScrollbarThickness)?;
+    value_length_px(value, env, font_size, 0.0).filter(|thickness| *thickness >= 0.0)
+}
+
+/// What a style says about the thickness of its scrollbars.
+#[derive(Clone, Copy)]
+struct AskedThickness {
+    width: ScrollbarWidthValue,
+    own: Option<f64>,
 }
 
 fn scrollbar_gutter_value(style: &ComputedStyle) -> ScrollbarGutterValue {
@@ -264,7 +282,7 @@ enum Thickness {
 impl Thickness {
     /// The thickness, or why it is not proven.
     fn of(
-        width: ScrollbarWidthValue,
+        AskedThickness { width, own }: AskedThickness,
         environment: Option<sm::ScrollbarEnvironment>,
         indicators: Indicators,
         unproven: &mut Unproven,
@@ -288,6 +306,9 @@ impl Thickness {
         };
         if environment.kind == sm::ScrollbarType::Overlay {
             return Self::Zero;
+        }
+        if let Some(own) = own {
+            return Self::Proven(own);
         }
         let (name, thickness) = if width == ScrollbarWidthValue::Thin {
             ("thin", environment.thin_thickness)
@@ -393,7 +414,7 @@ fn reserved_space(
 /// depends on content overflow; this engine does not treat the no-scrollbar first pass
 /// as proof of the final overflow state.
 pub(super) fn scrollbar_layout_plan(
-    style: &ComputedStyle,
+    (style, env, font_size): (&ComputedStyle, LayoutEnvironment, f64),
     environment: Option<sm::ScrollbarEnvironment>,
     orientation: WritingModeOrientation,
 ) -> ScrollbarLayoutPlan {
@@ -402,7 +423,9 @@ pub(super) fn scrollbar_layout_plan(
     let overflow_axes = computed_overflow_axes(style);
     let indicators = Indicators::of(width, gutter, overflow_axes.as_ref());
     let mut unproven = Unproven::default();
-    let thickness = Thickness::of(width, environment, indicators, &mut unproven);
+    let own = own_thickness(&style.values, env, font_size);
+    let asked = AskedThickness { width, own };
+    let thickness = Thickness::of(asked, environment, indicators, &mut unproven);
     if !matches!(thickness, Thickness::Zero) {
         unproven.presence(indicators, orientation);
     }

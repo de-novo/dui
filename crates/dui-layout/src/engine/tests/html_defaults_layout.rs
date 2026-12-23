@@ -250,6 +250,9 @@ fn a_slider_with_suggestions_has_room_for_their_marks() {
         let tree = control("input", &own, &marks);
         assert_eq!(box_by_id(&tree, "control").height, height, "{count}");
     }
+    let places = [(P::TickMarkPositions, keyword("\"0.2 0.5\""))];
+    let tree = control("input", &own, &places);
+    assert_eq!(box_by_id(&tree, "control").height, 22.0);
 }
 
 #[test]

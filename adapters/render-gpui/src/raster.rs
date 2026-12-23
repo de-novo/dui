@@ -107,6 +107,26 @@ impl Raster {
         }
     }
 
+    /// The pixels as a PNG file.
+    pub(crate) fn png(&self) -> Option<Vec<u8>> {
+        let mut bytes = Vec::with_capacity(self.pixels.len() * 4);
+        for &[red, green, blue, alpha] in &self.pixels {
+            let straight = |value: f32| if alpha > 0.0 { value / alpha } else { 0.0 };
+            let channels = [straight(red), straight(green), straight(blue), alpha];
+            bytes.extend(channels.map(|value| (value.clamp(0.0, 1.0) * 255.0).round() as u8));
+        }
+        let mut png = Vec::new();
+        image::ImageEncoder::write_image(
+            image::codecs::png::PngEncoder::new(&mut png),
+            &bytes,
+            self.width as u32,
+            self.height as u32,
+            image::ExtendedColorType::Rgba8,
+        )
+        .ok()?;
+        Some(png)
+    }
+
     /// Straight-alpha BGRA, the byte order GPUI's sprite atlas expects.
     pub(crate) fn image(&self) -> Option<Arc<RenderImage>> {
         let mut bytes = Vec::with_capacity(self.pixels.len() * 4);

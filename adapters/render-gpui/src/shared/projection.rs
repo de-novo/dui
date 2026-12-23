@@ -62,11 +62,11 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
             .flat_map(|bar| std::iter::once(&mut bar.track).chain(bar.thumb.as_mut()))
             .chain(indicators.corner.as_mut());
         for rect in rects {
-            rect.x *= scale;
-            rect.y *= scale;
-            rect.width *= scale;
-            rect.height *= scale;
+            scale_indicator(rect, scale);
         }
+    }
+    for line in &mut node.scroll_edge_lines {
+        scale_indicator(line, scale);
     }
     if let Some(arrow) = &mut node.popover_arrow {
         arrow.center *= scale;
@@ -110,4 +110,11 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
     for child in &mut node.children {
         project(child, origin, scale);
     }
+}
+
+fn scale_indicator(rect: &mut dui_layout::IndicatorRect, scale: f64) {
+    rect.x *= scale;
+    rect.y *= scale;
+    rect.width *= scale;
+    rect.height *= scale;
 }

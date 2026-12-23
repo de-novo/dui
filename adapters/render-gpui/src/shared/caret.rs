@@ -7,7 +7,7 @@
 use super::{
     controls::control_part_color,
     painter::SharedPainter,
-    style_values::{Values, keyword, length_px_value, with_opacity},
+    style_values::{Values, keyword, length_px_value, number, with_opacity},
 };
 use crate::{hsla, literal_prop};
 use dui_layout::controls::{InputKind, input_kind};
@@ -48,25 +48,38 @@ pub(super) fn shows(entry: &Value) -> bool {
     field && literal_prop(entry, "data-dui-control-focused").is_some()
 }
 
-/// A cursor as large as a character stands under it.
+/// Whether the cursor is painted before the text. One as large as a character stands under it
+/// unless `caretLayer` says otherwise (Flutter `paintCursorAboveText`).
 pub(super) fn is_under_text(values: &Values) -> bool {
-    keyword(values, "caretShape") == Some("block")
+    match keyword(values, "caretLayer") {
+        Some("above-text") => false,
+        Some("below-text") => true,
+        _ => keyword(values, "caretShape") == Some("block"),
+    }
 }
 
-fn caret(
-    line: CaretLine,
-    shape: Option<&str>,
-    own: (Option<f64>, Option<f64>),
-    pixel: f64,
-) -> Caret {
-    let (width, height) = own;
+/// What a style says about the size of the cursor.
+#[derive(Clone, Copy, Debug, Default)]
+struct OwnSize {
+    width: Option<f64>,
+    height: Option<f64>,
+    /// The width as a part of the height (GTK `gtk-cursor-aspect-ratio`).
+    ratio: Option<f64>,
+}
+
+fn caret(line: CaretLine, shape: Option<&str>, own: OwnSize, pixel: f64) -> Caret {
     let wide = matches!(shape, Some("block" | "underscore"));
-    let width = width.unwrap_or(if wide { line.character } else { pixel });
     let bottom = line.top + line.height;
-    let height = height.unwrap_or(match shape {
+    let height = own.height.unwrap_or(match shape {
         Some("underscore") => pixel,
         _ => line.height,
     });
+    // A cursor thinner than a pixel would not be seen.
+    let shaped = own.ratio.map(|ratio| (height * ratio).max(pixel));
+    let width =
+        own.width
+            .or(shaped.filter(|_| !wide))
+            .unwrap_or(if wide { line.character } else { pixel });
     Caret {
         x: line.start.min(line.limit - width),
         y: match shape {
@@ -90,7 +103,11 @@ impl SharedPainter<'_> {
         let caret = caret(
             line,
             keyword(values, "caretShape"),
-            (own("caretWidth"), own("caretHeight")),
+            OwnSize {
+                width: own("caretWidth"),
+                height: own("caretHeight"),
+                ratio: number(values, "caretAspectRatio"),
+            },
             f64::from(self.scale),
         );
         // Without a color of its own a block has half the color of the text, which stays
@@ -103,7 +120,10 @@ impl SharedPainter<'_> {
             ),
         };
         let area = Bounds {
-            origin: point(px(caret.x as f32), px(caret.y as f32)),
+            origin: point(
+                px((caret.x + own("caretOffsetX").unwrap_or(0.0)) as f32),
+                px((caret.y + own("caretOffsetY").unwrap_or(0.0)) as f32),
+            ),
             size: size(px(caret.width as f32), px(caret.height as f32)),
         };
         let radius = own("caretCornerRadius")
@@ -129,7 +149,7 @@ mod tests {
             character: 9.63,
         };
         let shape = |shape| {
-            let caret = caret(line, shape, (None, None), 1.0);
+            let caret = caret(line, shape, OwnSize::default(), 1.0);
             (caret.x, caret.y, caret.width, caret.height)
         };
         assert_eq!(shape(None), (12.0, 11.0, 1.0, 15.0));
@@ -141,9 +161,34 @@ mod tests {
             start: 157.0,
             ..line
         };
-        assert_eq!(caret(end, None, (None, None), 1.0).x, 156.0);
+        assert_eq!(caret(end, None, OwnSize::default(), 1.0).x, 156.0);
         // Flutter `cursorWidth` and `cursorHeight`.
-        let own = caret(line, None, (Some(2.0), Some(11.0)), 1.0);
+        let size = |width, height, ratio| OwnSize {
+            width,
+            height,
+            ratio,
+        };
+        let own = caret(line, None, size(Some(2.0), Some(11.0), None), 1.0);
         assert_eq!((own.y, own.width, own.height), (13.0, 2.0, 11.0));
+        // GTK `gtk-cursor-aspect-ratio`.
+        let width = |ratio| caret(line, None, size(None, None, Some(ratio)), 1.0).width;
+        assert_eq!((width(0.2), width(0.04)), (3.0, 1.0));
+    }
+
+    #[test]
+    fn a_style_puts_the_cursor_over_or_under_the_text() {
+        let under = |words: &[(&str, &str)]| {
+            let word = |(name, value): &(&str, &str)| {
+                let value = crate::RValue::Keyword((*value).to_owned());
+                ((*name).to_owned(), value)
+            };
+            is_under_text(&words.iter().map(word).collect())
+        };
+        assert!(!under(&[]) && under(&[("caretShape", "block")]));
+        assert!(under(&[("caretLayer", "below-text")]));
+        assert!(!under(&[
+            ("caretShape", "block"),
+            ("caretLayer", "above-text")
+        ]));
     }
 }

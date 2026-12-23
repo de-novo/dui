@@ -112,3 +112,60 @@ fn a_bar_at_the_start_moves_the_content_over() {
     );
     assert_eq!(rect(shown.corner), (0.0, 0.0, 15.0, 15.0));
 }
+
+#[test]
+fn a_bar_with_a_thickness_of_its_own_takes_that_room() {
+    // GPUI `scrollbar_width` and Android `scrollbarSize`.
+    let tree = scroller(200.0, vec![(P::ScrollbarThickness, px(6.0))]);
+    let s = box_by_id(&tree, "s");
+    assert_eq!((s.scrollbar.right, s.scrollbar.bottom), (6.0, 6.0));
+    let shown = s.scroll_indicators.expect("indicators");
+    let vertical = shown.vertical.expect("vertical");
+    assert_eq!(rect(Some(vertical.track)), (194.0, 0.0, 6.0, 94.0));
+    assert_eq!(rect(vertical.thumb), (194.0, 0.0, 6.0, 29.45));
+    let none = vec![
+        (P::ScrollbarThickness, px(6.0)),
+        (P::ScrollbarWidth, keyword("none")),
+    ];
+    let tree = scroller(200.0, none);
+    assert_eq!(box_by_id(&tree, "s").scrollbar.right, 0.0);
+}
+
+#[test]
+fn an_edge_line_shows_that_content_goes_on() {
+    // Android `scrollIndicators`: at the start nothing is above and the rest is below.
+    let lines = |words: &str, more: Vec<(P, sm::StyleValue)>| {
+        let mut style = vec![(P::ScrollEdgeLine, keyword(words))];
+        style.extend(more);
+        let tree = scroller(200.0, style);
+        let lines = box_by_id(&tree, "s").scroll_edge_lines.clone();
+        lines
+            .into_iter()
+            .map(|line| rect(Some(line)))
+            .collect::<Vec<_>>()
+    };
+    let bottom = (0.0, 99.0, 200.0, 1.0);
+    let right = (199.0, 0.0, 1.0, 100.0);
+    let left = (0.0, 0.0, 1.0, 100.0);
+    assert_eq!(lines("top bottom", Vec::new()), [bottom]);
+    assert_eq!(lines("top bottom start end", Vec::new()), [right, bottom]);
+    assert!(lines("none", Vec::new()).is_empty());
+    let end = |place: &str| vec![(P::InitialScrollPosition, keyword(place))];
+    assert_eq!(
+        lines("top bottom", end("start end")),
+        [(0.0, 0.0, 200.0, 1.0)]
+    );
+    assert_eq!(lines("top bottom start", end("center center")).len(), 3);
+    let rtl = vec![(P::WritingDirection, keyword("rtl"))];
+    assert_eq!(lines("start end", rtl), [left]);
+}
+
+#[test]
+fn content_that_runs_to_the_left_scrolls_from_its_right_end() {
+    let rtl = vec![(P::WritingDirection, keyword("rtl"))];
+    let tree = scroller(200.0, rtl);
+    let shown = box_by_id(&tree, "s").scroll_indicators.expect("indicators");
+    // The mirror of the left-to-right thumb in a track that starts after the left bar.
+    let thumb = rect(shown.horizontal.and_then(|bar| bar.thumb));
+    assert_eq!(thumb, (117.44, 89.0, 79.56, 8.0));
+}

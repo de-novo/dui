@@ -1048,6 +1048,7 @@ dependencies = [
  "dui-layout",
  "gpui",
  "gpui_platform",
+ "gpui_platform_apple",
  "gpui_platform_web",
  "image",
  "objc2 0.6.5",
