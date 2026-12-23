@@ -1746,7 +1746,7 @@
         "SwiftUI.Label": {"kind": "icon-label"},
         "SwiftUI.LabeledContent": {"kind": "labeled-value"},
         "SwiftUI.Link": {"kind": "link"},
-        "SwiftUI.List": {"kind": "list"},
+        "SwiftUI.List": {"kind": "list", "arguments": {"listStyle": {"variant": {"plain": "plain", "grouped": "grouped", "insetGrouped": "inset-grouped"}}}},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.MultiDatePicker": {"kind": "calendar"},
         "SwiftUI.NavigationLink": {"kind": "list-row", "numbers": {"chevron": 1}},
@@ -1774,11 +1774,6 @@
           "arguments": {"value": {"number": "value", "kind": "progress-bar"}, "total": {"number": "maximum"}}
         },
         "SwiftUI.ScrollView": {"kind": "scrollbar"},
-        "SwiftUI.Section": {
-          "kind": "list-section",
-          "variant": "inset-grouped",
-          "arguments": {"header": {"slot": "title"}}
-        },
         "SwiftUI.SecureField": {"kind": "password-field", "variant": "borderless"},
         "SwiftUI.RenameButton": {"kind": "button"},
         "SwiftUI.DefaultShareLinkLabel": {"kind": "icon-label"},
@@ -2179,6 +2174,7 @@
             "role": {"variant": {}}
           }
         },
+        "SwiftUI.ColorPicker": {"kind": "color-button"},
         "SwiftUI.DisclosureGroup": {"kind": "expander", "variant": "group", "arguments": {"label": {"slot": "title"}}},
         "SwiftUI.Divider": {"kind": "divider"},
         "SwiftUI.Gauge": {
@@ -2198,6 +2194,11 @@
           }
         },
         "SwiftUI.GroupBox": {"kind": "group-box"},
+        "SwiftUI.List": {
+          "kind": "list",
+          "arguments": {"listStyle": {"variant": {"inset": "inset", "plain": "plain", "sidebar": "sidebar", "bordered": "bordered"}}}
+        },
+        "SwiftUI.NavigationLink": {"kind": "button"},
         "SwiftUI.Menu": {"kind": "menu-button"},
         "SwiftUI.Tab": {"kind": "tab-bar-item"},
         "SwiftUI.TabView": {"kind": "page"},

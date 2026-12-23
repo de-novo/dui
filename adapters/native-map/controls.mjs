@@ -172,8 +172,8 @@ function filledControl(node, read, own, rest) {
     Object.assign(own.numbers, arranged.numbers);
   }
   // What the widget around it says comes after what it says itself.
-  const { numbers, variant } = node.gives ?? {};
-  const facts = withFacts(read.control, { states: [], numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
+  const { numbers, variant, states = [] } = node.gives ?? {};
+  const facts = withFacts(read.control, { states, numbers }, own, rest, { states: [], variant: read.control.variant ?? variant });
   const control = withCalendar(facts, node, filled, own, rest);
   if (!control) rest.unresolved.push(...Object.keys({ ...own.calendar, ...rest.calendar }));
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select);
