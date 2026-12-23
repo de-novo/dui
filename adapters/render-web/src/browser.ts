@@ -3437,6 +3437,8 @@ function applyResolvedStyle(
     if (css) style.setProperty(cssProperty, css);
   }
   setKeyword("flex-wrap", "wrap");
+  // CSS Flexbox 2 writes the direction and the balancing as two words.
+  if (keywordCss(values.wrap) === "balance-reverse") style.flexWrap = "wrap-reverse balance";
   setNumber("flex-grow", "grow");
   setNumber("flex-shrink", "shrink");
   const basis = flexBasisCss(values.flexBasis, input);
