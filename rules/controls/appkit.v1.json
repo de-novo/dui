@@ -38,16 +38,6 @@
       "dark": "#5c5c5c",
       "source": "measured"
     },
-    "arrowDisabledInactive": {
-      "light": "#7b7b7b",
-      "dark": "#9d9d9d",
-      "source": "measured"
-    },
-    "arrowInactive": {
-      "light": "#767676",
-      "dark": "#a2a2a2",
-      "source": "measured"
-    },
     "badgeDisabled": {
       "light": "#f3f3f3",
       "dark": "#292929",
@@ -328,6 +318,16 @@
       "dark": "#ffffff",
       "source": "measured"
     },
+    "radioMarkDisabled": {
+      "light": "#c7e1fd",
+      "dark": "#8aa4c0",
+      "source": "measured"
+    },
+    "radioMarkDisabledInactive": {
+      "light": "#afafaf",
+      "dark": "#626262",
+      "source": "measured"
+    },
     "radioMarkInactive": {
       "light": "#212121",
       "dark": "#e1e1e1",
@@ -436,6 +436,26 @@
     "smallSquarePressedFill": {
       "light": "#bababa",
       "dark": "#515151",
+      "source": "measured"
+    },
+    "stepperArrow": {
+      "light": "#242424",
+      "dark": "#dfdfdf",
+      "source": "measured"
+    },
+    "stepperArrowDisabled": {
+      "light": "#b6b6b6",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "stepperArrowDisabledInactive": {
+      "light": "#7b7b7b",
+      "dark": "#9d9d9d",
+      "source": "measured"
+    },
+    "stepperArrowInactive": {
+      "light": "#767676",
+      "dark": "#a2a2a2",
       "source": "measured"
     },
     "stepperDivider": {
@@ -891,6 +911,20 @@
         },
         {
           "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
+        },
+        {
+          "if": [
+            "size:mini",
+            "scheme:dark"
+          ],
+          "what": "The bright bands AppKit draws above and below the box; the host measures no geometry for them"
+        },
+        {
+          "if": [
+            "size:small",
+            "scheme:dark"
+          ],
+          "what": "The bright bands AppKit draws above and below the box; the host measures no geometry for them"
         }
       ],
       "root": {
@@ -2919,27 +2953,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -2962,27 +2979,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3005,27 +3005,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3048,27 +3031,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3091,27 +3057,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3134,27 +3083,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3177,27 +3109,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3220,27 +3135,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3263,27 +3161,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3306,27 +3187,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3345,10 +3209,12 @@
         "parts": [
           {
             "name": "title",
+            "source": "measured",
             "style": {
               "whiteSpace": "nowrap",
               "fontSize": 11,
-              "paddingX": 7,
+              "paddingStart": 11.03,
+              "paddingEnd": 7,
               "height": 12
             },
             "slot": "title"
@@ -3595,27 +3461,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3638,27 +3487,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3681,27 +3513,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3724,27 +3539,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3767,27 +3565,10 @@
             "when": [
               {
                 "if": [
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowInactive"
-                }
-              },
-              {
-                "if": [
                   "disabled"
                 ],
                 "style": {
                   "color": "$arrowDisabled"
-                }
-              },
-              {
-                "if": [
-                  "disabled",
-                  "inactive"
-                ],
-                "style": {
-                  "color": "$arrowDisabledInactive"
                 }
               }
             ]
@@ -3808,6 +3589,12 @@
             "focused"
           ],
           "what": "The focus ring and the text cursor"
+        },
+        {
+          "if": [
+            "scheme:dark"
+          ],
+          "what": "The outline brightens at the corners; an outline whose color changes along its length is not modeled"
         }
       ],
       "root": {
@@ -4011,7 +3798,8 @@
       "plain": [
         "regular",
         "large",
-        "extra-large"
+        "extra-large",
+        "determinate"
       ],
       "root": {
         "name": "ring",
@@ -4042,6 +3830,120 @@
           {
             "name": "track",
             "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "square": "100%",
+              "color": "$ringRest"
+            },
+            "arc": {
+              "size": 16,
+              "stroke": 5,
+              "from": 0,
+              "round": true,
+              "to": 1
+            }
+          },
+          {
+            "name": "filled",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "square": "100%",
+              "color": "$ringFilled"
+            },
+            "arc": {
+              "size": 16,
+              "stroke": 5,
+              "from": 0,
+              "round": true,
+              "to": {
+                "times": "value",
+                "by": 1
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$ringFilledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "track",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "square": "100%",
+              "color": "$ringRest"
+            },
+            "arc": {
+              "size": 16,
+              "stroke": 5,
+              "from": 0,
+              "round": true,
+              "to": 1
+            }
+          },
+          {
+            "name": "filled",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "square": "100%",
+              "color": "$ringFilled"
+            },
+            "arc": {
+              "size": 16,
+              "stroke": 5,
+              "from": 0,
+              "round": true,
+              "to": {
+                "times": "value",
+                "by": 1
+              }
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$ringFilledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "track",
+            "source": "measured",
+            "only": [
+              "!size:mini",
+              "!size:small"
+            ],
             "style": {
               "position": "absolute",
               "left": 0,
@@ -4060,6 +3962,10 @@
           {
             "name": "filled",
             "source": "measured",
+            "only": [
+              "!size:mini",
+              "!size:small"
+            ],
             "style": {
               "position": "absolute",
               "left": 0,
@@ -4275,6 +4181,23 @@
                     ],
                     "style": {
                       "background": "$radioMarkInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "background": "$radioMarkDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$radioMarkDisabledInactive"
                     }
                   }
                 ]
@@ -5347,7 +5270,7 @@
               "top": 3,
               "width": 7.5,
               "height": 4.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5355,7 +5278,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5363,7 +5286,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5372,7 +5295,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5390,7 +5313,7 @@
               "top": 3,
               "width": 9,
               "height": 5.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5398,7 +5321,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5406,7 +5329,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5415,7 +5338,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5433,7 +5356,7 @@
               "top": 3.5,
               "width": 11.5,
               "height": 6.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5441,7 +5364,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5449,7 +5372,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5458,7 +5381,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5476,7 +5399,7 @@
               "top": 4.5,
               "width": 11.5,
               "height": 6.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5484,7 +5407,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5492,7 +5415,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5501,7 +5424,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5519,7 +5442,7 @@
               "top": 6.5,
               "width": 11.5,
               "height": 6.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5527,7 +5450,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5535,7 +5458,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5544,7 +5467,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5562,7 +5485,7 @@
               "top": 13,
               "width": 7.5,
               "height": 4.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5570,7 +5493,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5578,7 +5501,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5587,7 +5510,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5605,7 +5528,7 @@
               "top": 14,
               "width": 9,
               "height": 5.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5613,7 +5536,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5621,7 +5544,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5630,7 +5553,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5648,7 +5571,7 @@
               "top": 16.5,
               "width": 11.5,
               "height": 6.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5656,7 +5579,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5664,7 +5587,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5673,7 +5596,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5691,7 +5614,7 @@
               "top": 19.5,
               "width": 11.5,
               "height": 6.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5699,7 +5622,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5707,7 +5630,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5716,7 +5639,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -5734,7 +5657,7 @@
               "top": 25.5,
               "width": 11.5,
               "height": 6.5,
-              "color": "$arrow"
+              "color": "$stepperArrow"
             },
             "when": [
               {
@@ -5742,7 +5665,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowInactive"
+                  "color": "$stepperArrowInactive"
                 }
               },
               {
@@ -5750,7 +5673,7 @@
                   "disabled"
                 ],
                 "style": {
-                  "color": "$arrowDisabled"
+                  "color": "$stepperArrowDisabled"
                 }
               },
               {
@@ -5759,7 +5682,7 @@
                   "inactive"
                 ],
                 "style": {
-                  "color": "$arrowDisabledInactive"
+                  "color": "$stepperArrowDisabledInactive"
                 }
               }
             ]
@@ -6005,6 +5928,12 @@
             "focused"
           ],
           "what": "The focus ring and the text cursor"
+        },
+        {
+          "if": [
+            "scheme:dark"
+          ],
+          "what": "The outline brightens at the corners; an outline whose color changes along its length is not modeled"
         }
       ],
       "root": {
