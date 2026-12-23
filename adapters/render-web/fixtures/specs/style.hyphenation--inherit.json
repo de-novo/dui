@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: manual\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: none; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: manual\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -89,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: manual\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: none; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: manual\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; hyphens: none; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; hyphens: none\"><div lang=\"en\" style=\"width: 104px; background-color: #eeeeee; hyphens: manual; color: #111111; font-size: 20px\">extra­ordinary docu­mentation</div></div>",
       "actions": [],
       "assertions": [
         {

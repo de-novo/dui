@@ -206,7 +206,7 @@
                 "property": "hyphenation",
                 "value": {
                   "kind": "keyword",
-                  "value": "none"
+                  "value": "manual"
                 },
                 "from": {
                   "syntax": "inline",
@@ -227,7 +227,7 @@
                   "token": "src/Fixture.tsx#cellToken",
                   "resolved": {
                     "kind": "keyword",
-                    "value": "manual"
+                    "value": "none"
                   }
                 },
                 "from": {
@@ -274,7 +274,7 @@
       "group": "other",
       "value": {
         "kind": "keyword",
-        "value": "manual"
+        "value": "none"
       },
       "syntax": "theme",
       "location": {

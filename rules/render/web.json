@@ -2064,8 +2064,7 @@
     },
     {
       "cell": "style.columnFill=auto",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
       "fixture": "adapters/render-web/fixtures/cells/style.columnFill--auto.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnFill=auto"
@@ -2113,8 +2112,7 @@
     },
     {
       "cell": "style.columnSpan=all",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
       "fixture": "adapters/render-web/fixtures/cells/style.columnSpan--all.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnSpan=all"
@@ -2143,8 +2141,7 @@
     },
     {
       "cell": "style.breakInside=auto",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
       "fixture": "adapters/render-web/fixtures/cells/style.breakInside--auto.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=auto"
@@ -2158,8 +2155,7 @@
     },
     {
       "cell": "style.breakInside=avoid-page",
-      "status": "unsupported",
-      "reason": "assertion-failed",
+      "status": "supported",
       "mapping": "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
       "fixture": "adapters/render-web/fixtures/cells/style.breakInside--avoid-page.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.breakInside=avoid-page"

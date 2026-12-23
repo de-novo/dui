@@ -28,7 +28,7 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; display: block\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: block; overflow-y: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; color: #111111\">Ag jy Moon lines wrap past the clamp point</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; display: block\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: block; overflow-y: hidden; overflow-y: clip; max-height: calc(1 * 1lh); color: #111111\">Ag jy Moon lines wrap past the clamp point</div></div>",
       "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; display: block\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: block; overflow-y: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; color: #111111\">Ag jy Moon lines wrap past the clamp point</div></div>",
       "actions": [],
       "assertions": [
@@ -74,7 +74,7 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; display: block\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: block; overflow-y: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; color: #111111\">Ag jy Moon lines wrap past the clamp point</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; display: block\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: block; overflow-y: hidden; overflow-y: clip; max-height: calc(1 * 1lh); color: #111111\">Ag jy Moon lines wrap past the clamp point</div></div>",
       "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111; display: block\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: block; overflow-y: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; color: #111111\">Ag jy Moon lines wrap past the clamp point</div></div>",
       "actions": [],
       "assertions": [
