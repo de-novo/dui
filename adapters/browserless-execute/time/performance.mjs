@@ -1,5 +1,4 @@
 // The performance timeline on the virtual clock.
-import { state } from '../host/artifacts.mjs';
 import { baseUrl, fixedNow } from '../host/options.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { virtualNow } from './clock.mjs';
@@ -68,9 +67,7 @@ function resolvePerformanceMarkTime(markOrTime, fallback) {
 }
 function installPerformanceClock() {
   Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
-  if (window.performance?.timeOrigin !== undefined) {
-    Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: state.virtualClock === true ? fixedNow : window.performance.timeOrigin, configurable: true });
-  }
+  Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: fixedNow, configurable: true });
 }
 function installPerformanceEntries() {
   Object.defineProperty(deterministicPerformance, 'getEntries', {
