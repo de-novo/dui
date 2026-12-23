@@ -6,6 +6,7 @@
 //   node scripts/platforms/appkit-controls.mjs --write    measure and record
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
@@ -71,6 +72,21 @@ export function format(document) {
   return `${top},\n  "cases": {\n${lines.join(",\n")}\n  }\n}\n`;
 }
 
+/// Writes a host's measured document with --write, or compares it with the recorded file and
+/// sets a failing exit code when they differ.
+export function record(host, output, document) {
+  const text = format(document);
+  if (process.argv.includes("--write")) {
+    mkdirSync(dirname(output), { recursive: true });
+    writeFileSync(output, text);
+    console.log(`wrote ${Object.keys(document.cases).length} cases`);
+  } else {
+    const same = readFileSync(output, "utf8") === text;
+    console.log(same ? `${host} controls: same as recorded` : `${host} controls: differ from the recorded file`);
+    process.exitCode = same ? 0 : 1;
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const facts = measure();
   const document = {
@@ -81,15 +97,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     colors: facts.colors,
     cases: compact(facts),
   };
-  const text = format(document);
-  if (process.argv.includes("--write")) {
-    mkdirSync(path("rules/controls/measured"), { recursive: true });
-    writeFileSync(OUTPUT, text);
-    console.log(`wrote ${Object.keys(document.cases).length} cases`);
-  } else {
-    const recorded = readFileSync(OUTPUT, "utf8");
-    const same = recorded === text;
-    console.log(same ? "appkit controls: same as recorded" : "appkit controls: differ from the recorded file");
-    process.exitCode = same ? 0 : 1;
-  }
+  record("appkit", OUTPUT, document);
 }

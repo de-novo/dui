@@ -5,8 +5,8 @@
 //   cargo build --example expand_controls -p dui-core
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
-//   node scripts/platforms/appkit-controls.mjs (or uikit-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit] [--filter a,b]
+//   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter- or compose-controls.mjs)
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit|flutter|compose] [--filter a,b]
 //     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -50,6 +50,15 @@ const HOSTS = {
     margin: 8,
     windowColor: (one) => (one.look === "cupertino" ? "systemBackground" : "surface"),
     look: (one) => one.look,
+    compared: () => true,
+  },
+  // Desktop Compose draws Material 3 with Skia on the JVM; see scripts/platforms/compose-host.
+  compose: {
+    measured: "rules/controls/measured/compose.v1.json",
+    pictures: "target/compose-host/pictures",
+    margin: 8,
+    windowColor: "surface",
+    look: () => "material3",
     compared: () => true,
   },
 };
