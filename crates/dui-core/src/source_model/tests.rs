@@ -2400,3 +2400,81 @@ fn nine_slices_require_an_aware_reader_and_valid_edges() {
         assert!(!rust_errors(&bad).is_empty(), "{path}");
     }
 }
+
+/// The arc branches of the path segments in the schema: those with plain number
+/// coordinates, which are the `path()` segments.
+fn schema_path_arc_branches(node: &Value, found: &mut Vec<Value>) {
+    match node {
+        Value::Object(map) => {
+            let properties = &map.get("properties");
+            if let Some(Value::Object(properties)) = properties
+                && properties.get("kind").and_then(|kind| kind.get("const"))
+                    == Some(&Value::from("arc"))
+                && properties.get("x").and_then(|x| x.get("type")) == Some(&Value::from("number"))
+            {
+                found.push(node.clone());
+            }
+            map.values()
+                .for_each(|value| schema_path_arc_branches(value, found));
+        }
+        Value::Array(items) => items
+            .iter()
+            .for_each(|value| schema_path_arc_branches(value, found)),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+    }
+}
+
+#[test]
+fn a_path_arc_round_trips_with_the_field_names_of_the_schema() {
+    let schema: Value = serde_json::from_str(include_str!(
+        "../../../../schemas/source-model.v1.schema.json"
+    ))
+    .expect("v1 schema");
+    let mut branches = Vec::new();
+    schema_path_arc_branches(&schema, &mut branches);
+    assert!(!branches.is_empty(), "no path arc in the schema");
+    let arc = PathSegment::Arc {
+        rx: 10.0,
+        ry: 5.0,
+        rotation: 30.0,
+        large_arc: true,
+        sweep: false,
+        x: 20.0,
+        y: 10.0,
+    };
+    let written = serde_json::to_value(&arc).expect("arc");
+    let keys: std::collections::BTreeSet<&str> = written
+        .as_object()
+        .expect("object")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    for branch in &branches {
+        let properties: std::collections::BTreeSet<&str> = branch["properties"]
+            .as_object()
+            .expect("properties")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert!(
+            keys.is_subset(&properties),
+            "{keys:?} not in {properties:?}"
+        );
+        for required in branch["required"].as_array().expect("required") {
+            assert!(
+                keys.contains(required.as_str().expect("name")),
+                "{required}"
+            );
+        }
+    }
+    assert_eq!(written["largeArc"], Value::Bool(true));
+    let read: PathSegment = serde_json::from_value(written).expect("read back");
+    assert_eq!(read, arc);
+    // The spelling written before the schema's was read again.
+    let legacy: PathSegment = serde_json::from_value(serde_json::json!({
+        "kind": "arc", "rx": 10, "ry": 5, "rotation": 30, "large_arc": true,
+        "sweep": false, "x": 20, "y": 10
+    }))
+    .expect("legacy arc");
+    assert_eq!(legacy, arc);
+}

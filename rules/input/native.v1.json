@@ -23258,6 +23258,12 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.View.lineHeight(_:)",
+      "property": "lineHeight",
+      "kind": "appleLineHeight",
+      "modifier": "inner-first"
+    },
+    {
       "input": "iOS/SwiftUICore.View.lineLimit(_:)",
       "writes": [
         {
@@ -28500,6 +28506,12 @@
       "input": "macOS/SwiftUICore.View.layoutPriority(_:)",
       "property": "spacePriority",
       "kind": "number",
+      "modifier": "inner-first"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.lineHeight(_:)",
+      "property": "lineHeight",
+      "kind": "appleLineHeight",
       "modifier": "inner-first"
     },
     {

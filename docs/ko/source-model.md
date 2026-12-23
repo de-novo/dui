@@ -1,5 +1,6 @@
 # dui 소스 모델
 > 2026-12-23: 영어판 `clipShape`에 상자 비율 경로 `boxPath`(CSS `shape()`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 SwiftUI `lineHeight(_:)`의 줄 높이 대응(「Platform mapping for line heights」)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 룩 표에 `uikit` 룩, 한 단계만 허용하는 `extends`와 가져온 항목을 `open`에 적는 규칙, `system` 필드가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 `pathMarkerStart`·`pathMarkerMid`·`pathMarkerEnd` 행에 상속, 호(arc) 위 중간 마커의 차이, 문맥 칠(context paint) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 경로 바깥으로 자르는 클립(`ClipOp.Difference`, SwiftUI `inverse`)을 모델의 클립으로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
