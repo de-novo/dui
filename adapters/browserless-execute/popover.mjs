@@ -1,6 +1,7 @@
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import cssSelectorMatcher from 'jsdom/lib/jsdom/living/css/match/selector.js';
 import formControlHelpers from 'jsdom/lib/jsdom/living/helpers/form-controls.js';
+import HTMLElementImpl from 'jsdom/lib/jsdom/living/nodes/HTMLElement-impl.js';
 
 const HTML_NS = 'http://www.w3.org/1999/xhtml';
 const elementStates = new WeakMap();
@@ -1060,12 +1061,8 @@ function installActivationBehavior(window, enqueueTask, cancelTask, markVisibili
   }
 }
 function installRemovingSteps(window, enqueueTask, cancelTask, markVisibilityChanged) {
-  const elementImpl = idlUtils.implForWrapper(window.document.createElement('div'));
-  let prototype = Object.getPrototypeOf(elementImpl);
-  while (prototype && prototype.constructor?.name !== 'HTMLElementImpl') {
-    prototype = Object.getPrototypeOf(prototype);
-  }
-  if (!prototype || prototype.__duiPopoverRemovingPatched) return;
+  const { prototype } = HTMLElementImpl.implementation;
+  if (prototype.__duiPopoverRemovingPatched) return;
   const originalRemovingSteps = prototype._removingSteps;
   prototype._removingSteps = function removingSteps(isSubtreeRoot, oldAncestor) {
     originalRemovingSteps.call(this, isSubtreeRoot, oldAncestor);

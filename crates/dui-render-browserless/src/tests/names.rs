@@ -51,3 +51,20 @@ window.dispatchEvent(new ErrorEvent('error', {
     let text = output["html"].as_str().expect("html");
     assert!(text.contains("<body>late|app.js|3|4|boom</body>"), "{text}");
 }
+
+#[test]
+fn removing_an_open_popover_hides_it() {
+    let output = run_timer_fixture(
+        r#"
+const popover = document.createElement('div');
+popover.popover = 'auto';
+document.body.append(popover);
+popover.showPopover();
+popover.remove();
+document.body.append(popover);
+document.body.setAttribute('data-open', popover.matches(':popover-open'));
+"#,
+    );
+    let text = output["html"].as_str().expect("html");
+    assert!(text.contains(r#"<body data-open="false">"#), "{text}");
+}
