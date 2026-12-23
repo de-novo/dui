@@ -22,7 +22,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { adapterRoot, option, repoRoot, run } from "./chrome-models.mjs";
+import { adapterRoot, drawInDui, option, repoRoot, run } from "./chrome-models.mjs";
 import { contentNodes, declare, location, px, textNode } from "./picture-content.mjs";
 import { marks } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
@@ -404,7 +404,7 @@ fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, screenOf(job).w
 // The faces the host's own pictures draw with, when it names them (DUI_DRAW_FONTS).
 const fonts = host.fonts?.();
 if (fonts) process.env.DUI_DRAW_FONTS = fonts;
-await run(path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models"))), [list]);
+await drawInDui(list);
 
 const limit = Number(option("--color", "24"));
 const most = Number(option("--pixels", "8"));

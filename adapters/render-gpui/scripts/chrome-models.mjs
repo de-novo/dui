@@ -109,6 +109,19 @@ export const run = (command, args, options = {}) => new Promise((resolve, reject
   child.on("close", (status) => status === 0 ? resolve() : reject(new Error(`${command} exited with ${status}`)));
 });
 
+/// Draws a job list with the picture tool. The tool draws one picture after another, so the
+/// list is dealt out to a few of them side by side.
+export async function drawInDui(list) {
+  const tool = path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models")));
+  const jobs = fs.readFileSync(list, "utf8").split("\n").filter(Boolean);
+  const count = Math.max(1, Math.min(4, os.availableParallelism() - 2, jobs.length));
+  await Promise.all(Array.from({ length: count }, (_, index) => {
+    const share = `${list}.${index}`;
+    fs.writeFileSync(share, jobs.filter((_, at) => at % count === index).join("\n"));
+    return run(tool, [share]);
+  }));
+}
+
 /// Playwright's own Chrome, when the machine has no other.
 export function preferCachedChrome() {
   if (process.env.DUI_CHROME) return;
