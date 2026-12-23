@@ -1555,8 +1555,8 @@ function cellClassifier(acceptance: Map<string, PropertyAcceptance>): {
     "style.gridAutoFlow=row-lanes",
     "style.gridAutoFlow=column-lanes",
   ]);
-  // Drawn, but in the scene of their row they look like the value they are compared with.
-  const cellsWithoutProof = new Set(["style.wordBreak=auto-phrase", "style.subtreeFit=fit-height"]);
+  // Drawn, but the scene of its row looks as with the value it is compared with.
+  const cellsWithoutProof = new Set(["style.wordBreak=auto-phrase"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     unimplementedCells.has(cell.id) ||
     (cell.group === "style" &&

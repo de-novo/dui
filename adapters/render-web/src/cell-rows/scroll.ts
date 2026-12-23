@@ -100,6 +100,11 @@ export function scrollRows(): Record<string, CellRow> {
     scrollSnapAlign: simple("scroll-snap-align", {
       value: "end end",
       contrast: "start start",
+      keywordContrast: {
+        "none none": "start start",
+        "none end": "start start",
+        "end none": "start start",
+      },
       scene: scroller("box", SNAPPED, {}),
     }),
     initialScrollTarget: simple("scroll-initial-target", {

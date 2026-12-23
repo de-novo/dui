@@ -110,7 +110,13 @@ export function typesettingRows(): Record<string, CellRow> {
   return {
     rubyPosition: simple("ruby-position", { value: "under", contrast: "over", scene: annotated }),
     rubyAlign: simple("ruby-align", { value: "start", contrast: "center", scene: annotated }),
-    rubyOverhang: simple("ruby-overhang", { value: "none", contrast: "auto", scene: annotated }),
+    rubyOverhang: simple("ruby-overhang", {
+      value: "none",
+      contrast: "auto",
+      // The annotated base stands alone, with no spaces beside it to overhang.
+      keywordContrast: { spaces: "auto" },
+      scene: annotated,
+    }),
     // Compact formulas set the parts of a fraction one script level smaller.
     mathStyle: simple("math-style", {
       value: "normal",
